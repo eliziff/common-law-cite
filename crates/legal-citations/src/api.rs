@@ -479,21 +479,22 @@ fn byte_options(document: &ScalarText<'_>, options: &Options, unit: OffsetUnit) 
     let mut options = options.clone();
     if let Some(notes) = options.notes.as_mut() {
         byte_notes(document, notes, unit, "options.notes[]")?;
-        for note in notes.iter() {
-            if note.start > note.end {
-                return Err(ApiError::new(
-                    ErrorCode::InvalidOffset,
-                    format!("note {}: start is after end", note.number),
-                ));
-            }
-        }
-        let mut ranges = notes.iter().map(|note| (note.start, note.end)).collect::<Vec<_>>();
-        ranges.sort_unstable();
-        if ranges.windows(2).any(|pair| pair[0].1 > pair[1].0) {
-            return Err(ApiError::invalid("extract: note ranges overlap"));
-        }
+        check_notes("extract", notes)?;
     }
     Ok(options)
+}
+
+/// Every note starts before it ends and no two overlap.
+fn check_notes(method: &str, notes: &[crate::NoteRange]) -> Result<(), ApiError> {
+    if let Some(note) = notes.iter().find(|note| note.start > note.end) {
+        return Err(ApiError::new(ErrorCode::InvalidOffset, format!("{method}: note {} starts after its end", note.number)));
+    }
+    let mut ranges = notes.iter().map(|note| (note.start, note.end)).collect::<Vec<_>>();
+    ranges.sort_unstable();
+    if ranges.windows(2).any(|pair| pair[0].1 > pair[1].0) {
+        return Err(ApiError::invalid(format!("{method}: note ranges overlap")));
+    }
+    Ok(())
 }
 
 /// Note ranges and anchors in `unit` read as byte offsets of `document`.
@@ -672,16 +673,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         citation.key = citation.alias.as_ref().map(|target| target.key.clone())
             .or_else(|| key_stage::key_in(citation, crate::registry::registry()));
     }
-    if notes.as_ref().is_some_and(|notes| notes.iter().any(|note| note.start > note.end)) {
-        return Err(ApiError::invalid("resolve: note start is after its end"));
-    }
-    if let Some(notes) = notes.as_deref() {
-        let mut ranges = notes.iter().map(|note| (note.start, note.end)).collect::<Vec<_>>();
-        ranges.sort_unstable();
-        if ranges.windows(2).any(|pair| pair[0].1 > pair[1].0) {
-            return Err(ApiError::invalid("resolve: note ranges overlap"));
-        }
-    }
+    if let Some(notes) = notes.as_deref() { check_notes("resolve", notes)?; }
     if !source_parts.is_empty() {
         let Some(notes) = notes.as_deref().filter(|notes| !notes.is_empty()) else {
             return Err(ApiError::invalid("resolve: sourceParts require note ranges"));

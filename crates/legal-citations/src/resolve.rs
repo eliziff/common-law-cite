@@ -39,7 +39,6 @@ use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
 use serde::{Deserialize, Serialize};
 use std::{cell::OnceCell, collections::HashMap};
-use unicode_normalization::UnicodeNormalization;
 
 /// How one non-full citation was (or was not) resolved.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -1688,11 +1687,7 @@ fn normal_number(value: &str) -> String {
 // Established structure-parser name matching: preserve word boundaries while
 // folding accents, case and common case-name connectors.
 fn words(value: &str) -> Vec<String> {
-    let folded = value.nfkd()
-        .filter(|character| !unicode_normalization::char::is_combining_mark(*character))
-        .flat_map(char::to_lowercase)
-        .map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect::<String>();
+    let folded = crate::text::folded_words(value);
     let mut output = folded.split_whitespace().map(|word| match word {
         "c" | "vs" | "versus" => "v".to_owned(),
         other => other.to_owned(),

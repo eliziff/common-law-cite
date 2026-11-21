@@ -953,12 +953,7 @@ pub fn toa_sort_key(name: &str) -> String {
         }
         value = stripped;
     }
-    let folded = value
-        .nfkd()
-        .filter(|character| !unicode_normalization::char::is_combining_mark(*character))
-        .flat_map(char::to_lowercase)
-        .map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect::<String>();
+    let folded = crate::text::folded_words(&value);
     let mut output = String::with_capacity(folded.len() + 16);
     for word in folded.split_whitespace() {
         if !output.is_empty() {

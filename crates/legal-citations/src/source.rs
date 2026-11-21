@@ -72,20 +72,6 @@ pattern! { Screened::python;
     BARE_COMMENTARY => "format.bare.commentary", BARE_SENTENCE => "format.bare.sentence",
 }
 
-// The pure-reference prefilter is narrower than the splitter grammar:
-// subsection parentheses, extra signal verbs, and mixed citing clauses must
-// continue through the ordinary recall splitter.
-static ALR_PURE_REFERENCE: LazyLock<regex::Regex> = LazyLock::new(|| {
-    let number = r"\d+(?:\.\d+)?[a-z]?(?:\s*[-–]\s*\d+(?:\.\d+)?[a-z]?)?";
-    let numbers = format!(r"{number}(?:\s*(?:,|and|&)\s*{number})*");
-    let provision = r"(?:ss?\.?|sections?|arts?\.?|articles?)";
-    let rule = r"(?:rr?\.?|rules?)";
-    let rule_number = r"\d+(?:\.\d+){0,3}[a-z]?";
-    let rule_numbers = format!(r"{rule_number}(?:\s*(?:,|and|&)\s*{rule_number})*");
-    let pin = format!(r"(?:at\s+(?:(?:{rule})\s+{rule_numbers}|(?:(?:paras?\.?|pp?\.?|pages?|{provision})\s+)?{numbers})(?:ff)?|(?:paras?\.?|{provision})\s+{numbers}(?:ff)?|(?:{rule})\s+{rule_numbers}(?:ff)?)");
-    regex::Regex::new(&format!(r"(?i)^\s*(?:(?:see(?:,?\s+e\.?g\.?,?)?(?:\s+also)?|but\s+see|contra|compare|cf\.?|see\s+generally)\s+)?(?:ibid\.?|(?:[^,;.]{{1,60}}\s*,\s*)?supra(?:\s+(?:note|nn?\.?)\s+\d+)?)(?:\s*,)?(?:\s+{pin})?\s*[.;]?\s*$")).expect("pure-reference prefilter")
-});
-
 /// One clause of a note made only of ibid/supra references (the pure-reference prefilter).
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,6 +84,8 @@ pub struct PureReferenceClause {
     pub page_pinpoints: Vec<u32>,
 }
 
+// A clause made only of an ibid or supra and its pinpoint; narrower than the splitter grammar, so subsection
+// parentheses, extra signal verbs and mixed citing clauses continue through the ordinary recall splitter.
 static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(|| {
     let number = r"\d+(?:\.\d+)?[a-z]?(?:\s*[-–]\s*\d+(?:\.\d+)?[a-z]?)?";
     let numbers = format!(r"{number}(?:\s*(?:,|and|&)\s*{number})*");
@@ -291,7 +279,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
             && matches(&REFERENCE, value) && clauses.len() <= 4
             && !(leading_ibid && preceding_ibid_without_source)
             && clauses.iter().all(|clause| !clause.trim().is_empty()
-                && ALR_PURE_REFERENCE.is_match(clause));
+                && PURE_CLAUSE.is_match(clause));
         let selected = if pure {
             let mut cursor = 0;
             clauses.into_iter().filter_map(|clause| {
@@ -338,7 +326,7 @@ pub(crate) fn linked_ibid_candidates(text: &str, notes: &[crate::NoteRange], par
         let value = text.get(note.start..note.end)?;
         let starts_ibid = |value: &str| value.trim_start().to_ascii_lowercase().starts_with("ibid");
         (starts_ibid(prior) && starts_ibid(value) && !value.contains(';')
-            && ALR_PURE_REFERENCE.is_match(value)
+            && PURE_CLAUSE.is_match(value)
             && parts.iter().filter(|part| note.start <= part.start && part.end <= note.end).count() > 1)
             .then_some(index)
     }).collect()
@@ -363,6 +351,19 @@ pub(crate) fn merge_linked_ibids(text: &str, notes: &[crate::NoteRange], parts: 
 
 /// A note splitter's tiers keep a citation whole: two parts of one note are one
 /// where a citation the finder found runs across the cut between them.
+/// `parts[at]` running on through the part after it, with that part's anchors and jurisdictions.
+fn join_next(text: &str, parts: &mut Vec<SourcePart>, at: usize) {
+    let right = parts.remove(at + 1);
+    let left = &mut parts[at];
+    left.end = right.end;
+    left.text = text[left.start..left.end].into();
+    for anchor in right.anchors { if !left.anchors.contains(&anchor) { left.anchors.push(anchor); } }
+    left.anchor_spans.extend(right.anchor_spans);
+    for place in right.jurisdiction_priority {
+        if !left.jurisdiction_priority.contains(&place) { left.jurisdiction_priority.push(place); }
+    }
+}
+
 fn merge_split_citations(text: &str, notes: &[crate::NoteRange], parts: &mut Vec<SourcePart>,
     citations: &[crate::Citation]) {
     let mut index = 1;
@@ -370,15 +371,7 @@ fn merge_split_citations(text: &str, notes: &[crate::NoteRange], parts: &mut Vec
         let (left, right) = (&parts[index - 1], &parts[index]);
         let same_note = notes.iter().any(|note| note.start <= left.start && right.end <= note.end);
         if same_note && citations.iter().any(|citation| citation.span.start < left.end && right.start < citation.span.end) {
-            let right = parts.remove(index);
-            let left = &mut parts[index - 1];
-            left.end = right.end;
-            left.text = text[left.start..left.end].into();
-            for anchor in right.anchors { if !left.anchors.contains(&anchor) { left.anchors.push(anchor); } }
-            left.anchor_spans.extend(right.anchor_spans);
-            for place in right.jurisdiction_priority {
-                if !left.jurisdiction_priority.contains(&place) { left.jurisdiction_priority.push(place); }
-            }
+            join_next(text, parts, index - 1);
         } else { index += 1; }
     }
 }
@@ -870,10 +863,7 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
             let (left, right) = (&parts[index - 1], &parts[index]);
             if text[left.end..right.start].trim() == ";" && matches(&CONTINUATION, &right.text)
                 && left.anchors.iter().any(|kind| matches!(kind.as_str(), "neutral" | "reporter" | "statute" | "journal" | "book")) {
-                let right = parts.remove(index);
-                let left = &mut parts[index - 1];
-                left.end = right.end;
-                left.text = text[left.start..left.end].into();
+                join_next(text, &mut parts, index - 1);
             } else { index += 1; }
         }
     }
@@ -1195,7 +1185,7 @@ pub fn extract_text_fields(text: &str, extended_us: bool) -> SourceFields {
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        ALR_PURE_REFERENCE, PURE_CLAUSE, PURE_TOKEN, PURE_PIN_NUMBER, PURE_PIN_PARAGRAPH,
+        PURE_CLAUSE, PURE_TOKEN, PURE_PIN_NUMBER, PURE_PIN_PARAGRAPH,
         PURE_PIN_PROVISION, PURE_PIN_PAGE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
         screened
         URL, ONLINE_ADDRESS, NEUTRAL, REPORTER, STATUTE, JOURNAL, BOOK, REFERENCE, PURE_REFERENCE, LINK, SIGNAL,

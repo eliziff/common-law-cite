@@ -17,6 +17,14 @@ pub(crate) fn plain_number(digits: &str) -> &str {
     if trimmed.is_empty() && !digits.is_empty() { "0" } else { trimmed }
 }
 
+/// `value` without accents, lowercased, every run of non-alphanumerics one space.
+pub(crate) fn folded_words(value: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    value.nfkd().filter(|character| !unicode_normalization::char::is_combining_mark(*character))
+        .flat_map(char::to_lowercase).map(|character| if character.is_alphanumeric() { character } else { ' ' })
+        .collect()
+}
+
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
     let digit = |character: char| DIGIT.is_match(character.encode_utf8(&mut [0; 4]));
     let ascii = value.chars().map(|character| {

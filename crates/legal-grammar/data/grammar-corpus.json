@@ -14,6 +14,7 @@
         "treaty_year_series": "N\\.Z\\.T\\.S\\.|T\\.I\\.A\\.S\\.|U\\.K\\.T\\.S\\.|A\\.T\\.S\\.|C\\.T\\.S\\.|Can\\s+TS|RT\\s+Can|NZTS|TIAS|UKTS|ATS|CTS",
         "treaty_series": "L\\.N\\.T\\.S\\.|R\\.T\\.N\\.U\\.|U\\.N\\.T\\.S\\.|C\\.T\\.S\\.|Can\\s+TS|I\\.L\\.M\\.|RT\\s+Can|U\\.S\\.T\\.|LNTS|RTNU|UNTS|CTS|ILM|UST",
         "neutral_multiword_courts": "Comp\\.\\s+Trib\\.|Trib\\.\\s+conc\\.|Comp\\s+Trib\\.|CAPPRT\\s+LD|Comp\\s+Trib|Comp\\s+trib|TCRPAP\\s+LD|TRIB\\s+COMP|Trib\\s+Comp|Trib\\s+Conc|Trib\\s+conc|CCRI\\s+LD|CIRB\\s+LD",
+        "uk_divisions": "Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile",
         "neutral_bracketed_courts": "FedCFamC1A|FedCFamC1F|FedCFamC2F|FedCFamC2G|EWCA\\s+Crim|EWCA\\s+Civ|NSWCATAP|UKIPTrib|FamCAFC|EWFC\\s+B|NSWCCA|NSWLEC|NZEmpC|NZEnvC|SASCFC|TASCCA|ACTCA|ACTSC|EWCOP|FCAFC|FamCA|HCJAC|HKCFA|HKCFI|NIFam|NSWCA|NSWDC|NSWSC|NZERA|TASFC|TASSC|UKEAT|UKFTT|WASCA|ZASCA|AATA|ARTA|CSIH|CSOH|EWCC|EWFC|EWHC|EWMC|FCCA|FMCA|HKCA|IECA|IEHC|IESC|JCPC|NICA|NICC|NICh|NIQB|NTCA|NTSC|NZCA|NZDC|NZFC|NZHC|NZSC|QCAT|SADC|SASC|SGCA|SGHC|UKHL|UKPC|UKSC|UKUT|VCAT|VSCA|WADC|WASC|ZACC|FCA|HCA|QCA|QDC|QSC|VCC|VSC",
         "ca_revised_regulation_series": "R\\.?R\\.?O\\.?",
         "ca_consolidated_series": "C\\.?R\\.?C\\.?",
@@ -216,7 +217,7 @@
         },
         {
           "id": "cite.provider-routing",
-          "pattern": "(?<uk_neutral>\\[(?<uk_year>(?:19|20)\\d{2})\\]\\s+(?<uk_court>UKSC|UKPC|EWCA\\s+(?:Civ|Crim)|EWHC|EWCC|EWFC|EWCOP|EWCR|UKUT|UKFTT|EAT)\\s+(?<uk_num>\\d+)(?:\\s+\\((?:Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B)\\))?)|(?<ca_reporter>\\b\\d+\\s+S\\.?C\\.?R\\.?\\s+\\d+\\b)|(?<ca_statute>\\bR\\.?S\\.?[A-Z]\\.?\\s+\\d{4}\\b)|(?<ca_neutral>\\b(?<ca_year>\\d{4})\\s+(?<ca_court>[A-Z][A-Z0-9]{1,12})\\s+(?<ca_num>\\d+)\\b)|(?<us_reporter>\\b(?<us_volume>\\d{1,4})\\s+(?<us_reporter_name>U\\.?\\s*S\\.?|S\\.?\\s*Ct\\.?|L\\.?\\s*Ed\\.?(?:\\s*2d)?|F\\.?(?:\\s*Supp\\.?)?(?:\\s*2d|\\s*3d|\\s*4th)?)\\s+(?<us_page>\\d{1,6})\\b)|(?<neutral>\\b(?<year>\\d{4})\\s+(?<court>[A-Za-z][A-Za-z0-9-]{1,15})\\s+(?<num>\\d+)\\b)|(?<local_reporter>\\b(?<volume>\\d{1,4})\\s+(?<reporter>[A-Za-z][A-Za-z0-9.\\s]*?)\\s+(?<page>\\d{1,7})\\b)",
+          "pattern": "(?<uk_neutral>\\[(?<uk_year>(?:19|20)\\d{2})\\]\\s+(?<uk_court>UKSC|UKPC|EWCA\\s+(?:Civ|Crim)|EWHC|EWCC|EWFC|EWCOP|EWCR|UKUT|UKFTT|EAT)\\s+(?<uk_num>\\d+)(?:\\s+\\((?:{{uk_divisions}})\\))?)|(?<ca_reporter>\\b\\d+\\s+S\\.?C\\.?R\\.?\\s+\\d+\\b)|(?<ca_statute>\\bR\\.?S\\.?[A-Z]\\.?\\s+\\d{4}\\b)|(?<ca_neutral>\\b(?<ca_year>\\d{4})\\s+(?<ca_court>[A-Z][A-Z0-9]{1,12})\\s+(?<ca_num>\\d+)\\b)|(?<us_reporter>\\b(?<us_volume>\\d{1,4})\\s+(?<us_reporter_name>U\\.?\\s*S\\.?|S\\.?\\s*Ct\\.?|L\\.?\\s*Ed\\.?(?:\\s*2d)?|F\\.?(?:\\s*Supp\\.?)?(?:\\s*2d|\\s*3d|\\s*4th)?)\\s+(?<us_page>\\d{1,6})\\b)|(?<neutral>\\b(?<year>\\d{4})\\s+(?<court>[A-Za-z][A-Za-z0-9-]{1,15})\\s+(?<num>\\d+)\\b)|(?<local_reporter>\\b(?<volume>\\d{1,4})\\s+(?<reporter>[A-Za-z][A-Za-z0-9.\\s]*?)\\s+(?<page>\\d{1,7})\\b)",
           "flags": "i",
           "canonical": {},
           "provenance": "Specialized branches precede generic neutral/reporter parsing; named outer branches classify each match without a second scan.",
@@ -2111,7 +2112,7 @@
         },
         {
           "id": "cite.neutral.bracketed",
-          "pattern": "\\[(?<year>(?:17|18|19|20)\\d{2})\\]\\s+(?<court>{{neutral_bracketed_courts}})\\s+(?<num>\\d+)\\b(?:\\s+\\((?<division>Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile)\\))?",
+          "pattern": "\\[(?<year>(?:17|18|19|20)\\d{2})\\]\\s+(?<court>{{neutral_bracketed_courts}})\\s+(?<num>\\d+)\\b(?:\\s+\\((?<division>{{uk_divisions}})\\))?",
           "flags": "",
           "canonical": {
             "lowercase": [
