@@ -6,7 +6,7 @@ use downstream_common::*;
 use legal_citations::format::Language;
 use legal_citations::url::{
     canlii_case_in, canlii_citation_url, canlii_legislation_in, canlii_noteup, canlii_pdf_url, canlii_search,
-    courtlistener_in, encode_component, is_canlii_url, justice_laws, legislation_gov_uk, source_anchor, uk_caselaw,
+    courtlistener_in, encode_component, is_canlii_url, justice_laws, legislation_gov_uk, source_anchor,
     url_in, with_pinpoint, SearchField,
 };
 use legal_citations::{Authority, Citation, Form, Format, PinpointKind};
@@ -384,30 +384,20 @@ fn legislation_gov_uk_urls() {
     assert_eq!(legislation_gov_uk(&canadian), None);
 }
 
-fn uk(core: &str, full: &str, year: &str, series: &str, number: &str) -> Citation {
-    let mut citation = case(0, core, 0).neutral(year, series, number).build();
-    citation.full_span.text = full.into();
-    citation
-}
-
 #[test]
 fn uk_find_case_law() {
-    assert_eq!(
-        uk_caselaw(&uk("[2019] UKSC 5", "[2019] UKSC 5", "2019", "UKSC", "5")).unwrap(),
-        "https://caselaw.nationalarchives.gov.uk/uksc/2019/5"
-    );
-    assert_eq!(
-        uk_caselaw(&uk("[2020] EWCA Civ 12", "[2020] EWCA Civ 12 at [5]", "2020", "EWCA Civ", "12")).unwrap(),
-        "https://caselaw.nationalarchives.gov.uk/ewca/civ/2020/12"
-    );
-    assert_eq!(
-        uk_caselaw(&uk("[2019] EWHC 123", "Smith v Jones [2019] EWHC 123 (Ch)", "2019", "EWHC", "123")).unwrap(),
-        "https://caselaw.nationalarchives.gov.uk/ewhc/ch/2019/123"
-    );
+    let link = |text: &str| legal_citations::extract(text, &Default::default()).first()
+        .and_then(|citation| legal_citations::url::url(citation, Language::En));
+    let fcl = |path: &str| Some(format!("https://caselaw.nationalarchives.gov.uk/{path}"));
+    assert_eq!(link("[2019] UKSC 5"), fcl("uksc/2019/5"));
+    assert_eq!(link("[2020] EWCA Civ 12 at [5]"), fcl("ewca/civ/2020/12"));
+    assert_eq!(link("Smith v Jones [2019] EWHC 123 (Ch)"), fcl("ewhc/ch/2019/123"));
+    assert_eq!(link("Smith v Jones [2016] EWHC 7 (Mercantile)"), fcl("ewhc/mercantile/2016/7"));
+    assert_eq!(link("Brown v Black [2019] UKUT 10 (LC)"), fcl("ukut/lc/2019/10"));
     // EWHC without its division, House of Lords, lettered family series: abstain.
-    assert_eq!(uk_caselaw(&uk("[2019] EWHC 123", "[2019] EWHC 123", "2019", "EWHC", "123")), None);
-    assert_eq!(uk_caselaw(&uk("[2005] UKHL 1", "[2005] UKHL 1", "2005", "UKHL", "1")), None);
-    assert_eq!(uk_caselaw(&uk("[2020] EWFC 12", "[2020] EWFC 12 (B)", "2020", "EWFC", "12")), None);
+    assert_eq!(link("[2019] EWHC 123"), None);
+    assert_eq!(link("[2005] UKHL 1"), None);
+    assert_eq!(link("[2020] EWFC 12 (B)"), None);
 }
 
 #[test]
@@ -427,10 +417,6 @@ fn best_url_routes_by_format() {
     assert_eq!(
         url_in(&neutral("2016", "SCC", "27"), Language::En, registry()).unwrap(),
         "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"
-    );
-    assert_eq!(
-        url_in(&uk("[2019] UKSC 5", "[2019] UKSC 5", "2019", "UKSC", "5"), Language::En, registry()).unwrap(),
-        "https://caselaw.nationalarchives.gov.uk/uksc/2019/5"
     );
     let si = regulation("SI/2000-1", "SI", None, Some("2000-1"), None);
     assert_eq!(

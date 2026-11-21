@@ -6915,6 +6915,7 @@
  },
  {
   "id": "uksc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/uksc/{year}/{number}",
   "name": "Supreme Court of the United Kingdom",
   "neutral": [
    "UKSC"
@@ -6930,6 +6931,7 @@
  },
  {
   "id": "ukpc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukpc/{year}/{number}",
   "name": "Judicial Committee of the Privy Council",
   "neutral": [
    "UKPC"
@@ -6957,6 +6959,7 @@
  },
  {
   "id": "ewca-civ",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewca/civ/{year}/{number}",
   "name": "Court of Appeal of England and Wales (Civil Division)",
   "neutral": [
    "EWCA Civ"
@@ -6971,6 +6974,7 @@
  },
  {
   "id": "ewca-crim",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewca/crim/{year}/{number}",
   "name": "Court of Appeal of England and Wales (Criminal Division)",
   "neutral": [
    "EWCA Crim"
@@ -6999,6 +7003,7 @@
  },
  {
   "id": "ewhc-admin",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/admin/{year}/{number}",
   "name": "High Court of Justice (Administrative Court)",
   "aliases": [
    "EWHC (Admin)",
@@ -7011,6 +7016,7 @@
  },
  {
   "id": "ewhc-admlty",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/admlty/{year}/{number}",
   "name": "High Court of Justice (Admiralty Court)",
   "aliases": [
    "EWHC (Admlty)",
@@ -7023,6 +7029,7 @@
  },
  {
   "id": "ewhc-ch",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/ch/{year}/{number}",
   "name": "High Court of Justice (Chancery Division)",
   "aliases": [
    "EWHC (Ch)",
@@ -7035,6 +7042,7 @@
  },
  {
   "id": "ewhc-comm",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/comm/{year}/{number}",
   "name": "High Court of Justice (Commercial Court)",
   "aliases": [
    "EWHC (Comm)",
@@ -7047,6 +7055,7 @@
  },
  {
   "id": "ewhc-fam",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/fam/{year}/{number}",
   "name": "High Court of Justice (Family Division)",
   "aliases": [
    "EWHC (Fam)",
@@ -7059,6 +7068,7 @@
  },
  {
   "id": "ewhc-kb",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/kb/{year}/{number}",
   "name": "High Court of Justice (King's Bench Division)",
   "aliases": [
    "EWHC (KB)",
@@ -7072,6 +7082,7 @@
  },
  {
   "id": "ewhc-qb",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/qb/{year}/{number}",
   "name": "High Court of Justice (Queen's Bench Division)",
   "aliases": [
    "EWHC (QB)",
@@ -7084,7 +7095,34 @@
   "type": "trial"
  },
  {
+  "id": "ewhc-costs",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/costs/{year}/{number}",
+  "name": "High Court of Justice (Costs)",
+  "aliases": [
+   "EWHC (Costs)",
+   "EWHC Costs"
+  ],
+  "parent": "ewhc",
+  "region": "uk-ew",
+  "level": "gjc",
+  "type": "trial"
+ },
+ {
+  "id": "ewhc-mercantile",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/mercantile/{year}/{number}",
+  "name": "High Court of Justice (Mercantile Court)",
+  "aliases": [
+   "EWHC (Mercantile)",
+   "EWHC Mercantile"
+  ],
+  "parent": "ewhc",
+  "region": "uk-ew",
+  "level": "gjc",
+  "type": "trial"
+ },
+ {
   "id": "ewhc-tcc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/tcc/{year}/{number}",
   "name": "High Court of Justice (Technology and Construction Court)",
   "aliases": [
    "EWHC (TCC)",
@@ -7097,6 +7135,7 @@
  },
  {
   "id": "ewhc-pat",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/pat/{year}/{number}",
   "name": "High Court of Justice (Patents Court)",
   "aliases": [
    "EWHC (Pat)",
@@ -7109,6 +7148,7 @@
  },
  {
   "id": "ewhc-ipec",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/ipec/{year}/{number}",
   "name": "High Court of Justice (Intellectual Property Enterprise Court)",
   "aliases": [
    "EWHC (IPEC)",
@@ -7121,6 +7161,7 @@
  },
  {
   "id": "ewhc-scco",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewhc/scco/{year}/{number}",
   "name": "High Court of Justice (Senior Courts Costs Office)",
   "aliases": [
    "EWHC (SCCO)",
@@ -7133,6 +7174,7 @@
  },
  {
   "id": "ewfc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewfc/{year}/{number}",
   "name": "Family Court of England and Wales",
   "neutral": [
    "EWFC"
@@ -7147,6 +7189,7 @@
  },
  {
   "id": "ewcop",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ewcop/{year}/{number}",
   "name": "Court of Protection",
   "neutral": [
    "EWCOP"
@@ -7210,6 +7253,7 @@
  },
  {
   "id": "ukut-aac",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukut/aac/{year}/{number}",
   "name": "Upper Tribunal (Administrative Appeals Chamber)",
   "aliases": [
    "UKUT (AAC)",
@@ -7222,6 +7266,7 @@
  },
  {
   "id": "ukut-iac",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukut/iac/{year}/{number}",
   "name": "Upper Tribunal (Immigration and Asylum Chamber)",
   "aliases": [
    "UKUT (IAC)",
@@ -7234,6 +7279,7 @@
  },
  {
   "id": "ukut-lc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukut/lc/{year}/{number}",
   "name": "Upper Tribunal (Lands Chamber)",
   "aliases": [
    "UKUT (LC)",
@@ -7246,6 +7292,7 @@
  },
  {
   "id": "ukut-tcc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukut/tcc/{year}/{number}",
   "name": "Upper Tribunal (Tax and Chancery Chamber)",
   "aliases": [
    "UKUT (TCC)",
@@ -7272,6 +7319,7 @@
  },
  {
   "id": "ukftt-grc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukftt/grc/{year}/{number}",
   "name": "First-tier Tribunal (General Regulatory Chamber)",
   "aliases": [
    "UKFTT (GRC)",
@@ -7284,6 +7332,7 @@
  },
  {
   "id": "ukftt-tc",
+  "caselaw": "https://caselaw.nationalarchives.gov.uk/ukftt/tc/{year}/{number}",
   "name": "First-tier Tribunal (Tax Chamber)",
   "aliases": [
    "UKFTT (TC)",

@@ -24,10 +24,10 @@
 //!   `sor-2002-227`, `o-reg-191-11`, `crc-c-870`).
 //! * Justice Laws ([`justice_laws`]) for RSC 1985 acts and SOR/SI/CRC
 //!   regulations, whose ids are their citations.
-//! * The National Archives' Find Case Law ([`uk_caselaw`]) for UK neutral
-//!   citations (ds-caselaw-utils `neutral_url` paths such as `/uksc/2019/5`,
-//!   `/ewhc/ch/2019/123`) and legislation.gov.uk ([`legislation_gov_uk`]) for
-//!   UK public general Acts by calendar year (from 1963) or regnal year.
+//! * A neutral citation's publisher ([`caselaw`]) where its court's registry row names one: The National
+//!   Archives' Find Case Law for UK courts (`/uksc/2019/5`, a division's `/ewhc/ch/2019/123`).
+//! * legislation.gov.uk ([`legislation_gov_uk`]) for UK public general Acts by calendar year (from 1963) or
+//!   regnal year.
 //! * CourtListener ([`courtlistener`]) citation lookup for US reporters.
 //! Source-part routes are derived from the same court records and their
 //! neutral identifiers; there is no separate route inventory.
@@ -53,6 +53,27 @@ pub use uk::*;
 mod us;
 #[cfg(feature = "us")]
 pub use us::*;
+
+/// A neutral citation's page at the publisher its court's registry row names ([`registry::Court::caselaw`]); where the
+/// citation names a division ("[2019] EWHC 123 (Ch)"), the division's row, and none for a division the registry lacks.
+pub fn caselaw(citation: &Citation, registry: &Registry) -> Option<String> {
+    if citation.form != Form::Full || citation.format != Some(Format::Neutral) { return None; }
+    let court = registry.court(&citation.court.as_ref()?.id)?;
+    // A one-word parenthetical right after the core, whatever it was read as: the parent court's division rows say
+    // whether it names one.
+    let division = citation.parentheticals.iter().find(|item| (citation.span.end..=citation.span.end + 2).contains(&item.span.start)
+        && !item.content.is_empty() && item.content.chars().all(char::is_alphabetic));
+    let row = match division {
+        None => court,
+        Some(division) => {
+            let written = format!("{} ({})", court.neutral.first()?, division.content);
+            registry.courts.iter().find(|row| row.parent.as_deref() == Some(court.id.as_str())
+                && row.aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&written)))?
+        }
+    };
+    Some(row.caselaw.as_ref()?.replace("{year}", citation.fields.year.as_deref()?)
+        .replace("{number}", citation.fields.number.as_deref()?.trim_start_matches('0')))
+}
 
 /// Whether a page is on CanLII and whether it is a Decisia decision (neither without the `canada` feature).
 #[cfg_attr(not(feature = "canada"), allow(unused_variables))]
@@ -352,9 +373,7 @@ pub fn url_in(citation: &Citation, language: Language, registry: &Registry) -> O
         Format::Neutral | Format::CanLii => {
             #[cfg(feature = "canada")]
             { found = found.or_else(|| canlii_case_in(citation, language, registry)); }
-            #[cfg(feature = "uk")]
-            { found = found.or_else(|| uk_caselaw(citation)); }
-            found
+            found.or_else(|| caselaw(citation, registry))
         }
         Format::Reporter => {
             #[cfg(feature = "us")]

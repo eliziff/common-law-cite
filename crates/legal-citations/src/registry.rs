@@ -143,6 +143,9 @@ pub struct Court {
     /// (`2026 CRAC 18` is `ca/cart/doc/2026/2026cart18`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canlii_id_code: Option<String>,
+    /// Where a publisher prints the court's decisions by neutral citation: a URL with `{year}` and `{number}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caselaw: Option<String>,
     /// First and last year the court issued decisions under this identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<u16>,
