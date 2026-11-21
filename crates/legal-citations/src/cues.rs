@@ -11,7 +11,7 @@
 
 use crate::registry::{registry, ReporterKind, SeriesKind};
 use crate::text::last_scalars;
-use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
+use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
 use regex::Regex;
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
@@ -419,9 +419,9 @@ fn normalize(text: &str) -> Cow<'_, str> {
     )
 }
 
-fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static Regex> {
-    static RES: OnceLock<[OnceLock<Regex>; 26]> = OnceLock::new();
-    static LAYOUT_RES: OnceLock<[OnceLock<Regex>; 26]> = OnceLock::new();
+fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static MatchGrammar> {
+    static RES: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
+    static LAYOUT_RES: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
     static ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
     static LAYOUT_ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
     let index = first.checked_sub(b'A')? as usize;
@@ -431,7 +431,7 @@ fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static Regex> {
         .get(index)?;
     let source = if expanded { &ABBREVIATIONS } else { &LAYOUT_ABBREVIATIONS };
     let abbreviations = source.get_or_init(|| {
-        let mut values: Vec<String> = serde_json::from_str(include_str!("../registry/mcgill-inventory.json"))
+        let mut values: Vec<String> = serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
             .expect("source McGill abbreviation inventory");
         if expanded {
             // Retain original records and order; authored additions use the same
@@ -460,7 +460,7 @@ fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static Regex> {
                     .join("|");
                 let tables = legal_grammar::load_tables().expect("citation grammar");
                 let entry = &tables["cue.reporter-inventory"].entry;
-                Regex::new(&entry.pattern.replace("{{inventory_reporters}}", &reporters))
+                MatchGrammar::new(&entry.pattern.replace("{{inventory_reporters}}", &reporters))
                     .expect("source reporter inventory grammar")
             })
         })

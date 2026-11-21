@@ -12,9 +12,9 @@ use std::sync::LazyLock;
 const UNTITLED: &[&str] = &["Charter", "Charte"];
 
 static REGISTRY: LazyLock<AhoCorasick> = LazyLock::new(|| {
-    let compressed = include_bytes!(concat!(env!("OUT_DIR"), "/statute-titles.txt.gz"));
+    let compressed = legal_grammar::data("statute-titles.txt.gz");
     let mut titles = String::new();
-    flate2::read::GzDecoder::new(compressed.as_slice()).read_to_string(&mut titles).expect("statute titles");
+    flate2::read::GzDecoder::new(compressed).read_to_string(&mut titles).expect("statute titles");
     names(titles.lines().chain(UNTITLED.iter().copied()))
 });
 

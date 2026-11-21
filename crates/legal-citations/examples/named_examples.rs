@@ -3,6 +3,8 @@
 //! reporter, by row. With `--text TEXT`, what the scan reads in TEXT and the shapes of the rows it names.
 //!
 //!   cargo run --release --example named_examples [--authored] [--text TEXT]
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::named::{self, Row, Selection};
 
 fn main() {

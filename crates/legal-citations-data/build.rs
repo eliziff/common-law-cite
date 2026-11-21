@@ -5,6 +5,25 @@ use std::io::Write;
 use std::{env, fs, path::PathBuf};
 mod build_registry;
 
+/// Where the data lives: the registry in legal-citations, the grammar in legal-grammar, where the tools that maintain them
+/// write them.
+macro_rules! citations { ($path:literal) => { concat!("../legal-citations/", $path) } }
+const GRAMMAR: &str = "../legal-grammar/data/grammar-corpus.json";
+
+fn compressed_grammar() -> Vec<u8> {
+    let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
+    compressed.write_all(&fs::read(GRAMMAR).expect("grammar source")).expect("compress grammar");
+    compressed.finish().expect("finish grammar")
+}
+
+/// The grammar this build reads itself (build_registry's literal tables go through legal-grammar), supplied as a
+/// program supplies it (src/lib.rs).
+#[no_mangle]
+fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
+    static GRAMMAR_GZ: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    (name == "grammar-corpus.json.gz").then(|| GRAMMAR_GZ.get_or_init(compressed_grammar).as_slice())
+}
+
 fn compress(path: PathBuf, value: &serde_json::Value) {
     let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
     compressed.write_all(&serde_json::to_vec(value).unwrap()).unwrap();
@@ -16,9 +35,9 @@ fn compress(path: PathBuf, value: &serde_json::Value) {
 /// the record pool, 5: start and length) and court (`u32::MAX` for none), then the blocked forms (6), sorted.
 /// A target's court is the one court every one of its records was observed in, when there is one.
 fn compile_aliases(out: &std::path::Path) {
-    println!("cargo:rerun-if-changed=registry/aliases.json");
+    println!("cargo:rerun-if-changed={}", citations!("registry/aliases.json"));
     let source: serde_json::Value =
-        serde_json::from_slice(&fs::read("registry/aliases.json").expect("alias evidence"))
+        serde_json::from_slice(&fs::read(citations!("registry/aliases.json")).expect("alias evidence"))
             .expect("valid alias evidence");
     let text = |value: &serde_json::Value| value.as_str().expect("alias string").to_owned();
     let mut record_courts: HashMap<String, String> = HashMap::new();
@@ -66,14 +85,16 @@ fn compile_aliases(out: &std::path::Path) {
 
 /// The statute titles src/reference_names.rs reads (registry/statute-titles.txt, tools/statute-titles.py), compressed.
 fn compress_statute_titles(out: &std::path::Path) {
-    println!("cargo:rerun-if-changed=registry/statute-titles.txt");
+    println!("cargo:rerun-if-changed={}", citations!("registry/statute-titles.txt"));
     let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
-    compressed.write_all(&fs::read("registry/statute-titles.txt").expect("statute titles")).unwrap();
+    compressed.write_all(&fs::read(citations!("registry/statute-titles.txt")).expect("statute titles")).unwrap();
     fs::write(out.join("statute-titles.txt.gz"), compressed.finish().unwrap()).unwrap();
 }
 
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed={GRAMMAR}");
+    fs::write(out.join("grammar-corpus.json.gz"), compressed_grammar()).expect("embedded grammar");
     build_registry::compile(&out);
     compile_aliases(&out);
     compress_statute_titles(&out);

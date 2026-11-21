@@ -6,6 +6,8 @@
 //! `tests/fixtures/sources/corrections.json`. Dropping a registry entry that a
 //! fixture holds fails this test.
 
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::registry::{registry, CanLiiRoute, Court, Registry};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};

@@ -2,6 +2,8 @@
 //! extracts covers, by entry: what an earlier grammar read that the engine no longer does.
 //!
 //! cargo run --example old_vectors -- <grammar-corpus.json>...
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use std::collections::BTreeMap;
 
 fn main() {

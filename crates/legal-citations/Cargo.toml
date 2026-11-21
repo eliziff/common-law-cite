@@ -6,18 +6,13 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-include = ["src/**", "registry/**", "vendor/**", "build.rs", "build_registry.rs", "Cargo.toml", "LICENSE", "NOTICE"]
-
-[build-dependencies]
-legal-grammar.workspace = true
-serde_json.workspace = true
-flate2 = "1"
-unicode-normalization.workspace = true
+include = ["src/**", "registry/**", "vendor/**", "Cargo.toml", "LICENSE", "NOTICE"]
 
 [dependencies]
 flate2 = "1"
 legal-text.workspace = true
 legal-grammar.workspace = true
+legal-citations-model.workspace = true
 fancy-regex.workspace = true
 regex.workspace = true
 aho-corasick = "1"
@@ -33,6 +28,8 @@ url = "2.5.8"
 diff-match-patch-rs = { path = "vendor/diff-match-patch-rs", version = "0.5.1" }
 roxmltree = "0.21"
 ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }
+# For this package's own programs only (the `data` feature): the engine's crates never link it.
+legal-citations-data = { workspace = true, optional = true }
 scraper = { version = "0.27", default-features = false }
 
 [features]
@@ -48,10 +45,14 @@ singapore = []
 south-africa = []
 # US reporters, journals and laws (legal-grammar's eyecite/reporters-db extractors) and CourtListener.
 us = []
-binding-types = ["dep:ts-rs"]
+binding-types = ["dep:ts-rs", "legal-citations-model/binding-types"]
+# This package's programs link the engine's data.
+data = ["dep:legal-citations-data"]
 
 [[bin]]
 name = "export-types"
 path = "src/bin/export_types.rs"
-required-features = ["binding-types"]
+required-features = ["binding-types", "data"]
 
+[dev-dependencies]
+legal-citations-data.workspace = true

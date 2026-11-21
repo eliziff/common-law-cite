@@ -22,7 +22,7 @@ struct Literals {
 }
 
 static LITERALS: LazyLock<Literals> = LazyLock::new(|| {
-    let compressed = include_bytes!(concat!(env!("OUT_DIR"), "/grammar-literals.json.gz"));
+    let compressed = legal_grammar::data("grammar-literals.json.gz");
     crate::embedded_json(compressed, "compiled grammar literals")
 });
 

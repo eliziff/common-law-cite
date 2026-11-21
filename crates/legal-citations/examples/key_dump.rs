@@ -5,6 +5,8 @@
 //!   cargo run --release --example key_dump -- TEXTS > KEYS.tsv
 //!
 //! TEXTS holds the texts separated by U+001E.
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::{extract, Options};
 use std::fmt::Write as _;
 use std::io::Write;

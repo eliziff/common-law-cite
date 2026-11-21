@@ -1,3 +1,6 @@
+//! The citation engine's types (a citation and what it holds, a note's range, a pinpoint as a draft holds it), and the
+//! engine's calls structure inference makes (`engine`). A crate that reads citations compiles against this crate alone;
+//! legal-citations defines the calls, and re-exports all of it as `legal_citations::model`.
 //! The typed citation model every consumer reads.
 //!
 //! A [`Citation`] answers two independent questions, mirroring eyecite's class
@@ -8,16 +11,15 @@
 //! * [`Authority`]: what kind of authority it is (a case, a statute, a
 //!   regulation, a journal article, a book, a parliamentary paper, ...).
 //!
-//! Offsets are byte offsets into the text passed to [`crate::extract`]; the
+//! Offsets are byte offsets into the text passed to `legal_citations::extract`; the
 //! JSON surface converts them to the unit a caller asks for (see
-//! [`crate::OffsetUnit`]).
+//! `legal_citations::OffsetUnit`).
 
 use serde::{Deserialize, Serialize};
 
 /// How a citation refers to its authority.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Form {
     /// A complete first reference: `R v Jordan, 2016 SCC 27`.
@@ -39,7 +41,6 @@ pub enum Form {
 /// What kind of authority a citation identifies.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Authority {
     Case,
@@ -79,7 +80,6 @@ impl Authority {
 /// The surface shape of a case citation or legislative citation.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Format {
     /// `2016 SCC 27`, `[2019] UKSC 5`, `2020 Comp Trib 6`.
@@ -117,7 +117,6 @@ pub struct Span {
 /// What a pinpoint locates.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum PinpointKind {
     Paragraph,
@@ -148,7 +147,6 @@ pub struct Pinpoint {
 /// What a trailing parenthetical carries.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum ParentheticalKind {
     /// `(ON CA)`, `(HL)`, `(2d Cir. 1999)`: court and/or jurisdiction, possibly with a date.
@@ -190,7 +188,6 @@ pub struct History {
 /// Which way a note cross-reference points.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum NoteDirection {
     /// `supra note 4`, `above n 4`, `(n 4)`, `op. cit. note 4`, `note 4 ci-dessus`.
@@ -201,7 +198,7 @@ pub enum NoteDirection {
     Unspecified,
 }
 
-/// A reference to another footnote by number (see [`crate::find::note_references`]).
+/// A reference to another footnote by number (see legal-citations' `find::note_references`).
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct NoteReference {
@@ -459,12 +456,12 @@ pub struct Citation {
     /// For a short form, supra, ibid or reference: the full citation it resolves to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub antecedent: Option<usize>,
-    /// The versioned identity key of the authority (see [`crate::key`]).
+    /// The versioned identity key of the authority (see `legal_citations::key`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
     /// Evidence-backed reporter parallel, without changing the written fields.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alias: Option<crate::aliases::AliasTarget>,
+    pub alias: Option<AliasTarget>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interpretations: Vec<Interpretation>,
     /// Which grammar rules produced this reading, for audit and debugging.
@@ -483,5 +480,103 @@ impl Citation {
     /// The index of the full citation this one ultimately refers to.
     pub fn authority_index(&self) -> usize {
         self.antecedent.unwrap_or(self.index)
+    }
+}
+
+/// A footnote's byte range and number, so `supra note 4` resolves to the
+/// authority first cited in note 4.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+pub struct NoteRange {
+    pub number: u32,
+    pub start: usize,
+    pub end: usize,
+    /// Numbering sequence the note belongs to. Documents that restart note
+    /// numbering (per chapter, per part) repeat numbers across sequences; a
+    /// reference prefers a note in its own sequence.
+    #[serde(default)]
+    pub sequence: u32,
+    /// Where the note's marker stands in the text it annotates, when the caller knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<usize>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+pub struct AliasTarget {
+    pub key: String,
+    pub citation: String,
+    /// Original evidence-record identifiers in registry/aliases.json.
+    /// These are provenance references, never runtime lookup keys.
+    pub records: Vec<String>,
+}
+
+/// A pinpoint as a draft holds it: a range as parsed ("62-64"), never inferred from the gaps between its locators; a
+/// single pinpoint names its locator as the engine reads it ("110ff" locates para 110).
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PinpointValue {
+    pub kind: PinpointKind,
+    /// The value, or the range "first-last".
+    pub text: String,
+    pub first: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "binding-types", ts(optional))]
+    pub last: Option<String>,
+    /// In UTF-16 units.
+    pub start: usize,
+    pub end: usize,
+}
+
+impl PinpointValue {
+    /// A parsed pinpoint, written at `start..end`.
+    pub fn read(pinpoint: &Pinpoint, start: usize, end: usize) -> Self {
+        let last = pinpoint.last.clone().filter(|last| !last.is_empty());
+        Self { kind: pinpoint.kind, text: last.as_ref().map_or_else(|| pinpoint.first.clone(), |last| format!("{}-{last}", pinpoint.first)),
+            first: pinpoint.first.clone(), last, start, end }
+    }
+}
+
+/// The engine's calls a crate makes that reads citations without compiling against the engine (structure inference and
+/// the readers built on it): legal-citations defines them, and every program and test binary that runs them links it
+/// (`use legal_citations as _;`), so an edit to the engine recompiles none of those crates.
+pub mod engine {
+    use super::Citation;
+    use std::ops::Range;
+
+    extern "Rust" {
+        fn __legal_citations_extract_unresolved(text: &str) -> Vec<Citation>;
+        fn __legal_citations_find_occurrences(text: &str) -> Vec<Citation>;
+        fn __legal_citations_find_references(text: &str) -> Vec<Citation>;
+        fn __legal_citations_canadian_report_start(text: &str) -> Option<u32>;
+        fn __legal_citations_is_counter_noun(word: &str) -> bool;
+        fn __legal_citations_layout_has_citation_cue(text: &str) -> bool;
+        fn __legal_citations_layout_is_citation_continuation(text: &str) -> bool;
+        fn __legal_citations_layout_protected_spans(text: &str) -> Vec<Range<usize>>;
+        fn __legal_citations_layout_has_citation_signal(text: &str) -> bool;
+        fn __legal_citations_is_citation_shaped_tail(text: &str) -> bool;
+    }
+
+    // SAFETY (each call below): legal-citations defines each symbol once, with this signature (its src/linked.rs); a
+    // program without it fails to link.
+
+    /// A text's citations, unresolved, parallel citations not grouped (`legal_citations::extract`).
+    pub fn extract_unresolved(text: &str) -> Vec<Citation> { unsafe { __legal_citations_extract_unresolved(text) } }
+    /// Where a text's citations stand, by the engine's default options (`legal_citations::find::find_occurrences`).
+    pub fn find_occurrences(text: &str) -> Vec<Citation> { unsafe { __legal_citations_find_occurrences(text) } }
+    /// A text's ibids and supras (`legal_citations::find::find_references`).
+    pub fn find_references(text: &str) -> Vec<Citation> { unsafe { __legal_citations_find_references(text) } }
+
+    /// The lexical cues of citations (`legal_citations::cues`).
+    pub mod cues {
+        use super::*;
+        pub fn canadian_report_start(text: &str) -> Option<u32> { unsafe { __legal_citations_canadian_report_start(text) } }
+        pub fn is_counter_noun(word: &str) -> bool { unsafe { __legal_citations_is_counter_noun(word) } }
+        pub fn layout_has_citation_cue(text: &str) -> bool { unsafe { __legal_citations_layout_has_citation_cue(text) } }
+        pub fn layout_is_citation_continuation(text: &str) -> bool { unsafe { __legal_citations_layout_is_citation_continuation(text) } }
+        pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> { unsafe { __legal_citations_layout_protected_spans(text) } }
+        pub fn layout_has_citation_signal(text: &str) -> bool { unsafe { __legal_citations_layout_has_citation_signal(text) } }
+        pub fn is_citation_shaped_tail(text: &str) -> bool { unsafe { __legal_citations_is_citation_shaped_tail(text) } }
     }
 }

@@ -1,11 +1,17 @@
+// The citation engine's data (legal-citations-data): its tests run the grammar.
+#[cfg(test)]
+use legal_citations_data as _;
 use fancy_regex::{Match as FancyMatch, Regex as FancyRegex, RegexBuilder, RegexInput};
 use regex::{Regex, RegexBuilder as LinearRegexBuilder};
+use regex_automata::nfa::thompson::{self, backtrack::{self, BoundedBacktracker}, pikevm::{self, PikeVM}, WhichCaptures};
+use regex_automata::util::{captures::Captures, pool::Pool, primitives::PatternID};
+use regex_automata::{hybrid, Input};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::ops::Range;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 mod grammar_word;
 mod literals;
@@ -57,8 +63,18 @@ impl AsciiBoundedGrammar {
 }
 
 pub const GRAMMAR_CORPUS_FORMAT: &str = "legal-grammar-corpus:v1";
-/// The embedded corpus, byte for byte, so consumers can fingerprint it.
-pub const GRAMMAR_CORPUS_JSON: &str = include_str!("../data/grammar-corpus.json");
+
+extern "Rust" {
+    /// Defined by legal-citations-data, which every program running the engine links (its src/lib.rs).
+    fn __legal_citations_data(name: &str) -> Option<&'static [u8]>;
+}
+
+/// One of the engine's data files by name ("grammar-corpus.json.gz", "aliases.bin", "canlii-index.json", ...), as
+/// legal-citations-data holds them. Its data is not this crate's, so an edit to it recompiles no crate of the engine.
+pub fn data(name: &str) -> &'static [u8] {
+    // SAFETY: the symbol is defined once, by legal-citations-data, with this signature; a program without it fails to link.
+    unsafe { __legal_citations_data(name) }.unwrap_or_else(|| panic!("legal-citations-data holds no {name}"))
+}
 
 fn inflate_json(bytes: &[u8]) -> String {
     let mut text = String::new();
@@ -69,7 +85,7 @@ fn inflate_json(bytes: &[u8]) -> String {
 /// The original corpus bytes, restored once from the compact runtime representation.
 pub fn grammar_corpus_json() -> &'static str {
     static TEXT: OnceLock<String> = OnceLock::new();
-    TEXT.get_or_init(|| inflate_json(include_bytes!(concat!(env!("OUT_DIR"), "/grammar-corpus.json.gz"))))
+    TEXT.get_or_init(|| inflate_json(data("grammar-corpus.json.gz")))
 }
 pub const SOURCE_WHITESPACE: &str = concat!(
     r" \t\n\r\f\v\x1c-\x1f\x85\u00a0\u1680",
@@ -447,6 +463,39 @@ fn expand_ascii_case_insensitive(source: &str) -> String {
     output
 }
 
+/// A source as it is compiled: each Unicode property (`\p{L}`, `\P{Lu}`) read by its table outside the other scripts
+/// ([`grammar_word::OTHER_SCRIPTS`]), whose characters are letters (`\p{L}`) and of no other property.
+fn within_scripts(source: &str) -> String {
+    let mut output = String::with_capacity(source.len());
+    let mut rest = source;
+    while let Some(at) = rest.find('\\') {
+        let escape = &rest[at..];
+        let property = (escape.starts_with(r"\p{") || escape.starts_with(r"\P{")).then(|| escape.find('}')).flatten();
+        output.push_str(&rest[..at]);
+        match property {
+            Some(end) => {
+                output.push_str(if escape.starts_with(r"\P") { "[^[" } else { "[[" });
+                output.push_str(r"\p");
+                output.push_str(&escape[2..=end]);
+                output.push_str("&&[^");
+                output.push_str(grammar_word::OTHER_SCRIPTS);
+                output.push_str("]]");
+                if matches!(&escape[3..end], "L" | "Letter") { output.push_str(grammar_word::OTHER_SCRIPTS); }
+                output.push(']');
+                rest = &escape[end + 1..];
+            }
+            // Any other escape, whole: an escaped backslash before a `p` is no property.
+            None => {
+                let end = escape.char_indices().nth(2).map_or(escape.len(), |(index, _)| index);
+                output.push_str(&escape[..end]);
+                rest = &escape[end..];
+            }
+        }
+    }
+    output.push_str(rest);
+    output
+}
+
 pub fn validate_pattern(source: &str) -> Vec<String> {
     let mut violations = Vec::new();
     if source.contains("(?P") {
@@ -510,7 +559,7 @@ fn backtracking_source(entry: &GrammarEntry, defs: &HashMap<String, String>, ecm
 }
 
 fn compile_backtracking_entry(entry: &GrammarEntry, defs: &HashMap<String, String>, ecmascript: bool) -> Result<FancyRegex> {
-    let portable = backtracking_source(entry, defs, ecmascript)?;
+    let portable = within_scripts(&backtracking_source(entry, defs, ecmascript)?);
     let mut builder = RegexBuilder::new(&portable);
     builder
         .unicode_mode(true)
@@ -542,7 +591,7 @@ fn compile_ecmascript_entry_with(
     dfa_size_limit: Option<usize>,
     anchored: bool,
 ) -> Result<CompiledEcmascriptGrammar> {
-    let portable = ecmascript_source(entry, defs)?;
+    let portable = within_scripts(&ecmascript_source(entry, defs)?);
     let portable = if anchored { format!(r"\A(?:{portable})") } else { portable };
     let mut builder = LinearRegexBuilder::new(&portable);
     builder
@@ -553,6 +602,98 @@ fn compile_ecmascript_entry_with(
     builder
         .build()
         .map_err(|error| Error::Message(format!("{}: does not compile in Rust: {error}", entry.id)))
+}
+
+/// A linear grammar read only for where its first match, or a group of it, starts, on its forward automaton alone.
+/// Compiled as a [`Regex`], a pattern also has a reverse automaton, by which a lazily built table finds a match's start; a name
+/// style's (a few bounded runs of Unicode classes) is 2.5 times its forward one and too large for that table, so it
+/// was built, kept and never read, and the style was searched as it is here (2026-11-17: 8.9 MB of reverse automata
+/// for three styles and 2.1 MB for a fourth, of 24 MB for all the linear grammars).
+pub struct StartGrammar {
+    backtracker: BoundedBacktracker,
+    pikevm: PikeVM,
+    caches: Pool<(Option<backtrack::Cache>, Option<pikevm::Cache>)>,
+}
+
+impl StartGrammar {
+    /// Where the first match in `text` starts, or where its group `group` does, as a [`Regex`] finds it: by the
+    /// backtracker where `text` is within its reach, as the regex crate chooses.
+    pub fn start(&self, group: Option<&str>, text: &str) -> Option<usize> {
+        let mut caches = self.caches.get();
+        let (backtrack, pikevm) = &mut *caches;
+        debug_assert!(group.is_none_or(|name| self.pikevm.get_nfa().group_info().to_index(PatternID::ZERO, name).is_some()),
+            "a group this grammar was compiled to read");
+        // A match's own start is read without its groups, which is quicker.
+        let mut captures = match group {
+            Some(_) => self.pikevm.create_captures(),
+            None => Captures::matches(self.pikevm.get_nfa().group_info().clone()),
+        };
+        if text.len() <= self.backtracker.max_haystack_len() {
+            self.backtracker.try_captures(backtrack.get_or_insert_with(|| self.backtracker.create_cache()), text, &mut captures)
+                .expect("a text within the backtracker's reach");
+        } else {
+            self.pikevm.captures(pikevm.get_or_insert_with(|| self.pikevm.create_cache()), text, &mut captures);
+        }
+        match group {
+            Some(name) => captures.get_group_by_name(name),
+            None => captures.get_match().map(|found| found.span()),
+        }.map(|span| span.start)
+    }
+}
+
+/// A pattern asked only whether a text holds a match, on its forward automaton alone and the table built lazily from
+/// it. A [`Regex`] also builds and keeps the reverse automaton by which it finds where a match starts, and that one's
+/// table (2026-11-17: about half of the 5 MB a document's reporter-inventory patterns held, and of their 4 MB of tables).
+pub struct MatchGrammar {
+    table: Option<hybrid::dfa::DFA>,
+    pikevm: PikeVM,
+    caches: Pool<(Option<hybrid::dfa::Cache>, Option<pikevm::Cache>)>,
+}
+
+impl MatchGrammar {
+    /// `pattern` as [`Regex::new`] reads it, its table as the regex crate sets one up (without one where the automaton
+    /// is too large for it).
+    pub fn new(pattern: &str) -> Result<Self> {
+        let failed = |error: &dyn std::fmt::Display| Error::Message(format!("grammar does not compile in Rust: {error}"));
+        let nfa = thompson::Compiler::new().configure(thompson::Config::new().which_captures(WhichCaptures::Implicit))
+            .build(pattern).map_err(|error| failed(&error))?;
+        let table = hybrid::dfa::DFA::builder()
+            .configure(hybrid::dfa::Config::new().unicode_word_boundary(true).cache_capacity(2 << 20)
+                .minimum_cache_clear_count(Some(3)).minimum_bytes_per_state(Some(10)))
+            .build_from_nfa(nfa.clone()).ok();
+        Ok(Self { table, pikevm: PikeVM::new_from_nfa(nfa).map_err(|error| failed(&error))?, caches: Pool::new(|| (None, None)) })
+    }
+
+    pub fn is_match(&self, text: &str) -> bool {
+        let mut caches = self.caches.get();
+        let (table, pikevm) = &mut *caches;
+        let input = Input::new(text).earliest(true);
+        // The table gives up where it is rebuilt too often, and at a word boundary beside a character outside ASCII: the
+        // automaton itself is read then, as the regex crate reads it.
+        if let Some(dfa) = &self.table {
+            if let Ok(found) = dfa.try_search_fwd(table.get_or_insert_with(|| dfa.create_cache()), &input) {
+                return found.is_some();
+            }
+        }
+        self.pikevm.is_match(pikevm.get_or_insert_with(|| self.pikevm.create_cache()), input)
+    }
+}
+
+/// [`compile_ecmascript_table_entry`]'s grammar as a [`StartGrammar`]; with `groups`, one whose groups' starts are read
+/// (each search then keeps every group's place for every state of the automaton).
+pub fn compile_start_table_entry(entry_id: &str, groups: bool) -> Result<StartGrammar> {
+    let TableEntry { entry, defs } = table_entry(entry_id)?;
+    let failed = |error: &dyn std::fmt::Display| Error::Message(format!("{}: does not compile in Rust: {error}", entry.id));
+    let nfa = thompson::Compiler::new()
+        .syntax(regex_automata::util::syntax::Config::new().case_insensitive(entry.flags.contains('i'))
+            .multi_line(entry.flags.contains('m')).dot_matches_new_line(entry.flags.contains('s')))
+        .configure(thompson::Config::new().which_captures(if groups { WhichCaptures::All } else { WhichCaptures::Implicit }))
+        .build(&within_scripts(&ecmascript_source(entry, defs)?)).map_err(|error| failed(&error))?;
+    Ok(StartGrammar {
+        backtracker: BoundedBacktracker::new_from_nfa(nfa.clone()).map_err(|error| failed(&error))?,
+        pikevm: PikeVM::new_from_nfa(nfa).map_err(|error| failed(&error))?,
+        caches: Pool::new(|| (None, None)),
+    })
 }
 
 pub fn compile_pattern(id: &str, pattern: &str, flags: &str) -> Result<FancyRegex> {
@@ -615,7 +756,7 @@ fn python_source(source: &str) -> Result<String> {
 }
 
 pub fn compile_python_pattern(source: &str, flags: &str) -> Result<FancyRegex> {
-    let source = python_source(source)?;
+    let source = within_scripts(&python_source(source)?);
     RegexBuilder::new(&source)
         .unicode_mode(true)
         .case_insensitive(flags.contains('i'))
@@ -629,7 +770,7 @@ pub fn compile_python_pattern(source: &str, flags: &str) -> Result<FancyRegex> {
 /// Python source patterns compiled together as one linear set: which of them match a text, in one pass. Python's
 /// `{,n}` (none to n) is written `{0,n}`.
 pub fn compile_python_pattern_set<'a>(sources: impl IntoIterator<Item = &'a str>) -> Result<regex::RegexSet> {
-    let sources = sources.into_iter().map(|source| python_source(&source.replace("{,", "{0,"))).collect::<Result<Vec<_>>>()?;
+    let sources = sources.into_iter().map(|source| python_source(&source.replace("{,", "{0,")).map(|source| within_scripts(&source))).collect::<Result<Vec<_>>>()?;
     regex::RegexSetBuilder::new(sources).size_limit(64 << 20).dfa_size_limit(16 << 20).build()
         .map_err(|error| Error::Message(format!("Python source grammars do not compile as a linear set: {error}")))
 }
@@ -741,12 +882,14 @@ pub fn compile_ecmascript_table_entry_anchored(entry_id: &str) -> Result<Compile
     compile_ecmascript_entry_with(&value.entry, &value.defs, None, true)
 }
 
+/// An entry's automata are built once, however many of its readers compile it (ten entries have two, 2026-11-17): each
+/// has a clone, which shares them.
 pub fn compile_ecmascript_table_entry(entry_id: &str) -> Result<CompiledEcmascriptGrammar> {
-    let tables = load_tables()?;
-    let value = tables
-        .get(entry_id)
-        .ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))?;
-    compile_ecmascript_entry(&value.entry, &value.defs)
+    static COMPILED: Mutex<BTreeMap<String, CompiledEcmascriptGrammar>> = Mutex::new(BTreeMap::new());
+    if let Some(grammar) = COMPILED.lock().unwrap().get(entry_id).cloned() { return Ok(grammar); }
+    let value = table_entry(entry_id)?;
+    let grammar = compile_ecmascript_entry(&value.entry, &value.defs)?;
+    Ok(COMPILED.lock().unwrap().entry(entry_id.to_owned()).or_insert(grammar).clone())
 }
 
 fn ascii_bounded_source(entry_id: &str) -> Result<(String, String)> {

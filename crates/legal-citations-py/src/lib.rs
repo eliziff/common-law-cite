@@ -5,6 +5,8 @@
 //! stays a thin, pure-Python layer over the same JSON surface as the CLI and
 //! the npm package.
 
+// The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.
+use legal_citations_data as _;
 use pyo3::prelude::*;
 
 /// `call(method, request_json) -> (ok, response_json)`.

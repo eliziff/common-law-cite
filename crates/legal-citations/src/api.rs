@@ -1841,7 +1841,7 @@ pub fn version() -> VersionResponse {
             series: registry.series.len(),
             journals: registry.journals.len(),
             sources,
-            upstream: serde_json::from_str(include_str!("../registry/upstream/pins.json"))
+            upstream: serde_json::from_slice(legal_grammar::data("upstream/pins.json"))
                 .expect("registry/upstream/pins.json"),
         },
     }

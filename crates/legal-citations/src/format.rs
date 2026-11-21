@@ -938,7 +938,7 @@ pub struct CaseCitationRequest {
 #[cfg(feature = "canada")]
 fn canadian_neutral(texts: &[&String], french: bool, neutral: &legal_grammar::CompiledGrammar) -> Option<String> {
     static TRANSLATIONS: LazyLock<std::collections::HashMap<String, std::collections::HashMap<String, String>>> = LazyLock::new(||
-        serde_json::from_str(include_str!("../registry/neutral-translations.json")).expect("neutral translation preferences"));
+        serde_json::from_slice(legal_grammar::data("neutral-translations.json")).expect("neutral translation preferences"));
     let mut neutrals = Vec::new();
     for text in texts {
         for found in neutral.captures_iter(&normalize_space(text)).flatten() {

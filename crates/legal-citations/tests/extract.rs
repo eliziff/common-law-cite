@@ -1,5 +1,7 @@
 //! Extraction stages (find, classify, metadata) through `extract`.
 
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::find::note_references;
 use legal_citations::{
     extract, Authority, Citation, Form, Format, NoteDirection, Options, ParentheticalKind,

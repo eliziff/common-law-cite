@@ -10,6 +10,29 @@ versioned separately and noted here when they change.
 
 ## [Unreleased]
 
+- The engine is three crates where it was one: `legal-citations-model` holds the citation types and the calls a crate
+  reading citations makes (legal-structure compiles against it alone), `legal-citations-data` the grammar and registry
+  as compiled, linked only by programs and tests (`use legal_citations_data as _;`), so a data edit recompiles no
+  engine crate; `legal-citations` defines the model's calls. Its output is unchanged.
+- A journal citation may put a comma after its parenthesized year and a series ordinal after the journal's name
+  (`(2036), 12 Alta L Rev (2d) 33`); an author list keeps the period of a closing "et al."; and a title's own question
+  or exclamation mark before its publication ends no sentence, so its author and title stay with the imprint.
+- After reading one decision the engine holds 100 MB where it held 123 MB (native, 64-bit), its citations and its speed
+  unchanged (328 journal articles: the same citations, 10.5 s where it took 10.7 s). Four name styles
+  (`style.case-single-party`, `style.statute-title`, `style.quoted-work`, `style.quoted-title`) are compiled as a
+  `StartGrammar`, read on their forward automaton alone for where a match or a group of it starts: as a `Regex` each also
+  carried a reverse automaton 2.5 times the forward one that was too large for the regex crate's lazy table and so
+  never read (`legal-grammar` now names `regex-automata`, which `regex` is built on). The reporter-inventory patterns,
+  asked only whether a line holds a match, are each a `MatchGrammar`, its forward automaton and that one's lazy table
+  alone (9.3 MB to 4.0 MB for a decision's; 27,288 answers on 376,572 lines the same). A compiled table's words are read
+  from their byte planes where they lie, not copied into words when a table is first used (6 MB). A linear entry's
+  automata are built once, however many readers compile it (ten entries had two).
+- A grammar reads the scripts legal text here is not written in (Armenian, Arabic to Cherokee, the Indic and South-East
+  Asian scripts, Ethiopic, the historic and supplementary ones) a script at a time and not by their tables: each of
+  their characters is a letter (`\p{L}`), of no other property and no word character (`grammar_word::OTHER_SCRIPTS`,
+  `within_scripts`). Every use of a word class or a Unicode property compiled those tables again, and they were most of
+  what the grammars took to build and to hold. A text with none of those characters reads exactly as it did; of 20,140
+  journal articles 37 hold one, and their 8,932 citations are unchanged.
 - The registry is the one place a court, reporter or law is named. The US extractors are built with eyecite's
   construction from the registry's pinned reporters-db tables when the crate builds, so a sync updates them with nothing
   else to regenerate; `legal-grammar` no longer carries a copy of them (`data/us-extractors.json`, 2.9 MB) or of

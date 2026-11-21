@@ -9,7 +9,7 @@ shipped with the WASM binding. They describe the Rust types in this crate. Only
 when those wire types change, regenerate them explicitly:
 
 ```sh
-cargo run --manifest-path common-law-cite/Cargo.toml -p legal-citations --features binding-types --bin export-types
+cargo run --manifest-path common-law-cite/Cargo.toml -p legal-citations --features binding-types,data --bin export-types
 ```
 
 The generator writes here, independent of its invocation directory. Ordinary

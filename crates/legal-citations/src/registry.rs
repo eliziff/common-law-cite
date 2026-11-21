@@ -544,15 +544,33 @@ impl Registry {
     }
 }
 
+/// The jurisdictions this crate was compiled for, comma-separated in a fixed order: legal-citations-data's and the
+/// engine's must agree, or the registry holds others' courts and reporters.
+pub fn jurisdictions() -> String {
+    [
+        ("canada", cfg!(feature = "canada")),
+        ("uk", cfg!(feature = "uk")),
+        ("us", cfg!(feature = "us")),
+        ("australia", cfg!(feature = "australia")),
+        ("new-zealand", cfg!(feature = "new-zealand")),
+        ("ireland", cfg!(feature = "ireland")),
+        ("hong-kong", cfg!(feature = "hong-kong")),
+        ("singapore", cfg!(feature = "singapore")),
+        ("south-africa", cfg!(feature = "south-africa")),
+    ].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect::<Vec<_>>().join(",")
+}
+
 fn load() -> Registry {
-    let compressed = include_bytes!(concat!(env!("OUT_DIR"), "/registry-index.json.gz"));
+    let held = std::str::from_utf8(legal_grammar::data("jurisdictions")).expect("jurisdiction names");
+    assert_eq!(held, jurisdictions(), "legal-citations-data holds other jurisdictions than this engine reads: give it the engine's features");
+    let compressed = legal_grammar::data("registry-index.json.gz");
     crate::embedded_json::<Registry>(compressed, "compiled citation index").indexed()
 }
 
 /// Original upstream records and authored extensions, loaded only for registry inspection.
 fn source_blob() -> &'static serde_json::Value {
     static SOURCE: LazyLock<serde_json::Value> = LazyLock::new(|| {
-        let compressed = include_bytes!(concat!(env!("OUT_DIR"), "/registry-source.json.gz"));
+        let compressed = legal_grammar::data("registry-source.json.gz");
         crate::embedded_json(compressed, "compiled source registry")
     });
     &SOURCE

@@ -1,5 +1,7 @@
 //! Integrity and lookup tests for the embedded registry tables.
 
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::registry::{registry, CourtLevel, ReporterKind, SeriesKind};
 use std::path::Path;
 use std::collections::HashSet;

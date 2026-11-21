@@ -1,6 +1,8 @@
 //! End-to-end checks of the downstream stages through `extract` with the
 //! embedded registry.
 
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::annotate::{annotate, annotate_source, citation_annotations, Extent, Unbalanced};
 use legal_citations::clean::{clean, Step};
 use legal_citations::format::{self, Language, Style};

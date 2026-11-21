@@ -7,6 +7,8 @@
 //! (`{"name": ..., "text": ...}`), so a source is streamed in from where it is kept.
 //!
 //! cargo run --release --example corpus_citations -- <inputs dir | -> [name filter]
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use std::io::{BufRead, Read};
 
 fn text(path: &std::path::Path) -> String {

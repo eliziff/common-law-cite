@@ -1,3 +1,5 @@
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::annotate::{annotate, annotate_source, citation_annotations, Annotation, Extent, Unbalanced};
 use legal_citations::clean::{clean, Cleaned, Step, TagKind};
 use legal_citations::{Authority, Citation, Fields, Form, Span};

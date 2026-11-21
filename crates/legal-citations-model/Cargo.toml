@@ -1,0 +1,15 @@
+[package]
+name = "legal-citations-model"
+description = "The citation engine's types, and the calls a crate reading citations makes without compiling against the engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+binding-types = ["dep:ts-rs"]
+
+[dependencies]
+serde.workspace = true
+ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }

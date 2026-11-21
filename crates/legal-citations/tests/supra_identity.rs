@@ -1,4 +1,6 @@
 //! Independently invented sources and references; no private document or report data.
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::api::call_value;
 use serde_json::{json, Value};
 

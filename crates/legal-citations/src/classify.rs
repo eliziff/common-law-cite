@@ -1132,7 +1132,18 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
     }
     let fields = &mut reading.fields;
     if reading.authority == Some(Authority::Journal) {
-        let candidates = journal_candidates(fields.reporter.as_deref().unwrap_or(""), fields);
+        let surface = fields.reporter.clone().unwrap_or_default();
+        let candidates = journal_candidates(&surface, fields);
+        // A journal printed with its series ("(2012), 57 SCLR (2d) 111"): the journal the registry knows without the
+        // series, the series kept in its name.
+        if candidates.is_empty() {
+            if let Some(journal) = series_journal(&surface) {
+                fields.reporter_canonical = Some(format!("{} {}", journal.abbreviation, surface[journal_base(&surface).len()..].trim()));
+                if let Some(jurisdiction) = &journal.jurisdiction {
+                    reading.jurisdiction.get_or_insert_with(|| jurisdiction.clone());
+                }
+            }
+        }
         mark_not_read(citation, options, candidates.iter().map(|entry| entry.jurisdiction.as_deref()));
         let source_captured = !fields.exact_editions.is_empty() || !fields.variation_editions.is_empty();
         let readings = candidates.iter().map(|entry| crate::Interpretation {
@@ -1208,19 +1219,6 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             if let Some((_, canonical)) = candidates.first() {
                 if candidates.iter().all(|(_, other)| other == canonical) {
                     fields.reporter_canonical = Some((*canonical).to_owned());
-                }
-            }
-            // A journal printed with its series ("(2012), 57 SCLR (2d) 111") that no reporter's spelling holds: the
-            // journal the registry knows without the series, the series kept in its name.
-            if candidates.is_empty() && reading.authority == Some(Authority::Case) {
-                if let Some(journal) = series_journal(&surface) {
-                    fields.reporter_canonical = Some(format!("{} {}", journal.abbreviation, &surface[journal_base(&surface).len()..].trim()));
-                    reading.authority = Some(Authority::Journal);
-                    reading.format = Some(Format::Publication);
-                    reading.reason = "journal_grammar";
-                    if let Some(jurisdiction) = &journal.jurisdiction {
-                        reading.jurisdiction.get_or_insert_with(|| jurisdiction.clone());
-                    }
                 }
             }
         }

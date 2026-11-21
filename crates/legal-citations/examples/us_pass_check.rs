@@ -5,6 +5,8 @@
 //!   cargo run --release --example us_pass_check -- TEXTS [LOST.tsv]
 //!
 //! TEXTS holds the texts separated by U+001E.
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::{extract, Form, Options};
 use std::collections::{BTreeMap, HashSet};
 use std::io::Write;

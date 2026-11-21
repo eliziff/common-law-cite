@@ -1,3 +1,5 @@
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::{api, registry::source_registry};
 use serde_json::{json, Value};
 use std::{fs, path::Path};

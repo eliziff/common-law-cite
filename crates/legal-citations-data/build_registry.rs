@@ -6,6 +6,7 @@ use std::{fs, path::Path};
 use unicode_normalization::UnicodeNormalization;
 
 fn read(path: &str) -> Value {
+    let path = format!("../legal-citations/{path}");
     println!("cargo:rerun-if-changed={path}");
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }

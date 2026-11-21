@@ -3,6 +3,8 @@
 //! neutral citation, and its text. For joining against a store offline.
 //!
 //!     cargo run --release --example corpus_keys -- INPUTS_DIR > KEYS.tsv
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::{extract, Options};
 use std::io::{Read, Write};
 

@@ -41,7 +41,7 @@ struct LookupRules {
 }
 
 static LOOKUP_RULES: LazyLock<LookupRules> = LazyLock::new(||
-    serde_json::from_str(include_str!("../../registry/canlii-index.json")).expect("CanLII index rules"));
+    serde_json::from_slice(legal_grammar::data("canlii-index.json")).expect("CanLII index rules"));
 
 /// CanLII's citation identity for a statute or regulation: the printed
 /// citation folded to the spelling of CanLII's own legislation citations, so
@@ -550,7 +550,7 @@ fn citation_alias_target_info(citation: &Citation, language: Language) -> Option
 static CANLII_IDS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     use std::io::Read;
     let mut text = String::new();
-    flate2::read::GzDecoder::new(&include_bytes!("../../registry/canlii-case-ids.tsv.gz")[..])
+    flate2::read::GzDecoder::new(legal_grammar::data("canlii-case-ids.tsv.gz"))
         .read_to_string(&mut text).expect("CanLII case ids");
     text.lines().filter(|line| !line.starts_with('#'))
         .filter_map(|line| line.split_once('\t')).map(|(key, target)| (key.to_owned(), target.to_owned())).collect()

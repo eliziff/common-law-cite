@@ -2,31 +2,23 @@
 //! run of `u32` words or a UTF-8 string arena, read from the binary's static data. Words are stored as
 //! byte planes (every word's low byte, then every word's second byte, and so on) and rows column by
 //! column, so that counting and slowly changing columns compress to little where the binary is
-//! compressed; a section of words is read back into words once, when the table is first used, and a
-//! lookup is a binary search over sorted rows. String arenas are read in place.
+//! compressed; a word is read from its planes where they lie (read back into words, the tables held 6 MB a second
+//! time), and a lookup is a binary search over sorted rows. String arenas are read in place.
 
 use std::collections::HashMap;
 
-/// `u32` words, read once from their four byte planes (low byte first).
+/// `u32` words, read where they lie in their four byte planes (low byte first).
 #[derive(Clone, Copy)]
-pub struct Words(&'static [u32]);
+pub struct Words(&'static [u8]);
 
 impl Words {
-    /// The words of a section written by [`words`].
-    fn read(planes: &'static [u8]) -> Self {
-        let len = planes.len() / 4;
-        let words: Vec<u32> = (0..len)
-            .map(|index| u32::from_le_bytes([0, 1, 2, 3].map(|plane| planes[plane * len + index])))
-            .collect();
-        Self(Box::leak(words.into_boxed_slice()))
-    }
-
     pub fn len(self) -> usize {
-        self.0.len()
+        self.0.len() / 4
     }
 
     pub fn get(self, index: usize) -> u32 {
-        self.0[index]
+        let len = self.len();
+        u32::from_le_bytes([0, 1, 2, 3].map(|plane| self.0[plane * len + index]))
     }
 
     /// `len` words from `start`.
@@ -97,7 +89,7 @@ impl Blob {
     }
 
     pub fn words(&self, section: usize) -> Words {
-        Words::read(self.0[section])
+        Words(self.0[section])
     }
 
     pub fn rows(&self, section: usize, width: usize) -> Rows {

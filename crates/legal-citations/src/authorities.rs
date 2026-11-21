@@ -65,8 +65,18 @@ fn name(representative: &Citation, full: &[&Citation]) -> Option<String> {
     written(representative)
         .or_else(|| representative.fields.anchor_title.as_ref().map(|title| one_line(&title.text)))
         .or_else(|| representative.fields.instrument_title.clone())
+        .or_else(|| reference_work_title(representative))
         .or_else(|| full.iter().find_map(|citation| written(citation)))
         .filter(|text| !text.is_empty())
+}
+
+/// A dictionary's or encyclopedia's title, which its citation opens with: to its edition or its first parenthesis
+/// ("The Dictionary of Canadian Law, 4th ed (Toronto: …)", "Halsbury's Laws of Canada (online), …").
+fn reference_work_title(citation: &Citation) -> Option<String> {
+    citation.reasons.iter().any(|reason| reason == "dictionary_grammar" || reason == "encyclopedia_grammar").then(|| {
+        let text = citation.span.text.as_str();
+        one_line(&text[..text.find([',', '(']).unwrap_or(text.len())])
+    })
 }
 
 /// Each authority's representative citation, name and citation text, and the authority whose
@@ -136,32 +146,8 @@ pub struct PinpointsRequest {
     pub strict: bool,
 }
 
-/// A pinpoint as a draft holds it: a range as parsed ("62-64"), never inferred from the gaps between its locators; a
-/// single pinpoint names its locator as the engine reads it ("110ff" locates para 110).
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct PinpointValue {
-    pub kind: crate::model::PinpointKind,
-    /// The value, or the range "first-last".
-    pub text: String,
-    pub first: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "binding-types", ts(optional))]
-    pub last: Option<String>,
-    /// In UTF-16 units.
-    pub start: usize,
-    pub end: usize,
-}
 
-impl PinpointValue {
-    /// A parsed pinpoint, written at `start..end`.
-    pub fn read(pinpoint: &crate::model::Pinpoint, start: usize, end: usize) -> Self {
-        let last = pinpoint.last.clone().filter(|last| !last.is_empty());
-        Self { kind: pinpoint.kind, text: last.as_ref().map_or_else(|| pinpoint.first.clone(), |last| format!("{}-{last}", pinpoint.first)),
-            first: pinpoint.first.clone(), last, start, end }
-    }
-}
+pub use crate::model::PinpointValue;
 
 /// The pinpoints written in a selection of a text, each with its kind and place, read as an ibid's are:
 /// the locator words before them ("at para", "s", "pp"), up to three words back, give their kind.

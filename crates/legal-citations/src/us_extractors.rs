@@ -41,7 +41,7 @@ pub struct Edition {
 
 pub fn extractors() -> &'static Extractors {
     static TABLE: LazyLock<Extractors> = LazyLock::new(|| {
-        let blob = Blob::new(include_bytes!(concat!(env!("OUT_DIR"), "/us-extractors.bin")));
+        let blob = Blob::new(legal_grammar::data("us-extractors.bin"));
         Extractors { strings: blob.strings(0), extractors: blob.rows(2, 8), pool: blob.words(3), editions: blob.rows(4, 7) }
     });
     &TABLE

@@ -16,6 +16,9 @@
 //! [`extract`] runs all of them. [`annotate`], [`format`] and [`url`] operate on
 //! its output, and [`registry`] exposes the court, reporter and series data.
 
+// The citation engine's data (legal-citations-data): its tests run the engine.
+#[cfg(test)]
+use legal_citations_data as _;
 pub mod annotate;
 pub mod authorities;
 pub mod aliases;
@@ -29,7 +32,8 @@ pub mod find;
 pub mod format;
 pub mod key;
 pub mod metadata;
-pub mod model;
+pub use legal_citations_model as model;
+mod linked;
 pub mod named;
 pub mod parallel;
 pub mod reference_names;
@@ -508,23 +512,6 @@ pub(crate) fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str
         jurisdiction == place || jurisdiction.strip_prefix(place.as_str()).is_some_and(|rest| rest.starts_with('-')))))
 }
 
-/// A footnote's byte range and number, so `supra note 4` resolves to the
-/// authority first cited in note 4.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct NoteRange {
-    pub number: u32,
-    pub start: usize,
-    pub end: usize,
-    /// Numbering sequence the note belongs to. Documents that restart note
-    /// numbering (per chapter, per part) repeat numbers across sequences; a
-    /// reference prefers a note in its own sequence.
-    #[serde(default)]
-    pub sequence: u32,
-    /// Where the note's marker stands in the text it annotates, when the caller knows it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub anchor: Option<usize>,
-}
 
 /// Find, classify and (optionally) resolve every citation in `text`.
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> {

@@ -941,13 +941,17 @@
         },
         {
           "id": "cite.journal.toa",
-          "pattern": "\\(?(?:17|18|19|20)\\d{2}\\)?\\s+\\d{1,4}(?::\\s*[A-Za-z0-9.-]+)?\\s+[A-Z][A-Za-z&.'(), -]{1,100}?\\s+\\d{1,5}\\b",
+          "pattern": "\\(?(?:17|18|19|20)\\d{2}\\)?,?\\s+\\d{1,4}(?::\\s*[A-Za-z0-9.-]+)?\\s+[A-Z][A-Za-z&.'(), -]{1,100}?(?:\\s*\\(\\d{1,2}(?:st|nd|rd|th|d)\\))?\\s+\\d{1,5}\\b",
           "flags": "",
           "canonical": {},
-          "provenance": "Dialect vs splitter: one character — the title class drops U+2019. The Queen’s vector is the discriminating pair.",
+          "provenance": "Dialect vs splitter: one character — the title class drops U+2019. The Queen’s vector is the discriminating pair. Authored: a comma may follow the parenthesized year, as older McGill notes write it, and a series ordinal the journal's name, as a reporter's does ((2d)).",
           "vectors": [
             {
               "input": "(2019) 97 Can Bar Rev 1 at 12",
+              "groups": {}
+            },
+            {
+              "input": "(2036), 12 Alta L Rev (2d) 33",
               "groups": {}
             },
             {
@@ -7295,10 +7299,10 @@
         },
         {
           "id": "style.quoted-work",
-          "pattern": "(?s)(?<work>[\\p{Lu}][\\p{L}\\p{M}\\p{N}.'’&-]*(?:,?\\s+(?:[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'’&-]*|&|et|al|eds?|de|la|du|des|van|von|di|le|del|della|da|dos|das|der|of|the|and|for|in|on)){0,15},?\\s*(?:[\"“](?:[^\"“”]{1,300}(?:“[^\"“”]{1,200}”[^\"“”]{0,300})?|“[^\"“”]{1,200}”[^\"“”]{0,300})(?:”[^\"“”]{1,300})?[\"”]{1,2}|[‘'][^\\n]{1,300}[’']|[\"“][^\"“”]{1,300})[^\"“”\\n]{0,120})\\s*$",
+          "pattern": "(?s)(?<work>[\\p{Lu}][\\p{L}\\p{M}\\p{N}.'’&-]*(?:,?\\s+(?:[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'’&-]*|&|et|al\\.?|eds?|de|la|du|des|van|von|di|le|del|della|da|dos|das|der|of|the|and|for|in|on)){0,15},?\\s*(?:[\"“](?:[^\"“”]{1,300}(?:“[^\"“”]{1,200}”[^\"“”]{0,300})?|“[^\"“”]{1,200}”[^\"“”]{0,300})(?:”[^\"“”]{1,300})?[\"”]{1,2}|[‘'][^\\n]{1,300}[’']|[\"“][^\"“”]{1,300})[^\"“”\\n]{0,120})\\s*$",
           "flags": "",
           "canonical": {},
-          "provenance": "Changed in two places: the title may hold one nested quotation written with the same double marks, opening it (““A”: B”), closed inside it (“A “B” C”) or with its opening mark merged into the title's (“A”: B”), so the author and title stay with the publication block, and it may close on a straight mark doubled by a curly one; and an author's name may hold the particles del, della, da, dos, das and der (Ana del Lago). Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). Titles in single quotation marks, as OSCOLA and the AGLC write them. Authored: a quoted title may wrap across lines, as a PDF note's does, and a title whose closing quotation mark the author left out runs to the publication ('“What is Right with Section 33.1, (2021)').",
+          "provenance": "Changed in three places: an author list may end “et al.” with its period (Eli Coleman et al., “A Title”); the title may hold one nested quotation written with the same double marks, opening it (““A”: B”), closed inside it (“A “B” C”) or with its opening mark merged into the title's (“A”: B”), so the author and title stay with the publication block, and it may close on a straight mark doubled by a curly one; and an author's name may hold the particles del, della, da, dos, das and der (Ana del Lago). Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). Titles in single quotation marks, as OSCOLA and the AGLC write them. Authored: a quoted title may wrap across lines, as a PDF note's does, and a title whose closing quotation mark the author left out runs to the publication ('“What is Right with Section 33.1, (2021)').",
           "vectors": [
             {
               "input": "Jane Doe, “A Title; With a Subtitle” ",
@@ -7309,6 +7313,12 @@
             {
               "input": "the court said “no” and ",
               "groups": null
+            },
+            {
+              "input": "Ana Kerr et al., “Fen Rights” ",
+              "groups": {
+                "work": "Ana Kerr et al., “Fen Rights” "
+              }
             },
             {
               "input": "Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water” ",

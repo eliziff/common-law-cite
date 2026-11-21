@@ -9,6 +9,8 @@
 //! The matcher semantics are shared with `conformance/run.py` and
 //! `conformance/run.mjs`; see `conformance/README.md`.
 
+// The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.
+use legal_citations_data as _;
 use legal_citations::api;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;

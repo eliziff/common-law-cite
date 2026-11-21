@@ -102,6 +102,41 @@ impl Screened<CompiledGrammar> {
     }
 }
 
+/// A screened grammar asked where a named group starts in its first match in a text.
+pub(crate) trait GroupStart {
+    fn group_start(&self, group: &str, text: &str) -> Option<usize>;
+}
+
+impl GroupStart for Screened<CompiledEcmascriptGrammar> {
+    /// A group every match opens with starts where the match does, which needs no capture engine.
+    fn group_start(&self, group: &str, text: &str) -> Option<usize> {
+        if self.leading.as_deref() == Some(group) {
+            self.find_screened(text).map(|found| found.start())
+        } else {
+            self.captures_screened(text).and_then(|captures| captures.name(group)).map(|found| found.start())
+        }
+    }
+}
+
+impl Screened<legal_grammar::StartGrammar> {
+    /// [`legal_grammar::compile_start_table_entry`] with its literals: a grammar read only for where a match starts,
+    /// which is where the group its every match opens with does, or, having no such group, for where its groups do.
+    pub(crate) fn start(id: &'static str) -> Self {
+        let leading = crate::grammar_literals::entry(id).leading.clone();
+        let groups = leading.is_none();
+        let mut screened = Self::new(move || or_panic(legal_grammar::compile_start_table_entry(id, groups)), Dialect::Linear.literals(id));
+        screened.leading = leading;
+        screened
+    }
+}
+
+impl GroupStart for Screened<legal_grammar::StartGrammar> {
+    fn group_start(&self, group: &str, text: &str) -> Option<usize> {
+        if !self.may_match(text) { return None; }
+        self.grammar().start((self.leading.as_deref() != Some(group)).then_some(group), text)
+    }
+}
+
 impl Screened<CompiledEcmascriptGrammar> {
     /// [`legal_grammar::compile_ecmascript_table_entry`] with its literals.
     pub(crate) fn linear(id: &'static str) -> Self {
@@ -119,15 +154,6 @@ impl Screened<CompiledEcmascriptGrammar> {
         screened
     }
 
-    /// Where `group` starts in the first match in `text`. A group every match opens with starts
-    /// where the match does, which needs no capture engine.
-    pub(crate) fn group_start(&self, group: &str, text: &str) -> Option<usize> {
-        if self.leading.as_deref() == Some(group) {
-            self.find_screened(text).map(|found| found.start())
-        } else {
-            self.captures_screened(text).and_then(|captures| captures.name(group)).map(|found| found.start())
-        }
-    }
 
     pub(crate) fn find_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = regex::Match<'t>> + 't {
         self.may_match(text).then(|| self.grammar().find_iter(text)).into_iter().flatten()

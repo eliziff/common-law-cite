@@ -80,7 +80,7 @@ struct Conventions {
 }
 
 static DATA: LazyLock<Data> = LazyLock::new(|| {
-    let compressed = include_bytes!(concat!(env!("OUT_DIR"), "/named.json.gz"));
+    let compressed = legal_grammar::data("named.json.gz");
     crate::embedded_json(compressed, "compiled named rows")
 });
 

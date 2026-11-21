@@ -10,10 +10,10 @@ use crate::metadata::{self, TailRules};
 use crate::model::{
     Authority, Citation, Fields, Form, NoteDirection, NoteReference, Pinpoint, PinpointKind, Span,
 };
-use crate::screen::{Dialect, Screen, Screened};
+use crate::screen::{Dialect, GroupStart, Screen, Screened};
 use crate::text::javascript_whitespace;
 use crate::{CitationStyle, Options};
-use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
+use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, StartGrammar};
 use regex::Regex;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
@@ -214,10 +214,10 @@ static STYLED_FLOOR: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::line
 // "Reference re Secession of Quebec" / "Re Residential Tenancies Act" /
 // "Renvoi relatif à la sécession du Québec" / "Moore (Re)": a style of cause
 // with one party instead of two.
-static CASE_RE_STYLE: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.case-single-party"));
+static CASE_RE_STYLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.case-single-party"));
 // The title a statute or treaty citation is styled with, ending in the
 // instrument word and optionally carrying its own regnal year and jurisdiction.
-static STATUTE_TITLE: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.statute-title"));
+static STATUTE_TITLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.statute-title"));
 // The Part or Division of an Act a title names before the Act's own: "Division I of Part III of the".
 static STATUTE_PART: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.statute-part"));
 static TRAILING_DATE: LazyLock<Screened<CompiledEcmascriptGrammar>> =
@@ -225,9 +225,9 @@ static TRAILING_DATE: LazyLock<Screened<CompiledEcmascriptGrammar>> =
 // "Author, \u{201c}Article Title\u{201d}" (and any "in Editor, ed," lead-in):
 // the styled part of a secondary source sitting in front of its publication
 // block.
-static QUOTED_WORK: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.quoted-work"));
+static QUOTED_WORK: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.quoted-work"));
 // An unsigned work that opens with its quoted title.
-static QUOTED_TITLE: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.quoted-title"));
+static QUOTED_TITLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.quoted-title"));
 // "Author, Title" when the title is written in sentence case or holds a
 // parenthesis or an identifier.
 static AUTHORED_WORK: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.authored-work"));
@@ -379,7 +379,7 @@ fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>
             }
             if *reason == "book_grammar" && pattern.captures(matched.as_str()).is_some_and(|capture|
                 ["publisher_imprint", "oscola_imprint", "aglc_imprint"].iter().any(|group| capture.name(group).is_some())) {
-                let authored = matched_style_above(&AUTHORED_WORK, "work", value, start, styled.floor(start));
+                let authored = matched_style_above(&*AUTHORED_WORK, "work", value, start, styled.floor(start));
                 // A court/date tail is not a publisher imprint. An authored
                 // work cannot claim a recognised case core as its title.
                 if authored == start || primary.iter().any(|core|
@@ -1097,12 +1097,19 @@ pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize
     let quoted = quotations(window);
     STYLED_FLOOR.find_all(window)
         .filter(|matched| !quoted.iter().any(|quote| quote.start < matched.start() && matched.end() <= quote.end))
-        // An abbreviation's period before a parenthesis or a lowercase word ends no sentence:
-        // "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash".
-        .filter(|matched| !(matched.as_str().trim_end().ends_with('.')
-            && window[matched.end()..].starts_with(|character: char| character == '(' || character.is_lowercase())))
+        .filter(|matched| !ends_no_sentence(matched.as_str(), &window[matched.end()..], &text[floor + matched.end()..]))
         .last()
         .map_or(floor, |matched| floor + matched.end())
+}
+
+/// A floor match that ends no sentence: an abbreviation's period before a parenthesis or a lowercase word the window
+/// holds (`after`: "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash"), and a title's own question or exclamation mark
+/// before a parenthesis, which may open the core itself (`rest`, the text past the match: "Who's Afraid of Gender? (New
+/// York: Knopf, 2024)").
+fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
+    let matched = matched.trim_end();
+    matched.ends_with('.') && after.starts_with(|character: char| character == '(' || character.is_lowercase())
+        || matched.ends_with(['?', '!']) && rest.starts_with('(')
 }
 
 /// The quotations `window` holds whole, each from its opening mark to the mark
@@ -1168,14 +1175,13 @@ impl<'t> StyledFloors<'t> {
         let quoted = &quotes[..quotes.partition_point(|quote| quote.end < core_start)];
         matches.iter().rev()
             .find(|matched| !quoted.iter().any(|quote| quote.start < matched.start && matched.end <= quote.end)
-                && !(window[matched.start..matched.end].trim_end().ends_with('.')
-                    && window[matched.end..].starts_with(|character: char| character == '(' || character.is_lowercase())))
+                && !ends_no_sentence(&window[matched.start..matched.end], &window[matched.end..], &self.text[matched.end..]))
             .map_or(0, |matched| matched.end)
     }
 }
 
 fn matched_style(
-    pattern: &Screened<Regex>,
+    pattern: &impl GroupStart,
     group: &str,
     text: &str,
     core_start: usize,
@@ -1185,7 +1191,7 @@ fn matched_style(
 }
 
 /// [`matched_style`] above a styled floor already found ([`styled_floor`]).
-fn matched_style_above(pattern: &Screened<Regex>, group: &str, text: &str, core_start: usize, floor: usize) -> usize {
+fn matched_style_above(pattern: &impl GroupStart, group: &str, text: &str, core_start: usize, floor: usize) -> usize {
     pattern
         .group_start(group, &text[floor..core_start])
         .and_then(|start| style_span_start(text, floor + start, core_start))
@@ -1201,7 +1207,7 @@ fn statute_style_start(text: &str, core_start: usize, floor: usize) -> usize {
 
 /// [`statute_style_start`] above a paragraph floor already found.
 fn statute_style_start_above(text: &str, core_start: usize, paragraph: usize) -> usize {
-    let start = matched_style(&STATUTE_TITLE, "title", text, core_start, paragraph);
+    let start = matched_style(&*STATUTE_TITLE, "title", text, core_start, paragraph);
     let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
     if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start }
 }
@@ -1226,7 +1232,7 @@ fn work_style_start(text: &str, core_start: usize, floor: usize) -> usize {
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
 fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
-    let quoted = matched_style_above(&QUOTED_WORK, "work", text, core_start, floor);
+    let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
     if quoted < core_start {
         return quoted;
     }
@@ -1234,18 +1240,18 @@ fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize 
     // the floor, a note number and any signal, never in running text.
     let blank = text[floor..core_start].len() - text[floor..core_start].trim_start_matches(javascript_whitespace).len();
     if let Some(opening) = style_span_start(text, floor + blank, core_start) {
-        if let Some(work) = QUOTED_TITLE.captures_screened(&text[opening..core_start]).and_then(|captures| captures.name("work")) {
-            return opening + work.start();
+        if let Some(work) = QUOTED_TITLE.group_start("work", &text[opening..core_start]) {
+            return opening + work;
         }
     }
     // The author's and the plain title's styles are read above the floor found again from this one, whose window
     // reads its quotations from here.
     let floor = styled_floor(text, floor, core_start);
-    let authored = matched_style_above(&AUTHORED_WORK, "work", text, core_start, floor);
+    let authored = matched_style_above(&*AUTHORED_WORK, "work", text, core_start, floor);
     if authored < core_start {
         return authored;
     }
-    matched_style_above(&PLAIN_WORK, "work", text, core_start, floor)
+    matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
 }
 
 /// Past the label of a numbered paragraph and a leading "In" that open the
@@ -1345,7 +1351,7 @@ fn case_style_start_above(text: &str, core_start: usize, floor: usize) -> usize 
     let Some(versus) = CASE_VERSUS.find_all(prefix).last() else {
         // A style of cause with one party ("Reference re Secession of Quebec")
         // has no versus token to anchor on.
-        let mut start = matched_style(&CASE_RE_STYLE, "name", text, core_start, floor);
+        let mut start = matched_style(&*CASE_RE_STYLE, "name", text, core_start, floor);
         // A list's number set against the name it opens ("3.Re Pacific Exploration") is no part of it.
         let digits = text[start..core_start].len() - text[start..core_start].trim_start_matches(|c: char| c.is_ascii_digit()).len();
         if (1..=4).contains(&digits) && text[start + digits..].starts_with('.')

@@ -65,17 +65,10 @@ pub(crate) fn source_links(citations: &mut [Citation], evidence: &[SourceAliasGr
 
 /// The alias table as build.rs compiles it from registry/aliases.json: what the engine binds with, so a store keyed by
 /// it can tell when it changed by these bytes (the JSON itself is not carried in the engine).
-pub static COMPILED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/aliases.bin"));
+pub use crate::model::AliasTarget;
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct AliasTarget {
-    pub key: String,
-    pub citation: String,
-    /// Original evidence-record identifiers in registry/aliases.json.
-    /// These are provenance references, never runtime lookup keys.
-    pub records: Vec<String>,
-}
+pub fn compiled() -> &'static [u8] { legal_grammar::data("aliases.bin") }
+
 
 /// The alias mappings build.rs compiles from registry/aliases.json: targets by structural key and
 /// observed spellings by folded form (each with its target, records and court), and the blocked forms.
@@ -90,7 +83,7 @@ struct Table {
 const NO_COURT: u32 = u32::MAX;
 
 static TABLE: LazyLock<Table> = LazyLock::new(|| {
-    let blob = Blob::new(COMPILED);
+    let blob = Blob::new(compiled());
     let strings = blob.strings(0);
     assert_eq!(strings.get(blob.words(2).get(0)), key::KEY_VERSION, "alias keys must match this engine");
     Table { strings, targets: blob.rows(3, 6), observed: blob.rows(4, 6), records: blob.words(5), blocked: blob.rows(6, 1) }

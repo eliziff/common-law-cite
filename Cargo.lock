@@ -599,6 +599,8 @@ dependencies = [
  "diff-match-patch-rs",
  "fancy-regex",
  "flate2",
+ "legal-citations-data",
+ "legal-citations-model",
  "legal-grammar",
  "legal-text",
  "num-bigint",
@@ -620,8 +622,27 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "legal-citations",
+ "legal-citations-data",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "legal-citations-data"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "legal-grammar",
+ "serde_json",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "legal-citations-model"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]
@@ -629,6 +650,7 @@ name = "legal-citations-py"
 version = "0.1.0"
 dependencies = [
  "legal-citations",
+ "legal-citations-data",
  "pyo3",
 ]
 
@@ -637,6 +659,7 @@ name = "legal-citations-wasm"
 version = "0.1.0"
 dependencies = [
  "legal-citations",
+ "legal-citations-data",
  "wasm-bindgen",
 ]
 
@@ -646,7 +669,9 @@ version = "0.1.0"
 dependencies = [
  "fancy-regex",
  "flate2",
+ "legal-citations-data",
  "regex",
+ "regex-automata",
  "regex-syntax",
  "serde",
  "serde_json",

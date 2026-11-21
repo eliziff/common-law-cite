@@ -6,15 +6,18 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-include = ["src/**", "data/**", "build.rs", "Cargo.toml", "LICENSE", "NOTICE"]
-
-[build-dependencies]
-flate2 = "1"
+include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
 
 [dependencies]
 flate2 = "1"
 fancy-regex.workspace = true
 regex-syntax = "0.8"
 regex.workspace = true
+# The automata the regex crate builds on, for a grammar read on its forward automaton alone (StartGrammar,
+# MatchGrammar): the engines regex already asks of it.
+regex-automata = { version = "0.4", default-features = false, features = ["std", "syntax", "hybrid", "nfa-backtrack", "nfa-pikevm"] }
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+legal-citations-data.workspace = true

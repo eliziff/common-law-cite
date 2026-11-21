@@ -4,6 +4,8 @@
 //!     cargo run --release --example probe_courts -- PROBES.tsv > OUT.tsv
 //!
 //! PROBES.tsv: `key<TAB>text` per line (the key is carried through unchanged).
+// The citation engine's data (legal-citations-data): this runs the engine.
+use legal_citations_data as _;
 use legal_citations::format::Language;
 use legal_citations::url::canlii_case;
 use legal_citations::{extract, Options};
