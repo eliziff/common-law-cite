@@ -218,29 +218,14 @@ fn backtracking(id: &str) -> CompiledGrammar {
     legal_grammar::compile_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
 }
 
-static CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.citation"));
 static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));
 static LAYOUT_CONTINUATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.continuation"));
-static PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::new(|| {
-    [
-        "cue.protected.reporter",
-        "cue.protected.neutral",
-        "cue.protected.statute",
-        "cue.protected.journal",
-        "cue.protected.pinpoint",
-        "cue.protected.code",
-    ]
-    .map(cue)
-});
 static LAYOUT_PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::new(|| {
     [
         "cue.protected.reporter", "cue.protected.neutral", "cue.protected.statute",
         "cue.protected.journal", "cue.protected.pinpoint", "cue.protected.code",
     ].map(layout_cue)
 });
-static SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.signal.cased"));
-static SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.signal.folded"));
 static LAYOUT_SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.cased"));
 static LAYOUT_SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.folded"));
 static CITATION_TAIL: LazyLock<CompiledEcmascriptGrammar> =
@@ -252,25 +237,10 @@ static CROSSREF_SHORT_FORM: LazyLock<CompiledGrammar> =
 static CROSSREF_STOPWORD: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| cue("cue.crossref-stopword"));
 static COUNTER_NOUN: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.counter-noun"));
-static TRAILING_DIGIT: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.heading-trailing-digit"));
-static TRAILING_DATE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.heading-trailing-date"));
-static POSSESSIVE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.heading-possessive"));
 
-const ALL_CAPS_MIN_RATIO: f64 = 0.85;
-const TITLECASE_MIN_RATIO: f64 = 0.6;
-
-/// Whether a line carries or starts a legal citation: a reference or pinpoint
-/// word, a signal, a versus token, a court code, a report series, a bracketed
-/// or parenthesized year, or a U.S. Code section.
-pub(crate) fn has_citation_cue(text: &str) -> bool {
-    CITATION.is_match(text) || PROTECTED[5].is_match(text)
-}
-
-/// The frozen PDF layout cue uses the original table. Registry additions are
-/// valid citations, but a broader cue here can hide a document heading.
+/// Whether a line carries or starts a legal citation: a reference or pinpoint word, a signal, a versus token, a court
+/// code, a report series, a bracketed or parenthesized year, or a U.S. Code section. The frozen PDF layout cue uses the
+/// original table: registry additions are valid citations, but a broader cue here can hide a document heading.
 pub fn layout_has_citation_cue(text: &str) -> bool {
     LAYOUT_CITATION.is_match(text) || LAYOUT_PROTECTED[5].is_match(text)
 }
@@ -332,10 +302,6 @@ fn has_pinpoint_prefix(text: &str) -> bool {
 /// periodical blocks, pinpoints and U.S. Code sections, grouped by kind in
 /// that order.
 pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
-    protected_spans_in(text, false)
-}
-
-fn protected_spans_in(text: &str, expanded: bool) -> Vec<Range<usize>> {
     if !text.chars().any(|character| character.is_numeric()) {
         return Vec::new();
     }
@@ -355,7 +321,7 @@ fn protected_spans_in(text: &str, expanded: bool) -> Vec<Range<usize>> {
         || text
             .split(|character: char| !character.is_ascii_alphanumeric())
             .any(|token| {
-                (if expanded { &DEFS } else { &BASE_DEFS })["cue_statute_sources"]
+                BASE_DEFS["cue_statute_sources"]
                     .split('|')
                     .any(|source| token.eq_ignore_ascii_case(source))
             });
@@ -369,7 +335,7 @@ fn protected_spans_in(text: &str, expanded: bool) -> Vec<Range<usize>> {
         {
             continue;
         }
-        let regex = if expanded { &PROTECTED[index] } else { &LAYOUT_PROTECTED[index] };
+        let regex = &LAYOUT_PROTECTED[index];
         let mut offset = 0;
         // The span is found without the capture engine where the match tells it: the match itself where the grammar is its
         // span alone (the neutral, statute, journal and code citations); a report's, the match but the one character after
@@ -410,34 +376,13 @@ fn normalize(text: &str) -> Cow<'_, str> {
     )
 }
 
-fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static MatchGrammar> {
-    static RES: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
-    static LAYOUT_RES: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
+fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
+    static SLOTS: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
     static ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
-    static LAYOUT_ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
     let index = first.checked_sub(b'A')? as usize;
-    let slots = if expanded { &RES } else { &LAYOUT_RES };
-    let slot = slots
-        .get_or_init(|| std::array::from_fn(|_| OnceLock::new()))
-        .get(index)?;
-    let source = if expanded { &ABBREVIATIONS } else { &LAYOUT_ABBREVIATIONS };
-    let abbreviations = source.get_or_init(|| {
-        let mut values: Vec<String> = serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
-            .expect("source McGill abbreviation inventory");
-        if expanded {
-            // Retain original records and order; authored additions use the same
-            // proven spelling routine, without certifying the inventory entries.
-            let mut seen = values.iter().cloned().collect::<BTreeSet<_>>();
-            for reporter in &registry().reporters {
-                if reporter.source == "reporters-db" { continue; }
-                for surface in reporter.editions.iter().map(|edition| &edition.abbreviation)
-                    .chain(reporter.variations.keys()) {
-                    if seen.insert(surface.clone()) { values.push(surface.clone()); }
-                }
-            }
-        }
-        values
-    });
+    let slot = SLOTS.get_or_init(|| std::array::from_fn(|_| OnceLock::new())).get(index)?;
+    let abbreviations = ABBREVIATIONS.get_or_init(|| serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
+        .expect("source McGill abbreviation inventory"));
     abbreviations
         .iter()
         .any(|value| value.as_bytes().first() == Some(&first))
@@ -457,7 +402,7 @@ fn reporter_citation_re(first: u8, expanded: bool) -> Option<&'static MatchGramm
         })
 }
 
-fn has_reporter_citation(text: &str, expanded: bool) -> bool {
+fn has_reporter_citation(text: &str) -> bool {
     static PREFIX: OnceLock<Regex> = OnceLock::new();
     let prefix = PREFIX.get_or_init(|| {
         let tables = legal_grammar::load_tables().expect("citation grammar");
@@ -471,7 +416,7 @@ fn has_reporter_citation(text: &str, expanded: bool) -> bool {
             return false;
         }
         tried |= bit;
-        reporter_citation_re(first, expanded).is_some_and(|regex| regex.is_match(text))
+        reporter_citation_re(first).is_some_and(|regex| regex.is_match(text))
     })
 }
 
@@ -484,10 +429,9 @@ pub fn warm_layout() {
     let _ = layout_is_citation_continuation(sample);
     let _ = layout_protected_spans(sample);
     let _ = layout_has_citation_signal(sample);
-    let _ = layout_heading_text_plausible(sample);
     let _ = is_citation_shaped_tail(sample);
     for first in b'A'..=b'Z' {
-        let _ = reporter_citation_re(first, false);
+        let _ = reporter_citation_re(first);
     }
 }
 
@@ -495,77 +439,14 @@ pub fn warm_layout() {
 /// neutral, report or statute citation, a two-party case name, a section,
 /// paragraph or page pinpoint, `supra note`/`ibid`, or a periodical block.
 pub fn layout_has_citation_signal(text: &str) -> bool {
-    has_citation_signal_in(text, false)
-}
-
-fn has_citation_signal_in(text: &str, expanded: bool) -> bool {
     let normalized = normalize(text);
-    let (cased, folded) = if expanded {
-        (&SIGNAL_CASED, &SIGNAL_FOLDED)
-    } else {
-        (&LAYOUT_SIGNAL_CASED, &LAYOUT_SIGNAL_FOLDED)
-    };
-    if cased.is_match(&normalized) || folded.is_match(&normalized) {
+    if LAYOUT_SIGNAL_CASED.is_match(&normalized) || LAYOUT_SIGNAL_FOLDED.is_match(&normalized) {
         return true;
     }
     static DIGIT_RUN: OnceLock<Regex> = OnceLock::new();
     DIGIT_RUN.get_or_init(|| Regex::new(r"\d+").expect("digit run regex"))
         .find_iter(&normalized).take(2).count() >= 2
-        && has_reporter_citation(&normalized, expanded)
-}
-
-/// Whether a short line is plausibly a heading: capitalized, not ending in a
-/// number, carrying no citation cue or signal, and all caps or title case.
-pub fn heading_text_plausible(value: &str) -> bool {
-    heading_text_plausible_in(value, true)
-}
-
-pub fn layout_heading_text_plausible(value: &str) -> bool {
-    heading_text_plausible_in(value, false)
-}
-
-fn heading_text_plausible_in(value: &str, expanded: bool) -> bool {
-    let text = value.trim();
-    if text.is_empty() || text.chars().count() > 100 {
-        return false;
-    }
-    let Some(first) = text.chars().next() else {
-        return false;
-    };
-    // A line ending in a number is a list item or a citation, unless the number
-    // is the year of the date a title bears ("ORDER DATED 3 MARCH 2030"): two
-    // or more capitalized words run on into the date, not a place or a label
-    // set before it ("Ottawa, 3 March 2030", "DATE: 3 MARCH 2030").
-    let dated_title = TRAILING_DATE.find(text).is_some_and(|date| {
-        let title = text[..date.start()].trim_end();
-        !title.ends_with([',', ':']) && title.split_whitespace()
-            .filter(|word| word.chars().next().is_some_and(char::is_uppercase)).count() >= 2
-    });
-    if !first.is_alphabetic() || !first.is_uppercase() || (TRAILING_DIGIT.is_match(text) && !dated_title) {
-        return false;
-    }
-    let citation_text = POSSESSIVE.replace_all(text, "$1");
-    let cue = if expanded { has_citation_cue(&citation_text) } else { layout_has_citation_cue(&citation_text) };
-    if cue || has_citation_signal_in(&citation_text, expanded) {
-        return false;
-    }
-    let letters = text.chars().filter(|character| character.is_alphabetic()).collect::<Vec<_>>();
-    let all_caps = letters.len() >= 4
-        && letters.iter().filter(|character| character.is_uppercase()).count() as f64
-            / letters.len() as f64
-            >= ALL_CAPS_MIN_RATIO;
-    let words = text
-        .split_whitespace()
-        .filter(|word| word.chars().any(char::is_alphabetic))
-        .collect::<Vec<_>>();
-    let titlecase = !words.is_empty()
-        && words
-            .iter()
-            .filter(|word| word.chars().next().is_some_and(char::is_uppercase))
-            .count() as f64
-            / words.len() as f64
-            >= TITLECASE_MIN_RATIO;
-    all_caps || titlecase
+        && has_reporter_citation(&normalized)
 }
 
 /// Whether the text after a candidate note marker reads as the rest of a
@@ -643,14 +524,13 @@ mod tests {
     fn cues_keep_every_legacy_cue() {
         for line in LINES {
             if legacy_cue(line) {
-                assert!(has_citation_cue(line), "{line}");
+                assert!(layout_has_citation_cue(line), "{line}");
             }
         }
-        assert!(has_citation_cue("R. v. Jordan"));
-        assert!(has_citation_cue("see 42 U.S.C. § 1983"));
-        assert!(!has_citation_cue("Tuesday afternoon we ate"));
-        // A registry court the legacy table lacked.
-        assert!(has_citation_cue("2020 BCSC 5 and 2019 NSCA 7"));
+        assert!(layout_has_citation_cue("R. v. Jordan"));
+        assert!(layout_has_citation_cue("see 42 U.S.C. § 1983"));
+        assert!(!layout_has_citation_cue("Tuesday afternoon we ate"));
+        assert!(layout_has_citation_cue("2020 BCSC 5 and 2019 NSCA 7"));
     }
 
     #[test]
@@ -691,17 +571,7 @@ mod tests {
     }
 
     #[test]
-    fn headings_tails_short_forms_and_counter_nouns() {
-        assert!(heading_text_plausible("BACKGROUND AND FACTS"));
-        assert!(heading_text_plausible("Standard of Review"));
-        assert!(!heading_text_plausible("R v Jordan, 2016 SCC 27"));
-        assert!(!heading_text_plausible("Part 3"));
-        assert!(!heading_text_plausible("the court held that"));
-        assert!(layout_heading_text_plausible("ORDER DATED 3 MARCH 2030"));
-        assert!(heading_text_plausible("Reasons Delivered March 3, 2030"));
-        assert!(!layout_heading_text_plausible("DATE: 3 MARCH 2030"));
-        assert!(!layout_heading_text_plausible("Ottawa, Ontario, 3 March 2030"));
-        assert!(!layout_heading_text_plausible("Contents 12"));
+    fn tails_short_forms_and_counter_nouns() {
         assert!(is_citation_shaped_tail(" SCR 631"));
         assert!(!is_citation_shaped_tail(" the court held"));
         let text = "as held in Jordan, supra note 4";
