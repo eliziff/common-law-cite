@@ -122,9 +122,8 @@ fn warm_sample() {
     let call = |method: &str, request: serde_json::Value| api::call_value(method, request).expect("warm-up call");
     let extracted = call("extract", serde_json::json!({"text": WARM_SAMPLE,
         "options": {"notes": notes, "splitTier": "safe"}}));
-    call("noteReferences", serde_json::json!({"parts": extracted["sourceParts"], "citations": extracted["citations"]}));
     call("authorities", serde_json::json!({"citations": extracted["citations"], "authorities": extracted["authorities"]}));
-    call("quotedTitles", serde_json::json!({"text": WARM_SAMPLE}));
+    source::quoted_titles(WARM_SAMPLE);
 }
 pub use model::*;
 

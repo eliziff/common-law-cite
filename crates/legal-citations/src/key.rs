@@ -585,8 +585,7 @@ fn num(value: &str) -> Option<String> {
         return None;
     }
     if value.chars().all(|character| character.is_ascii_digit()) {
-        let trimmed = value.trim_start_matches('0');
-        return Some(if trimmed.is_empty() { "0".into() } else { trimmed.into() });
+        return Some(crate::text::plain_number(&value).into());
     }
     Some(value)
 }

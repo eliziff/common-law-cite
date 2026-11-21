@@ -187,7 +187,6 @@ const FRENCH_CODES: [(&str, &str, &str); 5] = [
 /// The CanLII decision page for a neutral or CanLII citation.
 pub fn canlii_case(citation: &Citation, language: Language) -> Option<String> {
     canlii_case_in(citation, language, registry::registry())
-        .or_else(|| source_canlii_case(citation, language))
 }
 
 pub fn source_canlii_routes() -> &'static HashMap<String, String> {
@@ -198,8 +197,6 @@ pub fn source_canlii_routes() -> &'static HashMap<String, String> {
 struct SourceRoutes {
     routes: HashMap<String, String>,
     french_routes: HashMap<String, String>,
-    /// Each neutral code of a court CanLII ids by one code whatever the citation writes ([`registry::Court::canlii_id_code`]).
-    id_codes: HashMap<String, String>,
 }
 
 static SOURCE_ROUTES: LazyLock<SourceRoutes> = LazyLock::new(|| {
@@ -216,9 +213,6 @@ static SOURCE_ROUTES: LazyLock<SourceRoutes> = LazyLock::new(|| {
                 result.french_routes.entry(code.to_ascii_uppercase()).or_insert_with(|| path.clone());
             }
             result.routes.entry(code.to_ascii_uppercase()).or_insert(path);
-            if let Some(id_code) = &court.canlii_id_code {
-                result.id_codes.entry(code.to_ascii_uppercase()).or_insert_with(|| id_code.to_ascii_lowercase());
-            }
         }
         // Codes CanLII uses in decision ids, which link but do not identify the court.
         for code in &court.canlii_codes {
@@ -232,19 +226,6 @@ static SOURCE_ROUTES: LazyLock<SourceRoutes> = LazyLock::new(|| {
     }
     result
 });
-
-/// The code a neutral citation's code puts in CanLII's decision id: the court's one id code where it has one
-/// ([`registry::Court::canlii_id_code`]), else the code as written, lowercased.
-fn id_code(written: &str) -> String {
-    SOURCE_ROUTES.id_codes.get(&written.to_ascii_uppercase()).cloned().unwrap_or_else(|| written.to_ascii_lowercase())
-}
-
-/// A decision number as CanLII writes it in decision ids: without leading zeros
-/// (`2009 PSST 0013` is `2009psst13`).
-fn id_number(number: &str) -> &str {
-    let trimmed = number.trim_start_matches('0');
-    if trimmed.is_empty() && !number.is_empty() { "0" } else { trimmed }
-}
 
 /// The court whose CanLII-only decision-id codes include `written`, and whether the code is French.
 fn canlii_code_court<'r>(registry: &'r Registry, written: &str) -> Option<(&'r registry::Court, bool)> {
@@ -329,7 +310,7 @@ pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::S
         let route = &source_canlii_routes()[&citation.fields.series.as_deref()?.to_uppercase()];
         let jurisdiction = route.split('/').next().unwrap();
         let language = if matches!(jurisdiction, "qc" | "nb") { Language::Fr } else { Language::En };
-        let mut url = source_canlii_case(citation, language)?;
+        let mut url = canlii_case(citation, language)?;
         if let Some(pin) = source.pinpoint_fragments.first().filter(|pin| pin.starts_with("par")) {
             url.push_str(&format!("#{pin}"));
         } else if let Some(pin) = PARAGRAPH.captures(&source.citation_with_style) {
@@ -346,7 +327,7 @@ pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::S
         let start = part.start + crate::source::unspaced_offset(&part.text, at);
         if let Some(citation) = citations.iter().find(|citation| citation.format == Some(Format::CanLii)
             && citation.span.start <= start && start < citation.span.end) {
-            if let Some(url) = source_canlii_case(citation, Language::En) { return Some((citation.index, url)); }
+            if let Some(url) = canlii_case(citation, Language::En) { return Some((citation.index, url)); }
         }
     }
     if matches!(source.kind.as_str(), "statute" | "gazette") {
@@ -361,33 +342,6 @@ pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::S
     None
 }
 
-fn source_canlii_case(citation: &Citation, language: Language) -> Option<String> {
-    if citation.form != Form::Full || citation.is_ambiguous()
-        || !matches!(citation.format, Some(Format::Neutral | Format::CanLii)) {
-        return None;
-    }
-    let canadian = |jurisdiction: &str| jurisdiction == "ca" || jurisdiction.starts_with("ca-");
-    if citation.jurisdiction.as_deref().is_some_and(|jurisdiction| !canadian(jurisdiction))
-        || citation.court.as_ref().is_some_and(|court| key::court(registry::registry(), &court.id)
-            .is_none_or(|court| !canadian(&court.jurisdiction))) {
-        return None;
-    }
-    let fields = &citation.fields;
-    let year = four_digit_year(fields.year.as_deref()?)?;
-    let number = fields.number.as_deref()?;
-    if number.is_empty() || !number.chars().all(|character| character.is_ascii_digit()) { return None; }
-    let surface = if citation.format == Some(Format::CanLii) {
-        citation.court.as_ref()?.text.replace(' ', "")
-    } else { fields.series.as_deref()?.trim().to_owned() };
-    let written = surface.as_str();
-    if written.is_empty() || written.contains(char::is_whitespace) { return None; }
-    let route = source_canlii_routes().get(&written.to_ascii_uppercase())?;
-    let (jurisdiction, database) = route.split_once('/').unwrap_or(("", route));
-    let code = if citation.format == Some(Format::CanLii) { "canlii".to_owned() } else { id_code(written) };
-    let slug = format!("{year}{code}{}", id_number(number));
-    Some(page_url(jurisdiction, database, &year, &slug, language))
-}
-
 /// [`canlii_case`] against `registry`.
 pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Registry) -> Option<String> {
     if citation.form != Form::Full || citation.is_ambiguous() {
@@ -399,7 +353,7 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
     if number.is_empty() || !number.chars().all(|character| character.is_ascii_digit()) {
         return None;
     }
-    let number = id_number(number);
+    let number = crate::text::plain_number(number);
     match citation.format? {
         Format::Neutral => {
             let written = fields.series.as_deref()?.trim();
@@ -491,7 +445,9 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             ))
         }
         Format::CanLii => {
-            let court = citation.court.as_ref().and_then(|court| key::court(registry, &court.id))?;
+            let written = citation.court.as_ref()?;
+            let court = key::court(registry, &written.id).or_else(|| key::court_by_surface(registry, &written.text.replace(' ', "")))?;
+            if !(court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-")) { return None; }
             let route = court.canlii.as_ref()?;
             let slug = format!("{year}canlii{number}");
             Some(page_url(&route.jurisdiction, &route.database, &year, &slug, if court.canlii_french { Language::Fr } else { language }))
@@ -569,10 +525,6 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
     })
 }
 
-pub fn canlii_alias_target(target: &str, language: Language) -> Option<String> {
-    canlii_alias_target_info(target, language).map(|info| info.url)
-}
-
 fn page_url(jurisdiction: &str, database: &str, year: &str, slug: &str, language: Language) -> String {
     let route = if jurisdiction.is_empty() {
         database.to_owned()
@@ -609,22 +561,6 @@ pub fn canlii_search(query: &str, field: SearchField) -> Option<String> {
         SearchField::Id => "id",
     };
     Some(format!("https://www.canlii.org/en/#search/{name}={}", encode_component(value)))
-}
-
-/// A CanLII noteup of the decision `citation` resolves to, keeping `query` as
-/// the typed text: `…#search/origin1={path}&nquery1={query}`.
-pub fn canlii_noteup(citation: &Citation, query: &str) -> Option<String> {
-    let value = query.trim();
-    if value.is_empty() || query.chars().count() > 4096 {
-        return None;
-    }
-    let cited = canlii_case(citation, Language::En)?;
-    let path = cited.strip_prefix("https://www.canlii.org")?;
-    Some(format!(
-        "https://www.canlii.org/en/#search/origin1={}&nquery1={}",
-        encode_component(path),
-        encode_component(value)
-    ))
 }
 
 /// `page_url` with the anchor for `citation`'s first pinpoint, when there is exactly one pinpoint and

@@ -72,7 +72,7 @@ pub fn caselaw(citation: &Citation, registry: &Registry) -> Option<String> {
         }
     };
     Some(row.caselaw.as_ref()?.replace("{year}", citation.fields.year.as_deref()?)
-        .replace("{number}", citation.fields.number.as_deref()?.trim_start_matches('0')))
+        .replace("{number}", crate::text::plain_number(citation.fields.number.as_deref()?)))
 }
 
 /// Whether a page is on CanLII and whether it is a Decisia decision (neither without the `canada` feature).
@@ -106,12 +106,6 @@ fn four_digit_year(value: &str) -> Option<String> {
 // ---------------------------------------------------------------------------
 // A source's page at a pinpoint: the anchor each publisher's page has for it
 
-/// A number as written without its leading zeros (`007` is `7`).
-fn plain_number(digits: &str) -> &str {
-    let trimmed = digits.trim_start_matches('0');
-    if trimmed.is_empty() { "0" } else { trimmed }
-}
-
 /// The anchor a source's page has for a locator its reading labels (`par12`, `page 3`, `2(1)`,
 /// `sec2subsec1`): `par12` on a CanLII decision or a Decisia decision, `page=3` on a PDF, and on a
 /// CanLII statute `sec2` or `sec2subsec1` (`art1457` for an article, `rule3` for a rule), on a
@@ -139,11 +133,11 @@ pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Opti
         "paragraph" => {
             let number = PARAGRAPH.captures(label)?;
             ((canlii && url.path().contains("/doc/")) || decisia)
-                .then(|| format!("par{}", plain_number(&number[1])))
+                .then(|| format!("par{}", crate::text::plain_number(&number[1])))
         }
         "page" => {
             let number = PAGE.captures(label)?;
-            url.path().to_lowercase().ends_with(".pdf").then(|| format!("page={}", plain_number(&number[1])))
+            url.path().to_lowercase().ends_with(".pdf").then(|| format!("page={}", crate::text::plain_number(&number[1])))
         }
         // CanLII anchors a section as sec2 and a subsection as sec2subsec1.
         _ if !canlii => {

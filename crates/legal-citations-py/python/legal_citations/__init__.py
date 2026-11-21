@@ -41,16 +41,6 @@ __all__ = [
 
 
 
-_OPTION_NAMES = {
-    "resolve": "resolve",
-    "parallel": "parallel",
-    "styles": "styles",
-    "notes": "notes",
-    "remove_ambiguous": "removeAmbiguous",
-    "jurisdiction_priority": "jurisdictionPriority",
-    "split_tier": "splitTier",
-}
-
 
 class LegalCitationsError(ValueError):
     """A request the engine rejected. ``code`` is one of ``unknown_method``,
@@ -71,15 +61,13 @@ def call(method: str, request: Optional[Mapping[str, Any]] = None) -> Any:
 
 
 def _options(options: Mapping[str, Any]) -> dict:
+    """Options under the engine's camelCase names; the engine rejects any it does not know."""
     out = {}
     for name, value in options.items():
-        if name not in _OPTION_NAMES:
-            raise TypeError(
-                f"unknown option {name!r}; expected one of {', '.join(sorted(_OPTION_NAMES))}"
-            )
         if name == "notes" and value is not None:
             value = [_note(note) for note in value]
-        out[_OPTION_NAMES[name]] = value
+        head, *rest = name.split("_")
+        out[head + "".join(word.capitalize() for word in rest)] = value
     return out
 
 

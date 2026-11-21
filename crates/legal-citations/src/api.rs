@@ -50,20 +50,11 @@ pub const SCHEMA_VERSION: u32 = 4;
 pub const METHODS: &[&str] = &[
     "extract",
     "resolve",
-    "referenceInfo",
-    "supraHint",
-    "reanchorReference",
     "splitSources",
-    "quoteCitationUnits",
     "registerExtents",
-    "pureReferenceClauses",
-    "quotedTitles",
     "sourceFields",
     "legislationLookup",
-    "caseNamesAgree",
     "authorities",
-    "captionStyleOfCause",
-    "pinpointsAt",
     "key",
     "keyForText",
     "format",
@@ -73,16 +64,12 @@ pub const METHODS: &[&str] = &[
     "chooseCaseCitation",
     "pinpointLayouts",
     "url",
-    "canliiAliasTarget",
     "canliiAliasTargetInfo",
     "sourceAnchor",
-    "sourceUrl",
-    "pinpointLinks",
     "annotate",
     "clean",
     "registry",
     "hasCitation",
-    "matchesReporterHeader",
     "version",
     "warm",
 ];
@@ -167,56 +154,21 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             Ok(Value::Null)
         }
         "resolve" => to_value(resolve(&parse(method, request)?)?),
-        "referenceInfo" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::short_forms::reference_info(&request.text))
-        }
         #[cfg(feature = "canada")]
         "legislationLookup" => {
             let request: HasCitationRequest = parse(method, request)?;
             to_value(url_stage::legislation_lookup(&request.text))
         }
         "authorities" => to_value(crate::authorities::authorities(&parse(method, request)?)),
-        "captionStyleOfCause" => to_value(crate::authorities::caption_style_of_cause(&parse(method, request)?)),
-        "pinpointsAt" => to_value(crate::authorities::pinpoints_at(&parse(method, request)?)),
-        "caseNamesAgree" => to_value(crate::format::case_names_agree(&parse(method, request)?)),
-        "reanchorReference" => {
-            let request: ReanchorRequest = parse(method, request)?;
-            to_value(crate::short_forms::reanchor_reference(&request.link, &request.text))
-        },
-        "supraHint" => {
-            let request: SupraHintRequest = parse(method, request)?;
-            to_value(if request.fallback {
-                crate::short_forms::fallback_hint(&request.text)
-            } else {
-                crate::short_forms::supra_hint(&request.text, request.aggressive)
-            })
-        }
         "splitSources" => {
             let request: SplitSourcesRequest = parse(method, request)?;
             to_value(split_sources(&request))
-        }
-        "quoteCitationUnits" => {
-            let request: QuoteCitationUnitsRequest = parse(method, request)?;
-            to_value(quote_citation_units(request.texts))
-        }
-        "quotedTitles" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::source::quoted_titles(&request.text))
-        }
-        "pureReferenceClauses" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::source::pure_reference_clauses(&request.text))
         }
         "sourceFields" => {
             let request: SourceFieldsRequest = parse(method, request)?;
             to_value(crate::source::extract_text_fields(&request.text, request.jurisdiction_priority.as_deref().is_some_and(crate::source::us_jurisdiction)))
         }
         "key" => to_value(key(&parse(method, request)?)),
-        "matchesReporterHeader" => {
-            let request: ReporterHeaderRequest = parse(method, request)?;
-            to_value(crate::cues::matches_reporter_header(&request.text, &request.citations))
-        }
         "keyForText" => to_value(key_for_text(&parse(method, request)?)?),
         "format" => to_value(format(&parse(method, request)?)?),
         "formatArticle" => to_value(format_stage::article(&parse(method, request)?)),
@@ -244,26 +196,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             let request: Request = parse(method, request)?;
             to_value(request.labels.iter().map(|label| url_stage::source_anchor_within(&request.url, &request.kind, label, request.depth))
                 .collect::<Vec<_>>())
-        },
-        "sourceUrl" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Request { url: String, anchor: Option<String> }
-            let request: Request = parse(method, request)?;
-            to_value(url_stage::source_url(&request.url, request.anchor.as_deref()))
-        },
-        "pinpointLinks" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Request { pinpoints: Vec<crate::model::Pinpoint>, url: String }
-            let request: Request = parse(method, request)?;
-            to_value(url_stage::pinpoint_links(&request.pinpoints, &request.url))
-        },
-        #[cfg(feature = "canada")]
-        "canliiAliasTarget" => {
-            let request: AliasTargetRequest = parse(method, request)?;
-            let page = url_stage::canlii_alias_target(&request.target, api_language("canliiAliasTarget", request.language.as_deref())?);
-            to_value(if request.pdf { page.and_then(|page| url_stage::canlii_pdf_url(&page)) } else { page })
         },
         #[cfg(feature = "canada")]
         "canliiAliasTargetInfo" => {
@@ -336,7 +268,7 @@ fn parse<T: for<'de> Deserialize<'de>>(method: &str, mut request: Value) -> Resu
 /// Normalize convenience-call options once, at the engine boundary.
 fn normalize_options(method: &str, request: &mut Value) -> Result<(), ApiError> {
     let object = request.as_object_mut().ok_or_else(|| ApiError::invalid("request must be an object"))?;
-    if !matches!(method, "extract" | "keyForText" | "format" | "url" | "annotate" | "annotationRanges") { return Ok(()); }
+    if !matches!(method, "extract" | "keyForText" | "format" | "url" | "annotate") { return Ok(()); }
     static OPTION_NAMES: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
         serde_json::to_value(Options::default()).expect("options serialize")
             .as_object().unwrap().keys().cloned().collect()
@@ -359,7 +291,7 @@ fn normalize_options(method: &str, request: &mut Value) -> Result<(), ApiError> 
     }
     let extracts = match method {
         "format" | "url" => object.get("text").is_some_and(|value| !value.is_null()),
-        "annotate" | "annotationRanges" => object.get("annotations").is_none_or(Value::is_null),
+        "annotate" => object.get("annotations").is_none_or(Value::is_null),
         _ => true,
     };
     if !extracts && has_extraction_options {
@@ -377,24 +309,6 @@ fn normalize_options(method: &str, request: &mut Value) -> Result<(), ApiError> 
 struct Empty {}
 
 // ---------------------------------------------------------------- extract
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct SupraHintRequest {
-    pub text: String,
-    pub aggressive: bool,
-    #[serde(default)]
-    pub fallback: bool,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ReanchorRequest {
-    pub link: String,
-    pub text: String,
-}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -424,12 +338,6 @@ pub struct SourceFieldsRequest {
     pub text: String,
     #[serde(default)]
     pub jurisdiction_priority: Option<Vec<String>>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct QuoteCitationUnitsRequest {
-    texts: Vec<String>,
 }
 
 /// A note's parts as the note splitter gives them (UTF-16 offsets), each with the first authority it refers to and
@@ -514,14 +422,6 @@ pub struct ExtractRequest {
     /// Unit of every offset in the response, and of `options.notes` ranges.
     #[serde(default)]
     pub offset_unit: OffsetUnit,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ReporterHeaderRequest {
-    pub text: String,
-    pub citations: Vec<Citation>,
 }
 
 #[derive(Clone, Debug, Serialize)]

@@ -30,7 +30,7 @@ def test_extract_offsets_are_python_indices():
 
 
 def test_unknown_option_is_rejected():
-    with pytest.raises(TypeError):
+    with pytest.raises(legal_citations.LegalCitationsError):
         legal_citations.extract("x", resolv=True)
     with pytest.raises(legal_citations.LegalCitationsError) as error:
         legal_citations.call("nope", {})

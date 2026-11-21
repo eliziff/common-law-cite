@@ -696,19 +696,6 @@ pub fn compile_start_table_entry(entry_id: &str, groups: bool) -> Result<StartGr
     })
 }
 
-pub fn compile_pattern(id: &str, pattern: &str, flags: &str) -> Result<FancyRegex> {
-    compile_entry(
-        &GrammarEntry {
-            id: id.to_owned(),
-            pattern: pattern.to_owned(),
-            flags: flags.to_owned(),
-            rust: false,
-            conventions: Vec::new(),
-        },
-        &HashMap::new(),
-    )
-}
-
 pub fn compile_ecmascript_pattern(
     id: &str,
     pattern: &str,

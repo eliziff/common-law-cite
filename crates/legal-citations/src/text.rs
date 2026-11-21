@@ -11,6 +11,12 @@ pub(crate) fn python_whitespace(character: char) -> bool {
 static DIGIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\p{Nd}$").unwrap());
 /// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
 /// Convert their numeric representation without limiting Python's integer size.
+/// A number as written without its leading zeros (`007` is `7`, `000` is `0`).
+pub(crate) fn plain_number(digits: &str) -> &str {
+    let trimmed = digits.trim_start_matches('0');
+    if trimmed.is_empty() && !digits.is_empty() { "0" } else { trimmed }
+}
+
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
     let digit = |character: char| DIGIT.is_match(character.encode_utf8(&mut [0; 4]));
     let ascii = value.chars().map(|character| {

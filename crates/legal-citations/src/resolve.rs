@@ -1682,12 +1682,7 @@ fn reporter_readings(citation: &Citation) -> Vec<(Option<&str>, String)> {
 }
 
 fn normal_number(value: &str) -> String {
-    let trimmed = value.trim().trim_start_matches('0');
-    if trimmed.is_empty() {
-        "0".into()
-    } else {
-        trimmed.to_lowercase()
-    }
+    match crate::text::plain_number(value.trim()) { "" => "0".into(), plain => plain.to_lowercase() }
 }
 
 // Established structure-parser name matching: preserve word boundaries while

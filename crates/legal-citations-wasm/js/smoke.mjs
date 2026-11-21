@@ -9,6 +9,6 @@ const { start, end, text: core } = citations[0].span;
 assert.equal(text.slice(start, end), core, "utf16 offsets index JS strings");
 assert.equal(lc.version().version, JSON.parse((await import("node:fs")).readFileSync(new URL("./package.json", import.meta.url))).version);
 assert.throws(() => lc.call("nope"), (error) => error instanceof lc.LegalCitationsError && error.code === "unknown_method");
-assert.throws(() => lc.extract("x", { resolv: true }), TypeError);
+assert.throws(() => lc.extract("x", { resolv: true }), lc.LegalCitationsError);
 assert.equal(lc.hasCitation("nothing here"), false);
 console.log("npm smoke: ok");

@@ -33,17 +33,6 @@ pub enum Language {
     Fr,
 }
 
-impl Language {
-    /// `fr`, `fr-CA`, `FR` → French; anything else English.
-    pub fn from_code(code: &str) -> Self {
-        if code.trim().to_lowercase().starts_with("fr") {
-            Self::Fr
-        } else {
-            Self::En
-        }
-    }
-}
-
 /// Rendering options.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Style {
@@ -993,8 +982,7 @@ fn flush_digits(output: &mut String, digits: &mut String) {
     if digits.is_empty() {
         return;
     }
-    let trimmed = digits.trim_start_matches('0');
-    let trimmed = if trimmed.is_empty() { "0" } else { trimmed };
+    let trimmed = crate::text::plain_number(digits);
     // Length-prefixed so `9` < `10` < `100` under plain string comparison.
     output.push_str(&format!("{:02}{trimmed}", trimmed.len()));
     digits.clear();

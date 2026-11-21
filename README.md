@@ -96,18 +96,13 @@ so all of them accept the same requests and return the same JSON:
 | `extract` | `{text, options?, offsetUnit?}` | `{schemaVersion, offsetUnit, citations}` |
 | `key` | `{citation}` | `{keyVersion, key}` |
 | `resolve` | `{citations, notes?, aliasGroups?}` | `{citations, resolutions, authorities}` |
-| `referenceInfo` | `{text}` | `{kind, notes, normalized}`: a reference's kind (ibid, supra, short form) and the notes it names; note digits are strings in note/n/nn pattern precedence |
-| `bareCitation` | `{text, kind}` | the authority's bare text for lookup, without signals, commentary or a short-form definition |
-| `stripCitationTail` | `{text}` | citation text without a book of authorities' tab suffix |
 | `legislationLookup` | `{text}` | `{candidates, jurisdiction}` using CanLII legislation-index spelling rules; candidates require an index match before becoming a URL |
-| `correctCitation` | `{text, kind, style?, jurisdiction?, sourceLayout?, reporter?, correctedReporter?, page?, metadata?}` | `{citation, full, page}` using Eyecite's corrected-citation routines; supplied source layout is retained outside an established U.S. jurisdiction |
 | `keyForText` | `{text, options?}` | `{keyVersion, key, reason?, keys}` |
 | `format` | `{citation}` \| `{text}` \| `{pinpoint}`, `language?`, `rangeDash?` | `{citations: [{index, formatted}]}` \| `{pinpoint}` |
 | `url` | `{citation}` \| `{text}`, `language?`, `anchor?` | `{urls: [{index, url}]}` |
 | `annotate` | `{text, annotations? \| before/after templates, span?, source?, cleanSteps?, unbalancedTags?}` | `{text}` |
 | `clean` | `{text, steps}` | `{text}` |
 | `registry` | `{table?, surface?}` | the registry, one table, or the entries a surface names |
-| `classifyExcerpt` | `{excerpt}` | prose / authority list / mixed classification |
 | `hasCitation` | `{text}` | `{hasCitation}` |
 | `version` | `{}` | crate, schema, key and grammar versions, registry counts |
 
