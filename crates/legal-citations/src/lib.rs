@@ -151,45 +151,23 @@ pub enum OffsetUnit {
     Utf16,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub enum SupraMode {
-    #[default]
-    Safe,
-    Aggressive,
-    /// Safe linking, except that a supra whose written short name names exactly one earlier
-    /// citation by its short form (its bracketed short form, or every word of the name it was
-    /// cited by) links to it even when its note number names another note.
-    Named,
-}
-
 /// How far a note splitter's references are linked where the evidence is incomplete
 /// ([`Options::split_tier`]): `safest` links the fewest references wrongly, `safe` links what a reference's own note and
 /// words support, `moderate` also reads a supra by its name where the note it numbers cites another work, and
 /// `aggressive` also continues an ibid from the last source of a note that names several. Every tier also splits notes
 /// into source rows ([`source::split_notes`]): a semicolon inside brackets or quotes,
 /// a sentence that cites nothing with the source after it, a supra with its name, a citation whole.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum SplitTier {
     Safest,
+    #[default]
     Safe,
     Moderate,
     Aggressive,
 }
 
-impl SplitTier {
-    /// The supra linking each tier resolves with.
-    pub(crate) fn supra_mode(self) -> SupraMode {
-        match self {
-            Self::Safest | Self::Safe => SupraMode::Safe,
-            Self::Moderate => SupraMode::Named,
-            Self::Aggressive => SupraMode::Aggressive,
-        }
-    }
-}
 
 /// A citation guide whose forms the finder recognizes beyond the forms every guide shares.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -249,10 +227,6 @@ pub struct Options {
     /// All E.R. 602"), or whose leading 1 was read as a letter l or I ("(l915)"), where the registry knows the reporter
     /// and it ran that year. For OCR'd text; off by default.
     pub ocr_repairs: bool,
-    /// Supra hint capture uses aggressive mode by default.
-    pub supra_hint_mode: SupraMode,
-    /// Inferred and bare-note linking runs only in aggressive mode.
-    pub supra_linking_mode: SupraMode,
     /// The guides whose own forms are recognized; every guide's when absent.
     pub styles: Option<Vec<CitationStyle>>,
     /// Leave out what a document's own list or table of authorities holds: its entries list the
@@ -262,12 +236,11 @@ pub struct Options {
     /// ("Oakes at 138" … "R v Oakes, [1986] 1 SCR 103") as a reference to it, which has no
     /// earlier citation. Eyecite reads references only after the full citation.
     pub early_references: bool,
-    /// Resolve references as a note splitter's rows read them, at this tier ([`SplitTier`]) in place of
-    /// `supra_linking_mode`: an ibid continues from the last part that is a
-    /// source, past prose, a part inside another part's parentheses and a decision's subsequent
-    /// history, or from the part its own name names in the note before; a supra whose numbered note
-    /// cites another work, or none, is read by its name. Absent, references resolve as before.
-    pub split_tier: Option<SplitTier>,
+    /// How far references are linked ([`SplitTier`], safe by default). A document's notes are read as their rows: an ibid
+    /// continues from the last part that is a source, past prose, a part inside another part's parentheses and a
+    /// decision's subsequent history, or from the part its own name names in the note before; a supra whose numbered
+    /// note cites another work, or none, is read by its name.
+    pub split_tier: SplitTier,
     /// The linking rules a split tier's references resolve with, each its own mechanism ([`Linking`]);
     /// absent, the tier's own.
     pub linking: Option<Linking>,
@@ -312,7 +285,7 @@ pub struct Linking {
     /// one work of the note it numbers.
     pub descriptive_names: bool,
     /// A supra whose name is exactly one earlier work's short form names it even where its number
-    /// names another note ([`SupraMode::Named`]'s rule, for any tier).
+    /// names another note ([`SplitTier::Moderate`]'s rule, for any tier).
     pub named_override: bool,
     /// A bare supra numbering a note of several works names the note's first.
     pub first_of_note: bool,
@@ -468,12 +441,10 @@ impl Default for Options {
             alias_keys: true,
             year_runs: false,
             ocr_repairs: false,
-            supra_hint_mode: SupraMode::Aggressive,
-            supra_linking_mode: SupraMode::Safe,
             styles: None,
             skip_authority_lists: false,
             early_references: false,
-            split_tier: None,
+            split_tier: SplitTier::Safe,
             linking: None,
             extents: Vec::new(),
         }
@@ -577,12 +548,12 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
-    let mut parts = source::split_notes(text, notes, options.split_tier, &citations, &priority);
+    let mut parts = source::split_notes(text, notes, &citations, &priority);
     // A work's own short form written after it refers to it ([`Linking::short_form_references`],
     // [`Linking::bare_mentions`]).
     // The mechanisms the host names, else its split tier's.
-    let linking = options.linking.clone().or_else(|| options.split_tier.map(Linking::for_tier));
-    if let Some(linking) = linking.as_ref().filter(|linking| linking.short_form_references || linking.bare_mentions) {
+    let linking = options.linking.clone().unwrap_or_else(|| Linking::for_tier(options.split_tier));
+    if linking.short_form_references || linking.bare_mentions {
         let defined = parts.iter().filter(|part| part.text.contains('[')).filter_map(|part| {
             let short = short_forms::clean_short_form(&part.fields.short_form);
             (!short.is_empty() && part.text.contains(short.as_str())).then_some((short, part.end))
@@ -593,7 +564,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
         }
     }
     // A locator a note writes outside every citation ([`Linking::bare_locators`]).
-    if linking.as_ref().is_some_and(|linking| linking.bare_locators) {
+    if linking.bare_locators {
         let provisions = notes.iter().filter_map(|note| text.get(note.start..note.end).map(|written| (note.start, written)))
             .flat_map(|(offset, written)| short_forms::provision_mentions(written).into_iter()
                 .map(move |(range, name)| (offset + range.start..offset + range.end, name)))
@@ -622,7 +593,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     let candidates = source::linked_ibid_candidates(text, notes, &parts);
     if !candidates.is_empty() {
         let preview = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, options.supra_hint_mode, options.supra_linking_mode, options.split_tier,
+            &parts, options.split_tier,
             options.linking.as_ref(), &options.extents, Some(text));
         let linked = candidates.into_iter().filter(|&index| {
             let previous = &notes[index - 1];
@@ -636,7 +607,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     }
     let resolutions = if options.resolve {
         let resolutions = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, options.supra_hint_mode, options.supra_linking_mode, options.split_tier,
+            &parts, options.split_tier,
             options.linking.as_ref(), &options.extents, Some(text));
         // Each citation by its index, the first that holds it as a search from the start finds it.
         let mut positions = std::collections::HashMap::with_capacity(citations.len());

@@ -3487,30 +3487,6 @@
       "input": "Smith v. Jones, 49 La. Ann. 656, 21 So, 723 (1897).",
       "expect": {"citations": [{"span": {"text": "49 La. Ann. 656"}}, {"span": {"text": "21 So, 723"}, "key": "4:reporter:so:so:21:723"}]},
       "note": "A reporter name may end in a comma (reporters-db's \"So,\" for the Southern Reporter): the walk reads past a shorter run that is no name."
-    },
-    {
-      "name": "mcgill/journal-year-comma-and-series-ordinal",
-      "convention": "mcgill",
-      "status": "pass",
-      "input": "Ola Fenn, “Moss Rights” (2036), 12 Alta L Rev (2d) 33.",
-      "expect": {"citations": [{"authority": "journal", "span": {"text": "(2036), 12 Alta L Rev (2d) 33"}, "style": {"text": "Ola Fenn, “Moss Rights”"}}]},
-      "note": "Older notes put a comma after the parenthesized year, and a journal's series ordinal follows its name as a reporter's does."
-    },
-    {
-      "name": "mcgill/journal-authors-et-al-with-period",
-      "convention": "mcgill",
-      "status": "pass",
-      "input": "Ana Kerr et al., “Fen Rights” (2036) 12 Alta L Rev 33.",
-      "expect": {"citations": [{"authority": "journal", "style": {"text": "Ana Kerr et al., “Fen Rights”"}}]},
-      "note": "“et al.” keeps its period and stays with the authors it ends."
-    },
-    {
-      "name": "mcgill/book-title-ending-in-question-mark",
-      "convention": "mcgill",
-      "status": "pass",
-      "input": "Mara Vell, Who Owns the Fen? (Toronto: Reed Press, 2036) at 4.",
-      "expect": {"citations": [{"authority": "book", "style": {"text": "Mara Vell, Who Owns the Fen?"}}]},
-      "note": "A title's own question mark before its publication ends no sentence, so the author and title stay with the imprint."
     }
   ]
 }

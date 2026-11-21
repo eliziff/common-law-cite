@@ -9,7 +9,7 @@ export class LegalCitationsError extends Error {
   }
 }
 
-const OPTION_NAMES = new Set(["resolve", "parallel", "styles", "notes", "removeAmbiguous", "jurisdictionPriority", "supraHintMode", "supraLinkingMode"]);
+const OPTION_NAMES = new Set(["resolve", "parallel", "styles", "notes", "removeAmbiguous", "jurisdictionPriority", "splitTier"]);
 
 export function makeApi(getRawCall) {
   function call(method, request = {}) {
@@ -60,7 +60,7 @@ export function makeApi(getRawCall) {
   return {
     call,
     resolve(citations, options = {}) {
-      rejectUnknown(options, ["notes", "aliasGroups", "readingOrder", "sourceParts", "supraHintMode", "supraLinkingMode"]);
+      rejectUnknown(options, ["notes", "aliasGroups", "readingOrder", "sourceParts", "splitTier"]);
       return call("resolve", { citations, ...options });
     },
     extract(text, options = {}) {

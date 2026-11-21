@@ -3,8 +3,8 @@
 /**
  * A journal article's parts.
  */
-export type Article = { authors: Array<string>, title: string, year: string | null, volume: string | null, issue: string | null, journal: string | null, firstPage: string | null, 
+export type Article = { authors: Array<string>, title: string, year?: string | null, volume?: string | null, issue?: string | null, journal?: string | null, firstPage?: string | null, 
 /**
  * An online paper's own document citation, used when there is no journal.
  */
-docCitation: string | null, };
+docCitation?: string | null, };

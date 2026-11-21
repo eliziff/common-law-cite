@@ -9,4 +9,4 @@ export type ExtractResponse = { schemaVersion: number, offsetUnit: OffsetUnit, c
  * How each reference resolved (with `options.resolve`), its source part indexed into
  * `source_parts`: the antecedent of a reference to a book, report or page no citation names.
  */
-resolutions: Array<Resolution>, };
+resolutions?: Array<Resolution>, };

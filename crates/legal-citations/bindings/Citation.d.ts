@@ -60,7 +60,7 @@ parallelGroup?: number | null,
  */
 antecedent?: number | null, 
 /**
- * The versioned identity key of the authority (see [`crate::key`]).
+ * The versioned identity key of the authority (see `legal_citations::key`).
  */
 key?: string | null, 
 /**

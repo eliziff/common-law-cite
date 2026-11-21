@@ -34,7 +34,7 @@
 use crate::key;
 use crate::model::{Citation, Form};
 use crate::registry::fold;
-use crate::{NoteRange, SplitTier, SupraMode};
+use crate::{NoteRange, SplitTier};
 use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
 use serde::{Deserialize, Serialize};
@@ -70,7 +70,7 @@ pub struct Resolution {
     /// * supra and references: `note_and_name`, `note_only`, `name_only`,
     ///   `ambiguous_note`, `ambiguous_name`, `note_out_of_range`,
     ///   `note_without_authority`, `note_name_conflict`, `no_match`, `no_hint`,
-    ///   `named_short_form` (linking mode [`SupraMode::Named`]), `acronym`;
+    ///   `named_short_form` (tier [`SplitTier::Moderate`]), `acronym`;
     /// * short forms: `short_reporter`, `short_name`, `short_ambiguous`,
     ///   `short_no_match`;
     /// * `unknown_form` for [`Form::Unknown`].
@@ -226,35 +226,29 @@ pub fn resolve(citations: &mut [Citation], notes: Option<&[NoteRange]>) {
 /// The resolution of every non-full citation with the reason for it, without
 /// changing the citations.
 pub fn resolve_with_reasons(citations: &[Citation], notes: Option<&[NoteRange]>) -> Vec<Resolution> {
-    resolve_with_links(citations, notes, &[])
+    resolve_with_sources(citations, notes, &[], None, &[], SplitTier::Safe, None, &[], None)
 }
 
-pub(crate) fn resolve_with_links(citations: &[Citation], notes: Option<&[NoteRange]>, links: &[(usize, usize)]) -> Vec<Resolution> {
-    Resolver::new(citations, notes, links).run()
-}
-
-/// Resolve references against ordered citation and source-part identities.
-/// URLs enrich the result after an antecedent has been identified.
+/// Resolve references against ordered citation and source-part identities, linking at `tier` with its mechanisms
+/// (or `linking`'s). URLs enrich the result after an antecedent has been identified.
 pub(crate) fn resolve_with_sources(
     citations: &[Citation], notes: Option<&[NoteRange]>, links: &[(usize, usize)],
-    order: Option<Vec<usize>>, parts: &[SourcePart], hint_mode: SupraMode,
-    linking_mode: SupraMode, split_tier: Option<SplitTier>, linking: Option<&crate::Linking>, extents: &[crate::Extent],
-    text: Option<&str>,
+    order: Option<Vec<usize>>, parts: &[SourcePart], tier: SplitTier, linking: Option<&crate::Linking>,
+    extents: &[crate::Extent], text: Option<&str>,
 ) -> Vec<Resolution> {
     let mut resolver = Resolver::new(citations, notes, links);
     resolver.text = text;
     resolver.extents = extents;
-    resolver.linking = linking.cloned().or_else(|| split_tier.map(crate::Linking::for_tier)).unwrap_or_default();
-    let linking_mode = split_tier.map_or(linking_mode, SplitTier::supra_mode);
+    resolver.linking = linking.cloned().unwrap_or_else(|| crate::Linking::for_tier(tier));
     resolver.reading_order = order;
     resolver.source_parts = parts;
-    resolver.supra_hint_mode = hint_mode;
-    resolver.supra_linking_mode = linking_mode;
-    resolver.split = split_tier.is_some();
+    resolver.tier = tier;
+    // A document's notes split into parts are read as their rows; a text without notes has none.
+    resolver.split = !parts.is_empty();
     let drifts = resolver.renumbering();
     // A document renumbered its notes when at least three supras each name exactly one earlier citation in another
     // note than the one they number; its drift is the distance most of them share.
-    if linking_mode == SupraMode::Named { resolver.renumbered = drifts.len() >= 3; }
+    if tier == SplitTier::Moderate { resolver.renumbered = drifts.len() >= 3; }
     let mut counts = HashMap::new();
     for drift in &drifts { *counts.entry(*drift).or_insert(0usize) += 1; }
     resolver.drift = counts.into_iter().max_by_key(|&(drift, count)| (count, -drift.abs()))
@@ -282,8 +276,7 @@ struct Resolver<'a> {
     authority_members: HashMap<usize, Vec<usize>>,
     reading_order: Option<Vec<usize>>,
     source_parts: &'a [SourcePart],
-    supra_hint_mode: SupraMode,
-    supra_linking_mode: SupraMode,
+    tier: SplitTier,
     source_urls: HashMap<Target, String>,
     source_origins: HashMap<Target, usize>,
     /// Whether a document's supra note numbers drift from the notes their names cite (its notes
@@ -349,8 +342,8 @@ struct History {
 
 impl History {
     fn push(&mut self, record: ReferenceSource, kind: &str,
-        linking_mode: SupraMode) {
-        if linking_mode == SupraMode::Aggressive
+        tier: SplitTier) {
+        if tier == SplitTier::Aggressive
             && record.target.as_deref().is_some_and(|target| !target.is_empty()) {
             for form in short_forms::infer(record.verbatim.as_deref().unwrap_or(""), kind) {
                 self.inferred.push(ReferenceSource {
@@ -400,8 +393,7 @@ impl<'a> Resolver<'a> {
             authority_members,
             reading_order: None,
             source_parts: &[],
-            supra_hint_mode: SupraMode::Aggressive,
-            supra_linking_mode: SupraMode::Safe,
+            tier: SplitTier::Safe,
             source_urls: HashMap::new(),
             source_origins: HashMap::new(),
             renumbered: false,
@@ -566,7 +558,7 @@ impl<'a> Resolver<'a> {
         // the note's prose, inner parentheticals and subsequent history do not count, and at the
         // aggressive tier an ibid continues from the note's last source part.
         history.previous_note_sources = history.note_sources.clone();
-        if self.split && (self.supra_linking_mode != SupraMode::Aggressive || self.linking.no_ibid_last_part)
+        if self.split && (self.tier != SplitTier::Aggressive || self.linking.no_ibid_last_part)
             && !history.note_sources.is_empty() {
             let distinct = history.note_sources.iter().collect::<std::collections::HashSet<_>>();
             history.last_part_target = Some(if distinct.len() == 1 { history.note_sources[0].clone() } else { None });
@@ -830,7 +822,7 @@ impl<'a> Resolver<'a> {
         // Such a part is recorded by its full citations, not as one more source.
         if !several_full {
             history.push(self.source_record(Some(&range), part.text.clone(), record_target, short_form, Some(part_index)),
-                kind, self.supra_linking_mode);
+                kind, self.tier);
             if reference.kind.is_empty() && !history_part && !prose && !enclosed {
                 history.principal = Some(history.records.len() - 1);
             }
@@ -897,7 +889,7 @@ impl<'a> Resolver<'a> {
         let linking = &self.linking;
         // A short name written exactly as one earlier citation's short form names it, whatever
         // note number is written with it.
-        let named = || (self.supra_linking_mode == SupraMode::Named || linking.named_override).then(|| {
+        let named = || (self.tier == SplitTier::Moderate || linking.named_override).then(|| {
             let hint = if linking.name_reading { short_forms::reading_hints(text).into_iter().next().unwrap_or_default() }
                 else { short_forms::supra_hint(text, true) };
             let (resource, method) = short_forms::resolve_registry_hint("", &hint, registry);
@@ -939,6 +931,7 @@ impl<'a> Resolver<'a> {
             .collect::<Vec<_>>();
         let matching = short_forms::Matching { reading: linking.name_reading, matching: linking.name_matching,
             distinguishing: linking.distinguishing_words, near: linking.near_names, descriptive: linking.descriptive_names,
+            document: registry,
             first_of_note: linking.first_of_note, short_forms: linking.short_forms, fits, prefers,
             body: at.filter(|_| linking.body_names).and_then(|position| self.body_clause(position)),
             nameless: linking.nameless_notes, best_fit: linking.note_best_fit };
@@ -952,8 +945,7 @@ impl<'a> Resolver<'a> {
             let drifted = self.drift.zip(written.parse::<i64>().ok()).map(|(drift, written)| (written + drift).to_string());
             Some(drifted.is_some_and(|note| scoped_registry.iter().any(|entry| entry.note_is(&note) && entry.target() == id)))
         };
-        let (strict, reason) = short_forms::resolve_registry_with(text, &scoped_registry,
-            self.supra_hint_mode == SupraMode::Aggressive, sequence, self.split, &matching);
+        let (strict, reason) = short_forms::resolve_registry_with(text, &scoped_registry, true, sequence, self.split, &matching);
         if let Some(target) = Target::from_registry(&strict) {
             // A name found past the note the supra writes is taken only from the note its document's drift points
             // to ("Legal Profession Act, supra note 5" for the Act in note 6, where its supras run one short).
@@ -980,7 +972,7 @@ impl<'a> Resolver<'a> {
                 };
             }
         }
-        if self.supra_linking_mode == SupraMode::Aggressive {
+        if self.tier == SplitTier::Aggressive {
             let (fallback, method) = short_forms::resolve_after_strict_abstention(text,
                 &scoped_registry, &scoped_inferred);
             if let Some(target) = Target::from_registry(&fallback) {
@@ -1239,7 +1231,7 @@ impl<'a> Resolver<'a> {
                     self.resolved[position].clone(),
                     citation.explicit_short_name.clone().or_else(|| citation.short_name.clone())
                         .or_else(|| citation.style.as_ref().map(|style| style.text.clone())), None),
-                    inference_kind(citation), self.supra_linking_mode);
+                    inference_kind(citation), self.tier);
                 if self.source_parts.is_empty() {
                     history.last_part_target = Some(self.resolved[position].clone());
                 }
@@ -1333,7 +1325,7 @@ impl<'a> Resolver<'a> {
         if record_full {
             let range = self.note_of[position].and_then(|index| self.notes.map(|notes| &notes[index]));
             history.push(self.source_record(range, citation.full_span.text.clone(), self.resolved[position].clone(),
-                citation.short_name.clone(), None), inference_kind(citation), self.supra_linking_mode);
+                citation.short_name.clone(), None), inference_kind(citation), self.tier);
         }
         if record_full && self.source_parts.is_empty() {
             history.last_part_target = Some(self.resolved[position].clone());

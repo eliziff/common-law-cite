@@ -701,13 +701,9 @@ pub struct ResolveRequest {
     /// Source boundaries emitted by extract, in the same offset unit as citations and notes.
     #[serde(default)]
     pub source_parts: Vec<crate::source::SourcePart>,
-    #[serde(default)]
-    pub supra_hint_mode: Option<crate::SupraMode>,
-    #[serde(default)]
-    pub supra_linking_mode: Option<crate::SupraMode>,
     /// See [`crate::Options::split_tier`].
     #[serde(default)]
-    pub split_tier: Option<crate::SplitTier>,
+    pub split_tier: crate::SplitTier,
     /// See [`crate::Options::linking`].
     #[serde(default)]
     pub linking: Option<crate::Linking>,
@@ -819,9 +815,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         Ok(order.iter().map(|index| positions[index]).collect::<Vec<_>>())
     }).transpose()?;
     let resolutions = crate::resolve::resolve_with_sources(&citations, notes.as_deref(), &links,
-        order, &source_parts, request.supra_hint_mode.unwrap_or(crate::SupraMode::Aggressive),
-        request.supra_linking_mode.unwrap_or(crate::SupraMode::Safe), request.split_tier,
-        request.linking.as_ref(), &request.extents, request.text.as_deref());
+        order, &source_parts, request.split_tier, request.linking.as_ref(), &request.extents, request.text.as_deref());
     for resolution in &resolutions {
         if let Some(citation) = citations.iter_mut().find(|citation| citation.index == resolution.index) {
             citation.antecedent = resolution.antecedent;

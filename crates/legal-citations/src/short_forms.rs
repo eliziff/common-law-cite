@@ -460,7 +460,7 @@ fn resolve_hint<R: Borrow<ReferenceSource>>(text: &str, hint: &str, registry: &[
             }
             // A name that names no work anywhere ("The English statute") leaves the note to say which: its
             // one work.
-            if rules.descriptive && !tokens.is_empty() && !entries(registry).any(|entry| {
+            if rules.descriptive && !tokens.is_empty() && !rules.document.iter().any(|entry| {
                 let held = work_words(entry);
                 tokens.iter().all(|token| held.contains(token))
             }) {
@@ -638,6 +638,8 @@ pub(crate) struct Matching<'a> {
     pub near: bool,
     /// [`crate::Linking::descriptive_names`].
     pub descriptive: bool,
+    /// Every work the document has cited, whatever note sequence: what "a name that names no work anywhere" reads.
+    pub document: &'a [ReferenceSource],
     /// [`crate::Linking::first_of_note`].
     pub first_of_note: bool,
     /// [`crate::Linking::short_forms`]: short forms read without their McGill wording.

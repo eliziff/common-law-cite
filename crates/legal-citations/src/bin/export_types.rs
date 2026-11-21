@@ -5,11 +5,8 @@ use legal_citations::api::*;
 use ts_rs::{Config, TS};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    std::env::set_var(
-        "TS_RS_EXPORT_DIR",
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("bindings"),
-    );
-    let config = Config::default();
+    let config = Config::new().with_out_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("bindings"))
+        .with_large_int("number");
     macro_rules! export { ($($type:ty),+ $(,)?) => { $(<$type>::export_all(&config)?;)+ }; }
     export!(
         ExtractRequest,
@@ -17,8 +14,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ResolveRequest,
         ResolveResponse,
         legal_citations::resolve::ReferenceRequest,
-        InferredReferenceRequest,
-        RegistryReferenceRequest,
         SupraHintRequest,
         ReanchorRequest,
         SplitSourcesRequest,

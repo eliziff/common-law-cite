@@ -692,151 +692,6 @@
       }
     },
     {
-      "name": "identity/named-linking-holds-a-lone-conflicting-note-unresolved",
-      "status": "pass",
-      "input": "2031 ONCA 518 [Pell].\n\nR v Dunn, 2032 ONSC 54 [Dunn].\n\nPell, supra note 2 at para 4.",
-      "options": {
-        "notes": [
-          {
-            "number": 1,
-            "start": 0,
-            "end": 21
-          },
-          {
-            "number": 2,
-            "start": 23,
-            "end": 53
-          },
-          {
-            "number": 3,
-            "start": 55,
-            "end": 84
-          }
-        ],
-        "supraLinkingMode": "named"
-      },
-      "expect": {
-        "citations": [
-          {
-            "form": "full",
-            "authority": "case",
-            "span": {
-              "text": "2031 ONCA 518"
-            },
-            "fullSpan": {
-              "text": "2031 ONCA 518 [Pell]"
-            },
-            "style": null
-          },
-          {
-            "form": "full",
-            "authority": "case",
-            "span": {
-              "text": "2032 ONSC 54"
-            },
-            "fullSpan": {
-              "text": "R v Dunn, 2032 ONSC 54 [Dunn]"
-            },
-            "style": {
-              "text": "R v Dunn"
-            }
-          },
-          {
-            "form": "supra",
-            "authority": "unknown",
-            "span": {
-              "text": "supra note 2"
-            },
-            "fullSpan": {
-              "text": "Pell, supra note 2 at para 4"
-            },
-            "style": {
-              "text": "Pell"
-            },
-            "antecedent": null,
-            "pinpoints": [
-              {
-                "kind": "paragraph",
-                "first": "4"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "name": "identity/safe-linking-abstains-on-a-stale-note-number",
-      "status": "pass",
-      "input": "2031 ONCA 518 [Pell].\n\nR v Dunn, 2032 ONSC 54 [Dunn].\n\nPell, supra note 2 at para 4.",
-      "options": {
-        "notes": [
-          {
-            "number": 1,
-            "start": 0,
-            "end": 21
-          },
-          {
-            "number": 2,
-            "start": 23,
-            "end": 53
-          },
-          {
-            "number": 3,
-            "start": 55,
-            "end": 84
-          }
-        ]
-      },
-      "expect": {
-        "citations": [
-          {
-            "form": "full",
-            "authority": "case",
-            "span": {
-              "text": "2031 ONCA 518"
-            },
-            "fullSpan": {
-              "text": "2031 ONCA 518 [Pell]"
-            },
-            "style": null
-          },
-          {
-            "form": "full",
-            "authority": "case",
-            "span": {
-              "text": "2032 ONSC 54"
-            },
-            "fullSpan": {
-              "text": "R v Dunn, 2032 ONSC 54 [Dunn]"
-            },
-            "style": {
-              "text": "R v Dunn"
-            }
-          },
-          {
-            "form": "supra",
-            "authority": "unknown",
-            "span": {
-              "text": "supra note 2"
-            },
-            "fullSpan": {
-              "text": "Pell, supra note 2 at para 4"
-            },
-            "style": {
-              "text": "Pell"
-            },
-            "antecedent": null,
-            "pinpoints": [
-              {
-                "kind": "paragraph",
-                "first": "4"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "name": "identity/supra-names-the-cited-work-not-a-reference",
       "status": "pass",
       "input": "Jo Marsh, Fen Law (Reed Press, 2030).\n\nMarsh, supra note 1 at 4; Jo Marsh et al, “Reed Beds” (2031) 4:2 Fen LJ 10.\n\nMarsh et al, supra note 2 at 12.",
@@ -1051,8 +906,7 @@
             "start": 147,
             "end": 175
           }
-        ],
-        "supraLinkingMode": "named"
+        ]
       },
       "expect": {
         "citations": [
@@ -1450,33 +1304,6 @@
         ]
       },
       "note": "A splitter tier's semicolon inside brackets divides nothing."
-    },
-    {
-      "name": "extract/split-rows-semicolon-without-tier",
-      "input": "R v Jordan, 2016 SCC 27 at para 5 [omitted; emphasis added].",
-      "options": {
-        "resolve": true,
-        "offsetUnit": "char",
-        "notes": [
-          {
-            "number": 1,
-            "start": 0,
-            "end": 60
-          }
-        ]
-      },
-      "status": "pass",
-      "expect": {
-        "sourceParts": [
-          {
-            "text": "R v Jordan, 2016 SCC 27 at para 5 [omitted"
-          },
-          {
-            "text": "emphasis added]."
-          }
-        ]
-      },
-      "note": "Without a tier the splitter divides at every semicolon, as ALR's splitter does."
     },
     {
       "name": "extract/split-rows-semicolon-between-bracketed-sources",

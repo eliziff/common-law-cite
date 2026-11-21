@@ -106,8 +106,7 @@ fn references_to_a_record_document_do_not_resolve_to_the_decision() {
         .is_some_and(|value| value.contains(needle))).unwrap()["index"].as_u64().unwrap();
     for parts in [serde_json::json!([]), extracted["sourceParts"].clone()] {
         let resolved = legal_citations::api::call_value("resolve", serde_json::json!({
-            "citations": extracted["citations"], "notes": ranges, "sourceParts": parts,
-            "supraHintMode": "aggressive", "supraLinkingMode": "safe" })).unwrap();
+            "citations": extracted["citations"], "notes": ranges, "sourceParts": parts })).unwrap();
         let antecedent = |reference: u64| resolved["resolutions"].as_array().unwrap().iter()
             .find(|resolution| resolution["index"] == reference).unwrap()["antecedent"].clone();
         assert_eq!(antecedent(index("supra note 2")), serde_json::Value::Null, "{parts}");

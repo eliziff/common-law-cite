@@ -182,7 +182,7 @@ Python binding and the CLI default to `char`, the npm package to `utf16`.
 
 `extract` also returns `sourceParts` for supplied note ranges. Pass those parts
 with the citations and notes to a separate `resolve` call; both use the same
-offset unit. `supraLinkingMode` selects `safe` (default) or `aggressive` linking.
+offset unit. `splitTier` selects `safe` (default), `safest`, `moderate` or `aggressive` linking.
 
 ## Registry
 

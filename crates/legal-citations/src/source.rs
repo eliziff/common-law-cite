@@ -270,13 +270,11 @@ fn source_priority(us: bool) -> Vec<String> {
     if us { vec!["us".into()] } else { default_jurisdiction_priority() }
 }
 
-/// Split supplied note text in its original document coordinates. The
-/// splitter's part boundaries are independent of citation extents. With a
-/// `tier` ([`crate::SplitTier`]) the splitter also keeps whole what split
-/// rows keep whole: a semicolon inside brackets or quotes, a sentence that
-/// cites nothing with what follows it, and a supra with its name; and a row
-/// begins with the words that lead into its source ("and …", "as added by …").
-pub fn split_notes(text: &str, notes: &[crate::NoteRange], tier: Option<crate::SplitTier>,
+/// Split supplied note text in its original document coordinates. The splitter's part boundaries are independent of
+/// citation extents; it keeps whole what split rows keep whole: a semicolon inside brackets or quotes, a sentence that
+/// cites nothing with what follows it, and a supra with its name; and a row begins with the words that lead into its
+/// source ("and …", "as added by …").
+pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     citations: &[crate::Citation], jurisdiction_priority: &[String]) -> Vec<SourcePart> {
     let cited = cited_extents(citations);
     let mut parts = Vec::new();
@@ -309,7 +307,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange], tier: Option<crate::S
         } else {
             let within = cited.iter().filter(|&&(from, _, end, _)| note.start <= from && end <= note.end)
                 .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind)).collect::<Vec<_>>();
-            split_with(value, true, us_jurisdiction(jurisdiction_priority), tier.is_some(), &within).parts
+            split_with(value, true, us_jurisdiction(jurisdiction_priority), true, &within).parts
         };
         for mut part in selected {
             part.jurisdiction_priority = jurisdiction_priority.to_vec();
@@ -326,7 +324,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange], tier: Option<crate::S
         preceding_ibid_without_source = leading_ibid;
     }
     parts.sort_by_key(|part| (part.start, part.end));
-    if tier.is_some() { merge_split_citations(text, notes, &mut parts, citations); }
+    merge_split_citations(text, notes, &mut parts, citations);
     for part in &mut parts { part.read_fields(); }
     parts
 }
