@@ -3,6 +3,7 @@
 //! it is subsequent history of.
 
 use crate::model::{Citation, Form, Format, ParentheticalKind};
+use crate::text::one_line;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -30,10 +31,6 @@ pub struct AuthorityReading {
     /// The authority (by position in `authorities`) whose subsequent history it is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub history_of: Option<usize>,
-}
-
-fn one_line(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// A citation written with a recognizer's confusion ("ocr_twin") or without the chapter it takes from

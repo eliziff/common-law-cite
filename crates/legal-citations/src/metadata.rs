@@ -84,7 +84,6 @@ static POST_CITATION: LazyLock<[CompiledGrammar; 3]> = LazyLock::new(|| {
 static SOURCE_YEAR: LazyLock<CompiledGrammar> = LazyLock::new(||
     legal_grammar::compile_python_table_entry("parenthetical.us.year").expect("pinned parenthetical year"));
 static HISTORY: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("ref.history"));
-static VERSUS: LazyLock<CompiledGrammar> = LazyLock::new(|| backtracking("party.versus"));
 static BRACKETED_PARAGRAPH: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("pinpoint.bracketed-paragraph"));
 static EDITORIAL: LazyLock<CompiledGrammar> = LazyLock::new(|| backtracking("bracket.editorial"));
@@ -670,9 +669,8 @@ pub(crate) fn parties(style: &str) -> Option<Parties> {
             .trim_matches(|character: char| javascript_whitespace(character) || character == ',')
             .to_owned()
     };
-    let versus = VERSUS
-        .find_iter(style)
-        .flatten()
+    let versus = crate::find::CASE_VERSUS
+        .find_all(style)
         .filter(|matched| {
             matched.start() > 0
                 && style[matched.end()..]
@@ -771,6 +769,6 @@ pub(crate) fn warm() {
     crate::warm_statics!(
         LOCATOR, ITEM, PINPOINT_PHRASES, SHORT_FORM_SUFFIX, DEFINED_TERM,
         SOURCE, REMARK, RECORD, COURT, LAW_PUBLICATION, POST_CITATION, SOURCE_YEAR, HISTORY,
-        VERSUS, BRACKETED_PARAGRAPH, EDITORIAL
+        BRACKETED_PARAGRAPH, EDITORIAL
     );
 }

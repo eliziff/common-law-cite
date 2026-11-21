@@ -8,9 +8,12 @@ pub(crate) fn python_whitespace(character: char) -> bool {
     character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
 }
 
+/// `value` on one line: each run of white space one space, none at either end.
+pub(crate) fn one_line(value: &str) -> String {
+    value.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 static DIGIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\p{Nd}$").unwrap());
-/// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
-/// Convert their numeric representation without limiting Python's integer size.
 /// A number as written without its leading zeros (`007` is `7`, `000` is `0`).
 pub(crate) fn plain_number(digits: &str) -> &str {
     let trimmed = digits.trim_start_matches('0');
@@ -25,6 +28,8 @@ pub(crate) fn folded_words(value: &str) -> String {
         .collect()
 }
 
+/// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
+/// Convert their numeric representation without limiting Python's integer size.
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
     let digit = |character: char| DIGIT.is_match(character.encode_utf8(&mut [0; 4]));
     let ascii = value.chars().map(|character| {

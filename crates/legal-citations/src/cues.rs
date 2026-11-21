@@ -1,7 +1,6 @@
 //! Cheap citation cues for layout heuristics: whether a line carries,
-//! continues or signals a citation, which spans' digits are citation text
-//! rather than note labels, and the short form in front of a note
-//! cross-reference.
+//! continues or signals a citation, and which spans' digits are citation text
+//! rather than note labels.
 //!
 //! The grammar is the corpus `cue.*` family, read with its own defs.
 
@@ -107,15 +106,16 @@ fn reporter_abbreviation_regex(abbreviation: &str) -> String {
     result
 }
 
-static BASE_DEFS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    let tables = legal_grammar::load_tables().expect("grammar corpus");
-    (*tables["cue.citation"].defs).clone()
-});
+/// The `cue.citation` table's defs, which every cue grammar reads.
+fn defs() -> &'static HashMap<String, String> {
+    &legal_grammar::load_tables().expect("grammar corpus")["cue.citation"].defs
+}
 
-fn cue_with_defs(id: &str, defs: &HashMap<String, String>) -> CompiledEcmascriptGrammar {
+/// A cue grammar, read with the `cue.citation` table's defs.
+fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
     let tables = legal_grammar::load_tables().expect("grammar corpus");
     let entry = &tables[id].entry;
-    let pattern = legal_grammar::expand_pattern(&entry.pattern, defs).expect("cue defs");
+    let pattern = legal_grammar::expand_pattern(&entry.pattern, defs()).expect("cue defs");
     // These primitives came from native Rust regexes; retain their Unicode
     // word, digit and whitespace semantics at the new owner.
     let mut builder = regex::RegexBuilder::new(&pattern);
@@ -125,10 +125,6 @@ fn cue_with_defs(id: &str, defs: &HashMap<String, String>) -> CompiledEcmascript
         .dot_matches_new_line(entry.flags.contains('s'))
         .size_limit(64 << 20);
     builder.build().unwrap_or_else(|error| panic!("{id}: {error}"))
-}
-
-fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
-    cue_with_defs(id, &BASE_DEFS)
 }
 
 static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));
@@ -228,7 +224,7 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
         || text
             .split(|character: char| !character.is_ascii_alphanumeric())
             .any(|token| {
-                BASE_DEFS["cue_statute_sources"]
+                defs()["cue_statute_sources"]
                     .split('|')
                     .any(|source| token.eq_ignore_ascii_case(source))
             });

@@ -104,26 +104,21 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
 /// Readings that always name two different decisions.
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if left.is_ambiguous() || right.is_ambiguous() { return true; }
+    let keys = [key::key(left), key::key(right)];
     // Evidence-backed aliases can contradict a printed parallel even when
     // the two members use different reporters and have no written courts.
-    let canonical = |citation: &Citation| {
+    let canonical = |citation: &Citation, key: &Option<String>| {
         crate::aliases::resolve(citation).map(|target| target.key)
-            .or_else(|| (citation.format == Some(Format::Neutral)).then(|| key::key(citation)).flatten())
+            .or_else(|| key.clone().filter(|_| citation.format == Some(Format::Neutral)))
     };
-    if let (Some(left), Some(right)) = (canonical(left), canonical(right)) {
+    if let (Some(left), Some(right)) = (canonical(left, &keys[0]), canonical(right, &keys[1])) {
         if left != right { return true; }
     }
     // A decision has one neutral citation and one CanLII identifier.
     if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
-        let identity = |citation: &Citation| {
-            key::key(citation).or_else(|| {
-                Some(format!(
-                    "{:?}:{:?}:{:?}",
-                    citation.fields.year, citation.fields.series, citation.fields.number
-                ))
-            })
-        };
-        if identity(left) != identity(right) {
+        let identity = |citation: &Citation, key: &Option<String>| key.clone().unwrap_or_else(||
+            format!("{:?}:{:?}:{:?}", citation.fields.year, citation.fields.series, citation.fields.number));
+        if identity(left, &keys[0]) != identity(right, &keys[1]) {
             return true;
         }
     }
@@ -140,20 +135,16 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             .or(citation.fields.reporter.as_deref())
             .map(fold)
     };
-    if left.format == Some(Format::Reporter)
-        && right.format == Some(Format::Reporter)
-        && reporter(left).is_some()
-        && reporter(left) == reporter(right)
-        && (left.fields.volume != right.fields.volume || left.fields.page != right.fields.page
-            || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some()
-                && left.fields.reporter_id != right.fields.reporter_id))
-    {
-        return true;
-    }
+    // Two cites to one reporter name one decision only at one volume and page, in one of its editions, with one key.
     if left.format == Some(Format::Reporter) && right.format == Some(Format::Reporter)
         && reporter(left).is_some() && reporter(left) == reporter(right)
     {
-        if let (Some(left), Some(right)) = (key::key(left), key::key(right)) {
+        if left.fields.volume != right.fields.volume || left.fields.page != right.fields.page
+            || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some()
+                && left.fields.reporter_id != right.fields.reporter_id) {
+            return true;
+        }
+        if let [Some(left), Some(right)] = &keys {
             if left != right { return true; }
         }
     }

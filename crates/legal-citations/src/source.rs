@@ -65,25 +65,6 @@ pub(crate) fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
         Some((from, start, end, kind))
     }).collect()
 }
-pattern! { Screened::python;
-    BARE_ADMIN => "format.bare.administrative-tail", BARE_REFERENCE => "format.bare.reference",
-    BARE_CASE => "format.bare.case", BARE_STATUTE => "format.bare.statute",
-    BARE_SIGNAL => "format.bare.signal", BARE_SHORT => "format.bare.short-form",
-    BARE_COMMENTARY => "format.bare.commentary", BARE_SENTENCE => "format.bare.sentence",
-}
-
-/// One clause of a note made only of ibid/supra references (the pure-reference prefilter).
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct PureReferenceClause {
-    pub text: String,
-    /// The short form written before "supra", empty for ibid.
-    pub name: String,
-    pub pinpoint_fragments: Vec<String>,
-    pub page_pinpoints: Vec<u32>,
-}
-
 // A clause made only of an ibid or supra and its pinpoint; narrower than the splitter grammar, so subsection
 // parentheses, extra signal verbs and mixed citing clauses continue through the ordinary recall splitter.
 static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -94,55 +75,20 @@ static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(|| {
     let rule_number = r"\d+(?:\.\d+){0,3}[a-z]?";
     let rule_numbers = format!(r"{rule_number}(?:\s*(?:,|and|&)\s*{rule_number})*");
     let pin = format!(r"(?:at\s+(?:{rule}\s+{rule_numbers}|(?:(?:paras?\.?|pp?\.?|pages?|{provision})\s+)?{numbers})(?:ff)?|(?:paras?\.?|{provision})\s+{numbers}(?:ff)?|{rule}\s+{rule_numbers}(?:ff)?)");
-    regex::Regex::new(&format!(r"(?i)^\s*(?:(?:see(?:,?\s+e\.?g\.?,?)?(?:\s+also)?|but\s+see|contra|compare|cf\.?|see\s+generally)\s+)?(?:ibid\.?|(?:(?P<name>[^,;.]{{1,60}})\s*,\s*)?supra(?:\s+(?:note|nn?\.?)\s+\d+)?)(?:\s*,)?(?:\s+(?P<pin>{pin}))?\s*[.;]?\s*$")).expect("pure reference clause")
+    regex::Regex::new(&format!(r"(?i)^\s*(?:(?:see(?:,?\s+e\.?g\.?,?)?(?:\s+also)?|but\s+see|contra|compare|cf\.?|see\s+generally)\s+)?(?:ibid\.?|(?:[^,;.]{{1,60}}\s*,\s*)?supra(?:\s+(?:note|nn?\.?)\s+\d+)?)(?:\s*,)?(?:\s+{pin})?\s*[.;]?\s*$")).expect("pure reference clause")
 });
-static PURE_TOKEN: LazyLock<regex::Regex> = LazyLock::new(||
-    regex::Regex::new(r"(?i)\b(?:supra|ibid)\b").expect("reference token"));
-static PURE_PIN_NUMBER: LazyLock<regex::Regex> = LazyLock::new(||
-    regex::Regex::new(r"(\d+(?:\.\d+)?)[a-z]?(?:\s*[-–]\s*(\d+(?:\.\d+)?)[a-z]?)?").expect("pin number"));
-static PURE_PIN_PARAGRAPH: LazyLock<regex::Regex> = LazyLock::new(||
-    regex::Regex::new(r"^(?:at\s+)?paras?\b").expect("paragraph pin"));
-static PURE_PIN_PROVISION: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(
-    r"^(?:at\s+)?(?:s\b|ss\b|s\.|ss\.|sections?\b|arts?\.?\b|articles?\b|rr?\.?\b|rules?\b)").expect("provision pin"));
-static PURE_PIN_PAGE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^at\b").expect("page pin"));
 
-/// One part per semicolon clause when every clause is a
-/// mechanical ibid/supra reference, None when any clause needs the ordinary splitter.
-pub fn pure_reference_clauses(note: &str) -> Option<Vec<PureReferenceClause>> {
-    let text = note.split_whitespace().collect::<Vec<_>>().join(" ");
-    if text.is_empty() || text.chars().count() > 400 || !PURE_TOKEN.is_match(&text) { return None; }
-    let clauses = text.split(';').map(str::trim).collect::<Vec<_>>();
-    if !(1..=4).contains(&clauses.len()) || clauses.iter().any(|clause| clause.is_empty()) { return None; }
-    clauses.into_iter().map(|clause| {
-        let found = PURE_CLAUSE.captures(clause)?;
-        let pin = found.name("pin").map_or("", |pin| pin.as_str());
-        let head = pin.trim_start().to_lowercase();
-        let mut numbers = Vec::new();
-        for value in PURE_PIN_NUMBER.captures_iter(pin) {
-            let first = value[1].to_owned();
-            numbers.push(first.clone());
-            if let Some(second) = value.get(2) {
-                let mut second = second.as_str().to_owned();
-                let (first_whole, second_whole) = (first.split('.').next().unwrap_or(""), second.split('.').next().unwrap_or("").to_owned());
-                if !second.contains('.') && second_whole.len() < first_whole.len()
-                    && second_whole.parse::<u64>().ok() < first_whole.parse::<u64>().ok() {
-                    second = format!("{}{second_whole}", &first_whole[..first_whole.len() - second_whole.len()]);
-                }
-                numbers.push(second);
-            }
-        }
-        let (mut fragments, mut pages) = (Vec::new(), Vec::new());
-        if PURE_PIN_PARAGRAPH.is_match(&head) {
-            fragments = numbers.iter().filter(|n| !n.contains('.')).map(|n| format!("par{n}")).collect();
-        } else if PURE_PIN_PROVISION.is_match(&head) {
-            fragments = numbers.iter().map(|n| format!("sec{n}")).collect();
-        } else if PURE_PIN_PAGE.is_match(&head) {
-            pages = numbers.iter().filter(|n| !n.contains('.')).filter_map(|n| n.parse().ok()).collect();
-        }
-        Some(PureReferenceClause { text: clause.to_owned(),
-            name: found.name("name").map_or("", |name| name.as_str()).trim().to_owned(),
-            pinpoint_fragments: fragments, page_pinpoints: pages })
-    }).collect()
+/// A note made only of ibid/supra references, at most four semicolon clauses in at most 400 characters, as one
+/// reference part per clause (in the note's offsets); none when any clause needs the ordinary splitter.
+fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
+    if crate::text::one_line(note).chars().count() > 400 || !matches(&REFERENCE, note) { return None; }
+    let mut cursor = 0;
+    let clauses = note.split(';').map(|clause| {
+        let start = cursor + clause.len() - clause.trim_start().len();
+        cursor += clause.len() + 1;
+        (!clause.trim().is_empty() && PURE_CLAUSE.is_match(clause)).then(|| SourcePart::reference(start, clause.trim()))
+    }).collect::<Option<Vec<_>>>()?;
+    (clauses.len() <= 4).then_some(clauses)
 }
 
 static DOUBLE_QUOTED_TITLE: LazyLock<regex::Regex> = LazyLock::new(||
@@ -160,53 +106,6 @@ pub fn quoted_titles(text: &str) -> Vec<String> {
         .flat_map(|pattern| pattern.captures_iter(text).map(|found| found[1].trim().to_owned()).collect::<Vec<_>>())
         .filter(|title| !title.is_empty() && !key(title).is_empty() && seen.insert(key(title)))
         .collect()
-}
-
-/// Administrative-tail removal, also used before retrieval normalization.
-pub(crate) fn strip_administrative_tail(text: &str) -> String {
-    BARE_ADMIN.replace_all(text, "").trim_matches(crate::text::python_whitespace).to_owned()
-}
-
-/// The bare citation of a part. The splitter's fields retain their original
-/// source surfaces; this operation removes commentary for authority lookup.
-pub(crate) fn derive_bare_citation(text: &str, kind: &str) -> String {
-    let trim = |text: &str| text.trim_matches(crate::text::python_whitespace).to_owned();
-    let mut value = trim(text);
-    for _ in 0..3 {
-        let next = BARE_SIGNAL.replace_all(&value, "").into_owned();
-        if next == value { break; }
-        value = next;
-    }
-    value = trim(&BARE_SHORT.replace_all(&value, ""));
-    for _ in 0..2 {
-        let next = trim(&BARE_COMMENTARY.replace_all(&value, ""));
-        if next == value { break; }
-        value = next;
-    }
-    let finish = |text: &str| {
-        let text = strip_administrative_tail(text);
-        let text = BARE_SHORT.replace_all(&text, "");
-        trim(text.trim_end_matches('.'))
-    };
-    if matches(&BARE_REFERENCE, &value) { return finish(&value); }
-    if matches!(kind, "case" | "unreported") {
-        if let Some(core) = BARE_CASE.find(&value).expect("bare case citation") {
-            let mut text = &value[core.start()..];
-            if let Some(sentence) = BARE_SENTENCE.find(text).expect("bare citation sentence") {
-                let rest = &text[sentence.end()..];
-                if rest.chars().count() > 20 && !matches(&BARE_CASE, rest) {
-                    text = &text[..sentence.start()];
-                }
-            }
-            return finish(text);
-        }
-    }
-    if matches!(kind, "statute" | "gazette") {
-        if let Some(core) = BARE_STATUTE.find(&value).expect("bare statute citation") {
-            return finish(&value[core.start()..]);
-        }
-    }
-    finish(&value)
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -245,13 +144,26 @@ impl SourcePart {
     /// Whether the part is read with the US forms: its jurisdiction priority names the US.
     pub fn us_forms(&self) -> bool { us_jurisdiction(&self.jurisdiction_priority) }
 
-    /// The part's fields, once its text, anchors and jurisdictions are settled.
-    fn read_fields(&mut self) { self.fields = extract_fields(&self.text, &self.anchors, self.us_forms()); }
+    /// A reference part written `text` at `start`.
+    fn reference(start: usize, text: &str) -> Self {
+        SourcePart { start, end: start + text.len(), text: text.into(), anchors: vec!["reference".into()], resolved_url: None,
+            jurisdiction_priority: default_jurisdiction_priority(), anchor_spans: Vec::new(), fields: SourceFields::default() }
+    }
+
+    /// The part's fields, once its text, anchors and jurisdictions are settled. Its US sources are those of the
+    /// finder's `citations` inside it, read from its text where it holds none.
+    fn read_fields(&mut self, citations: &[crate::Citation]) {
+        let cited = citations.iter().filter(|citation| citation.form != crate::Form::Unknown
+            && self.start <= citation.span.start && citation.span.end <= self.end).collect::<Vec<_>>();
+        let us = (!cited.is_empty()).then(|| cited.iter()
+            .filter_map(|citation| Some((spaced(&citation.span.text), us_family(&citation.fields)?))).collect::<Vec<_>>());
+        self.fields = extract_fields(&self.text, &self.anchors, self.us_forms(), us.as_deref());
+    }
 }
 
 /// The fields of each part a host named without them (no status: no split read it), read as it enters.
 pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
-    for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) { part.read_fields(); }
+    for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) { part.read_fields(&[]); }
 }
 
 fn source_priority(us: bool) -> Vec<String> {
@@ -273,30 +185,13 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
         // The pure-reference prefilter keeps each semicolon clause intact;
         // recall splitting applies to notes with other source material.
         let value = &text[note.start..note.end];
-        let clauses = value.split(';').collect::<Vec<_>>();
         let leading_ibid = value.trim_start().to_ascii_lowercase().starts_with("ibid");
-        let pure = value.split_whitespace().collect::<Vec<_>>().join(" ").chars().count() <= 400
-            && matches(&REFERENCE, value) && clauses.len() <= 4
-            && !(leading_ibid && preceding_ibid_without_source)
-            && clauses.iter().all(|clause| !clause.trim().is_empty()
-                && PURE_CLAUSE.is_match(clause));
-        let selected = if pure {
-            let mut cursor = 0;
-            clauses.into_iter().filter_map(|clause| {
-                let start = cursor;
-                cursor += clause.len() + 1;
-                let trimmed = clause.trim();
-                if trimmed.is_empty() { return None; }
-                let start = start + clause.len() - clause.trim_start().len();
-                Some(SourcePart { start, end: start + trimmed.len(), text: trimmed.into(),
-                    anchors: vec!["reference".into()], resolved_url: None,
-                    jurisdiction_priority: default_jurisdiction_priority(), anchor_spans: Vec::new(), fields: SourceFields::default() })
-            }).collect()
-        } else {
+        let pure = if leading_ibid && preceding_ibid_without_source { None } else { pure_reference_parts(value) };
+        let selected = pure.unwrap_or_else(|| {
             let within = cited.iter().filter(|&&(from, _, end, _)| note.start <= from && end <= note.end)
                 .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind)).collect::<Vec<_>>();
             split_with(value, true, us_jurisdiction(jurisdiction_priority), true, &within).parts
-        };
+        });
         for mut part in selected {
             part.jurisdiction_priority = jurisdiction_priority.to_vec();
             part.start += note.start;
@@ -313,7 +208,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     }
     parts.sort_by_key(|part| (part.start, part.end));
     merge_split_citations(text, notes, &mut parts, citations);
-    for part in &mut parts { part.read_fields(); }
+    for part in &mut parts { part.read_fields(citations); }
     parts
 }
 
@@ -338,12 +233,8 @@ pub(crate) fn merge_linked_ibids(text: &str, notes: &[crate::NoteRange], parts: 
         let note = &notes[index];
         parts.retain(|part| !(note.start <= part.start && part.end <= note.end));
         let raw = &text[note.start..note.end];
-        let value = raw.trim();
-        let start = note.start + raw.len() - raw.trim_start().len();
-        let mut part = SourcePart { start, end: start + value.len(), text: value.into(),
-            anchors: vec!["reference".into()], resolved_url: None,
-            jurisdiction_priority: default_jurisdiction_priority(), anchor_spans: Vec::new(), fields: SourceFields::default() };
-        part.read_fields();
+        let mut part = SourcePart::reference(note.start + raw.len() - raw.trim_start().len(), raw.trim());
+        part.read_fields(&[]);
         parts.push(part);
     }
     parts.sort_by_key(|part| (part.start, part.end));
@@ -447,15 +338,27 @@ fn us_matches(_: &str) -> Vec<Anchor> {
 #[cfg(feature = "us")]
 fn us_matches(text: &str) -> Vec<Anchor> {
     let named = crate::find::named_reports(text, &crate::find::named_selection(None, true, false, true), true);
-    crate::us::find(text, true, &named, None).into_iter().map(|found| {
-        // Preserve the source-routing precedence independently of the
-        // authority classification: laws, journals, then case reporters.
-        let editions = found.fields.exact_editions.iter().chain(&found.fields.variation_editions);
-        let kind = if editions.clone().any(|edition| edition.reporter.source == "laws") { "statute" }
-            else if editions.clone().any(|edition| edition.reporter.source == "journals") { "journal" }
-            else { "reporter" };
-        (found.span.start, found.span.end, kind)
-    }).collect()
+    crate::us::find(text, true, &named, None).into_iter()
+        .map(|found| (found.span.start, found.span.end, us_family(&found.fields).unwrap_or("reporter"))).collect()
+}
+
+/// The family of a source the US forms read, by its editions (none without them), independently of the authority
+/// classification: laws, journals, then case reporters.
+fn us_family(fields: &crate::Fields) -> Option<&'static str> {
+    let editions = || fields.exact_editions.iter().chain(&fields.variation_editions);
+    editions().next()?;
+    Some(if editions().any(|edition| edition.reporter.source == "laws") { "statute" }
+        else if editions().any(|edition| edition.reporter.source == "journals") { "journal" }
+        else { "reporter" })
+}
+
+/// The US sources in `text` ([`us_matches`]): where `cited`, the finder's (their cores and families), else read from it.
+fn us_sources(text: &str, cited: Option<&[(String, &'static str)]>) -> Vec<Anchor> {
+    let Some(cited) = cited else { return us_matches(text) };
+    let mut found = cited.iter().flat_map(|(core, family)| text.match_indices(core.as_str())
+        .map(|(start, core)| (start, start + core.len(), *family))).collect::<Vec<_>>();
+    found.sort_unstable();
+    found
 }
 
 fn anchors(text: &str, extended_us: bool) -> Vec<Anchor> {
@@ -771,15 +674,13 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
 
 /// The recall-first split also reads the text's citations with the finder ([`cited_extents`]).
 pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -> SourceSplit {
-    let us = us_jurisdiction(jurisdiction_priority);
-    let mut result = if recall_first {
-        let options = crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() };
-        let cited = cited_extents(&crate::find::find(text, &options));
-        split_with(text, true, us, false, &cited)
-    } else { split_with(text, false, us, false, &[]) };
+    let citations = if recall_first {
+        crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() })
+    } else { Vec::new() };
+    let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(&citations));
     for part in &mut result.parts {
         part.jurisdiction_priority = jurisdiction_priority.to_vec();
-        part.read_fields();
+        part.read_fields(&citations);
     }
     result
 }
@@ -938,7 +839,7 @@ fn pin_values(value: &str, expand_ranges: bool) -> Vec<String> {
     values
 }
 
-fn pinpoints(text: &str, kind: &str, extended_us: bool) -> (Vec<String>, Vec<String>) {
+fn pinpoints(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> (Vec<String>, Vec<String>) {
     let case = matches!(kind, "case" | "unreported");
     let law = matches!(kind, "statute" | "regulation" | "legislation");
     let unresolved = matches!(kind, "" | "other");
@@ -951,7 +852,7 @@ fn pinpoints(text: &str, kind: &str, extended_us: bool) -> (Vec<String>, Vec<Str
         let mut reporters = REPORTER.find_all(text).map(|found| {
             let found = found.expect("reporter span"); found.start()..found.end()
         }).collect::<Vec<_>>();
-        if extended_us { reporters.extend(us_matches(text).into_iter().filter(|(_, _, kind)| *kind == "reporter").map(|(start, end, _)| start..end)); }
+        if extended_us { reporters.extend(us_sources(text, us).into_iter().filter(|(_, _, kind)| *kind == "reporter").map(|(start, end, _)| start..end)); }
         let provision = SECTION.captures_all(text).map(|found| found.expect("provision pinpoint"))
             .find(|found| !reporters.iter().any(|span| span.contains(&found.get(0).unwrap().start())));
         if let Some(provision) = provision {
@@ -984,7 +885,7 @@ fn kind(text: &str, anchors: &[String], extended_us: bool) -> &'static str {
     "other"
 }
 
-fn bare_citation(text: &str, kind: &str, extended_us: bool) -> String {
+fn bare_citation(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> String {
     let stripped = SHORT_FORM.replace_all(text, "");
     let value = stripped.trim().trim_end_matches('.').trim();
     if matches(&REFERENCE, value) { return value.into(); }
@@ -997,19 +898,19 @@ fn bare_citation(text: &str, kind: &str, extended_us: bool) -> String {
     };
     if extended_us {
         let family = if kind == "case" { "reporter" } else { kind };
-        let us = us_matches(value).into_iter().find(|(_, _, kind)| *kind == family).map(|(start, _, _)| start);
+        let us = us_sources(value, us).into_iter().find(|(_, _, kind)| *kind == family).map(|(start, _, _)| start);
         start = if kind == "case" { start.into_iter().chain(us).min() } else { start.or(us) };
     }
     value[start.unwrap_or(0)..].into()
 }
 
-fn embedded_source(text: &str, extended_us: bool) -> bool {
+fn embedded_source(text: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> bool {
     for signal in EMBEDDED.find_all(text) {
         let signal = signal.expect("embedded source signal");
         if text[..signal.start()].chars().count() < 3 { continue; }
         let tail = text[signal.end()..].chars().take(320).collect::<String>();
         if [&*REFERENCE, &*NEUTRAL, &*REPORTER, &*STATUTE, &*JOURNAL, &*BOOK]
-            .into_iter().any(|pattern| matches(pattern, &tail)) || (extended_us && !us_matches(&tail).is_empty()) { return true; }
+            .into_iter().any(|pattern| matches(pattern, &tail)) || (extended_us && !us_sources(&tail, us).is_empty()) { return true; }
     }
     false
 }
@@ -1059,14 +960,15 @@ pub(crate) fn unspaced_offset(text: &str, offset: usize) -> usize {
     text.len()
 }
 
-/// The fields of a source written `text`, with the splitter's `anchors` in it.
-fn extract_fields(text: &str, anchors: &[String], extended_us: bool) -> SourceFields {
+/// The fields of a source written `text`, with the splitter's `anchors` in it and, where the finder read them, its US
+/// sources' cores and families (`us`, [`us_sources`]).
+fn extract_fields(text: &str, anchors: &[String], extended_us: bool, us: Option<&[(String, &'static str)]>) -> SourceFields {
     // The fields are text, with no offsets to keep.
     let spaced = spaced(text.trim());
     let text = spaced.as_str();
     let kind = kind(text, anchors, extended_us);
     let styled = strip_signals(text);
-    let (fragments, pages) = pinpoints(&styled, kind, extended_us);
+    let (fragments, pages) = pinpoints(&styled, kind, extended_us, us);
     // An address written after "online:" without its scheme or brackets is read when no other is written.
     let found = URL.find(text).expect("source URL").map(|found| (found.as_str(), found.end(), false))
         .or_else(|| ONLINE_ADDRESS.captures(text).expect("unbracketed online address")
@@ -1090,9 +992,9 @@ fn extract_fields(text: &str, anchors: &[String], extended_us: bool) -> SourceFi
         }
     });
     let mut reasons = Vec::new();
-    if embedded_source(&styled, extended_us) { reasons.push("embedded_second_source"); }
+    if embedded_source(&styled, extended_us, us) { reasons.push("embedded_second_source"); }
     if styled.is_empty() { reasons.push("missing_citation_surface"); }
-    let bare = bare_citation(&styled, kind, extended_us);
+    let bare = bare_citation(&styled, kind, extended_us, us);
     if bare.is_empty() { reasons.push("missing_bare_citation"); }
     SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
         corrected: text.into(), kind: kind.into(), link_candidate: link.into(), pinpoint_fragments: fragments,
@@ -1152,7 +1054,7 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, k
         if references.is_empty() && !part.anchors.is_empty() {
             let fields = &part.fields;
             let linked = part.anchors.iter().all(|anchor| anchor == "url");
-            let core = if linked { fields.link_candidate.clone() } else { derive_bare_citation(&part.text, &fields.kind) };
+            let core = if linked { fields.link_candidate.clone() } else { fields.bare_citation.clone() };
             let span = part.text.find(core.as_str()).filter(|_| !core.is_empty())
                 .map(|start| (start, start + core.len())).or_else(|| {
                     let found = anchors(&part.text, part.us_forms());
@@ -1179,21 +1081,19 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, k
 pub fn extract_text_fields(text: &str, extended_us: bool) -> SourceFields {
     let value = text.trim();
     let anchors = anchors(value, extended_us).into_iter().map(|(_, _, kind)| kind.to_owned()).collect::<Vec<_>>();
-    extract_fields(value, &anchors, extended_us)
+    extract_fields(value, &anchors, extended_us, None)
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        PURE_CLAUSE, PURE_TOKEN, PURE_PIN_NUMBER, PURE_PIN_PARAGRAPH,
-        PURE_PIN_PROVISION, PURE_PIN_PAGE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
+        PURE_CLAUSE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
         screened
         URL, ONLINE_ADDRESS, NEUTRAL, REPORTER, STATUTE, JOURNAL, BOOK, REFERENCE, PURE_REFERENCE, LINK, SIGNAL,
         SOURCE_SIGNAL, AUTHOR, SHORT_FORM, PARAGRAPH, SECTION, PAGE, EDITORIAL, SENTENCE,
         AGGRESSIVE_SIGNAL, CASE_START, CROSS_REFERENCE, QUOTED, SECONDARY, LEGAL_TITLE,
         NAMED_CODE, CONJUNCTION, NOTE_START, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
         SHORT_SIGNAL, CONJOINED_SHORT, CONJUNCTION_END, PROVISION_START, PIN_SEPARATOR,
-        PIN_NUMBER, PROVISION_VALUE, ESSAY, IBID, AUTHORS, BARE_ADMIN, BARE_REFERENCE,
-        BARE_CASE, BARE_STATUTE, BARE_SIGNAL, BARE_SHORT, BARE_COMMENTARY, BARE_SENTENCE
+        PIN_NUMBER, PROVISION_VALUE, ESSAY, IBID, AUTHORS
     );
 }

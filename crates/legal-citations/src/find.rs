@@ -196,7 +196,7 @@ static SUPRA_AFTER: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linea
 static GOVERNMENT_AUTHOR: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("style.government-author"));
 static LEGISLATIVE_TITLE: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("style.legislative-title"));
 // The parties' own versus grammar (metadata splits a style on it): "v", "v.", "c.", "vs." and "versus".
-static CASE_VERSUS: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("party.versus"));
+pub(crate) static CASE_VERSUS: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("party.versus"));
 // A balanced, uppercase-first parenthetical ("Quebec (Attorney General)")
 // counts as one party token; "(1998)", "(2d)" and "(see below)" do not.
 // Its automaton's states outgrow the default room, and rebuilding them on every name costs about
@@ -270,7 +270,7 @@ impl Anchor {
     }
 
     fn read(&mut self, text: &str) {
-        self.reading = crate::classify::read(&text[self.span.clone()], self.family.map_or("", |(_, reason)| reason), "");
+        self.reading = crate::classify::read(&text[self.span.clone()], self.family.map_or("", |(_, reason)| reason));
     }
 }
 
@@ -321,7 +321,7 @@ fn resolve(mut found: Vec<Anchor>) -> Vec<Anchor> {
 /// First references to the authorities that never carry a reporter: statutes
 /// and regulations, journal articles, monographs and edited collections,
 /// parliamentary papers, treaties, database identifiers and online-only sources.
-fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>) -> Vec<Anchor> {
+fn secondary_hits(value: &str, primary: &[Hit], family: &dyn Fn(&Hit) -> Family, styles: Option<&[CitationStyle]>) -> Vec<Anchor> {
     let mut found = Vec::new();
     // Each grammar's time where phases are timed (LEGAL_CITATIONS_PHASE_TIMING), written once at the end.
     let mut stage = crate::phase_timing().then(|| (std::time::Instant::now(), String::new()));
@@ -337,7 +337,7 @@ fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>
     let cases = std::cell::OnceCell::new();
     let in_case = |at: usize| {
         let (starts, reach) = cases.get_or_init(|| {
-            let mut cases: Vec<&Hit> = primary.iter().filter(|core| occurrence_family(&value[(*core).clone()]).0 == "case").collect();
+            let mut cases: Vec<&Hit> = primary.iter().filter(|core| family(core).0 == "case").collect();
             cases.sort_by_key(|core| core.start);
             let mut furthest = 0;
             let reach: Vec<usize> = cases.iter().map(|core| { furthest = furthest.max(core.end); furthest }).collect();
@@ -360,7 +360,7 @@ fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>
                 continue;
             }
             // A year and capitals cite a decision only where they are a registered court's.
-            if *id == "cite.neutral.numberless" && crate::classify::read(matched.as_str(), reason, "").is_none() {
+            if *id == "cite.neutral.numberless" && crate::classify::read(matched.as_str(), reason).is_none() {
                 continue;
             }
             // A revised volume and year without a chapter ("RSA 2000") cites nothing unless an Act's
@@ -384,7 +384,7 @@ fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>
                 // work cannot claim a recognised case core as its title.
                 if authored == start || primary.iter().any(|core|
                     authored <= core.start && core.end <= start
-                        && occurrence_family(&value[core.clone()]).0 == "case") {
+                        && family(core).0 == "case") {
                     continue;
                 }
             }
@@ -458,7 +458,7 @@ fn secondary_hits(value: &str, primary: &[Hit], styles: Option<&[CitationStyle]>
     found.retain(|anchor| !anchor.family.is_some_and(|(_, reason)| reason == "article_grammar")
         || !value[anchor.span.clone()].split_once(')').is_some_and(|(_, after)| after.starts_with('.'))
         || !primary.iter().any(|core| core.end <= anchor.span.start && value[core.end..anchor.span.start].trim().is_empty()
-            && occurrence_family(&value[core.clone()]).0 == "case"));
+            && family(core).0 == "case"));
     // An enactment the reproduced text of another names in its own history ("3 [Repealed, SOR/2009-223,
     // s. 4]", "(e) repealed AR 143/2011 s2 (4)") is that text's note, not a citation.
     found.retain(|anchor| !anchor.family.is_some_and(|(kind, _)| kind == "statute") || !{
@@ -543,8 +543,11 @@ fn journal_core(core: &str) -> bool {
     JOURNAL_PATTERN.find_screened(core).is_some_and(|hit| hit.start() == 0 && hit.end() == core.len())
 }
 
+/// A family and the reason that names it: ("case", "reporter_grammar").
+type Family = (&'static str, &'static str);
+
 /// A core's occurrence family, not its registry identity.
-fn occurrence_family(core: &str) -> (&'static str, &'static str) {
+fn occurrence_family(core: &str) -> Family {
     if journal_core(core) {
         return ("journal", "journal_grammar");
     }
@@ -618,7 +621,10 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
     // 487", and "(2021), 25 Can. Crim L Rev 255" is not "(2021), 25 Can.".
     // The block keeps the family its publication names ("(1879), 5 Ex D 264"
     // is a case).
-    let mut secondary = secondary_hits(value, &found, styles);
+    // Each core's occurrence family, read once however many readings ask it.
+    let families = std::cell::RefCell::new(std::collections::HashMap::new());
+    let family = |core: &Hit| *families.borrow_mut().entry(core.clone()).or_insert_with(|| occurrence_family(&value[core.clone()]));
+    let mut secondary = secondary_hits(value, &found, &family, styles);
     lap("secondary");
     let mut primary = Vec::new();
     for anchor in resolve(found.into_iter().map(|span| Anchor { span, ..Anchor::default() }).collect()) {
@@ -654,7 +660,7 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
                 // A report or journal citation the named rows read keeps the family the grammars give its text, which
                 // styles it, but where they classify none ("(1853-55), 2 N.S.R. 31"); its reading is the named rows'.
                 None => {
-                    let family = occurrence_family(&value[anchor.span.clone()]);
+                    let family = family(&anchor.span);
                     match readings.iter().position(|(span, _)| *span == anchor.span) {
                         Some(at) => {
                             let reading = readings.swap_remove(at).1;
@@ -923,7 +929,7 @@ fn repaired_reports(value: &str) -> Vec<(Hit, crate::classify::Reading)> {
     let candidates = hits.into_iter().filter(|hit| holds(hit))
         .map(|span| Anchor { span, ..Anchor::default() }).collect();
     resolve(candidates).into_iter().filter_map(|anchor| {
-        let reading = crate::classify::read(&view[anchor.span.clone()], "reporter_grammar", "")?;
+        let reading = crate::classify::read(&view[anchor.span.clone()], "reporter_grammar")?;
         let surface = reading.fields.reporter.as_deref().filter(|_| reading.reported())?;
         let reporters = registry.reporters_by_surface(surface);
         if reporters.is_empty() && registry.journals_by_surface(surface).is_empty() { return None; }
@@ -987,11 +993,14 @@ fn no_report(value: &str, hit: Hit) -> bool {
 /// written exactly as a registered reporter is ("12 APR 345").
 fn month_reporter(hit: &str) -> bool {
     REPORTER_MONTH.captures_screened(hit).and_then(|captures| captures.name("month")).is_some_and(|month| {
-        let month = month.as_str();
-        !crate::registry::registry().reporters_by_surface(month).iter().any(|(reporter, _)|
-            reporter.editions.iter().any(|edition| edition.abbreviation == month)
-                || reporter.variations.contains_key(month))
+        !written_reporter(month.as_str())
     })
+}
+
+/// Whether a reporter is registered written exactly so: an edition's abbreviation or a variation.
+fn written_reporter(surface: &str) -> bool {
+    crate::registry::registry().reporters_by_surface(surface).iter().any(|(reporter, _)|
+        reporter.editions.iter().any(|edition| edition.abbreviation == surface) || reporter.variations.contains_key(surface))
 }
 
 /// A paragraph, heading, telephone number or clerk's stamp read as volume, reporter and page
@@ -1012,9 +1021,8 @@ fn word_reporter(hit: &str) -> bool {
         let unnamed = registry.courts_by_surface(word).is_empty()
             && (hit.contains('\n') || word.len() <= 2 || page_year);
         !(year && word.chars().all(|character| character.is_ascii_uppercase()) && !unnamed)
-            && !registry.reporters_by_surface(word).iter().any(|(reporter, _)|
-                reporter.editions.iter().any(|edition| edition.abbreviation == word)
-                    || reporter.variations.contains_key(word))
+            && !written_reporter(word)
+
     })
 }
 

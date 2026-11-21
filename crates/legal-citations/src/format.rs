@@ -21,6 +21,7 @@
 //!   and the Word `TA \c` category ([`ta_category`]).
 
 use crate::model::{Authority, Citation, Format, Pinpoint, PinpointKind};
+use crate::text::one_line;
 use regex::Regex;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
@@ -50,14 +51,6 @@ impl Default for Style {
     }
 }
 
-impl Style {
-    pub fn french() -> Self {
-        Self {
-            language: Language::Fr,
-            ..Self::default()
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Locators
@@ -196,9 +189,6 @@ fn shared_root_display(previous: &str, locator: &str) -> String {
     }
 }
 
-fn normalize_space(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ")
-}
 
 /// Collapse locators into McGill ranges and lists: `12, 13, 14, 20` →
 /// `12-14, 20`; `7(2), 7(3), 7(4)` → `7(2)-(4)`. Each `(first, last)` item
@@ -240,8 +230,8 @@ fn display_groups(groups: &[LocatorGroup], dash: &str) -> String {
 pub fn collapse(items: &[(&str, Option<&str>)], dash: &str) -> String {
     let mut seen = std::collections::HashSet::new();
     let items = items.iter().filter_map(|(first, last)| {
-        let first = normalize_space(first);
-        let last = last.map(normalize_space).filter(|last| !last.is_empty() && *last != first);
+        let first = one_line(first);
+        let last = last.map(one_line).filter(|last| !last.is_empty() && *last != first);
         if first.is_empty() || !seen.insert((first.clone(), last.clone())) { return None; }
         Some((first.clone(), last.unwrap_or(first)))
     }).collect::<Vec<_>>();
@@ -261,7 +251,7 @@ pub struct PinpointLayout {
 
 pub fn pinpoint_layout(kind: &str, values: &[String], full: bool) -> PinpointLayout {
     let mut seen = std::collections::HashSet::new();
-    let items = values.iter().map(|value| normalize_space(value)).filter(|value| !value.is_empty() && seen.insert(value.clone()))
+    let items = values.iter().map(|value| one_line(value)).filter(|value| !value.is_empty() && seen.insert(value.clone()))
         .map(|value| (value.clone(), value)).collect::<Vec<_>>();
     let groups = locator_groups(&items);
     let locators = display_groups(&groups, "-");
@@ -320,10 +310,10 @@ pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style
     let distinct = items
         .iter()
         .filter(|(first, _)| !first.trim().is_empty())
-        .map(|(first, _)| normalize_space(first))
+        .map(|(first, _)| one_line(first))
         .collect::<std::collections::BTreeSet<_>>()
         .len();
-    let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| normalize_space(last) != normalize_space(first) && !last.trim().is_empty()));
+    let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| one_line(last) != one_line(first) && !last.trim().is_empty()));
     format!("{}{collapsed}", prefix(kind, plural, style.language))
 }
 
@@ -423,7 +413,7 @@ static COURT_SUFFIX: LazyLock<Regex> =
 
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {
-    let party = normalize_space(value);
+    let party = one_line(value);
     if CROWN.is_match(&party) {
         return "R".into();
     }
@@ -465,7 +455,7 @@ pub fn party(value: &str, language: Language) -> String {
     party = LOWER_INITIALS
         .replace_all(&party, |captures: &legal_grammar::GrammarCaptures| captures[1].replace('.', ""))
         .into_owned();
-    normalize_space(&party)
+    one_line(&party)
 }
 
 /// A style of cause in McGill form:
@@ -478,7 +468,7 @@ pub fn case_name(style: &str, language: Language) -> String {
 }
 
 fn case_name_language(style: &str, language: Option<Language>) -> String {
-    let name = normalize_space(style.trim().trim_end_matches([',', ';']));
+    let name = one_line(style.trim().trim_end_matches([',', ';']));
     let name = COURT_SUFFIX.replace(&name, "").into_owned();
     let has_versus = VERSUS.is_match(&name);
     if !has_versus {
@@ -781,10 +771,10 @@ pub fn full(citation: &Citation, style: Style) -> String {
             None => core,
         },
         authority if authority.is_legislation() => match name {
-            Some(name) => format!("{}, {core}", normalize_space(&name)),
+            Some(name) => format!("{}, {core}", one_line(&name)),
             None => core,
         },
-        _ => return normalize_space(&citation.full_span.text),
+        _ => return one_line(&citation.full_span.text),
     };
     attach(&authority, &pinpoints(&citation.pinpoints, style))
 }
@@ -807,7 +797,7 @@ fn canadian_neutral(texts: &[&String], french: bool, neutral: &legal_grammar::Co
         serde_json::from_slice(legal_grammar::data("neutral-translations.json")).expect("neutral translation preferences"));
     let mut neutrals = Vec::new();
     for text in texts {
-        for found in neutral.captures_iter(&normalize_space(text)).flatten() {
+        for found in neutral.captures_iter(&one_line(text)).flatten() {
             let [year, code, number] = [1, 2, 3].map(|index| found.get(index).unwrap().as_str());
             if crate::url::source_canlii_routes().contains_key(code)
                 || crate::url::source_canlii_french_routes().contains_key(code) {
@@ -858,7 +848,7 @@ pub fn choose_case_citation(request: &CaseCitationRequest) -> String {
         (-score, *index)
     }) { return reporter.clone(); }
     let matches = |pattern: usize| texts.iter().flat_map(|text|
-        PATTERNS[pattern].find_iter(&normalize_space(text)).flatten()
+        PATTERNS[pattern].find_iter(&one_line(text)).flatten()
             .map(|found| normalize_citation(found.as_str())).collect::<Vec<_>>()).collect::<Vec<_>>();
     if let Some(first) = matches(5).first() {
         return CANLII_NAME.replace(first, "CanLII").into_owned();
@@ -900,7 +890,7 @@ pub fn article(article: &Article) -> String {
     let authors = article
         .authors
         .iter()
-        .map(|author| normalize_space(author))
+        .map(|author| one_line(author))
         .filter(|author| !author.is_empty())
         .collect::<Vec<_>>();
     let byline = match authors.len() {
@@ -909,7 +899,7 @@ pub fn article(article: &Article) -> String {
         2 | 3 => format!("{} & {}", authors[..authors.len() - 1].join(", "), authors[authors.len() - 1]),
         _ => format!("{} et al", authors[0]),
     };
-    let clean = |value: &Option<String>| value.as_deref().map(normalize_space).filter(|value| !value.is_empty());
+    let clean = |value: &Option<String>| value.as_deref().map(one_line).filter(|value| !value.is_empty());
     let year = clean(&article.year).map(|year| year.chars().take(4).collect::<String>());
     let volume = [clean(&article.volume), clean(&article.issue)]
         .into_iter()
@@ -926,7 +916,7 @@ pub fn article(article: &Article) -> String {
         [year.map(|year| format!("({year})")), article.document.clone().filter(|value| !value.is_empty())]
             .into_iter().flatten().collect::<Vec<_>>().join(", ")
     };
-    let title = normalize_space(&article.title);
+    let title = one_line(&article.title);
     let work = format!("\u{201c}{title}\u{201d} {located}").trim().to_owned();
     [byline, work]
         .into_iter()
