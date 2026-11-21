@@ -799,12 +799,12 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
 }
 
 #[cfg_attr(not(feature = "us"), allow(unused_variables, unused_mut))]
-pub(crate) fn citation_hits(value: &str, extended_us: bool) -> Vec<Hit> {
+pub(crate) fn citation_hits(value: &str) -> Vec<Hit> {
     let (mut spans, _) = primary_ranges(value);
     let reads_us = cfg!(feature = "us");
-    spans.extend(named_reports(value, &named_selection(None, reads_us, true, extended_us), reads_us).into_iter().map(|named| named.span));
+    spans.extend(named_reports(value, &named_selection(None, reads_us, true, true), reads_us).into_iter().map(|named| named.span));
     #[cfg(feature = "us")]
-    spans.extend(crate::us::citation_spans(value, extended_us));
+    spans.extend(crate::us::citation_spans(value, true));
     resolve(spans.into_iter().map(|span| Anchor { span, ..Anchor::default() }).collect())
         .into_iter().map(|anchor| anchor.span).collect()
 }
@@ -2924,7 +2924,7 @@ pub fn note_references(text: &str) -> Vec<NoteReference> {
 
 /// Whether `text` holds a citation core (no case-name fallback).
 pub(crate) fn has_core_citation(text: &str) -> bool {
-    !citation_hits(text, true).is_empty()
+    !citation_hits(text).is_empty()
 }
 
 /// Whether `text` holds a citation core or a two-party case name.

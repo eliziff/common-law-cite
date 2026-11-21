@@ -68,7 +68,7 @@ static PINPOINT: LazyLock<Regex> = LazyLock::new(|| grammar("excerpt.pinpoint"))
 static GLUE: LazyLock<Regex> = LazyLock::new(|| grammar("excerpt.glue"));
 
 fn citation_spans(text: &str, document: &ScalarText<'_>) -> (Vec<Hit>, usize) {
-    let hits = citation_hits(text, true);
+    let hits = citation_hits(text);
     let tokens = hits.len();
     let mut spans = Vec::with_capacity(tokens);
     for hit in hits {
