@@ -25,16 +25,11 @@ __all__ = [
     "__version__",
     "annotate",
     "call",
-    "classify_excerpt",
     "clean",
     "extract",
     "format",
     "format_pinpoint",
     "has_citation",
-    "has_citation_cue",
-    "has_citation_signal",
-    "is_citation_continuation",
-    "protected_citation_spans",
     "key",
     "key_for_text",
     "keys",
@@ -282,22 +277,6 @@ def clean(text: str, steps: Iterable[str]) -> str:
     return call("clean", {"text": text, "steps": list(steps)})["text"]
 
 
-def has_citation_cue(text: str) -> bool:
-    return call("hasCitationCue", {"text": text})
-
-
-def has_citation_signal(text: str) -> bool:
-    return call("hasCitationSignal", {"text": text})
-
-
-def is_citation_continuation(text: str) -> bool:
-    return call("isCitationContinuation", {"text": text})
-
-
-def protected_citation_spans(text: str, *, offset_unit: str = "char") -> tuple[tuple[int, int], ...]:
-    return tuple(map(tuple, call("protectedCitationSpans", {"text": text, "offsetUnit": offset_unit})))
-
-
 def registry(table: Optional[str] = None, surface: Optional[str] = None) -> Any:
     """The embedded registry (``jurisdictions``, ``courts``, ``reporters``,
     ``series``, ``journals``), one table, or the entries of ``table`` that a
@@ -308,11 +287,6 @@ def registry(table: Optional[str] = None, surface: Optional[str] = None) -> Any:
     if surface is not None:
         request["surface"] = surface
     return call("registry", request)
-
-
-def classify_excerpt(excerpt: str) -> dict:
-    """Is a quoted excerpt prose, an authority list, or a mix?"""
-    return call("classifyExcerpt", {"excerpt": excerpt})
 
 
 def has_citation(text: str) -> bool:

@@ -21,12 +21,6 @@ antecedent or source-part target. Numbered references stay within the indicated
 note and numbering sequence; ambiguous sources remain unresolved. URLs are
 optional navigation metadata applied to a resolved source afterward.
 
-The registry reference methods take opaque source identifiers in
-`ReferenceSource.target` and return the matched identifier with a reason.
-Identifiers are compared exactly; they are not interpreted as URLs, lowercased,
-or stripped of fragments. The caller supplies the same identifier for repeated
-citations of one authority and distinct identifiers for distinct sources.
-
 Grammar entries may carry descriptive `conventions` (for example `mcgill`).
 These identify the citation convention illustrated by a rule, not an engine
 mode or a jurisdiction filter. McGill Canadian note, publication and unreported

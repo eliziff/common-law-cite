@@ -177,7 +177,7 @@ fn invalid_id_pin(full_case: bool, page: Option<&str>, pin: Option<&str>) -> boo
 
 /// Pinned Eyecite resource matching. The caller supplies the actual resources
 /// from preceding callbacks, not a resolution computed before those callbacks.
-pub fn resolve_reference(request: &ReferenceRequest) -> Option<usize> {
+pub(crate) fn resolve_reference(request: &ReferenceRequest) -> Option<usize> {
     let citation = &request.citation;
     if citation.ambiguous { return None; }
     let candidates = request.full_citations.iter().collect::<Vec<_>>();

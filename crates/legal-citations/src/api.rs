@@ -19,11 +19,9 @@
 //! | `formatDocument`  | `{documentType?, title?, citation?}`                            | `{title, citation, plain}`                              |
 //! | `caseHeading`     | `{text}`                                                       | `{name, citation}`                                      |
 //! | `url`             | `{citation}` / `{text, options?}`, `language?`, `anchor?`     | `{urls: [{index, url}]}`                               |
-//! | `sourceCanliiRoutes` | `{}`                                                        | source court code to CanLII route                       |
 //! | `annotate`        | `{text, annotations? \| before/after, span?, source?, cleanSteps?, unbalancedTags?, offsetUnit?}` | `{text}`          |
 //! | `clean`           | `{text, steps}`                                                | `{text}`                                               |
 //! | `registry`        | `{table?, surface?}`                                           | the registry, a table, or the entries a surface names  |
-//! | `classifyExcerpt` | `{excerpt}`                                                    | `{kind, citeTokens, citeRuns, ...}`                    |
 //! | `hasCitation`     | `{text}`                                                       | `{hasCitation}`                                        |
 //! | `version`         | `{}`                                                           | `{version, schemaVersion, keyVersion, grammar, registry}` |
 //! | `warm`            | `{}`                                                           | `{}`, once every grammar the first document needs is built |
@@ -36,7 +34,7 @@ use crate::format::{self as format_stage, Language};
 use crate::model::{Citation, Form, PinpointKind, Span};
 use crate::text::ScalarText;
 use crate::{
-    annotate as annotate_stage, clean as clean_stage, excerpt, key as key_stage,
+    annotate as annotate_stage, clean as clean_stage, key as key_stage,
     registry as registry_stage, url as url_stage, OffsetUnit, Options,
 };
 use serde::{Deserialize, Serialize};
@@ -52,13 +50,7 @@ pub const SCHEMA_VERSION: u32 = 4;
 pub const METHODS: &[&str] = &[
     "extract",
     "resolve",
-    "resolveReference",
-    "inferShortForms",
-    "referenceShortForms",
     "referenceInfo",
-    "normalizeShortForm",
-    "resolveInferredReference",
-    "resolveRegistryReference",
     "supraHint",
     "reanchorReference",
     "splitSources",
@@ -67,10 +59,7 @@ pub const METHODS: &[&str] = &[
     "pureReferenceClauses",
     "quotedTitles",
     "sourceFields",
-    "bareCitation",
     "legislationLookup",
-    "stripCitationTail",
-    "correctCitation",
     "caseNamesAgree",
     "authorities",
     "captionStyleOfCause",
@@ -84,28 +73,16 @@ pub const METHODS: &[&str] = &[
     "chooseCaseCitation",
     "pinpointLayouts",
     "url",
-    "sourceCanliiRoutes",
     "canliiCitationUrl",
     "canliiAliasTarget",
     "canliiAliasTargetInfo",
     "sourceAnchor",
     "sourceUrl",
     "pinpointLinks",
-    "canliiPinpointUrl",
-    "passageLocator",
-    "canliiPdfPage",
-    "canliiLawPage",
     "annotate",
-    "annotationRanges",
     "clean",
-    "placeholderMarkup",
     "registry",
-    "classifyExcerpt",
     "hasCitation",
-    "hasCitationCue",
-    "hasCitationSignal",
-    "isCitationContinuation",
-    "protectedCitationSpans",
     "matchesReporterHeader",
     "version",
     "warm",
@@ -191,50 +168,19 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             Ok(Value::Null)
         }
         "resolve" => to_value(resolve(&parse(method, request)?)?),
-        "resolveReference" => to_value(crate::resolve::resolve_reference(&parse(method, request)?)),
-        "inferShortForms" => {
-            let request: InferShortFormsRequest = parse(method, request)?;
-            to_value(crate::short_forms::infer(&request.text, &request.kind))
-        }
-        "referenceShortForms" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::short_forms::reference_candidates(&request.text))
-        }
         "referenceInfo" => {
             let request: HasCitationRequest = parse(method, request)?;
             to_value(crate::short_forms::reference_info(&request.text))
-        }
-        "bareCitation" => {
-            let request: InferShortFormsRequest = parse(method, request)?;
-            to_value(crate::source::derive_bare_citation(&request.text, &request.kind))
         }
         #[cfg(feature = "canada")]
         "legislationLookup" => {
             let request: HasCitationRequest = parse(method, request)?;
             to_value(url_stage::legislation_lookup(&request.text))
         }
-        "stripCitationTail" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::source::strip_administrative_tail(&request.text))
-        }
-        "correctCitation" => to_value(crate::format::correct_citation(&parse(method, request)?)),
         "authorities" => to_value(crate::authorities::authorities(&parse(method, request)?)),
         "captionStyleOfCause" => to_value(crate::authorities::caption_style_of_cause(&parse(method, request)?)),
         "pinpointsAt" => to_value(crate::authorities::pinpoints_at(&parse(method, request)?)),
         "caseNamesAgree" => to_value(crate::format::case_names_agree(&parse(method, request)?)),
-        "normalizeShortForm" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(crate::short_forms::normalize(&request.text))
-        }
-        "resolveInferredReference" => {
-            let request: InferredReferenceRequest = parse(method, request)?;
-            to_value(crate::short_forms::resolve_after_strict_abstention(
-                &request.text, &request.registry, &request.inferred_forms))
-        }
-        "resolveRegistryReference" => {
-            let request: RegistryReferenceRequest = parse(method, request)?;
-            to_value(crate::short_forms::resolve_registry(&request.text, &request.registry, request.aggressive))
-        }
         "reanchorReference" => {
             let request: ReanchorRequest = parse(method, request)?;
             to_value(crate::short_forms::reanchor_reference(&request.link, &request.text))
@@ -255,7 +201,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             let request: QuoteCitationUnitsRequest = parse(method, request)?;
             to_value(quote_citation_units(request.texts))
         }
-        "splitNotes" => to_value(split_notes(&parse(method, request)?)?),
         "quotedTitles" => {
             let request: HasCitationRequest = parse(method, request)?;
             to_value(crate::source::quoted_titles(&request.text))
@@ -263,16 +208,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
         "pureReferenceClauses" => {
             let request: HasCitationRequest = parse(method, request)?;
             to_value(crate::source::pure_reference_clauses(&request.text))
-        }
-        "noteReferences" => {
-            let mut request: NoteReferencesRequest = parse(method, request)?;
-            crate::source::read_host_fields(&mut request.parts);
-            to_value(crate::source::references(&request.parts, request.citations.as_deref(),
-                request.kinds.as_deref(), request.styles.as_deref(), |prefix| match request.offset_unit {
-                    OffsetUnit::Byte => prefix.len(),
-                    OffsetUnit::Char => prefix.chars().count(),
-                    OffsetUnit::Utf16 => prefix.encode_utf16().count(),
-                }))
         }
         "sourceFields" => {
             let request: SourceFieldsRequest = parse(method, request)?;
@@ -333,39 +268,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             let request: Request = parse(method, request)?;
             to_value(url_stage::pinpoint_links(&request.pinpoints, &request.url))
         },
-        "canliiPinpointUrl" | "passageLocator" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Request { url: String, #[serde(default)] pinpoints: Vec<String> }
-            let request: Request = parse(method, request)?;
-            if method == "passageLocator" {
-                return to_value(url_stage::passage_locator(&request.url, &request.pinpoints));
-            }
-            #[cfg(feature = "canada")]
-            return to_value(url_stage::canlii_pinpoint_url(&request.url, &request.pinpoints));
-            #[cfg(not(feature = "canada"))]
-            Err(ApiError::invalid("canliiPinpointUrl: built without the canada feature"))
-        },
-        #[cfg(feature = "canada")]
-        "canliiPdfPage" | "canliiLawPage" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Request { url: String }
-            let request: Request = parse(method, request)?;
-            if method == "canliiPdfPage" {
-                to_value(url_stage::canlii_pdf_page(&request.url))
-            } else {
-                to_value(url_stage::canlii_law_page(&request.url))
-            }
-        },
-        #[cfg(feature = "canada")]
-        "sourceCanliiRoutes" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Empty {}
-            let _: Empty = parse(method, request)?;
-            to_value(url_stage::source_canlii_routes())
-        },
         #[cfg(feature = "canada")]
         "canliiAliasTarget" => {
             let request: AliasTargetRequest = parse(method, request)?;
@@ -385,23 +287,8 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             to_value(info)
         },
         "annotate" => to_value(annotate(&parse(method, request)?)?),
-        "annotationRanges" => to_value(annotation_ranges(&parse(method, request)?)?),
         "clean" => to_value(clean(&parse(method, request)?)?),
-        "placeholderMarkup" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(clean_stage::placeholder_markup(&request.text))
-        }
         "registry" => registry(&parse(method, request)?),
-        "classifyExcerpt" => to_value(classify_excerpt(&parse(method, request)?)),
-        "hasCitationCue" | "hasCitationSignal" | "isCitationContinuation" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(match method {
-                "hasCitationCue" => crate::cues::has_citation_cue(&request.text),
-                "hasCitationSignal" => crate::cues::has_citation_signal(&request.text),
-                _ => crate::cues::is_citation_continuation(&request.text),
-            })
-        },
-        "protectedCitationSpans" => to_value(protected_citation_spans(&parse(method, request)?)),
         "hasCitation" => to_value(has_citation(&parse(method, request)?)),
         "version" => {
             parse::<Empty>(method, request)?;
@@ -499,32 +386,6 @@ fn normalize_options(method: &str, request: &mut Value) -> Result<(), ApiError> 
 struct Empty {}
 
 // ---------------------------------------------------------------- extract
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct InferShortFormsRequest {
-    pub text: String,
-    pub kind: String,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct InferredReferenceRequest {
-    pub text: String,
-    pub registry: Vec<crate::short_forms::ReferenceSource>,
-    pub inferred_forms: Vec<crate::short_forms::ReferenceSource>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct RegistryReferenceRequest {
-    pub text: String,
-    pub registry: Vec<crate::short_forms::ReferenceSource>,
-    pub aggressive: bool,
-}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -625,74 +486,13 @@ fn quote_citation_unit(text: &str) -> QuoteCitationUnit {
 pub fn split_sources(request: &SplitSourcesRequest) -> crate::source::SourceSplit {
     let mut result = crate::source::split(&request.text, request.recall_first, &request.jurisdiction_priority);
     let document = ScalarText::new(&request.text);
-    let convert = |byte| match request.offset_unit {
-        OffsetUnit::Byte => byte,
-        OffsetUnit::Char => document.scalar_at_byte(byte).unwrap(),
-        OffsetUnit::Utf16 => document.utf16_at_byte(byte).unwrap(),
-    };
-    for part in &mut result.parts {
-        for (start, end) in &mut part.anchor_spans {
-            *start = convert(*start);
-            *end = convert(*end);
-        }
-        part.start = convert(part.start);
-        part.end = convert(part.end);
-    }
+    let convert = |byte| from_byte(&document, byte, request.offset_unit);
+    map_part_offsets(&mut result.parts, &convert);
     for (start, end, _) in &mut result.delimiters {
         *start = convert(*start);
         *end = convert(*end);
     }
     result
-}
-
-/// Note splitting: every part of every note, prose included, as `extract` splits them.
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct SplitNotesRequest {
-    pub text: String,
-    pub notes: Vec<crate::NoteRange>,
-    #[serde(default = "crate::source::default_jurisdiction_priority")]
-    pub jurisdiction_priority: Vec<String>,
-    #[serde(default)]
-    pub offset_unit: OffsetUnit,
-}
-
-impl Default for SplitNotesRequest {
-    fn default() -> Self {
-        Self { text: String::new(), notes: Vec::new(), jurisdiction_priority: crate::source::default_jurisdiction_priority(),
-            offset_unit: OffsetUnit::default() }
-    }
-}
-
-/// Authority references: what the split parts cite (see [`crate::source::references`]).
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct NoteReferencesRequest {
-    pub parts: Vec<crate::source::SourcePart>,
-    #[serde(default)]
-    pub citations: Option<Vec<Citation>>,
-    /// The kinds of authority wanted ("case", "statute", "journal", ...); every kind when absent.
-    #[serde(default)]
-    pub kinds: Option<Vec<crate::Authority>>,
-    /// The citation guides whose own forms count ("mcgill", "coal", "bluebook", "aglc", "oscola",
-    /// "nzlsg"); every guide's when absent. Supplied citations were found under the extract's own.
-    #[serde(default)]
-    pub styles: Option<Vec<crate::CitationStyle>>,
-    #[serde(default)]
-    pub offset_unit: OffsetUnit,
-}
-
-pub fn split_notes(request: &SplitNotesRequest) -> Result<Vec<crate::source::SourcePart>, ApiError> {
-    let document = ScalarText::new(&request.text);
-    let options = byte_options(&document, &Options { notes: Some(request.notes.clone()),
-        jurisdiction_priority: request.jurisdiction_priority.clone(), ..Options::default() },
-        request.offset_unit)?;
-    let citations = crate::find::find(&request.text, &options);
-    let mut parts = crate::source::split_notes(&request.text, options.notes.as_deref().unwrap_or(&[]), None, &citations, &options.jurisdiction_priority);
-    convert_parts(&document, &mut parts, request.offset_unit);
-    Ok(parts)
 }
 
 fn convert_parts(document: &ScalarText<'_>, parts: &mut [crate::source::SourcePart], unit: OffsetUnit) {
@@ -1625,16 +1425,6 @@ pub fn annotate(request: &AnnotateRequest) -> Result<AnnotateResponse, ApiError>
         request.source.as_deref().unwrap_or(&request.text), &planned_annotations(request)?) })
 }
 
-pub fn annotation_ranges(request: &AnnotateRequest) -> Result<Vec<annotate_stage::PreparedAnnotation>, ApiError> {
-    let annotations = planned_annotations(request)?;
-    let document = ScalarText::new(request.source.as_deref().unwrap_or(&request.text));
-    Ok(annotations.into_iter().map(|mut annotation| {
-        annotation.start = from_byte(&document, annotation.start, request.offset_unit);
-        annotation.end = from_byte(&document, annotation.end, request.offset_unit);
-        annotation
-    }).collect())
-}
-
 // ---------------------------------------------------------------- clean
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -1721,20 +1511,6 @@ pub fn registry(request: &RegistryRequest) -> Result<Value, ApiError> {
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ExcerptRequest {
-    pub excerpt: String,
-}
-
-/// [`excerpt::classify_citator_excerpt`]. `cite_char_coverage` and the
-/// `prose_window` bounds are measured in UTF-16 code units, as in the source
-/// implementation.
-pub fn classify_excerpt(request: &ExcerptRequest) -> excerpt::ExcerptClassification {
-    excerpt::classify_citator_excerpt(&request.excerpt)
-}
-
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct HasCitationRequest {
     pub text: String,
 }
@@ -1750,22 +1526,6 @@ pub fn has_citation(request: &HasCitationRequest) -> HasCitationResponse {
     HasCitationResponse {
         has_citation: crate::has_citation(&request.text),
     }
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ProtectedSpansRequest {
-    pub text: String,
-    #[serde(default)]
-    pub offset_unit: OffsetUnit,
-}
-
-pub fn protected_citation_spans(request: &ProtectedSpansRequest) -> Vec<[usize; 2]> {
-    let text = ScalarText::new(&request.text);
-    crate::cues::protected_spans(&request.text).into_iter()
-        .map(|span| [from_byte(&text, span.start, request.offset_unit),
-            from_byte(&text, span.end, request.offset_unit)]).collect()
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -175,13 +175,13 @@ pub fn quoted_titles(text: &str) -> Vec<String> {
 }
 
 /// Administrative-tail removal, also used before retrieval normalization.
-pub fn strip_administrative_tail(text: &str) -> String {
+pub(crate) fn strip_administrative_tail(text: &str) -> String {
     BARE_ADMIN.replace_all(text, "").trim_matches(crate::text::python_whitespace).to_owned()
 }
 
 /// The bare citation of a part. The splitter's fields retain their original
 /// source surfaces; this operation removes commentary for authority lookup.
-pub fn derive_bare_citation(text: &str, kind: &str) -> String {
+pub(crate) fn derive_bare_citation(text: &str, kind: &str) -> String {
     let trim = |text: &str| text.trim_matches(crate::text::python_whitespace).to_owned();
     let mut value = trim(text);
     for _ in 0..3 {

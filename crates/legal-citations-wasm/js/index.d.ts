@@ -11,7 +11,6 @@ import type { PinpointRequest } from "./bindings/PinpointRequest";
 import type { UrlRequest } from "./bindings/UrlRequest";
 import type { UrlResponse } from "./bindings/UrlResponse";
 import type { AnnotateRequest } from "./bindings/AnnotateRequest";
-import type { ExcerptClassification } from "./bindings/ExcerptClassification";
 import type { VersionResponse } from "./bindings/VersionResponse";
 import type { ApiError } from "./bindings/ApiError";
 export type { Citation, Options as EngineOptions, VersionResponse as VersionInfo, ResolveResponse };
@@ -44,6 +43,5 @@ export function url(input: Citation | string, options?: Partial<Options> & Parti
 export function annotate(text: string, options?: AnnotateOptions): string;
 export function clean(text: string, steps: string[]): string;
 export function registry(table?: string, surface?: string): unknown;
-export function classifyExcerpt(excerpt: string): ExcerptClassification;
 export function hasCitation(text: string): boolean;
 export function version(): VersionResponse;

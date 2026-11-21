@@ -50,7 +50,7 @@ fn diff(before: &str, after: &str) -> Vec<diff_match_patch_rs::dmp::Diff<char>> 
 
 static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"<([/a-z])[^>]+>").unwrap());
 /// Eyecite utils.placeholder_markup, preserving character counts exactly.
-pub fn placeholder_markup(source: &str) -> String {
+pub(crate) fn placeholder_markup(source: &str) -> String {
     TAG.replace_all(source, |captures: &regex::Captures<'_>| {
         let tag = captures.get(0).unwrap().as_str();
         if tag.starts_with("</") { format!("</{}>", "X".repeat(tag.chars().count() - 3)) }

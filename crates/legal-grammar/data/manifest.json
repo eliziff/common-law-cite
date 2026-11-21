@@ -1,7 +1,7 @@
 {
   "format": "legal-grammar-manifest:v1",
   "corpus": "grammar-corpus.json",
-  "sha256": "76fbad7f1da3bb76196ffa03c61c12356434531f90df7a4112d621c7e5fc022e",
+  "sha256": "2e7fa3a98c89fe2420d0642427a88a9f5f682132208b113a696956f556a77632",
   "tables": [
     "citations",
     "excerpt",
@@ -11,6 +11,6 @@
     "references",
     "styles"
   ],
-  "entries": 358,
+  "entries": 357,
   "vectors": 877
 }

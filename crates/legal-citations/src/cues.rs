@@ -219,7 +219,6 @@ fn backtracking(id: &str) -> CompiledGrammar {
 }
 
 static CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.citation"));
-static CONTINUATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.continuation"));
 static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));
 static LAYOUT_CONTINUATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.continuation"));
 static PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::new(|| {
@@ -266,7 +265,7 @@ const TITLECASE_MIN_RATIO: f64 = 0.6;
 /// Whether a line carries or starts a legal citation: a reference or pinpoint
 /// word, a signal, a versus token, a court code, a report series, a bracketed
 /// or parenthesized year, or a U.S. Code section.
-pub fn has_citation_cue(text: &str) -> bool {
+pub(crate) fn has_citation_cue(text: &str) -> bool {
     CITATION.is_match(text) || PROTECTED[5].is_match(text)
 }
 
@@ -278,10 +277,6 @@ pub fn layout_has_citation_cue(text: &str) -> bool {
 
 /// Whether a line opens with a report series, continuing a citation broken
 /// across lines (`S.C.R. 631`).
-pub fn is_citation_continuation(text: &str) -> bool {
-    CONTINUATION.is_match(text)
-}
-
 pub fn layout_is_citation_continuation(text: &str) -> bool {
     LAYOUT_CONTINUATION.is_match(text)
 }
@@ -336,10 +331,6 @@ fn has_pinpoint_prefix(text: &str) -> bool {
 /// markers: report, neutral and CanLII citations, statute chapters,
 /// periodical blocks, pinpoints and U.S. Code sections, grouped by kind in
 /// that order.
-pub fn protected_spans(text: &str) -> Vec<Range<usize>> {
-    protected_spans_in(text, true)
-}
-
 pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
     protected_spans_in(text, false)
 }
@@ -503,10 +494,6 @@ pub fn warm_layout() {
 /// Whether text (after NFKC normalization) holds a citation signal: a
 /// neutral, report or statute citation, a two-party case name, a section,
 /// paragraph or page pinpoint, `supra note`/`ibid`, or a periodical block.
-pub fn has_citation_signal(text: &str) -> bool {
-    has_citation_signal_in(text, true)
-}
-
 pub fn layout_has_citation_signal(text: &str) -> bool {
     has_citation_signal_in(text, false)
 }
@@ -668,39 +655,39 @@ mod tests {
 
     #[test]
     fn continuation_lines_open_with_a_report_series() {
-        assert!(is_citation_continuation("S.C.R. 631"));
-        assert!(is_citation_continuation("  D.L.R. (4th) 577"));
-        assert!(is_citation_continuation("P.2d 456"));
-        assert!(is_citation_continuation("N.R. 1"));
-        assert!(!is_citation_continuation("The court held"));
+        assert!(layout_is_citation_continuation("S.C.R. 631"));
+        assert!(layout_is_citation_continuation("  D.L.R. (4th) 577"));
+        assert!(layout_is_citation_continuation("P.2d 456"));
+        assert!(layout_is_citation_continuation("N.R. 1"));
+        assert!(!layout_is_citation_continuation("The court held"));
     }
 
     #[test]
     fn protected_spans_cover_citation_digits_in_bytes() {
         let text = "🦫 R v Jordan, 2016 SCC 27, [2016] 1 SCR 631 at paras 20-25; RSC 1985, c C-46; 42 U.S.C. § 1983.";
-        let spans = protected_spans(text);
+        let spans = layout_protected_spans(text);
         let texts = spans.iter().map(|span| &text[span.clone()]).collect::<Vec<_>>();
         assert!(texts.contains(&"[2016] 1 SCR 631"), "{texts:?}");
         assert!(texts.contains(&"2016 SCC 27"), "{texts:?}");
         assert!(texts.contains(&"RSC 1985, c C-46"), "{texts:?}");
         assert!(texts.contains(&"paras 20-25"), "{texts:?}");
         assert!(texts.contains(&"42 U.S.C. § 1983"), "{texts:?}");
-        assert!(protected_spans("no digits here").is_empty());
-        assert!(protected_spans("footnote 12 only").is_empty());
+        assert!(layout_protected_spans("no digits here").is_empty());
+        assert!(layout_protected_spans("footnote 12 only").is_empty());
     }
 
     #[test]
     fn citation_signals_normalize_and_use_the_registry() {
-        assert!(has_citation_signal("R v Jordan, 2016 SCC 27"));
-        assert!(has_citation_signal("[2016] 1 S.C.R. 631"));
-        assert!(has_citation_signal("Smith v. Jones"));
-        assert!(has_citation_signal("Ibid."));
-        assert!(has_citation_signal("RSC 1985, c C-46"));
-        assert!(has_citation_signal("at\u{a0}p.\u{a0}45"));
-        assert!(has_citation_signal("(1990) 71 OR (2d) 725"));
+        assert!(layout_has_citation_signal("R v Jordan, 2016 SCC 27"));
+        assert!(layout_has_citation_signal("[2016] 1 S.C.R. 631"));
+        assert!(layout_has_citation_signal("Smith v. Jones"));
+        assert!(layout_has_citation_signal("Ibid."));
+        assert!(layout_has_citation_signal("RSC 1985, c C-46"));
+        assert!(layout_has_citation_signal("at\u{a0}p.\u{a0}45"));
+        assert!(layout_has_citation_signal("(1990) 71 OR (2d) 725"));
         // A McGill report series outside the legacy token table.
-        assert!(has_citation_signal("(1985) 12 Admin LR 5"));
-        assert!(!has_citation_signal("the parties met twice in 2019"));
+        assert!(layout_has_citation_signal("(1985) 12 Admin LR 5"));
+        assert!(!layout_has_citation_signal("the parties met twice in 2019"));
     }
 
     #[test]

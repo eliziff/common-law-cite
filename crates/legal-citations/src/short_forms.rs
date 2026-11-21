@@ -65,7 +65,7 @@ pub struct InferredShortForm {
 // Python's Unicode \w is letters, numbers and underscore; unlike Rust
 // regex \w it does not include combining marks or join controls.
 static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}_]").unwrap());
-pub fn normalize(value: &str) -> String {
+pub(crate) fn normalize(value: &str) -> String {
     WORD.find_iter(value).map(|matched| matched.as_str()).collect::<String>()
         .as_str().case_fold().collect()
 }
@@ -96,7 +96,7 @@ fn author_short_form(names: &[String]) -> String {
     }
 }
 
-pub fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
+pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
     if text.is_empty() || REFERENCE.is_match(text) || has_explicit(text) { return Vec::new(); }
     let cleaned = SIGNAL.replace(text.trim(), "");
     let clean = cleaned.trim();
@@ -136,7 +136,7 @@ pub fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
     forms
 }
 
-pub fn reference_candidates(text: &str) -> Vec<String> {
+pub(crate) fn reference_candidates(text: &str) -> Vec<String> {
     let hint = HINT.captures_iter(text).last().map(|captures|
         captures[1].trim_matches([' ', ',', ';', ':', '.']).to_owned()).unwrap_or_default();
     reference_candidates_for_hint(&hint)
@@ -316,21 +316,6 @@ fn entries<R: Borrow<ReferenceSource>>(registry: &[R]) -> impl Iterator<Item = &
 fn unique_target<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<&'a str> {
     let targets = entries.into_iter().map(ReferenceSource::target).collect::<HashSet<_>>();
     (targets.len() == 1).then(|| *targets.iter().next().unwrap()).filter(|target| !target.is_empty())
-}
-
-/// Match note numbers, short forms, names and bracket definitions to source
-/// identities. An unresolved source remains in the ambiguity pool.
-pub fn resolve_registry<R: Borrow<ReferenceSource>>(text: &str, registry: &[R], aggressive: bool) -> (String, &'static str) {
-    resolve_registry_scoped(text, registry, aggressive, None, false)
-}
-
-/// `by_name`: a supra whose numbered note cites another work, or none, is read by its name, as safe
-/// linking reads it, whatever note number the author wrote.
-pub(crate) fn resolve_registry_scoped<R: Borrow<ReferenceSource>>(text: &str, registry: &[R], aggressive: bool,
-    sequence: Option<u32>, by_name: bool) -> (String, &'static str) {
-    let hint = supra_hint(text, aggressive);
-    let hint = if hint.is_empty() { fallback_hint(text) } else { hint };
-    resolve_registry_hint_scoped(text, &hint, registry, sequence, by_name)
 }
 
 /// The same registry tiers for a name already captured by citation discovery.
@@ -584,7 +569,7 @@ fn bracket_definition<'a>(normalized: &str, entries: impl Iterator<Item = &'a Re
 }
 
 /// Resolution after strict abstention, retaining its two existing tiers.
-pub fn resolve_after_strict_abstention<R: Borrow<ReferenceSource>>(
+pub(crate) fn resolve_after_strict_abstention<R: Borrow<ReferenceSource>>(
     text: &str, registry: &[R], inferred_forms: &[R],
 ) -> (String, String) {
     let candidates = reference_candidates(text);

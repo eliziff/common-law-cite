@@ -106,9 +106,6 @@ export function makeApi(getRawCall) {
       if (surface !== undefined) request.surface = surface;
       return call("registry", request);
     },
-    classifyExcerpt(excerpt) {
-      return call("classifyExcerpt", { excerpt });
-    },
     hasCitation(text) {
       return call("hasCitation", { text }).hasCitation;
     },

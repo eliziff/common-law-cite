@@ -238,10 +238,3 @@ fn restarted_and_ambiguous_note_numbers_are_preserved() {
         }
     }
 }
-
-#[test]
-fn registry_matching_returns_source_identity_without_a_link() {
-    let result = call_value("resolveRegistryReference", json!({"text": "Wren, supra note 4 at 75.",
-        "aggressive": false, "registry": [{"note": 4, "target": "essay:riverbank", "short_form": "Wren"}]})).unwrap();
-    assert_eq!(result, json!(["essay:riverbank", "note_number"]));
-}

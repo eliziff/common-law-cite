@@ -7657,14 +7657,6 @@
           "vectors": []
         },
         {
-          "id": "format.eyecite.page-correction-reporter",
-          "pattern": "^(?:NY Slip Op|Misc\\. 3d)$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "eyecite 2.7.8 (047af17), utils.REPORTERS_THAT_NEED_PAGE_CORRECTION. Exact set membership expressed as an anchored alternation.",
-          "vectors": []
-        },
-        {
           "id": "parenthetical.us.post-full",
           "pattern": "^(?:(?:(?:(?<pin_cite>,?\\ ?(?:at\\ )?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?)(?:,\\ ?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?))*(?=[,.;)\\]\\\\]|\\ ?[(\\[]|$))?,?\\ ?(?<extra>[^(;]*))[\\(\\[](?:(?:(?<court>.*?)(?=\\s+(?<month>January|Jan\\.|February|Feb\\.|March|Mar\\.|April|Apr\\.|May|June|Jun\\.|July|Jul\\.|August|Aug\\.|September|Sept?\\.|October|Oct\\.|November|Nov\\.|December|Dec\\.)|\\s+(?:(?<year>\\d{4})(?:-\\d{2})?)))?\\ ?(?<month_2>(?<month_3>January|Jan\\.|February|Feb\\.|March|Mar\\.|April|Apr\\.|May|June|Jun\\.|July|Jul\\.|August|Aug\\.|September|Sept?\\.|October|Oct\\.|November|Nov\\.|December|Dec\\.))?\\ ?(?<day>\\d{1,2})?\\,?\\ ?(?<year_2>(?:(?<year_3>\\d{4})(?:-\\d{2})?)))[\\)\\]](?:\\ ?\\((?<parenthetical>.*)\\))?|(?<pin_cite_2>,?\\ ?(?:at\\ )?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?)(?:,\\ ?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?))*(?=[,.;)\\]\\\\]|\\ ?[(\\[]|$))))",
           "flags": "",
