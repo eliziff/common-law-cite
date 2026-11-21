@@ -9,7 +9,6 @@ use std::sync::LazyLock;
 pub(crate) struct Entry {
     pub linear: Option<Vec<String>>,
     pub backtracking: Option<Vec<String>>,
-    pub python: Option<Vec<String>>,
     pub ascii: Option<Vec<String>>,
     pub leading: Option<String>,
 }

@@ -79,11 +79,6 @@ impl Screened<CompiledGrammar> {
         Self::new(move || or_panic(legal_grammar::compile_table_entry(id)), Dialect::Backtracking.literals(id))
     }
 
-    /// [`legal_grammar::compile_python_table_entry`] with its literals.
-    pub(crate) fn python(id: &'static str) -> Self {
-        Self::new(move || or_panic(legal_grammar::compile_python_table_entry(id)), crate::grammar_literals::entry(id).python.clone())
-    }
-
     /// Every match in `text`, as [`fancy_regex::Regex::find_iter`] finds them.
     pub(crate) fn find_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = fancy_regex::Result<fancy_regex::Match<'t>>> + 't {
         self.may_match(text).then(|| self.grammar().find_iter(text)).into_iter().flatten()
