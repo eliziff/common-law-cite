@@ -60,8 +60,6 @@ export type { PinpointLocator } from "./bindings/PinpointLocator";
 export type { PinpointRequest } from "./bindings/PinpointRequest";
 export type { PreparedAnnotation } from "./bindings/PreparedAnnotation";
 export type { ReferenceInfo } from "./bindings/ReferenceInfo";
-export type { ReferenceRecord } from "./bindings/ReferenceRecord";
-export type { ReferenceRequest } from "./bindings/ReferenceRequest";
 export type { RegistryRequest } from "./bindings/RegistryRequest";
 export type { RegistryVersion } from "./bindings/RegistryVersion";
 export type { Resolution } from "./bindings/Resolution";

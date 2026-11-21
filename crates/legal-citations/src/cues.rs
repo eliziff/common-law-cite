@@ -3,18 +3,12 @@
 //! rather than note labels, and the short form in front of a note
 //! cross-reference.
 //!
-//! The grammar is the corpus `cue.*` family. Its court codes, report series
-//! and statute series are the frozen legacy tables joined with the registry's
-//! Canadian neutral identifiers, authored report series and Canadian statute
-//! series, so a row added to the registry reaches these predicates too and no
-//! legacy cue is lost.
+//! The grammar is the corpus `cue.*` family, read with its own defs.
 
-use crate::registry::{registry, ReporterKind, SeriesKind};
-use crate::text::last_scalars;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
 use regex::Regex;
 use std::borrow::Cow;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
 use unicode_normalization::UnicodeNormalization;
@@ -61,7 +55,7 @@ fn python_escape(value: &str) -> String {
     escaped
 }
 
-pub fn reporter_abbreviation_regex(abbreviation: &str) -> String {
+fn reporter_abbreviation_regex(abbreviation: &str) -> String {
     let mut result = String::new();
     let characters: Vec<char> = abbreviation.chars().collect();
     let mut index = 0;
@@ -113,82 +107,9 @@ pub fn reporter_abbreviation_regex(abbreviation: &str) -> String {
     result
 }
 
-fn surface_pattern(surface: &str) -> Option<String> {
-    (!surface.is_empty()).then(|| reporter_abbreviation_regex(surface))
-}
-
-/// The legacy alternation joined with registry surfaces, longest first.
-fn joined(legacy: &str, surfaces: BTreeSet<String>) -> String {
-    let mut surfaces = surfaces.into_iter().collect::<Vec<_>>();
-    surfaces.sort_by_key(|surface| std::cmp::Reverse(surface.len()));
-    if surfaces.is_empty() {
-        return legacy.to_owned();
-    }
-    format!("{legacy}|{}", surfaces.join("|"))
-}
-
 static BASE_DEFS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     let tables = legal_grammar::load_tables().expect("grammar corpus");
     (*tables["cue.citation"].defs).clone()
-});
-
-static DEFS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    let mut defs = (*BASE_DEFS).clone();
-    let registry = registry();
-    let courts = registry
-        .courts
-        .iter()
-        .filter(|court| court.jurisdiction.starts_with("ca"))
-        .flat_map(|court| &court.neutral)
-        .filter(|surface| surface.chars().all(|character| character.is_ascii_alphanumeric() || character == ' '))
-        .map(|surface| regex::escape(surface).replace(' ', r"\s+"))
-        .collect();
-    let reporters = registry
-        .reporters
-        .iter()
-        .filter(|reporter| {
-            reporter.source != "reporters-db"
-                && reporter.kind != ReporterKind::Database
-                && reporter
-                    .jurisdiction
-                    .as_deref()
-                    .is_none_or(|jurisdiction| jurisdiction.starts_with("ca") || jurisdiction.starts_with("uk"))
-        })
-        .flat_map(|reporter| {
-            reporter
-                .editions
-                .iter()
-                .map(|edition| edition.abbreviation.as_str())
-                .chain(reporter.variations.keys().map(String::as_str))
-        })
-        // A single mixed-case word ("Dy", "Ow") is prose more often than a
-        // nominate report; the legacy table keeps the few that matter.
-        .filter(|surface| {
-            surface.contains(['.', ' '])
-                || surface.chars().filter(|character| character.is_alphabetic()).all(char::is_uppercase)
-        })
-        .filter_map(surface_pattern)
-        .collect();
-    let statutes = registry
-        .series
-        .iter()
-        .filter(|series| {
-            series.jurisdiction.starts_with("ca")
-                && matches!(series.kind, SeriesKind::RevisedStatutes | SeriesKind::AnnualStatutes)
-        })
-        .flat_map(|series| std::iter::once(&series.abbreviation).chain(&series.variations))
-        .filter(|surface| surface.chars().all(|character| character.is_alphanumeric() || character == '.'))
-        .map(|surface| regex::escape(surface))
-        .collect();
-    for (name, surfaces) in [
-        ("cue_court_codes", courts),
-        ("cue_reporter_tokens", reporters),
-        ("cue_statute_sources", statutes),
-    ] {
-        let legacy = defs[name].clone();
-        defs.insert(name.to_owned(), joined(&legacy, surfaces));
-    }
-    defs
 });
 
 fn cue_with_defs(id: &str, defs: &HashMap<String, String>) -> CompiledEcmascriptGrammar {
@@ -206,16 +127,8 @@ fn cue_with_defs(id: &str, defs: &HashMap<String, String>) -> CompiledEcmascript
     builder.build().unwrap_or_else(|error| panic!("{id}: {error}"))
 }
 
-fn cue(id: &str) -> CompiledEcmascriptGrammar {
-    cue_with_defs(id, &DEFS)
-}
-
 fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
     cue_with_defs(id, &BASE_DEFS)
-}
-
-fn backtracking(id: &str) -> CompiledGrammar {
-    legal_grammar::compile_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
 }
 
 static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));
@@ -229,14 +142,8 @@ static LAYOUT_PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::ne
 static LAYOUT_SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.cased"));
 static LAYOUT_SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.folded"));
 static CITATION_TAIL: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.citation-tail"));
-// `\w` in a cross-reference short form is any letter, which is the Unicode
-// (backtracking) dialect.
-static CROSSREF_SHORT_FORM: LazyLock<CompiledGrammar> =
-    LazyLock::new(|| backtracking("cue.crossref-short-form"));
-static CROSSREF_STOPWORD: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| cue("cue.crossref-stopword"));
-static COUNTER_NOUN: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| cue("cue.counter-noun"));
+    LazyLock::new(|| layout_cue("cue.citation-tail"));
+static COUNTER_NOUN: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.counter-noun"));
 
 /// Whether a line carries or starts a legal citation: a reference or pinpoint word, a signal, a versus token, a court
 /// code, a report series, a bracketed or parenthesized year, or a U.S. Code section. The frozen PDF layout cue uses the
@@ -455,29 +362,6 @@ pub fn is_citation_shaped_tail(text: &str) -> bool {
     CITATION_TAIL.is_match(text)
 }
 
-/// The short form written just before a note cross-reference at `byte_start`
-/// (`Jordan` in `Jordan, supra note 4`), or an empty string.
-pub fn crossref_short_form(text: &str, byte_start: usize) -> String {
-    let Some(captures) = CROSSREF_SHORT_FORM
-        .captures(last_scalars(&text[..byte_start], 70))
-        .ok()
-        .flatten()
-    else {
-        return String::new();
-    };
-    let short = captures
-        .name("short")
-        .map_or("", |value| value.as_str())
-        .trim()
-        .trim_end_matches([',', '.', ';', ':'])
-        .to_owned();
-    if CROSSREF_STOPWORD.is_match(&short) {
-        String::new()
-    } else {
-        short
-    }
-}
-
 /// Whether a word counts the number after it (`note 12`, `para 5`, `Figure 3`).
 pub fn is_counter_noun(word: &str) -> bool {
     COUNTER_NOUN.is_match(word)
@@ -574,13 +458,6 @@ mod tests {
     fn tails_short_forms_and_counter_nouns() {
         assert!(is_citation_shaped_tail(" SCR 631"));
         assert!(!is_citation_shaped_tail(" the court held"));
-        let text = "as held in Jordan, supra note 4";
-        assert_eq!(crossref_short_form(text, text.find("supra").unwrap()), "Jordan");
-        // Like the legacy grammar, a capitalized signal stays in the short form.
-        let text = "See Jordan, supra note 4";
-        assert_eq!(crossref_short_form(text, text.find("supra").unwrap()), "See Jordan");
-        let text = "see supra note 4";
-        assert_eq!(crossref_short_form(text, text.find("supra").unwrap()), "");
         assert!(is_counter_noun("paras"));
         assert!(is_counter_noun("Figures"));
         assert!(!is_counter_noun("court"));

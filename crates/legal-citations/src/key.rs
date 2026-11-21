@@ -87,7 +87,7 @@
 //!   guessed from free text.
 
 use crate::model::{Authority, Citation, Form, Format};
-use crate::registry::{self, fold, Court, Journal, Registry, Reporter, Series};
+use crate::registry::{self, fold, Journal, Registry, Reporter, Series};
 use std::fmt;
 use unicode_normalization::UnicodeNormalization;
 use std::sync::LazyLock;
@@ -258,7 +258,7 @@ fn court_id(citation: &Citation, registry: &Registry) -> Option<String> {
         }
     }
     let series = citation.fields.series.as_deref()?;
-    Some(match court_by_surface(registry, series) {
+    Some(match registry.court_by_surface(series) {
         Some(court) => court.id.clone(),
         None => nonempty(fold(series))?,
     })
@@ -353,7 +353,7 @@ fn database(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .as_deref()
         .or(fields.reporter.as_deref())
         .or(fields.series.as_deref())?;
-    let canonical = reporter_by_surface(registry, surface).map_or(surface, |(_, canonical)| canonical);
+    let canonical = registry.reporter_by_surface(surface).map_or(surface, |(_, canonical)| canonical);
     let trimmed = canonical.trim().trim_end_matches('.');
     let trimmed = trimmed
         .strip_suffix(" No")
@@ -384,7 +384,7 @@ fn docket(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
             fields
                 .series
                 .as_deref()
-                .and_then(|series| court_by_surface(registry, series))
+                .and_then(|series| registry.court_by_surface(series))
                 .map(|court| court.id.clone())
         })?;
     let docket = fields.docket.as_deref().or(fields.number.as_deref())?;
@@ -599,62 +599,6 @@ fn year(value: &str) -> Option<String> {
 // Registry access that works on the embedded (indexed) registry and on a
 // registry assembled by hand (tests, callers with their own tables).
 
-fn indexed(registry: &Registry) -> bool {
-    std::ptr::eq(registry, registry::registry())
-}
-
-#[cfg_attr(not(feature = "canada"), allow(dead_code))]
-pub(crate) fn court<'r>(registry: &'r Registry, id: &str) -> Option<&'r Court> {
-    if indexed(registry) {
-        registry.court(id)
-    } else {
-        registry.courts.iter().find(|court| court.id == id)
-    }
-}
-
-pub(crate) fn court_by_surface<'r>(registry: &'r Registry, surface: &str) -> Option<&'r Court> {
-    if indexed(registry) {
-        return registry.court_by_surface(surface);
-    }
-    let folded = fold(surface);
-    if folded.is_empty() {
-        return None;
-    }
-    registry
-        .courts
-        .iter()
-        .find(|court| court.neutral.iter().chain(&court.aliases).any(|value| fold(value) == folded))
-}
-
-pub(crate) fn reporter_by_surface<'r>(
-    registry: &'r Registry,
-    surface: &str,
-) -> Option<(&'r Reporter, &'r str)> {
-    if indexed(registry) {
-        return registry.reporter_by_surface(surface);
-    }
-    let folded = fold(surface);
-    if folded.is_empty() {
-        return None;
-    }
-    for reporter in &registry.reporters {
-        if let Some(edition) = reporter
-            .editions
-            .iter()
-            .find(|edition| fold(&edition.abbreviation) == folded)
-        {
-            return Some((reporter, edition.abbreviation.as_str()));
-        }
-    }
-    registry.reporters.iter().find_map(|reporter| {
-        reporter
-            .variations
-            .iter()
-            .find(|(written, _)| fold(written) == folded)
-            .map(|(_, canonical)| (reporter, canonical.as_str()))
-    })
-}
-
 /// Reuse classification's selected identity in keys, ranking and URLs. Never
 /// perform a new first-match lookup that changes a jurisdictional choice.
 pub(crate) fn selected_reporter<'r>(citation: &Citation, registry: &'r Registry) -> Option<(&'r Reporter, &'r str)> {
@@ -667,16 +611,15 @@ pub(crate) fn selected_reporter<'r>(citation: &Citation, registry: &'r Registry)
     }
     if citation.interpretations.iter().any(|reading| reading.kind == "reporter") { return None; }
     let surface = fields.reporter_canonical.as_deref().or(fields.reporter.as_deref())?;
-    if indexed(registry) {
+    {
         let candidates = registry.reporters_by_surface(surface);
         let compatible: Vec<_> = candidates.into_iter().filter(|(reporter, _)| {
             citation.jurisdiction.as_deref().is_none_or(|jurisdiction| reporter.jurisdiction.as_deref().is_some_and(|candidate| {
                 jurisdiction == candidate || jurisdiction.strip_prefix(candidate).is_some_and(|rest| rest.starts_with('-'))
             }))
         }).collect();
-        return if let [only] = compatible.as_slice() { Some(*only) } else { None };
+        if let [only] = compatible.as_slice() { Some(*only) } else { None }
     }
-    reporter_by_surface(registry, surface)
 }
 
 /// Whether a part of the citation's identity is in doubt ([`Citation::is_ambiguous`]): its court only for a neutral
@@ -692,18 +635,7 @@ pub(crate) fn selected_journal<'r>(citation: &Citation, registry: &'r Registry, 
     if let Some(chosen) = citation.interpretations.iter().find(|entry| entry.kind == "journal" && entry.selected) {
         return registry.journals.iter().find(|journal| journal.id == chosen.id);
     }
-    if indexed(registry) {
-        return registry.journal_by_surface(surface);
-    }
-    let folded = fold(surface);
-    if folded.is_empty() {
-        return None;
-    }
-    registry.journals.iter().find(|journal| {
-        std::iter::once(&journal.abbreviation)
-            .chain(&journal.variations)
-            .any(|value| fold(value) == folded)
-    })
+    registry.journal_by_surface(surface)
 }
 
 pub(crate) fn selected_series<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Series> {
@@ -711,18 +643,7 @@ pub(crate) fn selected_series<'r>(citation: &Citation, registry: &'r Registry, s
     if let Some(chosen) = citation.interpretations.iter().find(|entry| entry.kind == "series" && entry.selected) {
         return registry.series.iter().find(|series| series.id == chosen.id);
     }
-    if indexed(registry) {
-        return registry.series_by_surface(surface);
-    }
-    let folded = fold(surface);
-    if folded.is_empty() {
-        return None;
-    }
-    registry.series.iter().find(|series| {
-        std::iter::once(&series.abbreviation)
-            .chain(&series.variations)
-            .any(|value| fold(value) == folded)
-    })
+    registry.series_by_surface(surface)
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

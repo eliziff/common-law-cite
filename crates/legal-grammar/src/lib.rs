@@ -1,7 +1,7 @@
 // The citation engine's data (legal-citations-data): its tests run the grammar.
 #[cfg(test)]
 use legal_citations_data as _;
-use fancy_regex::{Match as FancyMatch, Regex as FancyRegex, RegexBuilder, RegexInput};
+use fancy_regex::{Regex as FancyRegex, RegexBuilder};
 use regex::{Regex, RegexBuilder as LinearRegexBuilder};
 use regex_automata::nfa::thompson::{self, backtrack::{self, BoundedBacktracker}, pikevm::{self, PikeVM}, WhichCaptures};
 use regex_automata::util::{captures::Captures, pool::Pool, primitives::PatternID};
@@ -923,137 +923,6 @@ pub fn compile_ascii_bounded_table_entry(entry_id: &str) -> Result<AsciiBoundedG
     })
 }
 
-const MIN_WINDOW_TEXT: usize = 4096;
-const COVERAGE_BAILOUT: f64 = 0.6;
-
-fn anchor_metadata(entry_id: &str) -> Option<(&'static [&'static str], usize)> {
-    Some(match entry_id {
-        "bracket.editorial" => (
-            &[
-                "citation",
-                "citations",
-                "ellipsis",
-                "emphasis",
-                "footnote",
-                "footnotes",
-                "omitted",
-                "sic",
-                "translated",
-                "translation",
-            ],
-            12,
-        ),
-        "cite.canlii" => (&["canlii"], 206),
-        "cite.neutral.tribunal" => (
-            &[
-                "capprt", "ccri", "cirb", "comp", "comp.", "tcrpap", "trib", "trib.",
-            ],
-            274,
-        ),
-        "cite.url" => (&["doi:", "http", "perma.cc/", "www."], 147),
-        "cite.url.prefix" => (&["http", "www."], 8),
-        "marker.inline-fn" => (&["\u{27e6}fn:"], 69),
-        "pinpoint.para.toa" => (&["para"], 910),
-        "ref.cross-reference" => (&["above", "below", "ibid", "note", "supra"], 205),
-        "ref.history.toa" => (
-            &[
-                "aff", "affirmed", "appeal", "rev", "reversed", "varied", "varying",
-            ],
-            279,
-        ),
-        "ref.inline.toa" => (&["ibid", "supra"], 206),
-        "ref.note-reference" => (&["note"], 1056),
-        "ref.pure.splitter" => (&["ibid", "supra"], 2214),
-        "ref.pure.toa" => (&["ibid", "supra"], 1140),
-        "ref.supra-note.linking" => (&["supra"], 203),
-        "ref.token" => (&["ibid", "supra"], 9),
-        "title.legal.splitter" | "title.legal.toa" => (
-            &["act", "code", "convention", "regulation", "rule", "treaty"],
-            313,
-        ),
-        "title.named-code" => (&["code", "rule"], 307),
-        _ => return None,
-    })
-}
-
-fn full_matches<'a>(
-    entry_id: &str,
-    regex: &FancyRegex,
-    text: &'a str,
-) -> Result<Vec<FancyMatch<'a>>> {
-    regex
-        .find_iter(text)
-        .collect::<std::result::Result<Vec<_>, _>>()
-        .map_err(|error| Error::Message(format!("{entry_id}: regex search failed: {error}")))
-}
-
-/// Frozen-oracle anchor windows for grammar-table scans. The original AST
-/// derivation is a build/test concern; production needs only its deterministic
-/// literals and pads. Windows use the full haystack through RegexInput so
-/// lookaround and boundaries retain their original semantics.
-pub fn find_table_matches<'a>(
-    entry_id: &str,
-    regex: &FancyRegex,
-    text: &'a str,
-) -> Result<Vec<FancyMatch<'a>>> {
-    let Some((anchors, character_pad)) = anchor_metadata(entry_id) else {
-        return full_matches(entry_id, regex, text);
-    };
-    if text.chars().count() < MIN_WINDOW_TEXT {
-        return full_matches(entry_id, regex, text);
-    }
-    let lower = text.to_lowercase();
-    if lower.len() != text.len() {
-        return full_matches(entry_id, regex, text);
-    }
-    let mut hits = anchors
-        .iter()
-        .flat_map(|anchor| lower.match_indices(anchor).map(|(index, _)| index))
-        .collect::<Vec<_>>();
-    if hits.is_empty() {
-        return Ok(Vec::new());
-    }
-    hits.sort_unstable();
-    let byte_pad = character_pad.saturating_mul(4);
-    let mut windows = Vec::<(usize, usize)>::new();
-    for hit in hits {
-        let mut low = hit.saturating_sub(byte_pad);
-        while low > 0 && !text.is_char_boundary(low) {
-            low -= 1;
-        }
-        let mut high = hit
-            .saturating_add(byte_pad)
-            .saturating_add(1)
-            .min(text.len());
-        while high < text.len() && !text.is_char_boundary(high) {
-            high += 1;
-        }
-        if let Some(window) = windows.last_mut().filter(|window| low <= window.1) {
-            window.1 = window.1.max(high);
-        } else {
-            windows.push((low, high));
-        }
-    }
-    if windows.iter().map(|(low, high)| high - low).sum::<usize>() as f64
-        > COVERAGE_BAILOUT * text.len() as f64
-    {
-        return full_matches(entry_id, regex, text);
-    }
-    let mut found = Vec::new();
-    for (low, high) in windows {
-        let input = RegexInput::new(text).from_pos(low).range(low..high);
-        for matched in regex.find_iter_input(input) {
-            let matched = matched.map_err(|error| {
-                Error::Message(format!("{entry_id}: regex search failed: {error}"))
-            })?;
-            if high < text.len() && matched.end() >= high.saturating_sub(1) {
-                return full_matches(entry_id, regex, text);
-            }
-            found.push(matched);
-        }
-    }
-    Ok(found)
-}
 
 fn canonicalize(groups: &mut HashMap<String, Option<String>>, rules: &Value) -> Result<()> {
     if let Some(names) = rules.get("lowercase").and_then(Value::as_array) {
@@ -1224,38 +1093,4 @@ mod tests {
         assert!(!whitespace.is_match("\u{85}"));
     }
 
-    #[test]
-    fn anchor_windows_equal_full_scans_for_every_frozen_grammar() {
-        const FILLER: &str = " The tribunal weighed the record before it and reserved judgment on the remaining issues, having heard the parties at length on costs. ";
-        let tables = load_tables().unwrap();
-        let evidence = load_static_evidence().unwrap();
-        let mut core = String::new();
-        for id in tables.keys() {
-            for vector in &evidence[id].vectors {
-                core.push_str(&vector.input);
-                core.push_str(FILLER);
-            }
-        }
-        let document = core.repeat(3);
-        assert!(document.chars().count() > MIN_WINDOW_TEXT);
-        let mut anchored = 0;
-        for (id, value) in tables {
-            let regex = compile_entry(&value.entry, &value.defs).unwrap();
-            if anchor_metadata(id).is_some() {
-                anchored += 1;
-            }
-            let expected = full_matches(id, &regex, &document)
-                .unwrap()
-                .into_iter()
-                .map(|matched| (matched.start(), matched.end()))
-                .collect::<Vec<_>>();
-            let actual = find_table_matches(id, &regex, &document)
-                .unwrap()
-                .into_iter()
-                .map(|matched| (matched.start(), matched.end()))
-                .collect::<Vec<_>>();
-            assert_eq!(actual, expected, "{id}");
-        }
-        assert!(anchored >= 10);
-    }
 }

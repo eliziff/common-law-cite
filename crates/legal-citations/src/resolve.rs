@@ -37,7 +37,7 @@ use crate::registry::fold;
 use crate::{NoteRange, SplitTier};
 use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::{cell::OnceCell, collections::HashMap};
 
 /// How one non-full citation was (or was not) resolved.
@@ -74,57 +74,6 @@ pub struct Resolution {
     ///   `short_no_match`;
     /// * `unknown_form` for [`Form::Unknown`].
     pub reason: &'static str,
-}
-
-/// The resolution-facing representation used by hosts with mutable citation
-/// objects and custom resource types. Value tokens preserve host equality for
-/// arbitrary metadata values; resource tokens preserve custom resource identity.
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ReferenceRecord {
-    pub form: Form,
-    pub authority: crate::Authority,
-    #[serde(default)] pub format: Option<crate::Format>,
-    #[serde(default)] pub jurisdiction: Option<String>,
-    #[serde(default)] pub reporter: Option<String>,
-    #[serde(default)] pub volume: Option<String>,
-    #[serde(default)] pub page: Option<String>,
-    #[serde(default)] pub plaintiff: Option<String>,
-    #[serde(default)] pub defendant: Option<String>,
-    #[serde(default)] pub antecedent_guess: Option<String>,
-    #[serde(default)] pub pin_cite: Option<String>,
-    #[serde(default)] pub name_values: Vec<usize>,
-    #[serde(default)] pub metadata_values: Vec<usize>,
-    #[serde(default)] pub ambiguous: bool,
-}
-
-impl From<&Citation> for ReferenceRecord {
-    fn from(citation: &Citation) -> Self {
-        let source = citation.fields.source_case_name.as_ref();
-        Self {
-            form: citation.form, authority: citation.authority, format: citation.format,
-            jurisdiction: citation.jurisdiction.clone(),
-            reporter: citation.fields.reporter_canonical.clone().or_else(|| citation.fields.reporter.clone()),
-            volume: citation.fields.volume.clone(), page: citation.fields.page.clone(),
-            plaintiff: citation.parties.as_ref().and_then(|parties| parties.plaintiff.clone()),
-            defendant: citation.parties.as_ref().and_then(|parties| parties.defendant.clone()),
-            antecedent_guess: source.and_then(|name| name.antecedent_guess.clone()),
-            pin_cite: source.filter(|name| name.full_span_end.is_some()).map(|name| name.pin_cite.as_ref())
-                .unwrap_or(citation.fields.pin_cite.as_ref()).map(|pin| pin.text.clone()),
-            name_values: Vec::new(), metadata_values: Vec::new(), ambiguous: citation.is_ambiguous(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ReferenceRequest {
-    pub citation: ReferenceRecord,
-    #[serde(default)] pub full_citations: Vec<(ReferenceRecord, Option<usize>)>,
-    /// The first citation of the resource returned by the preceding callback.
-    #[serde(default)] pub previous: Option<(ReferenceRecord, usize)>,
 }
 
 /// Whether a part's own link gives way to its source fallback: a Canadian case citing the SCR.
@@ -174,40 +123,6 @@ fn invalid_id_pin(full_case: bool, page: Option<&str>, pin: Option<&str>) -> boo
     pin < page || pin > page + num_bigint::BigUint::from(150u8)
 }
 
-/// Pinned Eyecite resource matching. The caller supplies the actual resources
-/// from preceding callbacks, not a resolution computed before those callbacks.
-pub(crate) fn resolve_reference(request: &ReferenceRequest) -> Option<usize> {
-    let citation = &request.citation;
-    if citation.ambiguous { return None; }
-    let candidates = request.full_citations.iter().collect::<Vec<_>>();
-    let named = |candidates: Vec<&(ReferenceRecord, Option<usize>)>| {
-        let guess = citation.antecedent_guess.as_deref().filter(|guess| !guess.is_empty())?;
-        let guess = strip_antecedent_punctuation(guess);
-        unique_resource(candidates.iter().filter(|(candidate, _)| candidate.authority == crate::Authority::Case
-            && antecedent_matches(&guess, candidate.plaintiff.as_deref(), candidate.defendant.as_deref()))
-            .map(|(_, resource)| *resource))
-    };
-    let resource = match citation.form {
-        Form::Short => {
-            let candidates = candidates.into_iter().filter(|(candidate, _)| candidate.authority == crate::Authority::Case
-                && citation.reporter == candidate.reporter && citation.volume == candidate.volume).collect::<Vec<_>>();
-            unique_resource(candidates.iter().map(|(_, resource)| *resource)).or_else(|| named(candidates))
-        }
-        Form::Supra => named(candidates),
-        Form::Reference => unique_resource(candidates.iter().filter(|(candidate, _)|
-            candidate.metadata_values.iter().any(|value| citation.name_values.contains(value))).map(|(_, resource)| *resource)),
-        Form::Ibid => request.previous.as_ref().and_then(|(first, resource)| {
-            let page_check = first.jurisdiction.as_deref().is_none_or(|jurisdiction| jurisdiction == "us" || jurisdiction.starts_with("us-"));
-            let missing_case_page = first.form == Form::Full && first.authority == crate::Authority::Case
-                && matches!(first.format, None | Some(crate::Format::Reporter));
-            (!first.ambiguous && !(page_check && invalid_id_pin(missing_case_page,
-                first.page.as_deref(), citation.pin_cite.as_deref()))).then_some(*resource)
-        }),
-        _ => None,
-    };
-    // Ambiguous full citations participate in matching but cannot supply an identity.
-    resource.filter(|resource| !request.full_citations.iter().any(|(candidate, assigned)| candidate.ambiguous && *assigned == Some(*resource)))
-}
 
 /// Set [`Citation::antecedent`] on every short form, supra, ibid and reference.
 pub fn resolve(citations: &mut [Citation], notes: Option<&[NoteRange]>) {
@@ -370,7 +285,7 @@ impl<'a> Resolver<'a> {
                 })
             })
             .collect();
-        let clustered = authorities_with_links(citations, links).into_iter().flat_map(|cluster| {
+        let clustered = authorities_with_resolutions(citations, links, &[]).into_iter().flat_map(|cluster| {
             let first = cluster[0];
             cluster.into_iter().map(move |index| (index, first))
         }).collect::<HashMap<_, _>>();
@@ -1456,30 +1371,31 @@ impl<'a> Resolver<'a> {
             // Feed the same exact metadata-value matching used by the facade.
             // Resource tokens include ambiguous candidates; the shared resolver
             // keeps them in the pool and vetoes an uncertain identity.
-            let parties = self.citations[position].parties.as_ref();
+            // The one earlier full citation a party name of the reference is among the metadata of; an ambiguous
+            // citation of that authority vetoes it.
+            let reference = &self.citations[position];
+            let parties = reference.parties.as_ref();
             let values = [parties.and_then(|p| p.plaintiff.as_deref()), parties.and_then(|p| p.defendant.as_deref())]
                 .into_iter().flatten().filter(|value| !value.is_empty()).collect::<Vec<_>>();
-            let mut reference = ReferenceRecord::from(&self.citations[position]);
-            reference.name_values = (0..values.len()).collect();
-            let full_citations = self.earlier_full(position).map(|(authority, other)| {
+            let named = self.earlier_full(position).filter(|&(_, other)| {
                 let citation = &self.citations[other];
-                let mut record = ReferenceRecord::from(citation);
-                let fields = &citation.fields;
-                let metadata = [record.plaintiff.as_deref(), record.defendant.as_deref(),
-                    record.antecedent_guess.as_deref(), record.pin_cite.as_deref(),
+                let (fields, parties) = (&citation.fields, citation.parties.as_ref());
+                let source = fields.source_case_name.as_ref();
+                let written = source.filter(|name| name.full_span_end.is_some());
+                let metadata = [parties.and_then(|p| p.plaintiff.as_deref()), parties.and_then(|p| p.defendant.as_deref()),
+                    source.and_then(|name| name.antecedent_guess.as_deref()),
+                    written.map_or(fields.pin_cite.as_ref(), |name| name.pin_cite.as_ref()).map(|pin| pin.text.as_str()),
                     fields.year.as_deref(), fields.month.as_deref(), fields.day.as_deref(),
                     fields.extra.as_deref(), fields.publisher.as_deref(),
                     citation.court.as_ref().map(|court| court.id.as_str()),
-                    fields.source_case_name.as_ref().filter(|name| name.full_span_end.is_some())
-                        .map(|name| name.parenthetical.as_deref()).unwrap_or_else(||
-                            citation.parentheticals.iter().find(|part| part.kind == crate::ParentheticalKind::Explanatory)
-                                .map(|part| part.content.as_str()))];
-                record.metadata_values = values.iter().enumerate().filter_map(|(index, value)|
-                    metadata.contains(&Some(*value)).then_some(index)).collect();
-                (record, Some(authority))
-            }).collect::<Vec<_>>();
-            let matched = full_citations.iter().any(|(record, _)| !record.metadata_values.is_empty());
-            let authority = resolve_reference(&ReferenceRequest { citation: reference, full_citations, previous: None });
+                    written.map(|name| name.parenthetical.as_deref()).unwrap_or_else(||
+                        citation.parentheticals.iter().find(|part| part.kind == crate::ParentheticalKind::Explanatory)
+                            .map(|part| part.content.as_str()))];
+                values.iter().any(|value| metadata.contains(&Some(*value)))
+            }).map(|(authority, _)| Some(authority)).collect::<Vec<_>>();
+            let matched = !named.is_empty();
+            let authority = unique_resource(named).filter(|&authority| !reference.is_ambiguous()
+                && !self.earlier_full(position).any(|(other, at)| other == authority && self.citations[at].is_ambiguous()));
             return (authority, if authority.is_some() { "name_only" } else if matched { "ambiguous_name" } else { "no_match" });
         }
         let Some(hint) = hint else {
@@ -1820,11 +1736,7 @@ pub fn reference_name(citation: &Citation) -> Option<String> {
 /// 5` in one note and `[2015] 1 SCR 331` in another join when either appears
 /// as a parallel pair anywhere in the document.
 pub fn authorities(citations: &[Citation]) -> Vec<Vec<usize>> {
-    authorities_with_links(citations, &[])
-}
-
-pub(crate) fn authorities_with_links(citations: &[Citation], links: &[(usize, usize)]) -> Vec<Vec<usize>> {
-    authorities_with_resolutions(citations, links, &[])
+    authorities_with_resolutions(citations, &[], &[])
 }
 
 pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution]) -> Vec<Vec<usize>> {
@@ -1909,16 +1821,6 @@ pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usi
     }
     clusters.sort_by_key(|(first, _)| *first);
     clusters.into_iter().map(|(_, members)| members).collect()
-}
-
-/// The first full citation of an authority cluster from [`authorities`]:
-/// the citation a table of authorities lists the authority under.
-pub fn representative(citations: &[Citation], cluster: &[usize]) -> Option<usize> {
-    cluster.iter().copied().find(|index| {
-        citations
-            .iter()
-            .any(|citation| citation.index == *index && citation.form == Form::Full)
-    })
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

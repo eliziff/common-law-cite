@@ -120,8 +120,7 @@ enum Command {
     Batch,
     /// Call any API method with a JSON request read from a file or stdin.
     Call {
-        /// extract, key, keyForText, format, url, annotate, clean, registry,
-        /// classifyExcerpt, hasCitation, version.
+        /// Any method of `legal_citations::api::METHODS` (extract, resolve, key, format, url, ...).
         method: String,
         /// Request file; stdin when absent or `-`.
         request: Option<PathBuf>,

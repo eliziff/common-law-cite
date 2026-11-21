@@ -13,7 +13,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ExtractResponse,
         ResolveRequest,
         ResolveResponse,
-        legal_citations::resolve::ReferenceRequest,
         SplitSourcesRequest,
         SourceFieldsRequest,
         legal_citations::source::SourceSplit,

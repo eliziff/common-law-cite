@@ -364,8 +364,8 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             let court = citation
                 .court
                 .as_ref()
-                .and_then(|court| key::court(registry, &court.id))
-                .or_else(|| key::court_by_surface(registry, written));
+                .and_then(|court| registry.court(&court.id))
+                .or_else(|| registry.court_by_surface(written));
             // The code as written, lowercased: `SCC-L` → `scc-l`.
             let code = written
                 .chars()
@@ -446,7 +446,7 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
         }
         Format::CanLii => {
             let written = citation.court.as_ref()?;
-            let court = key::court(registry, &written.id).or_else(|| key::court_by_surface(registry, &written.text.replace(' ', "")))?;
+            let court = registry.court(&written.id).or_else(|| registry.court_by_surface(&written.text.replace(' ', "")))?;
             if !(court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-")) { return None; }
             let route = court.canlii.as_ref()?;
             let slug = format!("{year}canlii{number}");
