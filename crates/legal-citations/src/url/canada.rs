@@ -259,32 +259,6 @@ pub(crate) fn source_canlii_french_routes() -> &'static HashMap<String, String> 
     &SOURCE_ROUTES.french_routes
 }
 
-/// The CanLII URL for a citation: the first written
-/// CanLII form precedes the first neutral form, including original abstentions.
-pub fn canlii_citation_url(text: &str, language: &str) -> Option<String> {
-    static PATTERNS: LazyLock<[legal_grammar::CompiledGrammar; 2]> = LazyLock::new(||
-        ["format.canlii-url", "format.case-neutral"].map(|id|
-            legal_grammar::compile_ecmascript_backtracking_table_entry(id).unwrap()));
-    let text = crate::text::normalize_javascript_whitespace(text);
-    let canlii = PATTERNS[0].captures(&text).unwrap();
-    let is_canlii = canlii.is_some();
-    let found = canlii.or_else(|| PATTERNS[1].captures(&text).unwrap())?;
-    let [year, second, third] = [1, 2, 3].map(|index| found.get(index).unwrap().as_str());
-    let code = if is_canlii { third } else { second };
-    if !is_canlii && ["CANLII", "CARSWELL"].iter().any(|name| code.eq_ignore_ascii_case(name)) { return None; }
-    let code = code.to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>();
-    let french = language.to_lowercase().starts_with("fr") || SOURCE_ROUTES.french_routes.contains_key(&code);
-    let code = if french {
-        FRENCH_CODES.iter().find(|(en, _, _)| code.eq_ignore_ascii_case(en))
-            .map_or(code.clone(), |(_, fr, _)| fr.to_uppercase())
-    } else { code };
-    let route = SOURCE_ROUTES.french_routes.get(&code).or_else(|| SOURCE_ROUTES.routes.get(&code))?;
-    let (jurisdiction, database) = route.split_once('/')?;
-    let slug = if is_canlii { format!("{year}canlii{second}") }
-        else { format!("{year}{}{}", id_code(&code), id_number(third)).to_lowercase().chars().filter(char::is_ascii_alphanumeric).collect() };
-    Some(page_url(jurisdiction, database, year, &slug, if french { Language::Fr } else { Language::En }))
-}
-
 static SCR: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
     legal_grammar::compile_python_table_entry("cite.reporter.scr.source-link").unwrap());
 /// A case or unreported part citing the SCR prefers the fallback URL.
@@ -489,6 +463,8 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             }
             let route = court.canlii.as_ref()?;
             let code = court.canlii_id_code.as_deref().map_or(code, str::to_ascii_lowercase);
+            // A court CanLII publishes only under its French interface (Quebec's) is read there whatever the language.
+            let language = if court.canlii_french { Language::Fr } else { language };
             if language == Language::Fr {
                 if let Some((_, french_code, french_database)) =
                     FRENCH_CODES.iter().find(|(english, _, _)| *english == code)
@@ -518,7 +494,7 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             let court = citation.court.as_ref().and_then(|court| key::court(registry, &court.id))?;
             let route = court.canlii.as_ref()?;
             let slug = format!("{year}canlii{number}");
-            Some(page_url(&route.jurisdiction, &route.database, &year, &slug, language))
+            Some(page_url(&route.jurisdiction, &route.database, &year, &slug, if court.canlii_french { Language::Fr } else { language }))
         }
         _ => None,
     }

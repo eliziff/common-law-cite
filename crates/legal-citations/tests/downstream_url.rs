@@ -5,11 +5,17 @@ mod downstream_common;
 use downstream_common::*;
 use legal_citations::format::Language;
 use legal_citations::url::{
-    canlii_case_in, canlii_citation_url, canlii_legislation_in, canlii_noteup, canlii_pdf_url, canlii_search,
+    canlii_case_in, canlii_legislation_in, canlii_noteup, canlii_pdf_url, canlii_search,
     courtlistener_in, encode_component, is_canlii_url, justice_laws, legislation_gov_uk, source_anchor,
     url_in, with_pinpoint, SearchField,
 };
 use legal_citations::{Authority, Citation, Form, Format, PinpointKind};
+
+/// The CanLII page the engine links the citation `text` holds to.
+fn text_link(text: &str) -> Option<String> {
+    legal_citations::extract(text, &Default::default()).iter()
+        .find_map(|citation| legal_citations::url::url(citation, Language::En))
+}
 
 fn neutral(year: &str, code: &str, number: &str) -> Citation {
     case(0, &format!("{year} {code} {number}"), 0).neutral(year, code, number).build()
@@ -146,29 +152,28 @@ fn canlii_decision_id_codes() {
     assert!(missing.is_empty(), "no CanLII URL for {missing:?}");
     for (year, code, number, url) in cases {
         assert_eq!(canlii(canlii_case_in(&neutral(year, code, number), Language::En, legal_citations::registry::registry())), url, "{year} {code} {number}");
-        assert_eq!(canlii_citation_url(&format!("{year} {code} {number}"), "en").as_deref(), Some(url), "{year} {code} {number}");
     }
     // A decision number's leading zeros are not part of CanLII's id.
     assert_eq!(
-        canlii_citation_url("2009 PSST 0013", "en").as_deref(),
+        text_link("2009 PSST 0013").as_deref(),
         Some("https://www.canlii.org/en/ca/psst/doc/2009/2009psst13/2009psst13.html")
     );
     // SST's divisions are courts of their own, and CanLII's index files their decisions under
     // their own codes (2016sstadei255, 2017sstgdis219).
     assert_eq!(
-        canlii_citation_url("2016 SSTADEI 250", "en").as_deref(),
+        text_link("2016 SSTADEI 250").as_deref(),
         Some("https://www.canlii.org/en/ca/sst/doc/2016/2016sstadei250/2016sstadei250.html")
     );
     assert_eq!(
-        canlii_citation_url("2017 SSTGDIS 32", "en").as_deref(),
+        text_link("2017 SSTGDIS 32").as_deref(),
         Some("https://www.canlii.org/en/ca/sst/doc/2017/2017sstgdis32/2017sstgdis32.html")
     );
     // Codes CanLII does not use in decision ids stay without a link (the Competition
     // Tribunal's decisions are CanLII-cited).
-    assert_eq!(canlii_citation_url("2020 Comp Trib 7", "en"), None);
+    assert_eq!(text_link("2020 Comp Trib 7"), None);
     // A French neutral code of a court CanLII ids by its English code: CART's decisions are 2025cart28, never crac.
     assert_eq!(
-        canlii_citation_url("2026 CRAC 18", "en").as_deref(),
+        text_link("2026 CRAC 18").as_deref(),
         Some("https://www.canlii.org/en/ca/cart/doc/2026/2026cart18/2026cart18.html")
     );
 }

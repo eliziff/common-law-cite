@@ -7620,13 +7620,6 @@
           "rust": true
         },
         {
-          "id": "format.case-neutral",
-          "pattern": "\\b((?:18|19|20)\\d{2})\\s+([A-Z][A-Z0-9-]{1,15})\\s+(\\d+)\\b",
-          "flags": "",
-          "provenance": "Display selection retains the original first-match rules.",
-          "vectors": []
-        },
-        {
           "id": "format.reporter-bracketed",
           "pattern": "\\[(?:18|19|20)\\d{2}\\]\\s+(?:\\d+\\s+)?[A-Z][A-Za-zÀ-ÿ]*(?:\\s+[A-Z][A-Za-zÀ-ÿ]*){0,4}(?:\\s*\\((?:\\d+(?:st|nd|d|rd|th|e)|NS|ns)\\))?\\s+\\d+(?:,\\d{3})*\\b",
           "flags": "",
@@ -7650,13 +7643,6 @@
         {
           "id": "format.case-in-house",
           "pattern": "\\b(?:18|19|20)\\d{2}\\s+Carswell[A-Za-z]+\\s+\\d+\\b|\\[(?:18|19|20)\\d{2}\\]\\s+[A-Z][A-Z.]{0,15}\\s+No\\.?\\s+\\d+\\b",
-          "flags": "i",
-          "provenance": "Display selection retains the original first-match rules.",
-          "vectors": []
-        },
-        {
-          "id": "format.canlii-url",
-          "pattern": "\\b((?:18|19|20)\\d{2})\\s+CanLII\\s+(\\d+)\\s*\\(([A-Z0-9. -]+)\\)",
           "flags": "i",
           "provenance": "Display selection retains the original first-match rules.",
           "vectors": []
