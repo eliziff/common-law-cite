@@ -17,8 +17,7 @@
 //!   code and database (`SCC`→`csc`, `FCA`→`caf`, `FC`→`cf`, `TCC`→`cci`,
 //!   `CMAC`→`cacm`); any other French page keeps
 //!   the English route and slug.
-//! * CanLII search and noteup ([`canlii_search`]), anchors ([`source_anchor`]),
-//!   [`is_canlii_url`] and [`canlii_pdf_url`].
+//! * CanLII anchors ([`source_anchor_within`]), [`is_canlii_url`] and [`canlii_pdf_url`].
 //! * CanLII legislation ([`canlii_legislation`]) for series the registry
 //!   routes to CanLII, with CanLII's id scheme (`rsc-1985-c-c-46`,
 //!   `sor-2002-227`, `o-reg-191-11`, `crc-c-870`).
@@ -34,7 +33,7 @@
 
 use crate::format::Language;
 use crate::model::{Citation, Form, Format};
-use crate::registry::{self, Registry};
+use crate::registry;
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -56,8 +55,9 @@ pub use us::*;
 
 /// A neutral citation's page at the publisher its court's registry row names ([`registry::Court::caselaw`]); where the
 /// citation names a division ("[2019] EWHC 123 (Ch)"), the division's row, and none for a division the registry lacks.
-pub fn caselaw(citation: &Citation, registry: &Registry) -> Option<String> {
+pub fn caselaw(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full || citation.format != Some(Format::Neutral) { return None; }
+    let registry = registry::registry();
     let court = registry.court(&citation.court.as_ref()?.id)?;
     // A one-word parenthetical right after the core, whatever it was read as: the parent court's division rows say
     // whether it names one.
@@ -97,6 +97,19 @@ pub fn encode_component(value: &str) -> String {
     output
 }
 
+/// An address read as a link on a page of this host reads it: absolute, or a path on it.
+fn local_url(address: &str) -> Result<url::Url, url::ParseError> {
+    static LOCAL: LazyLock<url::Url> = LazyLock::new(|| url::Url::parse("http://mike.local").unwrap());
+    url::Url::options().base_url(Some(&LOCAL)).parse(address)
+}
+
+/// A PDF's address or path as its HTML sibling's (`….pdf` as `….html`, the extension in any case); none for another.
+fn html_sibling(pdf: &str) -> Option<String> {
+    let stem = pdf.len().checked_sub(".pdf".len())
+        .filter(|&at| pdf.get(at..).is_some_and(|extension| extension.eq_ignore_ascii_case(".pdf")))?;
+    Some(format!("{}.html", &pdf[..stem]))
+}
+
 #[cfg(any(feature = "canada", feature = "uk"))]
 fn four_digit_year(value: &str) -> Option<String> {
     let digits = value.chars().filter(char::is_ascii_digit).collect::<String>();
@@ -111,13 +124,9 @@ fn four_digit_year(value: &str) -> Option<String> {
 /// CanLII statute `sec2` or `sec2subsec1` (`art1457` for an article, `rule3` for a rule), on a
 /// Quebec one its article's LégisQuébec id (`se:18_1`); on a statute page of Justice Laws, BC Laws,
 /// Manitoba, New Brunswick or Newfoundland and Labrador, the id that publisher prints for the
-/// provision ([`canada::statute_anchor`]). None where the page has no such anchor.
-pub fn source_anchor(page_url: &str, kind: &str, label: &str) -> Option<String> {
-    source_anchor_within(page_url, kind, label, None)
-}
-
-/// [`source_anchor`] with a CanLII statute's anchor only for a locator at most `depth` levels below its section (`7` is
-/// 0, `7(2)` 1, `7(2)(a)` 2); a Quebec statute's names only the article, at any depth.
+/// provision ([`canada::statute_anchor`]). None where the page has no such anchor. With `depth`, a CanLII statute's
+/// anchor only for a locator at most `depth` levels below its section (`7` is 0, `7(2)` 1, `7(2)(a)` 2); a Quebec
+/// statute's names only the article, at any depth.
 pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Option<usize>) -> Option<String> {
     let number = label.get(..3).filter(|prefix| prefix.eq_ignore_ascii_case("sec")).map_or(label, |_| &label[3..]);
     let too_deep = depth.is_some_and(|depth| crate::format::parse_locator(number).is_some_and(|parsed| parsed.suffixes.len() > depth));
@@ -174,14 +183,11 @@ pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     #[cfg(feature = "canada")]
     canada::statute_page(&mut url);
     let existing = url.fragment().unwrap_or("").split(":~:").next().unwrap_or("").to_owned();
-    let pdf = |url: &url::Url| url.path().to_lowercase().ends_with(".pdf");
-    let converted = canadian_page(&url).0 && pdf(&url) && !anchor.unwrap_or(&existing).starts_with("page=");
-    if converted {
-        let path = url.path().to_owned();
-        url.set_path(&format!("{}.html", &path[..path.len() - ".pdf".len()]));
-    }
+    let page = html_sibling(url.path()).filter(|_| canadian_page(&url).0 && !anchor.unwrap_or(&existing).starts_with("page="));
+    let converted = page.is_some();
+    if let Some(page) = page { url.set_path(&page); }
     let mut resolved = anchor.map_or_else(|| if converted { String::new() } else { existing }, str::to_owned);
-    if (DOCUMENT.is_match(url.path()) || pdf(&url)) && !PDF_PAGE.is_match(&resolved) {
+    if (DOCUMENT.is_match(url.path()) || html_sibling(url.path()).is_some()) && !PDF_PAGE.is_match(&resolved) {
         resolved.clear();
     }
     url.set_fragment((!resolved.is_empty()).then_some(resolved.as_str()));
@@ -231,7 +237,7 @@ pub struct PinpointLink {
 }
 
 /// Each number the pinpoints write (their `span.text`, as [`crate::extract`] reads them), linked on its own to the place
-/// the page at `page_url` has for it ([`source_anchor`], [`source_url`]): `paras 30–32` links 30 to paragraph 30 and 32
+/// the page at `page_url` has for it ([`source_anchor_within`], [`source_url`]): `paras 30–32` links 30 to paragraph 30 and 32
 /// to paragraph 32; the words around them (`paras`) are not linked, and a number the page has no place for is left out.
 /// Each link's `start` and `end` are UTF-16 offsets in its pinpoint's words, `pinpoint` the pinpoint's index.
 pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> Vec<PinpointLink> {
@@ -259,7 +265,7 @@ pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> V
             .find(|found| found.start() >= after && last.ends_with(&plain(found))).map(|found| (found, last)));
         for (found, locator) in first.into_iter().chain(last) {
             let label = if kind == "paragraph" { format!("par{locator}") } else { locator.clone() };
-            let Some(url) = source_anchor(page_url, kind, &label).and_then(|anchor| source_url(page_url, Some(&anchor))) else { continue };
+            let Some(url) = source_anchor_within(page_url, kind, &label, None).and_then(|anchor| source_url(page_url, Some(&anchor))) else { continue };
             links.push(PinpointLink { pinpoint: index, start: utf16(found.start()), end: utf16(found.end()),
                 text: found.as_str().to_owned(), url });
         }
@@ -283,10 +289,9 @@ pub struct PassageLocator {
 /// `rendition=pdf` download, a territory's or province's statute files served as PDFs, or any address opened at a PDF
 /// page (`#page=12`, the PDF open parameter: a journal's PDF served without the extension).
 pub fn is_pdf_address(address: &str) -> bool {
-    static LOCAL: LazyLock<url::Url> = LazyLock::new(|| url::Url::parse("http://mike.local").unwrap());
     static SASKATCHEWAN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"publications\.saskatchewan\.ca/api/v1/products/[^/]+/formats/").unwrap());
-    let Ok(url) = url::Url::options().base_url(Some(&LOCAL)).parse(address) else {
+    let Ok(url) = local_url(address) else {
         let address = address.to_lowercase();
         let path = address.split(['?', '#']).next().unwrap_or("");
         return path.ends_with(".pdf") || path.ends_with("/document.do")
@@ -307,8 +312,7 @@ pub fn passage_locator(link: &str, pinpoints: &[String]) -> Option<PassageLocato
     static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^par([0-9]+)$").unwrap());
     static SECTION: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^sec([A-Za-z0-9_.-]+?)(?:subsec([A-Za-z0-9_]+))?$").unwrap());
-    static LOCAL: LazyLock<url::Url> = LazyLock::new(|| url::Url::parse("http://mike.local").unwrap());
-    let url = url::Url::options().base_url(Some(&LOCAL)).parse(link).ok()?;
+    let url = local_url(link).ok()?;
     let anchor = url.fragment().unwrap_or("");
     if let Some(paragraph) = PARAGRAPH.captures(anchor) {
         return Some(PassageLocator { kind: "paragraph", label: paragraph[1].to_owned(), part: None });
@@ -333,50 +337,47 @@ fn chapter_value(chapter: &str) -> Option<String> {
 /// CanLII identifier links to the document it names ("1929 CanLII 438"); a
 /// report, to its decision's, through the alias table.
 pub fn url(citation: &Citation, language: Language) -> Option<String> {
+    let named = matches!(citation.format, Some(Format::Neutral | Format::CanLii));
     #[cfg(feature = "canada")]
-    if matches!(citation.format, Some(Format::Neutral | Format::CanLii)) {
-        if let Some(url) = canlii_case(citation, language) { return Some(url); }
+    if named {
+        if let Some(page) = canlii_case(citation, language) { return Some(page); }
     }
-    if let Some(target) = crate::aliases::resolve(citation) {
-        let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
-        let canonical = crate::extract(&target.citation, &options);
-        if let [only] = canonical.as_slice() {
-            if let Some(url) = url_in(only, language, registry::registry()) {
-                return Some(url);
-            }
-        }
-    }
-    url_in(citation, language, registry::registry())
+    let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
+    crate::aliases::resolve(citation).and_then(|target| crate::aliases::canonical(&target, &options))
+        .and_then(|canonical| publisher_page(&canonical, language, true))
+        .or_else(|| publisher_page(citation, language, !named))
 }
 
-/// [`url`] against `registry`: each enabled jurisdiction's publisher, in order.
+/// A full citation's page at each enabled jurisdiction's publisher, in order; a decision's CanLII page only where
+/// `decision` (not where the caller read it already).
 #[cfg_attr(not(all(feature = "canada", feature = "uk", feature = "us")), allow(unused_variables, unused_mut))]
-pub fn url_in(citation: &Citation, language: Language, registry: &Registry) -> Option<String> {
+fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Option<String> {
     if citation.form != Form::Full || citation.is_ambiguous() {
         return None;
     }
     let mut found = None;
     // The Constitution Acts by their imperial citation, however the grammar shaped the rest.
     #[cfg(feature = "canada")]
-    if matches!(citation.authority, crate::model::Authority::Statute | crate::model::Authority::Constitution) {
-        if let Some(page) = canlii_constitutional_page(citation, language) {
+    if matches!(citation.authority, crate::model::Authority::Statute | crate::model::Authority::Constitution)
+        || matches!(citation.format, Some(Format::StatuteVolume | Format::RegulationSeries)) {
+        if let Some(page) = canlii_constitutional_page(citation) {
             return Some(page);
         }
     }
     match citation.format? {
         Format::Neutral | Format::CanLii => {
             #[cfg(feature = "canada")]
-            { found = found.or_else(|| canlii_case_in(citation, language, registry)); }
-            found.or_else(|| caselaw(citation, registry))
+            if decision { found = canlii_case(citation, language); }
+            found.or_else(|| caselaw(citation))
         }
         Format::Reporter => {
             #[cfg(feature = "us")]
-            { found = courtlistener_in(citation, registry); }
+            { found = courtlistener(citation); }
             found
         }
         Format::StatuteVolume | Format::RegulationSeries => {
             #[cfg(feature = "canada")]
-            { found = canlii_legislation_in(citation, language, registry).or_else(|| justice_laws(citation, language)); }
+            { found = canlii_legislation(citation).or_else(|| justice_laws(citation, language)); }
             #[cfg(feature = "uk")]
             { found = found.or_else(|| legislation_gov_uk(citation)); }
             found

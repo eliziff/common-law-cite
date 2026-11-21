@@ -351,9 +351,24 @@ struct Index {
     court_by_id: HashMap<String, usize>,
     court_by_surface: HashMap<String, Vec<usize>>,
     court_by_parenthetical: BTreeMap<String, Vec<usize>>,
+    /// Each name CanLII gives a court (its databases, their part before a hyphen, its neutral codes and the codes only
+    /// CanLII's decision ids use), folded, with the courts it names and how, in listed order and, within a court, in
+    /// that order.
+    canlii_names: HashMap<String, Vec<(usize, CanliiName)>>,
     reporter_by_surface: HashMap<String, Vec<(usize, String)>>,
     series_by_surface: HashMap<String, Vec<usize>>,
     journal_by_surface: HashMap<String, Vec<usize>>,
+}
+
+/// How a name CanLII gives a court names it: the database of its route (`canlii_fr`'s where `french`) or that
+/// database's part before a hyphen (`citt` of `citt-tcce`), one of its neutral codes by position, or one of the codes
+/// only CanLII's decision ids use by position (its French ones where `french`).
+#[derive(Clone, Copy, Debug)]
+enum CanliiName {
+    Database { french: bool },
+    DatabasePrefix { french: bool },
+    Neutral(usize),
+    Code { french: bool, at: usize },
 }
 
 /// Case- and punctuation-insensitive lookup form of a surface string:
@@ -389,6 +404,16 @@ impl Registry {
                 if !courts.contains(&position) {
                     courts.push(position);
                 }
+            }
+            let mut name = |name: &str, kind| index.canlii_names.entry(fold(name)).or_default().push((position, kind));
+            for (french, route) in [(false, &court.canlii), (true, &court.canlii_fr)] {
+                let Some(route) = route else { continue };
+                name(&route.database, CanliiName::Database { french });
+                if let Some((prefix, _)) = route.database.split_once('-') { name(prefix, CanliiName::DatabasePrefix { french }); }
+            }
+            for (at, code) in court.neutral.iter().enumerate() { name(code, CanliiName::Neutral(at)); }
+            for (french, codes) in [(false, &court.canlii_codes), (true, &court.canlii_codes_fr)] {
+                for (at, code) in codes.iter().enumerate() { name(code, CanliiName::Code { french, at }); }
             }
         }
         for (position, reporter) in self.reporters.iter().enumerate() {
@@ -474,21 +499,78 @@ impl Registry {
     pub fn courts_by_canlii_parenthetical(&self, surface: &str) -> Vec<&Court> {
         let tokens: Vec<String> = surface.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty())
             .map(|t| t.to_ascii_lowercase()).collect();
-        let candidates: Vec<String> = match tokens.as_slice() {
-            [code] => vec![code.clone()],
-            [jurisdiction, code] if jurisdiction == "ca" => vec![code.clone()],
-            [jurisdiction, code] => vec![format!("{jurisdiction}{code}")],
+        let database = match tokens.as_slice() {
+            [code] => code.clone(),
+            [jurisdiction, code] if jurisdiction == "ca" => code.clone(),
+            [jurisdiction, code] => format!("{jurisdiction}{code}"),
             _ => return Vec::new(),
         };
-        let matches = |court: &Court| {
-            [court.canlii.as_ref(), court.canlii_fr.as_ref()].into_iter().flatten().any(|route| {
-                let database = route.database.to_ascii_lowercase();
-                candidates.iter().any(|c| database == *c || database.split('-').next() == Some(c.as_str()))
-            })
-        };
-        let courts: Vec<&Court> = self.courts.iter().filter(|court| matches(court)).collect();
-        let named: Vec<&Court> = courts.iter().copied().filter(|court| candidates.contains(&court.id)).collect();
+        let mut courts: Vec<&Court> = Vec::new();
+        for (court, kind, name) in self.canlii_names(&database) {
+            if matches!(kind, CanliiName::Database { .. } | CanliiName::DatabasePrefix { .. }) && name.eq_ignore_ascii_case(&database)
+                && !courts.last().is_some_and(|last| std::ptr::eq(*last, court)) { courts.push(court); }
+        }
+        let named: Vec<&Court> = courts.iter().copied().filter(|court| court.id == database).collect();
         if courts.len() > 1 && !named.is_empty() { named } else { courts }
+    }
+
+    /// Each name CanLII gives a court that folds as `name` does ([`Index::canlii_names`]), with how it names it and the
+    /// name as the registry writes it.
+    fn canlii_names(&self, name: &str) -> impl Iterator<Item = (&Court, CanliiName, &str)> + '_ {
+        self.index.canlii_names.get(&fold(name)).into_iter().flatten().map(|&(at, kind)| {
+            let court = &self.courts[at];
+            let route = |french: bool| if french { court.canlii_fr.as_ref() } else { court.canlii.as_ref() };
+            let written = match kind {
+                CanliiName::Database { french } => route(french).unwrap().database.as_str(),
+                CanliiName::DatabasePrefix { french } => route(french).unwrap().database.split('-').next().unwrap(),
+                CanliiName::Neutral(at) => court.neutral[at].as_str(),
+                CanliiName::Code { french: false, at } => court.canlii_codes[at].as_str(),
+                CanliiName::Code { french: true, at } => court.canlii_codes_fr[at].as_str(),
+            };
+            (court, kind, written)
+        })
+    }
+
+    /// The CanLII route of the decisions whose ids use `code` as written (`SCC`, `CSC`, `SSTAD`, `FCT`): the first
+    /// court with a route by whose database, single-word neutral code or CanLII-only code it is, that court's French
+    /// route for a French neutral code (one listed second) or a French CanLII-only code.
+    pub fn canlii_route(&self, code: &str) -> Option<&CanLiiRoute> {
+        self.canlii_names(code).find_map(|(court, kind, name)| {
+            let english = court.canlii.as_ref()?;
+            let french = court.canlii_fr.as_ref();
+            let route = match kind {
+                CanliiName::Database { french: false } => english,
+                CanliiName::Neutral(at) if !name.contains(char::is_whitespace) => if at % 2 == 1 { french.unwrap_or(english) } else { english },
+                CanliiName::Code { french: false, .. } => english,
+                CanliiName::Code { french: true, .. } => french.unwrap_or(english),
+                _ => return None,
+            };
+            (name.to_ascii_uppercase() == code).then_some(route)
+        })
+    }
+
+    /// The court whose CanLII-only decision-id codes include `code` (`SSTAD`, `CRTFP`), `preferred` where its own do,
+    /// and whether the code is one of its French ones.
+    pub fn canlii_code_court<'r>(&'r self, code: &str, preferred: Option<&'r Court>) -> Option<(&'r Court, bool)> {
+        let codes = || self.canlii_names(code).filter_map(|(court, kind, _)| match kind {
+            CanliiName::Code { french, .. } => Some((court, french)),
+            _ => None,
+        });
+        let french_of = |court: &Court| codes().any(|(other, french)| french && std::ptr::eq(other, court));
+        preferred.filter(|preferred| codes().any(|(court, _)| std::ptr::eq(court, *preferred)))
+            .or_else(|| codes().next().map(|(court, _)| court))
+            .map(|court| (court, french_of(court)))
+    }
+
+    /// The court whose CanLII route, in either language, is `database` (any case) at `jurisdiction`.
+    pub fn canlii_database_court(&self, jurisdiction: &str, database: &str) -> Option<&Court> {
+        self.canlii_names(database).find_map(|(court, kind, name)| match kind {
+            CanliiName::Database { french } => {
+                let route = if french { court.canlii_fr.as_ref() } else { court.canlii.as_ref() }?;
+                (route.jurisdiction == jurisdiction && name.eq_ignore_ascii_case(database)).then_some(court)
+            }
+            _ => None,
+        })
     }
 
     /// The reporter and canonical edition abbreviation a surface form names.

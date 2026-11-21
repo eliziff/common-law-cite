@@ -44,9 +44,6 @@
   "variations": [
    "DORS"
   ],
-  "regexes": [
-   "$commonwealth_instrument"
-  ],
   "examples": [
    "SOR/98-106",
    "DORS/2002-227"
@@ -72,9 +69,6 @@
   "variations": [
    "TR"
   ],
-  "regexes": [
-   "$commonwealth_instrument"
-  ],
   "examples": [
    "SI/2000-12"
   ],
@@ -96,9 +90,6 @@
   "kind": "regulations",
   "jurisdiction": "ca",
   "abbreviation": "CRC",
-  "regexes": [
-   "$commonwealth_consolidated"
-  ],
   "examples": [
    "CRC, c 870",
    "C.R.C., c. 368"
@@ -173,9 +164,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-on",
   "abbreviation": "RRO",
-  "regexes": [
-   "$commonwealth_revised_regulation"
-  ],
   "examples": [
    "RRO 1990, Reg 194"
   ],
@@ -296,9 +284,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-sk",
   "abbreviation": "RRS",
-  "regexes": [
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RRS c A-18.1 Reg 1"
   ],
@@ -351,10 +336,6 @@
   "abbreviation": "CCSM",
   "variations": [
    "CPLM"
-  ],
-  "regexes": [
-   "$commonwealth_statute",
-   "$commonwealth_compiled"
   ],
   "examples": [
    "CCSM c C80"
@@ -478,9 +459,6 @@
   "kind": "revised_statutes",
   "jurisdiction": "ca-ns",
   "abbreviation": "RS Third Series",
-  "regexes": [
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RS Third Series c 1"
   ],
@@ -841,10 +819,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-nt",
   "abbreviation": "RRNWT",
-  "regexes": [
-   "$commonwealth_statute",
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RRNWT 1990, c E-27"
   ],
@@ -903,10 +877,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-nu",
   "abbreviation": "RRNWT (Nu)",
-  "regexes": [
-   "$commonwealth_statute",
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RRNWT (Nu) 1990, c E-27"
   ],
@@ -937,9 +907,6 @@
   "kind": "revised_statutes",
   "jurisdiction": "ca-nu",
   "abbreviation": "CSNu",
-  "regexes": [
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "CSNu c S-90"
   ],
@@ -972,9 +939,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-nu",
   "abbreviation": "CR Nu",
-  "regexes": [
-   "$commonwealth_numbered_regulation"
-  ],
   "examples": [
    "CR Nu R-012-2004"
   ],
@@ -1004,9 +968,6 @@
   "variations": [
    "RLRQ"
   ],
-  "regexes": [
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "CQLR c C-12",
    "RLRQ c C-12"
@@ -1033,10 +994,6 @@
   "abbreviation": "RSQ",
   "variations": [
    "LRQ"
-  ],
-  "regexes": [
-   "$commonwealth_statute",
-   "$commonwealth_compiled"
   ],
   "examples": [
    "RSQ c C-12"
@@ -1079,10 +1036,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-qc",
   "abbreviation": "RRQ",
-  "regexes": [
-   "$commonwealth_statute",
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RRQ, c C-12, r 1"
   ],
@@ -1102,9 +1055,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-qc",
   "abbreviation": "RQ",
-  "regexes": [
-   "$commonwealth_compiled"
-  ],
   "examples": [
    "RQ c C-12"
   ],
@@ -1122,7 +1072,6 @@
   "kind": "regulations",
   "jurisdiction": "ca-qc",
   "abbreviation": "GOQ",
-  "regexes": [],
   "examples": [],
   "canlii": {
    "jurisdiction": "qc",
@@ -1177,9 +1126,6 @@
    "U.S.C.S.",
    "U.S.C.U.",
    "United States Code"
-  ],
-  "regexes": [
-   "(?P<title>\\d+) $reporter(?: ?§+ ?| )(?P<section>\\d(?:[A-Za-z0-9().-]*[A-Za-z0-9)])?)"
   ],
   "examples": [
    "42 U.S.C. § 1983",

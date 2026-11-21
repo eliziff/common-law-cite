@@ -6,11 +6,6 @@ use crate::key;
 /// CourtListener's citation lookup for a US reporter citation:
 /// `410 U.S. 113` → `https://www.courtlistener.com/c/U.S./410/113/`.
 pub fn courtlistener(citation: &Citation) -> Option<String> {
-    courtlistener_in(citation, registry::registry())
-}
-
-/// [`courtlistener`] against `registry`.
-pub fn courtlistener_in(citation: &Citation, registry: &Registry) -> Option<String> {
     if citation.form != Form::Full || citation.format != Some(Format::Reporter) || citation.is_ambiguous() {
         return None;
     }
@@ -21,7 +16,7 @@ pub fn courtlistener_in(citation: &Citation, registry: &Registry) -> Option<Stri
     if !numeric(volume) || !numeric(page) {
         return None;
     }
-    let (reporter, canonical) = key::selected_reporter(citation, registry)?;
+    let (reporter, canonical) = key::selected_reporter(citation, registry::registry())?;
     let american = reporter.source == "reporters-db"
         || reporter
             .jurisdiction

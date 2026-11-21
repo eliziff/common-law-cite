@@ -813,7 +813,7 @@ pub(crate) fn citation_hits(value: &str) -> Vec<Hit> {
 /// own with `authored` ([`Options::reporter_names`]) and reporters-db's with the US forms, a short form's "at" with the
 /// US forms, and a Roman page with their extended forms. Legislation stays with its own grammars.
 pub(crate) fn named_selection(jurisdictions: Option<&[String]>, reads_us: bool, authored: bool, roman_pages: bool) -> crate::named::Selection {
-    crate::named::Selection { jurisdictions: jurisdictions.map(<[String]>::to_vec), laws: false, authored,
+    crate::named::Selection { jurisdictions: jurisdictions.map(<[String]>::to_vec), authored,
         upstream: cfg!(feature = "us") && reads_us, short: reads_us, roman_pages, ..crate::named::Selection::default() }
 }
 

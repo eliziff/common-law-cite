@@ -367,8 +367,9 @@ fn compact(text: &str) -> String {
     text.chars().filter(|c| !crate::text::python_whitespace(*c)).collect()
 }
 
-/// The extractors of one kind, found by the reporter names a text writes (read without whitespace): an automaton of
-/// their names, the extractors each name selects, and those that need no name.
+/// The extractors the standard scan ([`crate::named`]) does not read (laws, custom forms, journals' own forms, the
+/// always-on U.S.C. form), found by the reporter names a text writes (read without whitespace): an automaton of their
+/// names, the extractors each name selects, and those that need no name.
 struct Filter {
     automaton: AhoCorasick,
     indices: Vec<Vec<usize>>,
@@ -376,10 +377,10 @@ struct Filter {
 }
 
 impl Filter {
-    fn new(kind: impl Fn(usize) -> bool) -> Self {
+    fn new() -> Self {
         let mut strings: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut unfiltered = Vec::new();
-        for index in (0..extractors().len()).filter(|&index| kind(index)) {
+        for index in (0..extractors().len()).filter(|&index| !extractors().get(index).standard() || extractors().get(index).ecmascript()) {
             let extractor = extractors().get(index);
             if extractor.strings().next().is_none() { unfiltered.push(index); }
             for string in extractor.strings() {
@@ -403,13 +404,7 @@ impl Filter {
     }
 }
 
-// The standard extractors are read by the one standard scan.
-static FILTER: LazyLock<Filter> = LazyLock::new(|| Filter::new(|index| {
-    let extractor = extractors().get(index);
-    !extractor.standard() || extractor.ecmascript()
-}));
-static EXTENDED: LazyLock<Filter> = LazyLock::new(|| Filter::new(extended_form));
-static LAWS: LazyLock<Filter> = LazyLock::new(|| Filter::new(law_extractor));
+static FILTER: LazyLock<Filter> = LazyLock::new(Filter::new);
 
 fn law_extractor(index: usize) -> bool {
     extended_form(index) && source(index) == "laws"
@@ -491,37 +486,34 @@ pub(crate) fn is_journal(core: &str) -> bool {
     })
 }
 
-static EDITIONS: LazyLock<BTreeMap<String, (BTreeSet<usize>, BTreeSet<usize>)>> = LazyLock::new(|| {
-    let mut map = BTreeMap::<String, (BTreeSet<usize>, BTreeSet<usize>)>::new();
+/// Each reporter name, without whitespace, the extractors read: whether a standard (`$volume $reporter,? $page`) one
+/// reads it, and the report and journal editions the extractors reading it read exactly and by variation.
+static EDITIONS: LazyLock<BTreeMap<String, (bool, BTreeSet<usize>, BTreeSet<usize>)>> = LazyLock::new(|| {
+    let mut map = BTreeMap::<String, (bool, BTreeSet<usize>, BTreeSet<usize>)>::new();
     for index in 0..extractors().len() {
         let extractor = extractors().get(index);
         for surface in extractor.strings() {
             let entry = map.entry(compact(surface)).or_default();
-            entry.0.extend(extractor.exact().filter(|&index| reported(index)));
-            entry.1.extend(extractor.variations().filter(|&index| reported(index)));
+            entry.0 |= extractor.standard() && !extractor.ecmascript();
+            entry.1.extend(extractor.exact().filter(|&index| reported(index)));
+            entry.2.extend(extractor.variations().filter(|&index| reported(index)));
         }
     }
     map
 });
-/// The reporter names, without whitespace, that the standard (`$volume $reporter,? $page`) extractors read.
-static STANDARD_SURFACES: LazyLock<BTreeSet<String>> = LazyLock::new(|| (0..extractors().len())
-    .map(|index| extractors().get(index)).filter(|extractor| extractor.standard() && !extractor.ecmascript())
-    .flat_map(|extractor| extractor.strings().map(compact).collect::<Vec<_>>()).collect());
 
 /// The US forms' reading of a report the named scan read ([`crate::named`]), as the standard extractor of its reporter
 /// would read it: where it is that extractor's template, a volume, one space and the name (not a year in brackets
 /// before the name, "[1956] S.C.R. 3"), and its name, its whitespace dropped, is a standard extractor's surface, from
 /// its volume, with that extractor's editions.
 pub(crate) fn named_match(text: &str, named: &crate::named::Named) -> Option<Match> {
-    let surface = compact(&text[named.name.clone()]);
-    if !STANDARD_SURFACES.contains(&surface) { return None; }
+    let Some((true, exact, variations)) = EDITIONS.get(&compact(&text[named.name.clone()])) else { return None };
     let head = text[named.span.start..named.name.start].strip_suffix(' ')?;
     let digits = head.len() - head.trim_end_matches(|character: char| character.is_ascii_digit()).len();
     // Before the volume, the report's head holds only the year its writer gives ("(1981), 401 U.S. 424"), not words of
     // its own name ("L.R. 1 Ex. 265" is no report of the Exchequer by its volume).
     let before = head[..head.len() - digits].trim_end();
     if digits == 0 || !(before.is_empty() || before.ends_with([')', ']', ','])) { return None; }
-    let (exact, variations) = &EDITIONS[&surface];
     let start = named.span.start + head.len() - digits;
     let group = |name: &str| named.groups.iter().find(|(key, _)| key == name).map(|(_, value)| value.clone());
     let fields = Fields {
@@ -594,7 +586,7 @@ fn extractor_spans(index: usize, text: &str) -> Vec<Range<usize>> {
 pub(crate) fn is_law(core: &str) -> bool {
     let whole = |span: &Range<usize>| span.start == 0 && span.end == core.len();
     common_law_spans(core).iter().any(whole)
-        || LAWS.selected(core).into_iter().any(|index| law_pattern(index).is_match(core))
+        || FILTER.selected(core).into_iter().any(|index| law_extractor(index) && law_pattern(index).is_match(core))
 }
 
 pub(crate) fn common_law_spans(text: &str) -> Vec<Range<usize>> {
@@ -615,7 +607,7 @@ fn extend_native_spans(text: &str, extended: bool, spans: &mut Vec<Range<usize>>
     if extended {
         for (start, end) in fallback_ranges(text) {
             let candidate = &text[start..end];
-            for index in EXTENDED.selected(candidate) {
+            for index in FILTER.selected(candidate).into_iter().filter(|&index| extended_form(index)) {
                 if extractors().get(index).short() && !candidate.contains(" at") { continue; }
                 spans.extend(extractor_spans(index, candidate).into_iter().map(|hit| start + hit.start..start + hit.end));
             }
@@ -743,6 +735,6 @@ pub(crate) fn finish(citation: &mut crate::Citation) {
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     names::warm();
-    crate::warm_statics!(COMPILED, FILTER, EXTENDED, LAWS, STANDARD_NAMES, CANDIDATE, EDITIONS, STANDARD_SURFACES; screened COMMON, CUE);
+    crate::warm_statics!(COMPILED, FILTER, STANDARD_NAMES, CANDIDATE, EDITIONS; screened COMMON, CUE);
     for index in (0..extractors().len()).filter(|&index| law_extractor(index)) { law_pattern(index); }
 }

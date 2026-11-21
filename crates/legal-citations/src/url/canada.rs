@@ -3,7 +3,7 @@
 use super::*;
 use crate::key;
 use crate::model::PinpointKind;
-use crate::registry::{fold, SeriesKind};
+use crate::registry::fold;
 use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;
 
@@ -173,79 +173,9 @@ pub fn legislation_lookup(value: &str) -> LegislationLookup {
 // ---------------------------------------------------------------------------
 // CanLII decisions
 
-/// English neutral codes CanLII also publishes under a French code and
-/// database; the French database comes
-/// from the registry's `canlii_fr` route, else from this table.
-const FRENCH_CODES: [(&str, &str, &str); 5] = [
-    ("scc", "csc", "csc"),
-    ("fca", "caf", "caf"),
-    ("fc", "cf", "cf"),
-    ("tcc", "cci", "cci"),
-    ("cmac", "cacm", "cacm"),
-];
-
-/// The CanLII decision page for a neutral or CanLII citation.
-pub fn canlii_case(citation: &Citation, language: Language) -> Option<String> {
-    canlii_case_in(citation, language, registry::registry())
-}
-
-pub fn source_canlii_routes() -> &'static HashMap<String, String> {
-    &SOURCE_ROUTES.routes
-}
-
-#[derive(Default)]
-struct SourceRoutes {
-    routes: HashMap<String, String>,
-    french_routes: HashMap<String, String>,
-}
-
-static SOURCE_ROUTES: LazyLock<SourceRoutes> = LazyLock::new(|| {
-    let mut result = SourceRoutes::default();
-    for court in &registry::registry().courts {
-        let Some(route) = &court.canlii else { continue };
-        let path = format!("{}/{}", route.jurisdiction, route.database);
-        result.routes.entry(route.database.to_ascii_uppercase()).or_insert_with(|| path.clone());
-        for (position, code) in court.neutral.iter().enumerate() {
-            if code.contains(char::is_whitespace) { continue; }
-            let translated = (position % 2 == 1).then_some(court.canlii_fr.as_ref()).flatten();
-            let path = translated.map_or_else(|| path.clone(), |route| format!("{}/{}", route.jurisdiction, route.database));
-            if translated.is_some() || court.canlii_french {
-                result.french_routes.entry(code.to_ascii_uppercase()).or_insert_with(|| path.clone());
-            }
-            result.routes.entry(code.to_ascii_uppercase()).or_insert(path);
-        }
-        // Codes CanLII uses in decision ids, which link but do not identify the court.
-        for code in &court.canlii_codes {
-            result.routes.entry(code.to_ascii_uppercase()).or_insert_with(|| path.clone());
-        }
-        let french = court.canlii_fr.as_ref().map_or_else(|| path.clone(), |route| format!("{}/{}", route.jurisdiction, route.database));
-        for code in &court.canlii_codes_fr {
-            result.french_routes.entry(code.to_ascii_uppercase()).or_insert_with(|| french.clone());
-            result.routes.entry(code.to_ascii_uppercase()).or_insert_with(|| french.clone());
-        }
-    }
-    result
-});
-
-/// The court whose CanLII-only decision-id codes include `written`, and whether the code is French.
-fn canlii_code_court<'r>(registry: &'r Registry, written: &str) -> Option<(&'r registry::Court, bool)> {
-    let folded = fold(written);
-    registry.courts.iter().find_map(|court| {
-        if court.canlii_codes_fr.iter().any(|code| fold(code) == folded) { return Some((court, true)); }
-        court.canlii_codes.iter().any(|code| fold(code) == folded).then_some((court, false))
-    })
-}
-
-pub(crate) fn source_canlii_french_routes() -> &'static HashMap<String, String> {
-    &SOURCE_ROUTES.french_routes
-}
-
-static SCR: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
-    legal_grammar::compile_python_table_entry("cite.reporter.scr.source-link").unwrap());
-/// A case or unreported part citing the SCR prefers the fallback URL.
-pub(crate) fn source_prefers_fallback(kind: &str, text: &str) -> bool {
-    matches!(kind, "case" | "unreported") && SCR.is_match(text).expect("source SCR citation")
-}
+/// English neutral codes of the five bilingual federal courts, whose French page is under their French code (on the
+/// court's `canlii_fr` route).
+const FRENCH_CODES: [(&str, &str); 5] = [("scc", "csc"), ("fca", "caf"), ("fc", "cf"), ("tcc", "cci"), ("cmac", "cacm")];
 
 static URL: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
     legal_grammar::compile_python_table_entry("url.source-candidate").unwrap());
@@ -273,13 +203,10 @@ pub(crate) fn source_first_pinpoint(link: &str, fragments: &[String]) -> String 
         }).unwrap_or(0);
     let mut path = base[path_start..].split('?').next().unwrap().to_lowercase();
     if base.find('?') == Some(base.len() - 1) { base.pop(); }
-    if path.ends_with(".pdf") {
+    if let Some(page) = html_sibling(&path) {
         // Substitute at the end of the base, not before a nonempty query.
-        if !base.to_lowercase().ends_with(".pdf") { return link.to_owned(); }
-        base.truncate(base.len() - 4);
-        base.push_str(".html");
-        path.truncate(path.len() - 4);
-        path.push_str(".html");
+        let Some(sibling) = html_sibling(&base) else { return link.to_owned() };
+        (base, path) = (sibling, page);
     }
     let first = fragments.iter().find_map(|pin| {
         let pin = pin.trim_matches(crate::text::python_whitespace).trim_start_matches('#')
@@ -294,22 +221,44 @@ pub(crate) fn source_first_pinpoint(link: &str, fragments: &[String]) -> String 
     }
 }
 
+static SCR: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
+    legal_grammar::compile_python_table_entry("cite.reporter.scr.source-link").unwrap());
+/// A case or unreported part citing the SCR prefers the fallback URL.
+pub(crate) fn source_prefers_fallback(kind: &str, text: &str) -> bool {
+    matches!(kind, "case" | "unreported") && SCR.is_match(text).expect("source SCR citation")
+}
+
+/// Whether CanLII routes a court code ([`registry::Registry::canlii_route`]), for the callers that asked a route table.
+pub struct CanliiRoutes;
+
+impl CanliiRoutes {
+    pub fn contains_key(&self, code: &str) -> bool {
+        registry::registry().canlii_route(code).is_some()
+    }
+}
+
+pub fn source_canlii_routes() -> &'static CanliiRoutes {
+    &CanliiRoutes
+}
+
+/// Every French route's code is a route's ([`source_canlii_routes`]).
+pub(crate) fn source_canlii_french_routes() -> &'static CanliiRoutes {
+    &CanliiRoutes
+}
+
 static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| {
     let entry = &legal_grammar::load_tables().unwrap()["pinpoint.source-first-paragraph"].entry;
     regex::RegexBuilder::new(&entry.pattern).case_insensitive(true).build().unwrap()
 });
-static CANLII: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
-    legal_grammar::compile_python_table_entry("cite.canlii.source-link").unwrap());
-/// The offline fallback URL selection order, using the fields
-/// already discovered in the source part and the registry's court routes.
-pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::SourceFields,
-    part: &crate::source::SourcePart) -> Option<(usize, String)> {
-    if let Some(citation) = citations.iter().find(|citation| citation.format == Some(Format::Neutral)
-        && citation.fields.series.as_deref().is_some_and(|court|
-            source_canlii_routes().contains_key(&court.to_uppercase()))) {
-        let route = &source_canlii_routes()[&citation.fields.series.as_deref()?.to_uppercase()];
-        let jurisdiction = route.split('/').next().unwrap();
-        let language = if matches!(jurisdiction, "qc" | "nb") { Language::Fr } else { Language::En };
+/// A source part's offline link, from the citations the part holds: its first neutral citation of a court CanLII
+/// routes (in French for a Quebec or New Brunswick route), at its first paragraph pinpoint; else its first CanLII
+/// citation written with its court; else, for a statute or gazette part, its first RSC statute's CanLII page.
+pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::SourceFields, _part: &crate::source::SourcePart)
+    -> Option<(usize, String)> {
+    let registry = registry::registry();
+    if let Some((citation, route)) = citations.iter().filter(|citation| citation.format == Some(Format::Neutral))
+        .find_map(|citation| Some((citation, registry.canlii_route(&citation.fields.series.as_deref()?.to_uppercase())?))) {
+        let language = if matches!(route.jurisdiction.as_str(), "qc" | "nb") { Language::Fr } else { Language::En };
         let mut url = canlii_case(citation, language)?;
         if let Some(pin) = source.pinpoint_fragments.first().filter(|pin| pin.starts_with("par")) {
             url.push_str(&format!("#{pin}"));
@@ -318,35 +267,25 @@ pub(crate) fn source_fallback(citations: &[&Citation], source: &crate::source::S
         }
         return Some((citation.index, url));
     }
-    // Search the complete source, including its parenthesized court.
-    // Keep its first match and select the core at that original-text offset.
-    if let Some(matched) = CANLII.find(&source.citation_with_style).expect("source CanLII citation") {
-        // The fields read typeset spaces as spaces; the part's text keeps them.
-        let spaced = crate::source::spaced(&part.text);
-        let at = spaced.find(&source.citation_with_style)? + matched.start();
-        let start = part.start + crate::source::unspaced_offset(&part.text, at);
-        if let Some(citation) = citations.iter().find(|citation| citation.format == Some(Format::CanLii)
-            && citation.span.start <= start && start < citation.span.end) {
-            if let Some(url) = canlii_case(citation, Language::En) { return Some((citation.index, url)); }
-        }
+    if let Some(citation) = citations.iter().find(|citation| citation.format == Some(Format::CanLii) && citation.court.is_some()) {
+        if let Some(url) = canlii_case(citation, Language::En) { return Some((citation.index, url)); }
     }
     if matches!(source.kind.as_str(), "statute" | "gazette") {
         if let Some(citation) = citations.iter().find(|citation| citation.format == Some(Format::StatuteVolume)
             && citation.fields.series.as_deref().is_some_and(|series| fold(series) == "rsc")) {
-            let year = citation.fields.year.as_deref()?;
-            let chapter = citation.fields.chapter.as_deref()?.to_lowercase().replace('.', "-");
-            let id = format!("rsc-{year}-c-{}", chapter.trim_matches('-'));
-            return Some((citation.index, format!("https://www.canlii.org/en/ca/laws/stat/{id}/latest/{id}.html")));
+            return Some((citation.index, canlii_legislation(citation)?));
         }
     }
     None
 }
 
-/// [`canlii_case`] against `registry`.
-pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Registry) -> Option<String> {
+/// The CanLII decision page for a neutral or CanLII citation.
+pub fn canlii_case(citation: &Citation, language: Language) -> Option<String> {
     if citation.form != Form::Full || citation.is_ambiguous() {
         return None;
     }
+    let registry = registry::registry();
+    let canadian = |court: &registry::Court| court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-");
     let fields = &citation.fields;
     let year = four_digit_year(fields.year.as_deref()?)?;
     let number = fields.number.as_deref().or(fields.page.as_deref())?.trim();
@@ -361,58 +300,33 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             if written.is_empty() || written.contains(char::is_whitespace) {
                 return None;
             }
-            let court = citation
-                .court
-                .as_ref()
-                .and_then(|court| registry.court(&court.id))
+            let court = citation.court.as_ref().and_then(|court| registry.court(&court.id))
                 .or_else(|| registry.court_by_surface(written));
             // The code as written, lowercased: `SCC-L` → `scc-l`.
-            let code = written
-                .chars()
-                .filter(|character| character.is_ascii_alphanumeric() || *character == '-')
-                .collect::<String>()
-                .to_ascii_lowercase();
-            // A code CanLII uses in the court's decision ids without identifying the court by it
-            // (`SSTAD`), or a French one, though it is also a neutral code (`CRTFP`): the court's route,
-            // under /fr/ for a French code.
-            let neutral_position = court.and_then(|court| court.neutral.iter().position(|value| fold(value) == fold(written)));
-            let french_code = court.is_some_and(|court| court.canlii_codes_fr.iter().any(|value| fold(value) == fold(written)));
-            if neutral_position.is_none() || french_code {
-                let (court, french) = court
-                    .and_then(|court| {
-                        let folded = fold(written);
-                        if court.canlii_codes_fr.iter().any(|value| fold(value) == folded) { return Some((court, true)); }
-                        court.canlii_codes.iter().any(|value| fold(value) == folded).then_some((court, false))
-                    })
-                    .or_else(|| canlii_code_court(registry, written))?;
-                if !(court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-")) {
+            let code = written.chars().filter(|character| character.is_ascii_alphanumeric() || *character == '-')
+                .collect::<String>().to_ascii_lowercase();
+            let position = court.and_then(|court| court.neutral.iter().position(|value| fold(value) == fold(written)));
+            let coded = registry.canlii_code_court(written, court);
+            // A code CanLII uses in the court's decision ids without identifying the court by it (`SSTAD`), or a
+            // French one of the court's, though it is also a neutral code (`CRTFP`): the court's route, under /fr/ for
+            // a French code.
+            let own_french = coded.is_some_and(|(found, french)| french && court.is_some_and(|court| std::ptr::eq(court, found)));
+            let (Some(court), Some(position), false) = (court, position, own_french) else {
+                let (court, french) = coded?;
+                if !canadian(court) {
                     return None;
                 }
                 let route = if french { court.canlii_fr.as_ref().or(court.canlii.as_ref())? } else { court.canlii.as_ref()? };
-                return Some(page_url(
-                    &route.jurisdiction,
-                    &route.database,
-                    &year,
-                    &format!("{year}{code}{number}"),
-                    if french { Language::Fr } else { language },
-                ));
-            }
-            let court = court?;
-            if !(court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-")) {
+                return Some(page_url(&route.jurisdiction, &route.database, &year, &format!("{year}{code}{number}"),
+                    if french { Language::Fr } else { language }));
+            };
+            if !canadian(court) {
                 return None;
             }
-            // The written code must be one of the court's own neutral codes.
-            let position = neutral_position?;
             // Neutral codes are listed English first, then French (`SCC`, `CSC`).
             if position % 2 == 1 {
                 if let Some(route) = &court.canlii_fr {
-                    return Some(page_url(
-                        &route.jurisdiction,
-                        &route.database,
-                        &year,
-                        &format!("{year}{code}{number}"),
-                        Language::Fr,
-                    ));
+                    return Some(page_url(&route.jurisdiction, &route.database, &year, &format!("{year}{code}{number}"), Language::Fr));
                 }
             }
             let route = court.canlii.as_ref()?;
@@ -420,34 +334,18 @@ pub fn canlii_case_in(citation: &Citation, language: Language, registry: &Regist
             // A court CanLII publishes only under its French interface (Quebec's) is read there whatever the language.
             let language = if court.canlii_french { Language::Fr } else { language };
             if language == Language::Fr {
-                if let Some((_, french_code, french_database)) =
-                    FRENCH_CODES.iter().find(|(english, _, _)| *english == code)
-                {
-                    let (jurisdiction, database) = court.canlii_fr.as_ref().map_or_else(
-                        || (route.jurisdiction.clone(), (*french_database).to_owned()),
-                        |french| (french.jurisdiction.clone(), french.database.clone()),
-                    );
-                    return Some(page_url(
-                        &jurisdiction,
-                        &database,
-                        &year,
-                        &format!("{year}{french_code}{number}"),
-                        Language::Fr,
-                    ));
+                if let (Some((_, french_code)), Some(french)) =
+                    (FRENCH_CODES.iter().find(|(english, _)| *english == code), &court.canlii_fr) {
+                    return Some(page_url(&french.jurisdiction, &french.database, &year,
+                        &format!("{year}{french_code}{number}"), Language::Fr));
                 }
             }
-            Some(page_url(
-                &route.jurisdiction,
-                &route.database,
-                &year,
-                &format!("{year}{code}{number}"),
-                language,
-            ))
+            Some(page_url(&route.jurisdiction, &route.database, &year, &format!("{year}{code}{number}"), language))
         }
         Format::CanLii => {
             let written = citation.court.as_ref()?;
             let court = registry.court(&written.id).or_else(|| registry.court_by_surface(&written.text.replace(' ', "")))?;
-            if !(court.jurisdiction == "ca" || court.jurisdiction.starts_with("ca-")) { return None; }
+            if !canadian(court) { return None; }
             let route = court.canlii.as_ref()?;
             let slug = format!("{year}canlii{number}");
             Some(page_url(&route.jurisdiction, &route.database, &year, &slug, if court.canlii_french { Language::Fr } else { language }))
@@ -498,11 +396,9 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
             jurisdiction_priority: vec!["ca".to_owned()], ..Default::default() };
         return crate::extract(&value, &options).iter().find_map(|citation| {
             let alias = crate::aliases::resolve(citation);
-            if let Some(target) = &alias {
-                let canonical = crate::extract(&target.citation, &options);
-                if let [only] = canonical.as_slice() {
-                    if let Some(info) = citation_alias_target_info(only, language) { return Some(info); }
-                }
+            if let Some(info) = alias.as_ref().and_then(|target| crate::aliases::canonical(target, &options))
+                .and_then(|canonical| citation_alias_target_info(&canonical, language)) {
+                return Some(info);
             }
             citation_alias_target_info(citation, language).or_else(|| {
                 // A decision with no route of its own (a report before neutral citations): its CanLII document by key.
@@ -513,8 +409,7 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
         });
     };
     let jurisdiction = path.get(1).map_or("", |part| part.as_str());
-    let court = registry::registry().courts.iter().find(|court| court.canlii.iter().chain(court.canlii_fr.iter())
-        .any(|route| route.jurisdiction == jurisdiction && route.database.eq_ignore_ascii_case(&path[2])));
+    let court = registry::registry().canlii_database_court(jurisdiction, &path[2]);
     let route = court.and_then(|court| if language == Language::Fr { court.canlii_fr.as_ref().or(court.canlii.as_ref()) } else { court.canlii.as_ref() });
     Some(AliasTargetInfo {
         url: page_url(route.map_or(jurisdiction, |route| route.jurisdiction.as_str()),
@@ -538,40 +433,17 @@ fn page_url(jurisdiction: &str, database: &str, year: &str, slug: &str, language
 }
 
 // ---------------------------------------------------------------------------
-// CanLII search, noteup and anchors
-
-/// Which CanLII search box a query goes to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SearchField {
-    /// Document text (`text=`).
-    Text,
-    /// Case name, title or citation (`id=`).
-    Id,
-}
-
-/// `https://www.canlii.org/en/#search/text=…`; `None` for an empty query or
-/// one over 4,096 characters.
-pub fn canlii_search(query: &str, field: SearchField) -> Option<String> {
-    let value = query.trim();
-    if value.is_empty() || query.chars().count() > 4096 {
-        return None;
-    }
-    let name = match field {
-        SearchField::Text => "text",
-        SearchField::Id => "id",
-    };
-    Some(format!("https://www.canlii.org/en/#search/{name}={}", encode_component(value)))
-}
+// CanLII anchors
 
 /// `page_url` with the anchor for `citation`'s first pinpoint, when there is exactly one pinpoint and
-/// it has an anchor ([`super::source_anchor`]; a page as a text fragment for its `[page 5]` marker).
+/// it has an anchor ([`super::source_anchor_within`]; a page as a text fragment for its `[page 5]` marker).
 pub fn with_pinpoint(page_url: &str, citation: &Citation) -> String {
     match citation.pinpoints.as_slice() {
         [only] if only.last.is_none() && !page_url.contains('#') => {
             let value = crate::text::normalize_javascript_whitespace(&only.first);
             let anchor = match only.kind {
                 PinpointKind::Page => Some(format!(":~:text={}", encode_component(&format!("[page {value}]")))),
-                PinpointKind::Paragraph => super::source_anchor(page_url, "paragraph", &format!("par{value}")),
+                PinpointKind::Paragraph => super::source_anchor_within(page_url, "paragraph", &format!("par{value}"), None),
                 PinpointKind::Section | PinpointKind::Subsection => super::source_anchor_within(page_url, "section", &value, Some(1)),
                 PinpointKind::Article => super::source_anchor_within(page_url, "article", &value, Some(1)),
                 PinpointKind::Rule => super::source_anchor_within(page_url, "rule", &value, Some(1)),
@@ -583,21 +455,21 @@ pub fn with_pinpoint(page_url: &str, citation: &Citation) -> String {
     }
 }
 
-/// The hostname of an absolute URL, lowercased, without a trailing root dot
-/// (the WHATWG parser's answer for the inputs the apps see).
-fn hostname(value: &str) -> Option<String> {
-    Some(url::Url::parse(value).ok()?.host_str().unwrap_or("")
-        .to_lowercase().trim_end_matches('.').to_owned())
+/// Whether a URL's host, without a trailing root dot, is `domain` or a subdomain of it.
+fn on_domain(url: &url::Url, domain: &str) -> bool {
+    let host = url.host_str().unwrap_or("").to_lowercase();
+    let host = host.trim_end_matches('.');
+    host == domain || host.strip_suffix(domain).is_some_and(|sub| sub.ends_with('.'))
+}
+
+pub(super) fn on_canlii_org(url: &url::Url) -> bool {
+    on_domain(url, "canlii.org")
 }
 
 /// Whether `value` is a URL on CanLII (`canlii.org`, `canlii.ca` or any
 /// subdomain). A value that is not a URL is not CanLII.
 pub fn is_canlii_url(value: &str) -> bool {
-    hostname(value).is_some_and(|host| {
-        ["canlii.ca", "canlii.org"]
-            .iter()
-            .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
-    })
+    url::Url::parse(value).is_ok_and(|url| on_domain(&url, "canlii.ca") || on_canlii_org(&url))
 }
 
 /// The PDF sibling of a canonical CanLII decision page, and nothing else.
@@ -626,8 +498,7 @@ pub fn canlii_pdf_url(page_url: &str) -> Option<String> {
 /// Whether a publisher's page may print a legal reference inside the text it quotes: BC Laws annotates them, and the
 /// Supreme Court's site links each one with an icon and a no-break space after it (334 of 474 cached pages, 2026-10-18).
 pub fn publisher_annotates_legal_references(address: &str) -> bool {
-    url::Url::options().base_url(Some(&url::Url::parse("http://mike.local").unwrap())).parse(address)
-        .is_ok_and(|url| matches!(url.host_str(), Some("www.bclaws.gov.bc.ca" | "decisions.scc-csc.ca")))
+    local_url(address).is_ok_and(|url| matches!(url.host_str(), Some("www.bclaws.gov.bc.ca" | "decisions.scc-csc.ca")))
 }
 
 /// Whether a publisher's page may print a passage again where the document holds it once: CanLII prepends a reporter's
@@ -635,16 +506,14 @@ pub fn publisher_annotates_legal_references(address: &str) -> bool {
 /// paragraph (measured 2026-10-18: a bare quotation painted the headnote's copy on 14 cached pages). A court's or
 /// legislature's own page is the document.
 pub fn publisher_may_repeat_passages(address: &str) -> bool {
-    url::Url::options().base_url(Some(&url::Url::parse("http://mike.local").unwrap())).parse(address)
-        .is_ok_and(|url| url.host_str().is_some_and(|host| host == "canlii.org" || host.ends_with(".canlii.org")))
+    local_url(address).is_ok_and(|url| on_canlii_org(&url))
 }
 
 /// Whether a publisher's page prints a section's number against its first word with nothing between ("57An
 /// application"): New Brunswick's does, so a browser finds no word boundary before that word (measured 2026-10-18:
 /// 16 of 29 section openings painted nothing there, every subsection's "(1)" opening painted).
 pub fn publisher_glues_section_labels(address: &str) -> bool {
-    url::Url::options().base_url(Some(&url::Url::parse("http://mike.local").unwrap())).parse(address)
-        .is_ok_and(|url| matches!(url.host_str(), Some("laws.gnb.ca")))
+    local_url(address).is_ok_and(|url| matches!(url.host_str(), Some("laws.gnb.ca")))
 }
 
 /// A2AJ Law Web's reader of a document (`https://law.a2aj.ca/document?citation=…&doc_type=…`), which draws the
@@ -653,10 +522,6 @@ pub fn law_web_document(citation: &str, doc_type: &str) -> String {
     let mut url = url::Url::parse("https://law.a2aj.ca/document").unwrap();
     url.query_pairs_mut().append_pair("citation", citation).append_pair("doc_type", doc_type);
     url.into()
-}
-
-pub(super) fn on_canlii_org(url: &url::Url) -> bool {
-    url.host_str().is_some_and(|host| host == "canlii.org" || host.ends_with(".canlii.org"))
 }
 
 /// A Decisia (Lexum Norma) decision page: SCC, FCA, FC, TCC, ONCA, NSCA, the tribunals and
@@ -795,7 +660,7 @@ pub fn canlii_pinpoint_url(page_url: &str, pinpoints: &[String]) -> String {
         || !(first.starts_with("par") || first.starts_with("sec")) {
         return page_url.to_owned();
     }
-    let Some(anchor) = source_anchor(page_url, if first.starts_with("par") { "paragraph" } else { "section" }, first)
+    let Some(anchor) = source_anchor_within(page_url, if first.starts_with("par") { "paragraph" } else { "section" }, first, None)
         else { return page_url.to_owned() };
     url.set_fragment(Some(&anchor));
     url.into()
@@ -804,15 +669,14 @@ pub fn canlii_pinpoint_url(page_url: &str, pinpoints: &[String]) -> String {
 /// A CanLII PDF link as its page, its anchor kept, unless the anchor names a PDF page (paragraph
 /// and section anchors are the page's): alr_quote_verifier.py `_canlii_pdf_to_html_sibling`.
 pub fn canlii_pdf_page(link: &str) -> String {
-    static CANLII: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^https?://(?:[^/]+\.)?canlii\.org/").unwrap());
-    static PDF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.pdf$").unwrap());
     static PDF_PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^page=-?[0-9]+$").unwrap());
     let (base, anchor) = link.split_once('#').map_or((link, None), |(base, anchor)| (base, Some(anchor)));
-    if !CANLII.is_match(base) || !PDF.is_match(base)
-        || PDF_PAGE.is_match(crate::text::trim_javascript_whitespace(anchor.unwrap_or(""))) {
-        return link.to_owned();
+    let canlii = url::Url::parse(base).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && on_canlii_org(&url));
+    match html_sibling(base) {
+        Some(page) if canlii && !PDF_PAGE.is_match(crate::text::trim_javascript_whitespace(anchor.unwrap_or(""))) =>
+            format!("{page}{}", anchor.map(|anchor| format!("#{anchor}")).unwrap_or_default()),
+        _ => link.to_owned(),
     }
-    format!("{}.html{}", &base[..base.len() - ".pdf".len()], anchor.map(|anchor| format!("#{anchor}")).unwrap_or_default())
 }
 
 /// The paragraph or section anchor a link opens at ("par12" of `…#par12`, "sec6subsec1" of `…#sec6subsec1:~:text=…`):
@@ -893,30 +757,18 @@ pub fn canlii_law_page(page_url: &str) -> Option<CanliiLawPage> {
 /// The CanLII id and path segment (`stat`, `astat`, `regu`) of a statute or
 /// regulation whose registry series CanLII publishes; its French page's id (the citation written in French slugged,
 /// `lrc-1985-c-c-46`) where `french`.
-fn canlii_legislation_id(citation: &Citation, registry: &Registry, french: bool)
-    -> Option<(String, String, &'static str)> {
+fn canlii_legislation_id(citation: &Citation, french: bool) -> Option<(String, String, &'static str)> {
     let fields = &citation.fields;
-    let series = key::selected_series(citation, registry, fields.series.as_deref()?)?;
+    let series = key::selected_series(citation, registry::registry(), fields.series.as_deref()?)?;
     let route = series.canlii.as_ref()?;
-    // A regulation is in CanLII's regulations whatever its series' own database (CQLR c C-26, r 1).
-    let path = if citation.format == Some(Format::RegulationSeries) { "regu" } else { match route.database.as_str() {
-        "stat" => "stat",
-        "astat" => "astat",
-        "regu" => "regu",
-        "hstat" => "hstat",
-        database if database.len() == 3 => match database.as_bytes()[2] {
-            b's' => "stat",
-            b'a' => "astat",
-            b'r' => "regu",
-            b'h' => "hstat",
-            _ => return None,
-        },
-        _ => match series.kind {
-            SeriesKind::RevisedStatutes => "stat",
-            SeriesKind::AnnualStatutes => "astat",
-            SeriesKind::Regulations => "regu",
-            SeriesKind::Code | SeriesKind::Dockets | SeriesKind::Filings | SeriesKind::Treaties => return None,
-        },
+    // A regulation is in CanLII's regulations whatever its series' own database (CQLR c C-26, r 1); a series'
+    // database's last letter names its kind (`ons`, `ona`, `onr`, `qch`).
+    let path = if citation.format == Some(Format::RegulationSeries) { "regu" } else { match route.database.as_bytes().last() {
+        Some(b's') => "stat",
+        Some(b'a') => "astat",
+        Some(b'r') => "regu",
+        Some(b'h') => "hstat",
+        _ => return None,
     } };
     let year = fields.year.as_deref().unwrap_or("");
     let path = match path {
@@ -1036,7 +888,6 @@ fn canlii_year(year: &str, form: Option<&str>) -> Option<String> {
         _ => return None,
     };
     Some(match form {
-        Some("written") => year.to_owned(),
         Some("four") => full,
         Some("two") => full[2..].to_owned(),
         _ if full.as_str() < "2000" => full[2..].to_owned(),
@@ -1063,20 +914,24 @@ fn regulation_parts(citation: &Citation) -> Option<(String, String)> {
     (digits(written) && digits(year)).then(|| (year.to_owned(), written.to_owned()))
 }
 
-/// The CanLII page of a statute or regulation whose series CanLII publishes:
+//// The CanLII page of a statute or regulation whose series CanLII publishes:
 /// `https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html`.
-pub fn canlii_legislation(citation: &Citation, language: Language) -> Option<String> {
-    canlii_legislation_in(citation, language, registry::registry())
+pub fn canlii_legislation(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full {
+        return None;
+    }
+    let (jurisdiction, id, path, french) = canlii_legislation_page(citation)?;
+    Some(canlii_law_address(&jurisdiction, &id, path, french))
 }
 
 /// The CanLII page of a consolidated statute's own citation, as an A2AJ legislation record carries it: an annual act at
 /// its consolidation (`/stat/`), not as enacted, and the sections after its chapter part of what it is (`SC 2018, c 27,
 /// s 675` is the act that section enacted, `sc-2018-c-27-s-675`).
-pub fn canlii_consolidated_legislation(citation: &Citation, language: Language) -> Option<String> {
+pub fn canlii_consolidated_legislation(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full {
         return None;
     }
-    let (jurisdiction, id, path, french) = canlii_legislation_page(citation, registry::registry())?;
+    let (jurisdiction, id, path, french) = canlii_legislation_page(citation)?;
     let path = if path == "astat" { "stat" } else { path };
     let after = citation.full_span.text.get(citation.span.end.saturating_sub(citation.full_span.start)..)
         .filter(|_| citation.format == Some(Format::StatuteVolume)).unwrap_or("");
@@ -1084,36 +939,14 @@ pub fn canlii_consolidated_legislation(citation: &Citation, language: Language) 
         sections if sections.is_empty() => id,
         sections => format!("{id}-{sections}"),
     };
-    Some(canlii_law_address(&jurisdiction, &id, path, french, language))
-}
-
-/// [`canlii_legislation`] against `registry`.
-pub fn canlii_legislation_in(citation: &Citation, language: Language, registry: &Registry) -> Option<String> {
-    if citation.form != Form::Full {
-        return None;
-    }
-    if let Some(page) = canlii_constitutional_page(citation, language) {
-        return Some(page);
-    }
-    let (jurisdiction, id, path, french) = canlii_legislation_page(citation, registry)?;
-    if jurisdiction.is_empty() {
-        return None;
-    }
-    Some(canlii_law_address(&jurisdiction, &id, path, french, language))
+    Some(canlii_law_address(&jurisdiction, &id, path, french))
 }
 
 /// The CanLII page of an imperial statute CanLII's constitutional collection holds, which the citation names by its
 /// regnal year or its United Kingdom citation (`30 & 31 Vict, c 3`; `… Schedule B to the Canada Act 1982 (UK), 1982,
 /// c 11`).
-pub fn canlii_constitutional_page(citation: &Citation, language: Language) -> Option<String> {
-    if citation.form != Form::Full {
-        return None;
-    }
-    canlii_constitutional_document(citation).map(|id| canlii_law_address("ca", id, "stat", false, language))
-}
-
-fn canlii_constitutional_document(citation: &Citation) -> Option<&'static str> {
-    if citation.fields.series.is_some() {
+pub fn canlii_constitutional_page(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.fields.series.is_some() {
         return None;
     }
     let written = canlii_citation_key(&citation.full_span.text);
@@ -1121,17 +954,17 @@ fn canlii_constitutional_document(citation: &Citation) -> Option<&'static str> {
         let key = canlii_citation_key(document);
         written.match_indices(&key).any(|(at, _)| (at == 0 || written[..at].ends_with('-'))
             && written[at + key.len()..].chars().next().is_none_or(|next| next == '-')).then_some(id.as_str())
-    })
+    }).map(|id| canlii_law_address("ca", id, "stat", false))
 }
 
 /// A citation's CanLII page: its French page where it is written in French (`LRC 1985, c C-46`, `RLRQ c C-12`,
 /// `DORS/98-106` are not the series' English names), as a decision cited by its French neutral identifier is; else
 /// its English page. CanLII's French interface holds no historical statutes, which stay on the English page.
-fn canlii_legislation_page(citation: &Citation, registry: &Registry) -> Option<(String, String, &'static str, bool)> {
+fn canlii_legislation_page(citation: &Citation) -> Option<(String, String, &'static str, bool)> {
     let french = citation.language.as_deref() == Some("fr") && citation.fields.series.as_deref().is_some_and(|written|
-        key::selected_series(citation, registry, written).is_some_and(|series| fold(written) != fold(&series.abbreviation)));
-    match canlii_legislation_id(citation, registry, french)? {
-        (_, _, "hstat") if french => canlii_legislation_id(citation, registry, false).map(|(j, id, path)| (j, id, path, false)),
+        key::selected_series(citation, registry::registry(), written).is_some_and(|series| fold(written) != fold(&series.abbreviation)));
+    match canlii_legislation_id(citation, french)? {
+        (_, _, "hstat") if french => canlii_legislation_id(citation, false).map(|(j, id, path)| (j, id, path, false)),
         (jurisdiction, id, path) => Some((jurisdiction, id, path, french)),
     }
 }
@@ -1139,7 +972,7 @@ fn canlii_legislation_page(citation: &Citation, registry: &Registry) -> Option<(
 /// CanLII's address of a statute or regulation page: the English interface's (`/en/on/laws/stat/…/latest/`), whatever
 /// the reader's language, which CanLII has for every statute; or, for a citation written in French, the French
 /// interface's (`/fr/on/legis/lois/lro-1990-c-c43/derniere/`), which names the kinds in French.
-fn canlii_law_address(jurisdiction: &str, id: &str, path: &str, french: bool, _language: Language) -> String {
+fn canlii_law_address(jurisdiction: &str, id: &str, path: &str, french: bool) -> String {
     if french {
         let kind = match path { "stat" => "lois", "astat" => "loisa", _ => "regl" };
         format!("https://www.canlii.org/fr/{jurisdiction}/legis/{kind}/{id}/derniere/{id}.html")
@@ -1188,11 +1021,11 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
     }
     static ACT_CHAPTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z]-\d+(?:\.\d+)?$").unwrap());
     let fields = &citation.fields;
-    let series = fold(fields.series.as_deref()?);
+    let series = key::selected_series(citation, registry::registry(), fields.series.as_deref()?)?.id.as_str();
     let base = "https://laws-lois.justice.gc.ca";
     let french = language == Language::Fr;
     match citation.format? {
-        Format::StatuteVolume if matches!(series.as_str(), "rsc" | "lrc") => {
+        Format::StatuteVolume if series == "rsc" => {
             if four_digit_year(fields.year.as_deref()?)? != "1985" {
                 return None;
             }
@@ -1207,7 +1040,7 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
                 format!("{base}/eng/acts/{chapter}/")
             })
         }
-        Format::RegulationSeries => match series.as_str() {
+        Format::RegulationSeries => match series {
             "crc" => {
                 let chapter = chapter_value(fields.chapter.as_deref().or(fields.regulation.as_deref())?)?;
                 if !chapter.chars().all(|character| character.is_ascii_digit()) {
@@ -1219,13 +1052,12 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
                     format!("{base}/eng/regulations/C.R.C.,_c._{chapter}/")
                 })
             }
-            "sor" | "dors" | "si" | "tr" => {
+            "sor" | "si" => {
                 let (year, number) = regulation_parts(citation)?;
                 if !matches!(year.len(), 2 | 4) {
                     return None;
                 }
-                let statutory = matches!(series.as_str(), "sor" | "dors");
-                let prefix = match (statutory, french) {
+                let prefix = match (series == "sor", french) {
                     (true, false) => "SOR",
                     (true, true) => "DORS",
                     (false, false) => "SI",
@@ -1245,7 +1077,7 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(super) fn warm() {
-    crate::warm_statics!(SOURCE_ROUTES, SCR, URL, PARAGRAPH, CANLII);
+    crate::warm_statics!(SCR, URL, PARAGRAPH);
 }
 
 /// The CanLII pages a full citation names, read once where the citation is read: a decision's by its neutral or CanLII
@@ -1283,8 +1115,7 @@ pub fn canlii_page(citation: &Citation) -> Option<CanliiPage> {
     let legislation = matches!(citation.authority, Authority::Statute | Authority::Regulation | Authority::Constitution);
     let page = if legislation {
         CanliiPage { court: None, legislation, en: canlii(Language::En), fr: canlii(Language::Fr),
-            consolidated_en: canlii_consolidated_legislation(citation, Language::En),
-            consolidated_fr: canlii_consolidated_legislation(citation, Language::Fr) }
+            consolidated_en: canlii_consolidated_legislation(citation), consolidated_fr: canlii_consolidated_legislation(citation) }
     } else if matches!(citation.format, Some(Format::Neutral | Format::CanLii)) {
         CanliiPage { court: citation.court.as_ref().map(|written| written.text.to_uppercase()), legislation,
             en: canlii(Language::En), fr: canlii(Language::Fr), consolidated_en: None, consolidated_fr: None }
@@ -1298,7 +1129,7 @@ pub fn canlii_page(citation: &Citation) -> Option<CanliiPage> {
 /// to CanLII), in `language`.
 pub fn decision_canlii_page<'a>(pages: impl IntoIterator<Item = &'a CanliiPage>, language: &str, court: Option<&str>) -> Option<String> {
     let court = court.map(|court| court.trim().to_uppercase());
-    if court.as_deref().is_some_and(|court| !source_canlii_routes().contains_key(court)) { return None; }
+    if court.as_deref().is_some_and(|court| registry::registry().canlii_route(court).is_none()) { return None; }
     pages.into_iter().filter(|page| !page.legislation && (court.is_none() || page.court == court))
         .find_map(|page| page.page(language, false).map(str::to_owned))
 }
@@ -1320,7 +1151,6 @@ pub fn canlii_pages(text: &str) -> Vec<CanliiPage> {
         _ => return pages,
     };
     let Some(id) = LOOKUP_RULES.constitutional_documents.get(document) else { return pages };
-    let page = |language| Some(canlii_law_address("ca", id, "stat", false, language));
-    vec![CanliiPage { court: None, legislation: true, en: page(Language::En), fr: page(Language::Fr),
-        consolidated_en: page(Language::En), consolidated_fr: page(Language::Fr) }]
+    let page = Some(canlii_law_address("ca", id, "stat", false));
+    vec![CanliiPage { court: None, legislation: true, en: page.clone(), fr: page.clone(), consolidated_en: page.clone(), consolidated_fr: page }]
 }

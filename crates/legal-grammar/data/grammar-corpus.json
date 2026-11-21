@@ -26,54 +26,10 @@
       },
       "entries": [
         {
-          "id": "cite.canlii.source-link",
-          "pattern": "(\\d{4})\\s+CanLII\\s+(\\d+)(?:\\s+at\\s+[^()]*)?\\s*\\(([A-Za-z ]+)\\)",
-          "flags": "i",
-          "provenance": "Authored."
-        },
-        {
           "id": "cite.reporter.scr.source-link",
           "pattern": "\\[\\s*(?<year>\\d{4})\\s*\\]\\s+(?:(?<volume>\\d{1,4})\\s+)?SCR\\s+(?<first_page>\\d{1,4})",
           "flags": "i",
           "provenance": "Only named-group syntax is translated."
-        },
-        {
-          "id": "cite.report.tail",
-          "pattern": "^(?<citation>,? (?:(?<__short_at>at)\\s?(?:p(?:\\.|age)?)? )?(?<page>[0-9]+|_+))(?:\\z|[^A-Za-z0-9])",
-          "flags": "",
-          "provenance": "Frozen Legal Structure Parser citator.rs STANDARD_CANDIDATE: the part after its reporter, with the named at group carrying the recognized short form. A report is read by walking forward from its volume to the shortest catalogue reporter name after which this tail matches (find::walk_reports), in place of an extractor per reporter. Its page is Arabic or a slip opinion's blank.",
-          "vectors": [
-            {"input": " 113 (1973)", "groups": {"citation": " 113", "page": "113"}},
-            {"input": ", 456", "groups": {"citation": ", 456", "page": "456"}},
-            {"input": " at 456", "groups": {"citation": " at 456", "__short_at": "at", "page": "456"}},
-            {"input": " ____ (2009)", "groups": {"page": "____"}},
-            {"input": " xi", "groups": null},
-            {"input": " 1425x", "groups": null}
-          ]
-        },
-        {
-          "id": "cite.report.tail.us-page",
-          "pattern": "^(?<citation>,? (?:(?<__short_at>at)\\s?(?:p(?:\\.|age)?)? )?(?<page>{{us_page}}))(?:\\z|[^A-Za-z0-9])",
-          "flags": "",
-          "provenance": "Frozen Legal Structure Parser citator.rs STANDARD_CANDIDATE: the part after its reporter, with the named at group carrying the recognized short form. A report is read by walking forward from its volume to the shortest catalogue reporter name after which this tail matches (find::walk_reports), in place of an extractor per reporter. Its page is any the US forms read (us_page), Roman included, as each extractor's page was.",
-          "vectors": [
-            {"input": " xi", "groups": {"page": "xi"}},
-            {"input": " 113", "groups": {"page": "113"}},
-            {"input": " at ____", "groups": {"__short_at": "at", "page": "____"}}
-          ]
-        },
-        {
-          "id": "cite.report.year-before",
-          "pattern": "(?:\\[(?<year>(?:1[6-9]|20)\\d{2})\\]|\\((?<year_parenthesized>(?:1[6-9]|20)\\d{2})\\),?)\\s*$",
-          "flags": "",
-          "provenance": "Authored: the year a writer puts before a report's volume, in brackets or parentheses, read at the end of the text before a report found by its reporter's name (find::named_reports), as cite.in-text reads it before a volume.",
-          "vectors": [
-            {"input": "R v Oakes, [1986] ", "groups": {"year": "1986"}},
-            {"input": "Ash v Fen (1989), ", "groups": {"year_parenthesized": "1989"}},
-            {"input": "(1949) ", "groups": {"year_parenthesized": "1949"}},
-            {"input": "[1986] at ", "groups": null},
-            {"input": "in 1986 ", "groups": null}
-          ]
         },
         {
           "id": "cite.in-text",
@@ -643,163 +599,6 @@
           ]
         },
         {
-          "id": "cite.statute.judgment",
-          "pattern": "\\b(?<series>{{ca_statute_series}}),?\\s+(?:\\(?(?<year>\\d{4})\\)?,?\\s+)?c\\.\\s?(?<chapter>[A-Za-z0-9.\\-]+)(?:,\\s*Sched(?:ule)?\\.?\\s*(?<schedule>[A-Za-z0-9]+))?(?:,\\s*ss?\\.\\s*(?<section>\\d[\\w().]*))?",
-          "flags": "",
-          "canonical": {
-            "lowercase": [
-              "series"
-            ],
-            "strip": {
-              "series": "."
-            }
-          },
-          "provenance": "Sched(ule) and ss. tails byte-identical. Authored: named groups over existing captures; canonical lowercase+strip so R.S.C. and RSC share a key. Measured (probes/cite_class2_*): 146 matches in 48/120 SCC/en judgments where both footnote-lineage statute entries score 0; 41.5% of 629 census occurrences (89% of dotted/'c.'); span-identical to the TS source over 4,350 documents; 0 false positives on footnotes and paragraphs. Sibling — the footnote dialect entries stay untouched.",
-          "vectors": [
-            {
-              "input": "Criminal Code, R.S.C. 1985, c. C-46, s. 732.1(3)(c).",
-              "groups": {
-                "series": "R.S.C.",
-                "year": "1985",
-                "chapter": "C-46",
-                "section": "732.1(3)(c)."
-              },
-              "canonical": {
-                "series": "rsc"
-              }
-            },
-            {
-              "input": "Excise Tax Act, R.S.C. 1985, c. E-15",
-              "groups": {
-                "series": "R.S.C.",
-                "year": "1985",
-                "chapter": "E-15"
-              }
-            },
-            {
-              "input": "Income Tax Act, R.S.C. 1985, c. 1 (5th Supp.)",
-              "groups": {
-                "series": "R.S.C.",
-                "year": "1985",
-                "chapter": "1"
-              }
-            },
-            {
-              "input": "R.S.C., 1985, c. P-21",
-              "groups": {
-                "series": "R.S.C.",
-                "year": "1985",
-                "chapter": "P-21"
-              }
-            },
-            {
-              "input": "Courts of Justice Act, R.S.O. 1990, c. C.43",
-              "groups": {
-                "series": "R.S.O.",
-                "year": "1990",
-                "chapter": "C.43"
-              }
-            },
-            {
-              "input": "S.O. 1997, c. 16, Sched. A",
-              "groups": {
-                "series": "S.O.",
-                "year": "1997",
-                "chapter": "16",
-                "schedule": "A"
-              }
-            },
-            {
-              "input": "the Act, S.N.S. 2001 c. 6, ss. 74",
-              "groups": {
-                "series": "S.N.S.",
-                "year": "2001",
-                "chapter": "6",
-                "section": "74"
-              }
-            },
-            {
-              "input": "RSC 1985, c C-46",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "cite.statute.judgment.fr",
-          "pattern": "\\b(?<series>{{fr_statute_series}}),?\\s+(?:\\(?(?<year>\\d{4})\\)?,?\\s+)?ch?\\.\\s?(?<chapter>[A-Za-z0-9.\\-]+)(?:,\\s*ann(?:exe)?\\.?\\s*(?<schedule>[A-Za-z0-9]+))?(?:,\\s*(?:art|par)\\.\\s*(?<section>\\d[\\w().]*))?",
-          "flags": "",
-          "canonical": {
-            "lowercase": [
-              "series"
-            ],
-            "strip": {
-              "series": "."
-            },
-            "map": {
-              "series": {
-                "lrc": "rsc",
-                "lro": "rso",
-                "lrm": "rsm",
-                "lc": "sc",
-                "lo": "so",
-                "lm": "sm",
-                "cplm": "ccsm",
-                "rlrq": "cqlr"
-              }
-            }
-          },
-          "provenance": "Authored: named groups; canonical map = FR_STATUTE_SERIES' own value side (LRC->rsc, LC->sc, CPLM->ccsm, RLRQ->cqlr) for bilingual concordance. Measured: 373 matches in 66/120 SCC/fr judgments where both footnote-lineage entries score 0; 34.7% of census occurrences (76% of dotted/'ch.'); span-identical to the TS source over 4,350 documents; 0 false positives.",
-          "vectors": [
-            {
-              "input": "Loi canadienne sur les droits de la personne, L.R.C. (1985), ch. H-6",
-              "groups": {
-                "series": "L.R.C.",
-                "year": "1985",
-                "chapter": "H-6"
-              },
-              "canonical": {
-                "series": "rsc"
-              }
-            },
-            {
-              "input": "L.R.C. 1985, ch. C-46",
-              "groups": {
-                "series": "L.R.C.",
-                "year": "1985",
-                "chapter": "C-46"
-              }
-            },
-            {
-              "input": "LIPR, L.C. 2001, ch. 27",
-              "groups": {
-                "series": "L.C.",
-                "year": "2001",
-                "chapter": "27"
-              },
-              "canonical": {
-                "series": "sc"
-              }
-            },
-            {
-              "input": "L.R.O. 1980, ch. 321, art. 37(1)",
-              "groups": {
-                "series": "L.R.O.",
-                "year": "1980",
-                "chapter": "321",
-                "section": "37(1)"
-              }
-            },
-            {
-              "input": "L.R.O. 1990, chap. F.32",
-              "groups": null
-            },
-            {
-              "input": "RSC 1985, c C-46",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "cite.canlii",
           "pattern": "\\b(?<year>(?:17|18|19|20)\\d{2})\\s+CanLII\\s+(?<number>\\d+)\\b",
           "flags": "i",
@@ -853,27 +652,6 @@
           ]
         },
         {
-          "id": "cite.reporter.toa",
-          "pattern": "(?<![\\w.])(?:\\[(?:17|18|19|20)\\d{2}\\]\\s+)?\\d{1,4}\\s+[A-Z][A-Za-z0-9&.'-]{1,20}(?:\\s+\\([0-9A-Za-z]{1,4}\\))?(?:\\s+[A-Z][A-Za-z0-9&.'-]{0,14}){0,3}\\s+\\d{1,6}\\b",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Dialect vs splitter: single branch, volume mandatory, digits allowed inside reporter words, page \\d{1,6}, NO re.I, no trailing clause-edge lookahead.",
-          "vectors": [
-            {
-              "input": "R v Oakes, [1986] 1 SCR 103;",
-              "groups": {}
-            },
-            {
-              "input": "cited at 71 OR (2d) 725 in passing",
-              "groups": {}
-            },
-            {
-              "input": "lowercase 1 scr 103 stays unmatched (no re.I in this dialect)",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "cite.statute.splitter",
           "pattern": "\\b(?:RSC|RSO|RSA|RSS|RSM|RSQ|RSY|RSBC|RSNL|RSNB|RSNS|RSPEI|RSNWT|SC|SO|SA|SS|SM|SQ|SY|SBC|SNL|SNB|SNS|SNWT|CQLR|CCSM)\\b\\s*[, ]\\s*\\d{4}(?:\\s*,?\\s*c\\s+[A-Za-z0-9.-]+)?",
           "flags": "i",
@@ -891,31 +669,6 @@
             {
               "input": "SO 1990, c H.8",
               "groups": {}
-            }
-          ]
-        },
-        {
-          "id": "cite.statute.toa",
-          "pattern": "\\b(?:RSC|RSO|RSA|RSS|RSM|RSQ|RSY|RSBC|RSNL|RSNB|RSNS|RSPEI|RSNWT|CQLR|CCSM|SC|SO|SA|SS|SM|SQ|SY|SBC|SNL|SNB|SNS|SNWT)\\b\\s*[, ]\\s*\\d{4}(?:\\s*,?\\s*c\\s+[A-Za-z0-9().-]+)?|\\b(?:Alta Reg|BC Reg|B C Reg|O Reg|OIC|SOR|SI|SOR/|CFR)\\s*[A-Za-z-]*\\s*\\d{2,4}[-/]\\d{1,4}\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Dialect vs splitter: CQLR/CCSM hoisted ahead of the two-letter codes, chapter class gains parentheses, and a second branch covers regulations (Alta Reg / BC Reg / O Reg / OIC / SOR / SI / CFR).",
-          "vectors": [
-            {
-              "input": "Criminal Code, RSC 1985, c C-46",
-              "groups": {}
-            },
-            {
-              "input": "O Reg 213/91, s 1",
-              "groups": {}
-            },
-            {
-              "input": "SOR/98-106 applies",
-              "groups": {}
-            },
-            {
-              "input": "no statute series here",
-              "groups": null
             }
           ]
         },
@@ -979,23 +732,6 @@
             {
               "input": "no instrument named",
               "groups": null
-            }
-          ]
-        },
-        {
-          "id": "title.legal.toa",
-          "pattern": "(?<!\\w)(?:(?:and\\s+)?the\\s+)?[A-Z][A-Za-z'()& -]{1,100}?\\s+(?:Act|Code|Rules?|Regulations?|Convention|Treaty)(?=\\b|,)",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Dialect vs splitter: gains ampersand, drops U+2019. Match spans differ across dialects on &-bearing and ’-bearing titles; the differential harness, not these vectors, asserts spans.",
-          "vectors": [
-            {
-              "input": "under the Divorce Act, s 15",
-              "groups": {}
-            },
-            {
-              "input": "the Trade & Commerce Act",
-              "groups": {}
             }
           ]
         },
@@ -1468,23 +1204,6 @@
           "canonical": {},
           "provenance": "Authored from the McGill Guide (10th ed): the address after \"online:\" (or \"online (pdf):\") written without its scheme or the angle brackets that cite.url reads (\"online: theconversation.com/rights-for-nature\"). Read only when cite.url finds no address.",
           "vectors": []
-        },
-        {
-          "id": "cite.url.prefix",
-          "pattern": "(?:https?://|www\\.)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Deliberately truncated prefix detector — routing only, no body match, no perma.cc/doi. Kept as its own entry because its purpose differs from cite.url.",
-          "vectors": [
-            {
-              "input": "see www.canlii.org for the source",
-              "groups": {}
-            },
-            {
-              "input": "wwwnot a link",
-              "groups": null
-            }
-          ]
         },
         {
           "id": "frame.book",
@@ -2665,109 +2384,6 @@
           ]
         },
         {
-          "id": "cite.us.reporter.parts.special",
-          "pattern": "^(?<reporter>[A-Z][A-Za-z.& ]*(?:\\([A-Z]+\\))?)\\s+(?:(?<volume>\\d{4})-|[P¶]\\s*)?(?<page>\\d+(?:,\\d{3})*)$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Classifier for the reporter-first year/page and paragraph citation forms in pinned reporters-db 3.2.66 ($full_cite_year_page and $full_cite_paragraph), already discovered by cite.us.reporter.custom.full. Reporter identity must match the registry.",
-          "vectors": [
-            {
-              "input": "T.C. Memo. 2019-233",
-              "groups": {
-                "reporter": "T.C. Memo.",
-                "volume": "2019",
-                "page": "233"
-              }
-            },
-            {
-              "input": "T.C. Summary Opinion 2018-133",
-              "groups": {
-                "reporter": "T.C. Summary Opinion",
-                "volume": "2018",
-                "page": "133"
-              }
-            },
-            {
-              "input": "T.C.M. (RIA) ¶ 95,342",
-              "groups": {
-                "reporter": "T.C.M. (RIA)",
-                "volume": null,
-                "page": "95,342"
-              }
-            },
-            {
-              "input": "T.C.M. (RIA) 92736",
-              "groups": {
-                "reporter": "T.C.M. (RIA)",
-                "page": "92736"
-              }
-            },
-            {
-              "input": "ordinary prose 233",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "cite.us.code.parts",
-          "pattern": "^(?:(?<title>\\d+[A-Za-z]?)\\s+)?(?<code>[A-Z][A-Za-z.'&\\s]*?)(?:\\s+ch\\.\\s+(?<chapter>\\d+),?)?(?:\\s*,?\\s*§§?|,?\\s+(?:[Ss]ec(?:tion)?s?\\.?|[Ss]s?\\.))\\s*(?<section>\\d[\\w.:\\-–()]*)$|^(?<plain_title>\\d+)\\s+(?<plain_code>U\\.?\\s*S\\.?\\s*C\\.?(?:\\s*A\\.?|\\s*S\\.?)?|USC)\\s+(?<plain_section>\\d[\\w.:\\-()]*)$|^(?:Public\\s*Law|Pub\\.\\s*L\\.)\\s*(?:No\\.|Number)?\\s*(?<public_law>\\d{1,3}-\\d{1,5})",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored for the legal-citations extraction stages. Classifier for a whole U.S. code or public-law span found by cite.us.law.common or the eyecite law extractors: title, code abbreviation and section, so 42 U.S.C. § 1983 keys as code usc/42/1983 and 26 C.F.R. § 1.1 reads as a regulation. The chapter vector uses the section sign required by the grammar; its legacy ASCII question mark was an input encoding error, not a citation convention.",
-          "vectors": [
-            {
-              "input": "42 U.S.C. § 1983",
-              "groups": {
-                "title": "42",
-                "code": "U.S.C.",
-                "section": "1983"
-              }
-            },
-            {
-              "input": "26 C.F.R. § 1.401(a)-1",
-              "groups": {
-                "title": "26",
-                "code": "C.F.R.",
-                "section": "1.401(a)-1"
-              }
-            },
-            {
-              "input": "Cal. Civ. Code § 1714",
-              "groups": {
-                "title": null,
-                "code": "Cal. Civ. Code",
-                "section": "1714"
-              }
-            },
-            {
-              "input": "42 USC 1983",
-              "groups": {
-                "plain_title": "42",
-                "plain_code": "USC",
-                "plain_section": "1983"
-              }
-            },
-            {
-              "input": "Pub. L. No. 111-148",
-              "groups": {
-                "public_law": "111-148"
-              }
-            },
-            {
-              "input": "410 U.S. 113",
-              "groups": null
-            },
-            {
-              "input": "Mass. Gen. Laws ch. 1, § 2",
-              "groups": {
-                "code": "Mass. Gen. Laws",
-                "chapter": "1",
-                "section": "2"
-              }
-            }
-          ]
-        },
-        {
           "id": "cite.journal.title-cue",
           "pattern": "\\b(?:Rev|Review|Revue|J|Jour|Journal|Q|Quarterly|Bull|Bulletin|Studies|Forum|Rec|Record|Cahiers|Chron|Chronicle|Advocate|Yearbook|YB|Annals|Ann|Comment|Commentary|Dig|Digest|Ethics|Pol'y|Policy|Theory)\\b|LJ\\b|L\\s?J\\b|LQ\\b|L\\.\\s?J\\.|L\\.\\s?Q\\.|R\\.\\s?du\\s?B\\.?|R\\s?du\\s?B\\b|RGD\\b|RDUS\\b|RJT\\b|RDMcGill\\b|UTLJ\\b|CBR\\b",
           "flags": "",
@@ -3149,31 +2765,6 @@
           ]
         },
         {
-          "id": "cue.reporter-candidate",
-          "pattern": "(?:\\[\\d{4}\\]\\s+(?:\\d+\\s+)?|\\(\\d{4}\\)\\s+\\d+\\s+|\\b\\d+\\s+)(?<reporter>[A-Z][A-Za-z.&'’]*(?:\\s+[A-Z][A-Za-z.&'’]*){0,4}(?:\\s*\\(\\d+[A-Za-z]{0,3}\\))?)\\s+\\d+",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "(1990) 71 OR (2d) 725",
-              "groups": {
-                "reporter": "OR (2d)"
-              }
-            },
-            {
-              "input": "[2016] 1 SCR 631",
-              "groups": {
-                "reporter": "SCR"
-              }
-            },
-            {
-              "input": "no citation",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "cue.citation-tail",
           "pattern": "^\\s+(?:\\[\\d{4}\\]\\s+)?(?:[A-Z][A-Za-z0-9.&'-]*\\s+){1,4}(?:\\([^\\)\\r\\n]{1,40}\\)\\s+)?\\d+\\b",
           "flags": "",
@@ -3190,48 +2781,6 @@
             },
             {
               "input": " the court held",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "cue.crossref-short-form",
-          "pattern": "(?:\\[|^|\\W)(?<short>[A-Z][\\w.'’&-]*(?:\\s+(?:[A-Z][\\w.'’&-]*|v\\.?|c\\.?|de|du|and|&)){0,5})\\]?[,:]?\\s*$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "[^\\p{L}\\p{M}\\p{N}_] respelled \\W, whose Unicode dialect is the same class.",
-          "vectors": [
-            {
-              "input": "See Jordan, ",
-              "groups": {
-                "short": "See Jordan"
-              }
-            },
-            {
-              "input": "the court in [Hansman] ",
-              "groups": {
-                "short": "Hansman"
-              }
-            },
-            {
-              "input": "as held ",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "cue.crossref-stopword",
-          "pattern": "^(?:see|in|the|but|and|also|supra|infra|ibid|at)$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "See",
-              "groups": {}
-            },
-            {
-              "input": "Jordan",
               "groups": null
             }
           ]
@@ -3299,22 +2848,6 @@
               "groups": null
             }
           ]
-        },
-        {
-          "id": "cite.us.splitter.full-candidate",
-          "pattern": "(?=(?<citation>(?<![A-Za-z0-9])(?<volume>[1-9][0-9]*) (?<reporter>[^;\\r\\n]{1,180}?),? (?<page>[0-9]+|_+)(?![A-Za-z0-9])))",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "cite.us.splitter.short-candidate",
-          "pattern": "(?=(?<citation>(?<![A-Za-z0-9])(?<volume>[1-9][0-9]*) (?<reporter>[^;\\r\\n]{1,180}?),? at\\s?(?:p(?:\\.|age)?)? (?<page>[0-9]+|_+)(?![A-Za-z0-9])))",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
         },
         {
           "id": "cue.reporter-prefix",
@@ -4301,69 +3834,6 @@
       },
       "entries": [
         {
-          "id": "provision.ref.en.anchored",
-          "pattern": "{{provision_word_en}}s?\\s+((?:\\d+[A-Za-z]?(?:\\.\\d+)*)?(?:\\s?\\([^\\s()]{1,12}\\))*)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "Subsection 5(1)",
-              "groups": {}
-            },
-            {
-              "input": "clause 5(1)(b)(ii)",
-              "groups": {}
-            },
-            {
-              "input": "ordinary prose",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.ref.fr.anchored",
-          "pattern": "{{provision_word_fr}}\\s+((?:\\d+(?:\\.\\d+)*[A-Za-z]?)?(?:\\s?(?:\\([^\\s()]{1,12}\\)|[a-zà-ÿ]{1,4}\\)))*)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "le paragraphe 193(2)",
-              "groups": {}
-            },
-            {
-              "input": "alinéa b)",
-              "groups": {}
-            },
-            {
-              "input": "ordinary prose",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.reference.numeric",
-          "pattern": "\\b({{provision_word_en}})(s)?\\s+(?:({{numeric_label}})|({{sub_only_label}}))",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "under Section 5.3",
-              "groups": {}
-            },
-            {
-              "input": "paragraph (b) above",
-              "groups": {}
-            },
-            {
-              "input": "this section hereof",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "provision.reference.roman",
           "pattern": "\\b(article|articles|part|parts|division|divisions)\\s+({{roman_label}})\\b",
           "flags": "i",
@@ -4376,142 +3846,6 @@
             },
             {
               "input": "Section IV",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.leading-subdivision",
-          "pattern": "^\\s*\\([a-z0-9]{1,4}\\)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "(d) of the Exchange Act",
-              "groups": {}
-            },
-            {
-              "input": "of this Agreement",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.following",
-          "pattern": "^(?:of|to|under)\\s+(\\w+)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "of the Income Tax Act",
-              "groups": {}
-            },
-            {
-              "input": "hereof",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.instrument-lead",
-          "pattern": "\\b(?:code|act|regulations?|rules?|statutes?|laws?|chapter|title|ordinance|directive|treaty|convention|constitution)\\s*$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "Exchange Act",
-              "groups": {}
-            },
-            {
-              "input": "this Agreement",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.list-continuation",
-          "pattern": "^(?:\\s*(?:,|and|or|through)\\s*\\d[\\w.()-]*)+",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": " and 906 of the Sarbanes-Oxley Act",
-              "groups": {}
-            },
-            {
-              "input": " of this Agreement",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.hyphenated-number",
-          "pattern": "^-\\s?\\d",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "-4(b)(2)",
-              "groups": {}
-            },
-            {
-              "input": " of this Agreement",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.thereof",
-          "pattern": "^\\s*thereof\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": " thereof",
-              "groups": {}
-            },
-            {
-              "input": " hereof",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.external.list-owner",
-          "pattern": "^\\s*(?:of|under)\\s+(\\w+)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": " of the Sarbanes-Oxley Act",
-              "groups": {}
-            },
-            {
-              "input": " to be satisfied",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "provision.label.fr-unclosed",
-          "pattern": "(?<!\\()([a-zà-ÿ]{1,4})\\)",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "42a)(i)",
-              "groups": {}
-            },
-            {
-              "input": "42(a)(i)",
               "groups": null
             }
           ]
@@ -4582,35 +3916,6 @@
             },
             {
               "input": "Oakes, ibid at 105.",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "ref.pure.toa",
-          "pattern": "^\\s*(?:(?:see(?:,?\\s+e\\.?g\\.?[,]?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?|see\\s+generally|citing|quoting|discussing|applying)\\s+)?(?:[^,;.]{1,80}\\s*,\\s*)?(?:supra(?:\\s+(?:note|nn?\\.?)\\s+\\d+)?|ibid\\.?)(?:\\s*,)?(?:\\s+at\\s+(?:paras?\\.?|pp?\\.?|pages?)?\\s*\\d[\\d\\s,–-]*)?\\s*[.;]?\\s*$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Dialect vs ref.pure.splitter: the name prefix (now {1,80}) attaches to supra AND ibid, the signal list drops 'discussed in', e.g. spelled with [,]? (kept verbatim), and the pin tail is 'at'-only with a flat \\d[\\d\\s,–-]* value list (en dash literal in source) — so 'subsection 4(4)' matches only the splitter dialect and 'Oakes, ibid ...' matches only this one.",
-          "vectors": [
-            {
-              "input": "See also ibid at 44.",
-              "groups": {}
-            },
-            {
-              "input": "Oakes, ibid at 105.",
-              "groups": {}
-            },
-            {
-              "input": "Baker, supra note 12 at para 30.",
-              "groups": {}
-            },
-            {
-              "input": "DOLA, supra note 13, subsection 4(4).",
-              "groups": null
-            },
-            {
-              "input": "Alberta Rules, supra note 2, r 11.10.",
               "groups": null
             }
           ]
@@ -4753,39 +4058,6 @@
           ]
         },
         {
-          "id": "ref.history.toa",
-          "pattern": ",?\\s+(?:rev[’']?[dg]|aff[’']?[dg]|reversed|affirmed|varying|varied|leave\\s+to\\s+appeal\\s+(?:granted|refused|denied))\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Source spells the curly apostrophes as \\u2019 escapes; written literal \u2019 here (compiled-identical). Requires at least one whitespace (optionally comma-led) BEFORE the keyword, so a string-initial 'aff'd' only matches at a later keyword. Discriminating pair vs signal.aggressive: 'varying/varied/leave to appeal ...' live only here; 'citing' lives only there.",
-          "vectors": [
-            {
-              "input": "2023 SCC 14, rev’g 2021 BCCA 222 [Hansman].",
-              "groups": {}
-            },
-            {
-              "input": "R v First, 2020 SCC 1 aff'd R v Second, 2021 SCC 2.",
-              "groups": {}
-            },
-            {
-              "input": ", leave to appeal refused",
-              "groups": {}
-            },
-            {
-              "input": ", varying the order below",
-              "groups": {}
-            },
-            {
-              "input": "citing Vavilov",
-              "groups": null
-            },
-            {
-              "input": "the affidavit was filed",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "signal.prefix.splitter",
           "pattern": "^\\s*(?:(?:but\\s+)?see(?:,?\\s+e\\.?g\\.?,?|\\s+also|\\s+generally)?|contra|compare|cf\\.?|citing|quoting|discussing|discussed\\s+in|applying|and|or)\\s*[:,.]?\\s+",
           "flags": "i",
@@ -4907,35 +4179,6 @@
             },
             {
               "input": ", varying the order below",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "signal.citation.toa",
-          "pattern": "(?<!\\w)(?:(?:but\\s+)?see(?:\\s+also|\\s+generally)?|cf\\.?|compare|contra|citing|cited\\s+(?:in|by)|quoting|quoted\\s+in|discussing|discussed\\s+in|applying|applied\\s+in|relying\\s+on|relied\\s+on|following|followed\\s+in|rev[’']?[dg]|aff[’']?[dg])\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Dialect vs signal.source: same verb set but flat \u2014 'see/cf/compare/contra' need no preceding sentence punctuation, only (?<!\\w). Dialect vs signal.aggressive: no amended/adopting/penalty/republished/accord branches, no e.g. tail on see.",
-          "vectors": [
-            {
-              "input": "R v First, 2020 SCC 1 cited by R v Second, 2021 SCC 2.",
-              "groups": {}
-            },
-            {
-              "input": "mid-clause see also Vavilov",
-              "groups": {}
-            },
-            {
-              "input": "R v First, 2020 SCC 1 rev'g R v Second, 2021 SCC 2.",
-              "groups": {}
-            },
-            {
-              "input": "as amended by SOR/98-106",
-              "groups": null
-            },
-            {
-              "input": "the trustee agreed",
               "groups": null
             }
           ]
@@ -5104,35 +4347,6 @@
             },
             {
               "input": "no bracketed short form",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "shortform.toa",
-          "pattern": "\\s*\\[(?<short>(?!\\d{4}\\])[^\\]]{2,70})\\]\\s*$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": [
-            {
-              "input": "2021 BCCA 222 [Hansman]",
-              "groups": {
-                "short": "Hansman"
-              }
-            },
-            {
-              "input": "R v Oakes, [1986] 1 SCR 103 [Oakes]",
-              "groups": {
-                "short": "Oakes"
-              }
-            },
-            {
-              "input": "2023 SCC 14, rev’g 2021 BCCA 222 [Hansman].",
-              "groups": null
-            },
-            {
-              "input": "cited to [1986]",
               "groups": null
             }
           ]
@@ -5502,27 +4716,6 @@
             },
             {
               "input": "Québec Inc and others",
-              "groups": null
-            }
-          ]
-        },
-        {
-          "id": "boundary.corporate-suffix",
-          "pattern": "(?:^|[^A-Za-z])(?:Ltd|Ltée|Ltee|Inc|Corp|Co|LLC|LLP|Cie|Bros|Pty|Plc|Mfg|Assn|Intl|Dept|Mr|Mrs|Ms|Dr|Hon|Mt|St|Ste|Jr|Sr|No|Nos)\\.$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored for the legal-citations extraction stages.",
-          "vectors": [
-            {
-              "input": "1068490 Ontario Ltd.",
-              "groups": {}
-            },
-            {
-              "input": "Mobile Homes Inc.",
-              "groups": {}
-            },
-            {
-              "input": "the court held.",
               "groups": null
             }
           ]
@@ -7476,41 +6669,6 @@
           "vectors": []
         },
         {
-          "id": "format.reporter-separator",
-          "pattern": "[|;\\n]|,(?=\\s*(?:\\[|\\d{3,4}\\s|\\d+\\s+[A-Z]))",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.not-reporter",
-          "pattern": "\\bCarswell[A-Za-z]*\\s|\\b(?:CanLII|ACWS|WCB|AWLD|BCWLD|OWLD|WDFL|DTE|JE|EYB|AZ)\\b|\\bNo\\s+\\d+",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.reporter-preference.official",
-          "pattern": "\\b(?:SCR|RCS|FCR|RCF)\\b",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.reporter-preference.fr",
-          "pattern": "\\b(?:RCS|RCF)\\b",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.reporter-preference.en",
-          "pattern": "\\b(?:SCR|FCR)\\b",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "header.scr.reporter",
           "pattern": "(?:(?:\\[(?<year>\\d{4})\\]\\s*)|(?:^|\\s|\\]))(?<volume>\\d+)\\s*(?:S\\.?\\s?C\\.?\\s?R|R\\.?\\s?C\\.?\\s?S)\\b",
           "flags": "i",
@@ -7611,41 +6769,6 @@
           "pattern": "(?:(?<antecedent>[\\w\\-.]+)\\ ?,?\\ (?<volume>\\d+)|(?<volume_only>\\d+)|(?<antecedent_only>[\\w\\-.]+)\\ ?,?)\\ $",
           "flags": "",
           "provenance": "Pinned Eyecite regexes.SUPRA_ANTECEDENT_REGEX and helpers.match_on_tokens; verbose syntax expanded, end anchored, repeated capture names suffixed for Rust.",
-          "vectors": []
-        },
-        {
-          "id": "style.case-versus",
-          "pattern": "(?i)\\b(?:v|c)\\.?\\s+",
-          "flags": "",
-          "provenance": "Authored.",
-          "rust": true
-        },
-        {
-          "id": "format.reporter-bracketed",
-          "pattern": "\\[(?:18|19|20)\\d{2}\\]\\s+(?:\\d+\\s+)?[A-Z][A-Za-zÀ-ÿ]*(?:\\s+[A-Z][A-Za-zÀ-ÿ]*){0,4}(?:\\s*\\((?:\\d+(?:st|nd|d|rd|th|e)|NS|ns)\\))?\\s+\\d+(?:,\\d{3})*\\b",
-          "flags": "",
-          "provenance": "Display selection retains the original first-match rules.",
-          "vectors": []
-        },
-        {
-          "id": "format.reporter-numbered",
-          "pattern": "\\b\\d+\\s+[A-Z][A-Za-zÀ-ÿ]*(?:\\s+[A-Z][A-Za-zÀ-ÿ]*){0,4}(?:\\s*\\((?:\\d+(?:st|nd|d|rd|th|e)|NS|ns)\\))?\\s+\\d+(?:,\\d{3})*\\b",
-          "flags": "",
-          "provenance": "Display selection retains the original first-match rules.",
-          "vectors": []
-        },
-        {
-          "id": "format.case-canlii",
-          "pattern": "\\b(?:18|19|20)\\d{2}\\s+CanLII\\s+\\d+\\b(?:\\s*\\([A-Z0-9. -]+\\))?",
-          "flags": "i",
-          "provenance": "Display selection retains the original first-match rules.",
-          "vectors": []
-        },
-        {
-          "id": "format.case-in-house",
-          "pattern": "\\b(?:18|19|20)\\d{2}\\s+Carswell[A-Za-z]+\\s+\\d+\\b|\\[(?:18|19|20)\\d{2}\\]\\s+[A-Z][A-Z.]{0,15}\\s+No\\.?\\s+\\d+\\b",
-          "flags": "i",
-          "provenance": "Display selection retains the original first-match rules.",
           "vectors": []
         }
       ]

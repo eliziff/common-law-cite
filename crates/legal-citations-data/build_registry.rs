@@ -389,20 +389,18 @@ fn compile_us_extractors(out: &Path, data: &Value) {
 
 /// One named row: a registry row a citation names, its names (`exact`) and variations, and its templates.
 #[allow(clippy::too_many_arguments)]
-fn named_row(table: &str, id: Option<&Value>, edition: &str, source: &str, jurisdiction: &str, dates: &Value,
+fn named_row(table: &str, id: Option<&Value>, edition: &str, source: &str, jurisdiction: &str,
     variations: Vec<String>, templates: Vec<String>, examples: Vec<Value>) -> Value {
     let mut row = json!({"table": table, "edition": edition, "source": source, "jurisdiction": jurisdiction,
         "variations": variations, "templates": templates, "examples": examples});
     if let Some(id) = id.filter(|id| id.is_string()) { row["id"] = id.clone(); }
-    for bound in ["start", "end"] {
-        if let Some(date) = dates.get(bound).filter(|date| date.is_string()) { row[bound] = date.clone(); }
-    }
     row
 }
 
-/// The named rows of an authored registry row. A row's own `regexes` (a reporter's on each edition) are its
-/// templates; without them a reporter takes reporters-db's standard citation and, when its volume is a year, the
-/// year-volume report, a court its neutral citation, and a law its kind's, Commonwealth legislation alone having one.
+/// The named rows of an authored court, reporter or journal (laws are read by the legislation grammars and the US
+/// extractors). A row's own `regexes` (a reporter's on each edition) are its templates; without them a reporter takes
+/// reporters-db's standard citation and, when its volume is a year, the year-volume report, and a court its neutral
+/// citation.
 fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
     let jurisdiction = string(&row[if table == "courts" { "region" } else { "jurisdiction" }]);
     if !enabled(jurisdiction) { return; }
@@ -413,7 +411,7 @@ fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
             let Some((name, variations)) = neutral.split_first() else { return };
             let templates = row.get("regexes").map_or_else(||
                 vec!["$commonwealth_neutral".into(), "$commonwealth_neutral_bracketed".into()], strings);
-            into.push(named_row(table, row.get("id"), name, "authored", jurisdiction, &Value::Null,
+            into.push(named_row(table, row.get("id"), name, "authored", jurisdiction,
                 variations.to_vec(), templates, examples));
         }
         "reporters" => for (edition, record) in row["editions"].as_object().unwrap() {
@@ -429,58 +427,38 @@ fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
                 .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
             variations.sort();
             let examples = record["examples"].as_array().cloned().unwrap_or_else(|| examples.clone());
-            into.push(named_row(table, row.get("citation_id"), edition, string(&row["source"]), jurisdiction, record,
+            into.push(named_row(table, row.get("citation_id"), edition, string(&row["source"]), jurisdiction,
                 variations, templates, examples));
         },
-        "series" => {
-            let templates = match row.get("regexes") {
-                Some(regexes) => strings(regexes),
-                None if jurisdiction.starts_with("us") => Vec::new(),
-                None => match string(&row["kind"]) {
-                    "revised_statutes" | "annual_statutes" => vec!["$commonwealth_statute".into()],
-                    "regulations" => vec!["$commonwealth_regulation".into()],
-                    _ => Vec::new(),
-                },
-            };
-            into.push(named_row("laws", row.get("citation_id"), string(&row["abbreviation"]), "authored", jurisdiction,
-                &Value::Null, strings(&row["variations"]), templates, examples));
-        }
         _ => {
             let templates = row.get("regexes").map_or_else(|| vec!["$full_cite".into()], strings);
             into.push(named_row(table, row.get("citation_id"), string(&row["abbreviation"]), string(&row["source"]), jurisdiction,
-                &Value::Null, strings(&row["variations"]), templates, examples));
+                strings(&row["variations"]), templates, examples));
         }
     }
 }
 
-/// The named rows of a reporters-db record, each edition of a reporter its own, with its regexes or else the
-/// standard citation, as eyecite reads them; a law's section mark may be doubled or closed up.
-fn upstream_named(table: &str, key: &str, original: &Value, codes: &BTreeMap<String, String>, into: &mut Vec<Value>) {
-    // A reporter's place is its region; a law's is the state its jurisdiction names, as for the series index.
-    let jurisdiction = match table {
-        "reporters" => match string(&original["region"]) { "" => "us".to_owned(), region => region.to_owned() },
-        "series" => codes.get(&string(&original["jurisdiction"]).to_lowercase()).map_or_else(|| "us".into(), |code| format!("us-{code}")),
-        _ => "us".to_owned(),
-    };
-    let jurisdiction = jurisdiction.as_str();
+/// The named rows of a reporters-db reporter or journal, each edition of a reporter its own, with its regexes or else
+/// the standard citation, as eyecite reads them.
+fn upstream_named(table: &str, key: &str, original: &Value, into: &mut Vec<Value>) {
+    // A reporter's place is its region.
+    let jurisdiction = match string(&original["region"]) { region if table == "reporters" && !region.is_empty() => region, _ => "us" };
     if !enabled(jurisdiction) { return; }
     let examples = original["examples"].as_array().cloned().unwrap_or_default();
     let templates = |record: &Value| {
         let templates = strings(&record["regexes"]);
-        let templates = if templates.is_empty() { vec!["$full_cite".to_owned()] } else { templates };
-        templates.into_iter().map(|template| if table == "series" { template.replace("§ ", "§§? ?") } else { template }).collect()
+        if templates.is_empty() { vec!["$full_cite".to_owned()] } else { templates }
     };
-    let named_table = if table == "series" { "laws" } else { table };
     if table == "reporters" {
         for (edition, record) in original["editions"].as_object().unwrap() {
             let mut variations: Vec<String> = original["variations"].as_object().into_iter().flatten()
                 .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
             variations.sort();
-            into.push(named_row(named_table, original.get("citation_id"), edition, "reporters-db", jurisdiction, record,
+            into.push(named_row(table, original.get("citation_id"), edition, "reporters-db", jurisdiction,
                 variations, templates(record), examples.clone()));
         }
     } else {
-        into.push(named_row(named_table, original.get("citation_id"), key, "reporters-db", jurisdiction, original,
+        into.push(named_row(table, original.get("citation_id"), key, "reporters-db", jurisdiction,
             strings(&original["variations"]), templates(original), examples));
     }
 }
@@ -505,10 +483,10 @@ fn compile_named(out: &Path, rows: Vec<Value>) {
     }).collect();
     let conventions = json!({"year_before": expand("$commonwealth_year_before", &variables),
         "issue": expand("$commonwealth_issue", &variables), "volume": expand("$volume", &variables)});
-    // A whole shape's literals, tightly and loosely spaced, as src/named.rs screens with them.
+    // A whole shape's literals, loosely spaced, as src/named.rs screens with them.
     let whole_literals: Vec<Value> = shapes.iter().map(|shape| {
         if shape.contains("(?P<reporter>$edition)") { return Value::Null; }
-        json!([shape.clone(), legal_grammar::spaced(shape)].map(|pattern| legal_grammar::python_pattern_literals(&pattern, "").ok().flatten()))
+        json!(legal_grammar::python_pattern_literals(&legal_grammar::spaced(shape), "").ok().flatten())
     }).collect();
     super::compress(out.join("named.json.gz"),
         &json!({"shapes": shapes, "rows": rows, "conventions": conventions, "whole_literals": whole_literals}));
@@ -581,7 +559,7 @@ pub fn compile(out: &Path) {
             // Edition years reporters-db gets wrong, each with the page that states it, by its key and edition.
             let corrected = read("registry/edition-years.json");
             let mut all = Map::new();
-            for row in authored { authored_named(table, row, &mut named); }
+            if table != "series" { for row in authored { authored_named(table, row, &mut named); } }
             for row in authored {
                 let key = string(&row["abbreviation"]);
                 all.entry(key).or_insert_with(|| json!([])).as_array_mut().unwrap().push(row.clone());
@@ -647,7 +625,7 @@ pub fn compile(out: &Path) {
                             rows.push(row);
                         }
                     }
-                    upstream_named(table, key, &original, &codes, &mut named);
+                    if table != "series" { upstream_named(table, key, &original, &mut named); }
                     all.entry(key).or_insert_with(|| json!([])).as_array_mut().unwrap().push(original);
                 }
             }

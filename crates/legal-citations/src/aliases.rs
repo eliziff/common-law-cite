@@ -177,6 +177,12 @@ pub fn resolve(citation: &Citation) -> Option<AliasTarget> {
     structural
 }
 
+/// The one citation an alias target's citation reads as under `options`; none where it reads as more or none.
+pub(crate) fn canonical(target: &AliasTarget, options: &crate::Options) -> Option<Citation> {
+    let mut citations = crate::extract(&target.citation, options);
+    (citations.len() == 1).then(|| citations.remove(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

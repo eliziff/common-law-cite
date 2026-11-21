@@ -97,15 +97,16 @@ pub const ECMASCRIPT_WHITESPACE: &str = concat!(
 );
 pub const ECMASCRIPT_WORD: &str = "0-9A-Z_a-z";
 
-#[derive(Debug, Deserialize)]
-struct GrammarEvidenceVector {
+/// One input of an entry's evidence and the groups it matches with (none for an input it must not match).
+#[derive(Debug, Clone, Deserialize)]
+struct GrammarVector {
     input: String,
     groups: Value,
     #[serde(default)]
     canonical: Option<Value>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct GrammarEntry {
     pub id: String,
     pub pattern: String,
@@ -114,30 +115,17 @@ pub struct GrammarEntry {
     /// A frozen Rust regex: retain its native Unicode classes and boundaries.
     #[serde(default)]
     pub rust: bool,
-    /// Citation conventions illustrated by an entry; descriptive, not a filter.
-    #[serde(default)]
-    pub conventions: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct GrammarEvidenceEntry {
-    id: String,
+    /// The rules (lowercase, strip, map) that give its named groups' values their canonical form ([`canonical_group`]).
     #[serde(default)]
     canonical: Value,
+    /// Its evidence ([`run_vectors`]).
     #[serde(default)]
-    vectors: Vec<GrammarEvidenceVector>,
+    vectors: Vec<GrammarVector>,
 }
 
-#[derive(Debug, Deserialize)]
-struct GrammarEvidenceTable {
-    #[serde(default)]
-    entries: Vec<GrammarEvidenceEntry>,
-}
-
-#[derive(Debug, Deserialize)]
-struct GrammarEvidenceCorpus {
-    format: String,
-    tables: BTreeMap<String, GrammarEvidenceTable>,
+/// An entry of no table, compiled from its pattern alone.
+fn bare_entry(id: &str, pattern: &str, flags: &str) -> GrammarEntry {
+    GrammarEntry { id: id.to_owned(), pattern: pattern.to_owned(), flags: flags.to_owned(), ..GrammarEntry::default() }
 }
 
 #[derive(Debug, Deserialize)]
@@ -184,27 +172,6 @@ fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, Str
                 )
                 .is_some()
             {
-                return Err(format!("{name}: duplicate grammar entry id {id:?}"));
-            }
-        }
-    }
-    Ok(result)
-}
-
-fn load_static_evidence() -> std::result::Result<BTreeMap<String, GrammarEvidenceEntry>, String> {
-    let mut result = BTreeMap::new();
-    let corpus: GrammarEvidenceCorpus = serde_json::from_str(grammar_corpus_json())
-        .map_err(|error| format!("grammar-corpus.json: {error}"))?;
-    if corpus.format != GRAMMAR_CORPUS_FORMAT {
-        return Err(format!(
-            "unexpected grammar corpus format {:?}",
-            corpus.format
-        ));
-    }
-    for (name, table) in corpus.tables {
-        for entry in table.entries {
-            let id = entry.id.clone();
-            if result.insert(id.clone(), entry).is_some() {
                 return Err(format!("{name}: duplicate grammar entry id {id:?}"));
             }
         }
@@ -542,10 +509,6 @@ fn expanded_entry(entry: &GrammarEntry, defs: &HashMap<String, String>) -> Resul
     Ok(expanded)
 }
 
-pub fn compile_entry(entry: &GrammarEntry, defs: &HashMap<String, String>) -> Result<FancyRegex> {
-    compile_backtracking_entry(entry, defs, false)
-}
-
 fn backtracking_source(entry: &GrammarEntry, defs: &HashMap<String, String>, ecmascript: bool) -> Result<String> {
     let expanded = expanded_entry(entry, defs)?;
     let source = if entry.flags.contains('i') && !entry.rust {
@@ -576,13 +539,6 @@ fn compile_backtracking_entry(entry: &GrammarEntry, defs: &HashMap<String, Strin
 fn ecmascript_source(entry: &GrammarEntry, defs: &HashMap<String, String>) -> Result<String> {
     let source = expanded_entry(entry, defs)?;
     if entry.rust { Ok(source) } else { expand_ecmascript_portable(&source) }
-}
-
-pub fn compile_ecmascript_entry(
-    entry: &GrammarEntry,
-    defs: &HashMap<String, String>,
-) -> Result<CompiledEcmascriptGrammar> {
-    compile_ecmascript_entry_with(entry, defs, None, false)
 }
 
 fn compile_ecmascript_entry_with(
@@ -696,43 +652,23 @@ pub fn compile_start_table_entry(entry_id: &str, groups: bool) -> Result<StartGr
     })
 }
 
-pub fn compile_ecmascript_pattern(
-    id: &str,
-    pattern: &str,
-    flags: &str,
-) -> Result<CompiledEcmascriptGrammar> {
-    let entry = GrammarEntry {
-        id: id.to_owned(),
-        pattern: pattern.to_owned(),
-        flags: flags.to_owned(),
-        rust: false,
-        conventions: Vec::new(),
-    };
-    compile_ecmascript_entry(&entry, &HashMap::new())
+pub fn compile_ecmascript_pattern(id: &str, pattern: &str, flags: &str) -> Result<CompiledEcmascriptGrammar> {
+    compile_ecmascript_entry_with(&bare_entry(id, pattern, flags), &HashMap::new(), None, false)
 }
 
-pub fn compile_ecmascript_backtracking_pattern(
-    id: &str, pattern: &str, flags: &str,
-) -> Result<FancyRegex> {
-    compile_backtracking_entry(&GrammarEntry {
-        id: id.to_owned(), pattern: pattern.to_owned(), flags: flags.to_owned(), rust: false, conventions: Vec::new(),
-    }, &HashMap::new(), true)
+pub fn compile_ecmascript_backtracking_pattern(id: &str, pattern: &str, flags: &str) -> Result<FancyRegex> {
+    compile_backtracking_entry(&bare_entry(id, pattern, flags), &HashMap::new(), true)
 }
 
 pub fn compile_table_entry(entry_id: &str) -> Result<FancyRegex> {
-    let tables = load_tables()?;
-    let value = tables
-        .get(entry_id)
-        .ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))?;
-    compile_entry(&value.entry, &value.defs)
+    let value = table_entry(entry_id)?;
+    compile_backtracking_entry(&value.entry, &value.defs, false)
 }
 
 /// Python Unicode character classes for source routines that do not use re.ASCII.
 pub fn compile_python_table_entry(entry_id: &str) -> Result<FancyRegex> {
-    let tables = load_tables()?;
-    let value = tables.get(entry_id)
-        .ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))?;
-    if value.entry.rust { return compile_entry(&value.entry, &value.defs); }
+    let value = table_entry(entry_id)?;
+    if value.entry.rust { return compile_backtracking_entry(&value.entry, &value.defs, false); }
     let source = expanded_entry(&value.entry, &value.defs)?;
     compile_python_pattern(&source, &value.entry.flags)
 }
@@ -764,9 +700,7 @@ pub fn compile_python_pattern_set<'a>(sources: impl IntoIterator<Item = &'a str>
 
 /// ECMAScript word/whitespace rules for source patterns that require lookarounds.
 pub fn compile_ecmascript_backtracking_table_entry(entry_id: &str) -> Result<FancyRegex> {
-    let tables = load_tables()?;
-    let value = tables.get(entry_id)
-        .ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))?;
+    let value = table_entry(entry_id)?;
     compile_backtracking_entry(&value.entry, &value.defs, true)
 }
 
@@ -817,9 +751,7 @@ pub fn python_pattern_literals(source: &str, flags: &str) -> Result<Option<Vec<S
 /// Literal strings one of which every match of [`compile_ecmascript_backtracking_pattern`]'s grammar
 /// contains, when they can be read from it.
 pub fn ecmascript_backtracking_pattern_literals(pattern: &str, flags: &str) -> Result<Option<Vec<String>>> {
-    let entry = GrammarEntry { id: String::new(), pattern: pattern.to_owned(), flags: flags.to_owned(), rust: false,
-        conventions: Vec::new() };
-    Ok(literals::backtracking(&backtracking_source(&entry, &HashMap::new(), true)?, false))
+    Ok(literals::backtracking(&backtracking_source(&bare_entry("", pattern, flags), &HashMap::new(), true)?, false))
 }
 
 /// Literal strings one of which every match of `source`, compiled as a [`regex::Regex`] with its
@@ -858,35 +790,37 @@ pub fn ecmascript_table_entry_literals(entry_id: &str) -> Result<Option<Vec<Stri
 /// each search's cache, for a grammar whose states are costly to rebuild once the default room
 /// runs out. What the grammar matches is the same.
 pub fn compile_ecmascript_table_entry_with_dfa_size(entry_id: &str, bytes: usize) -> Result<CompiledEcmascriptGrammar> {
-    let value = table_entry(entry_id)?;
-    compile_ecmascript_entry_with(&value.entry, &value.defs, Some(bytes), false)
+    compiled_ecmascript_table_entry(entry_id, Some(bytes), false)
 }
 
 /// [`compile_ecmascript_table_entry`]'s grammar matched only where the haystack begins: a search that fails there
 /// reads no further.
 pub fn compile_ecmascript_table_entry_anchored(entry_id: &str) -> Result<CompiledEcmascriptGrammar> {
-    let value = table_entry(entry_id)?;
-    compile_ecmascript_entry_with(&value.entry, &value.defs, None, true)
+    compiled_ecmascript_table_entry(entry_id, None, true)
 }
 
-/// An entry's automata are built once, however many of its readers compile it (ten entries have two, 2026-11-17): each
-/// has a clone, which shares them.
 pub fn compile_ecmascript_table_entry(entry_id: &str) -> Result<CompiledEcmascriptGrammar> {
-    static COMPILED: Mutex<BTreeMap<String, CompiledEcmascriptGrammar>> = Mutex::new(BTreeMap::new());
-    if let Some(grammar) = COMPILED.lock().unwrap().get(entry_id).cloned() { return Ok(grammar); }
+    compiled_ecmascript_table_entry(entry_id, None, false)
+}
+
+/// An entry's automata are built once for each way it is compiled, however many of its readers compile it (ten entries
+/// have two, 2026-11-17): each has a clone, which shares them.
+fn compiled_ecmascript_table_entry(entry_id: &str, dfa_size_limit: Option<usize>, anchored: bool)
+    -> Result<CompiledEcmascriptGrammar> {
+    type Compiled = BTreeMap<(String, Option<usize>, bool), CompiledEcmascriptGrammar>;
+    static COMPILED: Mutex<Compiled> = Mutex::new(BTreeMap::new());
+    let key = (entry_id.to_owned(), dfa_size_limit, anchored);
+    if let Some(grammar) = COMPILED.lock().unwrap().get(&key).cloned() { return Ok(grammar); }
     let value = table_entry(entry_id)?;
-    let grammar = compile_ecmascript_entry(&value.entry, &value.defs)?;
-    Ok(COMPILED.lock().unwrap().entry(entry_id.to_owned()).or_insert(grammar).clone())
+    let grammar = compile_ecmascript_entry_with(&value.entry, &value.defs, dfa_size_limit, anchored)?;
+    Ok(COMPILED.lock().unwrap().entry(key).or_insert(grammar).clone())
 }
 
 fn ascii_bounded_source(entry_id: &str) -> Result<(String, String)> {
     const LEFT: &str = "(?<![A-Za-z0-9])";
     const RIGHT: &str = "(?![A-Za-z0-9])";
 
-    let tables = load_tables()?;
-    let value = tables
-        .get(entry_id)
-        .ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))?;
+    let value = table_entry(entry_id)?;
     let expanded = expanded_entry(&value.entry, &value.defs)?;
     let inner = expanded
         .strip_prefix(LEFT)
@@ -903,24 +837,12 @@ fn ascii_bounded_source(entry_id: &str) -> Result<(String, String)> {
     Ok((source, value.entry.flags.clone()))
 }
 
-fn compile_ascii_bounded_source(entry_id: &str, source: &str, flags: &str) -> Result<Regex> {
-    let mut builder = LinearRegexBuilder::new(source);
-    builder
-        .case_insensitive(flags.contains('i'))
-        .multi_line(flags.contains('m'))
-        .dot_matches_new_line(flags.contains('s'));
-    builder.build().map_err(|error| {
-        Error::Message(format!(
-            "{entry_id}: does not compile as an ASCII-bounded linear grammar: {error}"
-        ))
-    })
-}
-
 pub fn compile_ascii_bounded_table_entry(entry_id: &str) -> Result<AsciiBoundedGrammar> {
     let (source, flags) = ascii_bounded_source(entry_id)?;
-    Ok(AsciiBoundedGrammar {
-        regex: compile_ascii_bounded_source(entry_id, &source, &flags)?,
-    })
+    let regex = LinearRegexBuilder::new(&source).case_insensitive(flags.contains('i')).multi_line(flags.contains('m'))
+        .dot_matches_new_line(flags.contains('s')).build()
+        .map_err(|error| Error::Message(format!("{entry_id}: does not compile as an ASCII-bounded linear grammar: {error}")))?;
+    Ok(AsciiBoundedGrammar { regex })
 }
 
 
@@ -961,10 +883,7 @@ fn canonicalize(groups: &mut HashMap<String, Option<String>>, rules: &Value) -> 
 /// group's value: `canonical_group("cite.neutral", "court", "CSC")` is `scc`.
 /// `None` when the entry is unknown.
 pub fn canonical_group(entry_id: &str, group: &str, value: &str) -> Option<String> {
-    static EVIDENCE: OnceLock<std::result::Result<BTreeMap<String, GrammarEvidenceEntry>, String>> =
-        OnceLock::new();
-    let evidence = EVIDENCE.get_or_init(load_static_evidence).as_ref().ok()?;
-    let rules = &evidence.get(entry_id)?.canonical;
+    let rules = &table_entry(entry_id).ok()?.entry.canonical;
     let mut groups = HashMap::from([(group.to_owned(), Some(value.to_owned()))]);
     canonicalize(&mut groups, rules).ok()?;
     groups.remove(group).flatten()
@@ -972,13 +891,9 @@ pub fn canonical_group(entry_id: &str, group: &str, value: &str) -> Option<Strin
 
 pub fn run_vectors() -> Result<Vec<String>> {
     let mut failures = Vec::new();
-    let tables = load_tables()?;
-    let evidence = load_static_evidence().map_err(Error::Message)?;
-    for (entry_id, table_entry) in tables {
-        let evidence = evidence
-            .get(entry_id)
-            .ok_or_else(|| Error::Message(format!("missing grammar evidence: {entry_id}")))?;
-        let pattern = match compile_entry(&table_entry.entry, &table_entry.defs) {
+    for (entry_id, table_entry) in load_tables()? {
+        let evidence = &table_entry.entry;
+        let pattern = match compile_backtracking_entry(&table_entry.entry, &table_entry.defs, false) {
             Ok(pattern) => pattern,
             Err(error) => {
                 failures.push(error.to_string());
