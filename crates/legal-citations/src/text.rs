@@ -20,12 +20,12 @@ pub(crate) fn plain_number(digits: &str) -> &str {
     if trimmed.is_empty() && !digits.is_empty() { "0" } else { trimmed }
 }
 
-/// `value` without accents, lowercased, every run of non-alphanumerics one space.
-pub(crate) fn folded_words(value: &str) -> String {
+/// The words of `value` without accents, lowercased, split at every run of non-alphanumerics.
+pub(crate) fn folded_words(value: &str) -> Vec<String> {
     use unicode_normalization::UnicodeNormalization;
     value.nfkd().filter(|character| !unicode_normalization::char::is_combining_mark(*character))
         .flat_map(char::to_lowercase).map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect()
+        .collect::<String>().split_whitespace().map(str::to_owned).collect()
 }
 
 /// Unicode decimal digits are stored in contiguous runs of ten in Unicode.

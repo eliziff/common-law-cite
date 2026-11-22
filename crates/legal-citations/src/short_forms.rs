@@ -9,7 +9,6 @@ use crate::resolve::Target;
 use serde::Serialize;
 use std::{borrow::Borrow, collections::HashSet, sync::LazyLock};
 use unicode_casefold::UnicodeCaseFold;
-use unicode_normalization::UnicodeNormalization;
 
 macro_rules! pattern {
     ($name:ident, $id:literal) => {
@@ -60,14 +59,6 @@ pattern!(SHORT_FORM_WORDING, "ref.registry.short-form-wording");
 pub struct InferredShortForm {
     pub value: String,
     pub rule: &'static str,
-}
-
-// Python's Unicode \w is letters, numbers and underscore; unlike Rust
-// regex \w it does not include combining marks or join controls.
-static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}_]").unwrap());
-pub(crate) fn normalize(value: &str) -> String {
-    WORD.find_iter(value).map(|matched| matched.as_str()).collect::<String>()
-        .as_str().case_fold().collect()
 }
 
 fn has_explicit(text: &str) -> bool {
@@ -132,7 +123,7 @@ pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
         if !short.is_empty() { add(&short, "secondary_authors"); }
     }
     let mut seen = HashSet::new();
-    forms.retain(|form| !form.value.is_empty() && seen.insert(normalize(&form.value)));
+    forms.retain(|form| !form.value.is_empty() && seen.insert(crate::registry::fold(&form.value)));
     forms
 }
 
@@ -151,7 +142,7 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     if !author.is_empty() { candidates.push(author); }
     let mut seen = HashSet::new();
     candidates.retain(|value| {
-        let key = normalize(value);
+        let key = crate::registry::fold(value);
         !key.is_empty() && seen.insert(key)
     });
     candidates
@@ -219,9 +210,7 @@ pub(crate) fn written_notes(text: &str) -> Vec<u64> {
 fn ref_tokens(value: &str) -> Vec<String> {
     ref_normalize(value).trim_matches(['[', ']', '(', ')'])
         .split(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit())
-        .filter(|token| token.len() >= 3 && !matches!(*token,
-            "see" | "also" | "but" | "and" | "the" | "note" | "supra" | "ibid" |
-            "generally" | "contra" | "compare" | "with" | "above" | "e.g" | "eg"))
+        .filter(|token| token.len() >= 3 && !REFERENCE_WORDS.contains(token))
         .map(str::to_owned).collect()
 }
 
@@ -575,12 +564,12 @@ pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&Referenc
         let pool = registry.iter().copied().filter(|entry| entry.in_note(number) && !REFERENCE.is_match(&entry.verbatim));
         if let Some(target) = unique_target(pool) { return Some((target, "bare_note_unique_citation")); }
     }
-    let keys = candidates.iter().map(|value| normalize(value)).collect::<HashSet<_>>();
+    let keys = candidates.iter().map(|value| crate::registry::fold(value)).collect::<HashSet<_>>();
     let inferred = registry.iter().copied()
-        .filter(|entry| entry.inferred.iter().any(|form| keys.contains(&normalize(form)))).collect::<Vec<_>>();
+        .filter(|entry| entry.inferred.iter().any(|form| keys.contains(&crate::registry::fold(form)))).collect::<Vec<_>>();
     if inferred.is_empty() { return None; }
     let authoritative = registry.iter().copied()
-        .filter(|entry| keys.contains(&normalize(entry.short_form.as_deref().unwrap_or(""))));
+        .filter(|entry| keys.contains(&crate::registry::fold(entry.short_form.as_deref().unwrap_or(""))));
     unique_target(inferred.into_iter().chain(authoritative)).map(|target| (target, "inferred_short_form"))
 }
 
@@ -641,10 +630,12 @@ pub(crate) fn clean_short_form(value: &str) -> String {
 fn word_tokens(value: &str, min: usize) -> Vec<String> {
     value.split(|c: char| !c.is_alphanumeric()).filter(|word| word.chars().count() >= min)
         .map(|word| word.case_fold().collect::<String>())
-        .filter(|word| !matches!(word.as_str(), "see" | "also" | "but" | "and" | "the" | "note" | "supra" | "ibid"
-            | "generally" | "contra" | "compare" | "with" | "above" | "voir" | "aussi" | "et" | "of" | "de"))
-        .collect()
+        .filter(|word| !REFERENCE_WORDS.contains(&word.as_str())).collect()
 }
+
+/// The words that write a reference (its signals, "supra", "note") rather than name a work.
+const REFERENCE_WORDS: [&str; 18] = ["see", "also", "but", "and", "the", "note", "supra", "ibid", "generally", "contra",
+    "compare", "with", "above", "voir", "aussi", "et", "of", "de"];
 
 /// The words a registered work is named by: its short form, names and text, without its publication facts but
 /// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
@@ -669,8 +660,7 @@ fn name_key(value: &str) -> String {
 /// form it writes, else the one a distinctive word of whose name (a party's, a statute's) it writes and no other
 /// work's name holds. A bare supra's sentence speaks of its work by a party or the short form the note set.
 fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
-    let fold = |value: &str| value.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
-        .map(|word| word.nfkd().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()).collect::<Vec<_>>();
+    let fold = crate::text::folded_words;
     let said = fold(body);
     let spoken = format!(" {} ", said.join(" "));
     let identified = pool.iter().copied().filter(|entry| entry.target.is_some()).collect::<Vec<_>>();
@@ -830,6 +820,6 @@ pub(crate) fn warm() {
         AUTHOR_TOKEN, HINT, HINT_SIGNAL, NOTE, REGISTRY_NOTE, REGISTRY_N, REGISTRY_NN,
         REGISTRY_SIGNAL, BRACKET_SKIP, SUPRA, SUPRA_HINT_SIGNAL, SUPRA_HINT_START, SUPRA_HINT_ANY,
         IBID_HINT, BARE_PROVISION, SOURCE_YEAR, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,
-        IBID, WORD, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING
+        IBID, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING
     );
 }

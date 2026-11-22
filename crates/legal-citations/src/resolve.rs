@@ -264,7 +264,7 @@ impl<'a> Resolver<'a> {
         let citation = &self.citations[position];
         let text = if citation.full_span.text.is_empty() { &citation.span.text } else { &citation.full_span.text };
         let written = *short_forms::written_notes(text).first()?;
-        let hint = short_forms::normalize(&short_forms::supra_hint(text, true));
+        let hint = crate::registry::fold(&short_forms::supra_hint(text, true));
         if hint.is_empty() { return None; }
         let notes = self.notes?;
         let mut named = self.citations.iter().enumerate().filter(|(at, other)|
@@ -282,7 +282,7 @@ impl<'a> Resolver<'a> {
         let names = (0..self.citations.len()).map(|at| if noted_full(at) {
             let other = &self.citations[at];
             [other.explicit_short_name.as_deref(), other.short_name.as_deref()].into_iter().flatten()
-                .map(short_forms::normalize).collect()
+                .map(crate::registry::fold).collect()
         } else { Vec::new() }).collect::<Vec<_>>();
         let numbered = self.notes.map(|notes| (0..self.citations.len()).filter(|&at| noted_full(at))
             .filter_map(|at| self.note_of[at]).map(|note| u64::from(notes[note].number)).collect()).unwrap_or_default();
@@ -1371,10 +1371,9 @@ fn normal_number(value: &str) -> String {
 // Established structure-parser name matching: preserve word boundaries while
 // folding accents, case and common case-name connectors.
 fn words(value: &str) -> Vec<String> {
-    let folded = crate::text::folded_words(value);
-    let mut output = folded.split_whitespace().map(|word| match word {
+    let mut output = crate::text::folded_words(value).into_iter().map(|word| match word.as_str() {
         "c" | "vs" | "versus" => "v".to_owned(),
-        other => other.to_owned(),
+        _ => word,
     }).collect::<Vec<_>>();
     if output.first().is_some_and(|word| word == "the") { output.remove(0); }
     output
