@@ -612,7 +612,8 @@ impl<'a> Resolver<'a> {
         if self.linking.short_forms {
             short_form = short_form.map(|short| short_forms::clean_short_form(&short)).filter(|short| !short.is_empty());
         }
-        let work_kind = full.first().map_or(fields.kind.as_str(), |citation| inference_kind(citation));
+        let work_kind = full.first().map_or_else(|| crate::source::kind_authority(&fields.kind).unwrap_or(crate::Authority::Unknown),
+            |citation| citation.authority);
         // Prose, a part inside another part's parentheses ("Criminal Code, …, s 241.2(2) (" | "As amended by …") and a
         // decision's subsequent history ("rev'g 2022 ONSC 5886") are no source an ibid continues from; the history
         // stays at hand for an ibid that names its court.
@@ -1031,7 +1032,7 @@ impl<'a> Resolver<'a> {
             if record_full {
                 history.records.push(self.source_record(range, citation.full_span.text.clone(), self.resolved[position],
                     citation.explicit_short_name.clone().or_else(|| citation.short_name.clone())
-                        .or_else(|| citation.style.as_ref().map(|style| style.text.clone())), None, inference_kind(citation)));
+                        .or_else(|| citation.style.as_ref().map(|style| style.text.clone())), None, citation.authority));
             }
             *previous = Some(position);
             return;
@@ -1107,7 +1108,7 @@ impl<'a> Resolver<'a> {
         output.push(Resolution { index: citation.index, antecedent, url, source_part, target_part, reason });
         if record_full {
             history.records.push(self.source_record(range, citation.full_span.text.clone(), target,
-                citation.short_name.clone(), None, inference_kind(citation)));
+                citation.short_name.clone(), None, citation.authority));
         }
     }
 
@@ -1267,7 +1268,7 @@ impl<'a> Resolver<'a> {
     /// The record of a work a later reference can name: a part of `note`, or a citation; `kind` is the kind of work
     /// its short forms are inferred for ([`crate::Linking::inferred_short_forms`]).
     fn source_record(&self, note: Option<&NoteRange>, verbatim: String, target: Option<Target>,
-        short_form: Option<String>, part: Option<usize>, kind: &str) -> ReferenceSource {
+        short_form: Option<String>, part: Option<usize>, kind: crate::Authority) -> ReferenceSource {
         let names = match target {
             // A decision a note cites without its style of cause is also known by the one the text gives before the
             // note's marker ("… decision in Quebec (Attorney General) v Senneville¹").
@@ -1402,18 +1403,6 @@ fn contains_words(haystack: &[String], needle: &[String]) -> bool {
     !needle.is_empty() && haystack.windows(needle.len()).any(|window| window == needle)
 }
 
-fn inference_kind(citation: &Citation) -> &'static str {
-    match citation.authority {
-        crate::Authority::Case => "case",
-        crate::Authority::Regulation => "regulation",
-        authority if authority.is_legislation() => "statute",
-        crate::Authority::Journal => "journal", crate::Authority::Book => "book",
-        crate::Authority::BookChapter => "essay_collection",
-        crate::Authority::GovernmentDocument => "report", crate::Authority::Webpage => "website",
-        _ => "other",
-    }
-}
-
 /// Every name a later reference may use for this full citation.
 pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
     let mut names = Vec::new();
@@ -1427,7 +1416,7 @@ pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
         names.extend(parties.plaintiff.clone());
         names.extend(parties.defendant.clone());
     }
-    names.extend(crate::short_forms::infer(&citation.full_span.text, inference_kind(citation)).into_iter().map(|form| form.value));
+    names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority).into_iter().map(|form| form.value));
     if names.is_empty() {
         names.push(citation.full_span.text.clone());
     }

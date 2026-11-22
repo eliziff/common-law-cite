@@ -87,14 +87,14 @@ fn author_short_form(names: &[String]) -> String {
     }
 }
 
-pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
+pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<InferredShortForm> {
     if text.is_empty() || REFERENCE.is_match(text) || has_explicit(text) { return Vec::new(); }
     let cleaned = SIGNAL.replace(text.trim(), "");
     let clean = cleaned.trim();
     let mut forms = Vec::new();
     let mut add = |value: &str, rule| forms.push(InferredShortForm { value: value.to_owned(), rule });
-    let kind = kind.case_fold().collect::<String>();
-    if matches!(kind.as_str(), "case" | "unreported") {
+    use crate::Authority;
+    if kind == Authority::Case {
         let style = CASE_CITE.find(clean).map_or_else(
             || clean.split(',').next().unwrap_or(clean).trim(),
             |citation| clean[..citation.start()].trim_end_matches([' ', ',', '.', ';']));
@@ -105,7 +105,7 @@ pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
             add(right, "case_party");
         }
     }
-    if matches!(kind.as_str(), "statute" | "legislation" | "regulation") {
+    if kind.is_legislation() {
         if let Some(captures) = ACT.captures(clean) {
             let title = captures[1].trim();
             add(title, "legislation_title");
@@ -115,7 +115,7 @@ pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
             if words.len() >= 3 && acronym.chars().count() >= 2 { add(&acronym, "legislation_acronym"); }
         }
     }
-    if matches!(kind.as_str(), "journal" | "book" | "essay_collection" | "report" | "article" | "website" | "news") {
+    if matches!(kind, Authority::Journal | Authority::Book | Authority::BookChapter | Authority::GovernmentDocument | Authority::Webpage) {
         let prefix = clean.find(['"', '\u{201c}']).map_or_else(
             || clean.split(',').next().unwrap_or(clean).trim(),
             |position| clean[..position].trim_matches([' ', ',']));
@@ -137,7 +137,7 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     let hint = HINT_SIGNAL.replace(hint, "");
     let mut candidates = Vec::new();
     if !hint.is_empty() { candidates.push(hint.to_string()); }
-    candidates.extend(infer(&hint, "case").into_iter().map(|form| form.value));
+    candidates.extend(infer(&hint, crate::Authority::Case).into_iter().map(|form| form.value));
     let author = author_short_form(&surname_list(&hint));
     if !author.is_empty() { candidates.push(author); }
     let mut seen = HashSet::new();

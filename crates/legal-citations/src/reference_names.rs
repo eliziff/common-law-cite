@@ -34,7 +34,7 @@ pub fn cited_names(citations: &[Citation]) -> Vec<String> {
     citations.iter()
         .filter(|citation| matches!(citation.authority, Authority::Statute | Authority::Constitution))
         .flat_map(|citation| {
-            let inferred = short_forms::infer(&citation.full_span.text, "statute").into_iter().map(|form| form.value);
+            let inferred = short_forms::infer(&citation.full_span.text, crate::Authority::Statute).into_iter().map(|form| form.value);
             citation.style.iter().map(|style| style.text.clone())
                 .chain(citation.explicit_short_name.clone()).chain(citation.short_name.clone()).chain(inferred)
                 .map(|name| name.trim().trim_end_matches([',', '.', ';', ':']).to_owned())

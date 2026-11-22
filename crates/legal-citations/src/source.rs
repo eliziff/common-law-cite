@@ -858,6 +858,18 @@ fn kind(text: &str, anchors: &[String], extended_us: bool) -> &'static str {
     "other"
 }
 
+/// The authority a part of a [`kind`] cites; none for an "other" part.
+pub(crate) fn kind_authority(kind: &str) -> Option<crate::Authority> {
+    use crate::Authority;
+    Some(match kind {
+        "case" => Authority::Case,
+        "statute" => Authority::Statute,
+        "journal" => Authority::Journal,
+        "book" | "essay_collection" => Authority::Book,
+        _ => return None,
+    })
+}
+
 fn bare_citation(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> String {
     let stripped = SHORT_FORM.replace_all(text, "");
     // A part cut before what follows it ends on the comma or semicolon that led on ("2009 BCSC 386,"), no citation's.
@@ -1020,15 +1032,7 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
                     let found = anchors(&part.text, part.us_forms());
                     Some((found.first()?.0, found.iter().map(|anchor| anchor.1).max()?))
                 });
-            let authority = match fields.kind.as_str() {
-                "case" | "unreported" => Authority::Case,
-                "statute" => Authority::Statute,
-                "regulation" => Authority::Regulation,
-                "journal" | "article" => Authority::Journal,
-                "book" | "essay_collection" => Authority::Book,
-                _ if linked => Authority::Webpage,
-                _ => Authority::Unknown,
-            };
+            let authority = kind_authority(&fields.kind).unwrap_or(if linked { Authority::Webpage } else { Authority::Unknown });
             references.extend(span.map(|(start, end)| Reference { start: at(start), end: at(end),
                 text: part.text[start..end].into(), form: if linked { "link" } else { "bare" }, authority,
                 link: (fields.link_candidate != "other").then(|| fields.link_candidate.clone()), citation: None }));
