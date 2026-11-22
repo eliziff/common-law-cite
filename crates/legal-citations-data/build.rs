@@ -78,26 +78,6 @@ fn registry_defs(corpus: &mut serde_json::Value) {
     }
     const SPECIAL: &str = "\\^$.|?*+()[]{}/";
     let escaped = |character: char| if SPECIAL.contains(character) { format!("\\{character}") } else { character.to_string() };
-    // A series name as the grammar reads it: each capital and the lower-case letters after it, each lower-case run and
-    // each number may be followed by a period ("R.S.C.", "S.Nu."), and a space is any white space or none.
-    let series = |name: &str| {
-        let (mut output, characters) = (String::new(), name.chars().collect::<Vec<_>>());
-        let mut at = 0;
-        while at < characters.len() {
-            let start = at;
-            let character = characters[at];
-            at += 1;
-            let run = |at: &mut usize, keep: fn(char) -> bool| while *at < characters.len() && keep(characters[*at]) { *at += 1; };
-            if character.is_ascii_uppercase() || character.is_ascii_lowercase() { run(&mut at, |c| c.is_ascii_lowercase()); }
-            else if character.is_numeric() { run(&mut at, char::is_numeric); }
-            else if character.is_whitespace() { run(&mut at, char::is_whitespace); }
-            let token = characters[start..at].iter().collect::<String>();
-            if character.is_whitespace() { output.push_str(r"\s*"); }
-            else if character.is_alphanumeric() { output.push_str(&token); output.push_str(r"\.?"); }
-            else { output.push_str(&escaped(character)); }
-        }
-        output
-    };
     // A court's name as it is written: its punctuation required, a space any white space.
     let written = |name: &str| {
         let mut output = String::new();
@@ -111,7 +91,7 @@ fn registry_defs(corpus: &mut serde_json::Value) {
     for (def, surfaces) in names {
         let mut surfaces = surfaces.into_iter().collect::<Vec<_>>();
         surfaces.sort_by_key(|surface| (std::cmp::Reverse(surface.chars().count()), surface.clone()));
-        let read = if SERIES.iter().any(|(name, ..)| *name == def) { &series as &dyn Fn(&str) -> String } else { &written };
+        let read = if SERIES.iter().any(|(name, ..)| *name == def) { &legal_grammar::abbreviation_pattern as &dyn Fn(&str) -> String } else { &written };
         let value = surfaces.iter().map(|surface| read(surface)).collect::<Vec<_>>().join("|");
         defs.insert(def.to_owned(), Value::String(value));
     }

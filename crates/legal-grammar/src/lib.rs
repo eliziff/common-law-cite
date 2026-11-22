@@ -715,6 +715,47 @@ pub fn compile_rust_table_entry(entry_id: &str) -> Result<regex::Regex> {
         .map_err(|error| Error::Message(format!("{entry_id}: {error}")))
 }
 
+/// An abbreviated name (a reporter's, a statute series') as a pattern every dialect reads, matching it as it is written
+/// with or without its periods and spaces: each capital with the lower-case letters after it, each lower-case run and each
+/// number may be followed by a period and is apart from the next by any white space or none; a written period may be left
+/// out, a parenthesis holds any white space inside it, `&`, `-` and `/` any around them, and an apostrophe is either.
+pub fn abbreviation_pattern(name: &str) -> String {
+    const SPECIAL: &str = "\\^$.|?*+()[]{}/";
+    let characters = name.chars().collect::<Vec<_>>();
+    let mut output = String::new();
+    let mut at = 0;
+    while at < characters.len() {
+        let character = characters[at];
+        let start = at;
+        at += 1;
+        if character.is_alphanumeric() {
+            let keep: fn(char) -> bool = if character.is_numeric() { char::is_numeric } else { |c| c.is_lowercase() };
+            while at < characters.len() && keep(characters[at]) { at += 1; }
+            if !output.is_empty() && !output.ends_with(r"\s*") && !output.ends_with('(') { output.push_str(r"\s*"); }
+            output.extend(&characters[start..at]);
+            output.push_str(r"\.?");
+            continue;
+        }
+        let piece = match character {
+            '.' => continue,
+            '(' => r"\(\s*".to_owned(),
+            ')' => r"\s*\)".to_owned(),
+            '&' => r"\s*&\s*".to_owned(),
+            '-' | '/' => r"\s*[-/]\s*".to_owned(),
+            '\'' | '\u{2019}' => "['\u{2019}]".to_owned(),
+            _ if character.is_whitespace() => {
+                while at < characters.len() && characters[at].is_whitespace() { at += 1; }
+                if !output.ends_with(r"\s*") { output.push_str(r"\s*"); }
+                continue;
+            }
+            _ if SPECIAL.contains(character) => format!("\\{character}"),
+            _ => character.to_string(),
+        };
+        output.push_str(&piece);
+    }
+    output
+}
+
 /// Python's `re.escape`: each character of its special set behind a backslash, for a literal in a Python-dialect pattern.
 pub fn python_escape(literal: &str) -> String {
     literal.chars().fold(String::new(), |mut escaped, character| {

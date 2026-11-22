@@ -5,7 +5,6 @@
 //! The grammar is the corpus `cue.*` family, read with its own defs.
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
-use legal_grammar::python_escape;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
@@ -41,58 +40,6 @@ pub fn matches_reporter_header(text: &str, citations: &[crate::Citation]) -> boo
 
 /// Original legal-pdf-support abbreviation spelling rules, including editions,
 /// punctuation, apostrophes and spaced capital abbreviations.
-fn reporter_abbreviation_regex(abbreviation: &str) -> String {
-    let mut result = String::new();
-    let characters: Vec<char> = abbreviation.chars().collect();
-    let mut index = 0;
-    while index < characters.len() {
-        let character = characters[index];
-        if character.is_whitespace() {
-            while index < characters.len() && characters[index].is_whitespace() {
-                index += 1;
-            }
-            result.push_str(r"\s+");
-        } else if character.is_alphanumeric() {
-            let start = index;
-            while index < characters.len() && characters[index].is_alphanumeric() {
-                index += 1;
-            }
-            let token: String = characters[start..index].iter().collect();
-            if token.chars().count() > 1 && token.chars().all(char::is_uppercase) {
-                result.push_str(
-                    &token
-                        .chars()
-                        .map(|value| format!("{}\\.?", python_escape(&value.to_string())))
-                        .collect::<Vec<_>>()
-                        .join(r"\s*"),
-                );
-            } else {
-                result.push_str(&python_escape(&token));
-            }
-        } else if character == '(' {
-            let end = characters[index + 1..]
-                .iter()
-                .position(|value| *value == ')')
-                .map_or(characters.len(), |offset| index + offset + 1);
-            let inner: String = characters[index + 1..end].iter().collect();
-            result.push_str(r"\(\s*");
-            result.push_str(&python_escape(&inner).replace(r"\ ", r"\s+"));
-            result.push_str(r"\s*\)");
-            index = (end + 1).min(characters.len());
-        } else {
-            match character {
-                '&' => result.push_str(r"\s*&\s*"),
-                '-' | '/' => result.push_str(r"\s*[-/]\s*"),
-                '\'' | '\u{2019}' => result.push_str("['\u{2019}]"),
-                '.' => result.push_str(r"\.?"),
-                _ => result.push_str(&python_escape(&character.to_string())),
-            }
-            index += 1;
-        }
-    }
-    result
-}
-
 /// A cue grammar, read with its table's defs.
 fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
     legal_grammar::compile_rust_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
@@ -237,7 +184,7 @@ fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
                 let reporters = abbreviations
                     .iter()
                     .filter(|value| value.as_bytes().first() == Some(&first))
-                    .map(|value| reporter_abbreviation_regex(value))
+                    .map(|value| legal_grammar::abbreviation_pattern(value))
                     .collect::<Vec<_>>()
                     .join("|");
                 MatchGrammar::new(&legal_grammar::fill_table_entry("cue.reporter-inventory", "inventory_reporters", &reporters)
