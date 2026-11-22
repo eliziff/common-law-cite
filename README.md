@@ -8,14 +8,22 @@ certified for release.
 
 It finds citations, classifies them, parses their parts, groups parallel
 citations, resolves short forms, `supra`, `ibid`/`Id.` and case-name
-references, gives each authority a stable identity key, formats citations in
-McGill style, links them to public sources (CanLII, Justice Laws, Find Case
-Law, legislation.gov.uk, CourtListener) and annotates text or HTML.
+references, gives each authority a stable identity key, formats citations across
+citation guides (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`), links
+them to public sources (CanLII, Justice Laws, Find Case Law, legislation.gov.uk,
+AustLII, NZLII, SAFLII, HKLII, CourtListener) and annotates text or HTML.
 
 The US behavior is meant to be a superset of Free Law Project's
 [eyecite](https://github.com/freelawproject/eyecite): eyecite's own test suite
 is ported into the conformance suite, and a weekly job diffs the engine
 against the latest eyecite, reporters-db and courts-db.
+
+| eyecite | legal-citations |
+|---|---|
+| `get_citations(text)` | `extract(text)` |
+| `resolve_citations(cites)` | `extract(text, resolve=True)` / `resolve(...)` |
+| `annotate_citations(text, cites)` | `annotate(text, ...)` |
+| `clean_text(text, steps)` | `clean(text, steps)` |
 
 ## Install
 

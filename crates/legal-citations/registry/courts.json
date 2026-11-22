@@ -7490,6 +7490,7 @@
    "HCA"
   ],
   "start": 1903,
+  "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/HCA/{year}/{number}.html",
   "region": "au",
   "level": "colr",
   "type": "appellate"
@@ -7504,6 +7505,7 @@
    "FCA"
   ],
   "start": 1977,
+  "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FCA/{year}/{number}.html",
   "region": "au",
   "level": "gjc",
   "type": "trial"
@@ -7518,6 +7520,7 @@
    "FCAFC"
   ],
   "parent": "fca-au",
+  "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FCAFC/{year}/{number}.html",
   "region": "au",
   "level": "iac",
   "type": "appellate"
@@ -7794,6 +7797,7 @@
    "NZSC"
   ],
   "start": 2004,
+  "caselaw": "https://www.nzlii.org/nz/cases/NZSC/{year}/{number}.html",
   "region": "nz",
   "level": "colr",
   "type": "appellate"
@@ -7807,6 +7811,7 @@
   "bracketed": [
    "NZCA"
   ],
+  "caselaw": "https://www.nzlii.org/nz/cases/NZCA/{year}/{number}.html",
   "region": "nz",
   "level": "iac",
   "type": "appellate"
@@ -7820,6 +7825,7 @@
   "bracketed": [
    "NZHC"
   ],
+  "caselaw": "https://www.nzlii.org/nz/cases/NZHC/{year}/{number}.html",
   "region": "nz",
   "level": "gjc",
   "type": "trial"
@@ -8025,6 +8031,7 @@
    "HKCFA"
   ],
   "evidence": "https://www.judiciary.hk/en/court_services_facilities/cfa.html",
+  "caselaw": "https://www.hklii.hk/en/cases/hkcfa/{year}/{number}",
   "region": "hk",
   "level": "colr",
   "type": "appellate"
@@ -8039,6 +8046,7 @@
    "HKCA"
   ],
   "evidence": "https://www.hkcfa.hk/data.json?file=CACV000355B_2021_signed.pdf&folder=20240110_facv_8_2023&src=loadfile",
+  "caselaw": "https://www.hklii.hk/en/cases/hkca/{year}/{number}",
   "region": "hk",
   "level": "iac",
   "type": "appellate"
@@ -8053,6 +8061,7 @@
    "HKCFI"
   ],
   "evidence": "https://www.judiciary.hk/en/about_us/complaints_responses/responses_flcc5275.html",
+  "caselaw": "https://www.hklii.hk/en/cases/hkcfi/{year}/{number}",
   "region": "hk",
   "level": "gjc",
   "type": "trial"
@@ -8067,6 +8076,7 @@
    "ZACC"
   ],
   "evidence": "https://collections.concourt.org.za/items/f64c1b6d-bade-43e2-b344-ef06e4dcee0e/full",
+  "caselaw": "https://www.saflii.org/za/cases/ZACC/{year}/{number}.html",
   "region": "za",
   "level": "colr",
   "type": "appellate"
@@ -8081,6 +8091,7 @@
    "ZASCA"
   ],
   "evidence": "https://www.supremecourtofappeal.org.za/index.php/component/jdownloads/category/98-judgements-2025?start=120",
+  "caselaw": "https://www.saflii.org/za/cases/ZASCA/{year}/{number}.html",
   "region": "za",
   "level": "iac",
   "type": "appellate"

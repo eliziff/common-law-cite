@@ -160,11 +160,11 @@ pub enum SplitTier {
 }
 
 
-/// A citation guide whose forms the finder recognizes beyond the forms every guide shares.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+/// A citation guide whose forms the finder recognizes and the formatter renders.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub enum CitationStyle { Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg }
+pub enum CitationStyle { #[default] Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg }
 
 /// Options for [`extract`].
 #[derive(Clone, Debug, Deserialize, Serialize)]

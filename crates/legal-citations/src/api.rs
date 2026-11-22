@@ -714,7 +714,7 @@ pub struct FormatRequest {
     pub options: Options,
     #[serde(default)]
     pub offset_unit: OffsetUnit,
-    /// Citation style; only `mcgill` (the default) today.
+    /// Citation style: `mcgill` (default), `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`.
     #[serde(default)]
     pub style: Option<String>,
     /// `en` (default) or `fr`.
@@ -765,15 +765,19 @@ pub struct FormatResponse {
 }
 
 fn format_style(request: &FormatRequest) -> Result<format_stage::Style, ApiError> {
-    if let Some(style) = request
-        .style
-        .as_deref()
-        .filter(|style| !style.eq_ignore_ascii_case("mcgill"))
-    {
-        return Err(ApiError::invalid(format!(
-            "format: unsupported style {style:?}; expected mcgill"
-        )));
-    }
+    let guide = match request.style.as_deref().map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("mcgill") => crate::CitationStyle::Mcgill,
+        Some("coal") => crate::CitationStyle::Coal,
+        Some("oscola") => crate::CitationStyle::Oscola,
+        Some("aglc") => crate::CitationStyle::Aglc,
+        Some("nzlsg") => crate::CitationStyle::Nzlsg,
+        Some("bluebook") => crate::CitationStyle::Bluebook,
+        Some(other) => {
+            return Err(ApiError::invalid(format!(
+                "format: unsupported style {other:?}; expected mcgill, coal, oscola, aglc, nzlsg, or bluebook"
+            )));
+        }
+    };
     let language = api_language("format", request.language.as_deref())?;
     let range_dash = match request.range_dash.as_deref() {
         None | Some("-") => "-",
@@ -787,6 +791,7 @@ fn format_style(request: &FormatRequest) -> Result<format_stage::Style, ApiError
     Ok(format_stage::Style {
         language,
         range_dash,
+        guide,
     })
 }
 
@@ -830,7 +835,7 @@ pub fn format_citation(
         Some(format_stage::pinpoints(&citation.pinpoints, style)).filter(|label| !label.is_empty());
     match citation.form {
         Form::Full => Some(format_stage::full(citation, style)),
-        Form::Ibid => Some(format_stage::ibid(label.as_deref())),
+        Form::Ibid => Some(format_stage::ibid_in(label.as_deref(), style)),
         Form::Supra => {
             let note = citation.fields.note?;
             let short = citation
@@ -848,7 +853,7 @@ pub fn format_citation(
                         .map(|span| span.text.trim().trim_end_matches(',').trim().to_owned())
                         .filter(|name| !name.is_empty())
                 })?;
-            Some(format_stage::supra(&short, note, label.as_deref()))
+            Some(format_stage::supra_in(&short, note, label.as_deref(), style))
         }
         _ => None,
     }

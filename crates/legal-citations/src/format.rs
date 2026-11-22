@@ -38,6 +38,7 @@ pub struct Style {
     pub language: Language,
     /// Joins range endpoints: `-` by default, or `\u{2013}` for an en dash.
     pub range_dash: &'static str,
+    pub guide: crate::CitationStyle,
 }
 
 impl Default for Style {
@@ -45,6 +46,7 @@ impl Default for Style {
         Self {
             language: Language::En,
             range_dash: "-",
+            guide: crate::CitationStyle::Mcgill,
         }
     }
 }
@@ -220,23 +222,53 @@ fn locator_groups(items: &[(String, String)]) -> Vec<LocatorGroup> {
     groups
 }
 
-fn display_groups(groups: &[LocatorGroup], dash: &str) -> String {
-    groups.iter().map(|group| if group.first == group.last { group.first_display.clone() }
-        else { format!("{}{dash}{}", group.first_display, group.last_display) }).collect::<Vec<_>>().join(", ")
+fn display_groups(groups: &[LocatorGroup], dash: &str, bracketed: bool) -> String {
+    groups.iter().map(|group| {
+        if bracketed {
+            if group.first == group.last { format!("[{}]", group.first_display) }
+            else { format!("[{}]{dash}[{}]", group.first_display, group.last_display) }
+        } else if group.first == group.last {
+            group.first_display.clone()
+        } else {
+            format!("{}{dash}{}", group.first_display, group.last_display)
+        }
+    }).collect::<Vec<_>>().join(", ")
 }
 
 pub fn collapse(items: &[(&str, Option<&str>)], dash: &str) -> String {
+    let items = normalized_items(items);
+    display_groups(&locator_groups(&items), dash, false)
+}
+
+fn normalized_items(items: &[(&str, Option<&str>)]) -> Vec<(String, String)> {
     let mut seen = std::collections::HashSet::new();
-    let items = items.iter().filter_map(|(first, last)| {
+    items.iter().filter_map(|(first, last)| {
         let first = crate::text::normalize_javascript_whitespace(first);
         let last = last.map(crate::text::normalize_javascript_whitespace).filter(|last| !last.is_empty() && *last != first);
         if first.is_empty() || !seen.insert((first.clone(), last.clone())) { return None; }
         Some((first.clone(), last.unwrap_or(first)))
-    }).collect::<Vec<_>>();
-    display_groups(&locator_groups(&items), dash)
+    }).collect()
 }
 
-fn prefix(kind: PinpointKind, plural: bool, language: Language) -> &'static str {
+fn prefix(kind: PinpointKind, plural: bool, style: Style) -> &'static str {
+    use crate::CitationStyle::*;
+    use PinpointKind::*;
+    if style.language == Language::En {
+        match (style.guide, kind, plural) {
+            (Oscola | Aglc, Paragraph | Page, _) => "",
+            (Nzlsg, Paragraph, _) => "at ",
+            (Bluebook, Paragraph, false) => "¶ ",
+            (Bluebook, Paragraph, true) => "¶¶ ",
+            (Bluebook, Section | Subsection, false) => "§ ",
+            (Bluebook, Section | Subsection, true) => "§§ ",
+            _ => prefix_mcgill(kind, plural, style.language),
+        }
+    } else {
+        prefix_mcgill(kind, plural, style.language)
+    }
+}
+
+fn prefix_mcgill(kind: PinpointKind, plural: bool, language: Language) -> &'static str {
     use PinpointKind::*;
     match (language, kind, plural) {
         (Language::En, Paragraph, false) => "at para ",
@@ -270,10 +302,13 @@ fn prefix(kind: PinpointKind, plural: bool, language: Language) -> &'static str 
 /// The label for locators of one kind: `pinpoint(Paragraph, &[("12", Some("14"))])`
 /// → `at paras 12-14`. Empty when nothing is left after trimming.
 pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style) -> String {
-    let collapsed = collapse(items, style.range_dash);
-    if collapsed.is_empty() {
+    let normalized = normalized_items(items);
+    if normalized.is_empty() {
         return String::new();
     }
+    let bracketed = kind == PinpointKind::Paragraph
+        && matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc | crate::CitationStyle::Nzlsg);
+    let collapsed = display_groups(&locator_groups(&normalized), style.range_dash, bracketed);
     let distinct = items
         .iter()
         .filter(|(first, _)| !first.trim().is_empty())
@@ -281,13 +316,13 @@ pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style
         .collect::<std::collections::BTreeSet<_>>()
         .len();
     let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| crate::text::normalize_javascript_whitespace(last) != crate::text::normalize_javascript_whitespace(first) && !last.trim().is_empty()));
-    format!("{}{collapsed}", prefix(kind, plural, style.language))
+    format!("{}{collapsed}", prefix(kind, plural, style))
 }
 
 /// Labels for a citation's pinpoints, one label per run of the same kind,
 /// joined by `, ` (`at para 12`, `s 7(2)`).
 pub fn pinpoints(pins: &[Pinpoint], style: Style) -> String {
-    let mut labels = Vec::new();
+    let mut labels: Vec<(PinpointKind, String)> = Vec::new();
     let mut start = 0;
     while start < pins.len() {
         let kind = pins[start].kind;
@@ -301,11 +336,21 @@ pub fn pinpoints(pins: &[Pinpoint], style: Style) -> String {
             .collect::<Vec<_>>();
         let label = pinpoint(kind, &items, style);
         if !label.is_empty() {
-            labels.push(label);
+            labels.push((kind, label));
         }
         start = end;
     }
-    labels.join(", ")
+    let mut joined = String::new();
+    for (index, (kind, label)) in labels.iter().enumerate() {
+        if index > 0 {
+            let space_join = matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc)
+                && labels[index - 1].0 == PinpointKind::Page
+                && *kind == PinpointKind::Paragraph;
+            joined.push_str(if space_join { " " } else { ", " });
+        }
+        joined.push_str(label);
+    }
+    joined
 }
 
 /// Attach a pinpoint label to an authority: `X at para 5`, `X, s 7`.
@@ -317,7 +362,7 @@ pub fn attach(authority: &str, label: &str) -> String {
     if authority.trim().is_empty() {
         return label.to_owned();
     }
-    let connective = ["at ", "au ", "aux ", "\u{e0} la "]
+    let connective = ["at ", "au ", "aux ", "\u{e0} la ", "["]
         .iter()
         .any(|prefix| label.starts_with(prefix));
     if connective {
@@ -329,15 +374,51 @@ pub fn attach(authority: &str, label: &str) -> String {
 
 /// `Ibid`, `Ibid at para 5`, `Ibid, s 7` (the same in French).
 pub fn ibid(pinpoint_label: Option<&str>) -> String {
-    attach("Ibid", pinpoint_label.unwrap_or_default())
+    ibid_in(pinpoint_label, Style::default())
+}
+
+pub fn ibid_in(pinpoint_label: Option<&str>, style: Style) -> String {
+    use crate::CitationStyle::*;
+    let label = pinpoint_label.unwrap_or_default().trim();
+    match style.guide {
+        Oscola => {
+            if label.is_empty() { "ibid".into() }
+            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("ibid {label}") }
+            else { format!("ibid, {label}") }
+        }
+        Aglc => {
+            if label.is_empty() { "Ibid".into() }
+            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("Ibid {label}") }
+            else { format!("Ibid, {label}") }
+        }
+        Bluebook => attach("Id.", label),
+        Mcgill | Coal | Nzlsg => attach("Ibid", label),
+    }
 }
 
 /// `Jordan, supra note 4`, `Jordan, supra note 4 at para 5`.
 pub fn supra(short: &str, note: u32, pinpoint_label: Option<&str>) -> String {
-    attach(
-        &format!("{}, supra note {note}", short.trim()),
-        pinpoint_label.unwrap_or_default(),
-    )
+    supra_in(short, note, pinpoint_label, Style::default())
+}
+
+pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Style) -> String {
+    use crate::CitationStyle::*;
+    let short = short.trim();
+    let label = pinpoint_label.unwrap_or_default().trim();
+    match style.guide {
+        Oscola | Aglc => {
+            let base = format!("{short} (n {note})");
+            if label.is_empty() { base }
+            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("{base} {label}") }
+            else { format!("{base}, {label}") }
+        }
+        Nzlsg => attach(&format!("{short}, above n {note}"), label),
+        Bluebook => {
+            let base = format!("{short}, supra note {note}");
+            if label.is_empty() { base } else { format!("{base}, {label}") }
+        }
+        Mcgill | Coal => attach(&format!("{short}, supra note {note}"), label),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -625,13 +706,16 @@ pub fn normalize_citation(value: &str) -> String {
 /// (`R v Jordan, 2016 SCC 27 at para 5`; `Criminal Code, RSC 1985, c C-46, s
 /// 7`). Citations that are not cases or legislation keep their written text.
 pub fn full(citation: &Citation, style: Style) -> String {
-    // A database citation names its service, which the finder read: `2019 CarswellOnt 123 (WL Can)`, `[2019] OJ No 45 (QL)`
-    // (Quicklaw's alone is written with its year in brackets).
-    let core = normalize_citation(&citation.span.text);
-    let core = match (citation.format, citation.fields.reporter.as_deref()) {
-        (Some(Format::Database), Some(service)) if service.starts_with("Carswell") => format!("{core} (WL Can)"),
-        (Some(Format::Database), _) if citation.span.text.starts_with('[') => format!("{core} (QL)"),
-        _ => core,
+    use crate::CitationStyle::*;
+    let core = if style.guide == Bluebook {
+        crate::text::normalize_javascript_whitespace(&citation.span.text)
+    } else {
+        let normalized = normalize_citation(&citation.span.text);
+        match (citation.format, citation.fields.reporter.as_deref()) {
+            (Some(Format::Database), Some(service)) if service.starts_with("Carswell") => format!("{normalized} (WL Can)"),
+            (Some(Format::Database), _) if citation.span.text.starts_with('[') => format!("{normalized} (QL)"),
+            _ => normalized,
+        }
     };
     let name = citation
         .style
@@ -640,16 +724,33 @@ pub fn full(citation: &Citation, style: Style) -> String {
         .filter(|name| !name.is_empty());
     let authority = match citation.authority {
         Authority::Case => match name {
-            Some(name) => format!("{}, {core}", case_name(&name, style.language)),
+            Some(name) => {
+                let rendered_name = if style.guide == Bluebook {
+                    crate::text::normalize_javascript_whitespace(&name)
+                } else {
+                    case_name(&name, style.language)
+                };
+                let separator = if matches!(style.guide, Oscola | Aglc | Nzlsg)
+                    && (core.starts_with('[') || core.starts_with('(')) { " " } else { ", " };
+                format!("{rendered_name}{separator}{core}")
+            }
             None => core,
         },
         authority if authority.is_legislation() => match name {
-            Some(name) => format!("{}, {core}", crate::text::normalize_javascript_whitespace(&name)),
+            Some(name) => {
+                let separator = if matches!(style.guide, Oscola | Aglc | Nzlsg) && core.starts_with('(') { " " } else { ", " };
+                format!("{}{separator}{core}", crate::text::normalize_javascript_whitespace(&name))
+            }
             None => core,
         },
         _ => return crate::text::normalize_javascript_whitespace(&citation.full_span.text),
     };
-    attach(&authority, &pinpoints(&citation.pinpoints, style))
+    let pins = pinpoints(&citation.pinpoints, style);
+    if style.guide == Bluebook {
+        let pins = pins.strip_prefix("at ").unwrap_or(&pins);
+        return if pins.is_empty() { authority } else { format!("{authority}, {pins}") };
+    }
+    attach(&authority, &pins)
 }
 
 /// A journal article's parts.

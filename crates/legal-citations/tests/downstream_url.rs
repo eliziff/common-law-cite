@@ -384,3 +384,27 @@ fn canlii_citation_key_matches_canlii_printed_citations() {
     assert_eq!(canlii_citation_key("NWT Reg (Nu) 060-93"), "nwt-reg-nu-060-93");
     assert_eq!(canlii_citation_key("SC 2005, c 11, s 7"), "sc-2005-c-11-s-7");
 }
+
+#[test]
+fn commonwealth_caselaw_urls() {
+    let link = |text: &str| {
+        let citations = legal_citations::extract(text, &Default::default());
+        legal_citations::url::caselaw(&citations[0])
+    };
+    assert_eq!(
+        link("Love v Commonwealth [2020] HCA 3").as_deref(),
+        Some("https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/HCA/2020/3.html")
+    );
+    assert_eq!(
+        link("Ellis v R [2020] NZSC 89").as_deref(),
+        Some("https://www.nzlii.org/nz/cases/NZSC/2020/89.html")
+    );
+    assert_eq!(
+        link("S v Makwanyane [1995] ZACC 3").as_deref(),
+        Some("https://www.saflii.org/za/cases/ZACC/1995/3.html")
+    );
+    assert_eq!(
+        link("HKSAR v Lai [2021] HKCFA 3").as_deref(),
+        Some("https://www.hklii.hk/en/cases/hkcfa/2021/3")
+    );
+}

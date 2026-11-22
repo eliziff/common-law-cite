@@ -4,18 +4,19 @@ mod downstream_common;
 
 use downstream_common::*;
 use legal_citations::format::{
-    article, attach, case_name, collapse, full, ibid, normalize_citation, party,
-    pinpoint, pinpoints, short_label, supra, Article, Language, Style,
+    article, attach, case_name, collapse, full, ibid, ibid_in, normalize_citation, party,
+    pinpoint, pinpoints, short_label, supra, supra_in, Article, Language, Style,
 };
-use legal_citations::{Authority, Form, Format, PinpointKind};
+use legal_citations::{Authority, CitationStyle, Form, Format, PinpointKind};
 
 const EN: Style = Style {
     language: Language::En,
     range_dash: "-",
+    guide: CitationStyle::Mcgill,
 };
 
 fn fr() -> Style {
-    Style { language: Language::Fr, range_dash: "-" }
+    Style { language: Language::Fr, ..Style::default() }
 }
 
 fn singles<'a>(values: &[&'a str]) -> Vec<(&'a str, Option<&'a str>)> {
@@ -253,5 +254,56 @@ fn articles() {
         ..Article::default()
     };
     assert_eq!(article(&row), "\u{201c}T\u{201d} (2020) Journal");
+}
+
+#[test]
+fn multi_guide_formatting() {
+    let oscola = Style { guide: CitationStyle::Oscola, ..Style::default() };
+    let aglc = Style { guide: CitationStyle::Aglc, ..Style::default() };
+    let nzlsg = Style { guide: CitationStyle::Nzlsg, ..Style::default() };
+    let bluebook = Style { guide: CitationStyle::Bluebook, ..Style::default() };
+    let coal = Style { guide: CitationStyle::Coal, ..Style::default() };
+
+    assert_eq!(pinpoint(PinpointKind::Paragraph, &[("12", Some("14"))], oscola), "[12]-[14]");
+    assert_eq!(pinpoint(PinpointKind::Page, &singles(&["580"]), oscola), "580");
+    assert_eq!(pinpoint(PinpointKind::Paragraph, &singles(&["12"]), nzlsg), "at [12]");
+    assert_eq!(pinpoint(PinpointKind::Paragraph, &[("12", Some("14"))], bluebook), "¶¶ 12-14");
+    assert_eq!(pinpoint(PinpointKind::Section, &singles(&["1983"]), bluebook), "§ 1983");
+
+    assert_eq!(ibid_in(Some("[5]"), oscola), "ibid [5]");
+    assert_eq!(ibid_in(Some("[5]"), aglc), "Ibid [5]");
+    assert_eq!(ibid_in(Some("at 153"), bluebook), "Id. at 153");
+    assert_eq!(supra_in("Jordan", 4, Some("[5]"), oscola), "Jordan (n 4) [5]");
+    assert_eq!(supra_in("Jordan", 4, Some("at [5]"), nzlsg), "Jordan, above n 4 at [5]");
+    assert_eq!(supra_in("Jordan", 4, Some("at 353"), bluebook), "Jordan, supra note 4, at 353");
+
+    let uk = case(0, "[2019] UKSC 5", 0)
+        .style("R v Jordan")
+        .neutral("2019", "UKSC", "5")
+        .pin(PinpointKind::Paragraph, "12", None)
+        .build();
+    assert_eq!(full(&uk, oscola), "R v Jordan [2019] UKSC 5 [12]");
+
+    let au = case(0, "(1992) 175 CLR 1", 0)
+        .style("Mabo v Queensland (No 2)")
+        .reporter(Some("1992"), Some("175"), "CLR", "1")
+        .pin(PinpointKind::Page, "15", None)
+        .pin(PinpointKind::Paragraph, "32", None)
+        .build();
+    assert_eq!(full(&au, aglc), "Mabo v Queensland (No 2) (1992) 175 CLR 1, 15 [32]");
+
+    let us = case(0, "410 U.S. 113", 0)
+        .style("Roe v. Wade")
+        .reporter(Some("1973"), Some("410"), "U.S.", "113")
+        .pin(PinpointKind::Page, "153", None)
+        .build();
+    assert_eq!(full(&us, bluebook), "Roe v. Wade, 410 U.S. 113, 153");
+
+    let ca = case(0, "2016 SCC 27", 0)
+        .style("R. v. Jordan")
+        .neutral("2016", "SCC", "27")
+        .pin(PinpointKind::Paragraph, "5", None)
+        .build();
+    assert_eq!(full(&ca, coal), "R v Jordan, 2016 SCC 27 at para 5");
 }
 
