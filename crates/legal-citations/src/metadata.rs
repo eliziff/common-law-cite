@@ -42,15 +42,9 @@ fn pinpoint_phrase(text: &str, start: usize, limit: usize) -> Option<(PinpointKi
     let after_at = tail[first..].get(..2).filter(|word| word.eq_ignore_ascii_case("at"))
         .map(|_| first + 2).filter(|&at| tail[at..].starts_with(char::is_whitespace))
         .map(|at| tail.len() - tail[at..].trim_start().len());
-    let mut selected = None;
-    for (kind, pattern) in PINPOINT_PHRASES.iter() {
-        let Some((from, to)) = [Some(first), after_at].into_iter().flatten()
-            .find_map(|at| pattern.find(&tail[at..]).map(|matched| (at, at + matched.end()))) else { continue };
-        if selected.is_none_or(|(_, at, _)| from < at) {
-            selected = Some((*kind, from, to));
-        }
-    }
-    let (kind, _, end) = selected?;
+    let (kind, _, end) = PINPOINT_PHRASES.iter().filter_map(|(kind, pattern)| [Some(first), after_at].into_iter().flatten()
+        .find_map(|at| pattern.find(&tail[at..]).map(|matched| (*kind, at, at + matched.end()))))
+        .min_by_key(|&(_, from, _)| from)?;
     Some((kind, clean_pin_cite(text, start..start + end)?))
 }
 

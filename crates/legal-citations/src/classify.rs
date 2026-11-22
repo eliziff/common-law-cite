@@ -106,9 +106,9 @@ pub(crate) fn reporter_supports_court(reporter: &Reporter, court: &Court) -> boo
 pub(crate) const NOT_READ: &str = "jurisdiction_not_read";
 
 /// Marks a citation [`NOT_READ`] when the registry rows that could identify it are all of jurisdictions left out.
-fn mark_not_read<'a>(citation: &mut Citation, options: &crate::Options, mut jurisdictions: impl Iterator<Item = Option<&'a str>>) {
-    let mut any = false;
-    if jurisdictions.all(|jurisdiction| { any = true; !options.reads_jurisdiction(jurisdiction) }) && any {
+fn mark_not_read<'a>(citation: &mut Citation, options: &crate::Options, jurisdictions: impl Iterator<Item = Option<&'a str>>) {
+    let mut jurisdictions = jurisdictions.peekable();
+    if jurisdictions.peek().is_some() && jurisdictions.all(|jurisdiction| !options.reads_jurisdiction(jurisdiction)) {
         citation.reasons.push(NOT_READ.to_owned());
     }
 }
