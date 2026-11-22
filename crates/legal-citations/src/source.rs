@@ -144,10 +144,10 @@ impl SourcePart {
     /// Whether the part is read with the US forms: its jurisdiction priority names the US.
     pub fn us_forms(&self) -> bool { us_jurisdiction(&self.jurisdiction_priority) }
 
-    /// A reference part written `text` at `start`.
+    /// A reference part written `text` at `start`, its jurisdictions its note's.
     fn reference(start: usize, text: &str) -> Self {
         SourcePart { start, end: start + text.len(), text: text.into(), anchors: vec!["reference".into()], resolved_url: None,
-            jurisdiction_priority: default_jurisdiction_priority(), anchor_spans: Vec::new(), fields: SourceFields::default() }
+            jurisdiction_priority: Vec::new(), anchor_spans: Vec::new(), fields: SourceFields::default() }
     }
 
     /// The part's fields, once its text, anchors and jurisdictions are settled. Its US sources are those of the
@@ -227,9 +227,12 @@ pub(crate) fn merge_linked_ibids(text: &str, notes: &[crate::NoteRange], parts: 
     linked: &[usize]) {
     for &index in linked {
         let note = &notes[index];
-        parts.retain(|part| !(note.start <= part.start && part.end <= note.end));
+        let within = |part: &SourcePart| note.start <= part.start && part.end <= note.end;
+        let priority = parts.iter().find(|part| within(part)).map(|part| part.jurisdiction_priority.clone()).unwrap_or_default();
+        parts.retain(|part| !within(part));
         let raw = &text[note.start..note.end];
         let mut part = SourcePart::reference(note.start + raw.len() - raw.trim_start().len(), raw.trim());
+        part.jurisdiction_priority = priority;
         part.read_fields(&[]);
         parts.push(part);
     }
