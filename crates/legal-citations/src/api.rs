@@ -8,23 +8,7 @@
 //! Requests are JSON objects with camelCase keys; unknown keys are rejected so
 //! a typo never silently falls back to a default. Responses are JSON objects.
 //! Citation JSON follows `conformance/schema/citation.schema.json`, versioned by
-//! [`SCHEMA_VERSION`].
-//!
-//! | method            | request                                                        | response                                               |
-//! |-------------------|----------------------------------------------------------------|--------------------------------------------------------|
-//! | `extract`         | `{text, options?, offsetUnit?}`                                | `{schemaVersion, offsetUnit, citations, sourceParts}`  |
-//! | `key`             | `{citation}`                                                   | `{keyVersion, key}`                                    |
-//! | `keyForText`      | `{text, options?}`                                             | `{keyVersion, key, reason?, message?, keys}`           |
-//! | `format`          | `{citation}` / `{text, options?}` / `{pinpoint}`, `language?`, `rangeDash?`, `style?` | `{citations: [{index, formatted}]}` / `{pinpoint}` |
-//! | `formatDocument`  | `{documentType?, title?, citation?}`                            | `{title, citation, plain}`                              |
-//! | `caseHeading`     | `{text}`                                                       | `{name, citation}`                                      |
-//! | `url`             | `{citation}` / `{text, options?}`, `language?`, `anchor?`     | `{urls: [{index, url}]}`                               |
-//! | `annotate`        | `{text, annotations? \| before/after, span?, source?, cleanSteps?, unbalancedTags?, offsetUnit?}` | `{text}`          |
-//! | `clean`           | `{text, steps}`                                                | `{text}`                                               |
-//! | `registry`        | `{table?, surface?}`                                           | the registry, a table, or the entries a surface names  |
-//! | `hasCitation`     | `{text}`                                                       | `{hasCitation}`                                        |
-//! | `version`         | `{}`                                                           | `{version, schemaVersion, keyVersion, grammar, registry}` |
-//! | `warm`            | `{}`                                                           | `{}`, once every grammar the first document needs is built |
+//! [`SCHEMA_VERSION`]. Each method's request and response are the types [`call`] reads and writes for it.
 //!
 //! Offsets in requests and responses are in the request's `offsetUnit`
 //! (`byte`, `char` = Unicode scalar values, `utf16` = JavaScript code units),
@@ -46,34 +30,6 @@ use std::fmt;
 /// optional fields do not bump it.
 pub const SCHEMA_VERSION: u32 = 4;
 
-/// Every method [`call`] accepts.
-pub const METHODS: &[&str] = &[
-    "extract",
-    "resolve",
-    "splitSources",
-    "registerExtents",
-    "sourceFields",
-    "legislationLookup",
-    "authorities",
-    "key",
-    "keyForText",
-    "format",
-    "formatArticle",
-    "formatDocument",
-    "caseHeading",
-    "chooseCaseCitation",
-    "pinpointLayouts",
-    "url",
-    "canliiAliasTargetInfo",
-    "sourceAnchor",
-    "annotate",
-    "clean",
-    "registry",
-    "hasCitation",
-    "version",
-    "warm",
-];
-
 /// Why a call failed. Serialized as `{"code": ..., "message": ...}`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
@@ -86,14 +42,12 @@ pub struct ApiError {
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum ErrorCode {
-    /// The method name is not one of [`METHODS`].
+    /// No method has the name.
     UnknownMethod,
     /// The request is not valid JSON or does not match the method's shape.
     InvalidRequest,
     /// An offset in the request is out of range or splits a character.
     InvalidOffset,
-    /// The method is part of the surface but its engine stage is not built yet.
-    Unimplemented,
 }
 
 impl ApiError {
@@ -236,13 +190,7 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             }
             Ok(Value::Object(Map::new()))
         }
-        other => Err(ApiError::new(
-            ErrorCode::UnknownMethod,
-            format!(
-                "unknown method {other:?}; expected one of {}",
-                METHODS.join(", ")
-            ),
-        )),
+        other => Err(ApiError::new(ErrorCode::UnknownMethod, format!("unknown method {other:?}"))),
     }
 }
 

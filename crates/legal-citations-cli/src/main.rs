@@ -1,5 +1,5 @@
 //! `legal-citations`: the JSON API on the command line. `legal-citations <method> [files]` calls any API method
-//! (`legal_citations::api::METHODS`) with `--request`, once, or once per input text as the request's `text`;
+//! (`legal_citations::api::call`) with `--request`, once, or once per input text as the request's `text`;
 //! `legal-citations batch` serves calls as JSON Lines. The CLI, the Python package and the npm package return identical JSON.
 
 // The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.

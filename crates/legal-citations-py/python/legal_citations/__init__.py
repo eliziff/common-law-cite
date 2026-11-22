@@ -24,7 +24,7 @@ from ._native import call as _native_call
 
 class LegalCitationsError(ValueError):
     """A request the engine rejected. ``code`` is one of ``unknown_method``,
-    ``invalid_request``, ``invalid_offset``, ``unimplemented``."""
+    ``invalid_request`` or ``invalid_offset``."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)
