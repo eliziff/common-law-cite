@@ -5155,14 +5155,6 @@
           "vectors": []
         },
         {
-          "id": "ref.infer.crown",
-          "pattern": "^(?:R\\.?|The Queen|The King)$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "ref.infer.hint",
           "pattern": "([^,;()]{1,80})\\s*,\\s*supra\\b",
           "flags": "i",

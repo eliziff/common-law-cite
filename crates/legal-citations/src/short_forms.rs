@@ -28,7 +28,6 @@ pattern!(EXPLICIT, "ref.infer.explicit");
 pattern!(CASE_CITE, "ref.infer.case-cite");
 pattern!(ACT, "ref.infer.act");
 pattern!(PARTIES, "ref.infer.parties");
-pattern!(CROWN, "ref.infer.crown");
 pattern!(REFERENCE, "ref.token");
 pattern!(AUTHORS, "ref.author-separator");
 pattern!(AUTHOR_TOKEN, "ref.author-token");
@@ -111,7 +110,7 @@ pub(crate) fn infer(text: &str, kind: &str) -> Vec<InferredShortForm> {
         if let Some(parts) = PARTIES.captures(style) {
             let (left, right) = (parts[1].trim(), parts[2].trim());
             add(style, "case_style");
-            if !CROWN.is_match(left) { add(left, "case_party"); }
+            if !crate::find::crown(left) { add(left, "case_party"); }
             add(right, "case_party");
         }
     }
@@ -784,8 +783,14 @@ fn clause_name(prior: &str) -> String {
 pub(crate) fn ibid_names(prior: &str) -> Vec<String> {
     let prior = prior.trim_end();
     if prior.is_empty() || prior.ends_with([':', '(', '[', '.', ';']) { return Vec::new(); }
+    clause_names(prior, None)
+}
+
+/// A reference's clause words before it ([`clause_name`]), then `reader`'s name, then the name a lead-in ends with, each once.
+fn clause_names(prior: &str, reader: Option<String>) -> Vec<String> {
     let hint = clause_name(prior);
-    [Some(hint.clone()), tail_name(&hint)].into_iter().flatten().filter(|name| !name.is_empty())
+    let tail = tail_name(&hint);
+    [Some(hint), reader, tail].into_iter().flatten().filter(|name| !name.is_empty())
         .fold(Vec::new(), |mut names, name| { if !names.contains(&name) { names.push(name); } names })
 }
 
@@ -799,15 +804,8 @@ pub(crate) fn reading_hints(text: &str) -> Vec<String> {
     if prior.is_empty() || (opens && prior.ends_with(['.', '!', '?', '”', '"', ')', ']', '’', '»'])) {
         return Vec::new();
     }
-    let hint = clause_name(prior);
-    // Then the name as the supra-hint reader reads it, and the name a lead-in ends with.
-    let reader_hint = supra_hint(text, true);
-    let reader_hint = if reader_hint.is_empty() { fallback_hint(text) } else { reader_hint };
-    let mut hints = Vec::new();
-    for candidate in [Some(hint.clone()), Some(reader_hint), tail_name(&hint)].into_iter().flatten() {
-        if !candidate.is_empty() && !hints.contains(&candidate) { hints.push(candidate); }
-    }
-    hints
+    let reader = supra_hint(text, true);
+    clause_names(prior, Some(if reader.is_empty() { fallback_hint(text) } else { reader }))
 }
 
 /// A supra read by the registry's name tiers ([`Matching`]): each of the names [`reading_hints`] reads in turn, the
@@ -828,7 +826,7 @@ pub(crate) fn resolve_supra(text: &str, number: Option<u64>, registry: &[&Refere
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        SIGNAL, EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, CROWN, REFERENCE, AUTHORS,
+        SIGNAL, EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS,
         AUTHOR_TOKEN, HINT, HINT_SIGNAL, NOTE, REGISTRY_NOTE, REGISTRY_N, REGISTRY_NN,
         REGISTRY_SIGNAL, BRACKET_SKIP, SUPRA, SUPRA_HINT_SIGNAL, SUPRA_HINT_START, SUPRA_HINT_ANY,
         IBID_HINT, BARE_PROVISION, SOURCE_YEAR, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,

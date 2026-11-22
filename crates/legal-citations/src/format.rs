@@ -376,9 +376,6 @@ pub fn supra(short: &str, note: u32, pinpoint_label: Option<&str>) -> String {
 // ---------------------------------------------------------------------------
 // Case names
 
-static CROWN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(?:R\.?|Rex|Regina|Reginam|The (?:King|Queen)|(?:Her|His) Majesty(?: the)? (?:King|Queen)(?: in right of [^,]+)?|Sa Majest\u{e9} (?:la Reine|le Roi))$").unwrap()
-});
 static ET_AL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i),?\s+et al\.?$").unwrap());
 static AG_BARE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\((?:the )?Attorney General(?: of)?\)").unwrap());
@@ -414,7 +411,7 @@ static COURT_SUFFIX: LazyLock<Regex> =
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {
     let party = one_line(value);
-    if CROWN.is_match(&party) {
+    if crate::find::crown(&party) {
         return "R".into();
     }
     let ag = if language == Language::Fr { "PG" } else { "AG" };
@@ -513,7 +510,7 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
     let mut words = Vec::new();
     for party in VERSUS.split(&name) {
         let party = party.trim().trim_start_matches("Re ");
-        if is_crown_party(party) { continue; }
+        if crate::find::crown(party) { continue; }
         let mut depth = 0i32;
         let plain = party.chars().map(|character| {
             depth += match character { '(' => 1, ')' => -1, _ => 0 };
@@ -606,10 +603,6 @@ pub struct CaseNamesAgreement {
     pub other: Vec<String>,
 }
 
-fn is_crown_party(value: &str) -> bool {
-    CROWN.is_match(value.trim())
-}
-
 /// The short label a later reference or a table uses: the explicit short
 /// name, else for a case the non-Crown party (`R v Jordan` → `Jordan`) or the
 /// first party, else the observed name, else the citation core.
@@ -621,7 +614,7 @@ pub fn short_label(citation: &Citation, language: Language) -> String {
         if let Some(parties) = &citation.parties {
             let plaintiff = parties.plaintiff.as_deref().filter(|name| !name.is_empty());
             let defendant = parties.defendant.as_deref().filter(|name| !name.is_empty());
-            let chosen = if plaintiff.is_some_and(is_crown_party) { defendant } else { plaintiff.or(defendant) };
+            let chosen = if plaintiff.is_some_and(crate::find::crown) { defendant } else { plaintiff.or(defendant) };
             if let Some(chosen) = chosen { return party(chosen, language); }
         }
         if let Some(style) = citation.style.as_ref().map(|style| style.text.as_str()) {
