@@ -166,10 +166,6 @@ pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
     for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) { part.read_fields(&[]); }
 }
 
-fn source_priority(us: bool) -> Vec<String> {
-    if us { vec!["us".into()] } else { default_jurisdiction_priority() }
-}
-
 /// Split supplied note text in its original document coordinates. The splitter's part boundaries are independent of
 /// citation extents; it keeps whole what split rows keep whole: a semicolon inside brackets or quotes, a sentence that
 /// cites nothing with what follows it, and a supra with its name; and a row begins with the words that lead into its
@@ -436,7 +432,7 @@ fn part(text: &str, start: usize, end: usize, strict: bool, extended_us: bool, c
     let anchor_spans = anchor_spans(value, &found).into_iter().map(|(left, right)|
         (start + left, start + right)).collect();
     Some(SourcePart { start, end: start + value.len(), text: value.into(), anchors: kinds,
-        jurisdiction_priority: source_priority(extended_us), anchor_spans, resolved_url: None, fields: SourceFields::default() })
+        jurisdiction_priority: Vec::new(), anchor_spans, resolved_url: None, fields: SourceFields::default() })
 }
 
 fn inside_quotes(text: &str, position: usize) -> bool {

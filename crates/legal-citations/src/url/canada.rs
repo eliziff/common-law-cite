@@ -374,8 +374,7 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
     let Some(path) = PATH.captures(&value) else {
         // A CanLII alias target carries Canadian source provenance. Resolve an
         // observed parallel to its canonical citation before reading route metadata.
-        let options = crate::Options { resolve: false, parallel: false,
-            jurisdiction_priority: vec!["ca".to_owned()], ..Default::default() };
+        let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
         return crate::extract(&value, &options).iter().find_map(|citation| {
             let alias = crate::aliases::resolve(citation);
             if let Some(info) = alias.as_ref().and_then(|target| crate::aliases::canonical(target, &options))
