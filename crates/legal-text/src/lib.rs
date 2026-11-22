@@ -415,10 +415,21 @@ fn collapse(value: &str, blank: impl Fn(char) -> bool) -> String {
     normalized
 }
 
-/// Case- and punctuation-insensitive lookup form of a surface string, as the registry's indexes are keyed:
-/// `S.C.R.`, `S C R` and `scr` all fold to `scr`; `D.L.R. (4th)` to `dlr4th`.
+/// A surface's characters as names compare them: compatibility forms decomposed (NFKD), accents dropped, lower case.
+fn folded_characters(surface: &str) -> impl Iterator<Item = char> + '_ {
+    use unicode_normalization::UnicodeNormalization;
+    surface.nfkd().filter(|character| !unicode_normalization::char::is_combining_mark(*character)).flat_map(char::to_lowercase)
+}
+
+/// A surface as names compare it ("Québec (P.G.)" is "quebecpg"): its folded letters and digits.
 pub fn fold(surface: &str) -> String {
-    surface.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    folded_characters(surface).filter(|character| character.is_alphanumeric()).collect()
+}
+
+/// A surface's folded words ("Québec (P.G.)" is "quebec", "p", "g"): its folded letters and digits, split at anything else.
+pub fn folded_words(surface: &str) -> Vec<String> {
+    folded_characters(surface).map(|character| if character.is_alphanumeric() { character } else { ' ' })
+        .collect::<String>().split_whitespace().map(str::to_owned).collect()
 }
 
 #[cfg(test)]

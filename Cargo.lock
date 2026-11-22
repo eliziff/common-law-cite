@@ -672,6 +672,9 @@ dependencies = [
 [[package]]
 name = "legal-text"
 version = "0.1.0"
+dependencies = [
+ "unicode-normalization",
+]
 
 [[package]]
 name = "libc"

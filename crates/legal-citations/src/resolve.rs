@@ -1369,7 +1369,7 @@ fn normal_number(value: &str) -> String {
 // Established structure-parser name matching: preserve word boundaries while
 // folding accents, case and common case-name connectors.
 fn words(value: &str) -> Vec<String> {
-    let mut output = crate::text::folded_words(value).into_iter().map(|word| match word.as_str() {
+    let mut output = legal_text::folded_words(value).into_iter().map(|word| match word.as_str() {
         "c" | "vs" | "versus" => "v".to_owned(),
         _ => word,
     }).collect::<Vec<_>>();

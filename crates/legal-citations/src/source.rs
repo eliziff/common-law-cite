@@ -90,7 +90,7 @@ static SINGLE_QUOTED_TITLE: LazyLock<regex::Regex> = LazyLock::new(||
 
 /// The quoted titles a secondary-source citation writes, double-quoted first, each once.
 pub fn quoted_titles(text: &str) -> Vec<String> {
-    let key = |value: &str| crate::text::folded_words(value).join(" ");
+    let key = |value: &str| legal_text::folded_words(value).join(" ");
     let mut seen = BTreeSet::new();
     [&*DOUBLE_QUOTED_TITLE, &*SINGLE_QUOTED_TITLE].into_iter()
         .flat_map(|pattern| pattern.captures_iter(text).map(|found| found[1].trim().to_owned()).collect::<Vec<_>>())

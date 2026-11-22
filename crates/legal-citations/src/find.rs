@@ -239,13 +239,13 @@ static LINK_LEAD: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screene
 /// Names that open a style of cause but never identify a case on their own.
 /// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general.
 pub(crate) fn generic_party(name: &str) -> bool {
-    crown(name) || matches!(crate::text::folded_words(name).join(" ").as_str(),
+    crown(name) || matches!(legal_text::folded_words(name).join(" ").as_str(),
         "canada" | "united states" | "state" | "the state" | "people" | "commonwealth" | "attorney general")
 }
 
 /// The Crown as a party writes it ("R", "Regina", "Her Majesty the Queen in right of Ontario", "Sa Majesté le Roi").
 pub(crate) fn crown(name: &str) -> bool {
-    let folded = crate::text::folded_words(name).join(" ");
+    let folded = legal_text::folded_words(name).join(" ");
     matches!(folded.split(" in right of ").next().unwrap_or_default(),
         "r" | "rex" | "regina" | "reginam" | "queen" | "king" | "the queen" | "the king" | "crown" | "the crown"
         | "her majesty" | "his majesty" | "her majesty the queen" | "his majesty the king" | "her majesty the king"

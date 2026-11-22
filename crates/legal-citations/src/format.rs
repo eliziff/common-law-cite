@@ -469,10 +469,9 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
         "regina", "rex", "crown", "the", "re", "in", "matter", "reference", "procureur", "procureure", "generale", "reine",
         "roi", "sa", "ltd", "ltee", "limited", "inc", "corp", "corporation", "co", "company", "cie", "et", "al", "and", "of",
         "province", "government", "gouvernement", "estate"];
-    let fold = |value: &str| crate::text::folded_words(value).concat();
     let jurisdictions = crate::registry::registry().jurisdictions.iter()
         .flat_map(|jurisdiction| [Some(jurisdiction.name.en.as_str()), jurisdiction.name.fr.as_deref()])
-        .flatten().map(fold).collect::<std::collections::HashSet<_>>();
+        .flatten().map(legal_text::fold).collect::<std::collections::HashSet<_>>();
     let name = case_name_language(style, None);
     let mut words = Vec::new();
     for party in VERSUS.split(&name) {
@@ -483,7 +482,7 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
             depth += match character { '(' => 1, ')' => -1, _ => 0 };
             if depth > 0 || character == ')' { ' ' } else { character }
         }).collect::<String>();
-        if jurisdictions.contains(&fold(&plain)) { continue; }
+        if jurisdictions.contains(&legal_text::fold(&plain)) { continue; }
         // A party known by initials is one word of them, given initials first: "M(A)", as McGill writes the
         // surname's initial before the given name's, and "A.M." are both "am"; the surname's alone ("m") is
         // kept too, for a name that gives only it ("R v S" for "R. v. S. (S.)").
@@ -507,7 +506,7 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
         for word in plain.split(|character: char| !character.is_alphanumeric() && character != '\'' && character != '\u{2019}') {
             let word = word.strip_suffix("'s").or_else(|| word.strip_suffix("\u{2019}s")).unwrap_or(word)
                 .trim_end_matches(['\'', '\u{2019}']);
-            let folded = fold(word);
+            let folded = legal_text::fold(word);
             if folded.is_empty() || !word.starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
                 || GENERIC.contains(&folded.as_str()) || jurisdictions.contains(&folded) || words.contains(&folded) { continue; }
             words.push(folded);

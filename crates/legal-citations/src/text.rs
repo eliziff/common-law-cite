@@ -30,14 +30,6 @@ pub(crate) fn plain_typography(text: &str) -> std::borrow::Cow<'_, str> {
     }).collect::<String>().into()
 }
 
-/// The words of `value` without accents, lowercased, split at every run of non-alphanumerics.
-pub(crate) fn folded_words(value: &str) -> Vec<String> {
-    use unicode_normalization::UnicodeNormalization;
-    value.nfkd().filter(|character| !unicode_normalization::char::is_combining_mark(*character))
-        .flat_map(char::to_lowercase).map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect::<String>().split_whitespace().map(str::to_owned).collect()
-}
-
 /// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
 /// Convert their numeric representation without limiting Python's integer size.
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {

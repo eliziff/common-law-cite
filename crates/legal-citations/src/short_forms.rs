@@ -652,12 +652,11 @@ fn name_key(value: &str) -> String {
 /// form it writes, else the one a distinctive word of whose name (a party's, a statute's) it writes and no other
 /// work's name holds. A bare supra's sentence speaks of its work by a party or the short form the note set.
 fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
-    let fold = crate::text::folded_words;
-    let said = fold(body);
+    let said = legal_text::folded_words(body);
     let spoken = format!(" {} ", said.join(" "));
     let identified = pool.iter().copied().filter(|entry| entry.target.is_some()).collect::<Vec<_>>();
     let short = identified.iter().copied().filter(|entry| {
-        let short = fold(&clean_short_form(entry.short_form.as_deref().unwrap_or("")));
+        let short = legal_text::folded_words(&clean_short_form(entry.short_form.as_deref().unwrap_or("")));
         !short.is_empty() && spoken.contains(&format!(" {} ", short.join(" ")))
     });
     if let Some(target) = unique_identified(short) { return Some((target, "body_short_form")); }
