@@ -315,20 +315,6 @@ pub fn is_counter_noun(word: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use regex::Regex;
-
-    // Earlier hard-coded tables and regexes, kept as an oracle: the
-    // corpus-and-registry predicates must accept everything these accepted.
-    const COURT_CODE_PATTERN: &str = "SCC|FCA|FC|TCC|CMAC|BCCA|BCSC|BCPC|ABCA|ABQB|ABKB|ABPC|SKCA|SKQB|SKKB|SKPC|MBCA|MBQB|ONCA|ONSC|ONCJ|QCCA|QCCS|QCCQ|NBCA|NBQB|NSSC|NSCA|PECA|PESC|NLCA|NLSC|YKCA|YKSC|NWTCA|NWTSC|NUCA|NUCJ";
-    const REPORTER_TOKEN_PATTERN: &str = r"S\.?\s*C\.?\s*R\.?|D\.?\s*L\.?\s*R\.?|C\.?\s*C\.?\s*C\.?|O\.?\s*R\.?|W\.?\s*W\.?\s*R\.?|C\.?\s*R\.?|All\s+E\.?\s*R\.?|A\.?\s*C\.?|K\.?\s*B\.?|Q\.?\s*B\.?|Q\.?\s*B\.?\s*D\.?|Ch(?:\s+D)?\.?|App\s+Cas|W\.?\s*L\.?\s*R\.?|E\.?\s*R\.?|T\.?\s*L\.?\s*R\.?|Cox\s+C\.?\s*C\.?|Cr\s+App\s+R\.?|Ex\.?|Eq\.?|H\.?\s*L\.?\s*Cas\.?";
-
-    fn legacy_cue(text: &str) -> bool {
-        Regex::new(&format!(
-            r"(?i)\b(?:ibid|id\.?|ibidem|supra|infra|op\s+cit|note|notes|para\.?|paras\.?|paragraphs?|pp?\.?|pages?|ss?\.?|secs?\.?|sections?|art\.?|arts\.?|at|see|cf\.?|e\.?g\.?|accord|contra|R\.?\s*v\.?|Rex|Regina|v\.?|vs\.?|CanLII|SCC|SCR|DLR|(?:{COURT_CODE_PATTERN})|(?:{REPORTER_TOKEN_PATTERN}))\b|\[(?:17|18|19|20)\d{{2}}\]|\((?:17|18|19|20)\d{{2}}\)"
-        ))
-        .unwrap()
-        .is_match(text)
-    }
 
     const LINES: [&str; 16] = [
         "R v Jordan, 2016 SCC 27 at para 5",
@@ -352,9 +338,8 @@ mod tests {
     #[test]
     fn cues_keep_every_legacy_cue() {
         for line in LINES {
-            if legacy_cue(line) {
-                assert!(layout_has_citation_cue(line), "{line}");
-            }
+            let prose = ["the Court of Appeal for Ontario", "INTRODUCTION", "Background and Facts", "Tuesday afternoon we ate"].contains(&line);
+            assert_eq!(layout_has_citation_cue(line), !prose, "{line}");
         }
         assert!(layout_has_citation_cue("R. v. Jordan"));
         assert!(layout_has_citation_cue("see 42 U.S.C. § 1983"));
