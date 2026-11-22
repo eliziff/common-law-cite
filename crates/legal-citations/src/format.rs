@@ -622,30 +622,17 @@ pub fn normalize_citation(value: &str) -> String {
     crate::text::normalize_javascript_whitespace(&PERIOD.replace_all(&without_label, "${1}"))
 }
 
-/// A database citation names its service: `2019 CarswellOnt 123 (WL Can)`,
-/// `[2019] OJ No 45 (QL)`.
-pub fn database_citation(value: &str) -> String {
-    static CARSWELL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bCarswell[A-Za-z]+\s+\d+$").unwrap());
-    static QUICKLAW: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\[(?:18|19|20)\d{2}\]\s+[A-Z][A-Za-z ]*\s+No\s+\d+$").unwrap());
-    let citation = normalize_citation(value);
-    if CARSWELL.is_match(&citation) {
-        format!("{citation} (WL Can)")
-    } else if QUICKLAW.is_match(&citation) {
-        format!("{citation} (QL)")
-    } else {
-        citation
-    }
-}
-
 /// A first reference in McGill form: normalized style, core and pinpoints
 /// (`R v Jordan, 2016 SCC 27 at para 5`; `Criminal Code, RSC 1985, c C-46, s
 /// 7`). Citations that are not cases or legislation keep their written text.
 pub fn full(citation: &Citation, style: Style) -> String {
-    let core = if citation.format == Some(Format::Database) {
-        database_citation(&citation.span.text)
-    } else {
-        normalize_citation(&citation.span.text)
+    // A database citation names its service, which the finder read: `2019 CarswellOnt 123 (WL Can)`, `[2019] OJ No 45 (QL)`
+    // (Quicklaw's alone is written with its year in brackets).
+    let core = normalize_citation(&citation.span.text);
+    let core = match (citation.format, citation.fields.reporter.as_deref()) {
+        (Some(Format::Database), Some(service)) if service.starts_with("Carswell") => format!("{core} (WL Can)"),
+        (Some(Format::Database), _) if citation.span.text.starts_with('[') => format!("{core} (QL)"),
+        _ => core,
     };
     let name = citation
         .style

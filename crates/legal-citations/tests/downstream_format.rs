@@ -4,7 +4,7 @@ mod downstream_common;
 
 use downstream_common::*;
 use legal_citations::format::{
-    article, attach, case_name, collapse, database_citation, full, ibid, normalize_citation, party,
+    article, attach, case_name, collapse, full, ibid, normalize_citation, party,
     pinpoint, pinpoints, short_label, supra, Article, Language, Style,
 };
 use legal_citations::{Authority, Form, Format, PinpointKind};
@@ -185,9 +185,11 @@ fn normalize_and_database_citations() {
     assert_eq!(normalize_citation("2004 CanLII 12345 (CanLII)"), "2004 CanLII 12345");
     assert_eq!(normalize_citation("R.S.C. 1985, c. C-46"), "RSC 1985, c C-46");
     assert_eq!(normalize_citation("2016 SCC 27"), "2016 SCC 27");
-    assert_eq!(database_citation("2019 CarswellOnt 123"), "2019 CarswellOnt 123 (WL Can)");
-    assert_eq!(database_citation("[2019] O.J. No. 45"), "[2019] OJ No 45 (QL)");
-    assert_eq!(database_citation("2016 SCC 27"), "2016 SCC 27");
+    // A database citation names the service the finder read.
+    let core = |text: &str| full(&legal_citations::extract(text, &Default::default())[0], EN);
+    assert_eq!(core("2019 CarswellOnt 123"), "2019 CarswellOnt 123 (WL Can)");
+    assert_eq!(core("[2019] O.J. No. 45"), "[2019] OJ No 45 (QL)");
+    assert_eq!(core("2016 SCC 27"), "2016 SCC 27");
 }
 
 #[test]
@@ -205,7 +207,8 @@ fn full_citations() {
         .pin(PinpointKind::Section, "7", None)
         .build();
     assert_eq!(full(&code, EN), "Criminal Code, RSC 1985, c C-46, s 7");
-    let database = case(0, "2019 CarswellOnt 123", 20).format(Format::Database).style("Smith v. Jones").build();
+    let database = case(0, "2019 CarswellOnt 123", 20).reporter(Some("2019"), None, "CarswellOnt", "123")
+        .format(Format::Database).style("Smith v. Jones").build();
     assert_eq!(full(&database, EN), "Smith v Jones, 2019 CarswellOnt 123 (WL Can)");
 }
 
