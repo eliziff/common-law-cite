@@ -6,7 +6,6 @@
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
 use regex::Regex;
-use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
 
@@ -102,11 +101,6 @@ fn reporter_abbreviation_regex(abbreviation: &str) -> String {
         }
     }
     result
-}
-
-/// The `cue.citation` table's defs, which every cue grammar reads.
-fn defs() -> &'static HashMap<String, String> {
-    &legal_grammar::load_tables().expect("grammar corpus")["cue.citation"].defs
 }
 
 /// A cue grammar, read with its table's defs.
@@ -207,19 +201,10 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
             inside_digits = false;
         }
     }
-    let statute_source = !text.is_ascii()
-        || text
-            .split(|character: char| !character.is_ascii_alphanumeric())
-            .any(|token| {
-                defs()["cue_statute_sources"]
-                    .split('|')
-                    .any(|source| token.eq_ignore_ascii_case(source))
-            });
     let pinpoint_prefix = has_pinpoint_prefix(text);
     let mut spans = Vec::new();
     for index in 0..6 {
         if (index < 2 && digit_runs < 2)
-            || (index == 2 && !statute_source)
             || (index == 3 && digit_runs < 3)
             || (index == 4 && !pinpoint_prefix)
         {

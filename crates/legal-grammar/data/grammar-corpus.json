@@ -6,7 +6,6 @@
       "defs": {
         "cue_court_codes": "SCC|FCA|FC|TCC|CMAC|BCCA|BCSC|BCPC|ABCA|ABQB|ABKB|ABPC|SKCA|SKQB|SKKB|SKPC|MBCA|MBQB|ONCA|ONSC|ONCJ|QCCA|QCCS|QCCQ|NBCA|NBQB|NSSC|NSCA|PECA|PESC|NLCA|NLSC|YKCA|YKSC|NWTCA|NWTSC|NUCA|NUCJ",
         "cue_reporter_tokens": "S\\.?\\s*C\\.?\\s*R\\.?|D\\.?\\s*L\\.?\\s*R\\.?|C\\.?\\s*C\\.?\\s*C\\.?|O\\.?\\s*R\\.?|W\\.?\\s*W\\.?\\s*R\\.?|C\\.?\\s*R\\.?|All\\s+E\\.?\\s*R\\.?|A\\.?\\s*C\\.?|K\\.?\\s*B\\.?|Q\\.?\\s*B\\.?|Q\\.?\\s*B\\.?\\s*D\\.?|Ch(?:\\s+D)?\\.?|App\\s+Cas|W\\.?\\s*L\\.?\\s*R\\.?|E\\.?\\s*R\\.?|T\\.?\\s*L\\.?\\s*R\\.?|Cox\\s+C\\.?\\s*C\\.?|Cr\\s+App\\s+R\\.?|Ex\\.?|Eq\\.?|H\\.?\\s*L\\.?\\s*Cas\\.?",
-        "cue_statute_sources": "RSC|RSO|RSA|RSBC|RSM|RSNB|RSNS|RSPEI|CQLR|CCSM|SC|SO|SA|SBC|SM|SNB|SNS|SS|SY|SNWT|SNu|RLRQ",
         "reporter_words": "[A-Z][A-Za-z&.'’-]{1,16}(?:\\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}",
         "uk_divisions": "Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile",
         "us_page": "(?:\\d+|c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv)|_+)",
@@ -2552,7 +2551,7 @@
           "pattern": "\\b(?:ibid|id\\.?|ibidem|supra|infra|op\\s+cit|note|notes|para\\.?|paras\\.?|paragraphs?|pp?\\.?|pages?|ss?\\.?|secs?\\.?|sections?|art\\.?|arts\\.?|at|see|cf\\.?|e\\.?g\\.?|accord|contra|R\\.?\\s*v\\.?|Rex|Regina|v\\.?|vs\\.?|CanLII|SCC|SCR|DLR|(?:{{cue_court_codes}})|(?:{{cue_reporter_tokens}}))\\b|\\[(?:17|18|19|20)\\d{2}\\]|\\((?:17|18|19|20)\\d{2}\\)",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "R. v. Jordan",
@@ -2573,7 +2572,7 @@
           "pattern": "^\\s*(?:{{cue_reporter_tokens}}|U\\.?\\s*T\\.?\\s*L\\.?|A\\.?\\s*L\\.?\\s*R\\.?|N\\.?\\s*R\\.?|S\\.?\\s*E\\.?|N\\.?\\s*E\\.?|P\\.?\\s*\\d+d)\\b",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "  S.C.R. 631",
@@ -2594,7 +2593,7 @@
           "pattern": "(?<span>\\[(?:17|18|19|20)\\d{2}\\]\\s+(?:\\d{1,4}\\s+)?(?:{{cue_reporter_tokens}})\\s+\\d{1,4}|\\((?:17|18|19|20)\\d{2}\\)\\s+\\d{1,4}\\s+(?:{{cue_reporter_tokens}})\\s+\\d{1,4}|\\b\\d{1,4}\\s+(?:{{cue_reporter_tokens}})\\s*(?:\\(\\d{1,4}[a-z]{0,2}\\))?\\s+\\d{1,4})(?:[^\\d]|$)",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "see [2016] 1 SCR 631.",
@@ -2619,7 +2618,7 @@
           "pattern": "(?<span>\\b(?:17|18|19|20)\\d{2}\\s+(?:CanLII\\s+\\d{1,4}|(?:{{cue_court_codes}})\\s+\\d{1,4})\\b)",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "R v Jordan, 2016 SCC 27",
@@ -2635,10 +2634,10 @@
         },
         {
           "id": "cue.protected.statute",
-          "pattern": "(?<span>\\b(?:{{cue_statute_sources}})\\s+(?:17|18|19|20)\\d{2},?\\s+c(?:h)?\\.?\\s+[A-Z0-9][A-Z0-9.\\-]*)",
+          "pattern": "(?<span>\\b(?:{{ca_statute_series}}|{{fr_statute_series}})\\s+(?:17|18|19|20)\\d{2},?\\s+c(?:h)?\\.?\\s+[A-Z0-9][A-Z0-9.\\-]*)",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "Criminal Code, RSC 1985, c C-46",
@@ -2720,7 +2719,7 @@
           "pattern": "\\b\\d{4}\\s+(?:CanLII\\s+\\d+|(?:{{cue_court_codes}})\\s+\\d+)\\b|\\b[A-Z][A-Za-z'.\\-]+(?:\\s+(?:[A-Z][A-Za-z'.\\-]+|of|and|the|for|to|du|de|des|la|le)){0,6}\\s+[vV][sS]?\\.?\\s+[A-Z][A-Za-z'.\\-]+(?:\\s+(?:[A-Z][A-Za-z'.\\-]+|of|and|the|for|to|du|de|des|la|le)){0,6}\\b|\\(\\d{4}\\)\\s+\\d+(?::\\d+)?\\s+[A-Z][A-Za-z&.\\-\\s]{2,45}\\s+\\d+\\b",
           "flags": "",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "2016 SCC 27",
@@ -2742,10 +2741,10 @@
         },
         {
           "id": "cue.signal.folded",
-          "pattern": "\\[\\d{4}\\]\\s+\\d+\\s+S\\.?\\s*C\\.?\\s*R\\.?\\s+\\d+\\b|(?:\\[\\d{4}\\]\\s+(?:\\d+\\s+)?(?:{{cue_reporter_tokens}})\\s+\\d+|\\(\\d{4}\\)\\s+\\d+\\s+(?:{{cue_reporter_tokens}})\\s+\\d+|\\b\\d+\\s+(?:{{cue_reporter_tokens}})\\s*(?:\\(\\d+[a-z]{0,2}\\))?\\s+\\d+)|\\b(?:{{cue_statute_sources}})\\s+\\d{4},?\\s+c(?:h)?\\.?\\s+[A-Z0-9][A-Z0-9.\\-]*|(?:^|[^A-Za-z0-9])(?:s|ss|sec|secs|section|sections|silcrow|§+)\\.?\\s+\\d+[A-Za-z]?(?:\\.\\d+)*(?:\\([A-Za-z0-9]+\\))?(?:\\s*(?:,|and|-|to)\\s*\\d+[A-Za-z]?(?:\\.\\d+)*(?:\\([A-Za-z0-9]+\\))?)*|(?:^|[^A-Za-z0-9])(?:paras?|paragraphs?|pilcrow|¶)\\.?\\s+\\d+(?:\\([A-Za-z0-9]+\\))?(?:\\s*(?:,|and|-|to)\\s*\\d+(?:\\([A-Za-z0-9]+\\))?)*|(?:^|[^A-Za-z0-9])(?:at\\s+|à\\s+la\\s+|aux\\s+)(?:p{1,2}|pages?)\\.?\\s+\\d{1,4}[A-Za-z]?(?:\\.\\d{1,4})?(?:\\s*(?:,|and|et|-|to|à|–)\\s*\\d{1,4}[A-Za-z]?(?:\\.\\d{1,4})?)*(?:[^\\d]|$)|\\b(?:supra\\s+(?:note|n\\.?|nn\\.?)\\s+\\d+|ibid(?:em)?\\.?)(?:\\W|$)",
+          "pattern": "\\[\\d{4}\\]\\s+\\d+\\s+S\\.?\\s*C\\.?\\s*R\\.?\\s+\\d+\\b|(?:\\[\\d{4}\\]\\s+(?:\\d+\\s+)?(?:{{cue_reporter_tokens}})\\s+\\d+|\\(\\d{4}\\)\\s+\\d+\\s+(?:{{cue_reporter_tokens}})\\s+\\d+|\\b\\d+\\s+(?:{{cue_reporter_tokens}})\\s*(?:\\(\\d+[a-z]{0,2}\\))?\\s+\\d+)|\\b(?:{{ca_statute_series}}|{{fr_statute_series}})\\s+\\d{4},?\\s+c(?:h)?\\.?\\s+[A-Z0-9][A-Z0-9.\\-]*|(?:^|[^A-Za-z0-9])(?:s|ss|sec|secs|section|sections|silcrow|§+)\\.?\\s+\\d+[A-Za-z]?(?:\\.\\d+)*(?:\\([A-Za-z0-9]+\\))?(?:\\s*(?:,|and|-|to)\\s*\\d+[A-Za-z]?(?:\\.\\d+)*(?:\\([A-Za-z0-9]+\\))?)*|(?:^|[^A-Za-z0-9])(?:paras?|paragraphs?|pilcrow|¶)\\.?\\s+\\d+(?:\\([A-Za-z0-9]+\\))?(?:\\s*(?:,|and|-|to)\\s*\\d+(?:\\([A-Za-z0-9]+\\))?)*|(?:^|[^A-Za-z0-9])(?:at\\s+|à\\s+la\\s+|aux\\s+)(?:p{1,2}|pages?)\\.?\\s+\\d{1,4}[A-Za-z]?(?:\\.\\d{1,4})?(?:\\s*(?:,|and|et|-|to|à|–)\\s*\\d{1,4}[A-Za-z]?(?:\\.\\d{1,4})?)*(?:[^\\d]|$)|\\b(?:supra\\s+(?:note|n\\.?|nn\\.?)\\s+\\d+|ibid(?:em)?\\.?)(?:\\W|$)",
           "flags": "i",
           "canonical": {},
-          "provenance": "The cue_court_codes, cue_reporter_tokens and cue_statute_sources defs hold the frozen legacy tables the vectors exercise; at run time cues.rs substitutes the registry's Canadian neutral identifiers, authored Canadian and English report series, and Canadian statute series, which are a superset.",
+          "provenance": "The cue_court_codes and cue_reporter_tokens defs are curated lists; the statute series are the registry's.",
           "vectors": [
             {
               "input": "[2016] 1 S.C.R. 631",

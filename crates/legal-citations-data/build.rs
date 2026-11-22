@@ -118,7 +118,7 @@ fn registry_defs(corpus: &mut serde_json::Value) {
         .chain(laws.iter().flat_map(surfaces)).map(|surface| fold(&surface)).collect::<std::collections::HashSet<_>>();
     for table in corpus["tables"].as_object().unwrap().values() {
         for (def, value) in table.get("defs").and_then(Value::as_object).into_iter().flatten() {
-            if !matches!(def.as_str(), "cue_court_codes" | "cue_statute_sources") { continue; }
+            if def != "cue_court_codes" { continue; }
             for surface in value.as_str().unwrap_or_default().split('|').filter(|surface| !held.contains(&fold(surface))) {
                 panic!("{def} lists {surface}, which no court or law row answers to: add it to registry/*.json");
             }
