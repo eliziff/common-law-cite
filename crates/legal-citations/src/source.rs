@@ -949,17 +949,6 @@ fn typeset_space(character: char) -> bool {
     character != ' ' && character.is_whitespace() && !character.is_control()
 }
 
-/// The offset in `text` of the byte at `offset` in its [`spaced`] reading.
-#[cfg(feature = "canada")]
-pub(crate) fn unspaced_offset(text: &str, offset: usize) -> usize {
-    let mut at = 0;
-    for (index, character) in text.char_indices() {
-        if at >= offset { return index; }
-        at += if typeset_space(character) { 1 } else { character.len_utf8() };
-    }
-    text.len()
-}
-
 /// The fields of a source written `text`, with the splitter's `anchors` in it and, where the finder read them, its US
 /// sources' cores and families (`us`, [`us_sources`]).
 fn extract_fields(text: &str, anchors: &[String], extended_us: bool, us: Option<&[(String, &'static str)]>) -> SourceFields {

@@ -43,7 +43,7 @@ mod canada;
 #[cfg(feature = "canada")]
 pub use canada::*;
 #[cfg(feature = "canada")]
-pub(crate) use canada::{source_canlii_french_routes, source_fallback, source_first_pinpoint, source_prefers_fallback};
+pub(crate) use canada::{source_fallback, source_first_pinpoint, source_prefers_fallback};
 #[cfg(feature = "uk")]
 mod uk;
 #[cfg(feature = "uk")]

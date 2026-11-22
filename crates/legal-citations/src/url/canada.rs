@@ -228,24 +228,6 @@ pub(crate) fn source_prefers_fallback(kind: &str, text: &str) -> bool {
     matches!(kind, "case" | "unreported") && SCR.is_match(text).expect("source SCR citation")
 }
 
-/// Whether CanLII routes a court code ([`registry::Registry::canlii_route`]), for the callers that asked a route table.
-pub struct CanliiRoutes;
-
-impl CanliiRoutes {
-    pub fn contains_key(&self, code: &str) -> bool {
-        registry::registry().canlii_route(code).is_some()
-    }
-}
-
-pub fn source_canlii_routes() -> &'static CanliiRoutes {
-    &CanliiRoutes
-}
-
-/// Every French route's code is a route's ([`source_canlii_routes`]).
-pub(crate) fn source_canlii_french_routes() -> &'static CanliiRoutes {
-    &CanliiRoutes
-}
-
 static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| {
     let entry = &legal_grammar::load_tables().unwrap()["pinpoint.source-first-paragraph"].entry;
     regex::RegexBuilder::new(&entry.pattern).case_insensitive(true).build().unwrap()

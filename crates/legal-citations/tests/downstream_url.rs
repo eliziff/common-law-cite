@@ -5,9 +5,9 @@ mod downstream_common;
 use downstream_common::*;
 use legal_citations::format::Language;
 use legal_citations::url::{
-    canlii_case_in, canlii_legislation_in, canlii_pdf_url, canlii_search,
-    courtlistener_in, encode_component, is_canlii_url, justice_laws, legislation_gov_uk, source_anchor,
-    with_pinpoint, SearchField,
+    canlii_case, canlii_legislation, canlii_pdf_url,
+    courtlistener, encode_component, is_canlii_url, justice_laws, legislation_gov_uk, source_anchor_within,
+    with_pinpoint,
 };
 use legal_citations::{Authority, Citation, Form, Format, PinpointKind};
 
@@ -28,11 +28,11 @@ fn canlii(url: Option<String>) -> String {
 #[test]
 fn canlii_neutral_english() {
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2016", "SCC", "27"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2016", "SCC", "27"), Language::En)),
         "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"
     );
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "ONCA", "123"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2019", "ONCA", "123"), Language::En)),
         "https://www.canlii.org/en/on/onca/doc/2019/2019onca123/2019onca123.html"
     );
 }
@@ -40,15 +40,15 @@ fn canlii_neutral_english() {
 #[test]
 fn canlii_irregular_database_keeps_slug_from_written_code() {
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "FC", "123"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2019", "FC", "123"), Language::En)),
         "https://www.canlii.org/en/ca/fct/doc/2019/2019fc123/2019fc123.html"
     );
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2020", "HRTO", "5"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2020", "HRTO", "5"), Language::En)),
         "https://www.canlii.org/en/on/onhrt/doc/2020/2020hrto5/2020hrto5.html"
     );
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "NWTCA", "5"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2019", "NWTCA", "5"), Language::En)),
         "https://www.canlii.org/en/nt/ntca/doc/2019/2019nwtca5/2019nwtca5.html"
     );
 }
@@ -57,30 +57,30 @@ fn canlii_irregular_database_keeps_slug_from_written_code() {
 fn canlii_french_codes_and_pages() {
     // A French neutral code names the French page and database.
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2016", "CSC", "27"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2016", "CSC", "27"), Language::En)),
         "https://www.canlii.org/fr/ca/csc/doc/2016/2016csc27/2016csc27.html"
     );
     // A French page of an English SCC citation uses the French code.
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2016", "SCC", "27"), Language::Fr, registry())),
+        canlii(canlii_case(&neutral("2016", "SCC", "27"), Language::Fr)),
         "https://www.canlii.org/fr/ca/csc/doc/2016/2016csc27/2016csc27.html"
     );
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "FC", "5"), Language::Fr, registry())),
+        canlii(canlii_case(&neutral("2019", "FC", "5"), Language::Fr)),
         "https://www.canlii.org/fr/ca/cf/doc/2019/2019cf5/2019cf5.html"
     );
     // Any other court keeps its English route under /fr/.
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "ONCA", "1"), Language::Fr, registry())),
+        canlii(canlii_case(&neutral("2019", "ONCA", "1"), Language::Fr)),
         "https://www.canlii.org/fr/on/onca/doc/2019/2019onca1/2019onca1.html"
     );
     // NBBR keeps CanLII's exact database casing.
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "NBBR", "12"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2019", "NBBR", "12"), Language::En)),
         "https://www.canlii.org/fr/nb/NBQB/doc/2019/2019nbbr12/2019nbbr12.html"
     );
     assert_eq!(
-        canlii(canlii_case_in(&neutral("2019", "NBQB", "12"), Language::En, registry())),
+        canlii(canlii_case(&neutral("2019", "NBQB", "12"), Language::En)),
         "https://www.canlii.org/en/nb/nbqb/doc/2019/2019nbqb12/2019nbqb12.html"
     );
 }
@@ -96,12 +96,12 @@ fn canlii_citation_uses_the_court_route() {
         .court("onca")
         .build();
     assert_eq!(
-        canlii(canlii_case_in(&citation, Language::En, registry())),
+        canlii(canlii_case(&citation, Language::En)),
         "https://www.canlii.org/en/on/onca/doc/2004/2004canlii12345/2004canlii12345.html"
     );
     let mut without_court = citation.clone();
     without_court.court = None;
-    assert_eq!(canlii_case_in(&without_court, Language::En, registry()), None);
+    assert_eq!(canlii_case(&without_court, Language::En), None);
 }
 
 #[test]
@@ -124,11 +124,11 @@ fn canlii_decision_id_codes() {
         ("2022", "CI", "62", "https://www.canlii.org/fr/ca/oic/doc/2022/2022ci62/2022ci62.html"),
         ("2020", "SCTC", "1", "https://www.canlii.org/en/ca/sct/doc/2020/2020sctc1/2020sctc1.html"),
     ];
-    let missing: Vec<_> = cases.iter().filter(|(year, code, number, _)| canlii_case_in(&neutral(year, code, number), Language::En, legal_citations::registry::registry()).is_none())
+    let missing: Vec<_> = cases.iter().filter(|(year, code, number, _)| canlii_case(&neutral(year, code, number), Language::En).is_none())
         .map(|(year, code, number, _)| format!("{year} {code} {number}")).collect();
     assert!(missing.is_empty(), "no CanLII URL for {missing:?}");
     for (year, code, number, url) in cases {
-        assert_eq!(canlii(canlii_case_in(&neutral(year, code, number), Language::En, legal_citations::registry::registry())), url, "{year} {code} {number}");
+        assert_eq!(canlii(canlii_case(&neutral(year, code, number), Language::En)), url, "{year} {code} {number}");
     }
     // A decision number's leading zeros are not part of CanLII's id.
     assert_eq!(
@@ -155,33 +155,20 @@ fn canlii_decision_id_codes() {
     );
 }
 
-#[test]
-fn search() {
-    assert_eq!(
-        canlii_search("R v Jordan", SearchField::Id).unwrap(),
-        "https://www.canlii.org/en/#search/id=R%20v%20Jordan"
-    );
-    assert_eq!(
-        canlii_search(" unreasonable delay & s 11(b) ", SearchField::Text).unwrap(),
-        "https://www.canlii.org/en/#search/text=unreasonable%20delay%20%26%20s%2011(b)"
-    );
-    assert_eq!(canlii_search("   ", SearchField::Text), None);
-    assert_eq!(canlii_search(&"x".repeat(4097), SearchField::Text), None);
-}
 
 #[test]
 fn anchors() {
     let page = "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html";
     let decision = "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html";
-    assert_eq!(source_anchor(decision, "paragraph", "par12").unwrap(), "par12");
-    assert_eq!(source_anchor(page, "section", "7").unwrap(), "sec7");
-    assert_eq!(source_anchor(page, "section", "7(2)").unwrap(), "sec7subsec2");
-    assert_eq!(source_anchor(page, "section", "7(2)(a)").unwrap(), "sec7subsec2");
-    assert_eq!(source_anchor(page, "article", "1457").unwrap(), "art1457");
-    assert_eq!(source_anchor(page, "rule", "3").unwrap(), "rule3");
+    assert_eq!(source_anchor_within(decision, "paragraph", "par12", None).unwrap(), "par12");
+    assert_eq!(source_anchor_within(page, "section", "7", None).unwrap(), "sec7");
+    assert_eq!(source_anchor_within(page, "section", "7(2)", None).unwrap(), "sec7subsec2");
+    assert_eq!(source_anchor_within(page, "section", "7(2)(a)", None).unwrap(), "sec7subsec2");
+    assert_eq!(source_anchor_within(page, "article", "1457", None).unwrap(), "art1457");
+    assert_eq!(source_anchor_within(page, "rule", "3", None).unwrap(), "rule3");
     let quebec = "https://www.canlii.org/fr/qc/laws/stat/cqlr-c-c-12/latest/cqlr-c-c-12.html";
-    assert_eq!(source_anchor(quebec, "section", "18.1").unwrap(), "se:18_1");
-    assert_eq!(source_anchor(page, "section", "abc"), None);
+    assert_eq!(source_anchor_within(quebec, "section", "18.1", None).unwrap(), "se:18_1");
+    assert_eq!(source_anchor_within(page, "section", "abc", None), None);
 }
 
 #[test]
@@ -262,37 +249,37 @@ fn regulation(core: &str, series: &str, year: Option<&str>, number: Option<&str>
 fn canlii_legislation_ids() {
     let code = statute("RSC 1985, c C-46", "RSC", Some("1985"), "C-46");
     assert_eq!(
-        canlii_legislation_in(&code, Language::En, registry()).unwrap(),
+        canlii_legislation(&code).unwrap(),
         "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html"
     );
     let french = statute("LRC 1985, ch C-46", "LRC", Some("1985"), "ch C-46");
     assert_eq!(
-        canlii_legislation_in(&french, Language::En, registry()).unwrap(),
+        canlii_legislation(&french).unwrap(),
         "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html"
     );
     let annual = statute("SC 2012, c 1", "SC", Some("2012"), "1");
     assert_eq!(
-        canlii_legislation_in(&annual, Language::En, registry()).unwrap(),
+        canlii_legislation(&annual).unwrap(),
         "https://www.canlii.org/en/ca/laws/astat/sc-2012-c-1/latest/sc-2012-c-1.html"
     );
     let sor = regulation("SOR/2002-227", "SOR", Some("2002"), Some("2002-227"), None);
     assert_eq!(
-        canlii_legislation_in(&sor, Language::En, registry()).unwrap(),
+        canlii_legislation(&sor).unwrap(),
         "https://www.canlii.org/en/ca/laws/regu/sor-2002-227/latest/sor-2002-227.html"
     );
     let ontario = regulation("O Reg 191/11", "O Reg", None, Some("191/11"), None);
     assert_eq!(
-        canlii_legislation_in(&ontario, Language::En, registry()).unwrap(),
+        canlii_legislation(&ontario).unwrap(),
         "https://www.canlii.org/en/on/laws/regu/o-reg-191-11/latest/o-reg-191-11.html"
     );
     let crc = regulation("CRC, c 870", "CRC", None, None, Some("c 870"));
     assert_eq!(
-        canlii_legislation_in(&crc, Language::En, registry()).unwrap(),
+        canlii_legislation(&crc).unwrap(),
         "https://www.canlii.org/en/ca/laws/regu/crc-c-870/latest/crc-c-870.html"
     );
     let quebec = statute("CQLR c C-12", "CQLR", None, "c C-12");
     assert_eq!(
-        canlii_legislation_in(&quebec, Language::Fr, registry()).unwrap(),
+        canlii_legislation(&quebec).unwrap(),
         "https://www.canlii.org/en/qc/laws/stat/cqlr-c-c-12/latest/cqlr-c-c-12.html"
     );
 }
@@ -369,13 +356,13 @@ fn uk_find_case_law() {
 #[test]
 fn courtlistener_urls() {
     let us = case(0, "410 U.S. 113", 0).reporter(Some("1973"), Some("410"), "U.S.", "113").build();
-    assert_eq!(courtlistener_in(&us, registry()).unwrap(), "https://www.courtlistener.com/c/U.S./410/113/");
+    assert_eq!(courtlistener(&us).unwrap(), "https://www.courtlistener.com/c/U.S./410/113/");
     let supp = case(0, "5 F.Supp.2d 7", 0).reporter(None, Some("5"), "F.Supp.2d", "7").build();
-    assert_eq!(courtlistener_in(&supp, registry()).unwrap(), "https://www.courtlistener.com/c/F.%20Supp.%202d/5/7/");
+    assert_eq!(courtlistener(&supp).unwrap(), "https://www.courtlistener.com/c/F.%20Supp.%202d/5/7/");
     let canadian = case(0, "26 DLR (4th) 200", 0).reporter(None, Some("26"), "DLR (4th)", "200").build();
-    assert_eq!(courtlistener_in(&canadian, registry()), None);
+    assert_eq!(courtlistener(&canadian), None);
     let blank = case(0, "600 U.S. ___", 0).reporter(None, Some("600"), "U.S.", "___").build();
-    assert_eq!(courtlistener_in(&blank, registry()), None);
+    assert_eq!(courtlistener(&blank), None);
 }
 
 #[test]

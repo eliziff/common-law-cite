@@ -799,8 +799,7 @@ fn canadian_neutral(texts: &[&String], french: bool, neutral: &legal_grammar::Co
     for text in texts {
         for found in neutral.captures_iter(&one_line(text)).flatten() {
             let [year, code, number] = [1, 2, 3].map(|index| found.get(index).unwrap().as_str());
-            if crate::url::source_canlii_routes().contains_key(code)
-                || crate::url::source_canlii_french_routes().contains_key(code) {
+            if crate::registry::registry().canlii_route(code).is_some() {
                 neutrals.push(format!("{year} {code} {number}"));
             }
         }
