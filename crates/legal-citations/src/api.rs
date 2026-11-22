@@ -707,7 +707,8 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         Ok(order.iter().map(|index| positions[index]).collect::<Vec<_>>())
     }).transpose()?;
     let resolutions = crate::resolve::resolve_with_sources(&citations, notes.as_deref(), &links,
-        order, &source_parts, request.split_tier, request.linking.as_ref(), &request.extents, request.text.as_deref());
+        order, &source_parts, &crate::Linking::chosen(request.linking.as_ref(), request.split_tier), &request.extents,
+        request.text.as_deref());
     for resolution in &resolutions {
         if let Some(citation) = citations.iter_mut().find(|citation| citation.index == resolution.index) {
             citation.antecedent = resolution.antecedent;

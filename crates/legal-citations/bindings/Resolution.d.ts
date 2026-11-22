@@ -36,7 +36,7 @@ targetPart?: number | null,
  * * supra and references: `note_and_name`, `note_only`, `name_only`,
  *   `ambiguous_note`, `ambiguous_name`, `note_out_of_range`,
  *   `note_without_authority`, `note_name_conflict`, `no_match`, `no_hint`,
- *   `named_short_form` (tier [`SplitTier::Moderate`]), `acronym`;
+ *   `named_short_form`, `acronym`;
  * * short forms: `short_reporter`, `short_name`, `short_ambiguous`,
  *   `short_no_match`;
  * * `unknown_form` for [`Form::Unknown`].

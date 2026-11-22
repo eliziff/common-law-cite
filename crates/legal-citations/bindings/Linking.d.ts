@@ -7,12 +7,6 @@
  */
 export type Linking = { 
 /**
- * A reference's name read without the signals, lead-in words and quotation marks around it
- * ("see generally Gross", "Voir CCE, «Mesures volontaires»", "In Lewis v. Bankole"), and none
- * read from the sentence before a supra that opens its own ("… flawed.” Supra note 58").
- */
-nameReading: boolean, 
-/**
  * A work's short form read without its McGill wording ("[hereinafter “Caron, SCC”]",
  * "[Lavoie avec renvois aux N.S.R.]", "[Shelf Holdings ABQB cited to CanLII]"), and a short form
  * written after a decision's subsequent history or a parenthetical held by the citation it ends
@@ -26,11 +20,6 @@ shortForms: boolean,
  */
 nameMatching: boolean, 
 /**
- * Where a name's words fit several works of the note it numbers, the one work that holds the
- * most of them ("Renvoi manitobain (C.A.)", "Braidwood Commission Report, Part 2").
- */
-distinguishingWords: boolean, 
-/**
  * A link refused where the reference's pinpoint cannot be in the work: a section of a decision,
  * a paragraph of an article, a page of a statute, a page before a report's first or after its
  * last ([`Options::extents`]), a paragraph past a decision's last; and, among a note's works, the
@@ -38,46 +27,28 @@ distinguishingWords: boolean,
  */
 locators: boolean, 
 /**
- * A supra numbering a note whose number several notes carry names the nearest one before it.
- */
-nearestNote: boolean, 
-/**
- * A name one letter off the only work of its note that writes it so ("Campell" for Campbell).
- */
-nearNames: boolean, 
-/**
  * A supra whose words name no work anywhere in the document ("The English statute") names the
  * one work of the note it numbers.
  */
 descriptiveNames: boolean, 
 /**
- * A supra whose name is exactly one earlier work's short form names it even where its number
- * names another note ([`SplitTier::Moderate`]'s rule, for any tier).
+ * A supra whose numbered note cites another work than its name names the work its name is exactly the short form
+ * of, where the document renumbered its notes: at least three supras name works in other notes than they number.
  */
-namedOverride: boolean, 
-/**
- * A bare supra numbering a note of several works names the note's first.
- */
-firstOfNote: boolean, 
+renumberedNotes: boolean, 
 /**
  * A supra its notes leave open names the one earlier decision a party of which is its name
  * (eyecite's antecedent rule).
  */
 partyNames: boolean, 
 /**
- * An ibid after a note of several works continues the one its pinpoint fits.
+ * A supra the name tiers leave open names, for a bare "supra note 4", the one work its note cites, else the one work
+ * a name it writes is an inferred short form of (a case's party, a statute's title or acronym, a work's authors).
  */
-ibidLocators: boolean, 
+inferredShortForms: boolean, 
 /**
- * The aggressive tier's ibid does not continue from the last source of a note of several.
- */
-noIbidLastPart: boolean, 
-/**
- * A work's short form written with a pinpoint after the work ("IBP, at 21") refers to it.
- */
-shortFormReferences: boolean, 
-/**
- * A work's short form written alone after the work ("the Charter") refers to it.
+ * A work's short form written alone after the work ("the Charter") refers to it, as one written with a pinpoint
+ * after it ("IBP, at 21") always does.
  */
 bareMentions: boolean, 
 /**
@@ -96,17 +67,6 @@ bodyCitationNames: boolean,
  */
 confirmedDrift: boolean, 
 /**
- * A named supra whose note cites one work, and that without a name of its own (its style of cause given in the
- * text before the marker), names that work.
- */
-namelessNotes: boolean, 
-/**
- * A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
- * "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the other
- * mechanisms find (an implied ibid, the text before the note's marker), within the works its locator fits.
- */
-bareLocators: boolean, 
-/**
  * A reference that names no work continues the work the note cites just before it ("Ibid, s 33(4). … (see s
  * 33(5))"), or, opening its note, the work the note before ends on: an ibid it does not write.
  */
@@ -118,12 +78,6 @@ impliedIbid: boolean,
  * holds them all.
  */
 noteBestFit: boolean, 
-/**
- * A web address a note part cites beside another of its citations ("Robyn Doolittle & Tom Cardoso, “…” (2023),
- * online: <https://www.theglobeandmail.com/…>") is where that work is read, not a second work, so that an ibid
- * after the note continues the work.
- */
-webAddresses: boolean, 
 /**
  * A bare locator no other mechanism links ("s. 503") is the statute's the document cites far more than any other
  * before it, where the locator fits it: a criminal law paper's sections are the Criminal Code's.
