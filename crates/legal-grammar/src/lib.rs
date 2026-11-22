@@ -537,19 +537,29 @@ fn backtracking_source(entry: &GrammarEntry, defs: &HashMap<String, String>, ecm
     } else { expand_portable(&source) }
 }
 
-fn compile_backtracking_entry(entry: &GrammarEntry, defs: &HashMap<String, String>, ecmascript: bool) -> Result<FancyRegex> {
-    let portable = within_scripts(&backtracking_source(entry, defs, ecmascript)?);
-    let mut builder = RegexBuilder::new(&portable);
+fn build_fancy_regex(label: &str, source: &str, flags: &str, case_insensitive: bool, seek: bool) -> Result<FancyRegex> {
+    let mut builder = RegexBuilder::new(source);
     builder
         .unicode_mode(true)
-        .case_insensitive(entry.rust && entry.flags.contains('i'))
-        .multi_line(entry.flags.contains('m'))
-        .dot_matches_new_line(entry.flags.contains('s'))
+        .case_insensitive(case_insensitive)
+        .multi_line(flags.contains('m'))
+        .dot_matches_new_line(flags.contains('s'))
         .backtrack_limit(10_000_000)
-        .seek(true);
+        .seek(seek);
     builder
         .build()
-        .map_err(|error| Error::Message(format!("{}: does not compile in Rust: {error}", entry.id)))
+        .map_err(|error| Error::Message(format!("{label}: {error}")))
+}
+
+fn compile_backtracking_entry(entry: &GrammarEntry, defs: &HashMap<String, String>, ecmascript: bool) -> Result<FancyRegex> {
+    let portable = within_scripts(&backtracking_source(entry, defs, ecmascript)?);
+    build_fancy_regex(
+        &format!("{}: does not compile in Rust", entry.id),
+        &portable,
+        &entry.flags,
+        entry.rust && entry.flags.contains('i'),
+        true,
+    )
 }
 
 fn ecmascript_source(entry: &GrammarEntry, defs: &HashMap<String, String>) -> Result<String> {
@@ -696,14 +706,13 @@ fn python_source(source: &str) -> Result<String> {
 
 pub fn compile_python_pattern(source: &str, flags: &str) -> Result<FancyRegex> {
     let source = within_scripts(&python_source(source)?);
-    RegexBuilder::new(&source)
-        .unicode_mode(true)
-        .case_insensitive(flags.contains('i'))
-        .multi_line(flags.contains('m'))
-        .dot_matches_new_line(flags.contains('s'))
-        .backtrack_limit(10_000_000)
-        .build()
-        .map_err(|error| Error::Message(format!("Python source grammar does not compile in Rust: {error}")))
+    build_fancy_regex(
+        "Python source grammar does not compile in Rust",
+        &source,
+        flags,
+        flags.contains('i'),
+        false,
+    )
 }
 
 /// Python source patterns compiled together as one linear set: which of them match a text, in one pass. Python's
