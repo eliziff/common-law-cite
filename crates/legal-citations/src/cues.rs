@@ -53,6 +53,8 @@ static LAYOUT_PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::ne
         "cue.protected.journal", "cue.protected.pinpoint", "cue.protected.code",
     ].map(layout_cue)
 });
+/// A run of digits, `\d` as the cue grammars read one.
+static DIGITS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").expect("digits"));
 static LAYOUT_SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.cased"));
 static LAYOUT_SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.folded"));
 static CITATION_TAIL: LazyLock<CompiledEcmascriptGrammar> =
@@ -123,20 +125,9 @@ fn has_pinpoint_prefix(text: &str) -> bool {
 /// periodical blocks, pinpoints and U.S. Code sections, grouped by kind in
 /// that order.
 pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
-    if !text.chars().any(|character| character.is_numeric()) {
+    let digit_runs = DIGITS.find_iter(text).take(3).count();
+    if digit_runs == 0 {
         return Vec::new();
-    }
-    let mut digit_runs = 0;
-    let mut inside_digits = false;
-    for character in text.chars() {
-        if character.is_numeric() {
-            if !inside_digits {
-                digit_runs += 1;
-            }
-            inside_digits = true;
-        } else {
-            inside_digits = false;
-        }
     }
     let pinpoint_prefix = has_pinpoint_prefix(text);
     let mut spans = Vec::new();
@@ -153,12 +144,11 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
         // span alone (the neutral, statute, journal and code citations); a report's, the match but the one character after
         // its page (its span ends on a digit, `\d` as the grammar reads one, and what follows it is none or the text's end).
         // A pinpoint's is read from its capture.
-        static DIGIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d$").expect("a digit"));
         while let Some(span) = if index == 4 {
             regex.captures_at(text, offset).map(|captures| captures.name("span").expect("protected span capture").range())
         } else {
             regex.find_at(text, offset).map(|found| {
-                let after = found.as_str().chars().next_back().filter(|last| index == 0 && !DIGIT.is_match(last.encode_utf8(&mut [0; 4])));
+                let after = found.as_str().chars().next_back().filter(|last| index == 0 && !DIGITS.is_match(last.encode_utf8(&mut [0; 4])));
                 found.start()..found.end() - after.map_or(0, char::len_utf8)
             })
         } {
@@ -232,9 +222,7 @@ pub fn layout_has_citation_signal(text: &str) -> bool {
     if LAYOUT_SIGNAL_CASED.is_match(&normalized) || LAYOUT_SIGNAL_FOLDED.is_match(&normalized) {
         return true;
     }
-    static DIGIT_RUN: OnceLock<Regex> = OnceLock::new();
-    DIGIT_RUN.get_or_init(|| Regex::new(r"\d+").expect("digit run regex"))
-        .find_iter(&normalized).take(2).count() >= 2
+    DIGITS.find_iter(&normalized).take(2).count() >= 2
         && has_reporter_citation(&normalized)
 }
 
