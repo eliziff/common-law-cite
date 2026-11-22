@@ -526,11 +526,10 @@ pub fn canlii_pinpoint_url(page_url: &str, pinpoints: &[String]) -> String {
 /// A CanLII PDF link as its page, its anchor kept, unless the anchor names a PDF page (paragraph
 /// and section anchors are the page's): alr_quote_verifier.py `_canlii_pdf_to_html_sibling`.
 pub fn canlii_pdf_page(link: &str) -> String {
-    static PDF_PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^page=-?[0-9]+$").unwrap());
     let (base, anchor) = link.split_once('#').map_or((link, None), |(base, anchor)| (base, Some(anchor)));
     let canlii = url::Url::parse(base).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && on_canlii_org(&url));
     match html_sibling(base) {
-        Some(page) if canlii && !PDF_PAGE.is_match(crate::text::trim_javascript_whitespace(anchor.unwrap_or(""))) =>
+        Some(page) if canlii && !super::pdf_page_anchor(anchor.unwrap_or("")) =>
             format!("{page}{}", anchor.map(|anchor| format!("#{anchor}")).unwrap_or_default()),
         _ => link.to_owned(),
     }

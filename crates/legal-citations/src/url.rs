@@ -103,6 +103,12 @@ fn local_url(address: &str) -> Result<url::Url, url::ParseError> {
     url::Url::options().base_url(Some(&LOCAL)).parse(address)
 }
 
+/// Whether an anchor names a PDF's page (`page=5`), which a PDF keeps and its HTML sibling has not.
+fn pdf_page_anchor(anchor: &str) -> bool {
+    static PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^page=-?[0-9]+$").unwrap());
+    PAGE.is_match(crate::text::trim_javascript_whitespace(anchor))
+}
+
 /// A PDF's address or path as its HTML sibling's (`….pdf` as `….html`, the extension in any case); none for another.
 fn html_sibling(pdf: &str) -> Option<String> {
     let stem = pdf.len().checked_sub(".pdf".len())
@@ -175,7 +181,6 @@ pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Opti
 pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     static UNLINKABLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:^|\.)getcaselaw\.com$").unwrap());
     static DOCUMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)/document\.do$").unwrap());
-    static PDF_PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^page=[0-9]+$").unwrap());
     let mut url = url::Url::parse(address).ok()?;
     if url.host_str().is_some_and(|host| UNLINKABLE.is_match(host)) || !matches!(url.scheme(), "http" | "https") {
         return None;
@@ -183,11 +188,11 @@ pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     #[cfg(feature = "canada")]
     canada::statute_page(&mut url);
     let existing = url.fragment().unwrap_or("").split(":~:").next().unwrap_or("").to_owned();
-    let page = html_sibling(url.path()).filter(|_| canadian_page(&url).0 && !anchor.unwrap_or(&existing).starts_with("page="));
+    let page = html_sibling(url.path()).filter(|_| canadian_page(&url).0 && !pdf_page_anchor(anchor.unwrap_or(&existing)));
     let converted = page.is_some();
     if let Some(page) = page { url.set_path(&page); }
     let mut resolved = anchor.map_or_else(|| if converted { String::new() } else { existing }, str::to_owned);
-    if (DOCUMENT.is_match(url.path()) || html_sibling(url.path()).is_some()) && !PDF_PAGE.is_match(&resolved) {
+    if (DOCUMENT.is_match(url.path()) || html_sibling(url.path()).is_some()) && !pdf_page_anchor(&resolved) {
         resolved.clear();
     }
     url.set_fragment((!resolved.is_empty()).then_some(resolved.as_str()));

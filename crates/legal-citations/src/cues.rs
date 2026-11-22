@@ -5,6 +5,7 @@
 //! The grammar is the corpus `cue.*` family, read with its own defs.
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
+use crate::text::DIGITS;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
@@ -53,8 +54,6 @@ static LAYOUT_PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::ne
         "cue.protected.journal", "cue.protected.pinpoint", "cue.protected.code",
     ].map(layout_cue)
 });
-/// A run of digits, `\d` as the cue grammars read one.
-static DIGITS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+").expect("digits"));
 static LAYOUT_SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.cased"));
 static LAYOUT_SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.folded"));
 static CITATION_TAIL: LazyLock<CompiledEcmascriptGrammar> =

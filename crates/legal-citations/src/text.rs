@@ -8,7 +8,8 @@ pub(crate) fn python_whitespace(character: char) -> bool {
     character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
 }
 
-static DIGIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\p{Nd}$").unwrap());
+/// A run of decimal digits (`\d`, Unicode's Nd), as the grammars read one.
+pub(crate) static DIGITS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"\d+").unwrap());
 /// A number as written without its leading zeros (`007` is `7`, `000` is `0`).
 pub(crate) fn plain_number(digits: &str) -> &str {
     let trimmed = digits.trim_start_matches('0');
@@ -40,7 +41,7 @@ pub(crate) fn folded_words(value: &str) -> Vec<String> {
 /// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
 /// Convert their numeric representation without limiting Python's integer size.
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
-    let digit = |character: char| DIGIT.is_match(character.encode_utf8(&mut [0; 4]));
+    let digit = |character: char| DIGITS.is_match(character.encode_utf8(&mut [0; 4]));
     let ascii = value.chars().map(|character| {
         if character.is_ascii_digit() { return Some(character); }
         if !digit(character) { return None; }
@@ -53,5 +54,5 @@ pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(DIGIT);
+    crate::warm_statics!(DIGITS);
 }
