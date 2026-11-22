@@ -20,13 +20,7 @@ use std::sync::{LazyLock, OnceLock};
 
 pub(crate) type Hit = Range<usize>;
 
-fn linear(id: &str) -> CompiledEcmascriptGrammar {
-    legal_grammar::compile_ecmascript_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
-
-fn backtracking(id: &str) -> CompiledGrammar {
-    legal_grammar::compile_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
+use crate::screen::{backtracking, linear};
 
 static CITATION_PATTERN: LazyLock<Screened<CompiledEcmascriptGrammar>> =
     LazyLock::new(|| Screened::linear("cite.in-text"));

@@ -1092,7 +1092,7 @@ pub struct AnnotateRequest {
     #[serde(default)]
     pub options: Options,
     #[serde(default)]
-    pub annotations: Option<Vec<Annotation>>,
+    pub annotations: Option<Vec<annotate_stage::Annotation>>,
     #[serde(default)]
     pub before: String,
     #[serde(default)]
@@ -1100,7 +1100,7 @@ pub struct AnnotateRequest {
     /// Which extent of each found citation to wrap: `span` (the core,
     /// eyecite's `span()`, default) or `fullSpan`.
     #[serde(default)]
-    pub span: Option<String>,
+    pub span: annotate_stage::Extent,
     /// Original markup `text` was cleaned from; the result is that markup,
     /// annotated. Cleaning `source` with `cleanSteps` must give `text`.
     #[serde(default)]
@@ -1117,22 +1117,10 @@ pub struct AnnotateRequest {
     /// How to treat an annotation whose source range crosses tags unevenly
     /// (eyecite's `unbalanced_tags`): `unchecked` (default), `skip`, `wrap`.
     #[serde(default)]
-    pub unbalanced_tags: Option<String>,
+    pub unbalanced_tags: annotate_stage::Unbalanced,
     /// Unit of `annotations` offsets.
     #[serde(default)]
     pub offset_unit: OffsetUnit,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct Annotation {
-    pub start: usize,
-    pub end: usize,
-    #[serde(default)]
-    pub before: String,
-    #[serde(default)]
-    pub after: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1180,25 +1168,7 @@ fn serde_value_name<T: Serialize>(value: &T) -> String {
 }
 
 fn planned_annotations(request: &AnnotateRequest) -> Result<Vec<annotate_stage::PreparedAnnotation>, ApiError> {
-    let unbalanced = match request.unbalanced_tags.as_deref() {
-        None | Some("unchecked") => annotate_stage::Unbalanced::Unchecked,
-        Some("skip") => annotate_stage::Unbalanced::Skip,
-        Some("wrap") => annotate_stage::Unbalanced::Wrap,
-        Some(other) => {
-            return Err(ApiError::invalid(format!(
-                "annotate: unbalancedTags must be unchecked, skip or wrap, got {other:?}"
-            )))
-        }
-    };
-    let extent = match request.span.as_deref() {
-        None | Some("span") => annotate_stage::Extent::Core,
-        Some("fullSpan") => annotate_stage::Extent::Full,
-        Some(other) => {
-            return Err(ApiError::invalid(format!(
-                "annotate: span must be span or fullSpan, got {other:?}"
-            )))
-        }
-    };
+    let unbalanced = request.unbalanced_tags;
     let document = ScalarText::new(&request.text);
     let annotations = match &request.annotations {
         Some(annotations) => {
@@ -1223,19 +1193,14 @@ fn planned_annotations(request: &AnnotateRequest) -> Result<Vec<annotate_stage::
                             "annotation start is after its end",
                         ));
                     }
-                    Ok(annotate_stage::Annotation::new(
-                        start,
-                        end,
-                        annotation.before.clone(),
-                        annotation.after.clone(),
-                    ))
+                    Ok(annotate_stage::Annotation { start, end, ..annotation.clone() })
                 })
                 .collect::<Result<Vec<_>, _>>()?
         }
         None => {
             let options = byte_options(&document, &request.options, request.offset_unit)?;
             let citations = crate::extract(&request.text, &options);
-            annotate_stage::citation_annotations(&citations, extent, |citation| {
+            annotate_stage::citation_annotations(&citations, request.span, |citation| {
                 Some((
                     template(&request.before, citation),
                     template(&request.after, citation),

@@ -73,10 +73,20 @@ fn or_panic<T>(result: legal_grammar::Result<T>) -> T {
     result.unwrap_or_else(|error| panic!("{error}"))
 }
 
+/// A table entry compiled as an ECMAScript (linear-time) grammar; a corpus that cannot compile its own entry is a bug.
+pub(crate) fn linear(id: &str) -> CompiledEcmascriptGrammar {
+    or_panic(legal_grammar::compile_ecmascript_table_entry(id))
+}
+
+/// A table entry compiled as a backtracking grammar.
+pub(crate) fn backtracking(id: &str) -> CompiledGrammar {
+    or_panic(legal_grammar::compile_table_entry(id))
+}
+
 impl Screened<CompiledGrammar> {
     /// [`legal_grammar::compile_table_entry`] with its literals.
     pub(crate) fn backtracking(id: &'static str) -> Self {
-        Self::new(move || or_panic(legal_grammar::compile_table_entry(id)), Dialect::Backtracking.literals(id))
+        Self::new(move || backtracking(id), Dialect::Backtracking.literals(id))
     }
 
     /// Every match in `text`, as [`fancy_regex::Regex::find_iter`] finds them.
@@ -135,7 +145,7 @@ impl GroupStart for Screened<legal_grammar::StartGrammar> {
 impl Screened<CompiledEcmascriptGrammar> {
     /// [`legal_grammar::compile_ecmascript_table_entry`] with its literals.
     pub(crate) fn linear(id: &'static str) -> Self {
-        let mut screened = Self::new(move || or_panic(legal_grammar::compile_ecmascript_table_entry(id)),
+        let mut screened = Self::new(move || linear(id),
             Dialect::Linear.literals(id));
         screened.leading = crate::grammar_literals::entry(id).leading.clone();
         screened

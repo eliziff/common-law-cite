@@ -387,30 +387,22 @@ pub fn trim_javascript_start(value: &str) -> &str {
 /// both ends. Non-whitespace code points, including U+0085, are unchanged.
 #[inline]
 pub fn normalize_javascript_whitespace(value: &str) -> String {
-    let mut normalized = String::with_capacity(value.len());
-    let mut separating = false;
-    for character in value.chars() {
-        if javascript_whitespace(character) {
-            separating = !normalized.is_empty();
-        } else {
-            if separating {
-                normalized.push(' ');
-            }
-            normalized.push(character);
-            separating = false;
-        }
-    }
-    normalized
+    collapse(value, javascript_whitespace)
 }
 
 /// JavaScript's `value.trim().replace(/[ \t\r\n\f\v]+/g, " ")`: ECMAScript
 /// whitespace trimmed at both ends, each run of ASCII blanks within one space;
 /// other whitespace within, NBSP among it, is kept as written.
 pub fn normalize_blank_whitespace(value: &str) -> String {
+    collapse(trim_javascript_whitespace(value), |character| matches!(character, ' ' | '\t' | '\r' | '\n' | '\u{000c}' | '\u{000b}'))
+}
+
+/// `value` with each run of `blank` characters between others one space, and none at either end.
+fn collapse(value: &str, blank: impl Fn(char) -> bool) -> String {
     let mut normalized = String::with_capacity(value.len());
     let mut separating = false;
-    for character in trim_javascript_whitespace(value).chars() {
-        if matches!(character, ' ' | '\t' | '\r' | '\n' | '\u{000c}' | '\u{000b}') {
+    for character in value.chars() {
+        if blank(character) {
             separating = !normalized.is_empty();
         } else {
             if separating {

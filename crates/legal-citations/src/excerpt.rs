@@ -10,9 +10,7 @@ use std::sync::LazyLock;
 
 type Hit = Range<usize>;
 
-fn grammar(id: &str) -> Regex {
-    legal_grammar::compile_ecmascript_table_entry(id).expect("excerpt grammar")
-}
+use crate::screen::linear as grammar;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

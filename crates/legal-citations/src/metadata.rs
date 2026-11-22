@@ -15,13 +15,7 @@ use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-fn backtracking(id: &str) -> CompiledGrammar {
-    legal_grammar::compile_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
-
-fn linear(id: &str) -> CompiledEcmascriptGrammar {
-    legal_grammar::compile_ecmascript_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
+use crate::screen::{backtracking, linear};
 
 // The locator needs lookahead so a lettered locator ("12a") never eats the
 // first letter of a following word, which is the backtracking dialect.

@@ -14,13 +14,7 @@ use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use regex::Captures;
 use std::sync::LazyLock;
 
-fn linear(id: &str) -> CompiledEcmascriptGrammar {
-    legal_grammar::compile_ecmascript_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
-
-fn backtracking(id: &str) -> CompiledGrammar {
-    legal_grammar::compile_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
-}
+use crate::screen::{backtracking, linear};
 
 static NEUTRAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.neutral"));
 static TRIBUNAL: LazyLock<CompiledEcmascriptGrammar> =

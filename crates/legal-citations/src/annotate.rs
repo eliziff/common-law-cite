@@ -9,11 +9,15 @@ use std::sync::LazyLock;
 use crate::model::Citation;
 
 /// Markup to insert around one range.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct Annotation {
     pub start: usize,
     pub end: usize,
+    #[serde(default)]
     pub before: String,
+    #[serde(default)]
     pub after: String,
 }
 
@@ -28,8 +32,10 @@ impl Annotation {
     }
 }
 
-/// How to treat an annotation whose source range has unbalanced tags.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+/// How to treat an annotation whose source range has unbalanced tags (eyecite's `unbalanced_tags`).
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Unbalanced {
     #[default]
     Unchecked,
@@ -38,12 +44,15 @@ pub enum Unbalanced {
 }
 
 /// Which extent of a citation to annotate.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Extent {
-    /// The core (`2016 SCC 27`), as eyecite annotates.
+    /// The core (`2016 SCC 27`), as eyecite annotates (`span`).
     #[default]
+    #[serde(rename = "span")]
     Core,
-    /// Style, core, pinpoints and parentheticals.
+    /// Style, core, pinpoints and parentheticals (`fullSpan`).
+    #[serde(rename = "fullSpan")]
     Full,
 }
 
