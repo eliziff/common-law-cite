@@ -169,6 +169,7 @@ pub(crate) fn resolve_with_sources(
         source_urls: HashMap::new(), source_origins: HashMap::new(), renumbered: false, drift: None,
         names: citations.iter().map(|_| OnceCell::new()).collect(),
         name_words: citations.iter().map(|_| OnceCell::new()).collect(),
+        positions: citations.iter().enumerate().map(|(position, citation)| (citation.index, position)).collect(),
     };
     if linking.renumbered_notes || linking.confirmed_drift {
         let drifts = resolver.renumbering();
@@ -181,6 +182,11 @@ pub(crate) fn resolve_with_sources(
             .filter(|&(_, count)| count >= 2 && count * 2 >= drifts.len()).map(|(drift, _)| drift);
     }
     resolver.run()
+}
+
+/// The ways a reference writes a court in parentheses: its id in capitals ("ONSC") and its name as cited.
+fn court_spellings(court: &crate::CourtRef) -> [String; 2] {
+    [court.id.to_uppercase(), court.text.clone()]
 }
 
 /// The most pages a reported decision is taken to run past its first page where its extent is unknown: a rule of
@@ -216,6 +222,8 @@ struct Resolver<'a> {
     name_words: Vec<OnceCell<Vec<Vec<String>>>>,
     /// The mechanisms references link with.
     linking: &'a Linking,
+    /// Each citation's position by its index.
+    positions: HashMap<usize, usize>,
 }
 
 /// What a reference resolves to: an authority (a full citation's index, or its parallel group's first), or a note
@@ -651,8 +659,7 @@ impl<'a> Resolver<'a> {
             }
         }
         if history_part {
-            let courts = full.iter().flat_map(|citation| citation.court.iter()
-                .flat_map(|court| [court.id.to_uppercase(), court.text.clone()])).collect();
+            let courts = full.iter().flat_map(|citation| citation.court.iter().flat_map(court_spellings)).collect();
             history.passed_history = Some((part_target, courts));
             return;
         }
@@ -830,11 +837,11 @@ impl<'a> Resolver<'a> {
             // section of a forty-section Act). An annual statute's chapter can enact other Acts numbered by their own
             // sections ("Canadian Energy Regulator Act, SC 2019, c 28, s 10"), so its range rules out nothing.
             K::Section | K::Subsection => !case && (strict || !article) && {
-                const ANNUAL: &[&str] = &["sc", "sa", "sbc", "sm", "snb", "snl", "sns", "so", "spei", "sq", "ss", "snwt",
-                    "snu", "sy", "lc", "lq", "lo", "lnb", "lm", "lnwt", "ltn-o"];
+                let annual = citation.fields.series.as_deref()
+                    .and_then(|series| crate::key::selected_series(citation, crate::registry::registry(), series))
+                    .is_some_and(|series| series.kind == crate::registry::SeriesKind::AnnualStatutes);
                 let number = pin.first.split(|c: char| !c.is_ascii_digit()).next().and_then(|digits| digits.parse::<u64>().ok());
-                let sections = number.and_then(|_| self.extent(citation)).filter(|extent| extent.key.split(':').nth(3)
-                    .is_some_and(|series| !ANNUAL.contains(&series))).and_then(|extent| extent.sections);
+                let sections = number.filter(|_| !annual).and_then(|_| self.extent(citation)).and_then(|extent| extent.sections);
                 match (number, sections) {
                     (Some(number), Some([low, high])) => low <= number && number <= high,
                     _ => true,
@@ -1116,15 +1123,13 @@ impl<'a> Resolver<'a> {
     /// Court of Appeal's and a later "Ibid at para 3 (SCC)" the Supreme Court's again.
     fn history_named(&self, target: &Target, text: &str) -> Option<Target> {
         let Target::Authority(authority) = target else { return None };
-        let position_of = |index: usize| self.citations.iter().position(|citation| citation.index == index);
         let histories = |position: usize| self.citations[position].history.iter()
-            .filter_map(|item| item.target).filter_map(position_of).collect::<Vec<_>>();
+            .filter_map(|item| item.target).filter_map(|index| self.positions.get(&index).copied()).collect::<Vec<_>>();
         let own = (0..self.citations.len()).filter(|&position| self.full_authority[position] == *authority).collect::<Vec<_>>();
         let heads = (0..self.citations.len())
             .filter(|&position| histories(position).iter().any(|other| own.contains(other))).collect::<Vec<_>>();
         let chain = own.iter().chain(&heads).flat_map(|&position| std::iter::once(position).chain(histories(position)));
-        let named = |citation: &Citation| citation.court.iter()
-            .flat_map(|court| [court.id.to_uppercase(), court.text.clone()])
+        let named = |citation: &Citation| citation.court.iter().flat_map(court_spellings)
             .any(|court| !court.is_empty() && text.contains(&format!("({court})")));
         let mut found = chain.filter(|&position| named(&self.citations[position]))
             .map(|position| self.full_authority[position]).collect::<Vec<_>>();
@@ -1137,7 +1142,7 @@ impl<'a> Resolver<'a> {
         let Some(previous) = previous else { return (None, "ibid_no_previous"); };
         let Some(link) = self.resolved[previous].clone() else { return (None, "ibid_after_unresolved"); };
         let target = match &link {
-            Target::Authority(index) => self.citations.iter().find(|citation| citation.index == *index),
+            Target::Authority(index) => self.positions.get(index).map(|&at| &self.citations[at]),
             Target::Source(_) => None,
         };
         let citation = &self.citations[position];
@@ -1231,7 +1236,7 @@ impl<'a> Resolver<'a> {
         let names = match target {
             // A decision a note cites without its style of cause is also known by the one the text gives before the
             // note's marker ("… decision in Quebec (Attorney General) v Senneville¹").
-            Some(Target::Authority(index)) => self.citations.iter().position(|citation| citation.index == index)
+            Some(Target::Authority(index)) => self.positions.get(&index).copied()
                 .map(|position| self.names(position).iter().cloned()
                     .chain(self.citations[position].fields.anchor_title.as_ref().map(|title| title.text.clone())).collect())
                 .unwrap_or_default(),
