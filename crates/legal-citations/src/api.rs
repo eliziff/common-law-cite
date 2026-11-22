@@ -7,8 +7,7 @@
 //!
 //! Requests are JSON objects with camelCase keys; unknown keys are rejected so
 //! a typo never silently falls back to a default. Responses are JSON objects.
-//! Citation JSON follows `conformance/schema/citation.schema.json`, versioned by
-//! [`SCHEMA_VERSION`]. Each method's request and response are the types [`call`] reads and writes for it.
+//! Citation JSON is versioned by [`SCHEMA_VERSION`]; its TypeScript declarations are generated from the types. Each method's request and response are the types [`call`] reads and writes for it.
 //!
 //! Offsets in requests and responses are in the request's `offsetUnit`
 //! (`byte`, `char` = Unicode scalar values, `utf16` = JavaScript code units),
@@ -25,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::fmt;
 
-/// Version of the JSON citation schema (`conformance/schema/citation.schema.json`).
+/// Version of the citation JSON shape.
 /// Bumped on any breaking change to the serialized [`Citation`] shape; additive
 /// optional fields do not bump it.
 pub const SCHEMA_VERSION: u32 = 4;

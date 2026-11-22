@@ -22,7 +22,6 @@ on:
       - 'crates/legal-citations-cli/tests/**'
       - 'crates/legal-citations-cli/Cargo.toml'
       - 'conformance/cases/**'
-      - 'conformance/schema/**'
       - 'upstream.lock'
       - '.github/workflows/ci.yml'
       - '!**/*.md'

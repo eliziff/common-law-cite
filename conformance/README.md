@@ -75,14 +75,6 @@ docstring lists the class-by-class mapping onto this model.
   then `b`, in order, possibly with others between (an ordered subsequence).
 * **`{"$in": [x, y]}`**: the actual value matches one of the choices.
 
-## Schema
-
-[`schema/citation.schema.json`](schema/citation.schema.json) (JSON Schema
-2020-12) describes the `extract` response. `schemaVersion` is 4; a breaking
-change to the citation shape bumps it, a new optional property does not.
-`crates/legal-citations-cli/tests/schema.rs` validates every conformance
-input's output against it and fails on any property the schema lacks.
-
 ## Upstream parity review
 
 The October 2026 registry refactor reviewed the 65 pending eyecite cases

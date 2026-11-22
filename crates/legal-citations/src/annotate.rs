@@ -45,7 +45,7 @@ pub enum Unbalanced {
 
 /// Which extent of a citation to annotate.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS), ts(rename = "AnnotationExtent"))]
 pub enum Extent {
     /// The core (`2016 SCC 27`), as eyecite annotates (`span`).
     #[default]
