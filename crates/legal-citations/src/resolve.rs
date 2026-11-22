@@ -625,12 +625,11 @@ impl<'a> Resolver<'a> {
         // they follow ("…, aff'g … 2021 BCSC 2344 [Rooney]"), unless it names the history's court ("[Hak QCCA]").
         if self.linking.short_forms && (history_part || enclosed) && !several_full && part.text.contains('[') {
             if let (Some(short), Some(principal)) = (short_form.clone(), history.principal) {
-                let key = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
                 let mut said = short.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
                     .map(str::to_lowercase).collect::<Vec<_>>();
-                said.extend(short.split('(').skip(1).map(|inside| key(inside.split(')').next().unwrap_or(""))));
+                said.extend(short.split('(').skip(1).map(|inside| legal_text::fold(inside.split(')').next().unwrap_or(""))));
                 let named_court = full.iter().flat_map(|citation| citation.court.iter())
-                    .flat_map(|court| [key(&court.id), key(&court.text)]).filter(|court| court.len() >= 2)
+                    .flat_map(|court| [legal_text::fold(&court.id), legal_text::fold(&court.text)]).filter(|court| court.len() >= 2)
                     .any(|court| said.contains(&court));
                 if !named_court {
                     history.records[principal].short_form = Some(short);

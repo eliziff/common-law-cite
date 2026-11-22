@@ -23,7 +23,6 @@
 use crate::model::{Authority, Citation, Format, Pinpoint, PinpointKind};
 use regex::Regex;
 use std::sync::LazyLock;
-use unicode_normalization::UnicodeNormalization;
 
 /// Output language.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
@@ -470,7 +469,7 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
         "regina", "rex", "crown", "the", "re", "in", "matter", "reference", "procureur", "procureure", "generale", "reine",
         "roi", "sa", "ltd", "ltee", "limited", "inc", "corp", "corporation", "co", "company", "cie", "et", "al", "and", "of",
         "province", "government", "gouvernement", "estate"];
-    let fold = |value: &str| value.nfkd().filter(|character| character.is_alphanumeric()).collect::<String>().to_lowercase();
+    let fold = |value: &str| crate::text::folded_words(value).concat();
     let jurisdictions = crate::registry::registry().jurisdictions.iter()
         .flat_map(|jurisdiction| [Some(jurisdiction.name.en.as_str()), jurisdiction.name.fr.as_deref()])
         .flatten().map(fold).collect::<std::collections::HashSet<_>>();

@@ -2521,9 +2521,8 @@ fn commented_work(text: &str, citation: &mut Citation, previous: &[Citation], fl
 /// and year, when exactly one chapter is cited so: it takes that citation's chapter and key, and
 /// says so in its reasons ("titled_chapter").
 pub(crate) fn titled_chapters(citations: &mut [Citation]) {
-    let words = |value: &str| value.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
-    let series = |citation: &Citation| citation.fields.series.as_deref().map(words);
-    let title = |citation: &Citation| citation.style.as_ref().map(|style| words(&style.text)).filter(|title| !title.is_empty());
+    let series = |citation: &Citation| citation.fields.series.as_deref().map(legal_text::fold);
+    let title = |citation: &Citation| citation.style.as_ref().map(|style| legal_text::fold(&style.text)).filter(|title| !title.is_empty());
     let legislation = |citation: &Citation| citation.form == Form::Full && citation.authority.is_legislation();
     if !citations.iter().any(|citation| legislation(citation) && citation.fields.chapter.is_none()
         && citation.fields.year.is_some() && citation.style.is_some()) { return; }
