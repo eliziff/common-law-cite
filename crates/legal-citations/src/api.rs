@@ -321,7 +321,7 @@ pub fn quote_citation_units(texts: Vec<String>) -> Vec<QuoteCitationUnit> {
 fn quote_citation_unit(text: &str) -> QuoteCitationUnit {
     let split = split_sources(&SplitSourcesRequest { text: text.to_owned(), recall_first: true, jurisdiction_priority: crate::source::default_jurisdiction_priority(),
         offset_unit: OffsetUnit::Utf16 });
-    let cited = crate::source::references(&split.parts, None, None, None, |prefix| prefix.encode_utf16().count());
+    let cited = crate::source::references(&split.parts, None, |prefix| prefix.encode_utf16().count());
     let parts = split.parts.into_iter().map(|source| QuoteCitationPart {
         reference: cited.iter().find(|item| source.start <= item.part.start && item.part.end <= source.end)
             .and_then(|item| item.references.first()).map(|reference| reference.text.clone()).unwrap_or_default(),

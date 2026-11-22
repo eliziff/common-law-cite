@@ -984,12 +984,9 @@ pub struct Reference {
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct ReferencePart { pub part: SourcePart, pub references: Vec<Reference> }
 
-/// Authority references, built on the note split: only the parts that cite one of `kinds`
-/// (every kind when absent), as the guides in `styles` write them (every guide when absent).
-/// `citations` share the parts' offsets, and each part is searched
-/// without them; `measure` counts a prefix of a part's text in those offsets.
-pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, kinds: Option<&[crate::Authority]>,
-    styles: Option<&[crate::CitationStyle]>, measure: impl Fn(&str) -> usize) -> Vec<ReferencePart> {
+/// Authority references, built on the note split: the parts that cite. `citations` share the parts' offsets; without them
+/// each part is read on its own, and `measure` counts a prefix of a part's text in those offsets.
+pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, measure: impl Fn(&str) -> usize) -> Vec<ReferencePart> {
     use crate::Authority;
     let link_in = |text: &str| URL.find(text).expect("source URL").map(|found| bare_link(found.as_str()).to_owned());
     parts.iter().filter_map(|part| {
@@ -1002,7 +999,7 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, k
                 && citation.span.start < part.end && part.start < citation.span.end)
                 .map(|citation| cited(citation, citation.span.start, citation.span.end, Some(citation.index)))
                 .collect::<Vec<_>>(),
-            None => crate::extract(&part.text, &crate::Options { resolve: false, styles: styles.map(<[_]>::to_vec), ..Default::default() }).iter()
+            None => crate::extract(&part.text, &crate::Options { resolve: false, ..Default::default() }).iter()
                 .filter(|citation| citation.form != crate::Form::Unknown)
                 .map(|citation| cited(citation, at(citation.span.start), at(citation.span.end), None)).collect(),
         };
@@ -1030,7 +1027,6 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, k
                 text: part.text[start..end].into(), form: if linked { "link" } else { "bare" }, authority,
                 link: (fields.link_candidate != "other").then(|| fields.link_candidate.clone()), citation: None }));
         }
-        references.retain(|reference| kinds.is_none_or(|kinds| kinds.contains(&reference.authority)));
         (!references.is_empty()).then(|| ReferencePart { part: part.clone(), references })
     }).collect()
 }
