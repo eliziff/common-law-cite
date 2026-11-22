@@ -629,25 +629,9 @@ impl Registry {
     }
 }
 
-/// The jurisdictions this crate was compiled for, comma-separated in a fixed order: legal-citations-data's and the
-/// engine's must agree, or the registry holds others' courts and reporters.
-pub fn jurisdictions() -> String {
-    [
-        ("canada", cfg!(feature = "canada")),
-        ("uk", cfg!(feature = "uk")),
-        ("us", cfg!(feature = "us")),
-        ("australia", cfg!(feature = "australia")),
-        ("new-zealand", cfg!(feature = "new-zealand")),
-        ("ireland", cfg!(feature = "ireland")),
-        ("hong-kong", cfg!(feature = "hong-kong")),
-        ("singapore", cfg!(feature = "singapore")),
-        ("south-africa", cfg!(feature = "south-africa")),
-    ].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect::<Vec<_>>().join(",")
-}
-
 fn load() -> Registry {
     let held = std::str::from_utf8(legal_grammar::data("jurisdictions")).expect("jurisdiction names");
-    assert_eq!(held, jurisdictions(), "legal-citations-data holds other jurisdictions than this engine reads: give it the engine's features");
+    assert_eq!(held, legal_grammar::compiled_jurisdictions!(), "legal-citations-data holds other jurisdictions than this engine reads: give it the engine's features");
     let compressed = legal_grammar::data("registry-index.json.gz");
     crate::embedded_json::<Registry>(compressed, "compiled citation index").indexed()
 }

@@ -1009,3 +1009,20 @@ mod tests {
     }
 
 }
+
+/// The jurisdictions the calling crate was compiled for, comma-separated in a fixed order: legal-citations-data's and the
+/// engine's must agree, or the registry holds others' courts and reporters.
+#[macro_export]
+macro_rules! compiled_jurisdictions { () => {
+    [
+        ("canada", cfg!(feature = "canada")),
+        ("uk", cfg!(feature = "uk")),
+        ("us", cfg!(feature = "us")),
+        ("australia", cfg!(feature = "australia")),
+        ("new-zealand", cfg!(feature = "new-zealand")),
+        ("ireland", cfg!(feature = "ireland")),
+        ("hong-kong", cfg!(feature = "hong-kong")),
+        ("singapore", cfg!(feature = "singapore")),
+        ("south-africa", cfg!(feature = "south-africa")),
+    ].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect::<Vec<_>>().join(",")
+} }

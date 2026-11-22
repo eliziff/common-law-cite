@@ -4,22 +4,6 @@
 
 static JURISDICTIONS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-/// The jurisdictions this crate was compiled for, comma-separated in a fixed order: legal-citations-data's and the
-/// engine's must agree, or the registry holds others' courts and reporters.
-pub fn jurisdictions() -> String {
-    [
-        ("canada", cfg!(feature = "canada")),
-        ("uk", cfg!(feature = "uk")),
-        ("us", cfg!(feature = "us")),
-        ("australia", cfg!(feature = "australia")),
-        ("new-zealand", cfg!(feature = "new-zealand")),
-        ("ireland", cfg!(feature = "ireland")),
-        ("hong-kong", cfg!(feature = "hong-kong")),
-        ("singapore", cfg!(feature = "singapore")),
-        ("south-africa", cfg!(feature = "south-africa")),
-    ].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect::<Vec<_>>().join(",")
-}
-
 #[no_mangle]
 pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
     Some(match name {
@@ -37,7 +21,7 @@ pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
         "neutral-translations.json" => include_bytes!("../../legal-citations/registry/neutral-translations.json"),
         "canlii-index.json" => include_bytes!("../../legal-citations/registry/canlii-index.json"),
         "canlii-case-ids.tsv.gz" => include_bytes!("../../legal-citations/registry/canlii-case-ids.tsv.gz"),
-        "jurisdictions" => return Some(JURISDICTIONS.get_or_init(jurisdictions).as_bytes()),
+        "jurisdictions" => return Some(JURISDICTIONS.get_or_init(|| legal_grammar::compiled_jurisdictions!()).as_bytes()),
         _ => return None,
     })
 }

@@ -1004,7 +1004,7 @@ impl<'a> Resolver<'a> {
     fn party_named(&self, text: &str, at: Option<usize>) -> Option<usize> {
         let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_else(|| short_forms::supra_hint(text, true));
         let wanted = words(&hint);
-        if wanted.is_empty() || is_crown(&wanted) { return None; }
+        if wanted.is_empty() || crate::find::generic_party(&wanted.join(" ")) { return None; }
         let before = at.map_or(usize::MAX, |position| self.citations[position].span.start);
         let mut found = Vec::new();
         for (position, citation) in self.citations.iter().enumerate() {
@@ -1219,7 +1219,7 @@ impl<'a> Resolver<'a> {
             let mut exact = candidates.iter().filter(|(_, other)| self.name_words(*other).iter()
                 .any(|name| *name == hint_words)).map(|(authority, _)| *authority).collect::<Vec<_>>();
             exact.dedup();
-            if !hint_words.is_empty() && !is_crown(&hint_words) {
+            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
                 if let [authority] = exact.as_slice() { return (Some(*authority), "name_only"); }
             }
         }
@@ -1229,7 +1229,7 @@ impl<'a> Resolver<'a> {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
         }
         let hint_words = words(hint);
-        if !hint_words.is_empty() && !is_crown(&hint_words) {
+        if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
             let mut exact = Vec::new();
             let mut loose = Vec::new();
             for &(authority, other) in candidates {
@@ -1398,12 +1398,6 @@ fn acronym_of(title: &str) -> String {
         .collect()
 }
 
-fn is_crown(words: &[String]) -> bool {
-    matches!(words.join(" ").as_str(),
-        "r" | "regina" | "rex" | "reginam" | "queen" | "king" | "her majesty the queen"
-        | "his majesty the king" | "her majesty" | "his majesty" | "sa majeste la reine"
-        | "sa majeste le roi" | "united states" | "people" | "state" | "commonwealth")
-}
 
 fn contains_words(haystack: &[String], needle: &[String]) -> bool {
     !needle.is_empty() && haystack.windows(needle.len()).any(|window| window == needle)

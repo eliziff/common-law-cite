@@ -243,11 +243,15 @@ static REPRINT_LOCATION: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| 
 // The words that introduce a work's link: "(June 2006), online: <".
 static LINK_LEAD: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("attach.link"));
 /// Names that open a style of cause but never identify a case on their own.
-const GENERIC_PARTIES: [&str; 18] = [
-    "r", "r.", "rex", "regina", "the queen", "her majesty the queen", "his majesty the king",
-    "the king", "queen", "king", "crown", "canada", "united states", "state", "people",
-    "commonwealth", "the state", "attorney general",
-];
+/// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general.
+pub(crate) fn generic_party(name: &str) -> bool {
+    let folded = crate::text::folded_words(name);
+    matches!(folded.split_whitespace().collect::<Vec<_>>().join(" ").as_str(),
+        "r" | "rex" | "regina" | "reginam" | "queen" | "king" | "the queen" | "the king" | "crown" | "the crown"
+        | "her majesty" | "his majesty" | "her majesty the queen" | "his majesty the king" | "sa majeste la reine"
+        | "sa majeste le roi" | "canada" | "united states" | "state" | "the state" | "people" | "commonwealth"
+        | "attorney general")
+}
 
 /// A discovered authority anchor carries the family and fields recognized by
 /// its grammar. Unclassified spans are read when the anchor is materialized.
@@ -2060,7 +2064,7 @@ fn reference_names(citation: &Citation) -> Vec<String> {
             && name.chars().next().is_some_and(char::is_uppercase)
             && if source_name {
                 !name.ends_with('.') && !SOURCE_NAME_EXCLUDED.is_match(&name.to_lowercase()).expect("source name exclusion")
-            } else { !GENERIC_PARTIES.contains(&lower.as_str()) }
+            } else { !generic_party(&lower) }
     });
     names
 }

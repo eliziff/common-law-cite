@@ -24,6 +24,9 @@ hong-kong = []
 singapore = []
 south-africa = []
 
+[dependencies]
+legal-grammar.workspace = true
+
 [build-dependencies]
 legal-grammar.workspace = true
 serde_json.workspace = true
