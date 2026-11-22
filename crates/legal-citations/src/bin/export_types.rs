@@ -21,7 +21,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         legal_citations::short_forms::ReferenceInfo,
         KeyRequest,
         KeyResponse,
-        TextRequest,
         KeyForTextResponse,
         FormatRequest,
         FormatResponse,

@@ -75,7 +75,6 @@ export type { SourceReporter } from "./bindings/SourceReporter";
 export type { SourceSplit } from "./bindings/SourceSplit";
 export type { SplitSourcesRequest } from "./bindings/SplitSourcesRequest";
 export type { SplitTier } from "./bindings/SplitTier";
-export type { TextRequest } from "./bindings/TextRequest";
 export type { UrlRequest } from "./bindings/UrlRequest";
 export type { UrlResponse } from "./bindings/UrlResponse";
 export type { VersionResponse } from "./bindings/VersionResponse";

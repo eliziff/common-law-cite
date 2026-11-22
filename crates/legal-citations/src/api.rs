@@ -385,17 +385,12 @@ fn quote_citation_unit(text: &str) -> QuoteCitationUnit {
 pub fn split_sources(request: &SplitSourcesRequest) -> crate::source::SourceSplit {
     let mut result = crate::source::split(&request.text, request.recall_first, &request.jurisdiction_priority);
     let document = ScalarText::new(&request.text);
-    let convert = |byte| from_byte(&document, byte, request.offset_unit);
-    map_part_offsets(&mut result.parts, &convert);
+    in_unit(&document, request.offset_unit, &mut [], &mut result.parts);
     for (start, end, _) in &mut result.delimiters {
-        *start = convert(*start);
-        *end = convert(*end);
+        *start = from_byte(&document, *start, request.offset_unit);
+        *end = from_byte(&document, *end, request.offset_unit);
     }
     result
-}
-
-fn convert_parts(document: &ScalarText<'_>, parts: &mut [crate::source::SourcePart], unit: OffsetUnit) {
-    map_part_offsets(parts, |byte| from_byte(document, byte, unit));
 }
 
 /// Every offset in `parts` (their extents and anchor spans) mapped by `convert`.
@@ -443,8 +438,7 @@ pub struct ExtractResponse {
 /// [`crate::extract`] with offsets converted to `request.offset_unit`.
 pub fn extract(request: &ExtractRequest) -> Result<ExtractResponse, ApiError> {
     let document = ScalarText::new(&request.text);
-    let (citations, mut source_parts, resolutions) = extract_citations(&document, request.markup_text.as_deref(), &request.options, request.offset_unit)?;
-    convert_parts(&document, &mut source_parts, request.offset_unit);
+    let (citations, source_parts, resolutions) = extract_citations(&document, request.markup_text.as_deref(), &request.options, request.offset_unit)?;
     Ok(ExtractResponse {
         schema_version: SCHEMA_VERSION,
         offset_unit: request.offset_unit,
@@ -470,8 +464,8 @@ fn extract_citations(
     unit: OffsetUnit,
 ) -> Result<(Vec<Citation>, Vec<crate::source::SourcePart>, Vec<crate::resolve::Resolution>), ApiError> {
     let options = byte_options(document, options, unit)?;
-    let (mut citations, parts, resolutions) = crate::extract_markup_with_parts(document.value, markup, &options);
-    convert_citations(document, &mut citations, unit);
+    let (mut citations, mut parts, resolutions) = crate::extract_markup_with_parts(document.value, markup, &options);
+    in_unit(document, unit, &mut citations, &mut parts);
     Ok((citations, parts, resolutions))
 }
 
@@ -528,14 +522,13 @@ fn to_byte(
     })
 }
 
-/// Convert every byte offset in `citations` (spans, pinpoints, parentheticals,
-/// history) to `unit`. Offsets produced by the engine are always character
-/// boundaries of `document`.
-pub fn convert_citations(document: &ScalarText<'_>, citations: &mut [Citation], unit: OffsetUnit) {
-    if unit == OffsetUnit::Byte {
-        return;
-    }
-    map_citation_offsets(citations, |byte| from_byte(document, byte, unit));
+/// Every byte offset the engine gives (citations' spans, pinpoints, parentheticals and history; parts' extents and
+/// anchors) in `unit`; the engine's offsets are always character boundaries of `document`.
+fn in_unit(document: &ScalarText<'_>, unit: OffsetUnit, citations: &mut [Citation], parts: &mut [crate::source::SourcePart]) {
+    if unit == OffsetUnit::Byte { return; }
+    let convert = |byte| from_byte(document, byte, unit);
+    map_citation_offsets(citations, convert);
+    map_part_offsets(parts, convert);
 }
 
 /// Every offset in `citations` (spans, pinpoints, parentheticals, history) mapped by `convert`.
@@ -715,9 +708,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         }
     }
     let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions);
-    if let Some(document) = document.as_ref().filter(|_| unit != OffsetUnit::Byte) {
-        convert_citations(document, &mut citations, unit);
-    }
+    if let Some(document) = document.as_ref() { in_unit(document, unit, &mut citations, &mut []); }
     Ok(ResolveResponse { citations, resolutions, authorities })
 }
 
@@ -745,17 +736,6 @@ pub fn key(request: &KeyRequest) -> KeyResponse {
         key_version: key_stage::KEY_VERSION.to_owned(),
         key: key_stage::key(&request.citation),
     }
-}
-
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct TextRequest {
-    pub text: String,
-    #[serde(default)]
-    pub options: Options,
-    #[serde(default)]
-    pub offset_unit: OffsetUnit,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -786,8 +766,8 @@ pub struct KeyForTextResponse {
 }
 
 /// The key of the single citation in `text`, plus every citation's key.
-pub fn key_for_text(request: &TextRequest) -> Result<KeyForTextResponse, ApiError> {
-    let citations = extract_citations(&ScalarText::new(&request.text), None, &request.options, request.offset_unit)?.0;
+pub fn key_for_text(request: &ExtractRequest) -> Result<KeyForTextResponse, ApiError> {
+    let citations = extract_citations(&ScalarText::new(&request.text), request.markup_text.as_deref(), &request.options, request.offset_unit)?.0;
     let (key, reason, message) = match key_stage::single_key(&citations) {
         Ok(key) => (Some(key), None, None),
         Err(error) => {
