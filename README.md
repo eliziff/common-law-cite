@@ -144,8 +144,8 @@ reporter, reporterCanonical, page, number, series, chapter, section, note, ...),
 last), `parentheticals`, `history`, `parallelGroup`, `antecedent` and `key`.
 `parties` is the shared parsed name record; either side may be null.
 Bindings and resolution use it directly, without reparsing the styled extent.
-Every request and response shape is declared in TypeScript, generated from the Rust types:
-[`crates/legal-citations/bindings/`](crates/legal-citations/bindings/) (`Citation.d.ts`, `ExtractResponse.d.ts`, …).
+Every request and response shape is a Rust type ([`legal-citations-model`](crates/legal-citations-model/src/lib.rs) for the
+citation, `api.rs` for the requests); the npm package carries their TypeScript declarations, generated from them.
 `schemaVersion` (4) versions the citation shape: breaking changes bump it; new optional properties do not.
 
 ### eyecite → legal-citations

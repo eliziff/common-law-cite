@@ -90,8 +90,7 @@ method in `api.rs` (`call`/`call_value` dispatch, camelCase JSON,
 `deny_unknown_fields`, errors as `ApiError`). The Python and npm packages and the
 CLI call any method by name and marshal only JSON and offsets (`OffsetUnit`:
 bytes, chars, UTF-16): no logic, defaults or post-processing of their own. The
-TypeScript declarations of every request and response (`crates/legal-citations/bindings`) are generated from the
-Rust types by `export-types`; a breaking change to the serialized `Citation` bumps `api::SCHEMA_VERSION`. A new method gets a conformance case so every runner
+npm package's TypeScript declarations are generated from the Rust types by `export-types` when it builds; a breaking change to the serialized `Citation` bumps `api::SCHEMA_VERSION`. A new method gets a conformance case so every runner
 exercises it.
 
 **Keys are versioned.** When the output of `key` changes for any input, bump
