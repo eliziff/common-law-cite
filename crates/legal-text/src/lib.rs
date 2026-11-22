@@ -415,6 +415,12 @@ fn collapse(value: &str, blank: impl Fn(char) -> bool) -> String {
     normalized
 }
 
+/// Case- and punctuation-insensitive lookup form of a surface string, as the registry's indexes are keyed:
+/// `S.C.R.`, `S C R` and `scr` all fold to `scr`; `D.L.R. (4th)` to `dlr4th`.
+pub fn fold(surface: &str) -> String {
+    surface.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

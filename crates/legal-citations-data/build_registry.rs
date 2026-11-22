@@ -123,10 +123,9 @@ fn authored_index(table: &str, row: &Value) -> Value {
 fn journal_years(rows: &mut [Value]) {
     let years = read("registry/journal-years.json");
     let years = years.as_object().unwrap();
-    let fold = |text: &str| text.chars().filter(|character| character.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
     for row in rows {
         let names = std::iter::once(string(&row["abbreviation"]).to_owned()).chain(strings(&row["variations"]));
-        let Some(entry) = names.map(|name| fold(&name)).find_map(|name| years.get(&name)) else { continue };
+        let Some(entry) = names.map(|name| legal_text::fold(&name)).find_map(|name| years.get(&name)) else { continue };
         for bound in ["start", "end"] {
             if let Some(year) = entry[bound]["year"].as_u64() { row[bound] = json!(year); }
         }

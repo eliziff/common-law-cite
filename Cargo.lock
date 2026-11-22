@@ -624,6 +624,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "legal-grammar",
+ "legal-text",
  "serde_json",
  "unicode-normalization",
 ]

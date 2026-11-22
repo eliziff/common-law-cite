@@ -28,6 +28,7 @@ south-africa = []
 legal-grammar.workspace = true
 
 [build-dependencies]
+legal-text.workspace = true
 legal-grammar.workspace = true
 serde_json.workspace = true
 flate2 = "1"

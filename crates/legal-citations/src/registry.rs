@@ -371,15 +371,7 @@ enum CanliiName {
     Code { french: bool, at: usize },
 }
 
-/// Case- and punctuation-insensitive lookup form of a surface string:
-/// `S.C.R.`, `S C R` and `scr` all fold to `scr`; `D.L.R. (4th)` to `dlr4th`.
-pub fn fold(surface: &str) -> String {
-    surface
-        .chars()
-        .filter(|character| character.is_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect()
-}
+pub use legal_text::fold;
 
 static NONWORD: LazyLock<regex::Regex> = LazyLock::new(|| {
     let tables = legal_grammar::load_tables().expect("grammar corpus");
