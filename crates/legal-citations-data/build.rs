@@ -11,9 +11,119 @@ macro_rules! citations { ($path:literal) => { concat!("../legal-citations/", $pa
 const GRAMMAR: &str = "../legal-grammar/data/grammar-corpus.json";
 
 fn compressed_grammar() -> Vec<u8> {
+    let mut corpus: serde_json::Value = serde_json::from_slice(&fs::read(GRAMMAR).expect("grammar source")).expect("grammar JSON");
+    registry_defs(&mut corpus);
     let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
-    compressed.write_all(&fs::read(GRAMMAR).expect("grammar source")).expect("compress grammar");
+    compressed.write_all(&serde_json::to_vec(&corpus).unwrap()).expect("compress grammar");
     compressed.finish().expect("finish grammar")
+}
+
+/// The citation grammar's defs that list registry names, which live once, in the registry's rows. The statute grammar
+/// reads each form of citation by the series a law row's `forms` say it is cited in (a revised or annual statute series
+/// by year and chapter when it says nothing), French names apart where its `french` says; a court row's `bracketed`
+/// names are the neutral citations written after a bracketed year ("[2020] UKSC 5") and its `multiword` a neutral
+/// name's forms of several words ("2005 Comp. Trib. 12"); a treaty series' row names its forms (`treaty` by volume and
+/// page, `treaty_year` by year and number, `treaty_number` by number alone), with a period after each letter too. Every
+/// name the curated cue defs list must be a court's or a law's.
+fn registry_defs(corpus: &mut serde_json::Value) {
+    use serde_json::Value;
+    let rows = |name: &str| -> Vec<Value> {
+        let path = format!("../legal-citations/registry/{name}.json");
+        println!("cargo:rerun-if-changed={path}");
+        serde_json::from_slice(&fs::read(&path).expect("registry rows")).expect("registry JSON")
+    };
+    let (laws, courts, journals) = (rows("laws"), rows("courts"), rows("journals"));
+    let strings = |row: &Value, field: &str| row.get(field).and_then(Value::as_array).into_iter().flatten()
+        .filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+    let surfaces = |row: &Value| [row["abbreviation"].as_str().expect("law abbreviation").to_owned()].into_iter()
+        .chain(strings(row, "variations")).collect::<Vec<_>>();
+    let forms = |row: &Value| if row.get("forms").is_some() { strings(row, "forms") }
+        else if matches!(row["kind"].as_str(), Some("revised_statutes" | "annual_statutes")) { vec!["statute".to_owned()] }
+        else { Vec::new() };
+    // Each def and the names it lists: a law form and whether its French names, its others or both (`None`).
+    const SERIES: [(&str, &str, Option<bool>); 7] = [("ca_statute_series", "statute", Some(false)),
+        ("fr_statute_series", "statute", Some(true)), ("ca_compiled_series", "compiled", None),
+        ("ca_instrument_series", "instrument", Some(false)), ("fr_instrument_series", "instrument", Some(true)),
+        ("ca_consolidated_series", "consolidated", None), ("ca_revised_regulation_series", "revised_regulation", None)];
+    let mut names: BTreeMap<&str, std::collections::BTreeSet<String>> = BTreeMap::new();
+    for row in &laws {
+        let french = strings(row, "french");
+        for surface in surfaces(row) {
+            for (def, form, wanted) in SERIES {
+                if forms(row).iter().any(|written| written == form) && wanted.is_none_or(|wanted| french.contains(&surface) == wanted) {
+                    names.entry(def).or_default().insert(surface.clone());
+                }
+            }
+        }
+    }
+    for row in &courts {
+        for (def, field) in [("neutral_bracketed_courts", "bracketed"), ("neutral_multiword_courts", "multiword")] {
+            names.entry(def).or_default().extend(strings(row, field));
+        }
+    }
+    for row in laws.iter().chain(&journals) {
+        for (def, form) in [("treaty_series", "treaty"), ("treaty_year_series", "treaty_year"), ("treaty_number_series", "treaty_number")] {
+            let listed = names.entry(def).or_default();
+            if !strings(row, "forms").iter().any(|written| written == form) { continue; }
+            for surface in surfaces(row) {
+                if surface.chars().all(char::is_alphabetic) && !surface.is_empty() {
+                    listed.insert(surface.chars().map(|letter| format!("{letter}.")).collect());
+                }
+                listed.insert(surface);
+            }
+        }
+    }
+    const SPECIAL: &str = "\\^$.|?*+()[]{}/";
+    let escaped = |character: char| if SPECIAL.contains(character) { format!("\\{character}") } else { character.to_string() };
+    // A series name as the grammar reads it: each capital and the lower-case letters after it, each lower-case run and
+    // each number may be followed by a period ("R.S.C.", "S.Nu."), and a space is any white space or none.
+    let series = |name: &str| {
+        let (mut output, characters) = (String::new(), name.chars().collect::<Vec<_>>());
+        let mut at = 0;
+        while at < characters.len() {
+            let start = at;
+            let character = characters[at];
+            at += 1;
+            let run = |at: &mut usize, keep: fn(char) -> bool| while *at < characters.len() && keep(characters[*at]) { *at += 1; };
+            if character.is_ascii_uppercase() || character.is_ascii_lowercase() { run(&mut at, |c| c.is_ascii_lowercase()); }
+            else if character.is_numeric() { run(&mut at, char::is_numeric); }
+            else if character.is_whitespace() { run(&mut at, char::is_whitespace); }
+            let token = characters[start..at].iter().collect::<String>();
+            if character.is_whitespace() { output.push_str(r"\s*"); }
+            else if character.is_alphanumeric() { output.push_str(&token); output.push_str(r"\.?"); }
+            else { output.push_str(&escaped(character)); }
+        }
+        output
+    };
+    // A court's name as it is written: its punctuation required, a space any white space.
+    let written = |name: &str| {
+        let mut output = String::new();
+        for character in name.chars() {
+            if character.is_whitespace() { if !output.ends_with(r"\s+") { output.push_str(r"\s+"); } }
+            else { output.push_str(&escaped(character)); }
+        }
+        output
+    };
+    let defs = corpus["tables"]["citations"]["defs"].as_object_mut().expect("citation defs");
+    for (def, surfaces) in names {
+        let mut surfaces = surfaces.into_iter().collect::<Vec<_>>();
+        surfaces.sort_by_key(|surface| (std::cmp::Reverse(surface.chars().count()), surface.clone()));
+        let read = if SERIES.iter().any(|(name, ..)| *name == def) { &series as &dyn Fn(&str) -> String } else { &written };
+        let value = surfaces.iter().map(|surface| read(surface)).collect::<Vec<_>>().join("|");
+        defs.insert(def.to_owned(), Value::String(value));
+    }
+    let fold = |surface: &str| surface.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    let held = courts.iter().flat_map(|row| [row["id"].as_str().unwrap_or_default().to_owned()].into_iter()
+        .chain(strings(row, "neutral")).chain(strings(row, "aliases")).collect::<Vec<_>>())
+        .chain(laws.iter().flat_map(surfaces)).map(|surface| fold(&surface)).collect::<std::collections::HashSet<_>>();
+    for table in corpus["tables"].as_object().unwrap().values() {
+        for (def, value) in table.get("defs").and_then(Value::as_object).into_iter().flatten() {
+            if !matches!(def.as_str(), "cue_court_codes" | "cue_statute_sources") { continue; }
+            for surface in value.as_str().unwrap_or_default().split('|').filter(|surface| !held.contains(&fold(surface))) {
+                panic!("{def} lists {surface}, which no court or law row answers to: add it to registry/*.json");
+            }
+        }
+    }
 }
 
 /// The grammar this build reads itself (build_registry's literal tables go through legal-grammar), supplied as a

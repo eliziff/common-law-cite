@@ -9,8 +9,8 @@ publishing bindings and updating consumer pins are only required when requested.
 
 ## Layout
 
-- `crates/legal-grammar`: the grammar corpus (`data/grammar-corpus.json`, its
-  `manifest.json`) and the code that expands and compiles it.
+- `crates/legal-grammar`: the grammar corpus (`data/grammar-corpus.json`) and the
+  code that expands and compiles it.
 - `crates/legal-citations`: the pipeline (`find` → `classify` → `metadata` →
   `parallel` → `resolve` → `key`), `format`, `url`, `annotate`, `clean`,
   `excerpt`, the registry (`registry/*.json`) and `api.rs`, the JSON surface.
@@ -28,19 +28,17 @@ reference, provision or footnote-label pattern is a corpus entry: an `id`, the
 must match (with the expected groups) and inputs that must not (`groups: null`).
 Stage code compiles entries by id; it does not carry its own citation regexes.
 Change a pattern by changing its entry and its vectors in the same commit, keep
-dialects that differ side by side instead of merging them, and update
-`manifest.json` (sha256, entry and vector counts). The corpus must keep
+dialects that differ side by side instead of merging them. The corpus must keep
 compiling under both the Rust (`fancy-regex`/`regex`) and ECMAScript dialects.
 
 **Registry data is JSON, not code.** Courts, reporters, series, journals and
 jurisdictions are rows in `crates/legal-citations/registry/*.json`, read by
 every binding through `registry`. No court, reporter or series tables in Rust
 source, and no per-binding copies. The grammar spells out no names of its own:
-`tools/registry-grammar.py` writes every name list the corpus reads from the
-registry (a law row's `forms` and `french` for the statute and treaty series, a
-court row's `bracketed` and `multiword` for the neutral citations), checks that
-the curated cue defs list only registry names, and runs `--check` in CI; run it
-after editing the registry. The US extractors are built from
+the data crate's build writes every name list the corpus reads from the registry
+(a law row's `forms` and `french` for the statute and treaty series, a court row's
+`bracketed` and `multiword` for the neutral citations) and fails when a curated cue
+def lists a name no registry row answers to. The US extractors are built from
 `registry/upstream/reporters-db` when the crate builds, and an upstream record
 of a kind the registry cannot hold fails the build rather than being dropped.
 Add the row; never put a name in the grammar.
