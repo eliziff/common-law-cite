@@ -3,16 +3,12 @@
 // code shared with the browser entry.
 import { readFileSync } from "node:fs";
 import { initSync as wasmInitSync, call as rawCall } from "./pkg/legal_citations_wasm.js";
-import { makeApi, LegalCitationsError } from "./api.js";
+import { makeApi } from "./api.js";
 
 wasmInitSync({ module: readFileSync(new URL("./pkg/legal_citations_wasm_bg.wasm", import.meta.url)) });
 
 export async function init() {}
 export function initSync() {}
 
-const api = makeApi(() => rawCall);
-
-export { LegalCitationsError };
-export const {
-  call, extract, resolve, key, keyForText, format, formatPinpoint, url, annotate, clean, registry, hasCitation, version,
-} = api;
+export { LegalCitationsError } from "./api.js";
+export const { call, api } = makeApi(() => rawCall);

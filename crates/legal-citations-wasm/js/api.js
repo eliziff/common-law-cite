@@ -1,6 +1,7 @@
-// Shared JS surface over the wasm `call(method, requestJson)` export. The engine validates every request (unknown
-// keys are errors) and reads extraction options at the top level. Offsets default to UTF-16 code units, i.e.
-// JavaScript string indices.
+// The JSON API over the wasm `call(method, requestJson)` export: `call(method, request)`, and `api`, whose every
+// property is the method of that name (`api.extract("R v Jordan, 2016 SCC 27")`, `api.keyForText({ text, options })`)
+// returning its response. A string argument is the request's `text`, and a request with text reads its offsets as
+// JavaScript string indices (UTF-16 code units) unless its `offsetUnit` says otherwise.
 
 export class LegalCitationsError extends Error {
   constructor(code, message) {
@@ -9,6 +10,9 @@ export class LegalCitationsError extends Error {
     this.code = code;
   }
 }
+
+// The methods whose offsets a request with text gives in its `offsetUnit`.
+const OFFSETS = new Set(["extract", "resolve", "splitSources", "keyForText", "format", "url", "annotate"]);
 
 export function makeApi(getRawCall) {
   function call(method, request = {}) {
@@ -26,23 +30,12 @@ export function makeApi(getRawCall) {
     }
     return JSON.parse(response);
   }
-
-  const citationOrText = (input) => typeof input === "string" ? { text: input, offsetUnit: "utf16" } : { citation: input };
-
-  return {
-    call,
-    resolve: (citations, options = {}) => call("resolve", { citations, ...options }),
-    extract: (text, options = {}) => call("extract", { text, offsetUnit: "utf16", ...options }).citations,
-    key: (citation) => call("key", { citation }).key,
-    keyForText: (text, options = {}) => call("keyForText", { text, offsetUnit: "utf16", ...options }),
-    format: (input, options = {}) => call("format", { ...citationOrText(input), ...options }).citations,
-    formatPinpoint: (kind, locators, options = {}) => call("format", { pinpoint: { kind, locators }, ...options }).pinpoint,
-    url: (input, options = {}) => call("url", { ...citationOrText(input), ...options }).urls,
-    annotate: (text, options = {}) => call("annotate", { text, offsetUnit: "utf16", ...options }).text,
-    clean: (text, steps) => call("clean", { text, steps }).text,
-    registry: (table, surface) => call("registry", { ...(table === undefined ? {} : { table }),
-      ...(surface === undefined ? {} : { surface }) }),
-    hasCitation: (text) => call("hasCitation", { text }).hasCitation,
-    version: () => call("version"),
-  };
+  const api = new Proxy({}, {
+    get: (_, method) => typeof method !== "string" ? undefined : (text, request = {}) => {
+      const body = typeof text === "string" ? { ...request, text } : { ...(text ?? {}) };
+      if (OFFSETS.has(method) && "text" in body) body.offsetUnit ??= "utf16";
+      return call(method, body);
+    },
+  });
+  return { call, api };
 }

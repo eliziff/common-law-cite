@@ -59,11 +59,14 @@ JavaScript (Node and Deno load the WebAssembly synchronously; browsers and
 extensions call `init()` once):
 
 ```js
-import { init, extract, keyForText } from "legal-citations";
+import { init, api } from "legal-citations";
 await init(); // no-op under Node/Deno
-const [citation] = extract("R v Jordan, 2016 SCC 27");
+const [citation] = api.extract(text).citations;
 text.slice(citation.span.start, citation.span.end); // offsets are UTF-16 code units
+api.keyForText("R v Jordan, 2016 SCC 27").key;
 ```
+
+`api`'s every property is the API method of that name; a string argument is the request's `text`.
 
 In a Manifest V3 extension, allow WebAssembly compilation in extension pages:
 `"content_security_policy": {"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"}`,
@@ -142,7 +145,7 @@ last), `parentheticals`, `history`, `parallelGroup`, `antecedent` and `key`.
 `parties` is the shared parsed name record; either side may be null.
 Bindings and resolution use it directly, without reparsing the styled extent.
 The JSON Schema is [`conformance/schema/citation.schema.json`](conformance/schema/citation.schema.json)
-(`schemaVersion` 2: breaking changes bump it; new optional properties do not).
+(`schemaVersion` 4: breaking changes bump it; new optional properties do not).
 
 ### eyecite → legal-citations
 
