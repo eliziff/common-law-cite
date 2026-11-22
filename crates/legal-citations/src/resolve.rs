@@ -263,7 +263,7 @@ impl<'a> Resolver<'a> {
         -> Option<i64> {
         let citation = &self.citations[position];
         let text = if citation.full_span.text.is_empty() { &citation.span.text } else { &citation.full_span.text };
-        let written = *short_forms::written_notes(text).first()?;
+        let written = u64::from(citation.fields.note?);
         let hint = crate::registry::fold(&short_forms::supra_hint(text, true));
         if hint.is_empty() { return None; }
         let notes = self.notes?;
@@ -1099,7 +1099,7 @@ impl<'a> Resolver<'a> {
         // The part the reference names: of the note a supra numbers (the one its reading wrote, else its own text's), the
         // latest part naming the work, else the latest part naming it anywhere.
         let target_part = target.filter(|_| !self.source_parts.is_empty()).and_then(|target| {
-            let note = note.or_else(|| (citation.form == Form::Supra).then(|| short_forms::written_notes(written).first().copied()).flatten());
+            let note = note.or_else(|| (citation.form == Form::Supra).then_some(citation.fields.note).flatten().map(u64::from));
             let naming = || history.records.iter().rev().filter(|record| record.target == Some(target) && record.part.is_some());
             naming().find(|record| note.is_some_and(|number| record.in_note(number))).or_else(|| naming().next())
                 .and_then(|record| record.part)
