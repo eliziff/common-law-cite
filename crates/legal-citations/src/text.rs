@@ -15,6 +15,20 @@ pub(crate) fn plain_number(digits: &str) -> &str {
     if trimmed.is_empty() && !digits.is_empty() { "0" } else { trimmed }
 }
 
+/// `text` in NFKC, with typographic quotes, dashes and no-break spaces folded to ASCII and byte order marks dropped.
+pub(crate) fn plain_typography(text: &str) -> std::borrow::Cow<'_, str> {
+    use unicode_normalization::UnicodeNormalization;
+    if text.is_ascii() { return std::borrow::Cow::Borrowed(text); }
+    text.nfkc().filter_map(|character| match character {
+        '\u{2018}' | '\u{2019}' | '\u{201a}' | '\u{201b}' => Some('\''),
+        '\u{201c}' | '\u{201d}' | '\u{201e}' => Some('"'),
+        '\u{2010}'..='\u{2014}' => Some('-'),
+        '\u{00a0}' => Some(' '),
+        '\u{feff}' => None,
+        _ => Some(character),
+    }).collect::<String>().into()
+}
+
 /// The words of `value` without accents, lowercased, split at every run of non-alphanumerics.
 pub(crate) fn folded_words(value: &str) -> Vec<String> {
     use unicode_normalization::UnicodeNormalization;

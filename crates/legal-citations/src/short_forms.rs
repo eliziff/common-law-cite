@@ -171,9 +171,8 @@ impl ReferenceSource {
 }
 
 fn ref_normalize(value: &str) -> String {
-    value.split(crate::text::python_whitespace).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ")
-        .replace(['‘', '’'], "'").replace(['“', '”'], "\"")
-        .replace(['–', '—'], "-").to_lowercase()
+    crate::text::plain_typography(value).split(crate::text::python_whitespace).filter(|part| !part.is_empty())
+        .collect::<Vec<_>>().join(" ").to_lowercase()
 }
 
 /// Reference markers, preserving the note/n/nn pattern precedence.

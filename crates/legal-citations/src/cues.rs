@@ -6,11 +6,9 @@
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
 use regex::Regex;
-use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
-use unicode_normalization::UnicodeNormalization;
 
 /// Legal Structure's partial SCR/RCS page cue for printed pagination.
 pub fn canadian_report_start(text: &str) -> Option<u32> {
@@ -260,25 +258,6 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
     spans
 }
 
-/// NFKC, with typographic quotes, dashes and no-break spaces folded to ASCII.
-fn normalize(text: &str) -> Cow<'_, str> {
-    if text.is_ascii() {
-        return Cow::Borrowed(text);
-    }
-    Cow::Owned(
-        text.nfkc()
-            .filter_map(|character| match character {
-                '\u{2018}' | '\u{2019}' | '\u{201a}' | '\u{201b}' => Some('\''),
-                '\u{201c}' | '\u{201d}' | '\u{201e}' => Some('"'),
-                '\u{2010}'..='\u{2014}' => Some('-'),
-                '\u{00a0}' => Some(' '),
-                '\u{feff}' => None,
-                _ => Some(character),
-            })
-            .collect(),
-    )
-}
-
 fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
     static SLOTS: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
     static ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
@@ -342,7 +321,7 @@ pub fn warm_layout() {
 /// neutral, report or statute citation, a two-party case name, a section,
 /// paragraph or page pinpoint, `supra note`/`ibid`, or a periodical block.
 pub fn layout_has_citation_signal(text: &str) -> bool {
-    let normalized = normalize(text);
+    let normalized = crate::text::plain_typography(text);
     if LAYOUT_SIGNAL_CASED.is_match(&normalized) || LAYOUT_SIGNAL_FOLDED.is_match(&normalized) {
         return true;
     }
