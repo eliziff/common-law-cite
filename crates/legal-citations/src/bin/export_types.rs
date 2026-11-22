@@ -21,7 +21,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         SourceFieldsRequest,
         legal_citations::source::SourceSplit,
         legal_citations::source::SourceFields,
-        legal_citations::short_forms::InferredShortForm,
         legal_citations::short_forms::ReferenceInfo,
         KeyRequest,
         KeyResponse,

@@ -478,13 +478,15 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     for citation in &mut citations {
         us::finish(citation);
     }
+    for citation in &mut citations {
+        key::identify(citation, options.alias_keys);
+    }
     if options.parallel {
         parallel::group(text, &mut citations);
-    }
-    for citation in &mut citations {
-        citation.alias = aliases::resolve(citation);
-        citation.key = citation.alias.as_ref().filter(|_| options.alias_keys).map(|target| target.key.clone())
-            .or_else(|| key::key_in(citation, registry::registry()));
+        // A member given its group's court, jurisdiction or year is identified with them.
+        for citation in citations.iter_mut().filter(|citation| citation.parallel_group.is_some()) {
+            key::identify(citation, options.alias_keys);
+        }
     }
     find::ocr_twins(&mut citations);
     find::titled_chapters(&mut citations);
@@ -535,14 +537,7 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     let resolutions = if options.resolve {
         let resolutions = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
             &parts, &linking, &options.extents, Some(text));
-        // Each citation by its index, the first that holds it as a search from the start finds it.
-        let mut positions = std::collections::HashMap::with_capacity(citations.len());
-        for (position, citation) in citations.iter().enumerate() { positions.entry(citation.index).or_insert(position); }
-        for resolution in &resolutions {
-            if let Some(&position) = positions.get(&resolution.index) {
-                citations[position].antecedent = resolution.antecedent;
-            }
-        }
+        resolve::set_antecedents(&mut citations, &resolutions);
         resolutions
     } else { Vec::new() };
     if options.remove_ambiguous {

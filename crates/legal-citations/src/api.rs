@@ -573,9 +573,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         // may have removed or edited citations since the previous resolution.
         citation.antecedent = None;
         citation.reasons.retain(|reason| reason != "source_alias_conflict");
-        citation.alias = crate::aliases::resolve(citation);
-        citation.key = citation.alias.as_ref().map(|target| target.key.clone())
-            .or_else(|| key_stage::key_in(citation, crate::registry::registry()));
+        key_stage::identify(citation, true);
     }
     if let Some(notes) = notes.as_deref() { check_notes("resolve", notes)?; }
     if !source_parts.is_empty() {
@@ -613,11 +611,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
     let resolutions = crate::resolve::resolve_with_sources(&citations, notes.as_deref(), &links,
         order, &source_parts, &crate::Linking::chosen(request.linking.as_ref(), request.split_tier), &request.extents,
         request.text.as_deref());
-    for resolution in &resolutions {
-        if let Some(citation) = citations.iter_mut().find(|citation| citation.index == resolution.index) {
-            citation.antecedent = resolution.antecedent;
-        }
-    }
+    crate::resolve::set_antecedents(&mut citations, &resolutions);
     let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions);
     if let Some(document) = document.as_ref() { in_unit(document, unit, &mut citations, &mut []); }
     Ok(ResolveResponse { citations, resolutions, authorities })
@@ -643,10 +637,9 @@ pub struct KeyResponse {
 /// The identity key of one full citation (see [`crate::key`]); `null` for
 /// back references and authorities without a stable identity.
 pub fn key(request: &KeyRequest) -> KeyResponse {
-    KeyResponse {
-        key_version: key_stage::KEY_VERSION.to_owned(),
-        key: key_stage::key(&request.citation),
-    }
+    let mut citation = request.citation.clone();
+    key_stage::identify(&mut citation, true);
+    KeyResponse { key_version: key_stage::KEY_VERSION.to_owned(), key: citation.key }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -679,16 +672,9 @@ pub struct KeyForTextResponse {
 /// The key of the single citation in `text`, plus every citation's key.
 pub fn key_for_text(request: &ExtractRequest) -> Result<KeyForTextResponse, ApiError> {
     let citations = extract_citations(&ScalarText::new(&request.text), &request.options, request.offset_unit)?.0;
-    let (key, reason, message) = match key_stage::single_key(&citations) {
+    let (key, reason, message) = match key_stage::text_key(&citations, &request.text) {
         Ok(key) => (Some(key), None, None),
-        Err(error) => {
-            let reason = match error {
-                key_stage::KeyError::NoCitation => "no_citation",
-                key_stage::KeyError::Multiple(_) => "multiple_citations",
-                key_stage::KeyError::NoIdentity => "no_identity",
-            };
-            (None, Some(reason.to_owned()), Some(error.to_string()))
-        }
+        Err(error) => (None, Some(error.reason().to_owned()), Some(error.to_string())),
     };
     let keys = citations
         .iter()

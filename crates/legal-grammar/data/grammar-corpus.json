@@ -4640,7 +4640,7 @@
         },
         {
           "id": "url.chapter-label",
-          "pattern": "(?i)^(?:chapitre|chapter|chap|ch|c)\\.?\\s+",
+          "pattern": "(?i)^(?:chapitre|chapter|chap|ch|c)(?:\\.\\s*|\\s+)",
           "flags": "",
           "rust": true,
           "canonical": {},

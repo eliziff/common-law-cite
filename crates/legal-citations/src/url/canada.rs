@@ -252,15 +252,15 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
         // observed parallel to its canonical citation before reading route metadata.
         let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
         return crate::extract(&value, &options).iter().find_map(|citation| {
-            let alias = crate::aliases::resolve(citation);
+            let alias = citation.alias.clone();
             if let Some(info) = alias.as_ref().and_then(|target| crate::aliases::canonical(target, &options))
                 .and_then(|canonical| citation_alias_target_info(&canonical, language)) {
                 return Some(info);
             }
             citation_alias_target_info(citation, language).or_else(|| {
                 // A decision with no route of its own (a report before neutral citations): its CanLII document by key.
-                let key = alias.map(|target| target.key).or_else(|| key::key_in(citation, registry::registry()))?;
-                CANLII_IDS.get(&key).filter(|target| PATH.is_match(target))
+                let key = key::identity(citation)?;
+                CANLII_IDS.get(key).filter(|target| PATH.is_match(target))
                     .and_then(|target| canlii_alias_target_info(target, language))
             })
         });

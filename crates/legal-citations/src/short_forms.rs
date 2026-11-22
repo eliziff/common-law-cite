@@ -48,13 +48,6 @@ pattern!(READING_SIGNAL, "ref.registry.reading-signal");
 pattern!(PUBLICATION_FACTS, "ref.registry.publication-facts");
 pattern!(SHORT_FORM_WORDING, "ref.registry.short-form-wording");
 
-#[derive(Clone, Debug, Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct InferredShortForm {
-    pub value: String,
-    pub rule: &'static str,
-}
-
 fn has_explicit(text: &str) -> bool {
     EXPLICIT.captures_iter(text).any(|captures| {
         let value = captures[1].trim();
@@ -81,12 +74,13 @@ fn author_short_form(names: &[String]) -> String {
     }
 }
 
-pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<InferredShortForm> {
+/// The short forms a work's citation implies: a case's style and parties, an act's title and acronym, a work's authors.
+pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
     if text.is_empty() || REFERENCE.is_match(text) || has_explicit(text) { return Vec::new(); }
     let cleaned = SIGNAL.replace(text.trim(), "");
     let clean = cleaned.trim();
     let mut forms = Vec::new();
-    let mut add = |value: &str, rule| forms.push(InferredShortForm { value: value.to_owned(), rule });
+    let mut add = |value: &str| forms.push(value.to_owned());
     use crate::Authority;
     if kind == Authority::Case {
         let style = CASE_CITE.find(clean).map_or_else(
@@ -94,19 +88,19 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<InferredShortForm
             |citation| clean[..citation.start()].trim_end_matches([' ', ',', '.', ';']));
         if let Some(parts) = PARTIES.captures(style) {
             let (left, right) = (parts[1].trim(), parts[2].trim());
-            add(style, "case_style");
-            if !crate::find::crown(left) { add(left, "case_party"); }
-            add(right, "case_party");
+            add(style);
+            if !crate::find::crown(left) { add(left); }
+            add(right);
         }
     }
     if kind.is_legislation() {
         if let Some(captures) = ACT.captures(clean) {
             let title = captures[1].trim();
-            add(title, "legislation_title");
+            add(title);
             let words = title.split_whitespace().collect::<Vec<_>>();
             let acronym = words.iter().filter_map(|word| word.chars().next())
                 .filter(|character| character.is_uppercase()).collect::<String>();
-            if words.len() >= 3 && acronym.chars().count() >= 2 { add(&acronym, "legislation_acronym"); }
+            if words.len() >= 3 && acronym.chars().count() >= 2 { add(&acronym); }
         }
     }
     if matches!(kind, Authority::Journal | Authority::Book | Authority::BookChapter | Authority::GovernmentDocument | Authority::Webpage) {
@@ -114,10 +108,10 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<InferredShortForm
             || clean.split(',').next().unwrap_or(clean).trim(),
             |position| clean[..position].trim_matches([' ', ',']));
         let short = author_short_form(&surname_list(prefix));
-        if !short.is_empty() { add(&short, "secondary_authors"); }
+        if !short.is_empty() { add(&short); }
     }
     let mut seen = HashSet::new();
-    forms.retain(|form| !form.value.is_empty() && seen.insert(legal_text::fold(&form.value)));
+    forms.retain(|form| !form.is_empty() && seen.insert(legal_text::fold(form)));
     forms
 }
 
@@ -131,7 +125,7 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     let hint = HINT_SIGNAL.replace(hint, "");
     let mut candidates = Vec::new();
     if !hint.is_empty() { candidates.push(hint.to_string()); }
-    candidates.extend(infer(&hint, crate::Authority::Case).into_iter().map(|form| form.value));
+    candidates.extend(infer(&hint, crate::Authority::Case));
     let author = author_short_form(&surname_list(&hint));
     if !author.is_empty() { candidates.push(author); }
     let mut seen = HashSet::new();

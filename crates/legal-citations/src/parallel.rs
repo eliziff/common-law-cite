@@ -105,21 +105,20 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
 /// Readings that always name two different decisions.
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if left.is_ambiguous() || right.is_ambiguous() { return true; }
-    let keys = [key::key(left), key::key(right)];
+    let keys = [key::identity(left), key::identity(right)];
     // Evidence-backed aliases can contradict a printed parallel even when
     // the two members use different reporters and have no written courts.
-    let canonical = |citation: &Citation, key: &Option<String>| {
-        crate::aliases::resolve(citation).map(|target| target.key)
-            .or_else(|| key.clone().filter(|_| citation.format == Some(Format::Neutral)))
-    };
-    if let (Some(left), Some(right)) = (canonical(left, &keys[0]), canonical(right, &keys[1])) {
+    fn canonical<'a>(citation: &'a Citation, key: Option<&'a str>) -> Option<&'a str> {
+        citation.alias.as_ref().map(|target| target.key.as_str()).or(key.filter(|_| citation.format == Some(Format::Neutral)))
+    }
+    if let (Some(left), Some(right)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
         if left != right { return true; }
     }
     // A decision has one neutral citation and one CanLII identifier.
     if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
-        let identity = |citation: &Citation, key: &Option<String>| key.clone().unwrap_or_else(||
+        let identity = |citation: &Citation, key: Option<&str>| key.map(str::to_owned).unwrap_or_else(||
             format!("{:?}:{:?}:{:?}", citation.fields.year, citation.fields.series, citation.fields.number));
-        if identity(left, &keys[0]) != identity(right, &keys[1]) {
+        if identity(left, keys[0]) != identity(right, keys[1]) {
             return true;
         }
     }

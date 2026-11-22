@@ -126,22 +126,9 @@ fn supports_court(citation: &Citation, court: &str) -> bool {
         && citation.court.as_ref().is_none_or(|candidate| candidate.id == court)
 }
 
-pub(crate) fn for_key(citation: &Citation, structural_key: &str) -> Option<AliasTarget> {
-    if citation.is_ambiguous() || TABLE.blocked(&legal_text::fold(&citation.span.text)) {
-        return None;
-    }
-    let row = TABLE.targets.find(TABLE.strings, 0, structural_key)?;
-    if TABLE.court(TABLE.targets, row).is_some_and(|court| !supports_court(citation, court)) {
-        return None;
-    }
-    Some(TABLE.target(TABLE.targets, row))
-}
-
-/// The observed row of the citation's written form, when that form identifies its record and court.
-fn observed(citation: &Citation) -> Option<usize> {
-    let form = legal_text::fold(&citation.span.text);
-    if TABLE.blocked(&form) { return None; }
-    let evidence = TABLE.observed.find(TABLE.strings, 0, &form)?;
+/// The observed row of the citation's written form (`form`, folded), when that form identifies its record and court.
+fn observed(citation: &Citation, form: &str, structural: Option<&str>) -> Option<usize> {
+    let evidence = TABLE.observed.find(TABLE.strings, 0, form)?;
     // A bare volume/page can recur when a reporter uses the year as its
     // volume or changes numbering regimes. The source index's observed row
     // identifies its record, but the shorter written form does not identify
@@ -150,7 +137,7 @@ fn observed(citation: &Citation) -> Option<usize> {
         let registry = registry::registry();
         let surface = citation.fields.reporter.as_deref()?;
         if registry.reporters_by_surface(surface).len() == 1
-            && key::key_in(citation, registry).is_none() { return None; }
+            && structural.is_none() { return None; }
     }
     if !supports_court(citation, observed_court_id(evidence)) { return None; }
     Some(evidence)
@@ -161,20 +148,27 @@ fn observed_court_id(row: usize) -> &'static str {
 }
 
 pub(crate) fn observed_court(citation: &Citation) -> Option<&'static registry::Court> {
-    registry::registry().court(observed_court_id(observed(citation)?))
+    let form = legal_text::fold(&citation.span.text);
+    if TABLE.blocked(&form) { return None; }
+    let structural = key::key_in(citation, registry::registry());
+    registry::registry().court(observed_court_id(observed(citation, &form, structural.as_deref())?))
 }
 
-pub fn resolve(citation: &Citation) -> Option<AliasTarget> {
+/// The alias target of a full citation whose structural key is `structural` ([`key::identify`] sets it).
+pub(crate) fn resolve(citation: &Citation, structural: Option<&str>) -> Option<AliasTarget> {
     if citation.form != Form::Full || citation.is_ambiguous() { return None; }
-    let structural = key::key_in(citation, registry::registry())
-        .and_then(|key| for_key(citation, &key));
-    if let Some(evidence) = observed(citation) {
+    let form = legal_text::fold(&citation.span.text);
+    if TABLE.blocked(&form) { return None; }
+    let target = structural.and_then(|key| TABLE.targets.find(TABLE.strings, 0, key))
+        .filter(|&row| TABLE.court(TABLE.targets, row).is_none_or(|court| supports_court(citation, court)))
+        .map(|row| TABLE.target(TABLE.targets, row));
+    if let Some(evidence) = observed(citation, &form, structural) {
         // Keep the full provenance for equivalent structural spellings. An
         // exact observed form still controls when the structural reading differs.
         let key = TABLE.strings.get(TABLE.observed.get(evidence, 1));
-        return structural.filter(|target| target.key == key).or_else(|| Some(TABLE.target(TABLE.observed, evidence)));
+        return target.filter(|target| target.key == key).or_else(|| Some(TABLE.target(TABLE.observed, evidence)));
     }
-    structural
+    target
 }
 
 /// The one citation an alias target's citation reads as under `options`; none where it reads as more or none.

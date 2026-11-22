@@ -99,10 +99,17 @@ static CODE_SECTION: LazyLock<legal_grammar::CompiledEcmascriptGrammar> = LazyLo
 
 pub const KEY_VERSION: &str = "4";
 
-/// The v3 key of a full citation against the embedded registry.
-pub fn key(citation: &Citation) -> Option<String> {
-    crate::aliases::resolve(citation).map(|target| target.key)
-        .or_else(|| key_in(citation, registry::registry()))
+/// A citation's identity, set once: its alias target (an observed parallel's), and its key, the alias target's where
+/// `alias_keys` and there is one, else its structural key.
+pub(crate) fn identify(citation: &mut Citation, alias_keys: bool) {
+    let structural = key_in(citation, registry::registry());
+    citation.alias = crate::aliases::resolve(citation, structural.as_deref());
+    citation.key = citation.alias.as_ref().filter(|_| alias_keys).map(|target| target.key.clone()).or(structural);
+}
+
+/// A citation's identity whatever `alias_keys` chose: its alias target's key, else its own.
+pub(crate) fn identity(citation: &Citation) -> Option<&str> {
+    citation.alias.as_ref().map(|target| target.key.as_str()).or(citation.key.as_deref())
 }
 
 /// The structural v3 key against `registry`, before evidence-backed parallels.
@@ -123,11 +130,8 @@ pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
     }
     let parts = match citation.format? {
         Format::Neutral => neutral(citation, registry)?,
-        Format::Reporter if citation.authority == Authority::Journal => journal(citation, registry)?,
+        Format::Reporter | Format::Publication if citation.authority == Authority::Journal => journal(citation, registry)?,
         Format::Reporter => reporter(citation, registry)?,
-        Format::Publication if citation.authority == Authority::Journal => {
-            journal(citation, registry)?
-        }
         Format::CanLii => vec![
             "canlii".into(),
             year(citation.fields.year.as_deref()?)?,
@@ -154,6 +158,13 @@ pub enum KeyError {
     NoIdentity,
 }
 
+impl KeyError {
+    /// The reason a response names (`no_citation`, `multiple_citations`, `no_identity`).
+    pub fn reason(&self) -> &'static str {
+        match self { Self::NoCitation => "no_citation", Self::Multiple(_) => "multiple_citations", Self::NoIdentity => "no_identity" }
+    }
+}
+
 impl fmt::Display for KeyError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -178,9 +189,13 @@ pub fn key_for_text(text: &str) -> Result<String, KeyError> {
         notes: None,
         ..Default::default()
     };
-    let citations = crate::extract(text, &options);
-    match single_key(&citations) {
-        // The Charter by its short name alone, with a pinpoint ("Charter, s 8", "s 7 of the Charter").
+    text_key(&crate::extract(text, &options), text)
+}
+
+/// The key of the single full citation of those extracted from `text`, or of the Charter where `text` names it by its
+/// short name alone, with a pinpoint ("Charter, s 8", "s 7 of the Charter").
+pub(crate) fn text_key(citations: &[Citation], text: &str) -> Result<String, KeyError> {
+    match single_key(citations) {
         Err(KeyError::NoCitation) if charter_short_name(text) => Ok(format!("{KEY_VERSION}:{CHARTER_KEY}")),
         result => result,
     }
@@ -229,11 +244,7 @@ pub(crate) fn single_key(citations: &[Citation]) -> Result<String, KeyError> {
         .collect::<Vec<_>>();
     match full.as_slice() {
         [] => Err(KeyError::NoCitation),
-        [only] => only
-            .key
-            .clone()
-            .or_else(|| key(only))
-            .ok_or(KeyError::NoIdentity),
+        [only] => only.key.clone().ok_or(KeyError::NoIdentity),
         many => Err(KeyError::Multiple(many.len())),
     }
 }
@@ -252,17 +263,14 @@ fn neutral(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     ])
 }
 
+/// The citation's registry court: its own, else the one its neutral identifier names.
+fn registry_court(citation: &Citation, registry: &Registry) -> Option<String> {
+    citation.court.as_ref().filter(|court| !court.id.is_empty()).map(|court| court.id.clone())
+        .or_else(|| registry.court_by_surface(citation.fields.series.as_deref()?).map(|court| court.id.clone()))
+}
+
 fn court_id(citation: &Citation, registry: &Registry) -> Option<String> {
-    if let Some(court) = &citation.court {
-        if !court.id.is_empty() {
-            return Some(court.id.clone());
-        }
-    }
-    let series = citation.fields.series.as_deref()?;
-    Some(match registry.court_by_surface(series) {
-        Some(court) => court.id.clone(),
-        None => nonempty(fold(series))?,
-    })
+    registry_court(citation, registry).or_else(|| nonempty(fold(citation.fields.series.as_deref()?)))
 }
 
 /// The reporter id/edition component and whether its numbering uses the year
@@ -356,11 +364,8 @@ fn database(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .or(fields.series.as_deref())?;
     let canonical = registry.reporter_by_surface(surface).map_or(surface, |(_, canonical)| canonical);
     let trimmed = canonical.trim().trim_end_matches('.');
-    let trimmed = trimmed
-        .strip_suffix(" No")
-        .or_else(|| trimmed.strip_suffix(" no"))
-        .or_else(|| trimmed.strip_suffix(" NO"))
-        .unwrap_or(trimmed);
+    let trimmed = trimmed.len().checked_sub(3).filter(|&at| trimmed.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(" no")))
+        .map_or(trimmed, |at| &trimmed[..at]);
     // Source reporter grammars capture a database's citation year as
     // its volume. A parenthetical decision date is separate metadata.
     let year = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
@@ -376,18 +381,7 @@ fn docket(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     // identity can be represented without conflating those decisions.
     if citation.reasons.iter().any(|reason| reason == "unreported_grammar") { return None; }
     let fields = &citation.fields;
-    let court = citation
-        .court
-        .as_ref()
-        .filter(|court| !court.id.is_empty())
-        .map(|court| court.id.clone())
-        .or_else(|| {
-            fields
-                .series
-                .as_deref()
-                .and_then(|series| registry.court_by_surface(series))
-                .map(|court| court.id.clone())
-        })?;
+    let court = registry_court(citation, registry)?;
     let docket = fields.docket.as_deref().or(fields.number.as_deref())?;
     Some(vec!["docket".into(), court, nonempty(ident(docket))?])
 }
@@ -408,27 +402,16 @@ fn series_parts(citation: &Citation, registry: &Registry) -> (String, String) {
     (jurisdiction, series)
 }
 
-fn strip_chapter_label(chapter: &str) -> &str {
-    let trimmed = chapter.trim();
-    let lower = trimmed.to_lowercase();
-    for label in ["chapitre", "chapter", "chap", "ch", "c"] {
-        if lower.starts_with(label) {
-            let rest = &trimmed[label.len()..];
-            // The label must be followed by a separator: `c C-46`, `ch. 5`.
-            if rest.starts_with(['.', ' ', '\u{a0}']) {
-                let rest = rest.trim_start_matches(['.', ' ', '\u{a0}']);
-                if !rest.is_empty() {
-                    return rest;
-                }
-            }
-        }
-    }
-    trimmed
+/// A chapter without its label (`c C-46`, `ch. 5`, `chapitre 3`): the corpus's `url.chapter-label`.
+pub(crate) fn chapter_number(chapter: &str) -> &str {
+    static LABEL: LazyLock<regex::Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("url.chapter-label").unwrap());
+    let chapter = chapter.trim();
+    LABEL.find(chapter).map_or(chapter, |label| chapter[label.end()..].trim()).trim()
 }
 
 fn statute(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let fields = &citation.fields;
-    let chapter = nonempty(ident(strip_chapter_label(fields.chapter.as_deref()?)))?;
+    let chapter = nonempty(ident(chapter_number(fields.chapter.as_deref()?)))?;
     let (jurisdiction, series) = series_parts(citation, registry);
     let year = fields
         .year
@@ -444,7 +427,7 @@ fn regulation(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let (jurisdiction, series) = series_parts(citation, registry);
     let written = fields.regulation.as_deref().or(fields.number.as_deref());
     let (year_part, number) = if let Some(chapter) = fields.chapter.as_deref() {
-        let mut number = nonempty(ident(strip_chapter_label(chapter)))?;
+        let mut number = nonempty(ident(chapter_number(chapter)))?;
         if let Some(regulation) = written {
             let regulation = regulation
                 .trim()
@@ -631,20 +614,21 @@ fn in_doubt(citation: &Citation) -> bool {
         && !citation.interpretations.iter().any(|candidate| candidate.kind == reading.kind && candidate.selected))
 }
 
-pub(crate) fn selected_journal<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Journal> {
+/// The registry row of `kind` classification selected for the citation, else the one `surface` names; none in doubt.
+fn selected<'r, T>(citation: &Citation, kind: &str, rows: &'r [T], id: fn(&T) -> &str, by_surface: Option<&'r T>) -> Option<&'r T> {
     if in_doubt(citation) { return None; }
-    if let Some(chosen) = citation.interpretations.iter().find(|entry| entry.kind == "journal" && entry.selected) {
-        return registry.journals.iter().find(|journal| journal.id == chosen.id);
+    match citation.interpretations.iter().find(|entry| entry.kind == kind && entry.selected) {
+        Some(chosen) => rows.iter().find(|row| id(row) == chosen.id),
+        None => by_surface,
     }
-    registry.journal_by_surface(surface)
+}
+
+pub(crate) fn selected_journal<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Journal> {
+    selected(citation, "journal", &registry.journals, |journal| &journal.id, registry.journal_by_surface(surface))
 }
 
 pub(crate) fn selected_series<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Series> {
-    if in_doubt(citation) { return None; }
-    if let Some(chosen) = citation.interpretations.iter().find(|entry| entry.kind == "series" && entry.selected) {
-        return registry.series.iter().find(|series| series.id == chosen.id);
-    }
-    registry.series_by_surface(surface)
+    selected(citation, "series", &registry.series, |series| &series.id, registry.series_by_surface(surface))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

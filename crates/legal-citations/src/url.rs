@@ -312,9 +312,7 @@ pub fn passage_locator(link: &str, pinpoints: &[String]) -> Option<(crate::sourc
 
 #[cfg(any(feature = "canada", feature = "uk"))]
 fn chapter_value(chapter: &str) -> Option<String> {
-    static LABEL: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("url.chapter-label").unwrap());
-    let value = LABEL.replace(chapter.trim(), "").trim().to_owned();
-    (!value.is_empty()).then_some(value)
+    Some(crate::key::chapter_number(chapter)).filter(|value| !value.is_empty()).map(str::to_owned)
 }
 
 /// The best public URL for a full citation: CanLII, Find Case Law or
@@ -329,7 +327,7 @@ pub fn url(citation: &Citation, language: Language) -> Option<String> {
         if let Some(page) = canlii_case(citation, language) { return Some(page); }
     }
     let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
-    crate::aliases::resolve(citation).and_then(|target| crate::aliases::canonical(&target, &options))
+    citation.alias.as_ref().and_then(|target| crate::aliases::canonical(target, &options))
         .and_then(|canonical| publisher_page(&canonical, language, true))
         .or_else(|| publisher_page(citation, language, !named))
 }

@@ -31,7 +31,6 @@
 //! Note numbering and reading order are the caller's: this module honours
 //! [`NoteRange::number`] and [`NoteRange::sequence`] and never infers numbering.
 
-use crate::key;
 use crate::model::{Citation, Form};
 use legal_text::fold;
 use crate::{Linking, NoteRange};
@@ -124,10 +123,16 @@ fn invalid_id_pin(full_case: bool, page: Option<&str>, pin: Option<&str>) -> boo
 
 /// Set [`Citation::antecedent`] on every short form, supra, ibid and reference, read one by one at the default tier.
 pub fn resolve(citations: &mut [Citation]) {
-    for resolution in resolve_with_reasons(citations) {
-        if let Some(citation) = citations.iter_mut().find(|citation| citation.index == resolution.index) {
-            citation.antecedent = resolution.antecedent;
-        }
+    let resolutions = resolve_with_reasons(citations);
+    set_antecedents(citations, &resolutions);
+}
+
+/// Each resolution's antecedent on its citation, the first that holds its index.
+pub(crate) fn set_antecedents(citations: &mut [Citation], resolutions: &[Resolution]) {
+    let mut positions = HashMap::with_capacity(citations.len());
+    for (position, citation) in citations.iter().enumerate() { positions.entry(citation.index).or_insert(position); }
+    for resolution in resolutions {
+        if let Some(&position) = positions.get(&resolution.index) { citations[position].antecedent = resolution.antecedent; }
     }
 }
 
@@ -372,12 +377,11 @@ impl<'a> Resolver<'a> {
                 })).map(|(position, citation)| (citation.span.start, 1u8, position)));
         parts.sort_unstable();
         let prior_records = history.records.len();
-        let mut sibling: Option<Option<Target>> = None;
         history.note_sources.clear();
         history.principal = None;
         for (_, event, index) in parts {
             if event == 0 {
-                self.process_part(note, index, prior_records, history, previous, seen, output, &mut sibling);
+                self.process_part(note, index, prior_records, history, previous, seen, output);
             } else if !seen[index] {
                 self.process_citation(index, history, previous, output, None, true);
                 seen[index] = true;
@@ -386,7 +390,6 @@ impl<'a> Resolver<'a> {
                 if self.citations[index].form == Form::Full {
                     let target = self.resolved[index];
                     history.note_sources.push(target);
-                    sibling = Some(target);
                     history.last_part_target = Some(target);
                 }
             }
@@ -404,7 +407,9 @@ impl<'a> Resolver<'a> {
 
     #[allow(clippy::too_many_arguments)]
     fn process_part(&mut self, note: usize, part_index: usize, prior_records: usize, history: &mut History,
-        previous: &mut Option<usize>, seen: &mut [bool], output: &mut Vec<Resolution>, sibling: &mut Option<Option<Target>>) {
+        previous: &mut Option<usize>, seen: &mut [bool], output: &mut Vec<Resolution>) {
+        // The work the part before in this note named, which an ibid opening this part continues from.
+        let sibling = history.note_sources.last().copied();
         let part = &self.source_parts[part_index];
         let range = &self.notes.expect("owned note")[note];
         let fields = &part.fields;
@@ -531,7 +536,7 @@ impl<'a> Resolver<'a> {
                 courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
                 Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
             ("ibid", _) => {
-                let prior = (*sibling).or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
+                let prior = sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
                 let mut result = if let Some(target) = prior {
                     let reason = if target.is_none() { "ibid_after_unresolved" }
                         else if sibling.is_some() { "ibid_previous" } else { "ibid_previous_note" };
@@ -654,7 +659,6 @@ impl<'a> Resolver<'a> {
         if prose || enclosed { return; }
         if kind.is_empty() { history.passed_history = None; }
         history.note_sources.push(part_target);
-        *sibling = Some(part_target);
         history.last_part_target = Some(part_target);
     }
 
@@ -1178,9 +1182,9 @@ impl<'a> Resolver<'a> {
         // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
         if case_name_reference {
             let hint_words = words(hint);
-            let mut exact = candidates.iter().filter(|(_, other)| self.name_words(*other).iter()
-                .any(|name| *name == hint_words)).map(|(authority, _)| *authority).collect::<Vec<_>>();
-            exact.dedup();
+            let exact = candidates.iter().filter(|(_, other)| self.name_words(*other).iter()
+                .any(|name| *name == hint_words)).map(|(authority, _)| *authority).collect::<std::collections::BTreeSet<_>>()
+                .into_iter().collect::<Vec<_>>();
             if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
                 if let [authority] = exact.as_slice() { return (Some(*authority), "name_only"); }
             }
@@ -1192,19 +1196,13 @@ impl<'a> Resolver<'a> {
         }
         let hint_words = words(hint);
         if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-            let mut exact = Vec::new();
-            let mut loose = Vec::new();
+            // The exact tier above found no one name: the hint's words within a name, in order.
+            let mut matches = Vec::new();
             for &(authority, other) in candidates {
-                let names = self.name_words(other);
-                if names.iter().any(|name| *name == hint_words) && !exact.contains(&authority) {
-                    exact.push(authority);
-                }
-                if names.iter().any(|name| contains_words(name, &hint_words))
-                    && !loose.contains(&authority) {
-                    loose.push(authority);
+                if self.name_words(other).iter().any(|name| contains_words(name, &hint_words)) && !matches.contains(&authority) {
+                    matches.push(authority);
                 }
             }
-            let matches = if exact.len() == 1 { exact } else { loose };
             if let [authority] = matches.as_slice() { return (Some(*authority), "name_only"); }
             if matches.len() > 1 { return (None, "ambiguous_name"); }
         }
@@ -1248,7 +1246,7 @@ impl<'a> Resolver<'a> {
             None => Vec::new(),
         };
         let inferred = if self.linking.inferred_short_forms && target.is_some() {
-            short_forms::infer(&verbatim, kind).into_iter().map(|form| form.value).collect()
+            short_forms::infer(&verbatim, kind)
         } else { Vec::new() };
         ReferenceSource { note: note.map(|note| note.number), sequence: note.map(|note| note.sequence), verbatim, target,
             names, short_form, inferred, part }
@@ -1374,7 +1372,7 @@ pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
         names.extend(parties.plaintiff.clone());
         names.extend(parties.defendant.clone());
     }
-    names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority).into_iter().map(|form| form.value));
+    names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority));
     if names.is_empty() {
         names.push(citation.full_span.text.clone());
     }
@@ -1441,7 +1439,10 @@ pub fn reference_name(citation: &Citation) -> Option<String> {
 /// 5` in one note and `[2015] 1 SCR 331` in another join when either appears
 /// as a parallel pair anywhere in the document.
 pub fn authorities(citations: &[Citation]) -> Vec<Vec<usize>> {
-    authorities_with_resolutions(citations, &[], &[])
+    // Citations built by hand carry no identity yet: they are identified as extraction identifies its own.
+    let mut citations = citations.to_vec();
+    citations.iter_mut().filter(|citation| citation.key.is_none()).for_each(|citation| crate::key::identify(citation, true));
+    authorities_with_resolutions(&citations, &[], &[])
 }
 
 pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution]) -> Vec<Vec<usize>> {
@@ -1483,7 +1484,7 @@ pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usi
                 .filter(|&&position| !citations[position].is_ambiguous()) {
                 union(&mut parent, position, group);
             }
-            let identity = citation.key.clone().or_else(|| key::key(citation));
+            let identity = citation.key.clone();
             if let Some(identity) = identity {
                 match by_key.get(&identity) {
                     Some(&other) => union(&mut parent, position, other),
