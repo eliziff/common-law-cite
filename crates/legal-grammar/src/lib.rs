@@ -712,6 +712,15 @@ pub fn compile_rust_table_entry(entry_id: &str) -> Result<regex::Regex> {
         .map_err(|error| Error::Message(format!("{entry_id}: {error}")))
 }
 
+/// A template entry's pattern with its placeholder def (`{{name}}`, which the corpus holds as a pattern matching nothing)
+/// filled with `value` at run time.
+pub fn fill_table_entry(entry_id: &str, def: &str, value: &str) -> Result<String> {
+    let pattern = &table_entry(entry_id)?.entry.pattern;
+    let placeholder = format!("{{{{{def}}}}}");
+    if !pattern.contains(&placeholder) { return Err(Error::Message(format!("{entry_id} has no {placeholder}"))); }
+    Ok(pattern.replace(&placeholder, value))
+}
+
 fn table_entry(entry_id: &str) -> Result<&'static TableEntry> {
     load_tables()?.get(entry_id).ok_or_else(|| Error::Message(format!("unknown grammar entry: {entry_id}")))
 }

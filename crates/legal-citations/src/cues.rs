@@ -276,9 +276,8 @@ fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
                     .map(|value| reporter_abbreviation_regex(value))
                     .collect::<Vec<_>>()
                     .join("|");
-                let tables = legal_grammar::load_tables().expect("citation grammar");
-                let entry = &tables["cue.reporter-inventory"].entry;
-                MatchGrammar::new(&entry.pattern.replace("{{inventory_reporters}}", &reporters))
+                MatchGrammar::new(&legal_grammar::fill_table_entry("cue.reporter-inventory", "inventory_reporters", &reporters)
+                    .expect("citation grammar"))
                     .expect("source reporter inventory grammar")
             })
         })

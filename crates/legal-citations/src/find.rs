@@ -2071,9 +2071,6 @@ static MARKUP_REFERENCE_FOLLOWING: LazyLock<CompiledGrammar> = LazyLock::new(|| 
     legal_grammar::compile_python_table_entry("ref.markup.following")
         .expect("pinned markup reference exclusion")
 });
-static MARKUP_REFERENCE_NAME: LazyLock<String> = LazyLock::new(|| {
-    legal_grammar::load_tables().expect("grammar corpus")["ref.markup.source-name"].entry.pattern.clone()
-});
 static SOURCE_REFERENCE: LazyLock<String> = LazyLock::new(|| {
     legal_grammar::load_tables().expect("grammar corpus")["ref.us.name-pincite"].entry.pattern.clone()
 });
@@ -2174,9 +2171,9 @@ fn case_name_references(text: &str, citations: &[Citation], source_markup: Optio
         let source_pins = source_field.map(|_| source_reference_pins(text, after, &name)).unwrap_or_default();
         // Eyecite permits variable whitespace within an emphasized name and
         // only punctuation/whitespace between that name and the closing tag.
-        let name_pattern = source_markup.map(|_| legal_grammar::compile_python_pattern(&MARKUP_REFERENCE_NAME.replace("{{name}}",
+        let name_pattern = source_markup.map(|_| legal_grammar::compile_python_pattern(&legal_grammar::fill_table_entry("ref.markup.source-name", "name",
             &name.split(crate::text::python_whitespace).filter(|value| !value.is_empty())
-                .map(regex::escape).collect::<Vec<_>>().join(r"\s+")), "")
+                .map(regex::escape).collect::<Vec<_>>().join(r"\s+")).expect("markup reference template"), "")
             .expect("escaped markup name"));
         let styled = source_markup.map(|markup| {
             let offset = markup.source_offset(after);
@@ -2928,7 +2925,7 @@ pub fn has_citation(text: &str) -> bool {
 pub(crate) fn warm() {
     crate::warm_statics!(
         REPORTER_PARTS, JOURNAL_CUE, TREATY, PARLIAMENTARY_COMMONWEALTH, DATABASE,
-        SECONDARY_SOURCES, SECONDARY_SCREEN, MARKUP_REFERENCE_FOLLOWING, MARKUP_REFERENCE_NAME,
+        SECONDARY_SOURCES, SECONDARY_SCREEN, MARKUP_REFERENCE_FOLLOWING,
         SOURCE_REFERENCE, SOURCE_REFERENCE_PARTS, SOURCE_NAME_EXCLUDED;
         screened
         CITATION_PATTERN, REPORTER_MONTH, REPORTER_WORD, CASE_NAME, SIGNAL_PREFIX,
