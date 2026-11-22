@@ -443,8 +443,7 @@ impl<'a> Resolver<'a> {
         }
         let mut kind = short_forms::reference_kind(&part.text);
         // A part opening with an ibid the finder reads in another spelling (Bluebook "Id. at 9", "See id.") is an ibid.
-        let signal = |words: &str| words.split_whitespace().all(|word| matches!(
-            word.trim_end_matches([',', '.']).to_ascii_lowercase().as_str(), "see" | "also" | "but" | "cf" | "accord" | "compare" | "generally" | "e.g"));
+        let signal = |words: &str| short_forms::strip_signals(words).trim().is_empty();
         if kind.is_empty() && positions.first().is_some_and(|&(_, position)| self.citations[position].form == Form::Ibid
             && part.text.get(..self.citations[position].span.start.saturating_sub(part.start)).is_some_and(signal)) {
             kind = "ibid";

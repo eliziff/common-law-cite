@@ -15,7 +15,6 @@ macro_rules! pattern {
         static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($id).unwrap());
     };
 }
-pattern!(SIGNAL, "ref.infer.signal");
 pattern!(EXPLICIT_SKIP, "ref.infer.explicit-skip");
 pattern!(EXPLICIT, "ref.infer.explicit");
 pattern!(CASE_CITE, "ref.infer.case-cite");
@@ -25,15 +24,9 @@ pattern!(REFERENCE, "ref.token");
 pattern!(AUTHORS, "ref.author-separator");
 pattern!(AUTHOR_TOKEN, "ref.author-token");
 pattern!(HINT, "ref.infer.hint");
-pattern!(HINT_SIGNAL, "ref.infer.hint-signal");
-pattern!(NOTE, "ref.infer.note");
 pattern!(REGISTRY_NOTE, "ref.registry.note");
-pattern!(REGISTRY_N, "ref.registry.n");
-pattern!(REGISTRY_NN, "ref.registry.nn");
-pattern!(REGISTRY_SIGNAL, "ref.registry.signal");
 pattern!(BRACKET_SKIP, "ref.registry.bracket-skip");
 pattern!(SUPRA, "ref.registry.supra");
-pattern!(SUPRA_HINT_SIGNAL, "ref.registry.hint-signal");
 pattern!(SUPRA_HINT_START, "ref.registry.hint-start");
 pattern!(SUPRA_HINT_ANY, "ref.registry.hint-any");
 pattern!(IBID_HINT, "ref.registry.ibid-hint");
@@ -47,6 +40,15 @@ pattern!(IBID, "ref.anchor.ibid");
 pattern!(READING_SIGNAL, "ref.registry.reading-signal");
 pattern!(PUBLICATION_FACTS, "ref.registry.publication-facts");
 pattern!(SHORT_FORM_WORDING, "ref.registry.short-form-wording");
+
+/// Text without the signals that open it ("See also", "cf", "citing", "quoted in", "voir notamment", "in"), every one.
+pub(crate) fn strip_signals(text: &str) -> &str {
+    let mut rest = text;
+    while let Some(signal) = READING_SIGNAL.find(rest).filter(|signal| signal.start() == 0 && signal.end() > 0) {
+        rest = &rest[signal.end()..];
+    }
+    rest
+}
 
 fn has_explicit(text: &str) -> bool {
     EXPLICIT.captures_iter(text).any(|captures| {
@@ -77,8 +79,7 @@ fn author_short_form(names: &[String]) -> String {
 /// The short forms a work's citation implies: a case's style and parties, an act's title and acronym, a work's authors.
 pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
     if text.is_empty() || REFERENCE.is_match(text) || has_explicit(text) { return Vec::new(); }
-    let cleaned = SIGNAL.replace(text.trim(), "");
-    let clean = cleaned.trim();
+    let clean = strip_signals(text.trim()).trim();
     let mut forms = Vec::new();
     let mut add = |value: &str| forms.push(value.to_owned());
     use crate::Authority;
@@ -122,9 +123,9 @@ pub(crate) fn reference_candidates(text: &str) -> Vec<String> {
 }
 
 pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
-    let hint = HINT_SIGNAL.replace(hint, "");
+    let hint = strip_signals(hint);
     let mut candidates = Vec::new();
-    if !hint.is_empty() { candidates.push(hint.to_string()); }
+    if !hint.is_empty() { candidates.push(hint.to_owned()); }
     candidates.extend(infer(&hint, crate::Authority::Case));
     let author = author_short_form(&surname_list(&hint));
     if !author.is_empty() { candidates.push(author); }
@@ -163,7 +164,7 @@ fn ref_normalize(value: &str) -> String {
         .collect::<Vec<_>>().join(" ").to_lowercase()
 }
 
-/// Reference markers, preserving the note/n/nn pattern precedence.
+/// Reference markers: its kind, the note numbers it writes, and its text normalized.
 /// Decimal strings let each binding retain Python's unbounded note integers.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
@@ -182,10 +183,9 @@ pub(crate) fn reference_kind(text: &str) -> &'static str {
     if IBID.is_match(text) { "ibid" } else if SUPRA.is_match(text) { "supra" } else { "" }
 }
 
-/// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in that order.
+/// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in the text's order.
 fn note_digits(text: &str) -> impl Iterator<Item = &str> {
-    [&*REGISTRY_NOTE, &*REGISTRY_N, &*REGISTRY_NN].into_iter()
-        .flat_map(move |pattern| pattern.captures_iter(text).map(|found| found.get(1).expect("note group").as_str()))
+    REGISTRY_NOTE.captures_iter(text).map(|found| found.get(1).expect("note group").as_str())
 }
 
 /// The note numbers a reference writes ([`note_digits`]); one past every note's is read as the largest number.
@@ -202,11 +202,11 @@ fn ref_tokens(value: &str) -> Vec<String> {
 }
 
 pub fn supra_hint(text: &str, aggressive: bool) -> String {
-    let cleaned = SUPRA_HINT_SIGNAL.replace(text, "");
+    let cleaned = strip_signals(text);
     let trim_hint = |hint: &str| crate::text::normalize_javascript_whitespace(hint
         .trim_start_matches(|c: char| c.is_whitespace() || "([{\"'“”".contains(c))
         .trim_end_matches(|c: char| c.is_whitespace() || ")]}\"'“”".contains(c)));
-    if let Some(found) = SUPRA_HINT_START.captures(&cleaned) {
+    if let Some(found) = SUPRA_HINT_START.captures(cleaned) {
         return trim_hint(&found[1]);
     }
     if aggressive {
@@ -220,8 +220,7 @@ pub fn supra_hint(text: &str, aggressive: bool) -> String {
 
 /// The name a named ibid writes before it ("Blue, ibid at para 51" names Blue); a bare ibid names none.
 pub(crate) fn ibid_hint(text: &str) -> String {
-    let cleaned = SUPRA_HINT_SIGNAL.replace(text, "");
-    IBID_HINT.captures(&cleaned).map(|found| crate::text::normalize_javascript_whitespace(&found[1]))
+    IBID_HINT.captures(strip_signals(text)).map(|found| crate::text::normalize_javascript_whitespace(&found[1]))
         .unwrap_or_default()
 }
 
@@ -258,11 +257,7 @@ pub(crate) fn resolve_named<R: Borrow<ReferenceSource>>(hint: &str, registry: &[
 
 pub fn fallback_hint(text: &str) -> String {
     let Some(found) = SUPRA.find(text) else { return String::new(); };
-    let mut prefix = text[..found.start()].trim();
-    while let Some(signal) = REGISTRY_SIGNAL.find(prefix) {
-        prefix = prefix[signal.end()..].trim();
-    }
-    let prefix = prefix.trim_matches([' ', ',', ';', ':', '.']);
+    let prefix = strip_signals(text[..found.start()].trim()).trim_matches([' ', ',', ';', ':', '.']);
     prefix.chars().skip(prefix.chars().count().saturating_sub(80)).collect()
 }
 
@@ -546,7 +541,7 @@ pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&Referenc
     let candidates = reference_candidates(text);
     let registry = registry.iter().copied()
         .filter(|entry| notes.is_empty() || notes.iter().any(|&number| entry.in_note(number))).collect::<Vec<_>>();
-    if let Some(&number) = notes.first().filter(|_| candidates.is_empty() && NOTE.is_match(text)) {
+    if let Some(&number) = notes.first().filter(|_| candidates.is_empty() && note_digits(text).next().is_some()) {
         let pool = registry.iter().copied().filter(|entry| entry.in_note(number) && !REFERENCE.is_match(&entry.verbatim));
         if let Some(target) = unique_target(pool) { return Some((target, "bare_note_unique_citation")); }
     }
@@ -744,10 +739,7 @@ fn clause_name(prior: &str) -> String {
         }
     }
     if let Some(&at) = open.last() { start = start.max(at + 1); }
-    let mut rest = prior[start..].trim_start_matches(|c: char| c.is_whitespace() || "[{".contains(c));
-    while let Some(signal) = READING_SIGNAL.find(rest).filter(|signal| signal.start() == 0 && signal.end() > 0) {
-        rest = &rest[signal.end()..];
-    }
+    let rest = strip_signals(prior[start..].trim_start_matches(|c: char| c.is_whitespace() || "[{".contains(c)));
     crate::text::normalize_javascript_whitespace(rest.trim_matches(|c: char| c.is_whitespace() || ",;:.[{]}\"'“”«»‹›".contains(c)))
 }
 
@@ -801,9 +793,9 @@ pub(crate) fn resolve_supra(text: &str, number: Option<u64>, registry: &[&Refere
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        SIGNAL, EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS,
-        AUTHOR_TOKEN, HINT, HINT_SIGNAL, NOTE, REGISTRY_NOTE, REGISTRY_N, REGISTRY_NN,
-        REGISTRY_SIGNAL, BRACKET_SKIP, SUPRA, SUPRA_HINT_SIGNAL, SUPRA_HINT_START, SUPRA_HINT_ANY,
+        EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS,
+        AUTHOR_TOKEN, HINT, REGISTRY_NOTE,
+        BRACKET_SKIP, SUPRA, SUPRA_HINT_START, SUPRA_HINT_ANY,
         IBID_HINT, BARE_PROVISION, SOURCE_YEAR, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,
         IBID, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING
     );

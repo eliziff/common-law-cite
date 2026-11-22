@@ -5272,14 +5272,6 @@
           "vectors": []
         },
         {
-          "id": "ref.infer.signal",
-          "pattern": "^(?:see(?:,?\\s+e\\.?g\\.?,?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?)\\s+",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "ref.infer.explicit-skip",
           "pattern": "^(?:\\d{4}|sic|emphasis|citation|footnote|translated|translation)",
           "flags": "i",
@@ -5334,24 +5326,8 @@
           "vectors": []
         },
         {
-          "id": "ref.infer.hint-signal",
-          "pattern": "^(?:citing|quoting|in|see)\\s+",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "ref.infer.note",
-          "pattern": "\\bsupra\\s+(?:note|n\\.?|nn\\.?)\\s+(\\d+)\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "ref.registry.note",
-          "pattern": "\\b(?:supra|above),?\\s+note\\s+(\\d+)\\b",
+          "pattern": "\\b(?:supra|above),?\\s+(?:note|nn?\\.?)\\s+(\\d+)\\b",
           "flags": "i",
           "canonical": {},
           "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') name a note as 'supra note N' does.",
@@ -5373,52 +5349,6 @@
               "groups": null
             }
           ]
-        },
-        {
-          "id": "ref.registry.n",
-          "pattern": "\\b(?:supra|above),?\\s+n\\.?\\s+(\\d+)\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') name a note as 'supra note N' does.",
-          "vectors": [
-            {
-              "input": "Laskin, above n 6 at 30",
-              "groups": {}
-            },
-            {
-              "input": "supra n. 12",
-              "groups": {}
-            },
-            {
-              "input": "the figures above n 12",
-              "groups": {}
-            }
-          ]
-        },
-        {
-          "id": "ref.registry.nn",
-          "pattern": "\\b(?:supra|above),?\\s+nn\\.?\\s+(\\d+)\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') name a note as 'supra note N' does.",
-          "vectors": [
-            {
-              "input": "above nn 6-7",
-              "groups": {}
-            },
-            {
-              "input": "supra nn. 3",
-              "groups": {}
-            }
-          ]
-        },
-        {
-          "id": "ref.registry.signal",
-          "pattern": "^(?:see(?:,?\\s+e\\.?g\\.?,?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?|see\\s+generally|citing|quoting|(?:cited|quoted)\\s+in)\\s+",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored: a citing parenthetical's signal ('citing', 'quoting', 'cited in', 'quoted in') is no part of the name a supra gives: '(citing M(A), supra note ___ at para 14)' names M(A), not an earlier '(citing R v Bernard, …)'.",
-          "vectors": []
         },
         {
           "id": "ref.registry.supra",
@@ -5454,16 +5384,8 @@
           "vectors": []
         },
         {
-          "id": "ref.registry.hint-signal",
-          "pattern": "^\\s*(?:see\\s+also\\s+|see\\s+|cf\\.?\\s+|but\\s+see\\s+|contra\\s+|e\\.g\\.,\\s+|eg\\.,\\s+|i\\.e\\.,\\s+|ie\\.,\\s+|citing\\s+|quoting\\s+|(?:cited|quoted)\\s+in\\s+)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "ref.registry.reading-signal",
-          "pattern": "^\\s*(?:(?:see|voir)(?:,?\\s+(?:also|aussi|generally|généralement|notamment|entre\\s+autres|e\\.?\\s?g\\.?|par\\s+ex(?:emple|\\.)?|for\\s+example|in\\s+particular|especially))*|also\\s+see|but\\s+see|cf\\.?|compare|comparer|contra|accord|e\\.?\\s?g\\.?|i\\.?\\s?e\\.?|for\\s+(?:example|instance)|par\\s+exemple|notamment|citing|quoting|(?:as\\s+)?(?:cited|quoted)\\s+in|cité(?:e|s|es)?\\s+dans|citant|and|et|also|aussi)[\\s,:]+",
+          "pattern": "^\\s*(?:(?:see|voir)(?:,?\\s+(?:also|aussi|generally|généralement|notamment|entre\\s+autres|e\\.?\\s?g\\.?|par\\s+ex(?:emple|\\.)?|for\\s+example|in\\s+particular|especially))*|also\\s+see|but\\s+see|cf\\.?|compare|comparer|contra|accord|e\\.?\\s?g\\.?|i\\.?\\s?e\\.?|for\\s+(?:example|instance)|par\\s+exemple|notamment|citing|quoting|(?:as\\s+)?(?:cited|quoted)\\s+in|cité(?:e|s|es)?\\s+dans|citant|and|et|also|aussi|in|dans)[\\s,:]+",
           "flags": "i",
           "canonical": {},
           "provenance": "Authored.",
