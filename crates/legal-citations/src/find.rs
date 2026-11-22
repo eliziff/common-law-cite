@@ -1539,10 +1539,9 @@ fn full_citation(
         || core_text.starts_with("Bill ") && core_text.contains(',')) { core.start } else { styled_start };
     let short_pin = anchor.reading.as_ref().and_then(|reading| reading.short_at).map(|at| source_core.start + at);
     let short_form = short_pin.is_some();
-    // A Bluebook pinpoint follows a comma with no keyword ("410 U.S. 113, 153").
+    // A bare comma-page pinpoint follows a reported case or journal (", 153", ", 580", ", 15 [32]").
     let bare_page = matches!(kind, Authority::Case | Authority::Journal)
-        && core_text.contains('.')
-        && anchor.reading.as_ref().is_some_and(|reading| reading.reported());
+        && anchor.reading.as_ref().is_some_and(|reading| reading.fields.reporter.is_some());
     let mut tail = if options.is_none() {
         metadata::native_tail(text, core.end, limit)
     } else { metadata::tail(

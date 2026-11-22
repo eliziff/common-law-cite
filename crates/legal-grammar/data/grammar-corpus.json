@@ -1093,6 +1093,28 @@
           "provenance": "Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). A statute, bill or instrument cited by its title and year with no comma, as OSCOLA, the AGLC and the New Zealand guide write it ('Human Rights Act 1998', 'Crimes Act 1958 (Vic)')."
         },
         {
+          "id": "cite.statute.cap",
+          "source": {"authority": "statute", "reason": "cap_statute_grammar", "linear": true},
+          "pattern": "\\bCap\\.?\\s*(?<chapter>\\d{1,4}[A-Z]?)(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+Rev\\.?\\s*Ed\\.?)?\\b",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Authored from Hong Kong and Singapore statute citation practice ('Cap 32', 'Cap. 622', 'Cap 50, 2006 Rev Ed', 'Cap 43, 2020 Rev Ed').",
+          "vectors": [
+            {
+              "input": "Companies Ordinance (Cap 622), s 12",
+              "groups": {"chapter": "622", "year": null}
+            },
+            {
+              "input": "Companies Act (Cap 50, 2006 Rev Ed)",
+              "groups": {"chapter": "50", "year": "2006"}
+            },
+            {
+              "input": "a chapter cap on damages",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "cite.us.code-section",
           "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["bluebook"]},
           "pattern": "\\b(?:\\d{1,3}(?:-[\\dA-Z]{1,4})?\\s+)?(?=[^§\\n;]{0,80}[A-Za-z]\\.[^§\\n;]{0,80}(?:§|\\br\\.))(?!Id\\.)(?:(?:[A-Z][A-Za-z'’]*\\.(?:[A-Z]\\.)*|[A-Z][a-z]+|&)\\s*,?\\s+){1,7}(?:tit\\.\\s*[\\w]+,\\s*)?(?:§§?|r\\.)\\s*[\\dA-Z][\\w.:/-]*(?:\\([\\w]+\\))*(?:\\s+\\((?:[^()\\n]{0,40}(?:1[6-9]|20)\\d{2}|\\{[^{}]{0,30}\\})\\))?",

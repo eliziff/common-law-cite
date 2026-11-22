@@ -1,6 +1,6 @@
 # Weekly: move the reporters-db/courts-db pins and the eyecite pin to upstream
 # HEAD, regenerate the registry and the eyecite-derived conformance cases, run
-# the differential harness, and open a pull request when anything changed.
+# the differential harness, and push to automation/upstream-sync when anything changed.
 name: upstream
 
 on:
@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   sync:
@@ -62,35 +61,18 @@ jobs:
           echo "status=$?" >> "$GITHUB_OUTPUT"
           tail -40 tests.log
 
-      - name: pull request body
+      - name: commit and push sync branch
         run: |
-          {
-            echo "Automated weekly upstream sync."
-            echo
-            echo "* reporters-db / courts-db pins moved to HEAD (\`upstream.lock\`), registry regenerated."
-            echo "* eyecite tests re-ported at freelawproject/eyecite@${{ steps.eyecite.outputs.commit }} (\`conformance/tools/eyecite.lock.json\`)."
-            echo
-            echo "### Conformance"
-            echo '```'; cat conformance.log; echo '```'
-            echo "### eyecite differential (drift exit status: ${{ steps.diff.outputs.drift }})"
-            echo '```'; cat diff.log; echo '```'
-            echo "### cargo test (exit status: ${{ steps.tests.outputs.status }})"
-            echo '```'; tail -30 tests.log; echo '```'
-            echo
-            echo "Review new pending cases and any regression before merging; see CONTRIBUTING.md > Staying current with upstream."
-          } > pr-body.md
-
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: automation/upstream-sync
-          delete-branch: true
-          commit-message: "Sync upstream: reporters-db, courts-db, eyecite"
-          title: "Weekly upstream sync (reporters-db, courts-db, eyecite)"
-          body-path: pr-body.md
-          add-paths: |
-            upstream.lock
-            crates/legal-citations/registry/upstream/**
-            conformance/cases/**
-            conformance/tools/eyecite.lock.json
+          git add upstream.lock \
+            crates/legal-citations/registry/upstream/ \
+            conformance/cases/ \
+            conformance/tools/eyecite.lock.json \
             tools/eyecite-diff-baseline.json
-          labels: upstream
+          if git diff --cached --quiet; then
+            echo "No upstream changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync upstream: reporters-db, courts-db, eyecite (${{ steps.eyecite.outputs.commit }})"
+          git push origin HEAD:refs/heads/automation/upstream-sync

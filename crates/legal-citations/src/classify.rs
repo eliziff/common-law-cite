@@ -1078,6 +1078,14 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
                 reading
             })
         }
+        "cap_statute_grammar" => {
+            let captures = linear_form("cite.statute.cap").captures(core)?;
+            let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "cap_statute_grammar");
+            reading.fields.series = Some("Cap".to_owned());
+            reading.fields.chapter = group(&captures, "chapter");
+            reading.fields.year = group(&captures, "year");
+            return Some(reading);
+        }
         _ => {}
     }
     if let Some(reading) = database(core) { return Some(reading); }

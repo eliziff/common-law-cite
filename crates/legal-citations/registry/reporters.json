@@ -10447,5 +10447,68 @@
   "edition_order": [
    "Ex"
   ]
+ },
+ {
+  "name": "South African Law Reports",
+  "kind": "general",
+  "jurisdiction": "za",
+  "editions": {
+   "SA": {
+    "start": "1947",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_south_africa"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "sa-za",
+  "abbreviation": "SA",
+  "edition_order": [
+   "SA"
+  ]
+ },
+ {
+  "name": "South African Criminal Law Reports",
+  "kind": "specialty",
+  "jurisdiction": "za",
+  "editions": {
+   "SACR": {
+    "start": "1990",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_south_africa"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "sacr-za",
+  "abbreviation": "SACR",
+  "edition_order": [
+   "SACR"
+  ]
+ },
+ {
+  "name": "Butterworths Constitutional Law Reports",
+  "kind": "specialty",
+  "jurisdiction": "za",
+  "editions": {
+   "BCLR": {
+    "start": "1994",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_south_africa"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "bclr-za",
+  "abbreviation": "BCLR",
+  "edition_order": [
+   "BCLR"
+  ]
  }
 ]

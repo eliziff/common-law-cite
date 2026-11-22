@@ -1013,3 +1013,42 @@ fn excerpt_classification_is_unchanged() {
     assert_eq!(prose.kind, "prose");
     assert_eq!(classify_citator_excerpt("too short").kind, "insufficient");
 }
+
+#[test]
+fn commonwealth_reports_cap_statutes_and_bare_page_pinpoints() {
+    let za = extract(
+        "Makwanyane, 1995 (3) SA 391 (CC); S v M, 2007 (2) SACR 539 (CC); Grootboom, 2000 (11) BCLR 1169 (CC).",
+        &Options::default(),
+    );
+    assert_eq!(za.len(), 3);
+    assert_eq!(za[0].fields.reporter.as_deref(), Some("SA"));
+    assert_eq!(za[0].fields.year.as_deref(), Some("1995"));
+    assert_eq!(za[0].fields.volume.as_deref(), Some("3"));
+    assert_eq!(za[0].fields.page.as_deref(), Some("391"));
+    assert_eq!(za[1].fields.reporter.as_deref(), Some("SACR"));
+    assert_eq!(za[2].fields.reporter.as_deref(), Some("BCLR"));
+
+    let cap = extract(
+        "Companies Ordinance (Cap 622), s 12; Companies Act (Cap 50, 2006 Rev Ed), s 216.",
+        &Options::default(),
+    );
+    assert_eq!(cap.len(), 2);
+    assert_eq!(cap[0].authority, Authority::Statute);
+    assert_eq!(cap[0].fields.series.as_deref(), Some("Cap"));
+    assert_eq!(cap[0].fields.chapter.as_deref(), Some("622"));
+    assert_eq!(cap[1].fields.chapter.as_deref(), Some("50"));
+    assert_eq!(cap[1].fields.year.as_deref(), Some("2006"));
+
+    let pins = extract(
+        "Donoghue v Stevenson, [1932] AC 562, 580; Mabo v Queensland (No 2), (1992) 175 CLR 1, 15 [32].",
+        &Options::default(),
+    );
+    assert_eq!(pins[0].pinpoints.len(), 1);
+    assert_eq!(pins[0].pinpoints[0].kind, PinpointKind::Page);
+    assert_eq!(pins[0].pinpoints[0].first, "580");
+    assert_eq!(pins[1].pinpoints.len(), 2);
+    assert_eq!(pins[1].pinpoints[0].kind, PinpointKind::Page);
+    assert_eq!(pins[1].pinpoints[0].first, "15");
+    assert_eq!(pins[1].pinpoints[1].kind, PinpointKind::Paragraph);
+    assert_eq!(pins[1].pinpoints[1].first, "32");
+}

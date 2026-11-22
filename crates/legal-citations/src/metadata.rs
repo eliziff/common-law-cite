@@ -205,6 +205,11 @@ fn pinpoint_group(
         });
     }
     let end = pinpoints.last()?.span.end;
+    if keyword.is_none() && !led
+        && text[end..limit].trim_start().starts_with(char::is_alphabetic)
+    {
+        return None;
+    }
     Some((pinpoints, clean_pin_cite(text, start..end)?))
 }
 

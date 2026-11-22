@@ -17,6 +17,8 @@
         "report": {
             "year_volume": "[\\[(](?P<volume>(?:1[6-9]|20)\\d{2})[\\])],? $reporter $page",
             "year_volume#": "A report whose volume is its year, in brackets (or, as some write it, parentheses): '[1932] AC 562'",
+            "south_africa": "$commonwealth_year \\((?P<volume>\\d{1,2})\\) $reporter $page",
+            "south_africa#": "A South African report with its unbracketed year before a parenthesized volume: '2016 (4) SA 1'",
             "law_reports": "(?:$commonwealth_year_before)?L\\.? ?R\\.? $volume $reporter,? $page",
             "law_reports#": "A series of the Law Reports (1865-1875) cited with its volume after 'L.R.' and its own name after the volume: 'L.R. 1 Ex. 265'"
         },
