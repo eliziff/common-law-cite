@@ -23,8 +23,8 @@ fn compressed_grammar() -> Vec<u8> {
 /// by year and chapter when it says nothing), French names apart where its `french` says; a court row's `bracketed`
 /// names are the neutral citations written after a bracketed year ("[2020] UKSC 5") and its `multiword` a neutral
 /// name's forms of several words ("2005 Comp. Trib. 12"); a treaty series' row names its forms (`treaty` by volume and
-/// page, `treaty_year` by year and number, `treaty_number` by number alone), with a period after each letter too. Every
-/// name the curated cue defs list must be a court's or a law's.
+/// page, `treaty_year` by year and number, `treaty_number` by number alone), with a period after each letter too; the
+/// layout cues read Canada's courts (its tribunals aside) by their neutral names.
 fn registry_defs(corpus: &mut serde_json::Value) {
     use serde_json::Value;
     let rows = |name: &str| -> Vec<Value> {
@@ -59,6 +59,9 @@ fn registry_defs(corpus: &mut serde_json::Value) {
     for row in &courts {
         for (def, field) in [("neutral_bracketed_courts", "bracketed"), ("neutral_multiword_courts", "multiword")] {
             names.entry(def).or_default().extend(strings(row, field));
+        }
+        if row["region"].as_str().is_some_and(|region| region.starts_with("ca")) && row["type"] != "tribunal" {
+            names.entry("cue_court_codes").or_default().extend(strings(row, "neutral"));
         }
     }
     for row in laws.iter().chain(&journals) {
@@ -111,18 +114,6 @@ fn registry_defs(corpus: &mut serde_json::Value) {
         let read = if SERIES.iter().any(|(name, ..)| *name == def) { &series as &dyn Fn(&str) -> String } else { &written };
         let value = surfaces.iter().map(|surface| read(surface)).collect::<Vec<_>>().join("|");
         defs.insert(def.to_owned(), Value::String(value));
-    }
-    let fold = |surface: &str| surface.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
-    let held = courts.iter().flat_map(|row| [row["id"].as_str().unwrap_or_default().to_owned()].into_iter()
-        .chain(strings(row, "neutral")).chain(strings(row, "aliases")).collect::<Vec<_>>())
-        .chain(laws.iter().flat_map(surfaces)).map(|surface| fold(&surface)).collect::<std::collections::HashSet<_>>();
-    for table in corpus["tables"].as_object().unwrap().values() {
-        for (def, value) in table.get("defs").and_then(Value::as_object).into_iter().flatten() {
-            if def != "cue_court_codes" { continue; }
-            for surface in value.as_str().unwrap_or_default().split('|').filter(|surface| !held.contains(&fold(surface))) {
-                panic!("{def} lists {surface}, which no court or law row answers to: add it to registry/*.json");
-            }
-        }
     }
 }
 
