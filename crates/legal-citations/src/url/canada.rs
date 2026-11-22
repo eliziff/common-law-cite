@@ -425,7 +425,6 @@ pub fn decisia_pdf(markup: &str, index: &str) -> Option<(String, bool)> {
 /// fragment lands, so the link opens the page that renders the same statute.
 pub(super) fn statute_page(url: &mut url::Url) {
     static JUSTICE_XML: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^/(eng|fra)/XML/([^/]+)\.xml$").unwrap());
-    static REGULATION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:SOR|SI|C\.?R\.?C\.?|DORS|TR)\b").unwrap());
     static ELAWS_API: LazyLock<Regex> = LazyLock::new(||
         Regex::new(r"(?i)^/laws/api/v2/legislation/en/doc-search/(statute|regulation)/([^/]+)$").unwrap());
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
@@ -436,7 +435,11 @@ pub(super) fn statute_page(url: &mut url::Url) {
         if let Some(found) = JUSTICE_XML.captures(&path) {
             let language = found[1].to_ascii_lowercase();
             let id = &found[2];
-            let collection = match (language.as_str(), REGULATION.is_match(id)) {
+            // A regulation's id opens with its federal series (`SOR-2002-227`, `C.R.C.,_c._870`), an act's with a letter.
+            let surface = id.split(['-', ',', '_']).next().unwrap_or_default();
+            let regulation = crate::registry::registry().series_candidates(surface).iter()
+                .any(|series| series.jurisdiction == "ca" && series.kind == crate::registry::SeriesKind::Regulations);
+            let collection = match (language.as_str(), regulation) {
                 ("fra", true) => "reglements",
                 ("fra", false) => "lois",
                 (_, true) => "regulations",
