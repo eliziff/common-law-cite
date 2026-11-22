@@ -459,16 +459,16 @@ static STANDARD_NAMES: LazyLock<[std::collections::HashSet<String>; 2]> = LazyLo
     let registry = crate::registry::registry();
     let reporters = registry.reporters.iter().filter(|reporter| reporter.source == "reporters-db")
         .flat_map(|reporter| reporter.editions.iter().map(|edition| edition.abbreviation.as_str()).chain(reporter.variations.keys().map(String::as_str)))
-        .map(crate::registry::fold).collect();
+        .map(legal_text::fold).collect();
     let journals = registry.journals.iter().filter(|journal| journal.source == "reporters-db")
         .flat_map(|journal| std::iter::once(&journal.abbreviation).chain(&journal.variations))
-        .map(|name| crate::registry::fold(name)).collect();
+        .map(|name| legal_text::fold(name)).collect();
     [reporters, journals]
 });
 // One catalogue lookup for discovery and classification: reporters-db's reporters and journals. A shared
 // reporter/journal spelling goes to reporters first.
 fn standard_source(surface: &str) -> Option<&'static str> {
-    let folded = crate::registry::fold(surface);
+    let folded = legal_text::fold(surface);
     ["reporters", "journals"].into_iter().zip(STANDARD_NAMES.iter()).find_map(|(source, names)| names.contains(&folded).then_some(source))
 }
 

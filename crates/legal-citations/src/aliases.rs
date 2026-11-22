@@ -112,7 +112,7 @@ impl Table {
 /// An observed spelling is source evidence,
 /// including misspellings that have no structural reporter interpretation.
 pub(crate) fn observed_form(text: &str) -> bool {
-    TABLE.observed.find(TABLE.strings, 0, &registry::fold(text)).is_some()
+    TABLE.observed.find(TABLE.strings, 0, &legal_text::fold(text)).is_some()
 }
 
 fn supports_court(citation: &Citation, court: &str) -> bool {
@@ -127,7 +127,7 @@ fn supports_court(citation: &Citation, court: &str) -> bool {
 }
 
 pub(crate) fn for_key(citation: &Citation, structural_key: &str) -> Option<AliasTarget> {
-    if citation.is_ambiguous() || TABLE.blocked(&registry::fold(&citation.span.text)) {
+    if citation.is_ambiguous() || TABLE.blocked(&legal_text::fold(&citation.span.text)) {
         return None;
     }
     let row = TABLE.targets.find(TABLE.strings, 0, structural_key)?;
@@ -139,7 +139,7 @@ pub(crate) fn for_key(citation: &Citation, structural_key: &str) -> Option<Alias
 
 /// The observed row of the citation's written form, when that form identifies its record and court.
 fn observed(citation: &Citation) -> Option<usize> {
-    let form = registry::fold(&citation.span.text);
+    let form = legal_text::fold(&citation.span.text);
     if TABLE.blocked(&form) { return None; }
     let evidence = TABLE.observed.find(TABLE.strings, 0, &form)?;
     // A bare volume/page can recur when a reporter uses the year as its

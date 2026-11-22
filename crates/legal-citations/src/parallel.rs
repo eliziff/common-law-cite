@@ -25,7 +25,8 @@
 
 use crate::key;
 use crate::model::{Authority, Citation, Form, Format};
-use crate::registry::{self, fold, ReporterKind};
+use crate::registry::{self, ReporterKind};
+use legal_text::fold;
 
 /// Group parallel citations in place. `text` is the text the citations were
 /// extracted from; spans index into it. Neighbours are neighbours in the text:

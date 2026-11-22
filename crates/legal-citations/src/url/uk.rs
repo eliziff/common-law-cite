@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::model::Authority;
-use crate::registry::fold;
+use legal_text::fold;
 
 /// legislation.gov.uk for a UK public general Act: `/ukpga/1998/42` by
 /// calendar year (1963 on) or `/ukpga/Vict/30-31/3` by regnal year.

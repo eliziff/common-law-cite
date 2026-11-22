@@ -19,7 +19,7 @@
 //!
 //! * **fold** — NFKC, lowercase, keep only alphanumerics (`S.C.R.`, `S C R`
 //!   and `SCR` → `scr`; `D.L.R. (4th)` → `dlr4th`). This is exactly
-//!   [`crate::registry::fold`], the registry's own surface-matching form.
+//!   [`legal_text::fold`], the registry's own surface-matching form.
 //! * **ident** — NFKC, lowercase; every dash (`‐‑‒–—―−`) becomes `-`; a `.`
 //!   between two digits is kept; alphanumerics are kept; every other run of
 //!   characters becomes a single `-`; leading and trailing `-` are removed
@@ -87,7 +87,8 @@
 //!   guessed from free text.
 
 use crate::model::{Authority, Citation, Form, Format};
-use crate::registry::{self, fold, Journal, Registry, Reporter, Series};
+use legal_text::fold;
+use crate::registry::{self, Journal, Registry, Reporter, Series};
 use std::fmt;
 use unicode_normalization::UnicodeNormalization;
 use std::sync::LazyLock;

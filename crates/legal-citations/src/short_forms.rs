@@ -117,7 +117,7 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<InferredShortForm
         if !short.is_empty() { add(&short, "secondary_authors"); }
     }
     let mut seen = HashSet::new();
-    forms.retain(|form| !form.value.is_empty() && seen.insert(crate::registry::fold(&form.value)));
+    forms.retain(|form| !form.value.is_empty() && seen.insert(legal_text::fold(&form.value)));
     forms
 }
 
@@ -136,7 +136,7 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     if !author.is_empty() { candidates.push(author); }
     let mut seen = HashSet::new();
     candidates.retain(|value| {
-        let key = crate::registry::fold(value);
+        let key = legal_text::fold(value);
         !key.is_empty() && seen.insert(key)
     });
     candidates
@@ -556,12 +556,12 @@ pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&Referenc
         let pool = registry.iter().copied().filter(|entry| entry.in_note(number) && !REFERENCE.is_match(&entry.verbatim));
         if let Some(target) = unique_target(pool) { return Some((target, "bare_note_unique_citation")); }
     }
-    let keys = candidates.iter().map(|value| crate::registry::fold(value)).collect::<HashSet<_>>();
+    let keys = candidates.iter().map(|value| legal_text::fold(value)).collect::<HashSet<_>>();
     let inferred = registry.iter().copied()
-        .filter(|entry| entry.inferred.iter().any(|form| keys.contains(&crate::registry::fold(form)))).collect::<Vec<_>>();
+        .filter(|entry| entry.inferred.iter().any(|form| keys.contains(&legal_text::fold(form)))).collect::<Vec<_>>();
     if inferred.is_empty() { return None; }
     let authoritative = registry.iter().copied()
-        .filter(|entry| keys.contains(&crate::registry::fold(entry.short_form.as_deref().unwrap_or(""))));
+        .filter(|entry| keys.contains(&legal_text::fold(entry.short_form.as_deref().unwrap_or(""))));
     unique_target(inferred.into_iter().chain(authoritative)).map(|target| (target, "inferred_short_form"))
 }
 

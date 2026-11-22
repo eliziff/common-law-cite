@@ -3,7 +3,7 @@
 use super::*;
 use crate::key;
 use crate::model::PinpointKind;
-use crate::registry::fold;
+use legal_text::fold;
 use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;
 

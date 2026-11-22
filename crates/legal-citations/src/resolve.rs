@@ -33,7 +33,7 @@
 
 use crate::key;
 use crate::model::{Citation, Form};
-use crate::registry::fold;
+use legal_text::fold;
 use crate::{Linking, NoteRange};
 use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
@@ -262,7 +262,7 @@ impl<'a> Resolver<'a> {
         let citation = &self.citations[position];
         let text = if citation.full_span.text.is_empty() { &citation.span.text } else { &citation.full_span.text };
         let written = u64::from(citation.fields.note?);
-        let hint = crate::registry::fold(&short_forms::supra_hint(text, true));
+        let hint = legal_text::fold(&short_forms::supra_hint(text, true));
         if hint.is_empty() { return None; }
         let notes = self.notes?;
         let mut named = self.citations.iter().enumerate().filter(|(at, other)|
@@ -280,7 +280,7 @@ impl<'a> Resolver<'a> {
         let names = (0..self.citations.len()).map(|at| if noted_full(at) {
             let other = &self.citations[at];
             [other.explicit_short_name.as_deref(), other.short_name.as_deref()].into_iter().flatten()
-                .map(crate::registry::fold).collect()
+                .map(legal_text::fold).collect()
         } else { Vec::new() }).collect::<Vec<_>>();
         let numbered = self.notes.map(|notes| (0..self.citations.len()).filter(|&at| noted_full(at))
             .filter_map(|at| self.note_of[at]).map(|note| u64::from(notes[note].number)).collect()).unwrap_or_default();

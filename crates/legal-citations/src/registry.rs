@@ -371,7 +371,7 @@ enum CanliiName {
     Code { french: bool, at: usize },
 }
 
-pub use legal_text::fold;
+use legal_text::fold;
 
 static NONWORD: LazyLock<regex::Regex> = LazyLock::new(||
     legal_grammar::compile_rust_table_entry("court.parenthetical.nonword").expect("court parenthetical normalization"));

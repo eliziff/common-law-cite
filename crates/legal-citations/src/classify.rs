@@ -9,7 +9,8 @@
 
 use crate::find::{DATABASE, JOURNAL_CUE, PARLIAMENTARY_COMMONWEALTH, TREATY};
 use crate::model::{Authority, Citation, CourtRef, Fields, Format, PinpointKind};
-use crate::registry::{fold, registry, Court, Journal, Reporter, ReporterKind, SeriesKind};
+use legal_text::fold;
+use crate::registry::{registry, Court, Journal, Reporter, ReporterKind, SeriesKind};
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use regex::Captures;
 use std::sync::LazyLock;
