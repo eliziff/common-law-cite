@@ -4761,6 +4761,48 @@
           ]
         },
         {
+          "id": "party.particle",
+          "pattern": "^(?:and|of|the|de|du|des|la|le|les|et|for|à|van|von|ex|rel|en)$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations find.rs anchor_case_name and anchor_case_mention: a lower-case word a party's name takes between its capitalized words ('Attorney General of Canada', 'Procureur général du Québec', 'United States ex rel. Smith').",
+          "vectors": [
+            {
+              "input": "of",
+              "groups": {}
+            },
+            {
+              "input": "van",
+              "groups": {}
+            },
+            {
+              "input": "held",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "party.company-form",
+          "pattern": "^(?:Partnership|Limited|Ltd\\.?|Inc\\.?|Corp\\.?|Corporation|LLP|LLC|ULC)$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations find.rs case_style_start: a company's form, the last word of its name ('Partnership, Re' is a name broken off before it).",
+          "vectors": [
+            {
+              "input": "Ltd.",
+              "groups": {}
+            },
+            {
+              "input": "Corporation",
+              "groups": {}
+            },
+            {
+              "input": "Smith",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "party.versus",
           "pattern": "\\b(?<versus>[vV]|c|vs|versus)\\.?\\s+",
           "flags": "",
@@ -5069,6 +5111,27 @@
             },
             {
               "input": "Smith-Jones v. Brown-Lee",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "title.instrument-word",
+          "pattern": "^(?:Acts?|Code|Regulations?|Rules|Charter)$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations find.rs anchor_titles: the word an instrument's title ends with, counted in the sentence a note hangs from to tell whether it names one instrument.",
+          "vectors": [
+            {
+              "input": "Act",
+              "groups": {}
+            },
+            {
+              "input": "Regulations",
+              "groups": {}
+            },
+            {
+              "input": "Actor",
               "groups": null
             }
           ]

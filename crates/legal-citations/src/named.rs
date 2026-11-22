@@ -370,8 +370,7 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<&'static Ro
         let start = match head {
             None => name.start,
             Some(head) => {
-                let mut window = name.start.saturating_sub(HEAD_WINDOW);
-                while !text.is_char_boundary(window) { window += 1; }
+                let window = crate::text::window_start(text, name.start, HEAD_WINDOW);
                 let Some(captures) = head.captures(&text[window..name.start]).ok().flatten() else { continue };
                 let matched = captures.name("__head").unwrap().start();
                 // A head the window's edge, not a boundary, opens.

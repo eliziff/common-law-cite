@@ -8,6 +8,17 @@ pub(crate) fn python_whitespace(character: char) -> bool {
     character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
 }
 
+/// Where a window of at most `bytes` before `at` opens in `text`: the first character boundary from `at - bytes`.
+pub(crate) fn window_start(text: &str, at: usize, bytes: usize) -> usize {
+    (at.saturating_sub(bytes)..at).find(|&start| text.is_char_boundary(start)).unwrap_or(at)
+}
+
+/// Whether `text[start..end]` is whole words: no letter or digit runs on at either side.
+pub(crate) fn whole_words(text: &str, start: usize, end: usize) -> bool {
+    !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
+        && !text[end..].chars().next().is_some_and(char::is_alphanumeric)
+}
+
 /// A run of decimal digits (`\d`, Unicode's Nd), as the grammars read one.
 pub(crate) static DIGITS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"\d+").unwrap());
 /// A number as written without its leading zeros (`007` is `7`, `000` is `0`).

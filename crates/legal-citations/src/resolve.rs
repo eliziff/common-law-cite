@@ -957,8 +957,7 @@ impl<'a> Resolver<'a> {
     fn stands_alone(&self, position: usize) -> bool {
         let Some(text) = self.text else { return false };
         let start = self.citations[position].span.start;
-        let mut floor = start.saturating_sub(120);
-        while !text.is_char_boundary(floor) { floor += 1; }
+        let floor = crate::text::window_start(text, start, 120);
         let Some(before) = text.get(floor..start) else { return false };
         let clause = before.rsplit(['.', ';', ':', '(', ')', '\n']).next().unwrap_or("");
         clause.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).all(|word|
@@ -991,8 +990,7 @@ impl<'a> Resolver<'a> {
         let (text, notes) = (self.text?, self.notes?);
         let anchor = notes[self.note_of[at]?].anchor?;
         if anchor > text.len() || !text.is_char_boundary(anchor) { return None; }
-        let mut floor = anchor.saturating_sub(400);
-        while !text.is_char_boundary(floor) { floor += 1; }
+        let floor = crate::text::window_start(text, anchor, 400);
         let floor = notes.iter().filter_map(|note| note.anchor).filter(|&other| other < anchor).max().map_or(floor, |other| other.max(floor));
         Some(&text[crate::find::styled_floor(text, floor, anchor)..anchor])
     }

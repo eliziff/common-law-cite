@@ -25,6 +25,9 @@ use crate::screen::{backtracking, linear};
 crate::screen::grammars! {
     built CROWN: CompiledEcmascriptGrammar = linear("party.crown");
     built GENERIC_PARTY: CompiledEcmascriptGrammar = linear("party.generic");
+    built PARTICLE: CompiledEcmascriptGrammar = linear("party.particle");
+    built COMPANY_FORM: CompiledEcmascriptGrammar = linear("party.company-form");
+    built INSTRUMENT_WORD: CompiledEcmascriptGrammar = linear("title.instrument-word");
     screened CITATION_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.in-text");
     screened REPORTER_MONTH: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.month");
     screened REPORTER_WORD: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.word");
@@ -1227,8 +1230,7 @@ fn case_style_start_above(text: &str, core_start: usize, floor: usize) -> usize 
         if [", an", ", a"].iter().any(|tail| before.ends_with(tail)) { return core_start; }
         // A company form alone before ", Re" ("Partnership, Re") is a name's last word, its line broken off before it.
         let style = text[start..core_start].trim_end_matches(|character: char| character == ',' || character.is_whitespace());
-        if style.strip_suffix(", Re").is_some_and(|name| ["Partnership", "Limited", "Ltd", "Ltd.", "Inc", "Inc.", "Corp",
-            "Corp.", "Corporation", "LLP", "LLC", "ULC"].contains(&name)) { return core_start; }
+        if style.strip_suffix(", Re").is_some_and(|name| COMPANY_FORM.is_match(name)) { return core_start; }
         return if start < core_start { past_lead_in(text, start, core_start) } else { start };
     };
     if !prefix[versus.end()..]
@@ -1789,11 +1791,6 @@ fn reference_names(citation: &Citation) -> Vec<String> {
     names
 }
 
-fn word_boundary(text: &str, start: usize, end: usize) -> bool {
-    !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
-        && !text[end..].chars().next().is_some_and(char::is_alphanumeric)
-}
-
 /// Where each of a set of names is written in a text, found in one pass.
 struct Occurrences {
     names: std::collections::HashMap<String, Vec<usize>>,
@@ -1847,7 +1844,7 @@ fn case_name_references(text: &str, citations: &[Citation], early_references: bo
         matches.dedup();
         for matched in matches {
             let (start, end) = (matched.start, matched.end);
-            if taken.overlaps(&matched) || !word_boundary(text, start, end) { continue; }
+            if taken.overlaps(&matched) || !crate::text::whole_words(text, start, end) { continue; }
             let previous_end = taken.previous_end(start);
             let limit = taken.next_start(end, text.len());
             let tail = metadata::tail(text, end, limit, TailRules::default());
@@ -1883,7 +1880,7 @@ pub(crate) fn short_form_references(text: &str, citations: &[Citation], defined:
             let start = from + offset;
             let end = start + name.len();
             from = end;
-            if !word_boundary(text, start, end) || taken.overlaps(&(start..end)) { continue; }
+            if !crate::text::whole_words(text, start, end) || taken.overlaps(&(start..end)) { continue; }
             let limit = taken.next_start(end, text.len());
             let tail = metadata::tail(text, end, limit, TailRules::default());
             if tail.pinpoints.is_empty() && !bare { continue; }
@@ -2151,13 +2148,11 @@ pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[cra
         }
         let end = text[..anchor].trim_end_matches(|character: char| character.is_whitespace()
             || ".,;:)\u{201d}\u{2019}\"'".contains(character)).len();
-        let mut floor = end.saturating_sub(600);
-        while !text.is_char_boundary(floor) { floor += 1; }
-        let floor = floor.max(bound).min(end);
+        let floor = crate::text::window_start(text, end, 600).max(bound).min(end);
         let start = statute_style_start(text, end, floor);
         let sentence = &text[styled_floor(text, floor, end)..end];
         let instruments = sentence.split(|character: char| !character.is_alphanumeric())
-            .filter(|word| matches!(*word, "Act" | "Acts" | "Code" | "Regulation" | "Regulations" | "Rules" | "Charter"))
+            .filter(|word| INSTRUMENT_WORD.is_match(word))
             .count();
         if start < end && instruments == 1 {
             citation.fields.anchor_title = Some(span(text, start..end));
@@ -2192,17 +2187,14 @@ fn anchor_case_name(text: &str, anchor: usize, bound: usize, short: Option<&Span
         if !text[open + 1..].starts_with(char::is_lowercase) { return None; }
         end = closing(&text[..open]);
     }
-    let mut floor = end.saturating_sub(300);
-    while !text.is_char_boundary(floor) { floor += 1; }
-    let floor = styled_floor(text, floor.max(bound).min(end), end);
+    let floor = styled_floor(text, crate::text::window_start(text, end, 300).max(bound).min(end), end);
     let start = case_style_start(text, end, floor);
     if start >= end { return None; }
     // The text runs on past a party's name to the marker ("R v Toth in 52,³", "R v Le, the Supreme
     // Court held …⁴"): a word in lower case that no party name takes ends it, and no name is read.
     let parties = CASE_VERSUS.find_all(&text[start..end]).last().map_or(start, |versus| start + versus.end());
     if text[parties..end].split(|character: char| character.is_whitespace() || character == ',').any(|word|
-        word.starts_with(char::is_lowercase) && !matches!(word, "and" | "of" | "the" | "de" | "du" | "des" | "la" | "le"
-            | "les" | "et" | "for" | "à" | "van" | "von" | "ex" | "rel" | "en")) { return None; }
+        word.starts_with(char::is_lowercase) && !PARTICLE.is_match(word)) { return None; }
     let words = |value: &str| value.split(|character: char| !character.is_alphanumeric() && character != '-')
         .filter(|word| word.chars().count() > 2 && word.starts_with(char::is_uppercase))
         .map(str::to_lowercase).collect::<Vec<_>>();
@@ -2218,9 +2210,7 @@ fn anchor_case_name(text: &str, anchor: usize, bound: usize, short: Option<&Span
 /// party's name ("In R v Le, the Supreme Court held …¹" gives "R v Le"); none where the sentence
 /// gives none or several.
 fn anchor_case_mention(text: &str, anchor: usize, bound: usize) -> Option<Span> {
-    let mut floor = anchor.saturating_sub(400);
-    while !text.is_char_boundary(floor) { floor += 1; }
-    let floor = styled_floor(text, floor.max(bound).min(anchor), anchor);
+    let floor = styled_floor(text, crate::text::window_start(text, anchor, 400).max(bound).min(anchor), anchor);
     let mut versus = CASE_VERSUS.find_all(&text[floor..anchor]);
     let (Some(only), None) = (versus.next(), versus.next()) else { return None };
     // The second party runs over capitalized words and the particles a name takes, to the first
@@ -2230,7 +2220,7 @@ fn anchor_case_mention(text: &str, anchor: usize, bound: usize) -> Option<Span> 
         let bare = word.trim_end();
         let name = bare.trim_end_matches([',', '.', ';', ':', ')', '\u{201d}']);
         if name.is_empty() || !(name.starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
-            || matches!(name, "and" | "of" | "the" | "de" | "du" | "des" | "la" | "le" | "et" | "for")) { break; }
+            || PARTICLE.is_match(name)) { break; }
         if name.len() < bare.len() { end += name.len(); break; }
         end += word.len();
     }

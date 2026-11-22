@@ -48,12 +48,8 @@ pub fn cited_names(citations: &[Citation]) -> Vec<String> {
 /// statute title, or one of the names (`cited`, [`cited_names`]) the text's own citations give.
 pub fn reference_name_ends(text: &str, cited: &[String]) -> Vec<usize> {
     let own = (!cited.is_empty()).then(|| names(cited.iter().map(String::as_str)));
-    let whole = |start: usize, end: usize| {
-        !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
-            && !text[end..].chars().next().is_some_and(char::is_alphanumeric)
-    };
     let mut ends = REGISTRY.find_iter(text).chain(own.iter().flat_map(|own| own.find_iter(text)))
-        .filter(|found| whole(found.start(), found.end()))
+        .filter(|found| crate::text::whole_words(text, found.start(), found.end()))
         .map(|found| found.end())
         .collect::<Vec<_>>();
     ends.sort_unstable();
