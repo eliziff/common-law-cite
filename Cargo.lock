@@ -277,14 +277,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "diff-match-patch-rs"
-version = "0.5.1"
-dependencies = [
- "chrono",
- "percent-encoding",
-]
-
-[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -596,7 +588,6 @@ version = "0.1.0"
 dependencies = [
  "aho-corasick",
  "chrono",
- "diff-match-patch-rs",
  "fancy-regex",
  "flate2",
  "legal-citations-data",

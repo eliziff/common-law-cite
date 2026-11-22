@@ -25,7 +25,6 @@ unicode-casefold = "0.2"
 num-bigint = "0.4"
 url = "2.5.8"
 # 0.5.1 with only the missing WASI chrono dependency declaration corrected.
-diff-match-patch-rs = { path = "vendor/diff-match-patch-rs", version = "0.5.1" }
 roxmltree = "0.21"
 ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }
 # For this package's own programs only (the `data` feature): the engine's crates never link it.

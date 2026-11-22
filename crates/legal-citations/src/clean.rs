@@ -22,12 +22,11 @@
 
 use crate::model::Span;
 use crate::text::python_whitespace as is_space;
-use diff_match_patch_rs::{Compat, DiffMatchPatch, Ops};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum DiffOperation {
     #[serde(rename = "=")]
@@ -40,12 +39,173 @@ pub enum DiffOperation {
 
 pub type DiffStep = (DiffOperation, usize);
 
-fn diff(before: &str, after: &str) -> Vec<diff_match_patch_rs::dmp::Diff<char>> {
-    let mut dmp = DiffMatchPatch::new();
-    dmp.set_timeout(None);
-    dmp.set_checklines(false);
-    // Eyecite requests no semantic/efficiency cleanup.
-    dmp.diff_main::<Compat>(before, after).expect("Unicode diff")
+type Diff = (DiffOperation, Vec<char>);
+
+/// Diff Match Patch's `diff_main` over characters as eyecite runs it: no timeout (so no half-match), no line mode, and
+/// no cleanup but its merge.
+fn diff(before: &str, after: &str) -> Vec<Diff> {
+    diff_main(&before.chars().collect::<Vec<_>>(), &after.chars().collect::<Vec<_>>())
+}
+
+fn common_prefix(left: &[char], right: &[char]) -> usize {
+    left.iter().zip(right).take_while(|(left, right)| left == right).count()
+}
+
+fn common_suffix(left: &[char], right: &[char]) -> usize {
+    left.iter().rev().zip(right.iter().rev()).take_while(|(left, right)| left == right).count()
+}
+
+fn diff_main(old: &[char], new: &[char]) -> Vec<Diff> {
+    use DiffOperation::*;
+    if old == new { return if old.is_empty() { Vec::new() } else { vec![(Equal, old.to_vec())] }; }
+    let prefix = common_prefix(old, new);
+    let (old, new, written) = (&old[prefix..], &new[prefix..], &old[..prefix]);
+    let suffix = common_suffix(old, new);
+    let mut diffs = if prefix > 0 { vec![(Equal, written.to_vec())] } else { Vec::new() };
+    diffs.extend(compute(&old[..old.len() - suffix], &new[..new.len() - suffix]));
+    if suffix > 0 { diffs.push((Equal, old[old.len() - suffix..].to_vec())); }
+    cleanup_merge(&mut diffs);
+    diffs
+}
+
+fn compute(old: &[char], new: &[char]) -> Vec<Diff> {
+    use DiffOperation::*;
+    if old.is_empty() { return vec![(Insert, new.to_vec())]; }
+    if new.is_empty() { return vec![(Delete, old.to_vec())]; }
+    let (long, short, edit) = if old.len() > new.len() { (old, new, Delete) } else { (new, old, Insert) };
+    if let Some(at) = long.windows(short.len()).position(|window| window == short) {
+        return vec![(edit, long[..at].to_vec()), (Equal, short.to_vec()), (edit, long[at + short.len()..].to_vec())];
+    }
+    if short.len() == 1 { return vec![(Delete, old.to_vec()), (Insert, new.to_vec())]; }
+    bisect(old, new)
+}
+
+/// Myers' middle snake: the diff split where the forward and reverse paths meet.
+fn bisect(old: &[char], new: &[char]) -> Vec<Diff> {
+    let (n, m) = (old.len() as isize, new.len() as isize);
+    let max_d = (n + m + 1) / 2;
+    let (offset, length) = (max_d, 2 * max_d);
+    let mut v1 = vec![-1isize; length as usize];
+    let mut v2 = v1.clone();
+    v1[(offset + 1) as usize] = 0;
+    v2[(offset + 1) as usize] = 0;
+    let delta = n - m;
+    let front = delta % 2 != 0;
+    let (mut k1start, mut k1end, mut k2start, mut k2end) = (0, 0, 0, 0);
+    let split = |x: isize, y: isize| {
+        let (x, y) = (x as usize, y as usize);
+        let mut diffs = diff_main(&old[..x], &new[..y]);
+        diffs.extend(diff_main(&old[x..], &new[y..]));
+        diffs
+    };
+    for d in 0..max_d {
+        let (mut k1, end) = (k1start - d, d + 1 - k1end);
+        while k1 < end {
+            let at = offset + k1;
+            let mut x1 = if k1 == -d || (k1 != d && v1[(at - 1) as usize] < v1[(at + 1) as usize]) {
+                v1[(at + 1) as usize]
+            } else { v1[(at - 1) as usize] + 1 };
+            let mut y1 = x1 - k1;
+            while x1 < n && y1 < m && old[x1 as usize] == new[y1 as usize] { x1 += 1; y1 += 1; }
+            v1[at as usize] = x1;
+            if x1 > n { k1end += 2; } else if y1 > m { k1start += 2; } else if front {
+                let other = offset + delta - k1;
+                if (0..length).contains(&other) && v2[other as usize] != -1 && x1 >= n - v2[other as usize] { return split(x1, y1); }
+            }
+            k1 += 2;
+        }
+        let (mut k2, end) = (k2start - d, d + 1 - k2end);
+        while k2 < end {
+            let at = offset + k2;
+            let mut x2 = if k2 == -d || (k2 != d && v2[(at - 1) as usize] < v2[(at + 1) as usize]) {
+                v2[(at + 1) as usize]
+            } else { v2[(at - 1) as usize] + 1 };
+            let mut y2 = x2 - k2;
+            while x2 < n && y2 < m && old[(n - x2 - 1) as usize] == new[(m - y2 - 1) as usize] { x2 += 1; y2 += 1; }
+            v2[at as usize] = x2;
+            if x2 > n { k2end += 2; } else if y2 > m { k2start += 2; } else if !front {
+                let other = offset + delta - k2;
+                if (0..length).contains(&other) && v1[other as usize] != -1 {
+                    let x1 = v1[other as usize];
+                    if x1 >= n - x2 { return split(x1, offset + x1 - other); }
+                }
+            }
+            k2 += 2;
+        }
+    }
+    vec![(DiffOperation::Delete, old.to_vec()), (DiffOperation::Insert, new.to_vec())]
+}
+
+/// Diff Match Patch's `diff_cleanupMerge`: runs of edits merged and their common prefix and suffix factored into the
+/// equalities around them, then single edits shifted sideways to remove an equality, until nothing changes.
+fn cleanup_merge(diffs: &mut Vec<Diff>) {
+    use DiffOperation::*;
+    diffs.push((Equal, Vec::new()));
+    let (mut pointer, mut deletes, mut inserts) = (0, 0, 0);
+    let (mut deleted, mut inserted) = (Vec::new(), Vec::new());
+    while pointer < diffs.len() {
+        match diffs[pointer].0 {
+            Insert => { inserts += 1; inserted.extend_from_slice(&diffs[pointer].1); pointer += 1; }
+            Delete => { deletes += 1; deleted.extend_from_slice(&diffs[pointer].1); pointer += 1; }
+            Equal => {
+                if deletes + inserts > 1 {
+                    if deletes != 0 && inserts != 0 {
+                        let common = common_prefix(&inserted, &deleted);
+                        if common != 0 {
+                            match (pointer - deletes - inserts).checked_sub(1).filter(|&at| diffs[at].0 == Equal) {
+                                Some(at) => diffs[at].1.extend_from_slice(&inserted[..common]),
+                                None => { diffs.insert(0, (Equal, inserted[..common].to_vec())); pointer += 1; }
+                            }
+                            inserted.drain(..common);
+                            deleted.drain(..common);
+                        }
+                        let common = common_suffix(&inserted, &deleted);
+                        if common != 0 {
+                            let tail = inserted.split_off(inserted.len() - common);
+                            diffs[pointer].1.splice(0..0, tail);
+                            deleted.truncate(deleted.len() - common);
+                        }
+                    }
+                    let merged = [(Delete, std::mem::take(&mut deleted)), (Insert, std::mem::take(&mut inserted))]
+                        .into_iter().filter(|(_, text)| !text.is_empty()).collect::<Vec<_>>();
+                    pointer -= deletes + inserts;
+                    let count = merged.len();
+                    diffs.splice(pointer..pointer + deletes + inserts, merged);
+                    pointer += count + 1;
+                } else if pointer != 0 && diffs[pointer - 1].0 == Equal {
+                    let equal = diffs.remove(pointer).1;
+                    diffs[pointer - 1].1.extend(equal);
+                } else { pointer += 1; }
+                (deletes, inserts) = (0, 0);
+                deleted.clear();
+                inserted.clear();
+            }
+        }
+    }
+    if diffs.last().is_some_and(|(_, text)| text.is_empty()) { diffs.pop(); }
+    let mut changes = false;
+    let mut pointer = 1;
+    while pointer + 1 < diffs.len() {
+        if diffs[pointer - 1].0 == Equal && diffs[pointer + 1].0 == Equal {
+            let (previous, next) = (diffs[pointer - 1].1.clone(), diffs[pointer + 1].1.clone());
+            let edit = diffs[pointer].1.clone();
+            if edit.ends_with(&previous) {
+                if !previous.is_empty() {
+                    diffs[pointer].1 = [&previous[..], &edit[..edit.len() - previous.len()]].concat();
+                    diffs[pointer + 1].1.splice(0..0, previous);
+                    diffs.remove(pointer - 1);
+                    changes = true;
+                }
+            } else if edit.starts_with(&next) {
+                diffs[pointer - 1].1.extend_from_slice(&next);
+                diffs[pointer].1 = [&edit[next.len()..], &next[..]].concat();
+                diffs.remove(pointer + 1);
+                changes = true;
+            }
+        }
+        pointer += 1;
+    }
+    if changes { cleanup_merge(diffs); }
 }
 
 static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"<([/a-z])[^>]+>").unwrap());
@@ -148,12 +308,12 @@ impl Cleaned {
         let original = self.units();
         let mut at = 0;
         let mut mapped = Vec::with_capacity(text.chars().count());
-        for change in diff(&self.text, text) {
-            for &character in change.data() {
-                match change.op() {
-                    Ops::Equal => { mapped.push(original[at]); at += 1; }
-                    Ops::Delete => at += 1,
-                    Ops::Insert => {
+        for (operation, characters) in diff(&self.text, text) {
+            for character in characters {
+                match operation {
+                    DiffOperation::Equal => { mapped.push(original[at]); at += 1; }
+                    DiffOperation::Delete => at += 1,
+                    DiffOperation::Insert => {
                         let offset = original.get(at).map_or(self.source_len, |unit| unit.start);
                         mapped.push(Unit { character, start: offset, end: offset });
                     }
@@ -256,10 +416,7 @@ impl<'a> SpanUpdater<'a> {
         let after = crate::text::ScalarText::new(source);
         let generated;
         let steps = if let Some(steps) = supplied { steps } else {
-            generated = diff(text, target).into_iter().map(|change| (
-                match change.op() { Ops::Equal => DiffOperation::Equal, Ops::Insert => DiffOperation::Insert, Ops::Delete => DiffOperation::Delete },
-                change.size(),
-            )).collect::<Vec<_>>();
+            generated = diff(text, target).into_iter().map(|(operation, characters)| (operation, characters.len())).collect::<Vec<_>>();
             &generated
         };
         let (mut old, mut new) = (0usize, 0usize);
