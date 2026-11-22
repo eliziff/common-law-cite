@@ -67,16 +67,8 @@ pub(crate) fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
 }
 // A clause made only of an ibid or supra and its pinpoint; narrower than the splitter grammar, so subsection
 // parentheses, extra signal verbs and mixed citing clauses continue through the ordinary recall splitter.
-static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(|| {
-    let number = r"\d+(?:\.\d+)?[a-z]?(?:\s*[-–]\s*\d+(?:\.\d+)?[a-z]?)?";
-    let numbers = format!(r"{number}(?:\s*(?:,|and|&)\s*{number})*");
-    let provision = r"(?:ss?\.?|sections?|arts?\.?|articles?)";
-    let rule = r"(?:rr?\.?|rules?)";
-    let rule_number = r"\d+(?:\.\d+){0,3}[a-z]?";
-    let rule_numbers = format!(r"{rule_number}(?:\s*(?:,|and|&)\s*{rule_number})*");
-    let pin = format!(r"(?:at\s+(?:{rule}\s+{rule_numbers}|(?:(?:paras?\.?|pp?\.?|pages?|{provision})\s+)?{numbers})(?:ff)?|(?:paras?\.?|{provision})\s+{numbers}(?:ff)?|{rule}\s+{rule_numbers}(?:ff)?)");
-    regex::Regex::new(&format!(r"(?i)^\s*(?:(?:see(?:,?\s+e\.?g\.?,?)?(?:\s+also)?|but\s+see|contra|compare|cf\.?|see\s+generally)\s+)?(?:ibid\.?|(?:[^,;.]{{1,60}}\s*,\s*)?supra(?:\s+(?:note|nn?\.?)\s+\d+)?)(?:\s*,)?(?:\s+{pin})?\s*[.;]?\s*$")).expect("pure reference clause")
-});
+static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(||
+    legal_grammar::compile_rust_table_entry("source.pure-reference-clause").expect("pure reference clause"));
 
 /// A note made only of ibid/supra references, at most four semicolon clauses in at most 400 characters, as one
 /// reference part per clause (in the note's offsets); none when any clause needs the ordinary splitter.
@@ -92,9 +84,9 @@ fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
 }
 
 static DOUBLE_QUOTED_TITLE: LazyLock<regex::Regex> = LazyLock::new(||
-    regex::Regex::new("[\"\u{201c}]([^\"\u{201c}\u{201d}]+?)[\"\u{201d}]").expect("double-quoted title"));
+    legal_grammar::compile_rust_table_entry("source.title.double-quoted").expect("double-quoted title"));
 static SINGLE_QUOTED_TITLE: LazyLock<regex::Regex> = LazyLock::new(||
-    regex::Regex::new("['\u{2018}]([^'\u{2018}\u{2019}]+?)['\u{2019}]").expect("single-quoted title"));
+    legal_grammar::compile_rust_table_entry("source.title.single-quoted").expect("single-quoted title"));
 
 /// The quoted titles a secondary-source citation writes, double-quoted first, each once.
 pub fn quoted_titles(text: &str) -> Vec<String> {

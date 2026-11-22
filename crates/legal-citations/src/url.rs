@@ -243,7 +243,7 @@ pub struct PinpointLink {
 pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> Vec<PinpointLink> {
     use crate::model::PinpointKind;
     static NUMBER: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)(?:[0-9]+(?:\.[0-9]+)*|\([0-9a-z]+\))(?:\s?\([0-9a-z]+\))*|\b[ivxlc]+\b").unwrap());
+        LazyLock::new(|| legal_grammar::compile_rust_table_entry("url.pinpoint-number").unwrap());
     let mut links = Vec::new();
     for (index, pinpoint) in pinpoints.iter().enumerate() {
         let kind = match pinpoint.kind {
@@ -326,7 +326,7 @@ pub fn passage_locator(link: &str, pinpoints: &[String]) -> Option<PassageLocato
 
 #[cfg(any(feature = "canada", feature = "uk"))]
 fn chapter_value(chapter: &str) -> Option<String> {
-    static LABEL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:chapitre|chapter|chap|ch|c)\.?\s+").unwrap());
+    static LABEL: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("url.chapter-label").unwrap());
     let value = LABEL.replace(chapter.trim(), "").trim().to_owned();
     (!value.is_empty()).then_some(value)
 }

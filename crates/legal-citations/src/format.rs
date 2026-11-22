@@ -343,37 +343,37 @@ pub fn supra(short: &str, note: u32, pinpoint_label: Option<&str>) -> String {
 // ---------------------------------------------------------------------------
 // Case names
 
-static ET_AL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i),?\s+et al\.?$").unwrap());
+static ET_AL: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.et-al").unwrap());
 static AG_BARE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\((?:the )?Attorney General(?: of)?\)").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.ag-bare").unwrap());
 static AG_OF: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\((?:the )?Attorney General (?:of|for) ([^)]+)\)").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.ag-of").unwrap());
 static AG_LEAD: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(?:The )?Attorney General (?:of|for) ((?:the )?[A-Z][A-Za-z ]*?)(\s*\(.*)?$").unwrap()
+    legal_grammar::compile_rust_table_entry("format.party.ag-lead").unwrap()
 });
 static PG_PAREN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\(Procureur(?:e)? g\u{e9}n\u{e9}ral(?:e)?(?: (du|de la|de l'|des|de) ([^)]+))?\)").unwrap()
+    legal_grammar::compile_rust_table_entry("format.party.pg-paren").unwrap()
 });
 static PG_LEAD: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(?:(?:Le|La) )?Procureur(?:e)? g\u{e9}n\u{e9}ral(?:e)? (?:du |de la |de l'|des |de )(.+?)(\s*\(.*)?$").unwrap()
+    legal_grammar::compile_rust_table_entry("format.party.pg-lead").unwrap()
 });
 static UPPER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
     LazyLock::new(|| format_pattern("format.upper-initials"));
 static SINGLE_INITIAL: LazyLock<legal_grammar::CompiledGrammar> =
     LazyLock::new(|| format_pattern("format.single-initial"));
 static ABBREVIATION: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(Ltd|Lt\u{e9}e|Inc|Co|Corp|Cie|Assn|Assoc|Bros|Dept|Govt|Mfg|Intl|Ins|Mun|Twp|Ry|No|St|Ste|Mr|Mrs|Ms|Dr|Jr|Sr|Comm|Commn|Admin|Bd|Cty|Gen|Hosp|Prov|Reg|Soc|Univ|Ass)\.").unwrap()
+    legal_grammar::compile_rust_table_entry("format.party.abbreviation").unwrap()
 });
 static LOWER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
     LazyLock::new(|| format_pattern("format.lower-initials"));
 static VERSUS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\s+(?:v|vs|c|versus)\.?\s+").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.versus").unwrap());
 static MATTER_SUFFIX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^(.+?)(?:,\s*Re|\s+\(Re\))$").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-suffix").unwrap());
 static MATTER_PREFIX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^(?:In\s+re|In\s+the\s+matter\s+of|Re:?)\s+(.+)$").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-prefix").unwrap());
 static COURT_SUFFIX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\s+\((?:S\.?C\.?C\.?|C\.?S\.?C\.?)\)\s*$").unwrap());
+    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.court-suffix").unwrap());
 
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {

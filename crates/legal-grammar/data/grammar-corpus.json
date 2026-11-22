@@ -4463,6 +4463,316 @@
           ]
         },
         {
+          "id": "format.party.et-al",
+          "pattern": "(?i),?\\s+et al\\.?$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Smith v Jones et al.",
+              "groups": {}
+            },
+            {
+              "input": "Smith v Jones",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.ag-bare",
+          "pattern": "(?i)\\((?:the )?Attorney General(?: of)?\\)",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Canada (Attorney General)",
+              "groups": {}
+            },
+            {
+              "input": "Canada",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.ag-of",
+          "pattern": "(?i)\\((?:the )?Attorney General (?:of|for) ([^)]+)\\)",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Smith (Attorney General of Canada)",
+              "groups": {}
+            },
+            {
+              "input": "Smith",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.ag-lead",
+          "pattern": "(?i)^(?:The )?Attorney General (?:of|for) ((?:the )?[A-Z][A-Za-z ]*?)(\\s*\\(.*)?$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Attorney General of Canada",
+              "groups": {}
+            },
+            {
+              "input": "Canada",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.pg-paren",
+          "pattern": "(?i)\\(Procureur(?:e)? g\\u{e9}n\\u{e9}ral(?:e)?(?: (du|de la|de l'|des|de) ([^)]+))?\\)",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Québec (Procureur général)",
+              "groups": {}
+            },
+            {
+              "input": "Québec",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.pg-lead",
+          "pattern": "(?i)^(?:(?:Le|La) )?Procureur(?:e)? g\\u{e9}n\\u{e9}ral(?:e)? (?:du |de la |de l'|des |de )(.+?)(\\s*\\(.*)?$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Procureur général du Québec",
+              "groups": {}
+            },
+            {
+              "input": "Québec",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.abbreviation",
+          "pattern": "\\b(Ltd|Lt\\u{e9}e|Inc|Co|Corp|Cie|Assn|Assoc|Bros|Dept|Govt|Mfg|Intl|Ins|Mun|Twp|Ry|No|St|Ste|Mr|Mrs|Ms|Dr|Jr|Sr|Comm|Commn|Admin|Bd|Cty|Gen|Hosp|Prov|Reg|Soc|Univ|Ass)\\.",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Smith Ltd.",
+              "groups": {}
+            },
+            {
+              "input": "Smith",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.versus",
+          "pattern": "\\s+(?:v|vs|c|versus)\\.?\\s+",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "R v Jordan",
+              "groups": {}
+            },
+            {
+              "input": "Jordan",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.matter-suffix",
+          "pattern": "(?i)^(.+?)(?:,\\s*Re|\\s+\\(Re\\))$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Eurig Estate, Re",
+              "groups": {}
+            },
+            {
+              "input": "Eurig Estate",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.matter-prefix",
+          "pattern": "(?i)^(?:In\\s+re|In\\s+the\\s+matter\\s+of|Re:?)\\s+(.+)$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "In re Smith",
+              "groups": {}
+            },
+            {
+              "input": "Smith",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "format.party.court-suffix",
+          "pattern": "(?i)\\s+\\((?:S\\.?C\\.?C\\.?|C\\.?S\\.?C\\.?)\\)\\s*$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "R v Jordan (S.C.C.)",
+              "groups": {}
+            },
+            {
+              "input": "R v Jordan",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "classify.journal-series",
+          "pattern": "\\s*\\(\\d+(?:st|nd|rd|th|d)\\)\\s*$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "SCLR (2d)",
+              "groups": {}
+            },
+            {
+              "input": "SCLR",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "url.pinpoint-number",
+          "pattern": "(?i)(?:[0-9]+(?:\\.[0-9]+)*|\\([0-9a-z]+\\))(?:\\s?\\([0-9a-z]+\\))*|\\b[ivxlc]+\\b",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "12.1",
+              "groups": {}
+            },
+            {
+              "input": "para",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "url.chapter-label",
+          "pattern": "(?i)^(?:chapitre|chapter|chap|ch|c)\\.?\\s+",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "c. C-46",
+              "groups": {}
+            },
+            {
+              "input": "C-46",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "source.pure-reference-clause",
+          "pattern": "(?i)^\\s*(?:(?:see(?:,?\\s+e\\.?g\\.?,?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?|see\\s+generally)\\s+)?(?:ibid\\.?|(?:[^,;.]{1,60}\\s*,\\s*)?supra(?:\\s+(?:note|nn?\\.?)\\s+\\d+)?)(?:\\s*,)?(?:\\s+(?:at\\s+(?:(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*|(?:(?:paras?\\.?|pp?\\.?|pages?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+)?\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*)(?:ff)?|(?:paras?\\.?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*(?:ff)?|(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*(?:ff)?))?\\s*[.;]?\\s*$",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "Ibid at para 5.",
+              "groups": {}
+            },
+            {
+              "input": "Smith, supra note 3 at 12",
+              "groups": {}
+            },
+            {
+              "input": "R v Jordan, 2016 SCC 27",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "source.title.double-quoted",
+          "pattern": "[\"“]([^\"“”]+?)[\"”]",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "“A Title”",
+              "groups": {}
+            },
+            {
+              "input": "A Title",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "source.title.single-quoted",
+          "pattern": "['‘]([^'‘’]+?)['’]",
+          "flags": "",
+          "rust": true,
+          "canonical": {},
+          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
+          "vectors": [
+            {
+              "input": "‘A Title’",
+              "groups": {}
+            },
+            {
+              "input": "A Title",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "party.versus",
           "pattern": "\\b(?<versus>v|c|vs|versus)\\.?\\s+",
           "flags": "i",

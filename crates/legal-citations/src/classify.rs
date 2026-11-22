@@ -231,7 +231,7 @@ fn reporter_candidates(surface: &str, fields: &Fields) -> Vec<(&'static Reporter
 /// `surface` without a trailing ordinal series ("SCLR (2d)" -> "SCLR"), or all of it where it has none.
 fn journal_base(surface: &str) -> &str {
     static SERIES: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let series = SERIES.get_or_init(|| regex::Regex::new(r"\s*\(\d+(?:st|nd|rd|th|d)\)\s*$").unwrap());
+    let series = SERIES.get_or_init(|| legal_grammar::compile_rust_table_entry("classify.journal-series").unwrap());
     series.find(surface).map_or(surface, |found| &surface[..found.start()])
 }
 
