@@ -116,18 +116,19 @@ python tools/sync-upstream.py --check                                   # regist
 pip install maturin pytest
 (cd crates/legal-citations-py && maturin develop)
 python -m pytest crates/legal-citations-py/tests
-python conformance/run.py --cli target/release/legal-citations
+CONFORMANCE_BATCH="python conformance/batch.py" cargo test -p legal-citations-cli --test conformance
 
 # npm package (needs wasm32-unknown-unknown and wasm-bindgen-cli at the version pinned in
 # crates/legal-citations-wasm/Cargo.toml)
 crates/legal-citations-wasm/build.sh
-(cd crates/legal-citations-wasm/js && node smoke.mjs) && node conformance/run.mjs
+(cd crates/legal-citations-wasm/js && node smoke.mjs)
+CONFORMANCE_BATCH="node conformance/batch.mjs" cargo test -p legal-citations-cli --test conformance
 ```
 
-Pending cases: `python conformance/run.py --cli target/release/legal-citations --promote`
-flips the cases that now pass (review that diff);
-`CONFORMANCE_FILTER=substring CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`
-and `run.py --verbose` show why a pending case fails.
+One runner checks the cases, answered by the Rust API or by the command `CONFORMANCE_BATCH` names
+([conformance/README.md](conformance/README.md)). Pending cases: `CONFORMANCE_PROMOTE=1` flips the cases that now pass
+(review that diff), and `CONFORMANCE_FILTER=substring CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`
+shows why a pending case fails.
 
 ## Staying current with upstream
 
@@ -139,7 +140,7 @@ git clone https://github.com/freelawproject/eyecite /tmp/eyecite
 python -m venv /tmp/ec && /tmp/ec/bin/pip install -e /tmp/eyecite
 (cd /tmp/eyecite && /tmp/ec/bin/python "$OLDPWD/conformance/tools/port-eyecite.py" --eyecite /tmp/eyecite)
 cargo build -p legal-citations-cli
-python conformance/run.py --cli target/debug/legal-citations --promote
+CONFORMANCE_PROMOTE=1 cargo test -p legal-citations-cli --test conformance
 /tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/debug/legal-citations \
     --baseline tools/eyecite-diff-baseline.json --report eyecite-diff.json
 ```

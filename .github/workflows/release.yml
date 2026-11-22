@@ -173,7 +173,7 @@ jobs:
           npm install -g npm@latest
           crates/legal-citations-wasm/build.sh --release
       - name: test the package
-        run: node conformance/run.mjs && (cd crates/legal-citations-wasm/js && node smoke.mjs)
+        run: CONFORMANCE_BATCH="node conformance/batch.mjs" cargo test -p legal-citations-cli --test conformance && (cd crates/legal-citations-wasm/js && node smoke.mjs)
       - name: publish
         working-directory: crates/legal-citations-wasm/js
         env:

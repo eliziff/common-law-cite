@@ -49,6 +49,6 @@
   },
   "scripts": {
     "build": "../build.sh",
-    "test": "node ../../../conformance/run.mjs && node smoke.mjs"
+    "test": "node smoke.mjs"
   }
 }

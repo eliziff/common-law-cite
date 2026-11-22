@@ -1,19 +1,21 @@
-//! Runs every case in `conformance/cases/*.json` through `api::call_value`.
+//! Runs every case in `conformance/cases/*.json`, the one conformance runner (see `conformance/README.md`).
 //!
 //! Passing cases guard regressions. Pending cases are backlog, skipped unless
-//! CONFORMANCE_VERBOSE is set; improvements never fail the gate.
+//! CONFORMANCE_VERBOSE or CONFORMANCE_PROMOTE is set; improvements never fail the gate.
 //!
-//! `CONFORMANCE_FILTER=<substring>` limits the run to matching file or case
-//! names; `CONFORMANCE_VERBOSE=1` prints the first mismatch of every case.
-//!
-//! The matcher semantics are shared with `conformance/run.py` and
-//! `conformance/run.mjs`; see `conformance/README.md`.
+//! - `CONFORMANCE_BATCH=<command>`: send the cases through a command speaking the CLI's JSON Lines batch protocol
+//!   (`legal-citations batch`, `python conformance/batch.py`, `node conformance/batch.mjs`), so a binding is held to
+//!   the cases; without it, through `api::call_value`.
+//! - `CONFORMANCE_FILTER=<substring>` limits the run to matching file or case names.
+//! - `CONFORMANCE_VERBOSE=1` prints the first mismatch of every case.
+//! - `CONFORMANCE_PROMOTE=1` rewrites each newly passing pending case as `pass`.
 
 // The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.
 use legal_citations_data as _;
 use legal_citations::api;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
 fn cases_dir() -> PathBuf {
@@ -44,6 +46,34 @@ fn request(case: &Value) -> (String, Value) {
         "offsetUnit": unit,
     });
     (method, request)
+}
+
+/// Each call's response, an error as `{"error": …}`: through `batch`'s command when one is given, else the Rust API.
+fn responses(calls: Vec<(String, Value)>, batch: Option<&str>) -> Vec<Value> {
+    let error = |error: Value| Value::Object(Map::from_iter([("error".to_owned(), error)]));
+    let Some(command) = batch else {
+        return calls.into_iter().map(|(method, request)| api::call_value(&method, request)
+            .unwrap_or_else(|failure| error(serde_json::to_value(&failure).unwrap()))).collect();
+    };
+    let (shell, flag) = if cfg!(windows) { ("cmd", "/C") } else { ("sh", "-c") };
+    let mut child = std::process::Command::new(shell).args([flag, command])
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn()
+        .unwrap_or_else(|failure| panic!("CONFORMANCE_BATCH {command}: {failure}"));
+    let mut stdin = child.stdin.take().unwrap();
+    let count = calls.len();
+    let writer = std::thread::spawn(move || for (id, (method, request)) in calls.into_iter().enumerate() {
+        writeln!(stdin, "{}", json!({"id": id, "method": method, "request": request})).expect("batch input");
+    });
+    let mut answers = vec![Value::Null; count];
+    for line in std::io::BufReader::new(child.stdout.take().unwrap()).lines() {
+        let answer: Value = serde_json::from_str(&line.expect("batch output")).expect("batch answers JSON");
+        let id = answer["id"].as_u64().expect("batch answer id") as usize;
+        answers[id] = answer.get("result").cloned().unwrap_or_else(|| error(answer["error"].clone()));
+    }
+    writer.join().unwrap();
+    assert!(child.wait().unwrap().success(), "CONFORMANCE_BATCH {command} failed");
+    answers
 }
 
 fn same_scalar(expected: &Value, actual: &Value) -> bool {
@@ -133,6 +163,9 @@ struct Tally {
 fn conformance() {
     let filter = std::env::var("CONFORMANCE_FILTER").ok();
     let verbose = std::env::var_os("CONFORMANCE_VERBOSE").is_some();
+    let promote = std::env::var_os("CONFORMANCE_PROMOTE").is_some();
+    let batch = std::env::var("CONFORMANCE_BATCH").ok();
+    let mut promoted = 0;
     let mut files = std::fs::read_dir(cases_dir())
         .expect("conformance/cases exists")
         .map(|entry| entry.unwrap().path())
@@ -148,36 +181,34 @@ fn conformance() {
     let mut failures = Vec::new();
     for file in files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
-        let document: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap())
+        let written = std::fs::read_to_string(&file).unwrap();
+        let mut document: Value = serde_json::from_str(&written)
             .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
         assert_eq!(
             document["format"], "legal-citations-conformance:v1",
             "{name}: unknown case file format"
         );
         let tally = tallies.entry(name.clone()).or_default();
-        for case in document["cases"].as_array().expect("cases array") {
-            let case_name = case["name"].as_str().expect("case name");
-            let label = format!("{name}::{case_name}");
-            if filter
-                .as_deref()
-                .is_some_and(|filter| !label.contains(filter))
-            {
-                continue;
-            }
-            if case["status"] == "pending" && !verbose {
+        let cases = document["cases"].as_array_mut().expect("cases array");
+        let mut selected = Vec::new();
+        for (index, case) in cases.iter().enumerate() {
+            let label = format!("{name}::{}", case["name"].as_str().expect("case name"));
+            if filter.as_deref().is_some_and(|filter| !label.contains(filter)) { continue; }
+            if case["status"] == "pending" && !verbose && !promote {
                 tally.pending += 1;
                 continue;
             }
-            let (method, request) = request(case);
-            let actual = match api::call_value(&method, request) {
-                Ok(value) => value,
-                Err(error) => {
-                    let mut object = Map::new();
-                    object.insert("error".into(), serde_json::to_value(&error).unwrap());
-                    Value::Object(object)
-                }
-            };
+            selected.push((index, label));
+        }
+        let answers = responses(selected.iter().map(|&(index, _)| request(&cases[index])).collect(), batch.as_deref());
+        let mut changed = false;
+        for ((index, label), actual) in selected.into_iter().zip(answers) {
+            let case = &mut cases[index];
             let problem = mismatch(&case["expect"], Some(&actual), "$");
+            if promote && problem.is_none() && case["status"] == "pending" {
+                case["status"] = json!("pass");
+                (changed, promoted) = (true, promoted + 1);
+            }
             match case["status"].as_str() {
                 Some("pass") => {
                     tally.pass += 1;
@@ -198,9 +229,19 @@ fn conformance() {
                 )),
             }
         }
+        if changed {
+            // Written as the file is indented, its keys in their order.
+            let indent = written.lines().nth(1).map_or(2, |line| line.len() - line.trim_start().len());
+            let mut out = Vec::new();
+            let formatter = serde_json::ser::PrettyFormatter::with_indent(&b"        "[..indent]);
+            serde::Serialize::serialize(&document, &mut serde_json::Serializer::with_formatter(&mut out, formatter)).unwrap();
+            out.push(b'\n');
+            std::fs::write(&file, out).unwrap();
+        }
     }
+    if promoted > 0 { eprintln!("promoted {promoted} case(s) to pass"); }
 
-    eprintln!("conformance (Rust api):");
+    eprintln!("conformance ({}):", batch.as_deref().unwrap_or("Rust api"));
     let (mut pass, mut pending) = (0, 0);
     for (name, tally) in &tallies {
         eprintln!(

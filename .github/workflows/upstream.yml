@@ -41,7 +41,7 @@ jobs:
         run: |
           (cd /tmp/eyecite && /tmp/ec/bin/python "$GITHUB_WORKSPACE/conformance/tools/port-eyecite.py" --eyecite /tmp/eyecite) | tee port.log
           # New cases arrive pending; mark those the engine already satisfies.
-          python conformance/run.py --cli target/release/legal-citations --promote | tee conformance.log || true
+          CONFORMANCE_PROMOTE=1 cargo test --release -p legal-citations-cli --test conformance -- --nocapture 2>&1 | tee conformance.log || true
 
       - name: differential run against eyecite
         id: diff

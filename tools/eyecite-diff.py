@@ -13,7 +13,7 @@ disagreements:
 
 eyecite output is mapped onto the legal-citations model exactly as the ported
 conformance cases are (conformance/tools/port-eyecite.py) and compared with the
-conformance matcher (conformance/run.py), so a disagreement here reads the same
+conformance runner's matcher, so a disagreement here reads the same
 as a failing conformance case.
 
 Corpus inputs (combine freely):
@@ -58,7 +58,6 @@ def load(name: str, path: Path):
 
 
 PORT = load("port_eyecite", ROOT / "conformance" / "tools" / "port-eyecite.py")
-RUNNER = load("conformance_run", ROOT / "conformance" / "run.py")
 
 MARKUP_SUFFIXES = {".html", ".htm", ".xml"}
 MARKUP_STEPS = ["html", "all_whitespace"]
@@ -154,6 +153,51 @@ def extent(expectation: dict, ours: bool, record: dict):
     return start, start + 1
 
 
+def mismatch(expected, actual, path="$"):
+    """None when ``actual`` satisfies ``expected``, else the first mismatch: the conformance runner's matcher`n    (crates/legal-citations-cli/tests/conformance.rs), here because eyecite runs only in Python."""
+    if expected is None:
+        return None if actual is None else f"{path}: expected absent, got {json.dumps(actual)}"
+    if isinstance(expected, dict) and len(expected) == 1 and "$contains" in expected:
+        if not isinstance(actual, list):
+            return f"{path}: expected an array, got {json.dumps(actual)}"
+        cursor = 0
+        for position, item in enumerate(expected["$contains"]):
+            for offset, candidate in enumerate(actual[cursor:]):
+                if mismatch(item, candidate, path) is None:
+                    cursor += offset + 1
+                    break
+            else:
+                return f"{path}: no element (in order) matches $contains[{position}] = {json.dumps(item)}"
+        return None
+    if isinstance(expected, dict) and len(expected) == 1 and "$in" in expected:
+        if any(mismatch(choice, actual, path) is None for choice in expected["$in"]):
+            return None
+        return f"{path}: {json.dumps(actual)} is not one of {json.dumps(expected['$in'])}"
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict):
+            return f"{path}: expected an object, got {json.dumps(actual)}"
+        for key, value in expected.items():
+            problem = mismatch(value, actual.get(key), f"{path}.{key}")
+            if problem:
+                return problem
+        return None
+    if isinstance(expected, list):
+        if not isinstance(actual, list):
+            return f"{path}: expected an array, got {json.dumps(actual)}"
+        if len(actual) != len(expected):
+            return f"{path}: expected {len(expected)} elements, got {len(actual)}"
+        for index, (item, value) in enumerate(zip(expected, actual)):
+            problem = mismatch(item, value, f"{path}[{index}]")
+            if problem:
+                return problem
+        return None
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        same = expected is actual
+    else:
+        same = expected == actual
+    return None if same else f"{path}: expected {json.dumps(expected)}, got {json.dumps(actual)}"
+
+
 def overlap(left, right) -> int:
     return max(0, min(left[1], right[1]) - max(left[0], right[0]))
 
@@ -180,7 +224,7 @@ def compare(document_id: str, text: str, theirs: list, ours: list) -> tuple[list
             continue
         _, position = max(candidates)
         used.add(position)
-        problem = RUNNER.mismatch(expectation, ours[position])
+        problem = mismatch(expectation, ours[position])
         if problem:
             counts["mismatch"] += 1
             counts[f"mismatch:{type(cite).__name__}"] += 1

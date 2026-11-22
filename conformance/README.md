@@ -1,13 +1,18 @@
 # Conformance cases
 
-Language-neutral test cases every binding must satisfy identically. Runners:
+Language-neutral test cases every binding must satisfy identically. One runner,
+`cargo test -p legal-citations-cli --test conformance`, reads them and checks each answer; `CONFORMANCE_BATCH`
+names the command that answers, speaking the CLI's JSON Lines batch protocol:
 
-| Runner | Command |
+| Answered by | `CONFORMANCE_BATCH` |
 |---|---|
-| Rust (`api::call_value`) | `cargo test -p legal-citations-cli --test conformance` |
-| Python binding | `python conformance/run.py` |
-| CLI (`batch`) | `python conformance/run.py --cli path/to/legal-citations` |
-| npm package (WebAssembly) | `node conformance/run.mjs` |
+| Rust (`api::call_value`) | unset |
+| CLI | `target/release/legal-citations batch` |
+| Python binding | `python conformance/batch.py` |
+| npm package (WebAssembly) | `node conformance/batch.mjs` |
+
+`CONFORMANCE_FILTER=<substring>` limits the run, `CONFORMANCE_VERBOSE=1` prints why each pending case fails, and
+`CONFORMANCE_PROMOTE=1` records newly passing pending cases as `pass`.
 
 ## Files
 
@@ -38,7 +43,7 @@ Language-neutral test cases every binding must satisfy identically. Runners:
 * `expect` is matched against the API response (or `{"error": {code,
   message}}` when the call fails).
 * `status`: `pass` must match. `pending` is backlog, skipped in ordinary
-  checks; `--verbose` reviews it and `run.py --promote` records newly passing
+  checks; `CONFORMANCE_VERBOSE` reviews it and `CONFORMANCE_PROMOTE` records newly passing
   cases as guarded regressions. Improvements never fail the gate.
 * `upstream` (ported cases) records what eyecite returned; it is not asserted.
 * `divergence` (ported cases) explains a deliberate difference from eyecite;
@@ -97,4 +102,4 @@ source-alignment gap, not a tag-balancing fix.
 
 The refactor preserves these expectations and the accepted resolution tiers.
 It does not claim complete eyecite parity. Reproduce the pending review with
-`python conformance/run.py --cli <candidate-cli> --verbose`.
+`CONFORMANCE_BATCH="<candidate-cli> batch" CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`.

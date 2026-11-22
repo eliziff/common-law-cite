@@ -237,8 +237,8 @@ meanings remain unresolved. A priority never repairs a conflicting source alias.
 ## Conformance
 
 [`conformance/`](conformance/) holds language-neutral JSON cases run by the
-Rust (`cargo test -p legal-citations-cli`), Python (`python conformance/run.py`)
-and JavaScript (`node conformance/run.mjs`) runners, so every binding is held
+one runner (`cargo test -p legal-citations-cli --test conformance`) through the Rust API, the CLI, the Python binding
+and the npm package (`CONFORMANCE_BATCH`), so every binding is held
 to the same behavior. Cases come from eyecite's test suite (ported by running
 real eyecite) and from authored Canadian/Commonwealth gold cases. Each case
 is `pass` or `pending`; CI fails on a `pass` case that regresses and on a

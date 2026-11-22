@@ -1,6 +1,6 @@
 """Smoke tests for the Python binding.
 
-Behavioral coverage lives in conformance/ (run with `python conformance/run.py`);
+Behavioral coverage lives in conformance/ (`CONFORMANCE_BATCH="python conformance/batch.py" cargo test -p legal-citations-cli --test conformance`);
 these only check the binding's own plumbing.
 """
 

@@ -8,7 +8,7 @@ mapped onto the legal-citations model (form x authority, fields, spans,
 pinpoints, parentheticals, court, year, parties, antecedents).
 
 Every case is written with ``status: "pending"`` unless the existing case file
-already has a status for the same name; run ``conformance/run.py --promote``
+already has a status for the same name; run the conformance runner with ``CONFORMANCE_PROMOTE=1``
 afterwards to mark the cases the engine already satisfies.
 
 Run it with a Python that has eyecite installed (editable install of the
