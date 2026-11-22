@@ -2,14 +2,10 @@
 //!
 //! Steps, applied in order:
 //!
-//! * [`Step::Html`] preserves the structure-aware HTML text and source offsets
-//!   used by the existing Rust consumers. [`Step::EyeciteHtml`] selects and
-//!   joins text nodes in the pinned eyecite order.
+//! * [`Step::Html`] selects and joins text nodes in the pinned eyecite order.
 //! * [`Step::Xml`] — remove an opening XML declaration only.
-//! * [`Step::InlineWhitespace`] collapses source whitespace except newlines;
-//!   [`Step::EyeciteInlineWhitespace`] collapses spaces and tabs only.
-//! * [`Step::AllWhitespace`] collapses whitespace;
-//!   [`Step::EyeciteAllWhitespace`] also collapses zero-width spaces.
+//! * [`Step::InlineWhitespace`] collapses spaces and tabs.
+//! * [`Step::AllWhitespace`] collapses whitespace and zero-width spaces.
 //! * [`Step::Underscores`] — runs of two or more underscores are removed
 //!   (eyecite `underscores`, for blank signature and page lines).
 //! * [`Step::ZeroWidth`] — zero-width spaces and joiners, word joiners, byte
@@ -222,39 +218,25 @@ pub(crate) fn placeholder_markup(source: &str) -> String {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Step {
     Html,
-    EyeciteHtml,
     Xml,
     InlineWhitespace,
-    EyeciteInlineWhitespace,
     AllWhitespace,
-    EyeciteAllWhitespace,
     Underscores,
     ZeroWidth,
 }
 
 impl Step {
-    /// Names retained by the structure-aware Rust cleaning API.
+    /// The step eyecite's `clean_text` names `name`, and `zero_width`.
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "html" | "xml" => Some(Self::Html),
-            "inline_whitespace" => Some(Self::InlineWhitespace),
-            "all_whitespace" => Some(Self::AllWhitespace),
-            "underscores" => Some(Self::Underscores),
-            "zero_width" => Some(Self::ZeroWidth),
-            _ => None,
-        }
-    }
-
-    /// The pinned eyecite facade's named steps. Their different HTML and
-    /// whitespace rules are explicit, while both use this engine's offset map.
-    pub fn from_eyecite_name(name: &str) -> Option<Self> {
-        match name {
-            "html" => Some(Self::EyeciteHtml),
-            "xml" => Some(Self::Xml),
-            "inline_whitespace" => Some(Self::EyeciteInlineWhitespace),
-            "all_whitespace" => Some(Self::EyeciteAllWhitespace),
-            _ => Self::from_name(name),
-        }
+        Some(match name {
+            "html" => Self::Html,
+            "xml" => Self::Xml,
+            "inline_whitespace" => Self::InlineWhitespace,
+            "all_whitespace" => Self::AllWhitespace,
+            "underscores" => Self::Underscores,
+            "zero_width" => Self::ZeroWidth,
+            _ => return None,
+        })
     }
 }
 
@@ -522,7 +504,6 @@ fn apply(mut current: Vec<Unit>, mut tags: Vec<Tag>, source_len: usize, steps: &
     for step in steps {
         current = match step {
             Step::Html => html(&current, &mut tags),
-            Step::EyeciteHtml => eyecite_html(&current, &mut tags),
             Step::Xml => {
                 // eyecite.clean.xml: ^<\?xml.*?\?> (without DOTALL).
                 let text: String = current.iter().map(|unit| unit.character).collect();
@@ -532,10 +513,8 @@ fn apply(mut current: Vec<Unit>, mut tags: Vec<Tag>, source_len: usize, steps: &
                 current.drain(..end);
                 current
             }
-            Step::InlineWhitespace => collapse(&current, |character| character != '\n' && is_space(character)),
-            Step::EyeciteInlineWhitespace => collapse(&current, |character| matches!(character, ' ' | '\t')),
-            Step::AllWhitespace => collapse(&current, is_space),
-            Step::EyeciteAllWhitespace => collapse(&current, |character| character == '\u{200b}' || is_space(character)),
+            Step::InlineWhitespace => collapse(&current, |character| matches!(character, ' ' | '\t')),
+            Step::AllWhitespace => collapse(&current, |character| character == '\u{200b}' || is_space(character)),
             Step::Underscores => underscores(&current),
             Step::ZeroWidth => current
                 .into_iter()
@@ -601,27 +580,12 @@ fn underscores(input: &[Unit]) -> Vec<Unit> {
 // ---------------------------------------------------------------------------
 // HTML
 
-const RAW_TEXT: [&str; 4] = ["script", "style", "title", "template"];
 const VOID: [&str; 14] = [
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
 ];
-const PARAGRAPH_BLOCKS: [&str; 17] = [
-    "p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "table", "ul", "ol", "dl", "hr", "section",
-    "article", "aside",
-];
-const LINE_BLOCKS: [&str; 20] = [
-    "address", "dd", "div", "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "li", "main",
-    "nav", "tr", "caption", "body", "html", "tbody", "thead", "tfoot",
-];
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum HtmlMode { Structural, Eyecite }
-
 struct Html<'a> {
     input: &'a [Unit],
     output: Vec<Unit>,
-    pre_depth: usize,
-    mode: HtmlMode,
 }
 
 impl Html<'_> {
@@ -641,41 +605,6 @@ impl Html<'_> {
 
     fn range(&self, start: usize, end: usize) -> (usize, usize) {
         (self.input[start].start, self.input[end - 1].end)
-    }
-
-    fn trim_trailing_spaces(&mut self) {
-        while self.output.last().is_some_and(|unit| unit.character == ' ') {
-            self.output.pop();
-        }
-    }
-
-    /// Make the output end with `count` newlines (never at its start).
-    fn block_break(&mut self, count: usize, source: (usize, usize)) {
-        self.trim_trailing_spaces();
-        if self.output.is_empty() {
-            return;
-        }
-        let existing = self
-            .output
-            .iter()
-            .rev()
-            .take_while(|unit| unit.character == '\n')
-            .count();
-        for _ in existing..count {
-            self.output.push(Unit {
-                character: '\n',
-                start: source.0,
-                end: source.1,
-            });
-        }
-    }
-
-    fn space(&mut self, unit: Unit) {
-        match self.output.last() {
-            None => {}
-            Some(last) if last.character == ' ' || last.character == '\n' => {}
-            Some(_) => self.output.push(Unit { character: ' ', ..unit }),
-        }
     }
 
     /// End (exclusive) of the tag opening at `start`, honouring quoted
@@ -776,11 +705,6 @@ impl Html<'_> {
                         position += 1;
                     }
                 },
-                character if self.mode == HtmlMode::Structural && self.pre_depth == 0
-                    && matches!(character, ' ' | '\t' | '\n' | '\r' | '\u{c}') => {
-                    self.space(unit);
-                    position += 1;
-                }
                 _ => {
                     self.output.push(unit);
                     position += 1;
@@ -823,36 +747,7 @@ impl Html<'_> {
             kind,
         });
         let name = name.as_str();
-        if self.mode == HtmlMode::Structural {
-            if name == "br" && kind != TagKind::Close {
-                self.trim_trailing_spaces();
-                self.output.push(Unit {
-                    character: '\n',
-                    start: source.0,
-                    end: source.1,
-                });
-            } else if PARAGRAPH_BLOCKS.contains(&name) {
-                self.block_break(2, source);
-            } else if LINE_BLOCKS.contains(&name) {
-                self.block_break(1, source);
-            } else if matches!(name, "td" | "th") && kind == TagKind::Close {
-                self.space(Unit {
-                    character: ' ',
-                    start: source.0,
-                    end: source.1,
-                });
-            }
-            if name == "pre" {
-                match kind {
-                    TagKind::Open => self.pre_depth += 1,
-                    TagKind::Close => self.pre_depth = self.pre_depth.saturating_sub(1),
-                    _ => {}
-                }
-            }
-        }
-        let raw = if self.mode == HtmlMode::Structural { RAW_TEXT.contains(&name) }
-            else { matches!(name, "script" | "style") };
-        if kind == TagKind::Open && raw {
+        if kind == TagKind::Open && matches!(name, "script" | "style") {
             let closing = format!("</{name}");
             if let Some(close) = self.find_ignore_case(end, &closing) {
                 if let Some(close_end) = self.tag_end(close) {
@@ -872,19 +767,9 @@ impl Html<'_> {
     }
 }
 
+/// The text eyecite's `html` step keeps, each character mapped to its source.
 fn html(input: &[Unit], tags: &mut Vec<Tag>) -> Vec<Unit> {
-    Html {
-        input,
-        output: Vec::with_capacity(input.len()),
-        pre_depth: 0,
-        mode: HtmlMode::Structural,
-    }
-    .run(tags)
-}
-
-fn eyecite_html(input: &[Unit], tags: &mut Vec<Tag>) -> Vec<Unit> {
-    let mapped = Html { input, output: Vec::with_capacity(input.len()),
-        pre_depth: 0, mode: HtmlMode::Eyecite }.run(tags);
+    let mapped = Html { input, output: Vec::with_capacity(input.len()) }.run(tags);
     let source: String = input.iter().map(|unit| unit.character).collect();
     let document = scraper::Html::parse_document(&source);
     // Port of eyecite.clean.html's XPath. normalize-space() is a predicate,

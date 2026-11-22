@@ -14,27 +14,13 @@ fn source_of<'a>(source: &'a str, cleaned: &Cleaned, needle: &str) -> &'a str {
 }
 
 #[test]
-fn html_strips_tags_and_keeps_block_breaks() {
-    let source = "<html><head><title>T</title><style>p{}</style></head><body><p>First <i>para</i>.</p><p>Second<br>line</p><script>var x = '<p>';</script></body></html>";
-    let cleaned = clean(source, &[Step::Html]);
-    assert_eq!(cleaned.text, "First para.\n\nSecond\nline\n\n");
-}
-
-#[test]
 fn html_decodes_entities_and_maps_them_whole() {
     let source = "<p>Smith &amp; Jones v R&eacute;gie, 2016&nbsp;SCC&#160;27 &#x2014; &bogus; & more</p>";
     let cleaned = clean(source, &[Step::Html]);
-    assert_eq!(cleaned.text, "Smith & Jones v R\u{e9}gie, 2016\u{a0}SCC\u{a0}27 \u{2014} &bogus; & more\n\n");
+    assert_eq!(cleaned.text, "Smith & Jones v R\u{e9}gie, 2016\u{a0}SCC\u{a0}27 \u{2014} &bogus; & more");
     assert_eq!(source_of(source, &cleaned, "&"), "&amp;");
     assert_eq!(source_of(source, &cleaned, "R\u{e9}gie"), "R&eacute;gie");
     assert_eq!(source_of(source, &cleaned, "2016\u{a0}SCC\u{a0}27"), "2016&nbsp;SCC&#160;27");
-}
-
-#[test]
-fn html_collapses_source_whitespace_but_not_in_pre() {
-    let source = "<div>\n   R v   Jordan,\n  2016 SCC 27\n</div><pre>a   b\n c</pre>";
-    let cleaned = clean(source, &[Step::Html]);
-    assert_eq!(cleaned.text, "R v Jordan, 2016 SCC 27\n\na   b\n c\n\n");
 }
 
 #[test]
@@ -54,21 +40,21 @@ fn html_records_tags_in_source_offsets() {
         ]
     );
     assert_eq!(&source[cleaned.tags[0].start..cleaned.tags[0].end], "<p class=\"a>b\">");
-    assert_eq!(cleaned.text, "x y\n\n");
+    assert_eq!(cleaned.text, "x  y");
 }
 
 #[test]
 fn stray_angle_brackets_are_text() {
     let cleaned = clean("a < b and 3<4 but <i>c</i>", &[Step::Html]);
-    assert_eq!(cleaned.text, "a < b and 3<4 but c");
+    assert_eq!(cleaned.text, "a < b and 3<4 but  c");
 }
 
 #[test]
-fn inline_whitespace_keeps_newlines() {
+fn inline_whitespace_collapses_spaces_and_tabs() {
     let source = "R  v\u{a0}\tJordan,\n\n2016   SCC 27";
     let cleaned = clean(source, &[Step::InlineWhitespace]);
-    assert_eq!(cleaned.text, "R v Jordan,\n\n2016 SCC 27");
-    assert_eq!(source_of(source, &cleaned, "v Jordan"), "v\u{a0}\tJordan");
+    assert_eq!(cleaned.text, "R v\u{a0} Jordan,\n\n2016 SCC 27");
+    assert_eq!(source_of(source, &cleaned, "v\u{a0} Jordan"), "v\u{a0}\tJordan");
 }
 
 #[test]
@@ -89,7 +75,7 @@ fn underscores_and_zero_width() {
 fn steps_compose_and_map_to_the_original_source() {
     let source = "<p>See  <b>R&nbsp;v   Jordan</b>,\n 2016 SCC 27</p>";
     let cleaned = clean(source, &[Step::Html, Step::AllWhitespace]);
-    assert_eq!(cleaned.text, "See R v Jordan, 2016 SCC 27 ");
+    assert_eq!(cleaned.text, "See R v Jordan , 2016 SCC 27");
     assert_eq!(source_of(source, &cleaned, "2016 SCC 27"), "2016 SCC 27");
     assert_eq!(source_of(source, &cleaned, "R v Jordan"), "R&nbsp;v   Jordan");
     let then = clean(source, &[Step::Html]).then(&[Step::AllWhitespace]);
@@ -112,7 +98,7 @@ fn identity_and_bounds() {
 #[test]
 fn step_names() {
     assert_eq!(Step::from_name("html"), Some(Step::Html));
-    assert_eq!(Step::from_name("xml"), Some(Step::Html));
+    assert_eq!(Step::from_name("xml"), Some(Step::Xml));
     assert_eq!(Step::from_name("inline_whitespace"), Some(Step::InlineWhitespace));
     assert_eq!(Step::from_name("all_whitespace"), Some(Step::AllWhitespace));
     assert_eq!(Step::from_name("underscores"), Some(Step::Underscores));
@@ -164,7 +150,7 @@ fn annotate_source_balanced_span() {
 fn annotate_source_unbalanced_modes() {
     let source = "<p>See <i>R v Jordan</i>, 2016 SCC 27.</p>";
     let cleaned = clean(source, &[Step::Html]);
-    let range = cleaned_range(&cleaned, "R v Jordan, 2016 SCC 27");
+    let range = cleaned_range(&cleaned, "R v Jordan , 2016 SCC 27");
     let annotation = [Annotation::new(range.start, range.end, "<a>", "</a>")];
     assert_eq!(
         annotate_source(source, &cleaned, &annotation, Unbalanced::Unchecked),
@@ -181,7 +167,7 @@ fn annotate_source_unbalanced_modes() {
 fn annotate_source_span_containing_a_whole_element_is_balanced() {
     let source = "<p>R v <b>Jordan</b>, 2016 SCC 27</p>";
     let cleaned = clean(source, &[Step::Html]);
-    let range = cleaned_range(&cleaned, "R v Jordan, 2016 SCC 27");
+    let range = cleaned_range(&cleaned, "R v  Jordan , 2016 SCC 27");
     let annotated = annotate_source(source, &cleaned, &[Annotation::new(range.start, range.end, "<a>", "</a>")], Unbalanced::Skip);
     assert_eq!(annotated, "<p><a>R v <b>Jordan</b>, 2016 SCC 27</a></p>");
 }
@@ -190,7 +176,7 @@ fn annotate_source_span_containing_a_whole_element_is_balanced() {
 fn annotate_source_wraps_across_paragraphs() {
     let source = "<p>R v Jordan,</p><p>2016 SCC 27</p>";
     let cleaned = clean(source, &[Step::Html, Step::AllWhitespace]);
-    assert_eq!(cleaned.text, "R v Jordan, 2016 SCC 27 ");
+    assert_eq!(cleaned.text, "R v Jordan, 2016 SCC 27");
     let range = cleaned_range(&cleaned, "R v Jordan, 2016 SCC 27");
     let annotated = annotate_source(source, &cleaned, &[Annotation::new(range.start, range.end, "<a>", "</a>")], Unbalanced::Wrap);
     assert_eq!(annotated, "<p><a>R v Jordan,</a></p><p><a>2016 SCC 27</a></p>");

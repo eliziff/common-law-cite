@@ -1091,7 +1091,7 @@ fn clean_steps(method: &str, names: &[String]) -> Result<Vec<clean_stage::Step>,
     names
         .iter()
         .map(|name| {
-            clean_stage::Step::from_eyecite_name(name).ok_or_else(|| {
+            clean_stage::Step::from_name(name).ok_or_else(|| {
                 ApiError::invalid(format!(
                     "{method}: unknown clean step {name:?}; expected html, xml, inline_whitespace, all_whitespace, underscores or zero_width"
                 ))
