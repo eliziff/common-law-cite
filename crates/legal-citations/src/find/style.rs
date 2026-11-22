@@ -1,0 +1,417 @@
+//! Style-of-cause, Act-title, secondary-work-title, and signal boundary discovery.
+
+use super::{
+    Hit, ANTECEDENT_NAME, AUTHORED_WORK, CASE_FLOOR, CASE_LEAD_IN, CASE_LEFT, CASE_RE_STYLE,
+    CASE_VERSUS, COMPANY_FORM, INTRODUCTORY_PREFIX, INTRODUCTORY_SIGNAL, ONLINE_SOURCE,
+    PLAIN_WORK, QUOTED_TITLE, QUOTED_WORK, SIGNAL_PREFIX, STATUTE_PART, STATUTE_TITLE,
+    STYLED_FLOOR, TRAILING_DATE,
+};
+use crate::model::Span;
+use crate::screen::GroupStart;
+use crate::text::javascript_whitespace;
+use std::sync::OnceLock;
+
+/// Move `start` past a footnote line number and any introductory signal,
+/// and reject a span that opens inside a parenthetical.
+pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) -> Option<usize> {
+    // Extracted PDF notes can put the footnote number on its own line before
+    // the authority. A work-style match may otherwise consume that number.
+    if start == 0 || text[..start].ends_with('\n') {
+        if let Some(line_end) = text[start..core_start].find('\n') {
+            let line = text[start..start + line_end].trim_end_matches('\r');
+            if !line.is_empty() && line.bytes().all(|byte| byte.is_ascii_digit()) {
+                start += line_end + 1;
+            }
+        }
+    }
+    for _ in 0..4 {
+        let window = &text[start..core_start];
+        let Some(signal) = SIGNAL_PREFIX.find_screened(window).or_else(|| INTRODUCTORY_PREFIX.find_screened(window)) else {
+            break;
+        };
+        start += signal.end();
+    }
+    // A style of cause must have balanced parentheses: the digit-tolerant
+    // name grammar may otherwise start mid-parenthetical ("1998) v. Smith").
+    let mut depth = 0i32;
+    for character in text[start..core_start].chars() {
+        if character == '(' {
+            depth += 1;
+        } else if character == ')' {
+            depth -= 1;
+            if depth < 0 {
+                return None;
+            }
+        }
+    }
+    (depth == 0).then_some(start)
+}
+
+/// For every byte of `window`, whether it sits outside quotes, parentheses
+/// and brackets (and outside a URL, whose `;` is not a delimiter).
+pub(crate) fn top_level(window: &str) -> Vec<bool> {
+    let masked = ONLINE_SOURCE.find_all(window)
+        .map(|matched| matched.start()..matched.end())
+        .collect::<Vec<_>>();
+    let mut positions = vec![false; window.len() + 1];
+    let (mut round, mut square, mut curly, mut smart, mut straight) = (0u32, 0u32, 0u32, false, false);
+    let mut masked_index = 0;
+    for (index, character) in window.char_indices() {
+        while masked_index < masked.len() && index >= masked[masked_index].end { masked_index += 1; }
+        if masked.get(masked_index).is_some_and(|range| range.contains(&index)) {
+            continue;
+        }
+        positions[index] = !smart && !straight && round == 0 && square == 0 && curly == 0;
+        let quoted = smart || straight;
+        match character {
+            '\u{201c}' => smart = true,
+            '\u{201d}' => smart = false,
+            '"' => straight = !straight,
+            '(' if !quoted => round += 1,
+            ')' if !quoted => round = round.saturating_sub(1),
+            '[' if !quoted => square += 1,
+            ']' if !quoted => square = square.saturating_sub(1),
+            '{' if !quoted => curly += 1,
+            '}' if !quoted => curly = curly.saturating_sub(1),
+            _ => {}
+        }
+    }
+    positions[window.len()] = !smart && !straight && round == 0 && square == 0 && curly == 0;
+    positions
+}
+
+/// Raise `floor` past the last semicolon or sentence end before the
+/// anchor, so a styled span never reaches back over the delimiter that
+/// separates it from the authority in front of it. A title's own punctuation
+/// is no such delimiter: one inside a quotation the window holds whole ("Why
+/// Ferns? Notes on …", "Reeds; or, …") is passed over.
+pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    let window = &text[floor..core_start];
+    let quoted = quotations(window);
+    STYLED_FLOOR.find_all(window)
+        .filter(|matched| !quoted.iter().any(|quote| quote.start < matched.start() && matched.end() <= quote.end))
+        .filter(|matched| !ends_no_sentence(matched.as_str(), &window[matched.end()..], &text[floor + matched.end()..]))
+        .last()
+        .map_or(floor, |matched| floor + matched.end())
+}
+
+/// A floor match that ends no sentence: an abbreviation's period before a parenthesis or a lowercase word the window
+/// holds (`after`: "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash"), and a title's own question or exclamation mark
+/// before a parenthesis, which may open the core itself (`rest`, the text past the match: "Who's Afraid of Gender? (New
+/// York: Knopf, 2024)").
+fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
+    let matched = matched.trim_end();
+    matched.ends_with('.') && after.starts_with(|character: char| character == '(' || character.is_lowercase())
+        || matched.ends_with(['?', '!']) && rest.starts_with('(')
+}
+
+/// The quotations `window` holds whole, each from its opening mark to the mark
+/// that closes it. Curly quotations nest; straight ones pair in turn.
+fn quotations(window: &str) -> Vec<Hit> {
+    let mut found = Vec::new();
+    let (mut depth, mut opened, mut straight) = (0usize, 0, None);
+    for (at, character) in window.char_indices() {
+        match character {
+            '\u{201c}' => {
+                if depth == 0 { opened = at; }
+                depth += 1;
+            }
+            '\u{201d}' if depth > 0 => {
+                depth -= 1;
+                if depth == 0 { found.push(opened..at); }
+            }
+            '"' if depth == 0 => match straight.take() {
+                Some(start) => found.push(start..at),
+                None => straight = Some(at),
+            },
+            _ => {}
+        }
+    }
+    found
+}
+
+pub(super) fn scope_floor(scopes: &[usize], at: usize) -> usize {
+    scopes[..scopes.partition_point(|&start| start <= at)]
+        .last()
+        .copied()
+        .unwrap_or(0)
+}
+
+/// A text's `style.floor` matches and the quotations it holds whole, found once for the many styles read back to its
+/// start ([`styled_floor`] from 0). The grammar reads nothing past a match's end, so each whole-text match that ends
+/// before a core is one `&text[..core]` holds; only the text after the last of them is read again. Quotation marks are
+/// read left to right, so the quotations closed before a core are the ones `&text[..core]` holds.
+pub(super) struct StyledFloors<'t> {
+    text: &'t str,
+    found: OnceLock<(Vec<Hit>, Vec<Hit>)>,
+}
+
+impl<'t> StyledFloors<'t> {
+    pub(super) fn new(text: &'t str) -> Self {
+        Self { text, found: OnceLock::new() }
+    }
+
+    /// [`styled_floor`] from the text's start.
+    pub(super) fn floor(&self, core_start: usize) -> usize {
+        let (found, quotes) = self.found.get_or_init(||
+            (STYLED_FLOOR.find_all(self.text).map(|found| found.range()).collect(), quotations(self.text)));
+        let window = &self.text[..core_start];
+        let kept = found.partition_point(|hit| hit.end < core_start);
+        let mut matches = found[..kept].to_vec();
+        let mut at = matches.last().map_or(0, |hit| hit.end);
+        // The grammar matches no empty text (it ends on a space), so each search starts where the last match ended.
+        while let Some(next) = STYLED_FLOOR.find_at(window, at) {
+            at = next.end();
+            matches.push(next.range());
+        }
+        // Quotations close in order, so those `window` holds are a prefix.
+        let quoted = &quotes[..quotes.partition_point(|quote| quote.end < core_start)];
+        matches.iter().rev()
+            .find(|matched| !quoted.iter().any(|quote| quote.start < matched.start && matched.end <= quote.end)
+                && !ends_no_sentence(&window[matched.start..matched.end], &window[matched.end..], &self.text[matched.end..]))
+            .map_or(0, |matched| matched.end)
+    }
+}
+
+fn matched_style(
+    pattern: &impl GroupStart,
+    group: &str,
+    text: &str,
+    core_start: usize,
+    floor: usize,
+) -> usize {
+    matched_style_above(pattern, group, text, core_start, styled_floor(text, floor, core_start))
+}
+
+/// [`matched_style`] above a styled floor already found ([`styled_floor`]).
+pub(super) fn matched_style_above(pattern: &impl GroupStart, group: &str, text: &str, core_start: usize, floor: usize) -> usize {
+    pattern
+        .group_start(group, &text[floor..core_start])
+        .and_then(|start| style_span_start(text, floor + start, core_start))
+        .unwrap_or(core_start)
+}
+
+/// The Act title a statute citation is styled with ("Criminal Code, RSC 1985").
+/// The Act's title, past the Part or Division of it the text names ("Division I of Part III of the
+/// Bankruptcy and Insolvency Act" is the Bankruptcy and Insolvency Act).
+pub(super) fn statute_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+    statute_style_start_above(text, core_start, paragraph_floor(text, floor, core_start))
+}
+
+/// [`statute_style_start`] above a paragraph floor already found.
+pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph: usize) -> usize {
+    let start = matched_style(&*STATUTE_TITLE, "title", text, core_start, paragraph);
+    let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
+    if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start }
+}
+
+/// A treaty's title, read past its signature date ("Convention ..., 4 November
+/// 1950, 213 UNTS 221").
+pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+    let title_end = TRAILING_DATE.find_screened(&text[floor..core_start])
+        .map_or(core_start, |date| floor + date.start());
+    let start = statute_style_start(text, title_end, floor);
+    if start < title_end {
+        start
+    } else {
+        core_start
+    }
+}
+
+/// The author and work title a secondary source is styled with.
+pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+    work_style_start_above(text, core_start, styled_floor(text, floor, core_start))
+}
+
+/// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
+pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
+    let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
+    if quoted < core_start {
+        return quoted;
+    }
+    // An unsigned work opens with its quoted title where the work begins: past
+    // the floor, a note number and any signal, never in running text.
+    let blank = text[floor..core_start].len() - text[floor..core_start].trim_start_matches(javascript_whitespace).len();
+    if let Some(opening) = style_span_start(text, floor + blank, core_start) {
+        if let Some(work) = QUOTED_TITLE.group_start("work", &text[opening..core_start]) {
+            return opening + work;
+        }
+    }
+    // The author's and the plain title's styles are read above the floor found again from this one, whose window
+    // reads its quotations from here.
+    let floor = styled_floor(text, floor, core_start);
+    let authored = matched_style_above(&*AUTHORED_WORK, "work", text, core_start, floor);
+    if authored < core_start {
+        return authored;
+    }
+    matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
+}
+
+/// Past the label of a numbered paragraph and a leading "In" that open the
+/// sentence a case is cited in ("In R v Oak-Elm, 2030 BCPC 512", "12. Smith
+/// v Jones"): neither is part of its style of cause.
+fn past_lead_in(text: &str, start: usize, core_start: usize) -> usize {
+    let lead = CASE_LEAD_IN.find_screened(&text[start..core_start]).map_or(0, |matched| matched.end());
+    // A number alone is a list's paragraph column where a line begins or the row's citation before
+    // it ends ("…, [2035] 2 SCR 91 12 Safilo Canada Inc. v. …"); after a word ("See 40 Days for Life
+    // v. Dietrich") it is the name's own.
+    let number = text[start..start + lead].chars().all(|character| character.is_ascii_digit()
+        || character.is_whitespace() || ",.-–".contains(character));
+    let after_word = text[..start].trim_end_matches([' ', '\t']).ends_with(char::is_alphabetic);
+    if lead > 0 && !(number && after_word)
+        && text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit()) {
+        start + lead
+    } else {
+        start
+    }
+}
+
+/// Where a style of cause or an Act's title can start: after a quotation, within its own
+/// paragraph, and under a list of authorities' group heading. A heading word that ends the line
+/// before the citation itself ("Food and Drug Regulations ⏎ CRC, c 870") is the title, not a heading.
+fn paragraph_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    CASE_FLOOR.find_all(&text[floor..core_start])
+        .filter_map(|found| floor_after(text, floor, core_start, floor + found.start()..floor + found.end()))
+        .last().unwrap_or(floor)
+}
+
+/// Where a style can start after `found`, a `style.case-floor` match between `floor` and `core_start`.
+fn floor_after(text: &str, floor: usize, core_start: usize, found: Hit) -> Option<usize> {
+    let matched = &text[found.clone()];
+    let at = if matched.starts_with('\n') { found.start + matched.len() - matched.trim_start().len() } else { found.end };
+    // A word a name quotes ("Re Toys “R” Us (Canada) Ltd.") closes no quotation the name follows.
+    if matched.starts_with(['\u{201d}', '"']) {
+        let before = &text[floor..found.start];
+        let quoted = before.rfind(['\u{201c}', '"']).map(|open| (&before[..open], &before[open..]));
+        if quoted.is_some_and(|(lead, word)| word.chars().count() <= 13 && !word.contains(char::is_whitespace)
+            && lead.strip_suffix(' ').is_some_and(|lead| lead.ends_with(char::is_alphabetic))) { return None; }
+    }
+    // A paragraph that goes on in lower case ("… Inc." then "v 1905393 …") is one name broken across
+    // a page, not a new start.
+    (!text[at..core_start].trim().is_empty() && !text[at..].starts_with(char::is_lowercase)).then_some(at)
+}
+
+/// A text's `style.case-floor` matches, found once for the many styles read back to its start.
+/// A match reads nothing past its end (the grammar asserts nothing there), so each whole-text
+/// match that ends before a core is one `&text[..core]` holds too; only the text after the last of
+/// them is read again.
+pub(super) struct CaseFloors<'t> {
+    text: &'t str,
+    found: OnceLock<Vec<Hit>>,
+}
+
+impl<'t> CaseFloors<'t> {
+    pub(super) fn new(text: &'t str) -> Self {
+        Self { text, found: OnceLock::new() }
+    }
+
+    /// [`paragraph_floor`] from the text's start.
+    pub(super) fn paragraph_floor(&self, core_start: usize) -> usize {
+        let found = self.found.get_or_init(|| CASE_FLOOR.find_all(self.text).map(|found| found.range()).collect());
+        let kept = found.partition_point(|hit| hit.end < core_start);
+        let mut at = found[..kept].last().map_or(0, |hit| hit.end);
+        let mut after = Vec::new();
+        // The grammar matches no empty text, so each search starts where the last match ended.
+        while let Some(next) = CASE_FLOOR.find_at(&self.text[..core_start], at).filter(|next| !next.is_empty()) {
+            after.push(next.range());
+            at = next.end();
+        }
+        after.into_iter().rev().chain(found[..kept].iter().rev().cloned())
+            .find_map(|found| floor_after(self.text, 0, core_start, found)).unwrap_or(0)
+    }
+}
+
+pub(super) fn case_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+    case_style_start_above(text, core_start, paragraph_floor(text, floor, core_start))
+}
+
+/// [`case_style_start`] above a paragraph floor already found.
+pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
+    // A style of cause opens after a sentence that ends before its signal ("… on the Crown. See
+    // R v Oakes"); an abbreviation's period ("Mar. Overseas Corp.") is no sentence's end, nor is one before a
+    // lowercase word ("Mobile Homes Inc. and Howard Geisler").
+    // No style of cause runs back over a semicolon, which parts one citation from the next.
+    // (The last that does, read from the citation back: each is read to the citation, so reading every one is
+    // quadratic in the text before it.)
+    let ends: Vec<_> = STYLED_FLOOR.find_all(&text[floor..core_start]).collect();
+    let floor = ends.into_iter().rev()
+        .find(|matched| matched.as_str().starts_with(';') || matched.as_str().trim_end().ends_with('.')
+            && !text[floor + matched.end()..core_start].starts_with(char::is_lowercase)
+            && SIGNAL_PREFIX.find_screened(&text[floor + matched.end()..core_start]).is_some())
+        .map_or(floor, |matched| floor + matched.end());
+    let prefix = text[floor..core_start]
+        .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',');
+    let Some(versus) = CASE_VERSUS.find_all(prefix).last() else {
+        // A style of cause with one party ("Reference re Secession of Quebec")
+        // has no versus token to anchor on.
+        let mut start = matched_style(&*CASE_RE_STYLE, "name", text, core_start, floor);
+        // A list's number set against the name it opens ("3.Re Pacific Exploration") is no part of it.
+        let digits = text[start..core_start].len() - text[start..core_start].trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        if (1..=4).contains(&digits) && text[start + digits..].starts_with('.')
+            && text[start + digits + 1..core_start].starts_with(char::is_uppercase) { start += digits + 1; }
+        // A name set in apposition ("WestJet, an Alberta Partnership, Re") starts before the words read.
+        let before = text[..start].trim_end();
+        if [", an", ", a"].iter().any(|tail| before.ends_with(tail)) { return core_start; }
+        // A company form alone before ", Re" ("Partnership, Re") is a name's last word, its line broken off before it.
+        let style = text[start..core_start].trim_end_matches(|character: char| character == ',' || character.is_whitespace());
+        if style.strip_suffix(", Re").is_some_and(|name| COMPANY_FORM.is_match(name)) { return core_start; }
+        return if start < core_start { past_lead_in(text, start, core_start) } else { start };
+    };
+    if !prefix[versus.end()..]
+        .trim_start_matches(javascript_whitespace)
+        .chars()
+        .next()
+        .is_some_and(|character| character.is_uppercase() || character.is_numeric())
+    {
+        return core_start;
+    }
+    let Some(left) = CASE_LEFT.group_start("left", &prefix[..versus.start()]) else {
+        return core_start;
+    };
+    style_span_start(text, floor + left, core_start)
+        .map_or(core_start, |start| past_lead_in(text, start, core_start))
+}
+
+/// The case name or author written in front of a `supra`, `(n 4)` or U.S.
+/// short form ("Jordan, supra note 4", "Roe, 410 U.S. at 153").
+pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Option<Hit> {
+    let floor = styled_floor(text, floor, core_start);
+    let captures = ANTECEDENT_NAME.captures_screened(&text[floor..core_start])?;
+    let name = captures.name("name")?;
+    let start = past_lead_in(text, style_span_start(text, floor + name.start(), core_start)?, core_start);
+    let end = floor + name.end();
+    // Removing a signal can consume the entire captured name.
+    if start >= end { return None; }
+    let end = trim_style_end(text, start, end);
+    (start < end).then_some(start..end)
+}
+
+/// A style span ends before the comma and spaces that join it to the core.
+pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
+    start
+        + text[start..end]
+            .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',')
+            .len()
+}
+
+pub(crate) fn span(text: &str, range: Hit) -> Span {
+    Span {
+        text: text[range.clone()].to_owned(),
+        start: range.start,
+        end: range.end,
+    }
+}
+
+/// The introductory signal immediately in front of `start`, normalized.
+pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
+    let captures = INTRODUCTORY_SIGNAL.captures_screened(text.get(floor..start)?)?;
+    let matched = captures.name("signal")?;
+    let normalized = crate::text::normalize_javascript_whitespace(&matched.as_str().to_lowercase().chars()
+        .map(|character| if character.is_alphanumeric() { character } else { ' ' }).collect::<String>())
+        .replace("e g", "eg");
+    Some(Span {
+        start: floor + matched.start(),
+        end: floor + matched.end(),
+        text: normalized,
+    })
+}

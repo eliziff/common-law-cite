@@ -32,12 +32,21 @@
 //! [`NoteRange::number`] and [`NoteRange::sequence`] and never infers numbering.
 
 use crate::model::{Citation, Form};
-use legal_text::fold;
+use crate::text::decimal;
 use crate::{Linking, NoteRange};
 use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
 use serde::Serialize;
 use std::{cell::OnceCell, collections::HashMap};
+
+mod authorities;
+mod names;
+
+pub use authorities::authorities;
+pub(crate) use authorities::authorities_with_resolutions;
+pub(crate) use names::candidate_names;
+pub use names::reference_name;
+use names::*;
 
 /// How one non-full citation was (or was not) resolved.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -89,37 +98,6 @@ fn unique_resource<T: PartialEq>(resources: impl IntoIterator<Item = Option<T>>)
     let first = resources.next()?;
     resources.all(|resource| resource == first).then_some(first).flatten()
 }
-
-static RULES: std::sync::LazyLock<Vec<(regex::Regex, String)>> = std::sync::LazyLock::new(|| {
-    (0..12).map(|index| {
-        (legal_grammar::compile_rust_table_entry(&format!("ref.antecedent-punctuation.{index}")).unwrap(), if matches!(index, 5 | 11) { "${1}" } else { "" }.to_owned())
-    }).collect()
-});
-fn strip_antecedent_punctuation(text: &str) -> String {
-    let mut text = text.to_owned();
-    for (pattern, replacement) in RULES.iter() {
-        text = pattern.replace_all(&text, replacement.as_str()).into_owned();
-    }
-    text.trim().to_owned()
-}
-
-fn antecedent_matches(guess: &str, plaintiff: Option<&str>, defendant: Option<&str>) -> bool {
-    [plaintiff, defendant].into_iter().flatten().any(|name| !name.is_empty() && name.contains(guess))
-}
-
-use crate::text::decimal;
-
-static PIN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    legal_grammar::compile_rust_table_entry("ref.id-page").unwrap()
-});
-fn invalid_id_pin(full_case: bool, page: Option<&str>, pin: Option<&str>) -> bool {
-    if full_case && page.is_none() { return true; }
-    let Some(pin) = pin.filter(|pin| !pin.is_empty()) else { return false };
-    let Some(page) = page.and_then(decimal) else { return false };
-    let Some(pin) = PIN.captures(pin).and_then(|matched| decimal(&matched[1])) else { return true };
-    pin < page || pin > page + num_bigint::BigUint::from(150u8)
-}
-
 
 /// Set [`Citation::antecedent`] on every short form, supra, ibid and reference, read one by one at the default tier.
 pub fn resolve(citations: &mut [Citation]) {
@@ -1301,239 +1279,7 @@ impl<'a> Resolver<'a> {
     }
 }
 
-/// A citation of a document of the proceeding's record, not of its decision.
-fn cites_record(citation: &Citation) -> bool {
-    citation.parentheticals.iter().any(|part| part.kind == crate::ParentheticalKind::Record)
-}
-
-fn is_us(citation: &Citation) -> bool {
-    citation.jurisdiction.as_deref().is_some_and(|jurisdiction| jurisdiction == "us" || jurisdiction.starts_with("us-"))
-}
-
-fn authority_of_full(citation: &Citation) -> usize {
-    citation.parallel_group.unwrap_or(citation.index)
-}
-
-/// Keep unresolved reporter alternatives in the candidate pool. Removing one
-/// here could make a different authority appear uniquely resolvable.
-fn reporter_readings(citation: &Citation) -> Vec<(Option<&str>, String)> {
-    let readings = citation.interpretations.iter().filter(|reading| reading.kind == "reporter").collect::<Vec<_>>();
-    let selected = readings.iter().any(|reading| reading.selected);
-    if !readings.is_empty() {
-        return readings.into_iter().filter(|reading| !selected || reading.selected)
-            .map(|reading| (Some(reading.id.as_str()), fold(&reading.canonical))).collect();
-    }
-    let fields = &citation.fields;
-    fields.reporter_canonical.as_deref().or(fields.reporter.as_deref()).into_iter()
-        .map(|surface| (fields.reporter_id.as_deref(), fold(surface))).collect()
-}
-
-fn normal_number(value: &str) -> String {
-    match crate::text::plain_number(value.trim()) { "" => "0".into(), plain => plain.to_lowercase() }
-}
-
-// Established structure-parser name matching: preserve word boundaries while
-// folding accents, case and common case-name connectors.
-fn words(value: &str) -> Vec<String> {
-    let mut output = legal_text::folded_words(value).into_iter().map(|word| match word.as_str() {
-        "c" | "vs" | "versus" => "v".to_owned(),
-        _ => word,
-    }).collect::<Vec<_>>();
-    if output.first().is_some_and(|word| word == "the") { output.remove(0); }
-    output
-}
-
-/// The initials of a title's words, without its articles and conjunctions ("Bankruptcy and
-/// Insolvency Act" spells BIA, "Companies' Creditors Arrangement Act" CCAA).
-fn acronym_of(title: &str) -> String {
-    // Words in parentheses ("Income Tax Act (Canada)") are no part of it.
-    let mut depth = 0usize;
-    let title = title.chars().filter(|&character| {
-        match character { '(' => depth += 1, ')' => { depth = depth.saturating_sub(1); return false; } _ => {} }
-        depth == 0
-    }).collect::<String>();
-    title.split(|character: char| character.is_whitespace() || character == '-')
-        .map(|word| word.trim_matches(|character: char| !character.is_alphanumeric()))
-        .filter(|word| !word.is_empty() && !matches!(word.to_lowercase().as_str(),
-            "and" | "of" | "the" | "for" | "to" | "on" | "in" | "respecting" | "et" | "de" | "la" | "le" | "des" | "du"))
-        .filter(|word| word.chars().next().is_some_and(char::is_alphabetic))
-        .map(|word| word.chars().next().unwrap().to_ascii_uppercase())
-        .collect()
-}
-
-
-fn contains_words(haystack: &[String], needle: &[String]) -> bool {
-    !needle.is_empty() && haystack.windows(needle.len()).any(|window| window == needle)
-}
-
-/// Every name a later reference may use for this full citation.
-pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
-    let mut names = Vec::new();
-    names.extend(citation.explicit_short_name.clone());
-    names.extend(citation.short_name.clone());
-    names.extend(citation.style.as_ref().map(|style| style.text.clone()));
-    if let Some(parties) = &citation.parties {
-        names.extend(parties.plaintiff.clone());
-        names.extend(parties.defendant.clone());
-    }
-    names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority));
-    if names.is_empty() {
-        names.push(citation.full_span.text.clone());
-    }
-    names
-}
-
-/// Whether the text writes the phrase as whole words, in its own case.
-fn has_words(text: &str, phrase: &str) -> bool {
-    text.match_indices(phrase).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + phrase.len()..].chars().next();
-        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
-    })
-}
-
-/// Whether the citation is a locator a note writes outside every citation.
-fn is_bare_locator(citation: &Citation) -> bool {
-    citation.reasons.iter().any(|reason| reason == "bare_locator")
-}
-
-/// The name a supra, reference or short form uses: its short name, explicit
-/// short name, style or parties, else the text in front of `supra`/`above`/
-/// `(n 4)`/`at`.
-pub fn reference_name(citation: &Citation) -> Option<String> {
-    // A short form is named only by the name written before it ("Roe, 410 U.S. at 153").
-    if citation.form == Form::Short { return citation.short_name.clone(); }
-    let direct = citation
-        .explicit_short_name
-        .clone()
-        .or_else(|| citation.short_name.clone())
-        .or_else(|| citation.style.as_ref().map(|style| style.text.clone()))
-        .or_else(|| citation.parties.as_ref().and_then(|parties| parties.plaintiff.clone()));
-    let cleaned = |value: &str| {
-        let value = value
-            .trim()
-            .trim_matches(|character: char| ",;:.[]()\"'\u{201c}\u{201d}\u{2018}\u{2019}".contains(character) || character.is_whitespace());
-        (!value.is_empty()).then(|| value.to_owned())
-    };
-    if let Some(name) = direct.as_deref().and_then(cleaned) {
-        return Some(name);
-    }
-    let text = if citation.full_span.text.is_empty() {
-        &citation.span.text
-    } else {
-        &citation.full_span.text
-    };
-    let lower = text.to_lowercase();
-    let cut = [
-        "supra", "above", "ci-dessus", "(n ", "(n\u{a0}", " at ", " au ", " aux ", " à la ", "ibid", " id.",
-    ]
-    .iter()
-    .filter_map(|marker| lower.find(marker))
-    .min()?;
-    cleaned(&text[..cut])
-}
-
-/// Cluster citations by authority: the shape eyecite's `resolve_citations`
-/// returns. Each cluster lists citation indices in document order; clusters
-/// are ordered by their first citation. Unresolved short forms, supra, ibid,
-/// references and unknown citations belong to no cluster.
-///
-/// Full citations merge when they share a parallel group or a key (see
-/// [`crate::key`]), so the same authority cited differently merges: `2015 SCC
-/// 5` in one note and `[2015] 1 SCR 331` in another join when either appears
-/// as a parallel pair anywhere in the document.
-pub fn authorities(citations: &[Citation]) -> Vec<Vec<usize>> {
-    // Citations built by hand carry no identity yet: they are identified as extraction identifies its own.
-    let mut citations = citations.to_vec();
-    citations.iter_mut().filter(|citation| citation.key.is_none()).for_each(|citation| crate::key::identify(citation, true));
-    authorities_with_resolutions(&citations, &[], &[])
-}
-
-pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution]) -> Vec<Vec<usize>> {
-    let position_of = citations
-        .iter()
-        .enumerate()
-        .map(|(position, citation)| (citation.index, position))
-        .collect::<HashMap<_, _>>();
-    let mut parent = (0..citations.len()).collect::<Vec<_>>();
-    fn find(parent: &mut [usize], mut node: usize) -> usize {
-        while parent[node] != node {
-            parent[node] = parent[parent[node]];
-            node = parent[node];
-        }
-        node
-    }
-    fn union(parent: &mut [usize], left: usize, right: usize) {
-        let (left, right) = (find(parent, left), find(parent, right));
-        if left != right {
-            let (low, high) = if left < right { (left, right) } else { (right, left) };
-            parent[high] = low;
-        }
-    }
-    let source_parts = resolutions.iter().filter_map(|resolution|
-        resolution.source_part.map(|source| (resolution.index, source)))
-        .collect::<HashMap<_, _>>();
-    let member = |citation: &Citation| match citation.form {
-        Form::Full => true,
-        Form::Unknown => false,
-        _ => citation.antecedent.is_some() || source_parts.contains_key(&citation.index),
-    };
-    let mut by_key: HashMap<String, usize> = HashMap::new();
-    for (position, citation) in citations.iter().enumerate() {
-        if !member(citation) {
-            continue;
-        }
-        if citation.form == Form::Full && !citation.is_ambiguous() {
-            if let Some(&group) = citation.parallel_group.as_ref().and_then(|group| position_of.get(group))
-                .filter(|&&position| !citations[position].is_ambiguous()) {
-                union(&mut parent, position, group);
-            }
-            let identity = citation.key.clone();
-            if let Some(identity) = identity {
-                match by_key.get(&identity) {
-                    Some(&other) => union(&mut parent, position, other),
-                    None => {
-                        by_key.insert(identity, position);
-                    }
-                }
-            }
-        } else if let Some(&target) = citation.antecedent.as_ref().and_then(|antecedent| position_of.get(antecedent))
-            .filter(|&&position| !citations[position].is_ambiguous()) {
-            union(&mut parent, position, target);
-        }
-    }
-    for (left, right) in links {
-        if let (Some(&left), Some(&right)) = (position_of.get(left), position_of.get(right)) {
-            union(&mut parent, left, right);
-        }
-    }
-    let mut by_source: HashMap<usize, usize> = HashMap::new();
-    for (index, source) in &source_parts {
-        if let Some(&position) = position_of.get(index).filter(|&&position| !citations[position].is_ambiguous()) {
-            match by_source.get(source) {
-                Some(&other) => union(&mut parent, position, other),
-                None => { by_source.insert(*source, position); }
-            }
-        }
-    }
-    let mut clusters: Vec<(usize, Vec<usize>)> = Vec::new();
-    let mut cluster_of: HashMap<usize, usize> = HashMap::new();
-    for (position, citation) in citations.iter().enumerate() {
-        if !member(citation) {
-            continue;
-        }
-        let root = find(&mut parent, position);
-        let slot = *cluster_of.entry(root).or_insert_with(|| {
-            clusters.push((position, Vec::new()));
-            clusters.len() - 1
-        });
-        clusters[slot].1.push(citation.index);
-    }
-    clusters.sort_by_key(|(first, _)| *first);
-    clusters.into_iter().map(|(_, members)| members).collect()
-}
-
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(RULES, PIN);
+    names::warm();
 }
