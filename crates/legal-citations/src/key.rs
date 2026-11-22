@@ -183,6 +183,14 @@ impl std::error::Error for KeyError {}
 
 /// The key of the single full citation in `text`. Replaces
 /// `caselaw_citation_lookup_key`, which fell back to normalizing arbitrary text.
+///
+/// ```
+/// # use legal_citations_data as _;
+/// assert_eq!(
+///     legal_citations::key::key_for_text("R v Jordan, 2016 SCC 27").as_deref(),
+///     Ok("4:neutral:2016:scc:27"),
+/// );
+/// ```
 pub fn key_for_text(text: &str) -> Result<String, KeyError> {
     let options = crate::Options {
         resolve: false,

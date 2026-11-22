@@ -47,7 +47,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --locked -p legal-grammar -p legal-citations -p legal-citations-cli --all-targets -- -D warnings
       - name: Grammar, engine and API conformance
         run: cargo test --locked -p legal-grammar -p legal-citations -p legal-citations-cli
       - name: CLI transport smoke

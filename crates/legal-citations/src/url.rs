@@ -314,6 +314,17 @@ fn chapter_value(chapter: &str) -> Option<String> {
 /// for legislation. `None` when no source is certain. A neutral citation or
 /// CanLII identifier links to the document it names ("1929 CanLII 438"); a
 /// report, to its decision's, through the alias table.
+///
+/// ```
+/// # use legal_citations_data as _;
+/// use legal_citations::format::Language;
+///
+/// let citations = legal_citations::extract("R v Jordan, 2016 SCC 27", &Default::default());
+/// assert_eq!(
+///     legal_citations::url::url(&citations[0], Language::En).as_deref(),
+///     Some("https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"),
+/// );
+/// ```
 pub fn url(citation: &Citation, language: Language) -> Option<String> {
     let named = matches!(citation.format, Some(Format::Neutral | Format::CanLii));
     #[cfg(feature = "canada")]

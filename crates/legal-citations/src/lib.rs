@@ -451,6 +451,12 @@ pub(crate) fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str
 
 
 /// Find, classify and (optionally) resolve every citation in `text`.
+///
+/// ```
+/// # use legal_citations_data as _;
+/// let citations = legal_citations::extract("R v Jordan, 2016 SCC 27 at para 5.", &Default::default());
+/// assert_eq!(citations[0].span.text, "2016 SCC 27");
+/// ```
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> {
     extract_with_parts(text, options).0
 }

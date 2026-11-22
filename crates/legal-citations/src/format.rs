@@ -702,9 +702,18 @@ pub fn normalize_citation(value: &str) -> String {
     crate::text::normalize_javascript_whitespace(&PERIOD.replace_all(&without_label, "${1}"))
 }
 
-/// A first reference in McGill form: normalized style, core and pinpoints
-/// (`R v Jordan, 2016 SCC 27 at para 5`; `Criminal Code, RSC 1985, c C-46, s
-/// 7`). Citations that are not cases or legislation keep their written text.
+/// A first reference in McGill form (or the chosen `style.guide`): normalized
+/// style, core and pinpoints (`R v Jordan, 2016 SCC 27 at para 5`; `Criminal
+/// Code, RSC 1985, c C-46, s 7`). Citations that are not cases or legislation
+/// keep their written text.
+///
+/// ```
+/// # use legal_citations_data as _;
+/// use legal_citations::format::{full, Style};
+///
+/// let citations = legal_citations::extract("R. v. Jordan, 2016 SCC 27 at para 5", &Default::default());
+/// assert_eq!(full(&citations[0], Style::default()), "R v Jordan, 2016 SCC 27 at para 5");
+/// ```
 pub fn full(citation: &Citation, style: Style) -> String {
     use crate::CitationStyle::*;
     let core = if style.guide == Bluebook {
