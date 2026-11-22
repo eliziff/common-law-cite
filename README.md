@@ -96,31 +96,10 @@ binding.
 
 Every binding is a thin layer over
 [`legal_citations::api::call(method, request_json)`](crates/legal-citations/src/api.rs),
-so all of them accept the same requests and return the same JSON:
-
-| method | request | response |
-|---|---|---|
-| `extract` | `{text, options?, offsetUnit?}` | `{schemaVersion, offsetUnit, citations}` |
-| `key` | `{citation}` | `{keyVersion, key}` |
-| `resolve` | `{citations, notes?, aliasGroups?}` | `{citations, resolutions, authorities}` |
-| `legislationLookup` | `{text}` | `{candidates, jurisdiction}` using CanLII legislation-index spelling rules; candidates require an index match before becoming a URL |
-| `keyForText` | `{text, options?}` | `{keyVersion, key, reason?, keys}` |
-| `format` | `{citation}` \| `{text}` \| `{pinpoint}`, `language?`, `rangeDash?` | `{citations: [{index, formatted}]}` \| `{pinpoint}` |
-| `url` | `{citation}` \| `{text}`, `language?`, `anchor?` | `{urls: [{index, url}]}` |
-| `annotate` | `{text, annotations? \| before/after templates, span?, source?, cleanSteps?, unbalancedTags?}` | `{text}` |
-| `clean` | `{text, steps}` | `{text}` |
-| `registry` | `{table?, surface?}` | the registry, one table, or the entries a surface names |
-| `hasCitation` | `{text}` | `{hasCitation}` |
-| `version` | `{}` | crate, schema, key and grammar versions, registry counts |
-
-`options` include `resolve`, `parallel` (both default `true`),
-`removeAmbiguous` (default `false`), `jurisdictionPriority` (default `["ca"]`), and
-`notes` (footnote ranges, so `supra note 4` resolves). Unknown keys are
-errors. `styles` selects citation guides; absent means every guide. Specialized
-US forms are selected by the Bluebook guide or an explicit US jurisdiction
-preference. `splitSources` and `sourceFields` use `jurisdictionPriority` too.
-Errors are `{code, message}` with `code` one of `unknown_method`,
-`invalid_request`, `invalid_offset`, `unimplemented`.
+so all of them accept the same requests and return the same JSON. Each method's request and response are the types
+`api.rs` declares for it (`ExtractRequest` and `ExtractResponse`, `ResolveRequest`, `FormatRequest`, …), and
+`Options` documents each extraction option; the npm package carries their TypeScript declarations. Unknown keys are
+errors, which are `{code, message}` with `code` `unknown_method`, `invalid_request` or `invalid_offset`.
 
 ## The model: form × authority
 
@@ -254,11 +233,8 @@ and prefilter strings. Runtime discovery compiles only the extractors selected
 by the shared whitespace-insensitive prefilter. Citation fields expose these
 source records separately from registry corrections.
 
-`.github/workflows/upstream.yml` runs weekly: it moves the reporters-db and
-courts-db pins and regenerates the registry (`tools/sync-upstream.py`),
-re-ports eyecite's latest tests into conformance cases, runs
-`tools/eyecite-diff.py` against the latest eyecite, and opens a pull request
-with the results. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs the differential harness; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Known gaps
 
