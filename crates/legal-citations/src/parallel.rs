@@ -25,7 +25,7 @@
 
 use crate::key;
 use crate::model::{Authority, Citation, Form, Format};
-use crate::registry::{self, fold, Registry, ReporterKind};
+use crate::registry::{self, fold, ReporterKind};
 
 /// Group parallel citations in place. `text` is the text the citations were
 /// extracted from; spans index into it. Neighbours are neighbours in the text:
@@ -229,12 +229,7 @@ pub fn members(citations: &[Citation], group: usize) -> Vec<usize> {
 /// or a reporter the registry does not know (or only knows unverified), 4
 /// CanLII, 5 commercial database, 6 digest. Lower is better.
 pub fn rank(citation: &Citation) -> u8 {
-    rank_in(citation, registry::registry())
-}
-
-/// [`rank`] against `registry`.
-pub fn rank_in(citation: &Citation, registry: &Registry) -> u8 {
-    let kind = key::selected_reporter(citation, registry)
+    let kind = key::selected_reporter(citation, registry::registry())
         // An unverified registry entry is no evidence of kind.
         .filter(|(reporter, _)| reporter.verified)
         .map(|(reporter, _)| reporter.kind);
@@ -253,14 +248,9 @@ pub fn rank_in(citation: &Citation, registry: &Registry) -> u8 {
 /// decision should keep: neutral > official reporter > general > specialty >
 /// CanLII > commercial database > digest; the earliest wins a tie.
 pub fn preferred(citations: &[Citation], group: usize) -> usize {
-    preferred_in(citations, group, registry::registry())
-}
-
-/// [`preferred`] against `registry`.
-pub fn preferred_in(citations: &[Citation], group: usize, registry: &Registry) -> usize {
     members(citations, group)
         .into_iter()
         .filter_map(|index| citations.iter().find(|citation| citation.index == index))
-        .min_by_key(|citation| (rank_in(citation, registry), citation.index))
+        .min_by_key(|citation| (rank(citation), citation.index))
         .map_or(group, |citation| citation.index)
 }

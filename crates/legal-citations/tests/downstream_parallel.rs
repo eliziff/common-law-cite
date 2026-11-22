@@ -3,7 +3,7 @@ use legal_citations_data as _;
 mod downstream_common;
 
 use downstream_common::*;
-use legal_citations::parallel::{group, members, preferred_in};
+use legal_citations::parallel::{group, members, preferred};
 use legal_citations::{Authority, Citation, Form, Format};
 
 fn scr(index: usize, text: &str, occurrence: usize, year: &str, volume: &str, page: &str) -> downstream_common::B {
@@ -48,7 +48,7 @@ fn neutral_and_scr_group_and_neutral_is_preferred() {
     group(text, &mut citations);
     assert_eq!(citations[1].parallel_group, Some(0));
     assert_eq!(citations[1].court.as_ref().map(|c| c.id.as_str()), Some("scc"));
-    assert_eq!(preferred_in(&citations, 0, registry()), 0);
+    assert_eq!(preferred(&citations, 0), 0);
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn database_beats_digest_when_both_are_all_there_is() {
     ];
     group(text, &mut citations);
     assert_eq!(citations[1].parallel_group, Some(0));
-    assert_eq!(preferred_in(&citations, 0, registry()), 1);
+    assert_eq!(preferred(&citations, 0), 1);
 }
 
 #[test]
@@ -173,12 +173,12 @@ fn court_is_shared_backwards_from_a_trailing_parenthetical() {
     group(text, &mut citations);
     assert_eq!(citations[1].parallel_group, Some(0));
     assert_eq!(citations[0].court.as_ref().map(|c| c.id.as_str()), Some("onca"));
-    assert_eq!(preferred_in(&citations, 0, registry()), 1);
+    assert_eq!(preferred(&citations, 0), 1);
 }
 
 #[test]
 fn members_of_an_ungrouped_citation_is_itself() {
     let citations: Vec<Citation> = vec![case(0, "2015 SCC 5", 0).neutral("2015", "SCC", "5").build()];
     assert_eq!(members(&citations, 0), vec![0]);
-    assert_eq!(preferred_in(&citations, 0, registry()), 0);
+    assert_eq!(preferred(&citations, 0), 0);
 }

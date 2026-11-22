@@ -2343,7 +2343,7 @@ pub(crate) fn bare_locator_reference(text: &str, written: Hit, name: Option<Stri
 
 /// Every citation in document order, numbered by position.
 pub fn find(text: &str, options: &Options) -> Vec<Citation> {
-    find_styled(text, options, None)
+    discover(text, options, None, true)
 }
 
 /// Native citation occurrences, without source-only discoveries or identity and
@@ -2355,15 +2355,11 @@ pub fn find_occurrences(text: &str, options: &Options) -> Vec<Citation> {
 /// Reference occurrences use the same discovery, written names and pinpoint
 /// extents as citation occurrences. The inline marker remains a separate span.
 pub fn find_references(text: &str) -> Vec<Citation> {
-    find_styled(text, &Options::default(), None).into_iter()
+    discover(text, &Options::default(), None, true).into_iter()
         .filter(|citation| citation.fields.inline_reference.is_some()).collect()
 }
 
-pub(crate) fn find_styled(text: &str, options: &Options, markup: Option<&crate::clean::Markup<'_>>) -> Vec<Citation> {
-    discover(text, options, markup, true)
-}
-
-fn discover(text: &str, options: &Options, markup: Option<&crate::clean::Markup<'_>>, enrich: bool) -> Vec<Citation> {
+pub(crate) fn discover(text: &str, options: &Options, markup: Option<&crate::clean::Markup<'_>>, enrich: bool) -> Vec<Citation> {
     let mut scopes = options.notes.iter().flatten()
         .flat_map(|note| [note.start, note.end]).collect::<Vec<_>>();
     scopes.sort_unstable();

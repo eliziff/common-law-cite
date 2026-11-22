@@ -597,13 +597,7 @@ pub(crate) fn common_law_spans(text: &str) -> Vec<Range<usize>> {
 /// Its four extended grammars only run on the original cue-selected lines. The standard reports are the named rows'
 /// ([`crate::find::named_reports`]).
 pub(crate) fn citation_spans(text: &str, extended: bool) -> Vec<Range<usize>> {
-    let mut spans = Vec::new();
-    extend_native_spans(text, extended, &mut spans);
-    spans
-}
-
-fn extend_native_spans(text: &str, extended: bool, spans: &mut Vec<Range<usize>>) {
-    spans.extend(common_law_spans(text));
+    let mut spans = common_law_spans(text);
     if extended {
         for (start, end) in fallback_ranges(text) {
             let candidate = &text[start..end];
@@ -613,6 +607,7 @@ fn extend_native_spans(text: &str, extended: bool, spans: &mut Vec<Range<usize>>
             }
         }
     }
+    spans
 }
 
 /// `reports`: the reports the named rows read in `text` ([`crate::find::named_reports`]), which the standard extractors'
@@ -654,7 +649,7 @@ pub(crate) fn find(text: &str, extended: bool, reports: &[crate::named::Named], 
         }
     }
     // The standard reports are already the named rows' hits; these are its others.
-    if let Some(native) = native { extend_native_spans(text, extended, native); }
+    if let Some(native) = native { native.extend(citation_spans(text, extended)); }
     found.extend(reports.iter().filter_map(|report| named_match(text, report)));
     // Preserve the pinned source token when a broader standard form also matches.
     found.sort_by_key(|m| (m.span.start, m.ecmascript, std::cmp::Reverse(m.span.end)));

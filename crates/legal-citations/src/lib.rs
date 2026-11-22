@@ -489,7 +489,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
         }
     };
     let markup = markup.map(|source| clean::Markup::new(text, source));
-    let mut citations = find::find_styled(text, options, markup.as_ref());
+    let mut citations = find::discover(text, options, markup.as_ref(), true);
     if options.source_only { citations.retain(|citation| citation.fields.source_case_name.is_some()); }
     stage("find_styled");
     let mut citations = find::filter_citations(citations);
