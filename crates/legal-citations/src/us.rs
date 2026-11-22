@@ -36,10 +36,7 @@ mod names {
     pattern!(CAPITAL, "name.us.capital");
     pattern!(NUMBER, "name.us.ending-number");
     pattern!(PRE, "name.us.pre-full");
-    static STOP_CASE: LazyLock<CompiledGrammar> = LazyLock::new(|| {
-        let tables = legal_grammar::load_tables().unwrap();
-        legal_grammar::compile_python_pattern(&tables["name.us.stop"].entry.pattern, "").unwrap()
-    });
+    static STOP_CASE: LazyLock<CompiledGrammar> = LazyLock::new(|| legal_grammar::compile_python_table_entry("name.us.stop").unwrap());
 
     #[derive(Clone, Copy)]
     enum Kind<'a> { Text, Citation(Option<&'a str>), Stop(bool), Supra, Id, Placeholder, Section, Other }

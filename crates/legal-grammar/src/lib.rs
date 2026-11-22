@@ -704,11 +704,14 @@ pub fn compile_ecmascript_backtracking_table_entry(entry_id: &str) -> Result<Fan
     compile_backtracking_entry(&value.entry, &value.defs, true)
 }
 
-/// A table entry's pattern as written, compiled as a [`regex::Regex`] (Rust syntax, Unicode, case-insensitive with the `i`
-/// flag): the entries the engine's own routines read in that dialect.
+/// A table entry's pattern with its table's defs, compiled as a [`regex::Regex`] (Rust syntax, Unicode, its `i`, `m` and
+/// `s` flags): the entries the engine's own routines read in that dialect.
 pub fn compile_rust_table_entry(entry_id: &str) -> Result<regex::Regex> {
-    let entry = &table_entry(entry_id)?.entry;
-    regex::RegexBuilder::new(&entry.pattern).case_insensitive(entry.flags.contains('i')).build()
+    let value = table_entry(entry_id)?;
+    let flags = &value.entry.flags;
+    regex::RegexBuilder::new(&expand_pattern(&value.entry.pattern, &value.defs)?)
+        .case_insensitive(flags.contains('i')).multi_line(flags.contains('m')).dot_matches_new_line(flags.contains('s'))
+        .size_limit(64 << 20).build()
         .map_err(|error| Error::Message(format!("{entry_id}: {error}")))
 }
 

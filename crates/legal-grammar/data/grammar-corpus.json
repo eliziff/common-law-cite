@@ -1245,6 +1245,27 @@
           ]
         },
         {
+          "id": "classify.fr-series",
+          "pattern": "^(?:{{fr_statute_series}}|{{fr_instrument_series}}|R[èe]gl(?:\\s.*)?)$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations classify.rs FRENCH_SERIES: the French series names of the shared series defs (LRC, LC, RLRQ, DORS, TR) and a regulation's Règl…, a whole surface.",
+          "vectors": [
+            {
+              "input": "LRC",
+              "groups": {}
+            },
+            {
+              "input": "Règl de l'Ont",
+              "groups": {}
+            },
+            {
+              "input": "RSC",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "cite.ca.statute.first",
           "pattern": "\\b(?<series>{{ca_statute_series}}|{{fr_statute_series}})\\s*,?\\s+\\(?(?<volume>(?<year>(?:1[6-9]|20)\\d{2})(?:-\\d{2}){0,3}(?:\\(\\d[A-Za-z]?\\)|\\s\\((?:\\d(?:st|nd|rd|d|th)\\s+Sess|(?:(?:19|20)\\d{2}\\s)?Supp)\\))?)\\)?(?:(?:\\s*,\\s*|\\s+)[cC](?:h)?\\.?\\s*(?<chapter>(?:[A-Za-z]{1,2} \\d+(?:\\.\\d+)?|(?:[A-Za-z]+(?:[.\\-\u2011][A-Za-z]+)*(?:[-\u2011]\\.|[.\\-\u2011]))?\\d[A-Za-z0-9]*(?:[.\\-\u2011][A-Za-z0-9]+)*|[A-Za-z]{1,2}\\d[A-Za-z0-9]*(?:[.\\-\u2011][A-Za-z0-9]+)*)(?:\\s*\\((?:(?:\\d+(?:st|nd|rd|d|th)\\s+)?Supp\\.?|Private)\\))?))?(?:\\s*,?\\s+(?<schedule_label>[Ss]ch(?:ed(?:ule)?)?)\\b\\.?(?:\\s*(?<schedule>[A-Za-z0-9]{1,3}(?:\\.\\d{1,2})?)\\b)?)?|\\b(?<historical_series>S\\s?(?:Prov|UC|LC|NS|NB|Nfld)\\s?C?)\\s+(?<historical_year>(?:1[6-9])\\d{2})(?:\\s*\\([^()\\n]{2,30}\\))?,?\\s+c\\.?\\s*(?<historical_chapter>\\d{1,4})|\\b(?<compiled_series>{{ca_compiled_series}})\\s*,?\\s+(?:[cC](?:hapitre|hapter|hap|h)?(?:\\.\\s*|\\s+)|c)(?<compiled_chapter>[A-Za-z0-9]+(?:[.\\-‑][A-Za-z0-9]+)*)(?:,?\\s+Reg\\s+(?<compiled_regulation>\\d+(?:\\.\\d+)*))?|\\b(?<regnal>\\d{1,2}(?:\\s*&\\s*\\d{1,2})?\\s+(?:Vict|Geo|Eliz|Will|Anne?|Car|Jac|Hen|Edw)\\.?(?:\\s*[IVX]+)?),?\\s+c\\.?\\s*(?<regnal_chapter>\\d{1,4}[A-Za-z]?)|\\b(?<instrument>(?:{{ca_instrument_series}}|{{fr_instrument_series}})/\\d{2,4}[-/]\\d{1,4}[a-z]?)(?:\\s+\\(?(?<instrument_territory>NT|NU)\\b\\)?)?|\\b(?:{{ca_consolidated_series}}),?\\s*c\\.?\\s*(?<consolidated_chapter>\\d{1,4}(?:\\.\\d+)?)|\\b(?<regulation>(?:(?:[A-Z][A-Za-z]{0,3}\\.?|(?:[A-Z]\\.){2,3})\\s*)?(?:Reg|OIC)\\.?(?:\\s*\\(Nu\\))?\\s*(?:EC\\s?|R-|SI[\\s-])?(?:\\d{1,4}[A-Za-z]?|(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)\\.\\d{1,2})[-/]\\d{1,4}(?:\\s+R\\b)?(?:\\s*,\\s*[Ss]ch\\b\\.?\\s*[A-Za-z0-9]{1,3}\\b)?|C?NLR\\s*\\d{1,4}/\\d{2,4}|CR\\s+Nu\\s+R-\\d{3}-\\d{4}|Y(?:CO|MO|OC|SO|FSO|DM|SFVO|OCSST|WCBO|WCHSBO)\\s*\\d{4}/\\d{1,4}|A\\.?R\\.?\\s+\\d{1,4}/\\d{2,4}|(?<fr_regulation>R[\\u00e8e]gl\\s+(?:de\\s+l[\\u2019']Ont|du\\s+N-B|du\\s+Man|Nu)\\s*\\d{1,4}[-/]\\d{2,4}))|\\b(?<rr_series>{{ca_revised_regulation_series}})\\s+(?<rr_year>(?:1[6-9]|20)\\d{2}),?\\s+Reg\\.?\\s+(?<rr_number>\\d{1,5})\\b|\\b(?<rcs_series>R\\.?C\\.?S\\.?)\\s*,?\\s+\\(?(?<rcs_year>(?:1[6-9]|20)\\d{2})\\)?(?:\\s*,\\s*|\\s+)[cC]h?\\.?\\s*(?<rcs_chapter>(?:[A-Za-z]+(?:[.\\-][A-Za-z]+)*[.\\-])?\\d[A-Za-z0-9]*(?:[.\\-][A-Za-z0-9]+)*)",
           "flags": "",

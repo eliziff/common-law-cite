@@ -109,20 +109,9 @@ fn defs() -> &'static HashMap<String, String> {
     &legal_grammar::load_tables().expect("grammar corpus")["cue.citation"].defs
 }
 
-/// A cue grammar, read with the `cue.citation` table's defs.
+/// A cue grammar, read with its table's defs.
 fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
-    let tables = legal_grammar::load_tables().expect("grammar corpus");
-    let entry = &tables[id].entry;
-    let pattern = legal_grammar::expand_pattern(&entry.pattern, defs()).expect("cue defs");
-    // These primitives came from native Rust regexes; retain their Unicode
-    // word, digit and whitespace semantics at the new owner.
-    let mut builder = regex::RegexBuilder::new(&pattern);
-    builder
-        .case_insensitive(entry.flags.contains('i'))
-        .multi_line(entry.flags.contains('m'))
-        .dot_matches_new_line(entry.flags.contains('s'))
-        .size_limit(64 << 20);
-    builder.build().unwrap_or_else(|error| panic!("{id}: {error}"))
+    legal_grammar::compile_rust_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
 }
 
 static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));

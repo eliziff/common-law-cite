@@ -107,10 +107,7 @@ pub(crate) fn source_prefers_fallback(kind: &str, text: &str) -> bool {
     matches!(kind, "case" | "unreported") && SCR.is_match(text).expect("source SCR citation")
 }
 
-static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| {
-    let entry = &legal_grammar::load_tables().unwrap()["pinpoint.source-first-paragraph"].entry;
-    regex::RegexBuilder::new(&entry.pattern).case_insensitive(true).build().unwrap()
-});
+static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("pinpoint.source-first-paragraph").unwrap());
 /// A source part's offline link, from the citations the part holds: its first neutral citation of a court CanLII
 /// routes (in French for a Quebec or New Brunswick route), at its first paragraph pinpoint; else its first CanLII
 /// citation written with its court; else, for a statute or gazette part, its first RSC statute's CanLII page.

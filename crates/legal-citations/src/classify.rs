@@ -46,16 +46,7 @@ static INSTRUMENT_KIND: LazyLock<CompiledGrammar> =
 static BOOK_CHAPTER: LazyLock<CompiledGrammar> =
     LazyLock::new(|| backtracking("title.book-chapter"));
 /// The French series names of the shared series defs (`LRC`, `LC`, `RLRQ`, `DORS`, `TR`).
-static FRENCH_SERIES: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| {
-    let tables = legal_grammar::load_tables().expect("grammar corpus");
-    let defs = &tables["cite.ca.statute.first"].defs;
-    legal_grammar::compile_ecmascript_pattern(
-        "classify.fr-series",
-        &format!("^(?:{}|{}|R[èe]gl(?:\\s.*)?)$", defs["fr_statute_series"], defs["fr_instrument_series"]),
-        "",
-    )
-    .expect("French series grammar")
-});
+static FRENCH_SERIES: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("classify.fr-series"));
 
 /// A country preference also covers its provinces/states; unrelated ids never
 /// match by an accidental string prefix.
