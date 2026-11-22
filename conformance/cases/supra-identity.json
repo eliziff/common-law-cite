@@ -1575,6 +1575,215 @@
         ]
       },
       "note": "A row begins with the words that lead into its source."
+    },
+    {
+      "name": "notes/ibid-chains-across-notes",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27.\n\nIbid.\n\nIbid at para 5.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 24
+          },
+          {
+            "number": 2,
+            "start": 26,
+            "end": 31
+          },
+          {
+            "number": 3,
+            "start": 33,
+            "end": 48
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes/ibid-after-a-note-of-several-works-is-open",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27; R v Oakes, [1986] 1 SCR 103.\n\nIbid.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 53
+          },
+          {
+            "number": 2,
+            "start": 55,
+            "end": 60
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes/ibid-after-a-note-citing-one-decision-in-parallel",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27, [2016] 1 SCR 631.\n\nIbid.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 42
+          },
+          {
+            "number": 2,
+            "start": 44,
+            "end": 49
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes/supra-numbering-no-note-is-open",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27.\n\nSupra note 9.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 24
+          },
+          {
+            "number": 2,
+            "start": 26,
+            "end": 39
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes/bare-supra-numbering-a-note-of-several-works-is-open",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27; R v Oakes, [1986] 1 SCR 103.\n\nSupra note 1.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 53
+          },
+          {
+            "number": 2,
+            "start": 55,
+            "end": 68
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes/supra-reads-its-own-numbering-sequence",
+      "status": "pass",
+      "input": "R v Jordan, 2016 SCC 27.\n\nR v Oakes, [1986] 1 SCR 103.\n\nSupra note 1.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 24,
+            "sequence": 0
+          },
+          {
+            "number": 1,
+            "start": 26,
+            "end": 54,
+            "sequence": 1
+          },
+          {
+            "number": 2,
+            "start": 56,
+            "end": 69,
+            "sequence": 1
+          }
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": 1
+          }
+        ]
+      }
     }
   ]
 }
