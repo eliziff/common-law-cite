@@ -464,11 +464,7 @@ pub(crate) fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str
 
 /// Find, classify and (optionally) resolve every citation in `text`.
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> {
-    extract_markup(text, None, options)
-}
-
-pub fn extract_markup(text: &str, markup: Option<&str>, options: &Options) -> Vec<Citation> {
-    extract_markup_with_parts(text, markup, options).0
+    extract_markup_with_parts(text, None, options).0
 }
 
 /// Every caller's way in: a text the engine fails on gives no citations rather than stopping its host.
@@ -588,7 +584,4 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     (citations, parts, resolutions)
 }
 
-/// Whether `text` contains a citation or a two-party case name.
-pub fn has_citation(text: &str) -> bool {
-    find::has_citation(text)
-}
+pub use find::has_citation;
