@@ -4589,24 +4589,6 @@
           ]
         },
         {
-          "id": "format.party.versus",
-          "pattern": "\\s+(?:v|vs|c|versus)\\.?\\s+",
-          "flags": "",
-          "rust": true,
-          "canonical": {},
-          "provenance": "Moved from the engine's own expression, verbatim (Rust regex syntax).",
-          "vectors": [
-            {
-              "input": "R v Jordan",
-              "groups": {}
-            },
-            {
-              "input": "Jordan",
-              "groups": null
-            }
-          ]
-        },
-        {
           "id": "format.party.matter-suffix",
           "pattern": "(?i)^(.+?)(?:,\\s*Re|\\s+\\(Re\\))$",
           "flags": "",
@@ -4774,10 +4756,10 @@
         },
         {
           "id": "party.versus",
-          "pattern": "\\b(?<versus>v|c|vs|versus)\\.?\\s+",
-          "flags": "i",
+          "pattern": "\\b(?<versus>[vV]|c|vs|versus)\\.?\\s+",
+          "flags": "",
           "canonical": {},
-          "provenance": "Moved from legal-citations find.rs CASE_VERSUS ((?i)\\b(?:v|c)\\.?\\s+) and widened to vs/versus: the token that divides a style of cause into its parties, French 'c.' included.",
+          "provenance": "Moved from legal-citations find.rs CASE_VERSUS ((?i)\\b(?:v|c)\\.?\\s+) and widened to vs/versus: the token that divides a style of cause into its parties, French 'c.' included. A capital V divides too; a capital C never does, being an initial ('J. C. Smith'). The McGill formatter splits parties by it as well.",
           "vectors": [
             {
               "input": "R. v. Jordan",
@@ -4805,6 +4787,10 @@
             },
             {
               "input": "Québec Inc and others",
+              "groups": null
+            },
+            {
+              "input": "J. C. Smith",
               "groups": null
             }
           ]

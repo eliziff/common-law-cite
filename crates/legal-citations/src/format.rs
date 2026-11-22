@@ -367,7 +367,7 @@ static ABBREVIATION: LazyLock<Regex> = LazyLock::new(|| {
 static LOWER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
     LazyLock::new(|| format_pattern("format.lower-initials"));
 static VERSUS: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.versus").unwrap());
+    LazyLock::new(|| crate::screen::linear("party.versus"));
 static MATTER_SUFFIX: LazyLock<Regex> =
     LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-suffix").unwrap());
 static MATTER_PREFIX: LazyLock<Regex> =
