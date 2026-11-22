@@ -43,14 +43,17 @@ Python:
 ```python
 import legal_citations
 
-for c in legal_citations.extract("See R v Jordan, 2016 SCC 27 at para 5. Ibid at para 7."):
+for c in legal_citations.extract("See R v Jordan, 2016 SCC 27 at para 5. Ibid at para 7.")["citations"]:
     print(c["form"], c["authority"], c["span"]["text"], c.get("antecedent"))
 
-legal_citations.key_for_text("R v Jordan, 2016 SCC 27")          # '3:neutral:2016:scc:27'
-legal_citations.format(text="R. v. Jordan, 2016 SCC 27, para. 5")  # McGill form
-legal_citations.format_pinpoint("paragraph", [("12", "14")])      # 'at paras 12-14'
-legal_citations.annotate(text, '<a href="{url}">', "</a>")
+legal_citations.key_for_text("R v Jordan, 2016 SCC 27")["key"]     # '4:neutral:2016:scc:27'
+legal_citations.format("R. v. Jordan, 2016 SCC 27, para. 5")       # McGill form
+legal_citations.format(pinpoint={"kind": "paragraph", "locators": [{"first": "12", "last": "14"}]})
+legal_citations.annotate(text, before='<a href="{url}">', after="</a>")["text"]
 ```
+
+Every API method is a function under its snake-case name; a positional argument is the request's `text`, keyword
+arguments and option names are the API's in snake case, and offsets are Python string indices.
 
 JavaScript (Node and Deno load the WebAssembly synchronously; browsers and
 extensions call `init()` once):

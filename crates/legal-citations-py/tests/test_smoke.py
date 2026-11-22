@@ -21,32 +21,32 @@ def test_version():
 
 def test_extract_offsets_are_python_indices():
     text = "Voilà — 😀 R c Jordan, 2016 CSC 27"
-    citations = legal_citations.extract(text)
+    citations = legal_citations.extract(text)["citations"]
     assert citations, "expected a citation"
     span = citations[0]["span"]
     assert text[span["start"] : span["end"]] == span["text"]
-    utf16 = legal_citations.extract(text, offset_unit="utf16")[0]["span"]
+    utf16 = legal_citations.extract(text, offset_unit="utf16")["citations"][0]["span"]
     assert utf16["start"] == span["start"] + 1  # the emoji is two UTF-16 units
 
 
 def test_unknown_option_is_rejected():
     with pytest.raises(legal_citations.LegalCitationsError):
-        legal_citations.extract("x", resolv=True)
+        legal_citations.extract("x", options={"resolv": True})
     with pytest.raises(legal_citations.LegalCitationsError) as error:
-        legal_citations.call("nope", {})
+        legal_citations.nope()
     assert error.value.code == "unknown_method"
 
 
 def test_has_citation_and_registry():
-    assert legal_citations.has_citation(TEXT)
-    assert not legal_citations.has_citation("nothing to see")
+    assert legal_citations.has_citation(TEXT)["hasCitation"]
+    assert not legal_citations.has_citation("nothing to see")["hasCitation"]
     assert set(legal_citations.registry()) >= {"courts", "reporters", "laws", "jurisdictions"}
 
 
 def test_threads():
     results = []
     threads = [
-        threading.Thread(target=lambda: results.append(len(legal_citations.extract(TEXT))))
+        threading.Thread(target=lambda: results.append(len(legal_citations.extract(TEXT)["citations"])))
         for _ in range(4)
     ]
     for thread in threads:
