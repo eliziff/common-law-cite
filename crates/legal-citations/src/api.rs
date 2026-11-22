@@ -27,7 +27,7 @@ use std::fmt;
 /// Version of the citation JSON shape.
 /// Bumped on any breaking change to the serialized [`Citation`] shape; additive
 /// optional fields do not bump it.
-pub const SCHEMA_VERSION: u32 = 4;
+pub const SCHEMA_VERSION: u32 = 5;
 
 /// Why a call failed. Serialized as `{"code": ..., "message": ...}`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -334,8 +334,6 @@ fn map_part_offsets(parts: &mut [crate::source::SourcePart], convert: impl Fn(us
 pub struct ExtractRequest {
     pub text: String,
     #[serde(default)]
-    pub markup_text: Option<String>,
-    #[serde(default)]
     pub options: Options,
     /// Unit of every offset in the response, and of `options.notes` ranges.
     #[serde(default)]
@@ -361,7 +359,7 @@ pub struct ExtractResponse {
 /// [`crate::extract`] with offsets converted to `request.offset_unit`.
 pub fn extract(request: &ExtractRequest) -> Result<ExtractResponse, ApiError> {
     let document = ScalarText::new(&request.text);
-    let (citations, source_parts, resolutions) = extract_citations(&document, request.markup_text.as_deref(), &request.options, request.offset_unit)?;
+    let (citations, source_parts, resolutions) = extract_citations(&document, &request.options, request.offset_unit)?;
     Ok(ExtractResponse {
         schema_version: SCHEMA_VERSION,
         offset_unit: request.offset_unit,
@@ -382,12 +380,11 @@ fn from_byte(document: &ScalarText<'_>, byte: usize, unit: OffsetUnit) -> usize 
 
 fn extract_citations(
     document: &ScalarText<'_>,
-    markup: Option<&str>,
     options: &Options,
     unit: OffsetUnit,
 ) -> Result<(Vec<Citation>, Vec<crate::source::SourcePart>, Vec<crate::resolve::Resolution>), ApiError> {
     let options = byte_options(document, options, unit)?;
-    let (mut citations, mut parts, resolutions) = crate::extract_markup_with_parts(document.value, markup, &options);
+    let (mut citations, mut parts, resolutions) = crate::extract_with_parts(document.value, &options);
     in_unit(document, unit, &mut citations, &mut parts);
     Ok((citations, parts, resolutions))
 }
@@ -477,15 +474,6 @@ fn map_citation_offsets(citations: &mut [Citation], convert: impl Fn(usize) -> u
         }
         if let Some(mention) = citation.fields.anchor_mention.as_mut() {
             convert_span(mention);
-        }
-        if let Some(name) = citation.fields.source_case_name.as_mut() {
-            name.full_span_start = convert(name.full_span_start);
-            name.full_span_end = name.full_span_end.map(&convert);
-            name.pin_cite_span_end = name.pin_cite_span_end.map(&convert);
-            if let Some(pre) = name.pre_citation.as_mut() { convert_span(pre); }
-            if let Some(pin) = name.pin_cite.as_mut() { convert_span(pin); }
-            if let Some(reference) = name.reference_span.as_mut() { convert_span(reference); }
-            if let Some(token) = name.token_span.as_mut() { convert_span(token); }
         }
         if let Some(signal) = citation.signal.as_mut() {
             convert_span(signal);
@@ -690,7 +678,7 @@ pub struct KeyForTextResponse {
 
 /// The key of the single citation in `text`, plus every citation's key.
 pub fn key_for_text(request: &ExtractRequest) -> Result<KeyForTextResponse, ApiError> {
-    let citations = extract_citations(&ScalarText::new(&request.text), request.markup_text.as_deref(), &request.options, request.offset_unit)?.0;
+    let citations = extract_citations(&ScalarText::new(&request.text), &request.options, request.offset_unit)?.0;
     let (key, reason, message) = match key_stage::single_key(&citations) {
         Ok(key) => (Some(key), None, None),
         Err(error) => {
@@ -835,7 +823,7 @@ fn request_citations(
     match (citation, text) {
         (Some(citation), None) => Ok((vec![citation.clone()], Vec::new())),
         (None, Some(text)) => {
-            let (citations, _, resolutions) = extract_citations(&ScalarText::new(text), None, options, offset_unit)?;
+            let (citations, _, resolutions) = extract_citations(&ScalarText::new(text), options, offset_unit)?;
             Ok((citations, resolutions))
         }
         _ => Err(ApiError::invalid(format!(

@@ -20,7 +20,7 @@
      },
      {
       "form": "short",
-      "antecedent": null
+      "antecedent": 0
      }
     ]
    },
@@ -98,7 +98,8 @@
       1
      ]
     ]
-   }
+   },
+   "divergence": "The engine reads a style of cause by its parties or a single-party form ('Re ...'); a bare name before a report ('See Foo, 1 U.S. 2') styles nothing, so 'Foo' names only Foo v. Bar. Eyecite's name scan read 'Foo' for both."
   },
   {
    "name": "ResolveTest.test_complex_resolution#1",
@@ -1072,7 +1073,7 @@
      },
      {
       "form": "ibid",
-      "antecedent": null
+      "antecedent": 0
      },
      {
       "form": "full",
@@ -1238,7 +1239,8 @@
       7
      ]
     ]
-   }
+   },
+   "divergence": "Id. continues the case cited right before it; a paragraph pinpoint of a report ('at ¶ 100') does not make it name nothing."
   },
   {
    "name": "ResolveTest.test_id_resolution#5",
@@ -2059,7 +2061,7 @@
      },
      {
       "form": "short",
-      "antecedent": 1
+      "antecedent": 0
      }
     ]
    },
@@ -2140,7 +2142,8 @@
       2
      ]
     ]
-   }
+   },
+   "divergence": "The name before the short form ('Foo, 1 U.S., at 2') names Foo v. Bar; eyecite's name scan reached back across the citation before it and read 'Wrong'."
   },
   {
    "name": "ResolveTest.test_short_resolution#4",
@@ -2158,7 +2161,7 @@
      },
      {
       "form": "short",
-      "antecedent": 1
+      "antecedent": null
      }
     ]
    },
@@ -2239,7 +2242,8 @@
       2
      ]
     ]
-   }
+   },
+   "divergence": "A short form without a name, two earlier citations of its volume fitting its page, names neither; eyecite's name scan read the name of the citation before it ('Far')."
   },
   {
    "name": "ResolveTest.test_short_resolution#5",

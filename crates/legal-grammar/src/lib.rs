@@ -121,6 +121,22 @@ pub struct GrammarEntry {
     /// Its evidence ([`run_vectors`]).
     #[serde(default)]
     vectors: Vec<GrammarVector>,
+    /// What the finder reads it as, where it is a citation form of its own beside the primary grammars.
+    #[serde(default)]
+    pub source: Option<SourceForm>,
+}
+
+/// A secondary citation form: the authority it cites (`journal`, `parliamentary_paper`, ...), the reason the finder
+/// gives for it, the citation guides that prescribe it (every guide's form where it names none), and whether it is read
+/// in the linear dialect rather than the backtracking one.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SourceForm {
+    pub authority: String,
+    pub reason: String,
+    #[serde(default)]
+    pub guides: Vec<String>,
+    #[serde(default)]
+    pub linear: bool,
 }
 
 /// An entry of no table, compiled from its pattern alone.

@@ -6,9 +6,8 @@
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
 use crate::text::DIGITS;
-use regex::Regex;
 use std::ops::Range;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::LazyLock;
 
 /// Legal Structure's partial SCR/RCS page cue for printed pagination.
 pub fn canadian_report_start(text: &str) -> Option<u32> {
@@ -73,134 +72,33 @@ pub fn layout_is_citation_continuation(text: &str) -> bool {
     LAYOUT_CONTINUATION.is_match(text)
 }
 
-fn has_pinpoint_prefix(text: &str) -> bool {
-    if !text.is_ascii() {
-        return true;
-    }
-    const CUES: [(&str, bool); 9] = [
-        ("at", false),
-        ("p", true),
-        ("pp", true),
-        ("page", true),
-        ("pages", true),
-        ("para", true),
-        ("paras", true),
-        ("s", true),
-        ("ss", true),
-    ];
-    text.char_indices().any(|(index, character)| {
-        if !character.is_ascii_alphabetic()
-            || (index > 0
-                && text[..index]
-                    .chars()
-                    .next_back()
-                    .is_some_and(|previous| previous.is_ascii_alphanumeric()))
-        {
-            return false;
-        }
-        CUES.iter().any(|(cue, allows_dot)| {
-            let rest = &text[index..];
-            let Some(prefix) = rest.get(..cue.len()) else {
-                return false;
-            };
-            if !prefix.eq_ignore_ascii_case(cue) {
-                return false;
-            }
-            let mut tail = &rest[cue.len()..];
-            if *allows_dot && tail.starts_with('.') {
-                tail = &tail[1..];
-            }
-            let mut characters = tail.chars();
-            characters.next().is_some_and(char::is_whitespace)
-                && characters
-                    .find(|next| !next.is_whitespace())
-                    .is_some_and(char::is_numeric)
-        })
-    })
-}
-
 /// The byte spans of citation text whose digits must not be read as footnote
 /// markers: report, neutral and CanLII citations, statute chapters,
 /// periodical blocks, pinpoints and U.S. Code sections, grouped by kind in
-/// that order.
+/// that order, each the span its grammar reads.
 pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
-    let digit_runs = DIGITS.find_iter(text).take(3).count();
-    if digit_runs == 0 {
-        return Vec::new();
-    }
-    let pinpoint_prefix = has_pinpoint_prefix(text);
-    let mut spans = Vec::new();
-    for index in 0..6 {
-        if (index < 2 && digit_runs < 2)
-            || (index == 3 && digit_runs < 3)
-            || (index == 4 && !pinpoint_prefix)
-        {
-            continue;
+    LAYOUT_PROTECTED.iter().flat_map(|grammar| {
+        // Each search starts where the last span ends: a match reads the character on either side of its span.
+        let mut spans: Vec<Range<usize>> = Vec::new();
+        while let Some(captures) = grammar.captures_at(text, spans.last().map_or(0, |span| span.end)) {
+            spans.push(captures.name("span").expect("protected span capture").range());
         }
-        let regex = &LAYOUT_PROTECTED[index];
-        let mut offset = 0;
-        // The span is found without the capture engine where the match tells it: the match itself where the grammar is its
-        // span alone (the neutral, statute, journal and code citations); a report's, the match but the one character after
-        // its page (its span ends on a digit, `\d` as the grammar reads one, and what follows it is none or the text's end).
-        // A pinpoint's is read from its capture.
-        while let Some(span) = if index == 4 {
-            regex.captures_at(text, offset).map(|captures| captures.name("span").expect("protected span capture").range())
-        } else {
-            regex.find_at(text, offset).map(|found| {
-                let after = found.as_str().chars().next_back().filter(|last| index == 0 && !DIGITS.is_match(last.encode_utf8(&mut [0; 4])));
-                found.start()..found.end() - after.map_or(0, char::len_utf8)
-            })
-        } {
-            offset = span.end;
-            spans.push(span);
-        }
-    }
-    spans
+        spans
+    }).collect()
 }
 
-fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
-    static SLOTS: OnceLock<[OnceLock<MatchGrammar>; 26]> = OnceLock::new();
-    static ABBREVIATIONS: OnceLock<Vec<String>> = OnceLock::new();
-    let index = first.checked_sub(b'A')? as usize;
-    let slot = SLOTS.get_or_init(|| std::array::from_fn(|_| OnceLock::new())).get(index)?;
-    let abbreviations = ABBREVIATIONS.get_or_init(|| serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
-        .expect("source McGill abbreviation inventory"));
-    abbreviations
-        .iter()
-        .any(|value| value.as_bytes().first() == Some(&first))
-        .then(|| {
-            slot.get_or_init(|| {
-                let reporters = abbreviations
-                    .iter()
-                    .filter(|value| value.as_bytes().first() == Some(&first))
-                    .map(|value| legal_grammar::abbreviation_pattern(value))
-                    .collect::<Vec<_>>()
-                    .join("|");
-                MatchGrammar::new(&legal_grammar::fill_table_entry("cue.reporter-inventory", "inventory_reporters", &reporters)
-                    .expect("citation grammar"))
-                    .expect("source reporter inventory grammar")
-            })
-        })
-}
+/// A report citation of any abbreviation McGill's inventory lists, each written loosely as
+/// [`legal_grammar::abbreviation_pattern`] reads it.
+static INVENTORY_CITATION: LazyLock<MatchGrammar> = LazyLock::new(|| {
+    let abbreviations: Vec<String> = serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
+        .expect("McGill abbreviation inventory");
+    let reporters = abbreviations.iter().filter(|value| value.starts_with(|first: char| first.is_ascii_uppercase()))
+        .map(|value| legal_grammar::abbreviation_pattern(value)).collect::<Vec<_>>().join("|");
+    MatchGrammar::new(&legal_grammar::fill_table_entry("cue.reporter-inventory", "inventory_reporters", &reporters)
+        .expect("citation grammar")).expect("reporter inventory grammar")
+});
 
-fn has_reporter_citation(text: &str) -> bool {
-    static PREFIX: OnceLock<Regex> = OnceLock::new();
-    let prefix = PREFIX.get_or_init(|| legal_grammar::compile_rust_table_entry("cue.reporter-prefix").expect("source reporter prefix"));
-    let mut tried = 0_u32;
-    prefix.captures_iter(text).any(|captures| {
-        let first = captures[1].as_bytes()[0];
-        let bit = 1 << (first - b'A');
-        if tried & bit != 0 {
-            return false;
-        }
-        tried |= bit;
-        reporter_citation_re(first).is_some_and(|regex| regex.is_match(text))
-    })
-}
-
-/// Builds the layout cues' grammars before a document needs them: each cue once, and the reporter
-/// citation expression for every first letter, which a document's text otherwise builds letter by
-/// letter as it first reaches them.
+/// Builds the layout cues' grammars before a document needs them.
 pub fn warm_layout() {
     let sample = "See Smith v Jones (1998), 40 OR (3d) 1 at para 4; RSC 1985, c B-3, s 2.";
     let _ = layout_has_citation_cue(sample);
@@ -208,9 +106,7 @@ pub fn warm_layout() {
     let _ = layout_protected_spans(sample);
     let _ = layout_has_citation_signal(sample);
     let _ = is_citation_shaped_tail(sample);
-    for first in b'A'..=b'Z' {
-        let _ = reporter_citation_re(first);
-    }
+    LazyLock::force(&INVENTORY_CITATION);
 }
 
 /// Whether text (after NFKC normalization) holds a citation signal: a
@@ -221,8 +117,7 @@ pub fn layout_has_citation_signal(text: &str) -> bool {
     if LAYOUT_SIGNAL_CASED.is_match(&normalized) || LAYOUT_SIGNAL_FOLDED.is_match(&normalized) {
         return true;
     }
-    DIGITS.find_iter(&normalized).take(2).count() >= 2
-        && has_reporter_citation(&normalized)
+    DIGITS.find_iter(&normalized).take(2).count() >= 2 && INVENTORY_CITATION.is_match(&normalized)
 }
 
 /// Whether the text after a candidate note marker reads as the rest of a

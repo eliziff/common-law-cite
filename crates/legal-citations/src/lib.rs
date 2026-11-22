@@ -127,14 +127,6 @@ fn warm_sample() {
 }
 pub use model::*;
 
-/// Whether extraction times its stages (LEGAL_CITATIONS_PHASE_TIMING), read once: a reading per stage and note cost more
-/// than the stages of a short note. Its own switch: a caller timing its own stages (LEGALPDF_PHASE_TIMING) times this
-/// crate's calls whole, not each call's few dozen lines on stderr.
-pub(crate) fn phase_timing() -> bool {
-    static TIMING: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("LEGAL_CITATIONS_PHASE_TIMING").is_some());
-    *TIMING
-}
-
 use serde::{Deserialize, Serialize};
 
 /// The unit [`api`] reports offsets in. The Rust API always uses bytes.
@@ -179,9 +171,6 @@ pub enum CitationStyle { Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg }
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct Options {
-    /// Return the pinned Eyecite token view of the shared discovery result.
-    /// Native/Commonwealth occurrence discovery remains available by default.
-    pub source_only: bool,
     /// Omit citations with unresolved registry interpretations.
     pub remove_ambiguous: bool,
     /// Attach short forms, supra, ibid and references to their antecedents.
@@ -406,7 +395,6 @@ pub(crate) fn read_each<T: Send + Sync + 'static, R: Send + 'static>(
 impl Default for Options {
     fn default() -> Self {
         Self {
-            source_only: false,
             remove_ambiguous: false,
             resolve: true,
             parallel: true,
@@ -464,31 +452,17 @@ pub(crate) fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str
 
 /// Find, classify and (optionally) resolve every citation in `text`.
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> {
-    extract_markup_with_parts(text, None, options).0
+    extract_with_parts(text, options).0
 }
 
 /// Every caller's way in: a text the engine fails on gives no citations rather than stopping its host.
-pub(crate) fn extract_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
+pub(crate) fn extract_with_parts(text: &str, options: &Options)
     -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read_markup_with_parts(text, markup, options)))
-        .unwrap_or_default()
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read_with_parts(text, options))).unwrap_or_default()
 }
 
-fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
-    -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
-    // The clock is read only when timing: WebAssembly without a host clock has none.
-    let mut stage_started = crate::phase_timing().then(|| std::time::Instant::now());
-    let mut stage = |name: &str| {
-        if let Some(started) = stage_started.as_mut() {
-            eprintln!("phase	citations.{name}	{}", started.elapsed().as_micros());
-            *started = std::time::Instant::now();
-        }
-    };
-    let markup = markup.map(|source| clean::Markup::new(text, source));
-    let mut citations = find::discover(text, options, markup.as_ref(), true);
-    if options.source_only { citations.retain(|citation| citation.fields.source_case_name.is_some()); }
-    stage("find_styled");
-    let mut citations = find::filter_citations(citations);
+fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
+    let mut citations = find::filter_citations(find::discover(text, options, true));
     if options.jurisdictions.is_some() && citations.iter().any(|citation| citation.reasons.iter().any(|reason| reason == classify::NOT_READ)) {
         citations.retain(|citation| !citation.reasons.iter().any(|reason| reason == classify::NOT_READ));
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
@@ -498,9 +472,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
         citations.retain(|citation| !listed.contains(&citation.index));
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
-    stage("filter_and_lists");
     metadata::attach(text, &mut citations);
-    stage("metadata");
     find::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
     #[cfg(feature = "us")]
     for citation in &mut citations {
@@ -514,10 +486,8 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
         citation.key = citation.alias.as_ref().filter(|_| options.alias_keys).map(|target| target.key.clone())
             .or_else(|| key::key_in(citation, registry::registry()));
     }
-    stage("titles_finish_group_alias");
     find::ocr_twins(&mut citations);
     find::titled_chapters(&mut citations);
-    stage("twins_chapters");
     let notes = options.notes.as_deref().unwrap_or(&[]);
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
@@ -580,7 +550,6 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     }
     citations.retain(|citation| options.authorities.as_ref().is_none_or(|listed| listed.contains(&citation.authority))
         && options.forms.as_ref().is_none_or(|listed| listed.contains(&citation.form)));
-    stage("notes_and_short_forms");
     (citations, parts, resolutions)
 }
 

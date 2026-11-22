@@ -34,9 +34,6 @@ pub enum Table {
 #[derive(Debug, Deserialize)]
 pub struct Row {
     pub table: Table,
-    /// The registry row's id, where the registry indexes it.
-    #[serde(default)]
-    pub id: Option<String>,
     /// The edition's or series' own name (`F.3d`, `RSC`, `U.S.C.`).
     pub edition: String,
     /// `authored`, `mcgill` or `reporters-db`.
@@ -44,16 +41,8 @@ pub struct Row {
     pub jurisdiction: String,
     /// Other names the row is written by (`S.C.R.`, `R.C.S.`, `LRC`).
     pub variations: Vec<String>,
-    /// Citations the row's shapes must read.
-    pub examples: Vec<String>,
+    /// The row's shapes, by position in the expanded shapes.
     shapes: Vec<usize>,
-}
-
-impl Row {
-    /// The row's shapes, by position in [`shapes`].
-    pub fn shapes(&self) -> impl Iterator<Item = usize> + '_ {
-        self.shapes.iter().copied()
-    }
 }
 
 #[derive(Deserialize)]
@@ -79,16 +68,6 @@ static DATA: LazyLock<Data> = LazyLock::new(|| {
     let compressed = legal_grammar::data("named.json.gz");
     crate::embedded_json(compressed, "compiled named rows")
 });
-
-/// Every named row.
-pub fn rows() -> &'static [Row] {
-    &DATA.rows
-}
-
-/// The expanded shapes, in reporters-db's (Python) dialect, `SLOT` marking where a row's name goes.
-pub fn shapes() -> &'static [String] {
-    &DATA.shapes
-}
 
 /// Which rows a reading loads. Rows left out are never scanned for. Every reading reads whitespace anywhere inside a
 /// name ("S C R", "S.C.R .", "Wis. L.\nRev.") and any run of whitespace where a shape writes one space; never requires
@@ -135,45 +114,24 @@ pub struct Named {
     /// The rows it names by a name of theirs, then those it names by a variation.
     pub rows: Vec<&'static Row>,
     pub variations: Vec<&'static Row>,
-    /// Each named group the shape reads, `reporter` being the name as written.
-    pub groups: Vec<(String, String)>,
+    /// Each named group the shape reads, where it reads it, `reporter` being the name as written.
+    pub groups: Vec<(String, Range<usize>)>,
     /// Where the short form's "at" starts, from the core's start.
     pub short_at: Option<usize>,
 }
 
-/// One shape compiled for a reading: around a name, or whole.
-enum Shape {
-    Slot { head: Option<Head>, tail: Regex, short: Option<Regex> },
-    Whole { source: String, pattern: OnceLock<Regex>, literals: Option<AhoCorasick> },
-}
-
-/// What a shape reads before a name: `(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>H)$` over the window before it. A head
-/// without lookarounds of its own is searched without the bracket's lookahead (`boundary`), which leaves the whole
-/// pattern to the linear engine, and the lookahead's place is tried after: it decides a match only at a bracket that a
-/// letter or digit precedes (elsewhere a start, or the boundary character, reads the same head first), and wins only
-/// where it starts before the boundary's match, as the alternation tries the boundary first at each start.
-enum Head {
-    Split { boundary: Regex, anchored: Regex },
-    Whole(Regex),
-}
-
-impl Head {
-    /// The leftmost match in `window` as the whole pattern reads it: its captures and where they are counted from.
-    fn captures<'t>(&'t self, window: &'t str) -> Option<(&'t Regex, fancy_regex::Captures<'t, str>, usize)> {
-        match self {
-            Head::Whole(pattern) => pattern.captures(window).ok().flatten().map(|captures| (pattern, captures, 0)),
-            Head::Split { boundary, anchored } => {
-                let main = boundary.captures(window).ok().flatten();
-                let main_start = main.as_ref().map(|captures| captures.get(0).unwrap().start());
-                for (at, character) in window.char_indices() {
-                    if main_start.is_some_and(|start| at >= start) { break; }
-                    if at == 0 || !matches!(character, '[' | '(') || !window.as_bytes()[at - 1].is_ascii_alphanumeric() { continue; }
-                    if let Some(captures) = anchored.captures(&window[at..]).ok().flatten() { return Some((anchored, captures, at)); }
-                }
-                main.map(|captures| (boundary, captures, 0))
-            }
-        }
+impl Named {
+    /// What the shape reads as the group `name` in `text`.
+    pub fn group<'t>(&self, text: &'t str, name: &str) -> Option<&'t str> {
+        self.groups.iter().find(|(key, _)| key == name).map(|(_, range)| &text[range.clone()])
     }
+}
+
+/// One shape compiled for a reading: around a name (what precedes it, read as
+/// `(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>H)$` over the window before it, and what follows), or whole.
+enum Shape {
+    Slot { head: Option<Regex>, tail: Regex, short: Option<Regex> },
+    Whole { source: String, pattern: OnceLock<Regex>, literals: Option<AhoCorasick> },
 }
 
 /// A selection's rows, ready to scan for.
@@ -294,12 +252,7 @@ fn compile(index: usize, selection: &Selection) -> Shape {
     let tail_of = |tail: &str| python(&format!(r"^(?P<__tail>{tail})(?:[^A-Za-z0-9]|$)"));
     Shape::Slot {
         // A head that opens with a bracket opens at it whatever precedes it ("1[1942] 1 D.L.R. 81", a note's number).
-        head: (!head.is_empty()).then(|| if ["(?=", "(?!", "(?<=", "(?<!"].iter().any(|around| head.contains(around)) {
-            Head::Whole(python(&format!(r"(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>{head})$")))
-        } else {
-            Head::Split { boundary: python(&format!(r"(?:^|[^A-Za-z0-9])(?P<__head>{head})$")),
-                anchored: python(&format!(r"^(?P<__head>{head})$")) }
-        }),
+        head: (!head.is_empty()).then(|| python(&format!(r"(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>{head})$"))),
         short: (selection.short && short_tail != tail).then(|| tail_of(&short_tail)),
         tail: tail_of(&tail),
     }
@@ -332,14 +285,15 @@ fn name_end(text: &str, start: usize, mut end: usize) -> usize {
     }
 }
 
-fn groups(captures: &fancy_regex::Captures<'_, str>, names: fancy_regex::CaptureNames<'_>, into: &mut Vec<(String, String)>) {
-    for name in names.flatten().filter(|name| !name.starts_with("__")) {
-        if let Some(value) = captures.name(name) { into.push((name.to_owned(), value.as_str().to_owned())); }
+/// Each named group a pattern read, where it reads it in a text its captures start at `offset` of.
+fn groups(pattern: &Regex, captures: &fancy_regex::Captures<'_, str>, offset: usize, into: &mut Vec<(String, Range<usize>)>) {
+    for name in pattern.capture_names().flatten().filter(|name| !name.starts_with("__")) {
+        if let Some(value) = captures.name(name) { into.push((name.to_owned(), offset + value.start()..offset + value.end())); }
     }
 }
 
-fn arabic(groups: &[(String, String)]) -> bool {
-    groups.iter().filter(|(name, _)| name == "page").all(|(_, page)| page.chars().all(|character| character.is_ascii_digit() || character == '_'))
+fn arabic(text: &str, groups: &[(String, Range<usize>)]) -> bool {
+    groups.iter().filter(|(name, _)| name == "page").all(|(_, page)| text[page.clone()].chars().all(|character| character.is_ascii_digit() || character == '_'))
 }
 
 /// Every citation the selected rows name in `text`, overlapping ones resolved as [`resolve`] does.
@@ -379,8 +333,8 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
         for captures in pattern.captures_iter(text).flatten() {
             let core = captures.name("__core").unwrap();
             let mut read = Vec::new();
-            groups(&captures, pattern.capture_names(), &mut read);
-            if !selection.roman_pages && !arabic(&read) { continue; }
+            groups(pattern, &captures, 0, &mut read);
+            if !selection.roman_pages && !arabic(text, &read) { continue; }
             let name = captures.name("reporter").map_or(core.start()..core.end(), |name| name.start()..name.end());
             found.push(Named { span: core.start()..core.end(), name, rows: rows.iter().map(|&at| &DATA.rows[at]).collect(),
                 variations: Vec::new(), groups: read, short_at: None });
@@ -418,17 +372,18 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<&'static Ro
             Some(head) => {
                 let mut window = name.start.saturating_sub(HEAD_WINDOW);
                 while !text.is_char_boundary(window) { window += 1; }
-                let Some((pattern, captures, from)) = head.captures(&text[window..name.start]) else { continue };
-                let matched = from + captures.name("__head").unwrap().start();
+                let Some(captures) = head.captures(&text[window..name.start]).ok().flatten() else { continue };
+                let matched = captures.name("__head").unwrap().start();
                 // A head the window's edge, not a boundary, opens.
                 if matched == 0 && text[..window].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
-                groups(&captures, pattern.capture_names(), &mut read);
+                groups(head, &captures, window, &mut read);
                 window + matched
             }
         };
-        read.push(("reporter".to_owned(), text[name.clone()].to_owned()));
-        groups(&tail_captures, tail.capture_names(), &mut read);
-        if !selection.roman_pages && !arabic(&read) { continue; }
+        read.push(("reporter".to_owned(), name.clone()));
+        // A joined page's captures count the space read before it.
+        groups(tail, &tail_captures, name.end - shift, &mut read);
+        if !selection.roman_pages && !arabic(text, &read) { continue; }
         let end = name.end + tail_captures.name("__tail").unwrap().end() - shift;
         let short_at = tail_captures.name("__short_at").map(|at| name.end + at.start() - shift - start);
         found.push(Named { span: start..end, name: name.clone(), rows: rows.clone(), variations: variations.clone(), groups: read, short_at });

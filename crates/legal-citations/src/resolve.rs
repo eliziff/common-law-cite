@@ -663,12 +663,12 @@ impl<'a> Resolver<'a> {
     /// start) to its end.
     fn supra_clause(&self, part: &'a SourcePart, positions: &[(usize, usize)], position: usize) -> &'a str {
         let citation = &self.citations[position];
-        if positions.len() == 1 && citation.style.is_none() { return &part.text; }
         let own = &citation.full_span;
         // Its own words open its clause where they write its name, or a parenthesis it opens ("(supra note 6 at 679)").
         let opened = citation.style.is_some() || own.text.get(..short_forms::supra_position(&own.text).unwrap_or(0))
             .is_some_and(|before| before.chars().any(|c| c.is_alphanumeric() || c == '('));
         if opened { return &own.text; }
+        if positions.len() == 1 { return &part.text; }
         let at = positions.iter().position(|&(_, other)| other == position).expect("the part's citation");
         let start = at.checked_sub(1).map_or(part.start, |before| self.citations[positions[before].1].full_span.end).min(own.start);
         self.text.and_then(|text| text.get(start..own.end)).unwrap_or(&own.text)
@@ -1139,10 +1139,7 @@ impl<'a> Resolver<'a> {
             Target::Source(_) => None,
         };
         let citation = &self.citations[position];
-        let pin = citation.fields.source_case_name.as_ref()
-            .filter(|source| source.full_span_end.is_some()).map(|source| source.pin_cite.as_ref())
-            .unwrap_or_else(|| citation.fields.pin_cite.as_ref()
-                .or_else(|| citation.pinpoints.first().map(|pin| &pin.span)));
+        let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
         if target.is_some_and(|target| is_us(target) && invalid_id_pin(
             target.authority == crate::Authority::Case && target.format == Some(crate::Format::Reporter),
             target.fields.page.as_deref(), pin.map(|pin| pin.text.as_str()),
@@ -1153,37 +1150,6 @@ impl<'a> Resolver<'a> {
     }
 
     fn by_name(&self, position: usize, hint: Option<String>, registry: &[ReferenceSource]) -> (Option<usize>, &'static str) {
-        if self.citations[position].form == Form::Reference && self.citations[position].fields.source_case_name.is_some() {
-            // Feed the same exact metadata-value matching used by the facade.
-            // Resource tokens include ambiguous candidates; the shared resolver
-            // keeps them in the pool and vetoes an uncertain identity.
-            // The one earlier full citation a party name of the reference is among the metadata of; an ambiguous
-            // citation of that authority vetoes it.
-            let reference = &self.citations[position];
-            let parties = reference.parties.as_ref();
-            let values = [parties.and_then(|p| p.plaintiff.as_deref()), parties.and_then(|p| p.defendant.as_deref())]
-                .into_iter().flatten().filter(|value| !value.is_empty()).collect::<Vec<_>>();
-            let named = self.earlier_full(position).filter(|&(_, other)| {
-                let citation = &self.citations[other];
-                let (fields, parties) = (&citation.fields, citation.parties.as_ref());
-                let source = fields.source_case_name.as_ref();
-                let written = source.filter(|name| name.full_span_end.is_some());
-                let metadata = [parties.and_then(|p| p.plaintiff.as_deref()), parties.and_then(|p| p.defendant.as_deref()),
-                    source.and_then(|name| name.antecedent_guess.as_deref()),
-                    written.map_or(fields.pin_cite.as_ref(), |name| name.pin_cite.as_ref()).map(|pin| pin.text.as_str()),
-                    fields.year.as_deref(), fields.month.as_deref(), fields.day.as_deref(),
-                    fields.extra.as_deref(), fields.publisher.as_deref(),
-                    citation.court.as_ref().map(|court| court.id.as_str()),
-                    written.map(|name| name.parenthetical.as_deref()).unwrap_or_else(||
-                        citation.parentheticals.iter().find(|part| part.kind == crate::ParentheticalKind::Explanatory)
-                            .map(|part| part.content.as_str()))];
-                values.iter().any(|value| metadata.contains(&Some(*value)))
-            }).map(|(authority, _)| Some(authority)).collect::<Vec<_>>();
-            let matched = !named.is_empty();
-            let authority = unique_resource(named).filter(|&authority| !reference.is_ambiguous()
-                && !self.earlier_full(position).any(|(other, at)| other == authority && self.citations[at].is_ambiguous()));
-            return (authority, if authority.is_some() { "name_only" } else if matched { "ambiguous_name" } else { "no_match" });
-        }
         let Some(hint) = hint else {
             return (None, "no_hint");
         };
@@ -1406,9 +1372,6 @@ pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
     names.extend(citation.explicit_short_name.clone());
     names.extend(citation.short_name.clone());
     names.extend(citation.style.as_ref().map(|style| style.text.clone()));
-    if let Some(source) = &citation.fields.source_case_name {
-        names.extend(source.antecedent_guess.clone());
-    }
     if let Some(parties) = &citation.parties {
         names.extend(parties.plaintiff.clone());
         names.extend(parties.defendant.clone());
@@ -1438,11 +1401,8 @@ fn is_bare_locator(citation: &Citation) -> bool {
 /// short name, style or parties, else the text in front of `supra`/`above`/
 /// `(n 4)`/`at`.
 pub fn reference_name(citation: &Citation) -> Option<String> {
-    if citation.form == Form::Short {
-        if let Some(name) = &citation.fields.source_case_name {
-            return name.antecedent_guess.clone();
-        }
-    }
+    // A short form is named only by the name written before it ("Roe, 410 U.S. at 153").
+    if citation.form == Form::Short { return citation.short_name.clone(); }
     let direct = citation
         .explicit_short_name
         .clone()

@@ -378,13 +378,9 @@ fn compile_us_extractors(out: &Path, data: &Value) {
 }
 
 /// One named row: a registry row a citation names, its names (`exact`) and variations, and its templates.
-#[allow(clippy::too_many_arguments)]
-fn named_row(table: &str, id: Option<&Value>, edition: &str, source: &str, jurisdiction: &str,
-    variations: Vec<String>, templates: Vec<String>, examples: Vec<Value>) -> Value {
-    let mut row = json!({"table": table, "edition": edition, "source": source, "jurisdiction": jurisdiction,
-        "variations": variations, "templates": templates, "examples": examples});
-    if let Some(id) = id.filter(|id| id.is_string()) { row["id"] = id.clone(); }
-    row
+fn named_row(table: &str, edition: &str, source: &str, jurisdiction: &str, variations: Vec<String>, templates: Vec<String>) -> Value {
+    json!({"table": table, "edition": edition, "source": source, "jurisdiction": jurisdiction,
+        "variations": variations, "templates": templates})
 }
 
 /// The named rows of an authored court, reporter or journal (laws are read by the legislation grammars and the US
@@ -394,15 +390,13 @@ fn named_row(table: &str, id: Option<&Value>, edition: &str, source: &str, juris
 fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
     let jurisdiction = string(&row[if table == "courts" { "region" } else { "jurisdiction" }]);
     if !enabled(jurisdiction) { return; }
-    let examples = row["examples"].as_array().cloned().unwrap_or_default();
     match table {
         "courts" => {
             let neutral = strings(&row["neutral"]);
             let Some((name, variations)) = neutral.split_first() else { return };
             let templates = row.get("regexes").map_or_else(||
                 vec!["$commonwealth_neutral".into(), "$commonwealth_neutral_bracketed".into()], strings);
-            into.push(named_row(table, row.get("id"), name, "authored", jurisdiction,
-                variations.to_vec(), templates, examples));
+            into.push(named_row(table, name, "authored", jurisdiction, variations.to_vec(), templates));
         }
         "reporters" => for (edition, record) in row["editions"].as_object().unwrap() {
             // A reporter numbered by year in any period is also cited by its year alone.
@@ -416,14 +410,12 @@ fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
             let mut variations: Vec<String> = row["variations"].as_object().into_iter().flatten()
                 .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
             variations.sort();
-            let examples = record["examples"].as_array().cloned().unwrap_or_else(|| examples.clone());
-            into.push(named_row(table, row.get("citation_id"), edition, string(&row["source"]), jurisdiction,
-                variations, templates, examples));
+            into.push(named_row(table, edition, string(&row["source"]), jurisdiction, variations, templates));
         },
         _ => {
             let templates = row.get("regexes").map_or_else(|| vec!["$full_cite".into()], strings);
-            into.push(named_row(table, row.get("citation_id"), string(&row["abbreviation"]), string(&row["source"]), jurisdiction,
-                strings(&row["variations"]), templates, examples));
+            into.push(named_row(table, string(&row["abbreviation"]), string(&row["source"]), jurisdiction,
+                strings(&row["variations"]), templates));
         }
     }
 }
@@ -434,7 +426,6 @@ fn upstream_named(table: &str, key: &str, original: &Value, into: &mut Vec<Value
     // A reporter's place is its region.
     let jurisdiction = match string(&original["region"]) { region if table == "reporters" && !region.is_empty() => region, _ => "us" };
     if !enabled(jurisdiction) { return; }
-    let examples = original["examples"].as_array().cloned().unwrap_or_default();
     let templates = |record: &Value| {
         let templates = strings(&record["regexes"]);
         if templates.is_empty() { vec!["$full_cite".to_owned()] } else { templates }
@@ -444,12 +435,10 @@ fn upstream_named(table: &str, key: &str, original: &Value, into: &mut Vec<Value
             let mut variations: Vec<String> = original["variations"].as_object().into_iter().flatten()
                 .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
             variations.sort();
-            into.push(named_row(table, original.get("citation_id"), edition, "reporters-db", jurisdiction,
-                variations, templates(record), examples.clone()));
+            into.push(named_row(table, edition, "reporters-db", jurisdiction, variations, templates(record)));
         }
     } else {
-        into.push(named_row(table, original.get("citation_id"), key, "reporters-db", jurisdiction,
-            strings(&original["variations"]), templates(original), examples));
+        into.push(named_row(table, key, "reporters-db", jurisdiction, strings(&original["variations"]), templates(original)));
     }
 }
 

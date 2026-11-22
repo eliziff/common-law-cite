@@ -69,8 +69,6 @@ static POST_CITATION: LazyLock<[CompiledGrammar; 3]> = LazyLock::new(|| {
         "parenthetical.us.post-journal"].map(|id|
         legal_grammar::compile_python_table_entry(id).expect("pinned post-citation grammar"))
 });
-static SOURCE_YEAR: LazyLock<CompiledGrammar> = LazyLock::new(||
-    legal_grammar::compile_python_table_entry("parenthetical.us.year").expect("pinned parenthetical year"));
 static HISTORY: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("ref.history"));
 static BRACKETED_PARAGRAPH: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("pinpoint.bracketed-paragraph"));
@@ -113,10 +111,6 @@ pub(crate) struct TailRules {
 /// The pinpoints, parentheticals and bracketed short form after a core.
 #[derive(Default)]
 pub(crate) struct Tail {
-    pub source_end: Option<usize>,
-    pub source_pin: Option<crate::Span>,
-    pub source_pin_end: Option<usize>,
-    pub source_parenthetical: Option<String>,
     pub extra: Option<String>,
     pub publisher: Option<String>,
     pub court_date: Option<CourtReading>,
@@ -444,29 +438,12 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         break;
     }
     if let Some((source, start, reach)) = rules.post_citation {
-        result.source_end = Some(start);
         // Full cases may span parallel citation tokens. Other source forms
         // stop at the next citation as well as the paragraph boundary.
         // A window that ends before it starts (the next citation begins first) reads nothing.
         let window = text.get(start..if source == PostCitation::Case { reach } else { reach.min(limit) }).unwrap_or_default();
         let end = window.char_indices().nth(300).map_or(window.len(), |(at, _)| at);
         if let Some(captures) = POST_CITATION[source as usize].captures(&window[..end]).expect("post-citation match") {
-            {
-                let mut source_end = start + captures.get(0).unwrap().end();
-                if let Some(part) = captures.name("parenthetical") {
-                    result.source_parenthetical = process_parenthetical(part.as_str());
-                    if source == PostCitation::Case {
-                        if let Some(value) = &result.source_parenthetical {
-                            source_end -= part.as_str().len() - value.len();
-                        }
-                    }
-                }
-                result.source_end = Some(source_end);
-                if let Some(pin) = captures.name("pin_cite").or_else(|| captures.name("pin_cite_2")) {
-                    if !pin.as_str().is_empty() { result.source_pin_end = Some(start + pin.as_str().len()); }
-                    result.source_pin = clean_pin_cite(text, start + pin.start()..start + pin.end());
-                }
-            }
             if let Some(extra) = captures.name("extra") {
                 let group = |name| captures.name(name).map(|value| value.as_str().to_owned());
                 result.court_date = Some(CourtReading {
@@ -510,51 +487,6 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         }
     }
     result.end = cursor.max(result.end);
-    result
-}
-
-/// Eyecite helpers.process_parenthetical, shared by full and short forms.
-fn process_parenthetical(value: &str) -> Option<String> {
-    let mut balance = 0;
-    for (at, character) in value.char_indices() {
-        if character == '(' { balance += 1; }
-        if character == ')' { balance -= 1; }
-        if balance < 0 { return (!value[..at].is_empty()).then(|| value[..at].to_owned()); }
-    }
-    (!value.is_empty() && !SOURCE_YEAR.is_match(value).expect("source parenthetical year"))
-        .then(|| value.to_owned())
-}
-
-#[cfg(feature = "us")]
-static POST_SHORT: LazyLock<CompiledGrammar> = LazyLock::new(||
-    legal_grammar::compile_python_table_entry("parenthetical.us.post-short").unwrap());
-/// Eyecite extract_pin_cite: prepend the token's page and stop at the caller's
-/// first non-string token. Prefix offsets are subtracted from the matched extent.
-#[cfg(feature = "us")]
-pub(crate) fn short_reference(text: &str, token: Range<usize>, limit: usize, prefix: &str) -> crate::SourceCaseName {
-    let window: String = prefix.chars().chain(text[token.end..limit].chars()).take(300).collect();
-    let mut result = crate::SourceCaseName {
-        full_span_start: token.start, full_span_end: Some(token.end),
-        token_span: Some(span(text, token.clone())), reference_span: Some(span(text, token.clone())),
-        ..Default::default()
-    };
-    if let Some(captures) = POST_SHORT.captures(&window).expect("source short metadata") {
-        let base = token.end - prefix.len();
-        let mut extra = 0;
-        if let Some(pin) = captures.name("pin_cite").filter(|pin| !pin.as_str().is_empty()) {
-            let raw = pin.as_str();
-            let cleaned = raw.trim_matches([',', ' ']);
-            extra = raw.trim_end_matches([',', ' ']).len();
-            let start = base + pin.start() + raw.len() - raw.trim_start_matches([',', ' ']).len();
-            result.pin_cite = (!cleaned.is_empty()).then(|| crate::Span {
-                text: cleaned.to_owned(), start, end: start + cleaned.len(),
-            });
-        }
-        let span_end = base + extra;
-        result.reference_span = Some(span(text, token.start..if span_end == 0 { token.end } else { span_end }));
-        result.full_span_end = Some(span_end.max(token.end));
-        result.parenthetical = captures.name("parenthetical").and_then(|part| process_parenthetical(part.as_str()));
-    }
     result
 }
 
@@ -756,7 +688,7 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
 pub(crate) fn warm() {
     crate::warm_statics!(
         LOCATOR, ITEM, PINPOINT_PHRASES, SHORT_FORM_SUFFIX, DEFINED_TERM,
-        SOURCE, REMARK, RECORD, COURT, LAW_PUBLICATION, POST_CITATION, SOURCE_YEAR, HISTORY,
+        SOURCE, REMARK, RECORD, COURT, LAW_PUBLICATION, POST_CITATION, HISTORY,
         BRACKETED_PARAGRAPH, EDITORIAL
     );
 }

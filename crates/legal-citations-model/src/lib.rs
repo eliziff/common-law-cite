@@ -18,11 +18,12 @@
 use serde::{Deserialize, Serialize};
 
 /// How a citation refers to its authority.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Form {
     /// A complete first reference: `R v Jordan, 2016 SCC 27`.
+    #[default]
     Full,
     /// A reporter short form: `123 F.3d at 456`, `Jordan at para 12` is a
     /// [`Form::Reference`].
@@ -39,7 +40,7 @@ pub enum Form {
 }
 
 /// What kind of authority a citation identifies.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum Authority {
@@ -58,6 +59,7 @@ pub enum Authority {
     BookChapter,
     Webpage,
     /// The grammar found a citation but could not tell what it cites.
+    #[default]
     Unknown,
 }
 
@@ -238,9 +240,6 @@ pub struct Interpretation {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct Fields {
-    /// Pinned source name metadata, kept separately from the document's styled extent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_case_name: Option<SourceCaseName>,
     /// Named fields from the source extractor, including unmatched optional groups.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub source_groups: std::collections::BTreeMap<String, Option<String>>,
@@ -351,32 +350,6 @@ pub struct InlineReference {
     pub note: Option<usize>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct SourceCaseName {
-    #[serde(skip)]
-    pub reference_form: Option<Form>,
-    pub full_span_start: usize,
-    pub full_span_end: Option<usize>,
-    // Discovery moves these parser-local values into Citation.parties.
-    #[serde(skip)]
-    pub plaintiff: Option<String>,
-    #[serde(skip)]
-    pub defendant: Option<String>,
-    #[serde(skip)]
-    pub volume: Option<String>,
-    pub antecedent_guess: Option<String>,
-    pub year: Option<String>,
-    pub pre_citation: Option<Span>,
-    pub pin_cite: Option<Span>,
-    pub reference_span: Option<Span>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub token_span: Option<Span>,
-    pub pin_cite_span_end: Option<usize>,
-    pub parenthetical: Option<String>,
-}
-
 /// Original reporters-db identity and dates; separate from registry corrections.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
@@ -405,7 +378,7 @@ pub struct Parties {
 }
 
 /// One citation found in a text.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct Citation {

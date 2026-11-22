@@ -779,7 +779,8 @@ fn clause_names(prior: &str, reader: Option<String>) -> Vec<String> {
 /// them where they lead in to one. None where the supra opens its own sentence ("… flawed.” Supra note 58").
 pub(crate) fn reading_hints(text: &str) -> Vec<String> {
     let Some(found) = SUPRA.find(text) else { return Vec::new(); };
-    let prior = text[..found.start()].trim_end();
+    // A parenthesis the supra opens ("(supra note 6 at 679)") names nothing.
+    let prior = text[..found.start()].trim_end().trim_end_matches(['(', '[']).trim_end();
     let opens = text[found.start()..].starts_with(|c: char| c.is_uppercase());
     if prior.is_empty() || (opens && prior.ends_with(['.', '!', '?', '”', '"', ')', ']', '’', '»'])) {
         return Vec::new();

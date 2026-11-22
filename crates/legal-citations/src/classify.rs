@@ -7,7 +7,7 @@
 //! does not know keeps its grammar reading, so an empty or partial registry
 //! degrades to fewer ids, never to a different classification.
 
-use crate::find::{DATABASE, JOURNAL_CUE, PARLIAMENTARY_COMMONWEALTH, TREATY};
+use crate::find::{linear_form, JOURNAL_CUE};
 use crate::model::{Authority, Citation, CourtRef, Fields, Format, PinpointKind};
 use legal_text::fold;
 use crate::registry::{registry, Court, Journal, Reporter, ReporterKind, SeriesKind};
@@ -485,15 +485,17 @@ pub(crate) struct Reading {
 }
 
 impl Reading {
-    pub(crate) fn family(&self) -> (&'static str, &'static str) {
-        let kind = match self.authority {
-            Some(Authority::Case) => "case", Some(Authority::Journal) => "journal",
-            Some(Authority::Book | Authority::BookChapter) => "book",
-            Some(Authority::Treaty) => "treaty",
-            Some(Authority::ParliamentaryPaper | Authority::Debate) => "parliamentary",
-            Some(authority) if authority.is_legislation() => "statute", _ => "other",
+    /// The family the reading's core is styled and claimed as: a case, a journal, a book, a treaty, a parliamentary
+    /// paper, any other legislation as a statute, anything else as unknown; and the reason that reads it.
+    pub(crate) fn family(&self) -> (Authority, &'static str) {
+        let authority = match self.authority {
+            Some(authority @ (Authority::Case | Authority::Journal | Authority::Treaty)) => authority,
+            Some(Authority::Book | Authority::BookChapter) => Authority::Book,
+            Some(Authority::ParliamentaryPaper | Authority::Debate) => Authority::ParliamentaryPaper,
+            Some(authority) if authority.is_legislation() => Authority::Statute,
+            _ => Authority::Unknown,
         };
-        (kind, self.reason)
+        (authority, self.reason)
     }
     pub(crate) fn reported(&self) -> bool { self.fields.reporter.is_some() && self.fields.volume.is_some() }
     pub(crate) fn has_section(&self) -> bool { self.format == Some(Format::Code) && self.fields.section.is_some() }
@@ -581,7 +583,7 @@ fn canlii_reading(year: Option<String>, number: Option<String>) -> Reading {
 }
 
 fn database(core: &str) -> Option<Reading> {
-    let captures = whole(&DATABASE, core)?;
+    let captures = whole(linear_form("cite.database"), core)?;
     let mut reading = Reading::new(Authority::Case, Some(Format::Database), "database_grammar");
     let fields = &mut reading.fields;
     if let Some(service) = group(&captures, "service") {
@@ -608,7 +610,7 @@ fn database(core: &str) -> Option<Reading> {
 }
 
 fn treaty(core: &str) -> Option<Reading> {
-    let captures = whole(&TREATY, core)?;
+    let captures = whole(linear_form("cite.treaty"), core)?;
     let mut reading = Reading::new(Authority::Treaty, Some(Format::Publication), "treaty_grammar");
     let fields = &mut reading.fields;
     if let Some(series) = group(&captures, "series") {
@@ -657,7 +659,7 @@ fn numberless(core: &str) -> Option<Reading> {
 }
 
 fn parliamentary(core: &str) -> Option<Reading> {
-    if let Some(captures) = whole(&PARLIAMENTARY_COMMONWEALTH, core) {
+    if let Some(captures) = whole(linear_form("cite.parliamentary.commonwealth"), core) {
         let debate = ["house", "au_record", "nz_record"]
             .iter()
             .any(|name| captures.name(name).is_some());
@@ -1275,9 +1277,7 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     let mut publication_fields = reported.fields.clone();
     publication_fields.exact_editions.clone_from(&source.exact_editions);
     publication_fields.variation_editions.clone_from(&source.variation_editions);
-    publication_fields.year = publication_fields.year
-        .or_else(|| source.source_case_name.as_ref().and_then(|name| name.year.clone()))
-        .or_else(|| citation.fields.year.clone());
+    publication_fields.year = publication_fields.year.or_else(|| citation.fields.year.clone());
     let courts = registry().courts_by_surface(&court_surface);
     let reporters = reporter_candidates(&publication_surface, &publication_fields);
     let journals = journal_candidates(&publication_surface, &publication_fields);
@@ -1333,10 +1333,6 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     let next = &alternatives[chosen];
     if next.authority == reading.authority && next.format == reading.format { return reading; }
     let mut next = next.clone();
-    if let Some(year) = reading.fields.source_case_name.as_ref().and_then(|name| name.year.as_ref()) {
-        next.fields.year.get_or_insert_with(|| year.clone());
-    }
-    next.fields.source_case_name = reading.fields.source_case_name;
     next.fields.source_groups = reading.fields.source_groups;
     next.fields.exact_editions = reading.fields.exact_editions;
     next.fields.variation_editions = reading.fields.variation_editions;
@@ -1388,10 +1384,10 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
         citation.authority = authority;
     }
     citation.format = reading.format;
-    let note = citation.fields.note;
-    reading.fields.pin_cite = citation.fields.pin_cite.take();
-    citation.fields = reading.fields;
-    citation.fields.note = note;
+    // What the citation's tail and token read stays its own.
+    let read = std::mem::take(&mut citation.fields);
+    citation.fields = crate::Fields { note: read.note, pin_cite: read.pin_cite, pin_cite_kind: read.pin_cite_kind,
+        explicit_short_span: read.explicit_short_span, ..reading.fields };
     if court.is_some() {
         citation.court = court;
     }

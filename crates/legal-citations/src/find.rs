@@ -22,255 +22,183 @@ pub(crate) type Hit = Range<usize>;
 
 use crate::screen::{backtracking, linear};
 
-static CITATION_PATTERN: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.in-text"));
-static REPORTER_MONTH: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.reporter.month"));
-static REPORTER_WORD: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.reporter.word"));
-// These styles use native Unicode regex semantics.
-static CASE_NAME: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.case-name"));
-static SIGNAL_PREFIX: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("signal.prefix.toa").unscreened());
-static INTRODUCTORY_SIGNAL: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("signal.introductory"));
-static INTRODUCTORY_PREFIX: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("signal.introductory.prefix"));
-// Précité ends in a non-ASCII letter, so its word boundary needs the Unicode
-// (backtracking) dialect.
-static BACK_REFERENCE: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("ref.back"));
-static INLINE_REFERENCE: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("ref.inline.toa"));
-static INLINE_NOTE: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("ref.supra-note.linking"));
-static NOTE_CROSS_REFERENCE: LazyLock<Screened<CompiledGrammar>> =
-    LazyLock::new(|| Screened::backtracking("ref.note-cross"));
-static ANTECEDENT_NAME: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("ref.antecedent-name"));
-static SECTION_SYMBOL: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.section-symbol"));
-// Complete existing cores. The permissive splitter does not discover anchors.
-pub(crate) static REPORTER_PATTERN: LazyLock<Screened<CompiledGrammar>> =
-    LazyLock::new(|| Screened::backtracking("cite.reporter.splitter"));
-static JOURNAL_PATTERN: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.journal.toa"));
-pub(crate) static REPORTER_PARTS: LazyLock<CompiledGrammar> =
-    LazyLock::new(|| backtracking("cite.reporter.parts"));
+crate::screen::grammars! {
+    built CROWN: CompiledEcmascriptGrammar = linear("party.crown");
+    built GENERIC_PARTY: CompiledEcmascriptGrammar = linear("party.generic");
+    screened CITATION_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.in-text");
+    screened REPORTER_MONTH: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.month");
+    screened REPORTER_WORD: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.word");
+    // These styles use native Unicode regex semantics.
+    screened CASE_NAME: Screened<Regex> = Screened::linear("style.case-name");
+    screened SIGNAL_PREFIX: Screened<CompiledEcmascriptGrammar> = Screened::linear("signal.prefix.toa").unscreened();
+    screened INTRODUCTORY_SIGNAL: Screened<CompiledEcmascriptGrammar> = Screened::linear("signal.introductory");
+    screened INTRODUCTORY_PREFIX: Screened<CompiledEcmascriptGrammar> = Screened::linear("signal.introductory.prefix");
+    // Précité ends in a non-ASCII letter, so its word boundary needs the Unicode
+    // (backtracking) dialect.
+    screened BACK_REFERENCE: Screened<CompiledGrammar> = Screened::backtracking("ref.back");
+    screened INLINE_REFERENCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.inline.toa");
+    screened INLINE_NOTE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.supra-note.linking");
+    screened NOTE_CROSS_REFERENCE: Screened<CompiledGrammar> = Screened::backtracking("ref.note-cross");
+    screened ANTECEDENT_NAME: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.antecedent-name");
+    screened SECTION_SYMBOL: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.section-symbol");
+    // Complete existing cores. The permissive splitter does not discover anchors.
+    pub(crate) screened REPORTER_PATTERN: Screened<CompiledGrammar> = Screened::backtracking("cite.reporter.splitter");
+    screened JOURNAL_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.journal.toa");
+    pub(crate) built REPORTER_PARTS: CompiledGrammar = backtracking("cite.reporter.parts");
+    pub(crate) built JOURNAL_CUE: CompiledEcmascriptGrammar = linear("cite.journal.title-cue");
+    screened LAW_SUBDIVISION: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.us.law.subdivision");
+    // Article without a first page ("… (2020) The Journal of Value Inquiry at 1")
+    // needs a lookahead so the pinpoint stays outside the core, which is the
+    // backtracking dialect rather than the linear one.
+    pub(crate) screened JOURNAL_ARTICLE: Screened<CompiledGrammar> = Screened::backtracking("cite.journal.article");
+    screened ONLINE_SOURCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.url");
+    // Which of the forms can match a text.
+    built SECONDARY_SCREEN: Screen = Screen::new(&SECONDARY_FORMS.iter() .map(|form| (form.id, if form.linear { Dialect::Linear } else { Dialect::Backtracking })).collect::<Vec<_>>());
+    screened CHARTER: Screened<CompiledGrammar> = Screened::backtracking("cite.ca.charter");
+    screened CASE_FLOOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.case-floor");
+    // A document's own list or table of authorities: its heading, and the heading that ends it.
+    screened AUTHORITY_LIST: Screened<CompiledGrammar> = Screened::backtracking("section.authority-list");
+    screened AUTHORITY_LIST_END: Screened<CompiledGrammar> = Screened::backtracking("section.authority-list.end");
+    // "In the Matter of ...": a proceeding a court file names when no style of cause does.
+    screened MATTER_STYLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.matter");
+    // ", Order of Madam Justice Ash": which order of which judge the matter before it names.
+    screened ORDER_OF: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.order-lead");
+    screened ACCESS_DATE: Screened<CompiledGrammar> = Screened::backtracking("attach.access-date");
+    screened SUPRA_AFTER: Screened<Regex> = Screened::linear("ref.supra-follows");
+    screened GOVERNMENT_AUTHOR: Screened<CompiledGrammar> = Screened::backtracking("style.government-author");
+    screened LEGISLATIVE_TITLE: Screened<CompiledGrammar> = Screened::backtracking("style.legislative-title");
+    // The parties' own versus grammar (metadata splits a style on it): "v", "v.", "c.", "vs." and "versus".
+    pub(crate) screened CASE_VERSUS: Screened<Regex> = Screened::linear("party.versus");
+    // A balanced, uppercase-first parenthetical ("Quebec (Attorney General)")
+    // counts as one party token; "(1998)", "(2d)" and "(see below)" do not.
+    // Its automaton's states outgrow the default room, and rebuilding them on every name costs about
+    // eight times what keeping them does.
+    screened CASE_LEFT: Screened<Regex> = Screened::linear_with_dfa_size("style.case-left", 8 << 20);
+    // What can open a numbered paragraph ahead of its first case: the paragraph's
+    // own label ("12.", "[12]", "(a)") and a leading "In". Neither is part of a
+    // party name, although the party grammar accepts numbers and capitals.
+    screened CASE_LEAD_IN: Screened<Regex> = Screened::linear("style.case-lead-in");
+    // The hard delimiters between two authorities in one footnote: a semicolon,
+    // or a sentence period that is not an abbreviation or an initial. No styled
+    // span reaches back across one, so widening a span can never swallow the
+    // boundary the next authority is split on.
+    screened STYLED_FLOOR: Screened<Regex> = Screened::linear("style.floor");
+    // "Reference re Secession of Quebec" / "Re Residential Tenancies Act" /
+    // "Renvoi relatif à la sécession du Québec" / "Moore (Re)": a style of cause
+    // with one party instead of two.
+    screened CASE_RE_STYLE: Screened<StartGrammar> = Screened::start("style.case-single-party");
+    // The title a statute or treaty citation is styled with, ending in the
+    // instrument word and optionally carrying its own regnal year and jurisdiction.
+    screened STATUTE_TITLE: Screened<StartGrammar> = Screened::start("style.statute-title");
+    // The Part or Division of an Act a title names before the Act's own: "Division I of Part III of the".
+    screened STATUTE_PART: Screened<Regex> = Screened::linear("style.statute-part");
+    screened TRAILING_DATE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.trailing-date");
+    screened BLANK_REPORT: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.blank-report");
+    // "Author, \u{201c}Article Title\u{201d}" (and any "in Editor, ed," lead-in):
+    // the styled part of a secondary source sitting in front of its publication
+    // block.
+    screened QUOTED_WORK: Screened<StartGrammar> = Screened::start("style.quoted-work");
+    // An unsigned work that opens with its quoted title.
+    screened QUOTED_TITLE: Screened<StartGrammar> = Screened::start("style.quoted-title");
+    // "Author, Title" when the title is written in sentence case or holds a
+    // parenthesis or an identifier.
+    screened AUTHORED_WORK: Screened<Regex> = Screened::linear("style.authored-work");
+    // The same styled part when the work carries no quoted title: a monograph, a
+    // debate record, a dictionary.
+    screened PLAIN_WORK: Screened<Regex> = Screened::linear("style.plain-work");
+    // "…", Case Comment on <decision>: the words that make a citation the subject
+    // of the commentary cited after it.
+    screened COMMENTED_SUBJECT: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.commented-subject");
+    screened REPRINT: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint");
+    screened REPRINT_LOCATION: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint.location");
+    // The words that introduce a work's link: "(June 2006), online: <".
+    screened LINK_LEAD: Screened<CompiledGrammar> = Screened::backtracking("attach.link");
+}
 pub(crate) fn reporter_parts(core: &str) -> Option<legal_grammar::GrammarCaptures<'_>> {
     REPORTER_PARTS.captures(core).ok().flatten()
 }
-pub(crate) static JOURNAL_CUE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.journal.title-cue"));
-pub(crate) static TREATY: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.treaty"));
-pub(crate) static PARLIAMENTARY_COMMONWEALTH: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.parliamentary.commonwealth"));
-pub(crate) static DATABASE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.database"));
-static LAW_SUBDIVISION: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("cite.us.law.subdivision"));
-// Secondary-source first references. Case law reaches the citation grammar
-// through a reporter, a neutral citation or a docket; every other authority
-// announces itself with a publication block instead, one family per entry.
-// These only ever add anchors: a secondary hit that touches a case-law hit is
-// dropped, so the case lane is byte-identical with and without them.
-const SECONDARY_LINEAR: [(&str, &str, &str); 11] = [
-    // Multi-word tribunal identifiers (2020 Comp Trib 6, 2000 CIRB LD
-    // 213) are out of cite.in-text's reach.
-    ("case", "neutral_grammar", "cite.neutral.tribunal"),
-    ("case", "neutral_grammar", "cite.neutral.bracketed"),
-    ("statute", "ca_statute_grammar", "cite.ca.statute.first"),
-    ("statute", "titled_statute_grammar", "cite.statute.titled"),
-    ("book", "book_grammar", "cite.book.imprint"),
-    ("parliamentary", "parliamentary_grammar", "cite.parliamentary.paper"),
-    ("parliamentary", "westminster_grammar", "cite.parliamentary.commonwealth"),
-    ("treaty", "treaty_grammar", "cite.treaty"),
-    ("case", "database_grammar", "cite.database"),
-    ("case", "unreported_grammar", "cite.case.unreported"),
-    // A decision cited by its year and court alone ("R v Alder, 2031 ONCJ at para 16").
-    ("case", "unreported_grammar", "cite.neutral.numberless"),
-];
-// Each compiled the first time a text it can match is read.
-static SECONDARY_ECMASCRIPT: [OnceLock<CompiledEcmascriptGrammar>; 11] = [const { OnceLock::new() }; 11];
-// Article without a first page ("… (2020) The Journal of Value Inquiry at 1")
-// needs a lookahead so the pinpoint stays outside the core, which is the
-// backtracking dialect rather than the linear one.
-pub(crate) static JOURNAL_ARTICLE: LazyLock<Screened<CompiledGrammar>> =
-    LazyLock::new(|| Screened::backtracking("cite.journal.article"));
-static ONLINE_SOURCE: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("cite.url"));
-// Forms that carry no reporter, journal or imprint the grammars above read, with the guides that
-// prescribe them: a guide's own forms run only when the caller asks for that guide or for none.
-type Guides = &'static [CitationStyle];
-const EVERY: Guides = &[];
-const CANADA: Guides = &[CitationStyle::Mcgill, CitationStyle::Coal];
-const MCGILL: Guides = &[CitationStyle::Mcgill];
-const COMMONWEALTH: Guides = &[CitationStyle::Mcgill, CitationStyle::Oscola, CitationStyle::Aglc, CitationStyle::Nzlsg];
-const TITLE_YEAR: Guides = &[CitationStyle::Oscola, CitationStyle::Aglc, CitationStyle::Nzlsg];
-const EUROPE: Guides = &[CitationStyle::Mcgill, CitationStyle::Oscola];
-const UNITED_STATES: Guides = &[CitationStyle::Mcgill, CitationStyle::Bluebook];
-const BLUEBOOK: Guides = &[CitationStyle::Bluebook];
-const AGLC: Guides = &[CitationStyle::Aglc];
-// Each compiled the first time a text in a style it serves is read: a reader of Canadian briefs
-// never compiles the Bluebook's or AGLC's.
-type SecondarySource = (&'static str, &'static str, &'static str, OnceLock<CompiledGrammar>, Guides);
-static SECONDARY_SOURCES: LazyLock<Vec<SecondarySource>> = LazyLock::new(|| [
-    ("journal", "manuscript_grammar", "cite.secondary.manuscript", EVERY),
-    ("book", "thesis_grammar", "cite.secondary.thesis", EVERY),
-    ("journal", "paper_grammar", "cite.secondary.paper", EVERY),
-    ("journal", "dated_work_grammar", "cite.secondary.dated", EVERY),
-    ("journal", "news_grammar", "cite.secondary.news", EVERY),
-    ("journal", "news_grammar", "cite.secondary.periodical", EVERY),
-    ("journal", "news_grammar", "cite.secondary.letter-to-editor", EVERY),
-    ("journal", "article_grammar", "cite.journal.bracket-year", EVERY),
-    ("government", "international_grammar", "cite.secondary.international", EVERY),
-    ("government", "international_grammar", "cite.international.organization", EVERY),
-    ("case", "international_case_grammar", "cite.case.international", EVERY),
-    ("book", "encyclopedia_grammar", "cite.secondary.encyclopedia", EVERY),
-    ("book", "encyclopedia_grammar", "cite.secondary.encyclopedia-ced", CANADA),
-    ("book", "encyclopedia_fascicle_grammar", "cite.secondary.jurisclasseur", CANADA),
-    ("book", "dictionary_grammar", "cite.secondary.dictionary", EVERY),
-    ("book", "coursepack_grammar", "cite.secondary.coursepack", EVERY),
-    ("government", "intellectual_property_grammar", "cite.secondary.intellectual-property", EVERY),
-    ("case", "court_file_grammar", "cite.ca.court-file", CANADA),
-    ("case", "employment_tribunal_grammar", "cite.uk.employment-tribunal", EVERY),
-    ("statute", "code_grammar", "cite.ca.code", CANADA),
-    ("constitution", "constitution_name_grammar", "cite.ca.constitution-name", CANADA),
-    ("statute", "bylaw_grammar", "cite.ca.bylaw", CANADA),
-    ("court_rule", "court_rules_grammar", "cite.ca.court-rules", CANADA),
-    ("parliamentary", "parliamentary_grammar", "cite.parliamentary.record", CANADA),
-    ("parliamentary", "parliamentary_grammar", "cite.parliamentary.petition", CANADA),
-    ("parliamentary", "parliamentary_grammar", "cite.secondary.committee-report", CANADA),
-    ("statute", "foreign_statute_grammar", "cite.foreign.titled-statute", MCGILL),
-    ("statute", "foreign_statute_grammar", "cite.foreign.uk-instrument", COMMONWEALTH),
-    ("constitution", "constitution_grammar", "cite.foreign.us-constitution", UNITED_STATES),
-    ("statute", "foreign_statute_grammar", "cite.foreign.us-code", UNITED_STATES),
-    ("parliamentary", "foreign_parliamentary_grammar", "cite.foreign.us-legislative", UNITED_STATES),
-    ("case", "foreign_reporter_grammar", "cite.foreign.us-reporter", MCGILL),
-    ("statute", "foreign_statute_grammar", "cite.foreign.civil-code", MCGILL),
-    ("case", "foreign_court_grammar", "cite.foreign.civil-court", MCGILL),
-    ("statute", "foreign_statute_grammar", "cite.foreign.french-instrument", MCGILL),
-    ("journal", "foreign_doctrine_grammar", "cite.foreign.french-doctrine", MCGILL),
-    ("statute", "foreign_statute_grammar", "cite.foreign.eu", EUROPE),
-    ("case", "foreign_court_grammar", "cite.foreign.eu-case", EUROPE),
-    ("statute", "title_year_statute_grammar", "cite.statute.title-year", TITLE_YEAR),
-    ("case", "unreported_grammar", "cite.case.unreported-commonwealth", TITLE_YEAR),
-    ("government", "report_grammar", "cite.secondary.law-reform", EVERY),
-    ("statute", "foreign_statute_grammar", "cite.us.code-section", BLUEBOOK),
-    ("court_rule", "court_rules_grammar", "cite.us.court-rule", BLUEBOOK),
-    ("government", "report_grammar", "cite.us.opinion", BLUEBOOK),
-    ("book", "book_edition_grammar", "cite.us.book-edition", BLUEBOOK),
-    ("journal", "news_grammar", "cite.us.periodical", BLUEBOOK),
-    ("book", "encyclopedia_grammar", "cite.aglc.online-at", AGLC),
-    ("parliamentary", "foreign_parliamentary_grammar", "cite.foreign.commonwealth-parliament", MCGILL),
-    ("parliamentary", "foreign_parliamentary_grammar", "cite.foreign.french-parliament", MCGILL),
-    ("statute", "securities_grammar", "cite.ca.securities", CANADA),
-    ("statute", "securities_grammar", "cite.ca.gazette", CANADA),
-    ("government", "report_grammar", "cite.secondary.report", EVERY),
-    ("document", "correspondence_grammar", "cite.secondary.correspondence", EVERY),
-    ("document", "archival_grammar", "cite.secondary.archival", EVERY),
-    ("book", "religious_text_grammar", "cite.secondary.religious", EVERY),
-].into_iter().map(|(kind, reason, id, guides)| (kind, reason, id, OnceLock::new(), guides)).collect());
-// Which of the grammars above can match a text: the linear ones, the others in their order, then
-// the Charter, the journal article and the link.
-static SECONDARY_SCREEN: LazyLock<Screen> = LazyLock::new(|| Screen::new(&SECONDARY_LINEAR.iter()
-    .map(|(_, _, id)| (*id, Dialect::Linear))
-    .chain(SECONDARY_SOURCES.iter().map(|(_, _, id, _, _)| (*id, Dialect::Backtracking)))
-    .chain([("cite.ca.charter", Dialect::Backtracking), ("cite.journal.article", Dialect::Backtracking),
-        ("cite.url", Dialect::Linear)])
-    .collect::<Vec<_>>()));
-static CHARTER: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("cite.ca.charter"));
-static CASE_FLOOR: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("style.case-floor"));
-// A document's own list or table of authorities: its heading, and the heading that ends it.
-static AUTHORITY_LIST: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("section.authority-list"));
-static AUTHORITY_LIST_END: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("section.authority-list.end"));
-// "In the Matter of ...": a proceeding a court file names when no style of cause does.
-static MATTER_STYLE: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("style.matter"));
-// ", Order of Madam Justice Ash": which order of which judge the matter before it names.
-static ORDER_OF: LazyLock<Screened<CompiledEcmascriptGrammar>> = LazyLock::new(|| Screened::linear("style.order-lead"));
-static ACCESS_DATE: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("attach.access-date"));
-static SUPRA_AFTER: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("ref.supra-follows"));
-static GOVERNMENT_AUTHOR: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("style.government-author"));
-static LEGISLATIVE_TITLE: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("style.legislative-title"));
-// The parties' own versus grammar (metadata splits a style on it): "v", "v.", "c.", "vs." and "versus".
-pub(crate) static CASE_VERSUS: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("party.versus"));
-// A balanced, uppercase-first parenthetical ("Quebec (Attorney General)")
-// counts as one party token; "(1998)", "(2d)" and "(see below)" do not.
-// Its automaton's states outgrow the default room, and rebuilding them on every name costs about
-// eight times what keeping them does.
-static CASE_LEFT: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear_with_dfa_size("style.case-left", 8 << 20));
-// What can open a numbered paragraph ahead of its first case: the paragraph's
-// own label ("12.", "[12]", "(a)") and a leading "In". Neither is part of a
-// party name, although the party grammar accepts numbers and capitals.
-static CASE_LEAD_IN: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.case-lead-in"));
-// The hard delimiters between two authorities in one footnote: a semicolon,
-// or a sentence period that is not an abbreviation or an initial. No styled
-// span reaches back across one, so widening a span can never swallow the
-// boundary the next authority is split on.
-static STYLED_FLOOR: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.floor"));
-// "Reference re Secession of Quebec" / "Re Residential Tenancies Act" /
-// "Renvoi relatif à la sécession du Québec" / "Moore (Re)": a style of cause
-// with one party instead of two.
-static CASE_RE_STYLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.case-single-party"));
-// The title a statute or treaty citation is styled with, ending in the
-// instrument word and optionally carrying its own regnal year and jurisdiction.
-static STATUTE_TITLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.statute-title"));
-// The Part or Division of an Act a title names before the Act's own: "Division I of Part III of the".
-static STATUTE_PART: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.statute-part"));
-static TRAILING_DATE: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("style.trailing-date"));
-// "Author, \u{201c}Article Title\u{201d}" (and any "in Editor, ed," lead-in):
-// the styled part of a secondary source sitting in front of its publication
-// block.
-static QUOTED_WORK: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.quoted-work"));
-// An unsigned work that opens with its quoted title.
-static QUOTED_TITLE: LazyLock<Screened<StartGrammar>> = LazyLock::new(|| Screened::start("style.quoted-title"));
-// "Author, Title" when the title is written in sentence case or holds a
-// parenthesis or an identifier.
-static AUTHORED_WORK: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.authored-work"));
-// The same styled part when the work carries no quoted title: a monograph, a
-// debate record, a dictionary.
-static PLAIN_WORK: LazyLock<Screened<Regex>> = LazyLock::new(|| Screened::linear("style.plain-work"));
-// "…", Case Comment on <decision>: the words that make a citation the subject
-// of the commentary cited after it.
-static COMMENTED_SUBJECT: LazyLock<Screened<CompiledEcmascriptGrammar>> =
-    LazyLock::new(|| Screened::linear("attach.commented-subject"));
-static REPRINT: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("ref.reprint"));
-static REPRINT_LOCATION: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("ref.reprint.location"));
-// The words that introduce a work's link: "(June 2006), online: <".
-static LINK_LEAD: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| Screened::backtracking("attach.link"));
-/// Names that open a style of cause but never identify a case on their own.
+/// A citation form no reporter, journal or imprint the primary grammars read carries, as its corpus entry describes it
+/// ([`legal_grammar::SourceForm`]): the authority it cites, the reason it gives and the guides that prescribe it (every
+/// guide's form where it names none). Its grammar is compiled, in the dialect its entry gives, the first time a text it
+/// can match is read, and only for a reading of a guide that prescribes it.
+struct SecondaryForm {
+    id: &'static str,
+    authority: Authority,
+    reason: &'static str,
+    guides: Vec<CitationStyle>,
+    linear: bool,
+    grammar: OnceLock<Grammar>,
+}
+
+enum Grammar {
+    Linear(CompiledEcmascriptGrammar),
+    Backtracking(CompiledGrammar),
+}
+
+impl SecondaryForm {
+    fn grammar(&self) -> &Grammar {
+        self.grammar.get_or_init(|| if self.linear { Grammar::Linear(linear(self.id)) } else { Grammar::Backtracking(backtracking(self.id)) })
+    }
+
+    /// Each match in `text`, with the named groups it reads where `groups` asks for them.
+    fn matches(&self, text: &str, groups: bool) -> Vec<(Hit, Vec<(&str, Hit)>)> {
+        match self.grammar() {
+            Grammar::Linear(grammar) if !groups => grammar.find_iter(text).map(|found| (found.range(), Vec::new())).collect(),
+            Grammar::Linear(grammar) => grammar.captures_iter(text).map(|captures| (captures.get(0).unwrap().range(),
+                grammar.capture_names().flatten().filter_map(|name| captures.name(name).map(|group| (name, group.range()))).collect()))
+                .collect(),
+            Grammar::Backtracking(grammar) if !groups => grammar.find_iter(text).flatten().map(|found| (found.range(), Vec::new())).collect(),
+            Grammar::Backtracking(grammar) => grammar.captures_iter(text).flatten().map(|captures| (captures.get(0).unwrap().range(),
+                grammar.capture_names().flatten().filter_map(|name| captures.name(name).map(|group| (name, group.range()))).collect()))
+                .collect(),
+        }
+    }
+}
+
+static SECONDARY_FORMS: LazyLock<Vec<SecondaryForm>> = LazyLock::new(|| {
+    fn named<T: serde::de::DeserializeOwned>(name: &str) -> T {
+        serde_json::from_value(name.into()).unwrap_or_else(|error| panic!("secondary form {name}: {error}"))
+    }
+    legal_grammar::load_tables().expect("grammar corpus").values().filter_map(|table| {
+        let form = table.entry.source.as_ref()?;
+        Some(SecondaryForm { id: &table.entry.id, authority: named(&form.authority), reason: &form.reason,
+            guides: form.guides.iter().map(|guide| named(guide)).collect(), linear: form.linear, grammar: OnceLock::new() })
+    }).collect()
+});
+
+/// A linear secondary form's grammar, which classification reads cores by too.
+pub(crate) fn linear_form(id: &str) -> &'static CompiledEcmascriptGrammar {
+    match SECONDARY_FORMS.iter().find(|form| form.id == id).unwrap_or_else(|| panic!("no secondary form {id}")).grammar() {
+        Grammar::Linear(grammar) => grammar,
+        Grammar::Backtracking(_) => panic!("{id} is read backtracking"),
+    }
+}
 /// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general.
 pub(crate) fn generic_party(name: &str) -> bool {
-    crown(name) || matches!(legal_text::folded_words(name).join(" ").as_str(),
-        "canada" | "united states" | "state" | "the state" | "people" | "commonwealth" | "attorney general")
+    crown(name) || GENERIC_PARTY.is_match(&legal_text::folded_words(name).join(" "))
 }
 
 /// The Crown as a party writes it ("R", "Regina", "Her Majesty the Queen in right of Ontario", "Sa Majesté le Roi").
 pub(crate) fn crown(name: &str) -> bool {
-    let folded = legal_text::folded_words(name).join(" ");
-    matches!(folded.split(" in right of ").next().unwrap_or_default(),
-        "r" | "rex" | "regina" | "reginam" | "queen" | "king" | "the queen" | "the king" | "crown" | "the crown"
-        | "her majesty" | "his majesty" | "her majesty the queen" | "his majesty the king" | "her majesty the king"
-        | "his majesty the queen" | "her majesty queen" | "his majesty king" | "her majesty king" | "his majesty queen"
-        | "sa majeste la reine" | "sa majeste le roi")
+    CROWN.is_match(&legal_text::folded_words(name).join(" "))
 }
 
 /// A discovered authority anchor carries the family and fields recognized by
-/// its grammar. Unclassified spans are read when the anchor is materialized.
+/// its grammar, and the core the US forms read in it where that differs. Unclassified spans are read when the anchor
+/// is materialized.
 #[derive(Default)]
 struct Anchor {
     span: Hit,
     source_span: Option<Hit>,
-    preceding_text_end: Option<usize>,
-    native: bool,
-    /// Read from a copy of its text other than the text itself: OCR's garbling repaired ([`repaired_reports`]), or its
-    /// reporter's spacing closed up ([`named_reports`]).
+    /// Read from a copy of its text other than the text itself: OCR's garbling repaired ([`repaired_reports`]).
     repaired: bool,
-    family: Option<(&'static str, &'static str)>,
+    family: Option<Family>,
     reading: Option<crate::classify::Reading>,
 }
 
 impl Anchor {
-    fn new(span: Hit, family: (&'static str, &'static str)) -> Self {
-        Self { span, family: Some(family), native: true, ..Self::default() }
+    fn new(span: Hit, family: Family) -> Self {
+        Self { span, family: Some(family), ..Self::default() }
     }
 
     fn read(&mut self, text: &str) {
@@ -306,20 +234,24 @@ fn contact_line(text: &str) -> bool {
     })
 }
 
-fn resolve(mut found: Vec<Anchor>) -> Vec<Anchor> {
-    found.sort_by(|left, right| {
-        left.span.start
-            .cmp(&right.span.start)
-            .then_with(|| right.span.end.cmp(&left.span.end))
-    });
-    let mut resolved: Vec<Anchor> = Vec::new();
+/// One of each run of overlapping hits: the earliest, the longest of those that start there, the first of those as long.
+fn resolve<T>(mut found: Vec<T>, span: impl Fn(&T) -> &Hit) -> Vec<T> {
+    found.sort_by(|left, right| span(left).start.cmp(&span(right).start).then_with(|| span(right).end.cmp(&span(left).end)));
+    let mut resolved: Vec<T> = Vec::new();
     for hit in found {
-        if resolved.last().is_some_and(|previous| hit.span.start < previous.span.end) {
-            continue;
-        }
-        resolved.push(hit);
+        if !resolved.last().is_some_and(|previous| span(&hit).start < span(previous).end) { resolved.push(hit); }
     }
     resolved
+}
+
+/// Whether a form holds the case citation it opens with or contains: an article, a treaty series block, a gazette page.
+fn holds_case(reason: &str) -> bool {
+    matches!(reason, "article_grammar" | "treaty_grammar" | "securities_grammar")
+}
+
+/// Whether a number is a year of the twentieth or twenty-first century as written ("1987", "2021").
+fn modern_year(number: &str) -> bool {
+    number.len() == 4 && (number.starts_with("19") || number.starts_with("20")) && number.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// First references to the authorities that never carry a reporter: statutes
@@ -327,21 +259,16 @@ fn resolve(mut found: Vec<Anchor>) -> Vec<Anchor> {
 /// parliamentary papers, treaties, database identifiers and online-only sources.
 fn secondary_hits(value: &str, primary: &[Hit], family: &dyn Fn(&Hit) -> Family, styles: Option<&[CitationStyle]>) -> Vec<Anchor> {
     let mut found = Vec::new();
-    // Each grammar's time where phases are timed (LEGAL_CITATIONS_PHASE_TIMING), written once at the end.
-    let mut stage = crate::phase_timing().then(|| (std::time::Instant::now(), String::new()));
-    let mut lap = |name: &str| if let Some((started, laps)) = &mut stage {
-        laps.push_str(&format!("phase\tfind.secondary.{name}\t{}\n", started.elapsed().as_micros()));
-        *started = std::time::Instant::now();
-    };
     let floors = CaseFloors::new(value);
     let styled = StyledFloors::new(value);
-    // A secondary form that begins inside a report or neutral citation misreads that citation and is dropped below
-    // (an article, a treaty series block and a gazette page aside); its filters being pure, it is passed over where
-    // it is found. The case citations the primary grammars read, by start, with the furthest end one up to each reaches.
+    // A secondary form that begins inside a report or neutral citation misreads that citation and its date ("2030 BCCA
+    // 431 (2032)" is no news item), but an article holds one ("(2023) 57:3 RJT 487"), and so do a treaty series block
+    // and a gazette page the year and capitals they open with ("1991 GOQ 2, 1447"). The case citations the primary
+    // grammars read, by start, with the furthest end one up to each reaches.
     let cases = std::cell::OnceCell::new();
     let in_case = |at: usize| {
         let (starts, reach) = cases.get_or_init(|| {
-            let mut cases: Vec<&Hit> = primary.iter().filter(|core| family(core).0 == "case").collect();
+            let mut cases: Vec<&Hit> = primary.iter().filter(|core| family(core).0 == Authority::Case).collect();
             cases.sort_by_key(|core| core.start);
             let mut furthest = 0;
             let reach: Vec<usize> = cases.iter().map(|core| { furthest = furthest.max(core.end); furthest }).collect();
@@ -350,122 +277,85 @@ fn secondary_hits(value: &str, primary: &[Hit], family: &dyn Fn(&Hit) -> Family,
         let before = starts.partition_point(|&start| start <= at);
         before > 0 && reach[before - 1] > at
     };
-    let holds_case = |reason: &str| matches!(reason, "article_grammar" | "treaty_grammar" | "securities_grammar");
     let present = SECONDARY_SCREEN.present(value);
-    lap("screen");
-    let first_source = SECONDARY_LINEAR.len();
-    let sources = SECONDARY_SOURCES.len();
-    for (slot, (kind, reason, id)) in SECONDARY_LINEAR.iter().enumerate().filter(|(slot, _)| present[*slot]) {
-        let pattern = SECONDARY_ECMASCRIPT[slot].get_or_init(|| linear(id));
-        for matched in pattern.find_iter(value) {
-            let start = matched.start();
-            if !holds_case(reason) && in_case(start) { continue; }
-            if *reason == "unreported_grammar" && case_style_start_above(value, start, floors.paragraph_floor(start)) == start {
-                continue;
+    for (_, form) in SECONDARY_FORMS.iter().enumerate().filter(|(slot, form)| present[*slot]
+        && (form.guides.is_empty() || styles.is_none_or(|styles| styles.iter().any(|style| form.guides.contains(style))))) {
+        let reason = form.reason;
+        // What a form's own words leave unread: each filter is pure, so each is asked where its form is found.
+        let keep = |hit: &Hit, groups: &[(&str, Hit)]| {
+            let (start, matched) = (hit.start, &value[hit.clone()]);
+            let read = |name: &str| groups.iter().any(|(group, _)| *group == name);
+            match reason {
+                // A year and capitals cite a decision only where they are a registered court's.
+                "unreported_grammar" => case_style_start_above(value, start, floors.paragraph_floor(start)) != start
+                    && (form.id != "cite.neutral.numberless" || crate::classify::read(matched, reason).is_some()),
+                // A revised volume and year without a chapter ("RSA 2000") cites nothing unless an Act's title leads it
+                // ("Companies' Creditors Arrangement Act, R.S.C. 1985") or it is cited for its appendix ("RSC 1985, App II, No 5").
+                "ca_statute_grammar" => !(read("series") && !read("chapter") && !read("schedule_label"))
+                    || value[hit.end..].trim_start_matches([',', ' ']).starts_with("App")
+                    || statute_style_start_above(value, start, floors.paragraph_floor(start)) != start,
+                // A command paper's number and year ("(Cm 3782, 1997)") are its parliamentary series, not an imprint. A
+                // court/date tail is no publisher's imprint, and an authored work cannot claim a case core as its title.
+                "book_grammar" => !linear_form("cite.parliamentary.commonwealth").captures(matched).is_some_and(|captures|
+                        captures.name("command_series").is_some() && captures.get(0).is_some_and(|whole| whole.len() == matched.len()))
+                    && (!["publisher_imprint", "oscola_imprint", "aglc_imprint"].into_iter().any(read) || {
+                        let authored = matched_style_above(&*AUTHORED_WORK, "work", value, start, styled.floor(start));
+                        authored != start && !primary.iter().any(|core|
+                            authored <= core.start && core.end <= start && family(core).0 == Authority::Case)
+                    }),
+                // The Charter's name before its enacting instrument styles that citation; it is no other.
+                "constitution_name_grammar" => !CHARTER.captures_all(&value[start..]).flatten().next().is_some_and(|captures|
+                    captures.name("title").is_some_and(|title| title.start() == 0) && captures.name("source").is_some()),
+                // A file number in parentheses identifies the proceeding a sentence speaks of ("the class proceeding
+                // (Court File No. T-402-19) was filed"), and so does one a sentence names after a word of its prose ("a
+                // Notice of Discontinuance with the Court of Appeal for Court File No. A-290-21"); neither cites a decision.
+                "court_file_grammar" => !(value[..start].ends_with('(') && value[hit.end..].starts_with(')'))
+                    && (!matched.starts_with("Court") || !value[..start].strip_suffix(' ').is_some_and(|before| {
+                        let word = &before[before.char_indices().rev().find(|(_, c)| !c.is_alphabetic())
+                            .map_or(0, |(at, c)| at + c.len_utf8())..];
+                        !word.is_empty() && word.chars().all(|c| c.is_lowercase())
+                            && before.len() > word.len() && before[..before.len() - word.len()].ends_with(' ')
+                    })),
+                // An edition and year in parentheses cite a book only after its author and title ("Hill, Remedies § 3.1
+                // (2d ed. 1977)").
+                "book_edition_grammar" => value[work_style_start_above(value, start, styled.floor(start))..start]
+                    .chars().any(char::is_alphabetic),
+                _ => true,
             }
-            // A year and capitals cite a decision only where they are a registered court's.
-            if *id == "cite.neutral.numberless" && crate::classify::read(matched.as_str(), reason).is_none() {
-                continue;
+        };
+        let hits: Vec<Hit> = match form.id {
+            // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I
+            // of", the instrument is the Constitution Act, 1982 or the Canada Act 1982 itself, not the Charter.
+            "cite.ca.charter" => CHARTER.captures_all(value).flatten()
+                .filter(|captures| captures.name("title").is_some() || captures.name("source")
+                    .is_some_and(|source| source.as_str().starts_with("Part") || source.as_str().starts_with("partie")))
+                .filter_map(|captures| captures.name("source").map(|source| source.range())).collect(),
+            "cite.journal.article" => JOURNAL_ARTICLE.find_all(value).flatten().map(|matched| matched.range()).collect(),
+            // An alternate or archived link written right after another one is that source's, not a source of its own.
+            "cite.url" => {
+                let mut link_end = None;
+                ONLINE_SOURCE.find_all(value).filter_map(|matched| {
+                    let link = link_core(value, matched.range());
+                    let alternate = link_end.is_some_and(|end| alternate_link(value, end, link.start));
+                    link_end = Some(link_end_with_closer(value, &link));
+                    (!alternate).then_some(link)
+                }).collect()
             }
-            // A revised volume and year without a chapter ("RSA 2000") cites nothing unless an Act's
-            // title leads it ("Companies' Creditors Arrangement Act, R.S.C. 1985") or it is cited for
-            // its appendix ("RSC 1985, App II, No 5").
-            if *reason == "ca_statute_grammar" && pattern.captures(matched.as_str()).is_some_and(|capture|
-                capture.name("series").is_some() && capture.name("chapter").is_none() && capture.name("schedule_label").is_none())
-                && !value[matched.end()..].trim_start_matches([',', ' ']).starts_with("App")
-                && statute_style_start_above(value, start, floors.paragraph_floor(start)) == start {
-                continue;
-            }
-            // A command paper's number and year ("(Cm 3782, 1997)") are its parliamentary series, not an imprint.
-            if *reason == "book_grammar" && PARLIAMENTARY_COMMONWEALTH.captures(matched.as_str()).is_some_and(|captures|
-                captures.name("command_series").is_some() && captures.get(0).is_some_and(|whole| whole.as_str().len() == matched.as_str().len())) {
-                continue;
-            }
-            if *reason == "book_grammar" && pattern.captures(matched.as_str()).is_some_and(|capture|
-                ["publisher_imprint", "oscola_imprint", "aglc_imprint"].iter().any(|group| capture.name(group).is_some())) {
-                let authored = matched_style_above(&*AUTHORED_WORK, "work", value, start, styled.floor(start));
-                // A court/date tail is not a publisher imprint. An authored
-                // work cannot claim a recognised case core as its title.
-                if authored == start || primary.iter().any(|core|
-                    authored <= core.start && core.end <= start
-                        && family(core).0 == "case") {
-                    continue;
-                }
-            }
-            found.push(Anchor::new(start..matched.end(), (*kind, *reason)));
-        }
-        lap(id);
+            _ => form.matches(value, matches!(reason, "ca_statute_grammar" | "book_grammar")).into_iter()
+                .filter(|(hit, groups)| keep(hit, groups)).map(|(hit, _)| hit).collect(),
+        };
+        found.extend(hits.into_iter().filter(|hit| holds_case(reason) || !in_case(hit.start))
+            .map(|hit| Anchor::new(hit, (form.authority, reason))));
     }
-    for (_, (kind, reason, id, compiled, guides)) in SECONDARY_SOURCES.iter().enumerate().filter(|(slot, _)| present[first_source + slot]) {
-        if guides.is_empty() || styles.is_none_or(|styles| styles.iter().any(|style| guides.contains(style))) {
-            let pattern = compiled.get_or_init(|| backtracking(id));
-            // A file number in parentheses identifies the proceeding a sentence speaks of
-            // ("the class proceeding (Court File No. T-402-19) was filed"); it cites no decision.
-            found.extend(pattern.find_iter(value).flatten()
-            .filter(|matched| holds_case(reason) || !in_case(matched.start()))
-            // The Charter's name before its enacting instrument styles that citation; it is no other.
-            .filter(|matched| *reason != "constitution_name_grammar" || !CHARTER.captures_all(&value[matched.start()..])
-                .flatten().next().is_some_and(|captures| captures.name("title").is_some_and(|title| title.start() == 0)
-                    && captures.name("source").is_some()))
-            .filter(|matched| *reason != "court_file_grammar" || !(value[..matched.start()].ends_with('(')
-                && value[matched.end()..].starts_with(')')))
-            // So does one a sentence names after a word of its prose ("a Notice of Discontinuance
-            // with the Court of Appeal for Court File No. A-290-21").
-            .filter(|matched| *reason != "court_file_grammar" || !matched.as_str().starts_with("Court")
-                || !value[..matched.start()].strip_suffix(' ').is_some_and(|before| {
-                    let word = &before[before.char_indices().rev().find(|(_, c)| !c.is_alphabetic())
-                        .map_or(0, |(at, c)| at + c.len_utf8())..];
-                    !word.is_empty() && word.chars().all(|c| c.is_lowercase())
-                        && before.len() > word.len() && before[..before.len() - word.len()].ends_with(' ')
-                }))
-            // An edition and year in parentheses cite a book only after its author and title
-            // ("Hill, Remedies § 3.1 (2d ed. 1977)").
-            .filter(|matched| *reason != "book_edition_grammar"
-                || value[work_style_start_above(value, matched.start(), styled.floor(matched.start()))..matched.start()]
-                    .chars().any(char::is_alphabetic))
-            .map(|matched| Anchor::new(matched.start()..matched.end(), (*kind, *reason))));
-        }
-        lap(id);
-    }
-    // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I of",
-    // the instrument is the Constitution Act, 1982 or the Canada Act 1982 itself, not the Charter.
-    if present[first_source + sources] && styles.is_none_or(|styles| styles.iter().any(|style| CANADA.contains(style))) {
-        found.extend(CHARTER.captures_all(value).flatten()
-            .filter(|captures| captures.name("title").is_some()
-                || captures.name("source").is_some_and(|source| source.as_str().starts_with("Part") || source.as_str().starts_with("partie")))
-            .filter_map(|captures| captures.name("source"))
-            .filter(|source| !in_case(source.start()))
-            .map(|source| Anchor::new(source.start()..source.end(), ("statute", "charter_grammar"))));
-    }
-    if present[first_source + sources + 1] {
-        found.extend(JOURNAL_ARTICLE.find_all(value).flatten().map(|matched| {
-            Anchor::new(matched.start()..matched.end(), ("journal", "article_grammar"))
-        }));
-    }
-    let mut link_end = None;
-    for matched in present[first_source + sources + 2].then(|| ONLINE_SOURCE.find_all(value)).into_iter().flatten() {
-        let link = link_core(value, matched.start()..matched.end());
-        // An alternate or archived link written right after another one is
-        // that source's, not a source of its own.
-        let alternate = link_end.is_some_and(|end| alternate_link(value, end, link.start));
-        link_end = Some(link_end_with_closer(value, &link));
-        if !alternate && !in_case(link.start) {
-            found.push(Anchor::new(link, ("other", "online_grammar")));
-        }
-    }
-    // A secondary form that begins inside a report or neutral citation misreads that citation
-    // and its date ("2030 BCCA 431 (2032)" is no news item); an article that holds one starts
-    // before it ("(2023) 57:3 RJT 487"), and a gazette page holds the year and capitals it opens with ("1991 GOQ 2, 1447").
-    found.retain(|anchor| anchor.family.is_some_and(|(_, reason)| holds_case(reason)) || !in_case(anchor.span.start));
     // A year in parentheses right after a report and closing its sentence is that report's date ("410 U.S. 113
     // (1973). Roe at 240"), no article's.
     found.retain(|anchor| !anchor.family.is_some_and(|(_, reason)| reason == "article_grammar")
         || !value[anchor.span.clone()].split_once(')').is_some_and(|(_, after)| after.starts_with('.'))
         || !primary.iter().any(|core| core.end <= anchor.span.start && value[core.end..anchor.span.start].trim().is_empty()
-            && family(core).0 == "case"));
+            && family(core).0 == Authority::Case));
     // An enactment the reproduced text of another names in its own history ("3 [Repealed, SOR/2009-223,
     // s. 4]", "(e) repealed AR 143/2011 s2 (4)") is that text's note, not a citation.
-    found.retain(|anchor| !anchor.family.is_some_and(|(kind, _)| kind == "statute") || !{
+    found.retain(|anchor| !anchor.family.is_some_and(|(authority, _)| authority == Authority::Statute) || !{
         // Each character lowercases to at least one, whatever precedes it (but for a Greek sigma,
         // no letter of these words), so the thirteen read here come from the last sixteen.
         let before = value[..anchor.span.start].trim_end_matches([' ', ',']);
@@ -473,11 +363,7 @@ fn secondary_hits(value: &str, primary: &[Hit], family: &dyn Fn(&Hit) -> Family,
         let before = before[tail..].to_lowercase();
         before.ends_with("repealed") && !before.ends_with(" not repealed")
     });
-    lap("rest");
-    let found = resolve(found);
-    lap("resolve");
-    if let Some((_, laps)) = &stage { eprint!("{laps}"); }
-    found
+    resolve(found, |anchor| &anchor.span)
 }
 
 /// A link without the sentence punctuation after it, or a closing bracket
@@ -542,53 +428,46 @@ fn online_extent(text: &str, link: &Hit, limit: usize) -> usize {
     metadata::citation_parenthetical(text, end, limit.max(end)).map_or(end, |range| range.end)
 }
 
-/// Whether the journal grammar reads all of a core: the one family [`occurrence_family`] names "journal".
+/// Whether the journal grammar reads all of a core: the one family [`occurrence_family`] names a journal.
 fn journal_core(core: &str) -> bool {
     JOURNAL_PATTERN.find_screened(core).is_some_and(|hit| hit.start() == 0 && hit.end() == core.len())
 }
 
-/// A family and the reason that names it: ("case", "reporter_grammar").
-type Family = (&'static str, &'static str);
+/// A family and the reason that names it: (case, "reporter_grammar"). A family is the authority its core is styled
+/// and claimed as ([`crate::classify::Reading::family`]).
+type Family = (Authority, &'static str);
 
 /// A core's occurrence family, not its registry identity.
 fn occurrence_family(core: &str) -> Family {
     if journal_core(core) {
-        return ("journal", "journal_grammar");
+        return (Authority::Journal, "journal_grammar");
     }
     let whole = |span: Hit| span.start == 0 && span.end == core.len();
     #[cfg(feature = "us")]
-    if crate::us::is_law(core) { return ("statute", "statute_grammar"); }
+    if crate::us::is_law(core) { return (Authority::Statute, "statute_grammar"); }
     if let Some(captures) = crate::classify::ROUTING.captures(core) {
         if whole(captures.get(0).unwrap().range()) {
             return if captures.name("ca_statute").is_some() {
-                ("statute", "provider_statute_routing")
-            } else { ("case", "provider_routing") };
+                (Authority::Statute, "provider_statute_routing")
+            } else { (Authority::Case, "provider_routing") };
         }
     }
     if REPORTER_PATTERN.find_screened(core).ok().flatten().is_some_and(|hit| whole(hit.start()..hit.end())) {
-        return ("case", "reporter_grammar");
+        return (Authority::Case, "reporter_grammar");
     }
-    (if core.contains("CanLII") { "case" } else { "other" }, "citation_grammar")
+    (if core.contains("CanLII") { Authority::Case } else { Authority::Unknown }, "citation_grammar")
 }
 
 #[cfg_attr(not(feature = "us"), allow(unused_variables))]
-fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationStyle]>, scopes: &[usize], enrich: bool,
-    reads_us: bool, jurisdictions: Option<&[String]>, reports: bool, names: bool, ocr: bool) -> Vec<Anchor> {
-    // Each stage's time where phases are timed (LEGAL_CITATIONS_PHASE_TIMING), written once at the end; the clock is read
-    // only then.
-    let mut stage = crate::phase_timing().then(|| (std::time::Instant::now(), String::new()));
-    // (The stages' times written at the last stage this reading takes: "select" unenriched, "families" enriched.)
-    let mut lap = |name: &str| if let Some((started, laps)) = &mut stage {
-        laps.push_str(&format!("phase\tfind.cores.{name}\t{}\n", started.elapsed().as_micros()));
-        *started = std::time::Instant::now();
-        if name == "families" || !enrich && name == "select" {
-            eprint!("{laps}");
-        }
-    };
+fn citation_anchors(value: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<Anchor> {
+    // A kind of authority left out is not read: the name scan reads reports and journals, the US grammars those and
+    // statutes.
+    let reports = options.reads_authority(&[Authority::Case, Authority::Journal]);
+    let reads_us = options.reads_us() && options.reads_authority(&[Authority::Case, Authority::Journal, Authority::Statute]);
+    let extended_us = options.us_forms();
     let (mut found, reporters) = primary_ranges(value);
-    lap("primary");
     // A report whose year OCR garbled, read repaired, replaces what the grammars read of it unrepaired.
-    let mut repaired = if ocr { repaired_reports(value) } else { Vec::new() };
+    let mut repaired = if options.ocr_repairs { repaired_reports(value) } else { Vec::new() };
     if !repaired.is_empty() {
         found.retain(|hit| !repaired.iter().any(|(span, _)| hit.start < span.end && span.start < hit.end));
         found.extend(repaired.iter().map(|(span, _)| span.clone()));
@@ -597,26 +476,18 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
     // the writer spaced it ("248 Nfld. & P.E.I.R. 64", "(1989), 49 N .B .R . 144") ([`named_reports`]). A report or
     // journal citation is read from what they read of it ([`named_reading`]). Without `reports` (no case or journal
     // read) none is read.
-    let named = if reports { named_reports(value, &named_selection(jurisdictions, reads_us, names, extended_us), reads_us) } else { Vec::new() };
+    let named = if reports {
+        named_reports(value, &named_selection(options.jurisdictions.as_deref(), reads_us, options.reporter_names, extended_us), reads_us)
+    } else { Vec::new() };
     let mut readings: Vec<(Hit, crate::classify::Reading)> = named.iter()
         .filter_map(|named| named_reading(value, named).map(|reading| (named.span.clone(), reading))).collect();
     found.extend(named.iter().map(|named| named.span.clone()));
-    lap("named");
-    #[cfg_attr(not(feature = "us"), allow(unused_mut))]
-    let mut us_hits: Vec<Hit> = Vec::new();
     // The US forms read their own forms (laws, custom reporters, short forms) and give the reports the named rows read
     // by a name they spell their editions.
     #[cfg(feature = "us")]
-    let mut captured = if !reads_us {
-        Vec::new()
-    } else if enrich {
-        crate::us::find(value, extended_us, &named, Some(&mut us_hits))
-    } else {
-        us_hits.extend(crate::us::citation_spans(value, extended_us));
-        Vec::new()
-    };
-    found.extend(us_hits);
-    lap("us");
+    if reads_us { found.extend(crate::us::citation_spans(value, extended_us)); }
+    #[cfg(feature = "us")]
+    let mut captured = if reads_us && enrich { crate::us::find(value, extended_us, &named) } else { Vec::new() };
     found.retain(|hit| !numbered_on(&value[hit.end..]) && !no_report(value, hit.clone()));
     #[cfg(feature = "us")]
     captured.retain(|matched| !numbered_on(&value[matched.span.end..]) && !no_report(value, matched.span.clone()));
@@ -628,18 +499,15 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
     // Each core's occurrence family, read once however many readings ask it.
     let families = std::cell::RefCell::new(std::collections::HashMap::new());
     let family = |core: &Hit| *families.borrow_mut().entry(core.clone()).or_insert_with(|| occurrence_family(&value[core.clone()]));
-    let mut secondary = secondary_hits(value, &found, &family, styles);
-    lap("secondary");
+    let mut secondary = secondary_hits(value, &found, &family, options.styles.as_deref());
     let mut primary = Vec::new();
-    for anchor in resolve(found.into_iter().map(|span| Anchor { span, ..Anchor::default() }).collect()) {
-        let hit = &anchor.span;
+    for hit in &resolve(found, |hit| hit) {
         // A treaty series block ("Can TS 1994 No 2") holds the number the in-text grammar reads, and a gazette page
         // ("1991 GOQ 2, 1447") the year, capitals and number it reads as a decision. A block of just a report or journal
         // citation the named rows read is that citation, styled as its grammar reads it ("(2031), 25 Can Crim L Rev 255"
         // after the article's title), but where the hit is read from its text repaired.
         let read_repaired = repaired.iter().any(|(span, _)| span == hit);
-        match secondary.iter_mut().find(|whole| whole.family.is_some_and(|(_, reason)|
-            reason == "article_grammar" || reason == "treaty_grammar" || reason == "securities_grammar")
+        match secondary.iter_mut().find(|whole| whole.family.is_some_and(|(_, reason)| holds_case(reason))
             && whole.span.start <= hit.start && hit.end <= whole.span.end && (whole.span != *hit || !read_repaired
                 && whole.family.is_some_and(|(_, reason)| reason == "article_grammar")
                 && readings.iter().any(|(span, _)| span == hit))) {
@@ -649,29 +517,29 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
                     Some(at) => whole.reading = Some(readings.swap_remove(at).1),
                     None => whole.read(value),
                 }
-                if let Some(kind) = whole.reading.as_ref().map(|reading| reading.family().0).filter(|kind| *kind != "other") {
+                if let Some(kind) = whole.reading.as_ref().map(|reading| reading.family().0).filter(|kind| *kind != Authority::Unknown) {
                     whole.family = Some((kind, "article_grammar"));
                 }
             },
             // A report written right before ", supra" is the short title a supra names ("Nortel
             // 2014, supra note 15"), never a citation of its own.
-            None if SUPRA_AFTER.is_match_screened(&value[anchor.span.end..]) => {}
-            None => match repaired.iter().position(|(span, _)| *span == anchor.span) {
+            None if SUPRA_AFTER.is_match_screened(&value[hit.end..]) => {}
+            None => match repaired.iter().position(|(span, _)| span == hit) {
                 Some(at) => {
                     let reading = repaired.swap_remove(at).1;
-                    primary.push(Anchor { reading: Some(reading.clone()), repaired: true, ..Anchor::new(anchor.span.clone(), reading.family()) });
+                    primary.push(Anchor { reading: Some(reading.clone()), repaired: true, ..Anchor::new(hit.clone(), reading.family()) });
                 }
                 // A report or journal citation the named rows read keeps the family the grammars give its text, which
                 // styles it, but where they classify none ("(1853-55), 2 N.S.R. 31"); its reading is the named rows'.
                 None => {
-                    let family = family(&anchor.span);
-                    match readings.iter().position(|(span, _)| *span == anchor.span) {
+                    let family = family(hit);
+                    match readings.iter().position(|(span, _)| span == hit) {
                         Some(at) => {
                             let reading = readings.swap_remove(at).1;
-                            let family = if family.0 == "other" { reading.family() } else { family };
-                            primary.push(Anchor { reading: Some(reading), ..Anchor::new(anchor.span.clone(), family) });
+                            let family = if family.0 == Authority::Unknown { reading.family() } else { family };
+                            primary.push(Anchor { reading: Some(reading), ..Anchor::new(hit.clone(), family) });
                         }
-                        None => primary.push(Anchor::new(anchor.span.clone(), family)),
+                        None => primary.push(Anchor::new(hit.clone(), family)),
                     }
                 }
             },
@@ -690,10 +558,10 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
         // A report read from its text repaired displaces no reading before it ("(1842), 10 M. & W. 478, at pp. 481-482,
         // 152 E.R . 558").
         let secondary_end = secondary.iter().filter(|anchor| (hit.repaired || anchor.family.is_some_and(|(kind, reason)|
-                kind == "statute" || kind == "book" || reason == "neutral_grammar" || reason == "database_grammar"
+                kind == Authority::Statute || kind == Authority::Book || reason == "neutral_grammar" || reason == "database_grammar"
                     || reason == "article_grammar" || reason == "online_grammar"))
             && anchor.span.end <= hit.span.start).map(|anchor| anchor.span.end).max().unwrap_or(0);
-        let start = if hit.family.is_some_and(|(kind, _)| kind == "case") {
+        let start = if hit.family.is_some_and(|(kind, _)| kind == Authority::Case) {
             case_style_start(value, hit.span.start, floor.max(secondary_end).max(scope_floor(scopes, hit.span.start)))
         } else {
             hit.span.start
@@ -712,7 +580,6 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
         .collect::<Vec<_>>();
     anchors.extend(primary);
     anchors.sort_by_key(|anchor| anchor.span.start);
-    lap("select");
     // These are the complete native anchors. Added source discoveries
     // must not truncate their occurrence pinpoints or suppress their references.
     if !enrich { return anchors; }
@@ -739,11 +606,9 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
                 reading.fields.year = anchor.reading.as_mut().and_then(|native| native.fields.year.take());
             }
             anchor.source_span = (anchor.span != matched.span).then_some(matched.span);
-            anchor.preceding_text_end = matched.preceding_text_end;
             anchor.reading = Some(reading);
         } else {
-            additional.push(Anchor { span: matched.span, preceding_text_end: matched.preceding_text_end, family: Some(reading.family()),
-                reading: Some(reading), ..Anchor::default() });
+            additional.push(Anchor { span: matched.span, family: Some(reading.family()), reading: Some(reading), ..Anchor::default() });
         }
     }
     anchors.extend(additional);
@@ -752,7 +617,6 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
     // Eyecite's captured fields already supply their reading. Parse only the
     // remaining native families, instead of parsing then replacing those fields.
     for anchor in anchors.iter_mut().filter(|anchor| anchor.reading.is_none()) { anchor.read(value); }
-    lap("read");
     // Carry the splitter grammar's recognized reporter fields without replacing native extents
     // or pinned Eyecite readings. Its permissive boundary pattern alone does
     // not establish a citation; the registry or direct alias evidence does.
@@ -763,7 +627,7 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
         let overlap = anchors.get_mut(next).filter(|anchor| anchor.span.start < span.end);
         if overlap.as_ref().is_some_and(|anchor| span.start >= anchor.span.start || anchor.span.end > span.end
             || anchor.reading.as_ref().is_some_and(|reading| reading.source_captured())) { continue; }
-        let mut source = Anchor::new(span.clone(), ("case", "reporter_grammar"));
+        let mut source = Anchor::new(span.clone(), (Authority::Case, "reporter_grammar"));
         source.read(value);
         let registered = source.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref())
             .is_some_and(|surface| !crate::registry::registry().reporters_by_surface(surface).is_empty()
@@ -773,13 +637,11 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
             anchor.source_span = Some(span);
             anchor.reading = source.reading;
         } else {
-            source.native = false;
             additional.push(source);
         }
     }
     anchors.extend(additional);
     anchors.sort_by_key(|anchor| anchor.span.start);
-    lap("reporters");
     // A (year) volume publication page block keeps the family its publication
     // names, as one holding a citation core does above, so it is styled as that
     // family is: a law report or a court's identifier by the parties ("Lark v
@@ -789,8 +651,8 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
     for anchor in &mut anchors {
         let read = anchor.reading.as_ref().map(|reading| reading.family().0);
         let family = match (anchor.family, read) {
-            (Some(("journal", reason)), Some("case")) => Some(("case", reason)),
-            (Some(("case", reason)), Some("journal")) => Some(("journal", reason)),
+            (Some((Authority::Journal, reason)), Some(Authority::Case)) => Some((Authority::Case, reason)),
+            (Some((Authority::Case, reason)), Some(Authority::Journal)) => Some((Authority::Journal, reason)),
             _ => continue,
         };
         let core = &value[anchor.span.clone()];
@@ -798,7 +660,6 @@ fn citation_anchors(value: &str, extended_us: bool, styles: Option<&[CitationSty
             anchor.family = family;
         }
     }
-    lap("families");
     anchors
 }
 
@@ -809,8 +670,7 @@ pub(crate) fn citation_hits(value: &str) -> Vec<Hit> {
     spans.extend(named_reports(value, &named_selection(None, reads_us, true, true), reads_us).into_iter().map(|named| named.span));
     #[cfg(feature = "us")]
     spans.extend(crate::us::citation_spans(value, true));
-    resolve(spans.into_iter().map(|span| Anchor { span, ..Anchor::default() }).collect())
-        .into_iter().map(|anchor| anchor.span).collect()
+    resolve(spans, |span| span)
 }
 
 /// How the registry's named rows are read ([`crate::named`]) for a reading: the rows of `jurisdictions`, the registry's
@@ -818,7 +678,7 @@ pub(crate) fn citation_hits(value: &str) -> Vec<Hit> {
 /// US forms, and a Roman page with their extended forms. Legislation stays with its own grammars.
 pub(crate) fn named_selection(jurisdictions: Option<&[String]>, reads_us: bool, authored: bool, roman_pages: bool) -> crate::named::Selection {
     crate::named::Selection { jurisdictions: jurisdictions.map(<[String]>::to_vec), authored,
-        upstream: cfg!(feature = "us") && reads_us, short: reads_us, roman_pages, ..crate::named::Selection::default() }
+        upstream: cfg!(feature = "us") && reads_us, short: reads_us, roman_pages }
 }
 
 /// The reading of a report or journal citation the named rows read, from what they read of it: its year, volume, name
@@ -827,7 +687,7 @@ pub(crate) fn named_selection(jurisdictions: Option<&[String]>, reads_us: bool, 
 /// report) is its year, as the reporter grammar captures it. A neutral citation is read as its grammar reads it.
 fn named_reading(value: &str, named: &crate::named::Named) -> Option<crate::classify::Reading> {
     if named.rows.iter().chain(&named.variations).any(|row| row.table == crate::named::Table::Courts) { return None; }
-    let group = |name: &str| named.groups.iter().find(|(key, _)| key == name).map(|(_, value)| value.clone());
+    let group = |name: &str| named.group(value, name).map(str::to_owned);
     let core = &value[named.span.clone()];
     let open = core.chars().next().filter(|opening| matches!(opening, '[' | '(')).map(String::from);
     let (mut year, mut volume) = (group("year").or_else(|| group("year_parenthesized")), group("volume"));
@@ -839,7 +699,7 @@ fn named_reading(value: &str, named: &crate::named::Named) -> Option<crate::clas
     let head = value[named.span.start..named.name.start].trim_end().trim_end_matches(|character: char| character.is_ascii_digit());
     let head = match head.find([')', ']']) { Some(at) if head.starts_with(['(', '[']) => &head[at + 1..], _ => head };
     let words = head.trim_matches(|character: char| character == ',' || character.is_whitespace());
-    let reporter = closed_up(&group("reporter")?);
+    let reporter = closed_up(named.group(value, "reporter")?);
     let reporter = if words.chars().any(char::is_alphabetic) { format!("{words} {reporter}") } else { reporter };
     let fields = Fields { year, volume, reporter: Some(reporter), page: group("page"), ..Fields::default() };
     // McGill's list of abbreviations, unverified, names report series among its journals ("C.L.A.S."): a citation its
@@ -930,16 +790,14 @@ fn repaired_reports(value: &str) -> Vec<(Hit, crate::classify::Reading)> {
         let first = repairs.partition_point(|&at| at < hit.start);
         repairs.get(first).is_some_and(|&at| at < hit.end)
     };
-    let candidates = hits.into_iter().filter(|hit| holds(hit))
-        .map(|span| Anchor { span, ..Anchor::default() }).collect();
-    resolve(candidates).into_iter().filter_map(|anchor| {
-        let reading = crate::classify::read(&view[anchor.span.clone()], "reporter_grammar")?;
+    resolve(hits.into_iter().filter(|hit| holds(hit)).collect(), |hit| hit).into_iter().filter_map(|span| {
+        let reading = crate::classify::read(&view[span.clone()], "reporter_grammar")?;
         let surface = reading.fields.reporter.as_deref().filter(|_| reading.reported())?;
         let reporters = registry.reporters_by_surface(surface);
         if reporters.is_empty() && registry.journals_by_surface(surface).is_empty() { return None; }
         let year = reading.fields.year.as_deref().and_then(|year| year.parse::<u16>().ok())?;
         if !reporters.iter().any(|(reporter, _)| crate::classify::holds_year(reporter, year)) { return None; }
-        Some((anchor.span, reading))
+        Some((span, reading))
     }).collect()
 }
 
@@ -981,8 +839,7 @@ fn no_report(value: &str, hit: Hit) -> bool {
     let after = &value[hit.end..];
     let digits = |text: &str| text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let dated = REPORTER_MONTH.captures_screened(&value[hit.clone()]).is_some_and(|captures| captures.name("month").is_some())
-        && after.strip_prefix(", ").is_some_and(|rest| digits(rest) == 4
-            && (rest.starts_with("19") || rest.starts_with("20")));
+        && after.strip_prefix(", ").is_some_and(|rest| modern_year(&rest[..digits(rest)]));
     // A group after a thousands separator is three digits; a year after a comma with no space is the next citation's
     // ("2007 CarswellNS 470,2007 NSSM 64").
     let thousands = value[..hit.start].strip_suffix(',').is_some_and(|rest| rest.ends_with(|c: char| c.is_ascii_digit()))
@@ -1015,18 +872,15 @@ fn written_reporter(surface: &str) -> bool {
 fn word_reporter(hit: &str) -> bool {
     REPORTER_WORD.captures_screened(hit).is_some_and(|captures| {
         let word = captures.name("word").unwrap().as_str();
-        let year = captures.name("volume").is_some_and(|volume| volume.as_str().len() == 4
-            && (volume.as_str().starts_with("19") || volume.as_str().starts_with("20")));
+        let year = captures.name("volume").is_some_and(|volume| modern_year(volume.as_str()));
         let registry = crate::registry::registry();
         // An unregistered court on a line of its own, of two letters, or numbering its decision
         // like a year ("2023 AT 3" from "2023 AT 3:00 PM", "2021 CBC 2021") is no court.
-        let page_year = captures.name("page").is_some_and(|page| page.as_str().len() == 4
-            && (page.as_str().starts_with("19") || page.as_str().starts_with("20")));
+        let page_year = captures.name("page").is_some_and(|page| modern_year(page.as_str()));
         let unnamed = registry.courts_by_surface(word).is_empty()
             && (hit.contains('\n') || word.len() <= 2 || page_year);
         !(year && word.chars().all(|character| character.is_ascii_uppercase()) && !unnamed)
             && !written_reporter(word)
-
     })
 }
 
@@ -1422,23 +1276,6 @@ pub(crate) fn span(text: &str, range: Hit) -> Span {
     }
 }
 
-/// The authority family the discovery grammar named. Later stages refine it
-/// from the grammar's named groups.
-fn authority(kind: &str) -> Authority {
-    match kind {
-        "case" => Authority::Case,
-        "statute" => Authority::Statute,
-        "journal" => Authority::Journal,
-        "book" => Authority::Book,
-        "parliamentary" => Authority::ParliamentaryPaper,
-        "treaty" => Authority::Treaty,
-        "government" => Authority::GovernmentDocument,
-        "court_rule" => Authority::CourtRule,
-        "constitution" => Authority::Constitution,
-        _ => Authority::Unknown,
-    }
-}
-
 /// The introductory signal immediately in front of `start`, normalized.
 fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
     let captures = INTRODUCTORY_SIGNAL.captures_screened(text.get(floor..start)?)?;
@@ -1453,55 +1290,56 @@ fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
     })
 }
 
-enum CoreKind {
+/// A back reference: `Ibid` or a supra (`supra note 4`, `above n 4`, `(n 4)`, `précité`), the note it numbers, and
+/// whether it is OSCOLA's or French.
+struct BackReference {
+    form: Form,
+    note: Option<u32>,
+    oscola: bool,
+    french: bool,
+}
+
+enum Core {
     Full(Anchor),
-    Back {
-        form: Form,
-        note: Option<u32>,
-        oscola: bool,
-        french: bool,
-    },
-    Unknown(String),
+    Back(Hit, BackReference),
+    /// A bare section symbol and its section.
+    Unknown(Hit, String),
 }
 
-struct Core {
-    span: Hit,
-    kind: CoreKind,
-}
-
-fn blank_citation(text: &str, form: Form, authority: Authority, core: Hit, reason: &str) -> Citation {
-    Citation {
-        index: 0,
-        form,
-        authority,
-        format: None,
-        span: span(text, core.clone()),
-        signal: None,
-        full_span: span(text, core),
-        style: None,
-        parties: None,
-        fields: Fields::default(),
-        court: None,
-        jurisdiction: None,
-        language: None,
-        pinpoints: Vec::new(),
-        parentheticals: Vec::new(),
-        history: Vec::new(),
-        short_name: None,
-        explicit_short_name: None,
-        parallel_group: None,
-        antecedent: None,
-        key: None,
-        alias: None,
-        interpretations: Vec::new(),
-        reasons: vec![reason.to_owned()],
+impl Core {
+    fn span(&self) -> &Hit {
+        match self {
+            Core::Full(anchor) => &anchor.span,
+            Core::Back(span, _) | Core::Unknown(span, _) => span,
+        }
     }
 }
 
-fn overlaps(range: &Hit, others: &[Hit]) -> bool {
-    others
-        .iter()
-        .any(|other| range.start < other.end && other.start < range.end)
+fn blank_citation(text: &str, form: Form, authority: Authority, core: Hit, reason: &str) -> Citation {
+    Citation { form, authority, span: span(text, core.clone()), full_span: span(text, core), reasons: vec![reason.to_owned()],
+        ..Citation::default() }
+}
+
+/// A reference a name written outside every citation makes, styled and named by the name, with what its tail reads.
+fn name_reference(text: &str, name: &str, written: Hit, authority: Authority, reason: &str, mut tail: metadata::Tail) -> Citation {
+    let mut citation = blank_citation(text, Form::Reference, authority, written.clone(), reason);
+    citation.style = Some(span(text, written.clone()));
+    citation.short_name = Some(name.to_owned());
+    citation.full_span = span(text, written.start..tail.end.max(written.end));
+    apply_tail(&mut citation, &mut tail);
+    citation
+}
+
+/// Puts what a tail read after a core on its citation: its pinpoints (and the reason that it read some), its
+/// parentheticals and its pinpoint phrase.
+fn apply_tail(citation: &mut Citation, tail: &mut metadata::Tail) {
+    if !tail.pinpoints.is_empty() || tail.pin_cite_kind.is_some() {
+        citation.reasons.push("pinpoint_grammar".to_owned());
+    }
+    citation.pinpoints = std::mem::take(&mut tail.pinpoints);
+    citation.parentheticals = std::mem::take(&mut tail.parentheticals);
+    citation.fields.pin_cite = tail.pin_cite.take();
+    citation.fields.pin_cite_kind = tail.pin_cite_kind.take();
 }
 
 /// A reference may inspect the same citation boundaries many times.
@@ -1518,20 +1356,18 @@ impl CitationRanges {
         Self { starts, ends }
     }
 
-    fn overlaps(&self, range: &Hit) -> bool {
+    pub(crate) fn overlaps(&self, range: &Hit) -> bool {
         self.starts.partition_point(|start| *start < range.end)
             > self.ends.partition_point(|end| *end <= range.start)
     }
 
-    #[cfg(feature = "us")]
-    pub(crate) fn contains(&self, position: usize) -> bool {
-        self.starts.partition_point(|start| *start <= position)
-            > self.ends.partition_point(|end| *end <= position)
+    /// The furthest end of a range that ends by `start`.
+    fn previous(&self, start: usize) -> Option<usize> {
+        self.ends.partition_point(|end| *end <= start).checked_sub(1).map(|index| self.ends[index])
     }
 
     fn previous_end(&self, start: usize) -> usize {
-        self.ends.partition_point(|end| *end <= start).checked_sub(1)
-            .map_or(0, |index| self.ends[index])
+        self.previous(start).unwrap_or(0)
     }
 
     fn next_start(&self, end: usize, text_end: usize) -> usize {
@@ -1546,33 +1382,22 @@ impl CitationRanges {
 
 /// `Ibid`, `Id.`, `supra`, `above n`, `(n 4)`, `précité` and `op. cit.`
 /// tokens outside every full citation core.
-fn back_reference_cores(text: &str, taken: &[Hit]) -> Vec<Core> {
-    let mut cores = Vec::new();
-    for captures in BACK_REFERENCE.captures_all(text).flatten() {
+fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
+    BACK_REFERENCE.captures_all(text).flatten().filter_map(|captures| {
         let whole = captures.get(0).unwrap();
         let range = whole.start()..whole.end();
-        if overlaps(&range, taken) {
-            continue;
-        }
+        if taken.overlaps(&range) { return None; }
         let note = ["supra_note", "above_note", "oscola_note", "precite_note", "opcit_note"]
             .iter()
             .find_map(|name| captures.name(name))
             .and_then(|value| value.as_str().parse().ok());
-        cores.push(Core {
-            span: range,
-            kind: CoreKind::Back {
-                form: if captures.name("ibid").is_some() {
-                    Form::Ibid
-                } else {
-                    Form::Supra
-                },
-                note,
-                oscola: captures.name("oscola").is_some(),
-                french: captures.name("precite").is_some(),
-            },
-        });
-    }
-    cores
+        Some(Core::Back(range, BackReference {
+            form: if captures.name("ibid").is_some() { Form::Ibid } else { Form::Supra },
+            note,
+            oscola: captures.name("oscola").is_some(),
+            french: captures.name("precite").is_some(),
+        }))
+    }).collect()
 }
 
 /// eyecite's unknown citation: a bare `§ 1983` that is neither inside a
@@ -1580,25 +1405,20 @@ fn back_reference_cores(text: &str, taken: &[Hit]) -> Vec<Core> {
 fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
     // Eyecite's tokenizer suppresses a section token inside a citation token,
     // even when the native occurrence extent ends earlier than that source token.
-    let taken = cores.iter().flat_map(|core| {
-        std::iter::once(core.span.clone()).chain(match &core.kind {
-            CoreKind::Full(anchor) => anchor.source_span.clone(),
+    let taken = CitationRanges::new(cores.iter().flat_map(|core| {
+        std::iter::once(core.span().clone()).chain(match core {
+            Core::Full(anchor) => anchor.source_span.clone(),
             _ => None,
         })
-    }).collect::<Vec<_>>();
+    }));
     SECTION_SYMBOL.captures_all(text)
         .filter_map(|captures| {
             let whole = captures.get(0).unwrap();
             let range = whole.start()..whole.end();
-            if overlaps(&range, &taken) {
+            if taken.overlaps(&range) {
                 return None;
             }
-            let previous_end = taken
-                .iter()
-                .filter(|core| core.end <= range.start)
-                .map(|core| core.end)
-                .max();
-            if previous_end.is_some_and(|end| {
+            if taken.previous(range.start).is_some_and(|end| {
                 let gap = text[end..range.start].trim_start_matches(|character: char| {
                     javascript_whitespace(character) || character == ','
                 });
@@ -1606,10 +1426,7 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
             }) {
                 return None;
             }
-            Some(Core {
-                span: range,
-                kind: CoreKind::Unknown(captures["section"].to_owned()),
-            })
+            Some(Core::Unknown(range, captures["section"].to_owned()))
         })
         .collect()
 }
@@ -1620,14 +1437,13 @@ fn full_citation(
     previous_end: usize,
     limit: usize,
     reach: usize,
-    source_name: Option<&crate::SourceCaseName>,
     options: Option<&Options>,
 ) -> Citation {
     let mut core = anchor.span.clone();
     let source_core = anchor.source_span.as_ref().unwrap_or(&anchor.span);
-    let (kind, kind_reason) = anchor.family.unwrap_or(("other", "citation_grammar"));
+    let (kind, kind_reason) = anchor.family.unwrap_or((Authority::Unknown, "citation_grammar"));
     // A treaty series the in-text grammar found first is still styled by the treaty's title.
-    let kind = if anchor.reading.as_ref().is_some_and(|reading| reading.family().0 == "treaty") { "treaty" } else { kind };
+    let kind = if anchor.reading.as_ref().is_some_and(|reading| reading.family().0 == Authority::Treaty) { Authority::Treaty } else { kind };
     // A year, volume, series and page written after a style of cause with two parties is a report,
     // however its series reads ("Gowan v. Christie (1873) LR 273").
     // An article's quoted title naming a case ("“R v Fir and the Rest” (2032) …", "« Comment on Fen v Ash » (2022) …")
@@ -1636,10 +1452,10 @@ fn full_citation(
     let registry = crate::registry::registry();
     let journal_named = anchor.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref()).is_some_and(|surface|
         registry.journals_by_surface(surface).iter().any(|journal| journal.verified) && registry.reporters_by_surface(surface).is_empty());
-    let reported = (kind == "journal" && !journal_named).then(|| case_style_start(text, core.start, previous_end))
+    let reported = (kind == Authority::Journal && !journal_named).then(|| case_style_start(text, core.start, previous_end))
         .filter(|start| *start < core.start && CASE_VERSUS.is_match_screened(&text[*start..core.start])
             && !text[*start..core.start].contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}']));
-    let kind = if reported.is_some() { "case" } else { kind };
+    let kind = if reported.is_some() { Authority::Case } else { kind };
     let has_section = anchor.reading.as_ref().is_some_and(|reading| reading.has_section());
     // Parentheses inside a section identifier (1.401(a)-1) are not a
     // subdivision: the section's suffix is part of its core and its section.
@@ -1684,19 +1500,21 @@ fn full_citation(
         // An order or endorsement known by its file number is named by the matter its clause
         // opens with when it has no style of cause ("In the Matter of the Compromise or
         // Arrangement of Ash Ltd, Court File No 2601-04417").
-        "case" if kind_reason == "court_file_grammar" => dated_style.map(|(start, _)| start)
+        Authority::Case if kind_reason == "court_file_grammar" => dated_style.map(|(start, _)| start)
             .or_else(|| Some(case_style_start(text, core.start, previous_end)).filter(|start| *start < core.start)).or_else(|| {
                 let floor = styled_floor(text, previous_end, core.start);
                 let blank = text[floor..core.start].len() - text[floor..core.start].trim_start_matches(javascript_whitespace).len();
                 style_span_start(text, floor + blank, core.start)
                     .filter(|start| MATTER_STYLE.is_match_screened(&text[*start..core.start]))
             }).unwrap_or(core.start),
-        "case" => case_style_start(text, core.start, previous_end),
-        "statute" => statute_style_start(text, core.start, previous_end),
-        "treaty" => treaty_style_start(text, core.start, previous_end),
+        Authority::Case => case_style_start(text, core.start, previous_end),
+        Authority::Statute => statute_style_start(text, core.start, previous_end),
+        Authority::Treaty => treaty_style_start(text, core.start, previous_end),
         // A dictionary or encyclopedia entry opens with its own title.
         _ if matches!(kind_reason, "dictionary_grammar" | "encyclopedia_grammar") => core.start,
-        "journal" | "book" | "parliamentary" | "government" | "document" => work_style_start(text, core.start, previous_end),
+        Authority::Journal | Authority::Book | Authority::ParliamentaryPaper | Authority::GovernmentDocument =>
+            work_style_start(text, core.start, previous_end),
+        _ if matches!(kind_reason, "correspondence_grammar" | "archival_grammar") => work_style_start(text, core.start, previous_end),
         // An online-only source is styled with the publisher and title in
         // front of the link; every other unclassified span carries no
         // styled prefix.
@@ -1720,7 +1538,7 @@ fn full_citation(
     let short_pin = anchor.reading.as_ref().and_then(|reading| reading.short_at).map(|at| source_core.start + at);
     let short_form = short_pin.is_some();
     // A Bluebook pinpoint follows a comma with no keyword ("410 U.S. 113, 153").
-    let bare_page = matches!(kind, "case" | "journal")
+    let bare_page = matches!(kind, Authority::Case | Authority::Journal)
         && core_text.contains('.')
         && anchor.reading.as_ref().is_some_and(|reading| reading.reported());
     let mut tail = if options.is_none() {
@@ -1733,20 +1551,17 @@ fn full_citation(
             core_end: Some(core.end),
             post_citation: anchor.reading.as_ref().filter(|reading| options.is_some() && reading.source_captured() && !short_form).map(|reading| {
                 let source = match reading.family().0 {
-                        "case" => metadata::PostCitation::Case,
-                        "journal" => metadata::PostCitation::Journal,
+                        Authority::Case => metadata::PostCitation::Case,
+                        Authority::Journal => metadata::PostCitation::Journal,
                         _ => metadata::PostCitation::Law,
                 };
                 (source, source_core.end, reach)
             }),
             bare_page,
             oscola: false,
-            inner: source_name
-                .filter(|name| name.pre_citation.is_some()).and_then(|name| name.pin_cite.as_ref())
-                .map(|pin| (pin.start, pin.end))
-                // An online work's pinpoint precedes its link: "(2022) at 2, 13 online: <...>".
-                .or_else(|| (kind_reason == "online_grammar").then(|| text[styled_start..core.start]
-                    .rfind(" at ").map(|at| (styled_start + at + 1, core.start))).flatten()),
+            // An online work's pinpoint precedes its link: "(2022) at 2, 13 online: <...>".
+            inner: (kind_reason == "online_grammar").then(|| text[styled_start..core.start]
+                .rfind(" at ").map(|at| (styled_start + at + 1, core.start))).flatten(),
         },
     ) };
     if let Some(pin) = charter.as_ref().and_then(|(_, _, pin)| pin.clone()) {
@@ -1780,10 +1595,15 @@ fn full_citation(
             .map_or(lead, |at| styled_start + at)
     } else { core.start };
     let style_end = trim_style_end(text, styled_start, name_end);
+    // A report left blank for a later volume, and the year before it, close a case's style ("Bean v. State, — Nev. —,
+    // 398 P.2d 251"); the year is the decision's.
+    let blank = (kind == Authority::Case).then(|| BLANK_REPORT.captures_screened(&text[styled_start..style_end])).flatten();
+    let blank_year = blank.as_ref().and_then(|captures| captures.name("year")).map(|year| year.as_str().to_owned());
+    let style_end = blank.map_or(style_end, |captures| trim_style_end(text, styled_start, styled_start + captures.get(0).unwrap().start()));
     let observed_name = text[styled_start..style_end].trim_matches(|character: char| {
         javascript_whitespace(character) || ",;:.".contains(character)
     });
-    let observed_name = if kind == "treaty" {
+    let observed_name = if kind == Authority::Treaty {
         TRAILING_DATE.find_screened(observed_name)
             .map_or(observed_name, |date| observed_name[..date.start()].trim())
     } else {
@@ -1794,11 +1614,7 @@ fn full_citation(
     } else {
         Some(observed_name.to_owned())
     };
-    let authority = if kind_reason == "online_grammar" {
-        Authority::Webpage
-    } else {
-        authority(kind)
-    };
+    let authority = if kind_reason == "online_grammar" { Authority::Webpage } else { kind };
     let mut citation = blank_citation(
         text,
         if short_form { Form::Short } else { Form::Full },
@@ -1810,16 +1626,14 @@ fn full_citation(
         citation.reasons.push("same_text_style".to_owned());
         let mut style_end = style_end;
         // A treaty's signature date sits between its title and its series.
-        if kind == "treaty" {
+        if kind == Authority::Treaty {
             if let Some(date) = TRAILING_DATE.find_screened(&text[styled_start..core.start]) {
                 style_end = trim_style_end(text, styled_start, styled_start + date.start());
             }
         }
         citation.style = Some(span(text, styled_start..style_end));
     }
-    if !tail.pinpoints.is_empty() || tail.pin_cite_kind.is_some() {
-        citation.reasons.push("pinpoint_grammar".to_owned());
-    }
+    apply_tail(&mut citation, &mut tail);
     if tail.short.is_some() {
         citation.reasons.push("short_form_suffix".to_owned());
     }
@@ -1850,34 +1664,16 @@ fn full_citation(
         }
     }
     citation.full_span = span(text, full_start..tail.end);
-    let source_span = (!short_form && *source_core != core).then(|| source_core.clone());
     citation.explicit_short_name = tail.short;
-    citation.pinpoints = tail.pinpoints;
-    citation.parentheticals = tail.parentheticals;
+    citation.fields.explicit_short_span = tail.short_span;
     if let Some(date) = tail.court_date {
         citation.fields.court_text = date.court;
         citation.fields.year = date.year;
         citation.fields.month = date.month;
         citation.fields.day = date.day;
     }
-    if let Some((options, mut reading)) = options.and_then(|options| anchor.reading.clone().map(|reading| (options, reading))) {
-        if reading.family().0 == "case" {
-            reading.fields.source_case_name = source_name.cloned();
-            // A citation's own year ("[2004] 1 S.C.R. 303") is its; the year its case name carries ("Hamilton (2003),
-            // 2004 SCC 9, [2004] 1 S.C.R. 303") fills one without.
-            if let Some(year) = source_name.and_then(|name| name.year.clone()) {
-                reading.fields.year.get_or_insert(year);
-            }
-        } else if reading.source_captured() {
-            reading.fields.source_case_name = Some(crate::SourceCaseName {
-                full_span_start: source_core.start, ..Default::default()
-            });
-        }
-        if let Some(source_span) = source_span {
-            if let Some(name) = &mut reading.fields.source_case_name {
-                name.reference_span = Some(span(text, source_span));
-            }
-        }
+    citation.fields.year = citation.fields.year.take().or(blank_year);
+    if let Some((options, reading)) = options.zip(anchor.reading.clone()) {
         crate::classify::apply(&mut citation, reading, options);
         // A work a government body wrote is a government document, and a link whose title
         // names an enactment or a treaty cites that enactment or treaty.
@@ -1898,25 +1694,13 @@ fn full_citation(
             }
         }
     }
-    citation.fields.pin_cite = tail.pin_cite;
-    citation.fields.pin_cite_kind = tail.pin_cite_kind;
-    citation.fields.explicit_short_span = tail.short_span;
     // Occurrence-only reading stops at the native occurrence fields.
     // Registry identity and source metadata belong to the full citation API.
     if options.is_none() { return citation; }
     citation.fields.extra = tail.extra;
     citation.fields.publisher = citation.fields.publisher.or(tail.publisher);
-    if let Some(name) = citation.fields.source_case_name.as_mut().filter(|_| !short_form) {
-        name.full_span_end = tail.source_end;
-        name.parenthetical = tail.source_parenthetical;
-        name.pin_cite_span_end = tail.source_pin_end;
-        if name.pre_citation.is_none() { name.pin_cite = tail.source_pin; }
-    }
-    citation.parties = if let Some(name) = citation.fields.source_case_name.as_mut().filter(|_| citation.authority == Authority::Case) {
-        Some(crate::Parties { plaintiff: name.plaintiff.take(), defendant: name.defendant.take() })
-    } else if citation.authority == Authority::Case {
-        citation.style.as_ref().and_then(|style| metadata::parties(&style.text))
-    } else { None };
+    citation.parties = citation.style.as_ref().filter(|_| citation.authority == Authority::Case)
+        .and_then(|style| metadata::parties(&style.text));
     // Part I of the Constitution Act, 1982 is the Charter, by the name McGill gives it, whether or
     // not the citation writes that name before it.
     if kind_reason == "charter_grammar" && citation.style.is_none() {
@@ -1926,62 +1710,34 @@ fn full_citation(
     citation
 }
 
-fn back_citation(
-    text: &str,
-    core: &Hit,
-    (form, note, oscola, french): (Form, Option<u32>, bool, bool),
-    source_name: Option<&crate::SourceCaseName>,
-    previous_end: usize,
-    limit: usize,
-) -> Citation {
+fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usize, limit: usize) -> Citation {
     let inline_reference = INLINE_REFERENCE.find_screened(&text[core.clone()]).map(|matched| crate::InlineReference {
         span: span(text, core.start + matched.start()..core.start + matched.end()),
         note: INLINE_NOTE.captures_screened(matched.as_str()).and_then(|captures|
             captures.name("note").and_then(|note| note.as_str().parse().ok())),
     });
-    let tail = metadata::tail(
-        text,
-        core.end,
-        limit,
-        TailRules {
-            core_end: inline_reference.as_ref().map(|reference| reference.span.end),
-            oscola,
-            ..TailRules::default()
-        },
-    );
-    let mut citation = blank_citation(text, form, Authority::Unknown, core.clone(), "reference_grammar");
-    citation.fields.note = note;
+    let mut tail = metadata::tail(text, core.end, limit, TailRules {
+        core_end: inline_reference.as_ref().map(|reference| reference.span.end),
+        oscola: back.oscola,
+        ..TailRules::default()
+    });
+    let mut citation = blank_citation(text, back.form, Authority::Unknown, core.clone(), "reference_grammar");
+    citation.fields.note = back.note;
     citation.fields.inline_reference = inline_reference;
-    citation.fields.source_case_name = source_name.cloned();
-    citation.fields.volume = citation.fields.source_case_name.as_mut().and_then(|name| name.volume.take());
-    if french {
+    if back.french {
         citation.language = Some("fr".to_owned());
     }
-    let name = (form == Form::Supra)
-        .then(|| {
-            if citation.fields.volume.is_some() {
-                source_name.and_then(|source| source.antecedent_guess.as_ref()
-                    .map(|name| source.full_span_start..source.full_span_start + name.len()))
-            } else {
-                antecedent_name(text, core.start, previous_end)
-            }
-        })
-        .flatten();
-    let start = name.as_ref().map_or(core.start, |name| name.start);
+    let name = (back.form == Form::Supra).then(|| antecedent_name(text, core.start, previous_end)).flatten();
+    // A supra that opens a parenthesis opens with it ("(supra note 6 at 679)").
+    let opened = back.form == Form::Supra && text[..core.start].ends_with('(');
+    let start = name.as_ref().map_or(core.start - usize::from(opened), |name| name.start);
     if let Some(name) = name {
         citation.reasons.push("same_text_style".to_owned());
         citation.short_name = Some(text[name.clone()].to_owned());
         citation.style = Some(span(text, name));
     }
-    if !tail.pinpoints.is_empty() || tail.pin_cite_kind.is_some() {
-        citation.reasons.push("pinpoint_grammar".to_owned());
-    }
-    let source_pin = source_name.and_then(|name| name.pin_cite.as_ref());
-    citation.full_span = span(text, start..source_pin.map_or(tail.end, |pin| tail.end.max(pin.end)));
-    citation.pinpoints = tail.pinpoints;
-    citation.parentheticals = tail.parentheticals;
-    citation.fields.pin_cite = tail.pin_cite;
-    citation.fields.pin_cite_kind = tail.pin_cite_kind;
+    apply_tail(&mut citation, &mut tail);
+    citation.full_span = span(text, start..tail.end);
     citation
 }
 
@@ -1999,12 +1755,14 @@ fn cores(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<C
     let ranges = boundaries.windows(2).map(|range| (range[0], range[1])).collect::<Vec<_>>();
     let (text, options): (std::sync::Arc<str>, Options) = (text.into(), options.clone());
     crate::read_each(ranges, move |&(start, end)| {
+        let shift = |range: &mut Hit| *range = range.start + start..range.end + start;
         cores_in(&text[start..end], &options, &[], enrich).into_iter().map(move |mut core| {
-            core.span = core.span.start + start..core.span.end + start;
-            if let CoreKind::Full(anchor) = &mut core.kind {
-                anchor.span = core.span.clone();
-                anchor.preceding_text_end = anchor.preceding_text_end.map(|end| start + end);
-                anchor.source_span = anchor.source_span.take().map(|span| span.start + start..span.end + start);
+            match &mut core {
+                Core::Full(anchor) => {
+                    shift(&mut anchor.span);
+                    if let Some(source) = &mut anchor.source_span { shift(source); }
+                }
+                Core::Back(span, _) | Core::Unknown(span, _) => shift(span),
             }
             core
         }).collect::<Vec<_>>()
@@ -2012,36 +1770,14 @@ fn cores(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<C
 }
 
 fn cores_in(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<Core> {
-    // A kind of authority left out is not read: the name scan reads reports and journals, the US grammars those and
-    // statutes.
-    let reports = options.reads_authority(&[Authority::Case, Authority::Journal]);
-    let reads_us = options.reads_us() && options.reads_authority(&[Authority::Case, Authority::Journal, Authority::Statute]);
-    let mut cores = citation_anchors(text, options.us_forms(), options.styles.as_deref(), scopes, enrich, reads_us,
-        options.jurisdictions.as_deref(), reports, options.reporter_names, options.ocr_repairs)
-        .into_iter()
-        .map(|anchor| Core {
-            span: anchor.span.clone(),
-            kind: CoreKind::Full(anchor),
-        })
-        .collect::<Vec<_>>();
+    let mut cores = citation_anchors(text, options, scopes, enrich).into_iter().map(Core::Full).collect::<Vec<_>>();
     if !enrich { return cores; }
-    let mut stage = crate::phase_timing().then(|| (std::time::Instant::now(), String::new()));
-    let mut lap = |name: &str| if let Some((started, laps)) = &mut stage {
-        laps.push_str(&format!("phase\tfind.cores.{name}\t{}\n", started.elapsed().as_micros()));
-        *started = std::time::Instant::now();
-    };
-    let taken = cores
-        .iter()
-        .map(|core| core.span.clone())
-        .collect::<Vec<_>>();
+    let taken = CitationRanges::new(cores.iter().map(|core| core.span().clone()));
     cores.extend(back_reference_cores(text, &taken));
-    cores.sort_by_key(|core| core.span.start);
-    lap("back_references");
+    cores.sort_by_key(|core| core.span().start);
     let unknown = unknown_cores(text, &cores);
     cores.extend(unknown);
-    cores.sort_by_key(|core| core.span.start);
-    lap("unknown");
-    if let Some((_, laps)) = &stage { eprint!("{laps}"); }
+    cores.sort_by_key(|core| core.span().start);
     cores
 }
 
@@ -2049,16 +1785,7 @@ fn cores_in(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Ve
 /// style, and each party that is not the Crown or a state.
 fn reference_names(citation: &Citation) -> Vec<String> {
     let mut names = crate::resolve::candidate_names(citation);
-    names.retain(|name| {
-        let lower = name.trim().to_lowercase();
-        let source_name = citation.fields.source_case_name.is_some() && citation.parties.as_ref().is_some_and(|parties|
-            parties.plaintiff.as_deref() == Some(name.as_str()) || parties.defendant.as_deref() == Some(name.as_str()));
-        name.chars().count() >= 3
-            && name.chars().next().is_some_and(char::is_uppercase)
-            && if source_name {
-                !name.ends_with('.') && !SOURCE_NAME_EXCLUDED.is_match(&name.to_lowercase()).expect("source name exclusion")
-            } else { !generic_party(&lower) }
-    });
+    names.retain(|name| name.chars().count() >= 3 && name.chars().next().is_some_and(char::is_uppercase) && !generic_party(name));
     names
 }
 
@@ -2066,51 +1793,6 @@ fn word_boundary(text: &str, start: usize, end: usize) -> bool {
     !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
         && !text[end..].chars().next().is_some_and(char::is_alphanumeric)
 }
-
-static MARKUP_REFERENCE_FOLLOWING: LazyLock<CompiledGrammar> = LazyLock::new(|| {
-    legal_grammar::compile_python_table_entry("ref.markup.following")
-        .expect("pinned markup reference exclusion")
-});
-static SOURCE_REFERENCE: LazyLock<String> = LazyLock::new(|| {
-    legal_grammar::load_tables().expect("grammar corpus")["ref.us.name-pincite"].entry.pattern.clone()
-});
-/// `ref.us.name-pincite` read as the boundary before its name and the pinpoint after it, each compiled
-/// once: the name itself is a literal the caller escapes.
-static SOURCE_REFERENCE_PARTS: LazyLock<(CompiledGrammar, CompiledGrammar)> = LazyLock::new(|| {
-    let (head, rest) = SOURCE_REFERENCE.split_once("{{name}}").expect("reference names a name");
-    let (boundary, rest) = head.strip_suffix("(?:(?<name>").zip(rest.strip_prefix("))"))
-        .expect("reference opens with its name");
-    (legal_grammar::compile_python_pattern(boundary, "").expect("reference boundary"),
-        legal_grammar::compile_python_pattern(&format!("^(?:{rest})"), "").expect("reference pinpoint"))
-});
-
-/// Where `ref.us.name-pincite` matches with `name` in `text[after..]`, each with its pinpoint, as
-/// iterating its compiled pattern would find them: a match starts only where the name is written, at
-/// the boundary before it, with the pinpoint right after it, and the search resumes where it ends.
-fn source_reference_pins(text: &str, after: usize, name: &str) -> Vec<(usize, Span)> {
-    let (boundary, rest) = &*SOURCE_REFERENCE_PARTS;
-    let haystack = &text[after..];
-    let mut pins = Vec::new();
-    let mut from = 0;
-    while let Some(found) = haystack[from..].find(name) {
-        let at = from + found;
-        let end = at + name.len();
-        let bounded = boundary.find_from_pos(haystack, at).expect("reference boundary match")
-            .is_some_and(|matched| matched.start() == at);
-        match bounded.then(|| rest.captures(&haystack[end..]).expect("source reference match")).flatten() {
-            Some(captures) => {
-                let pin = captures.name("pin_cite").expect("source reference pinpoint");
-                pins.push((after + at, span(text, after + end + pin.start()..after + end + pin.end())));
-                from = end + captures.get(0).unwrap().end();
-            }
-            None => from = at + name.chars().next().map_or(1, char::len_utf8),
-        }
-    }
-    pins
-}
-static SOURCE_NAME_EXCLUDED: LazyLock<CompiledGrammar> = LazyLock::new(|| {
-    legal_grammar::compile_python_table_entry("ref.us.excluded-name").expect("pinned reference names")
-});
 
 /// Where each of a set of names is written in a text, found in one pass.
 struct Occurrences {
@@ -2143,131 +1825,42 @@ impl Occurrences {
 /// Bare case-name references (`Jordan at para 12`, `Roe at 240`) to a full
 /// citation earlier in the text, and a name conjoined to the citation in
 /// front of it (`...; see Oakes, supra note 4 and Jordan.`).
-fn case_name_references(text: &str, citations: &[Citation], source_markup: Option<&crate::clean::Markup<'_>>,
-    early_references: bool) -> Vec<Citation> {
+fn case_name_references(text: &str, citations: &[Citation], early_references: bool) -> Vec<Citation> {
     let mut names = Vec::new();
     for citation in citations.iter().filter(|citation| citation.form == Form::Full) {
         for name in reference_names(citation) {
-            let source_field = citation.fields.source_case_name.as_ref().and(citation.parties.as_ref()).and_then(|parties| {
-                if parties.plaintiff.as_deref() == Some(&name) { Some(true) }
-                else if parties.defendant.as_deref() == Some(&name) { Some(false) }
-                else { None }
-            });
-            names.push((name, citation.span.end, citation.full_span.start, citation.authority, source_field));
+            names.push((name, citation.span.end, citation.full_span.start, citation.authority));
         }
     }
     names.sort_by_key(|(name, ..)| std::cmp::Reverse(name.len()));
     names.dedup_by(|left, right| left.0 == right.0);
-    let mut taken = CitationRanges::new(citations
-        .iter()
-        .map(|citation| {
-            citation.signal.as_ref().map_or(citation.full_span.start, |signal| signal.start)
-                ..citation.full_span.end
-        })
-        );
+    let mut taken = CitationRanges::new(citations.iter().map(|citation|
+        citation.signal.as_ref().map_or(citation.full_span.start, |signal| signal.start)..citation.full_span.end));
     let occurrences = Occurrences::new(text, names.iter().map(|(name, ..)| name.as_str()));
     let mut found: Vec<Citation> = Vec::new();
-    for (name, after, before, authority, source_field) in names {
-        let source_pins = source_field.map(|_| source_reference_pins(text, after, &name)).unwrap_or_default();
-        // Eyecite permits variable whitespace within an emphasized name and
-        // only punctuation/whitespace between that name and the closing tag.
-        let name_pattern = source_markup.map(|_| legal_grammar::compile_python_pattern(&legal_grammar::fill_table_entry("ref.markup.source-name", "name",
-            &name.split(crate::text::python_whitespace).filter(|value| !value.is_empty())
-                .map(regex::escape).collect::<Vec<_>>().join(r"\s+")).expect("markup reference template"), "")
-            .expect("escaped markup name"));
-        let styled = source_markup.map(|markup| {
-            let offset = markup.source_offset(after);
-            name_pattern.as_ref().unwrap().captures_iter(&markup.source[offset..]).filter_map(|captures| {
-                let captures = captures.expect("markup name match");
-                let matched = captures.get(0)?;
-                let name = captures.name("name")?;
-                let name = markup.text_range(offset + name.start()..offset + name.end());
-                let full = markup.text_range(offset + matched.start()..offset + matched.end());
-                (name.start >= after
-                    && !MARKUP_REFERENCE_FOLLOWING.is_match(&text[full.end..]).expect("markup reference exclusion"))
-                    .then_some((name, full))
-            }).collect::<Vec<_>>()
-        }).unwrap_or_default();
+    for (name, after, before, authority) in names {
         // A brief may refer to a case by its name and a pinpoint before it first cites it in full
         // ("Oakes at 138" … "R v Oakes, [1986] 1 SCR 103"): such a reference has no earlier citation.
         let early = if early_references { occurrences.within(&name, 0, before) } else { Vec::new() };
-        let mut matches: Vec<_> = occurrences.within(&name, after, text.len()).into_iter()
-            .chain(styled.iter().map(|(range, _)| range.clone())).chain(early.iter().cloned()).collect();
+        let mut matches: Vec<_> = occurrences.within(&name, after, text.len()).into_iter().chain(early.iter().cloned()).collect();
         matches.sort_by_key(|range| (range.start, range.end));
         matches.dedup();
         for matched in matches {
-            let start = matched.start;
-            let end = matched.end;
-            let markup = styled.iter().find(|(range, _)| *range == matched).map(|(_, range)| range);
-            let existing = source_field.and_then(|_| found.iter().position(|citation|
-                citation.span.start <= start && end <= citation.span.end
-                    && citation.fields.source_case_name.is_none()));
-            if existing.is_none() && taken.overlaps(&(start..end)) {
-                continue;
-            }
+            let (start, end) = (matched.start, matched.end);
+            if taken.overlaps(&matched) || !word_boundary(text, start, end) { continue; }
             let previous_end = taken.previous_end(start);
             let limit = taken.next_start(end, text.len());
-            let source_pin = source_pins.binary_search_by_key(&start, |(at, _)| *at).ok()
-                .map(|index| &source_pins[index].1).filter(|pin| pin.end <= limit).cloned();
-            if markup.is_none() && source_pin.is_none() && !word_boundary(text, start, end) { continue; }
             let tail = metadata::tail(text, end, limit, TailRules::default());
             let conjoined = previous_end > 0 && {
                 let gap = text[previous_end..start].trim_matches(javascript_whitespace);
                 let gap = gap.strip_prefix(',').unwrap_or(gap).trim_start();
                 matches!(gap, "and" | "&" | "et")
-                    && text[end..limit]
-                        .trim_start_matches(javascript_whitespace)
-                        .chars()
-                        .next()
+                    && text[end..limit].trim_start_matches(javascript_whitespace).chars().next()
                         .is_none_or(|character| ".;".contains(character))
             };
-            if tail.pinpoints.is_empty() && source_pin.is_none() && !conjoined && markup.is_none() {
-                continue;
-            }
-            if early.contains(&matched) && (tail.pinpoints.is_empty() || markup.is_some() || source_pin.is_some()) {
-                continue;
-            }
-            let mut citation =
-                blank_citation(text, Form::Reference, authority, start..end, "case_name_reference");
-            citation.style = Some(span(text, start..end));
-            citation.short_name = Some(name.clone());
-            citation.full_span = span(text, markup.map_or(start, |range| range.start)
-                ..markup.map_or(tail.end, |range| tail.end.max(range.end)));
-            if !tail.pinpoints.is_empty() {
-                citation.reasons.push("pinpoint_grammar".to_owned());
-            }
-            citation.pinpoints = tail.pinpoints;
-            citation.parentheticals = tail.parentheticals;
-            citation.fields.pin_cite = tail.pin_cite;
-            if let Some(plaintiff) = source_field.filter(|_| source_pin.is_some() || markup.is_some()) {
-                let reference_end = source_pin.as_ref().map_or(end, |pin| pin.end);
-                let source_start = if source_pin.is_some() { start } else { markup.map_or(start, |range| range.start) };
-                let source_end = if source_pin.is_some() { reference_end } else { markup.map_or(tail.end, |range| range.end) };
-                citation.parties = Some(crate::Parties {
-                    plaintiff: plaintiff.then(|| name.clone()), defendant: (!plaintiff).then(|| name.clone()),
-                });
-                citation.fields.source_case_name = Some(crate::SourceCaseName {
-                    full_span_start: source_start, full_span_end: Some(source_end),
-                    reference_span: Some(span(text, start..reference_end)), pin_cite: source_pin.clone(),
-                    ..Default::default()
-                });
-                if let Some(pin) = source_pin {
-                    citation.full_span.end = citation.full_span.end.max(pin.end);
-                    citation.full_span.text = text[citation.full_span.start..citation.full_span.end].to_owned();
-                    citation.fields.pin_cite = Some(pin);
-                }
-            }
+            if tail.pinpoints.is_empty() && (!conjoined || early.contains(&matched)) { continue; }
+            let mut citation = name_reference(text, &name, matched, authority, "case_name_reference", tail);
             citation.signal = signal(text, previous_end, start);
-            if let Some(index) = existing {
-                if citation.fields.source_case_name.is_some() {
-                    let original = &mut found[index];
-                    original.parties = citation.parties;
-                    original.fields.source_case_name = citation.fields.source_case_name;
-                    original.fields.pin_cite = citation.fields.pin_cite.or(original.fields.pin_cite.take());
-                    original.full_span = span(text, original.full_span.start..original.full_span.end.max(citation.full_span.end));
-                }
-                continue;
-            }
             taken.push(citation.signal.as_ref().map_or(start, |signal| signal.start)..citation.full_span.end);
             found.push(citation);
         }
@@ -2294,14 +1887,8 @@ pub(crate) fn short_form_references(text: &str, citations: &[Citation], defined:
             let limit = taken.next_start(end, text.len());
             let tail = metadata::tail(text, end, limit, TailRules::default());
             if tail.pinpoints.is_empty() && !bare { continue; }
-            let mut citation = blank_citation(text, Form::Reference, Authority::Unknown, start..end,
-                if tail.pinpoints.is_empty() { "short_form_mention" } else { "short_form_reference" });
-            citation.style = Some(span(text, start..end));
-            citation.short_name = Some(name.clone());
-            citation.full_span = span(text, start..tail.end.max(end));
-            citation.pinpoints = tail.pinpoints;
-            citation.parentheticals = tail.parentheticals;
-            citation.fields.pin_cite = tail.pin_cite;
+            let reason = if tail.pinpoints.is_empty() { "short_form_mention" } else { "short_form_reference" };
+            let citation = name_reference(text, &name, start..end, Authority::Unknown, reason, tail);
             taken.push(citation.full_span.start..citation.full_span.end);
             found.push(citation);
         }
@@ -2327,51 +1914,33 @@ pub(crate) fn bare_locator_reference(text: &str, written: Hit, name: Option<Stri
 
 /// Every citation in document order, numbered by position.
 pub fn find(text: &str, options: &Options) -> Vec<Citation> {
-    discover(text, options, None, true)
+    discover(text, options, true)
 }
 
 /// Native citation occurrences, without source-only discoveries or identity and
 /// name-reference metadata that the occurrence projection does not consume.
 pub fn find_occurrences(text: &str, options: &Options) -> Vec<Citation> {
-    discover(text, options, None, false)
+    discover(text, options, false)
 }
 
 /// Reference occurrences use the same discovery, written names and pinpoint
 /// extents as citation occurrences. The inline marker remains a separate span.
 pub fn find_references(text: &str) -> Vec<Citation> {
-    discover(text, &Options::default(), None, true).into_iter()
+    discover(text, &Options::default(), true).into_iter()
         .filter(|citation| citation.fields.inline_reference.is_some()).collect()
 }
 
-pub(crate) fn discover(text: &str, options: &Options, markup: Option<&crate::clean::Markup<'_>>, enrich: bool) -> Vec<Citation> {
+pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citation> {
     let mut scopes = options.notes.iter().flatten()
         .flat_map(|note| [note.start, note.end]).collect::<Vec<_>>();
     scopes.sort_unstable();
-    // The clock is read only when timing: WebAssembly without a host clock has none.
-    let timing = crate::phase_timing();
-    let cores_started = timing.then(std::time::Instant::now);
     let cores = cores(text, options, &scopes, enrich);
-    if let Some(started) = cores_started {
-        eprintln!("phase	find.cores	{}", started.elapsed().as_micros());
-    }
-    let enrich_started = timing.then(std::time::Instant::now);
     if cores.is_empty() { return Vec::new(); }
-    #[cfg(not(feature = "us"))]
-    let source_names: std::collections::BTreeMap<usize, crate::SourceCaseName> = Default::default();
-    #[cfg(feature = "us")]
-    let source_names = if enrich { crate::us::case_names(text, &cores.iter().filter_map(|core| match &core.kind {
-        CoreKind::Full(anchor) if anchor.reading.as_ref().is_some_and(|reading| reading.source_captured()) =>
-            Some((anchor.source_span.as_ref().unwrap_or(&core.span).clone(),
-                anchor.reading.as_ref().filter(|reading| reading.short_at.is_some())
-                    .map(|reading| reading.fields.source_groups.get("page").and_then(Option::as_deref).unwrap_or("")),
-                anchor.preceding_text_end)),
-        _ => None,
-    }).collect::<Vec<_>>(), markup) } else { Default::default() };
     // Paragraph tokens inside a recognized citation are suppressed by the
     // source tokenizer's overlap rule; keep those newlines inside its token.
-    let source_spans: Vec<_> = cores.iter().filter_map(|core| match &core.kind {
-        CoreKind::Full(anchor) if anchor.reading.as_ref().is_some_and(|r| r.source_captured()) =>
-            Some(anchor.source_span.as_ref().unwrap_or(&core.span)),
+    let source_spans: Vec<_> = cores.iter().filter_map(|core| match core {
+        Core::Full(anchor) if anchor.reading.as_ref().is_some_and(|r| r.source_captured()) =>
+            Some(anchor.source_span.as_ref().unwrap_or(&anchor.span)),
         _ => None,
     }).collect();
     let paragraphs: Vec<_> = text.match_indices('\n').map(|(at, _)| at).filter(|at| {
@@ -2384,44 +1953,43 @@ pub(crate) fn discover(text: &str, options: &Options, markup: Option<&crate::cle
     // Whether the text between each core and the next is a parallel's gap, read once whatever core reaches past it.
     let gaps: Vec<std::cell::OnceCell<bool>> = (1..cores.len()).map(|_| std::cell::OnceCell::new()).collect();
     let gap = |at: usize| *gaps[at].get_or_init(|| metadata::parallel_gap(text,
-        cores[at].span.end.min(cores[at + 1].span.start), cores[at + 1].span.start));
+        cores[at].span().end.min(cores[at + 1].span().start), cores[at + 1].span().start));
     for (index, core) in cores.iter().enumerate() {
+        let core_span = core.span();
         let scope_end = if options.notes.is_some() {
-            scopes.get(scopes.partition_point(|at| *at <= core.span.start)).copied().unwrap_or(text.len())
+            scopes.get(scopes.partition_point(|at| *at <= core_span.start)).copied().unwrap_or(text.len())
         } else { text.len() };
-        let limit = cores.get(index + 1).map_or(text.len(), |next| next.span.start).min(scope_end);
-        let floor = previous_end.min(core.span.start).max(scope_floor(&scopes, core.span.start));
-        let source_start = match &core.kind {
-            CoreKind::Full(anchor) => anchor.source_span.as_ref().map_or(core.span.start, |span| span.start),
-            _ => core.span.start,
-        };
-        let source_name = source_names.get(&source_start);
+        let limit = cores.get(index + 1).map_or(text.len(), |next| next.span().start).min(scope_end);
+        let floor = previous_end.min(core_span.start).max(scope_floor(&scopes, core_span.start));
         // A full case's trailing court/date may follow its parallels, never
         // a later citation with other text in between ("..., at para 162.
         // The ... R v Fontaine, [2004] 1 SCR 702": that bracketed year is
         // Fontaine's, not Stone's).
-        let paragraph_end = paragraphs.get(paragraphs.partition_point(|at| *at < core.span.end)).copied()
+        let paragraph_end = paragraphs.get(paragraphs.partition_point(|at| *at < core_span.end)).copied()
             .unwrap_or(text.len()).min(scope_end);
         let reach = (index..cores.len() - 1)
-            .find(|&at| cores[at + 1].span.start >= paragraph_end || !gap(at))
-            .map_or(paragraph_end, |at| cores[at + 1].span.start.min(paragraph_end));
-        let mut citation = match &core.kind {
-            CoreKind::Full(anchor) => full_citation(text, anchor, floor, limit, reach,
-                source_name, enrich.then_some(options)),
-            CoreKind::Back {
-                form,
-                note,
-                oscola,
-                french,
-            } => back_citation(text, &core.span, (*form, *note, *oscola, *french), source_name, floor, limit),
-            CoreKind::Unknown(section) => {
-                let mut citation =
-                    blank_citation(text, Form::Unknown, Authority::Unknown, core.span.clone(), "section_symbol");
+            .find(|&at| cores[at + 1].span().start >= paragraph_end || !gap(at))
+            .map_or(paragraph_end, |at| cores[at + 1].span().start.min(paragraph_end));
+        let mut citation = match core {
+            Core::Full(anchor) => full_citation(text, anchor, floor, limit, reach, enrich.then_some(options)),
+            Core::Back(span, back) => back_citation(text, span, back, floor, limit),
+            Core::Unknown(span, section) => {
+                let mut citation = blank_citation(text, Form::Unknown, Authority::Unknown, span.clone(), "section_symbol");
                 citation.fields.section = Some(section.clone());
-                citation.fields.source_case_name = source_name.cloned();
                 citation
             }
         };
+        // A short form written right after a supra ("Kaiser Foundation, supra, 13 Cal.App.5th at 1146") is named by it:
+        // the supra is the short form's name, no reference of its own.
+        if citation.form == Form::Short && citations.last().is_some_and(|supra: &Citation| supra.form == Form::Supra
+            && supra.style.is_some() && text[supra.full_span.end.min(core_span.start)..core_span.start]
+                .trim_matches(|character: char| character == ',' || javascript_whitespace(character)).is_empty()) {
+            let supra = citations.pop().expect("the supra");
+            floors.pop();
+            citation.full_span = span(text, supra.full_span.start..citation.full_span.end);
+            citation.short_name = supra.short_name;
+            citation.style = supra.style;
+        }
         if enrich {
             if let Some(subject) = commented_work(text, &mut citation, &citations, &floors) {
                 citations.truncate(subject);
@@ -2434,36 +2002,18 @@ pub(crate) fn discover(text: &str, options: &Options, markup: Option<&crate::cle
         // citation is a floor, so a style never reaches back into a preceding
         // supra/ibid pinpoint ("supra note 3 at para 43. R v Lukacs").
         previous_end = citation.fields.explicit_short_span.as_ref().or(citation.fields.pin_cite.as_ref())
-            .map_or(core.span.end, |suffix| suffix.end.max(core.span.end));
+            .map_or(core_span.end, |suffix| suffix.end.max(core_span.end));
         citations.push(citation);
         floors.push(floor);
     }
-    // Eyecite's IdToken/SupraToken discovery is independent of the longer native
-    // note-reference core: a source token can survive an overlapping native
-    // reporter extent (for example, a note number read as reporter volume).
-    let core_starts: std::collections::HashSet<usize> = cores.iter().map(|core| core.span.start).collect();
-    for (&start, source) in &source_names {
-        let Some(form) = source.reference_form else { continue; };
-        if core_starts.contains(&start) { continue; }
-        let token = source.token_span.as_ref().expect("source reference token");
-        let floor = scope_floor(&scopes, start);
-        let limit = scopes.get(scopes.partition_point(|at| *at <= start)).copied().unwrap_or(text.len());
-        let mut citation = back_citation(text, &(token.start..token.end),
-            (form, None, false, false), Some(source), floor, limit);
-        citation.fields.inline_reference = None;
-        citations.push(citation);
-    }
     let mut citations = join_links(text, join_legislation(text, citations));
     if enrich {
-        let references = case_name_references(text, &citations, markup, options.early_references);
+        let references = case_name_references(text, &citations, options.early_references);
         citations.extend(references);
     }
     citations.sort_by_key(|citation| citation.span.start);
     for (index, citation) in citations.iter_mut().enumerate() {
         citation.index = index;
-    }
-    if let Some(started) = enrich_started {
-        eprintln!("phase	find.enrich	{}", started.elapsed().as_micros());
     }
     citations
 }
@@ -2837,19 +2387,13 @@ fn name_charter(citation: &mut Citation) {
     }
 }
 
-/// Eyecite helpers.filter_citations: source extents order references and
-/// suppress a reference overlapping a citation, or supra overlapping a short.
+/// Eyecite helpers.filter_citations: one citation per core, the last read, in order of full extent; a reference
+/// overlapping a citation gives way, and so does a supra overlapping a short form.
 /// Native occurrence adapters consume `find` directly, before this projection.
 pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
     let extent = |citation: &Citation, full| {
-        let name = citation.fields.source_case_name.as_ref();
-        if full {
-            (name.map_or(citation.full_span.start, |name| name.full_span_start),
-             name.and_then(|name| name.full_span_end).unwrap_or(citation.full_span.end))
-        } else {
-            let span = name.and_then(|name| name.reference_span.as_ref()).unwrap_or(&citation.span);
-            (span.start, span.end)
-        }
+        let span = if full { &citation.full_span } else { &citation.span };
+        (span.start, span.end)
     };
     let mut by_span = std::collections::HashMap::new();
     let mut ordered = Vec::new();
@@ -2911,33 +2455,17 @@ pub fn note_references(text: &str) -> Vec<NoteReference> {
         .collect()
 }
 
-/// Whether `text` holds a citation core (no case-name fallback).
-pub(crate) fn has_core_citation(text: &str) -> bool {
-    !citation_hits(text).is_empty()
-}
-
 /// Whether `text` holds a citation core or a two-party case name.
 pub fn has_citation(text: &str) -> bool {
-    has_core_citation(text) || CASE_NAME.is_match_screened(text)
+    !citation_hits(text).is_empty() || CASE_NAME.is_match_screened(text)
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(
-        REPORTER_PARTS, JOURNAL_CUE, TREATY, PARLIAMENTARY_COMMONWEALTH, DATABASE,
-        SECONDARY_SOURCES, SECONDARY_SCREEN, MARKUP_REFERENCE_FOLLOWING,
-        SOURCE_REFERENCE, SOURCE_REFERENCE_PARTS, SOURCE_NAME_EXCLUDED;
-        screened
-        CITATION_PATTERN, REPORTER_MONTH, REPORTER_WORD, CASE_NAME, SIGNAL_PREFIX,
-        INTRODUCTORY_SIGNAL, INTRODUCTORY_PREFIX, BACK_REFERENCE, INLINE_REFERENCE, INLINE_NOTE,
-        NOTE_CROSS_REFERENCE, ANTECEDENT_NAME, SECTION_SYMBOL, REPORTER_PATTERN,
-        JOURNAL_PATTERN, LAW_SUBDIVISION, JOURNAL_ARTICLE, ONLINE_SOURCE, CHARTER, CASE_FLOOR,
-        AUTHORITY_LIST, AUTHORITY_LIST_END, MATTER_STYLE, ORDER_OF, ACCESS_DATE, SUPRA_AFTER,
-        GOVERNMENT_AUTHOR, LEGISLATIVE_TITLE, CASE_VERSUS, CASE_LEFT, CASE_LEAD_IN,
-        STYLED_FLOOR, CASE_RE_STYLE, STATUTE_TITLE, STATUTE_PART, TRAILING_DATE, QUOTED_WORK,
-        QUOTED_TITLE, AUTHORED_WORK, PLAIN_WORK, COMMENTED_SUBJECT, REPRINT, REPRINT_LOCATION,
-        LINK_LEAD
-    );
-    for (slot, (_, _, id)) in SECONDARY_LINEAR.iter().enumerate() { SECONDARY_ECMASCRIPT[slot].get_or_init(|| linear(id)); }
-    for (_, _, id, compiled, _) in SECONDARY_SOURCES.iter() { compiled.get_or_init(|| backtracking(id)); }
+    warm_grammars();
+    LazyLock::force(&SECONDARY_FORMS);
+    // The Charter, the journal article and the link are read by their own statics.
+    for form in SECONDARY_FORMS.iter().filter(|form| !matches!(form.id, "cite.ca.charter" | "cite.journal.article" | "cite.url")) {
+        form.grammar();
+    }
 }

@@ -8,6 +8,18 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::OnceLock;
 
+/// A module's grammar statics, each built the first time it is read, and `warm_grammars`, which builds them all now
+/// ([`crate::warm`]): a `screened` grammar ([`Screened`]) is compiled, a `built` static built.
+macro_rules! grammars {
+    (@warm screened $name:ident) => { $name.warm() };
+    (@warm built $name:ident) => { std::sync::LazyLock::force(&$name); };
+    ($($vis:vis $kind:ident $name:ident: $ty:ty = $init:expr;)*) => {
+        $($vis static $name: std::sync::LazyLock<$ty> = std::sync::LazyLock::new(|| $init);)*
+        fn warm_grammars() { $(crate::screen::grammars!(@warm $kind $name);)* }
+    };
+}
+pub(crate) use grammars;
+
 #[derive(Clone, Copy)]
 pub(crate) enum Dialect {
     /// [`legal_grammar::compile_ecmascript_table_entry`].

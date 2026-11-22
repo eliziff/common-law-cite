@@ -1,7 +1,7 @@
 //! Decide whether a quoted excerpt is prose, an authority list or a mix, for
 //! citator treatment extraction.
 
-use crate::find::{citation_hits, has_core_citation};
+use crate::find::citation_hits;
 use crate::text::{trim_javascript_whitespace, utf16_len, ScalarText};
 use regex::Regex;
 use serde::Serialize;
@@ -150,7 +150,7 @@ pub fn classify_citator_excerpt(excerpt: &str) -> ExcerptClassification {
     let cite_char_coverage = cite_chars as f64 / text_length as f64;
     let cite_runs = text
         .split(';')
-        .filter(|segment| has_core_citation(segment))
+        .filter(|segment| !citation_hits(segment).is_empty())
         .count();
     let mut segments = Vec::new();
     let mut cursor = 0;

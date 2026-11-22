@@ -301,7 +301,7 @@ fn us_matches(_: &str) -> Vec<Anchor> {
 #[cfg(feature = "us")]
 fn us_matches(text: &str) -> Vec<Anchor> {
     let named = crate::find::named_reports(text, &crate::find::named_selection(None, true, false, true), true);
-    crate::us::find(text, true, &named, None).into_iter()
+    crate::us::find(text, true, &named).into_iter()
         .map(|found| (found.span.start, found.span.end, us_family(&found.fields).unwrap_or("reporter"))).collect()
 }
 

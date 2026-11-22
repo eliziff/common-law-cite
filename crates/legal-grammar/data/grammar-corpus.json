@@ -356,6 +356,7 @@
         },
         {
           "id": "cite.neutral.numberless",
+          "source": {"authority": "case", "reason": "unreported_grammar", "linear": true},
           "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<court>[A-Z]{2,6}[A-Z0-9]{0,3})\\b",
           "flags": "",
           "canonical": {},
@@ -477,6 +478,7 @@
         },
         {
           "id": "cite.neutral.tribunal",
+          "source": {"authority": "case", "reason": "neutral_grammar", "linear": true},
           "pattern": "\\b(?<year>(?:17|18|19|20)\\d{2})\\s+(?<court>{{neutral_multiword_courts}})\\s+(?<num>\\d+)\\b",
           "flags": "",
           "canonical": {
@@ -756,6 +758,7 @@
         },
         {
           "id": "cite.secondary.manuscript",
+          "source": {"authority": "journal", "reason": "manuscript_grammar"},
           "pattern": "(?<=[\\\"”],\\s)[A-Z][\\w&.'’ ]{2,60}?(?=\\s+\\[\\s*[Ff]orthcoming)|\\((?:1[6-9]|20)\\d{2}\\)(?=(?:\\s*,?\\s*at\\s+[^\\[\\]\\n;]{1,60}?)?\\s*\\[\\s*(?:[Uu]npublished|[Ff]orthcoming)\\b)",
           "flags": "",
           "canonical": {},
@@ -763,6 +766,7 @@
         },
         {
           "id": "cite.secondary.thesis",
+          "source": {"authority": "book", "reason": "thesis_grammar"},
           "pattern": "\\((?:(?:PhD|Ph\\.D\\.|LLM|LL\\.M\\.|LLD|LL\\.D\\.|DCL|D\\.C\\.L\\.|SJD|S\\.J\\.D\\.|JSD|DPhil|D\\.Phil\\.|MA|M\\.A\\.|MSc|BA|BCL|Master['’]?s|Masters|Doctoral|Honours|Hons)\\s+(?:[Tt]hesis|[Dd]issertation|[Mm][ée]moire|[Pp]aper)|[Tt]h[èe]se\\s+de\\s+(?:doctorat|ma[îi]trise)|[Mm][ée]moire\\s+de\\s+ma[îi]trise)\\s*,\\s*[^()\\n]{2,160}?,?\\s*(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -770,6 +774,7 @@
         },
         {
           "id": "cite.secondary.paper",
+          "source": {"authority": "journal", "reason": "paper_grammar"},
           "pattern": "\\((?:[Pp]aper|[Aa]ddress|[Pp]resentation|[Ll]ecture|[Rr]emarks|[Kk]eynote(?:\\s+[Aa]ddress)?|[Ss]peech|[Pp]anel)\\s+(?:delivered|presented|given|prepared)\\s+(?:at|to|for|before)\\s+[^()\\n]{3,200}?(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -777,6 +782,7 @@
         },
         {
           "id": "cite.secondary.dated",
+          "source": {"authority": "journal", "reason": "dated_work_grammar"},
           "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], )|(?<=[\\\"”]))\\((?:(?:(?:last\\s+(?:modified|updated|revised|visited)|accessed|updated|posted)\\s+)?(?:\\d{1,2}\\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?!\\s*,?\\s*online\\b)(?:,?\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))?|(?:1[6-9]|20)\\d{2}\\)\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))",
           "flags": "",
           "canonical": {},
@@ -784,6 +790,7 @@
         },
         {
           "id": "cite.secondary.news",
+          "source": {"authority": "journal", "reason": "news_grammar"},
           "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], ))(?:[Tt]he\\s+)?[A-Z][\\w&.'’-]*(?:\\s+(?:[A-Z][\\w&.'’-]*|of|and|&|the|de|du|la|le|des)){0,6}\\s+\\((?:\\d{1,2}\\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?:\\s+[A-Z]?\\d{1,4}\\b)?",
           "flags": "",
           "canonical": {},
@@ -791,6 +798,7 @@
         },
         {
           "id": "cite.secondary.international",
+          "source": {"authority": "government_document", "reason": "international_grammar"},
           "pattern": "(?:\\b(?:GA|SC|HRC|ECOSOC)\\s+Res\\s+\\d{1,5}[A-Z]?(?:/\\d+)?(?:\\s*\\([IVXLC]+\\))?|\\bUN(?:GA|SC|ESC|HRC)?OR\\b|\\bUN\\s*Doc\\s+[A-Z]{1,8}(?:/[\\w.()-]+)+)(?:\\s*,\\s*(?:UN(?:GA|SC|ESC|HRC)?OR\\b|\\d{1,3}(?:st|nd|rd|th)\\s+[Ss]ess(?:ion)?|[Ss]upp(?:lement)?\\s+No\\s+\\d+[A-Z]?|UN\\s*Doc\\s+[A-Z]{1,8}(?:/[\\w.()-]+)+|[Vv]ol\\s+\\d+|[Aa]nnex(?:\\s+[IVXLC\\d]+)?|[Aa]genda\\s+[Ii]tem\\s+\\d+))*(?:\\s*\\((?:1[6-9]|20)\\d{2}\\))?(?:\\s+\\d{1,5}\\b(?!\\s*(?:UNTS|ILM)))?",
           "flags": "",
           "canonical": {},
@@ -798,6 +806,7 @@
         },
         {
           "id": "cite.secondary.encyclopedia",
+          "source": {"authority": "book", "reason": "encyclopedia_grammar"},
           "pattern": "\\b(?:Canadian\\s+Encyclopedic\\s+Digest|CED(?=\\s*\\()|Halsbury['’]s\\s+Laws\\s+of\\s+(?:Canada|England|Australia))\\b(?:\\s*\\([^()\\n]{1,25}\\))?(?:\\s*,\\s*(?:[\\\"“][^\\\"”\\n]{1,150}[\\\"”]|[A-Z][^,;()\\n\\\"“]{1,80}))*(?:\\s*\\([IVXLC0-9.]{1,15}\\))?",
           "flags": "",
           "canonical": {},
@@ -805,6 +814,7 @@
         },
         {
           "id": "cite.secondary.dictionary",
+          "source": {"authority": "book", "reason": "dictionary_grammar"},
           "pattern": "\\b[A-Z][\\w'’.-]*(?:\\s+(?:[A-Z][\\w'’.-]*|of|the|de|du|la|le)){0,5}\\s+(?:Dictionary|Dictionnaire|Lexicon)\\b[^;\\n\\\"“]{0,80}?,\\s*(?:sub\\s+verbo|s\\s?\\.\\s?v\\.)\\s*[\\\"“][^\\\"”\\n]{1,80}[\\\"”]|\\b[A-Z][\\w'’]*(?:\\s+[A-Z][\\w'’]*){0,5}\\s+(?:Dictionary|Lexicon)\\b(?:\\s*\\([^()\\n]{1,40}\\))?\\s*[‘'\\\"“][^‘'\\\"“\\n]{1,60}[’'\\\"”](?:\\s*\\(def\\s+\\d+\\))?",
           "flags": "",
           "canonical": {},
@@ -812,6 +822,7 @@
         },
         {
           "id": "cite.ca.code",
+          "source": {"authority": "statute", "reason": "code_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\bArts?\\.?\\s+\\d+(?:\\.\\d+)*(?:\\s*[-—–]\\s*\\d+(?:\\.\\d+)*)?(?:\\s*(?:,|and|&|et)\\s*\\d+(?:\\.\\d+)*(?:\\s*[-—–]\\s*\\d+(?:\\.\\d+)*)?)*\\s+(?:CCQ|CcQ|C\\.c\\.Q\\.|CCP|CPC|Cpc|C\\.p\\.c\\.|CCLC|C\\.c\\.B\\.C\\.|CcBC|CCRP|CSA|NCPC|C civ|C\\.\\s?civ\\.|C pén)\\b(?:\\s*\\((?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -819,6 +830,7 @@
         },
         {
           "id": "cite.ca.bylaw",
+          "source": {"authority": "statute", "reason": "bylaw_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?:[Rr]evised\\s+)?[Bb]y-?[Ll]aw\\s+(?:[Nn]o\\.?\\s+)?(?:[A-Z]\\s+)?[A-Z0-9][\\w.]*(?:[-/][\\w.]+)*\\d[\\w.]*",
           "flags": "",
           "canonical": {},
@@ -826,6 +838,7 @@
         },
         {
           "id": "cite.ca.court-rules",
+          "source": {"authority": "court_rule", "reason": "court_rules_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?:[A-Z][\\w'’]*\\s+){0,8}(?:Rules(?:\\s+of\\s+(?:Court|Civil\\s+Procedure|Practice|Procedure|Criminal\\s+Procedure|the\\s+[A-Z][\\w']*(?:\\s+[A-Z][\\w']*){0,4}))?|R[èe]gles\\s+de\\s+(?:pratique|proc[ée]dure)(?:\\s+[\\w'’]+){0,6})(?=,\\s*(?:rr?\\.?|Rules?)\\s+\\d)",
           "flags": "",
           "canonical": {},
@@ -843,6 +856,7 @@
         },
         {
           "id": "cite.parliamentary.record",
+          "source": {"authority": "parliamentary_paper", "reason": "parliamentary_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?<record>Journals(?:\\s+of\\s+the\\s+(?:Legislative\\s+Assembly|House\\s+of\\s+Commons|Senate|National\\s+Assembly))?|Order\\s+Paper|Notice\\s+Paper|Order\\s+Paper\\s+and\\s+Notice\\s+Paper|Feuilleton(?:\\s+et\\s+pr[ée]avis)?|Votes\\s+and\\s+Proceedings|Proc[èe]s-verbaux|Sessional\\s+Papers?|Official\\s+Report\\s+of\\s+Debates(?:\\s+\\(Hansard\\))?|Journal\\s+des\\s+d[ée]bats)\\s*,\\s*(?:(?:(?<session>\\d{1,3}\\s*[-–]\\s*\\d{1,3})\\s*,\\s*)?(?:vol\\s+\\d+\\s*,?\\s*)?(?:No\\s+[\\w-]+\\s*)?\\((?:(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}|(?:1[6-9]|20)\\d{2})\\)|\\d{1,3}\\s*[-–]\\s*\\d{1,3}\\s*,\\s*No\\s+[\\w-]+)",
           "flags": "",
           "canonical": {},
@@ -850,6 +864,7 @@
         },
         {
           "id": "cite.parliamentary.petition",
+          "source": {"authority": "parliamentary_paper", "reason": "parliamentary_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?:e-)?\\d{3,}(?:-\\d{3,})?\\s+\\([^()\\n]{2,60}\\),\\s*\\d{1,3}-\\d{1,3},\\s*(?:paper\\s+|e-)petition\\b",
           "flags": "",
           "canonical": {},
@@ -857,6 +872,7 @@
         },
         {
           "id": "cite.secondary.committee-report",
+          "source": {"authority": "parliamentary_paper", "reason": "parliamentary_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\((?:(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:1[6-9]|20)\\d{2}|(?:1[6-9]|20)\\d{2})\\)\\s*\\((?:Chair|Co-Chairs?|Président[e]?)\\s*:\\s*[^()\\n]{2,80}\\)",
           "flags": "",
           "canonical": {},
@@ -864,6 +880,7 @@
         },
         {
           "id": "cite.secondary.periodical",
+          "source": {"authority": "journal", "reason": "news_grammar"},
           "pattern": "(?:(?<=[\\\"”’'], )|(?<=[\\\"”’'] ))(?:[Tt]he\\s+)?(?:\\[[A-Z][\\w ]{1,30}\\]\\s+)?[A-Z][\\w&.'’-]*(?:\\s+(?:[A-Z][\\w&.'’-]*|of|and|&|the|de|du|la|le|des)){0,6}(?:\\s+\\d{1,4}(?::\\d{1,5})?)?\\s+\\((?:(?:[A-Z][\\w ]{1,30},\\s*)|online\\s+at\\s+)?(?:(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:1[6-9]|20)\\d{2}|[A-Z][a-z]+\\s+(?:1[6-9]|20)\\d{2})\\)(?:\\s+[A-Z]?\\d{1,4}\\b)?",
           "flags": "",
           "canonical": {},
@@ -871,6 +888,7 @@
         },
         {
           "id": "cite.secondary.letter-to-editor",
+          "source": {"authority": "journal", "reason": "news_grammar"},
           "pattern": "\\bLetter\\s+to\\s+the\\s+Editor,\\s*(?:[Tt]he\\s+)?(?:\\[[A-Z][\\w ]{1,30}\\]\\s+)?[A-Z][\\w&.'’-]*(?:\\s+(?:[A-Z][\\w&.'’-]*|of|and|the)){0,6}\\s+\\((?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?:\\s+[A-Z]?\\d{1,4}\\b)?",
           "flags": "",
           "canonical": {},
@@ -878,6 +896,7 @@
         },
         {
           "id": "cite.secondary.coursepack",
+          "source": {"authority": "book", "reason": "coursepack_grammar"},
           "pattern": "\\b[Cc]oursepack\\b[^()\\n]{0,120}?\\([^()\\n]{2,100}(?:1[6-9]|20)\\d{2}\\)|\\([^()\\n]{0,30}(?:Faculty|Facult[ée])[^()\\n]{2,100}(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -885,6 +904,7 @@
         },
         {
           "id": "cite.secondary.intellectual-property",
+          "source": {"authority": "government_document", "reason": "intellectual_property_grammar"},
           "pattern": "\\b(?:(?:Can|US|PCT|EP|UK)\\s+Patent\\s+(?:Application\\s+)?No\\s+[\\w/]+(?:,\\s*(?:Can|US|PCT|EP|UK)\\s+Patent\\s+No\\s+[\\w/]+)*|(?:Can|USA|US|UK|EU)\\s+(?:No\\s+)?(?:TMA)?\\d{5,}|USA\\s+[A-Za-z]{2,4}\\d{6,})\\s*\\((?:(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}|(?:1[6-9]|20)\\d{2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2})\\)",
           "flags": "",
           "canonical": {},
@@ -892,6 +912,7 @@
         },
         {
           "id": "cite.secondary.encyclopedia-ced",
+          "source": {"authority": "book", "reason": "encyclopedia_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\bCED\\s+(?:\\d(?:st|nd|rd|th)|\\(?(?:Ont|West|Ont\\.|West\\.)\\s+\\d(?:st|nd|rd|th)\\)?)(?:\\s*\\(online\\))?(?:\\s*,\\s*(?:[\\\"“][^\\\"”\\n]{1,200}[\\\"”]|[A-Z][^,;\\\"“\\n]{1,120}))*",
           "flags": "",
           "canonical": {},
@@ -899,6 +920,7 @@
         },
         {
           "id": "cite.secondary.jurisclasseur",
+          "source": {"authority": "book", "reason": "encyclopedia_fascicle_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\bin\\s+[^,;\\n]{2,80},\\s*eds?,\\s*(?:JCQ|JurisClasseur\\s+Qu[ée]bec)\\b[^;\\n(]{0,80}(?:\\s*\\((?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -906,6 +928,7 @@
         },
         {
           "id": "cite.journal.bracket-year",
+          "source": {"authority": "journal", "reason": "article_grammar"},
           "pattern": "\\[(?:1[6-9]|20)\\d{2}\\]\\s+(?:RTD\\s+(?:civ|com|eur)|D(?:\\s+(?:Jur|Chron|Somm))?|JCP|Gaz\\s+Pal|Rev\\s+crit\\s+DIP|RDI|Rev\\s+soc|LPA)\\b\\.?(?:\\s+[IV]{1,3}\\b)?(?:\\s+\\d{1,5})",
           "flags": "",
           "canonical": {},
@@ -913,6 +936,7 @@
         },
         {
           "id": "cite.case.international",
+          "source": {"authority": "case", "reason": "international_case_grammar"},
           "pattern": "\\b(?:PCIJ\\s+\\((?:Ser(?:ies)?\\s+[ABC](?:/B)?)\\)\\s+No\\s+\\d+|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ICJ\\s+(?:Rep|Acts\\s+&\\s+Doc|Pleadings)\\s+\\d+|ICJ\\s+Pleadings\\s+\\d+|Inter-Am\\s+(?:Ct|Comm)\\s+HR(?:\\s+\\(Ser\\s+[A-Z]\\)\\s+No\\s+\\d+|,\\s+No\\s+[\\d/]+)|(?:ECHR|EHRR|Eur\\s+Ct\\s+HR)\\s*\\(?Ser\\s+[A-Z]\\)?\\s*\\d*|No\\s+\\d{3,6}/\\d{2}\\s+\\((?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)|\\b(?:IT|ICTR|ICC|SCSL|STL)-\\s?\\d{2}-\\d{1,3}(?:/\\d+)?(?:-[A-Z]{1,5})?\\b|(?:GATT|WTO)\\s+(?:CP\\s+)?(?:Doc|Dec|Rec)\\s+[A-Z][\\w/.-]+|OEA/Ser\\.?\\s*[A-Z][\\w./\\s-]{2,40}?(?=[,(]|\\s\\d)|\\b(?:USA|CDA|MEX|ECC)-[\\w,-]{4,30}|(?:\\d+(?:st|nd|rd|th)\\s+Supp\\s+)?BISD\\s+(?:\\([^()\\n]+\\)\\s+)?\\d+|PCA\\s+\\(Permanent\\s+Court\\s+of\\s+Arbitration\\)|\\[(?:1[6-9]|20)\\d{2}\\]\\s+\\d+\\s+IMT\\s+\\d+)",
           "flags": "",
           "canonical": {},
@@ -920,6 +944,7 @@
         },
         {
           "id": "cite.international.organization",
+          "source": {"authority": "government_document", "reason": "international_grammar"},
           "pattern": "\\b(?:Council\\s+of\\s+Europe,\\s*(?:CA|PA|CM)|OECD|OAS|UNCTAD|UNESCO|WHO|ILO|FAO|IMF|World\\s+Bank)\\b,\\s*(?:[^;\\n]{0,200}?)(?:Doc(?:ument)?s?\\.?\\s+(?:No\\s+)?[A-Z]*[\\w/.()-]*\\d[\\w/.()-]*|Rec\\s+\\d+|Working\\s+Paper\\s+No\\s+\\d+|No\\s+\\d+)\\s*(?:\\((?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -927,6 +952,7 @@
         },
         {
           "id": "cite.foreign.titled-statute",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)(?:\\s+(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)){0,14}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\\s+\\[HL\\])?(?:\\s+(?:\\(No\\s+\\d+\\)\\s+)?(?:1[6-9]|20)\\d{2})?\\s*\\((?:UK|U\\.K\\.|NI|N\\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\\s+South\\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\\s+Australia|SA|Western\\s+Australia|WA|Tasmania|Tas|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\\)(?:\\s*,\\s*(?:(?:1[6-9]|20)\\d{2}\\s*,\\s*)?c\\.?\\s*(?<chapter>\\d{1,4}))?",
           "flags": "",
           "canonical": {},
@@ -964,6 +990,7 @@
         },
         {
           "id": "cite.foreign.uk-instrument",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill", "oscola", "aglc", "nzlsg"]},
           "pattern": "\\b(?:SI|SR(?:\\s*&\\s*O)?|SSI|WSI|ASP|NAWM|SR)\\s+(?:1[6-9]|20)\\d{2}/\\d{1,5}\\b|\\b(?:ASP|NAWM|anaw|asc)\\s+\\d{1,4}\\b(?=\\s*(?:,|$|\\(|\\.))|\\b(?:1[6-9]|20)\\d{2}/\\d{1,4}\\b(?=,\\s*(?:s|r|reg|cl|\\d+\\s+RS)\\b)|\\bNo\\.?\\s+\\d{1,4}\\s+of\\s+(?:1[6-9]|20)\\d{2}\\b",
           "flags": "",
           "canonical": {},
@@ -971,6 +998,7 @@
         },
         {
           "id": "cite.foreign.us-constitution",
+          "source": {"authority": "constitution", "reason": "constitution_grammar", "guides": ["mcgill", "bluebook"]},
           "pattern": "\\b(?:U\\.?S\\.?|[A-Z][A-Za-z]{0,4}\\.?(?:\\s?[A-Z][a-z]{0,4}\\.?)?)\\s+Const\\.?\\s+(?:art\\.?\\s+[IVXLC\\d]+|amend\\.?\\s+[IVXLC\\d]+|pmbl\\.?|preamble)(?:,\\s*§+\\s*[\\d.]+)?(?:,\\s*cl\\.?\\s+\\d+)?",
           "flags": "",
           "canonical": {},
@@ -978,6 +1006,7 @@
         },
         {
           "id": "cite.foreign.us-code",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill", "bluebook"]},
           "pattern": "\\b(?:(?:[A-Z][a-z]{0,5}\\.?\\s+){1,3}(?:Stat|Code|Rev\\s+Stat|Gen\\s+Laws|Comp\\s+Laws|Cons\\s+Laws|Laws)(?:\\s+Ann)?(?:\\s+tit\\s+\\d+)?\\s*§+\\s*[\\d.:-]+[\\w.-]*|U\\.?C\\.?C\\.?\\s*§+|(?:Unif\\.|Model)\\s+(?:[A-Z][\\w.-]*\\s+){1,6}(?:Act|Code)\\s*§+\\s*[\\d.-]+\\s*[\\d.-]+|Uniform\\s+(?:[A-Z][\\w-]*\\s+){1,6}Act\\s*§+\\s*[\\d.-]+|Restatements?(?:\\s+\\((?:First|Second|Third|Fourth)\\))?\\s+of\\s+(?:the\\s+)?(?:[A-Z][\\w-]*|of|the|and)(?:\\s+(?:[A-Z][\\w-]*|of|the|and)){0,6}\\s*§+\\s*[\\d.-]+|\\d{1,3}\\s+(?:US\\s+)?Stat\\s+\\d{1,5}|Pub\\s?L\\s+No\\s+\\d{1,3}\\s*[-—–]\\s*\\d{1,4}|\\d{1,3}\\s+(?:Fed\\s+Reg|USC|CFR|USCA|USCS)\\s+(?:§+\\s*)?[\\d.]+|(?:1[6-9]|20)\\d{2}\\s+[A-Z][a-z]{1,4}\\s+(?:Acts|Laws|Stat)\\s+\\d+)(?:\\s+\\((?:[A-Z][\\w ]{0,20}\\s+)?(?:Supp\\s+)?(?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -985,6 +1014,7 @@
         },
         {
           "id": "cite.foreign.us-legislative",
+          "source": {"authority": "parliamentary_paper", "reason": "foreign_parliamentary_grammar", "guides": ["mcgill", "bluebook"]},
           "pattern": "\\b(?:Bill\\s+)?(?:H\\.?R\\.?|S\\.?|HR\\s+Con\\s+Res|S\\s+Con\\s+Res|HR\\s+Res|S\\s+Res|HJ\\s+Res|SJ\\s+Res|AB|SB|SR|HB)\\s+\\d{1,5},\\s*[^;\\n]{3,300}?,\\s*\\d{2,3}(?:st|nd|rd|th|d)\\s+(?:Cong\\.?|Gen\\s+Assem|Leg)(?:,\\s*(?:\\d+(?:st|nd|rd|th)\\s+Sess|Reg\\s+Sess)?[^;\\n]{0,40}?(?:1[6-9]|20)\\d{2})?(?:\\s*\\((?:enacted|as\\s+passed[^()]*)\\))?|\\b(?:AB|SB|HB|SR|HR|S)\\s+\\d{1,5},\\s*[^;\\n]{3,300}?,\\s*(?:\\d{4}-\\d{4}|\\d+(?:st|nd|rd|th)\\s+(?:Gen\\s+Assem|Leg)),\\s*(?:Reg|Spec)\\s+Sess\\b[^;\\n]{0,40}?(?:1[6-9]|20)\\d{2}|\\bCong\\s+Rec,\\s*(?:daily\\s+ed,\\s*)?vol\\s+\\d+(?:,\\s*\\d+)?,\\s*at\\s+[A-Z]?\\d+(?:\\s*\\((?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)|\\s*\\((?:1[6-9]|20)\\d{2}\\))?|\\bHearing\\s+on\\s+[^,;\\n]{2,40}\\s+Before\\s+the\\s+[^,;\\n]{3,120},\\s*\\d{2,3}(?:st|nd|rd|th)\\s+(?:Cong|Legis)[^;\\n]{0,60}?\\((?:1[6-9]|20)\\d{2}\\)|\\bCommittee\\s+Print\\s+\\((?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -992,6 +1022,7 @@
         },
         {
           "id": "cite.foreign.us-reporter",
+          "source": {"authority": "case", "reason": "foreign_reporter_grammar", "guides": ["mcgill"]},
           "pattern": "\\b\\d{1,4}\\s+(?:US(?:\\s+\\(\\d+\\s+[A-Z][a-z]+\\))?|S\\s?Ct|L\\s?Ed(?:\\s+\\(2d\\))?|F(?:\\s+Supp)?(?:\\s+\\((?:2d|3d|4th)\\))?|F\\s?(?:2d|3d|4th)|P(?:\\s+\\((?:2d|3d)\\))?|A(?:\\s+\\((?:2d|3d)\\))?|N[EW](?:\\s+\\((?:2d|3d)\\))?|S[EW](?:\\s+\\((?:2d|3d)\\))?|So(?:\\s+\\((?:2d|3d)\\))?|Cal\\s+Rptr(?:\\s+\\((?:2d|3d)\\))?|NYS(?:\\s+\\((?:2d|3d)\\))?|BR|FRD|Fed\\s+Cl|FTC|Lab\\s+Arb\\s+Rep\\s+\\(BNA\\))\\s+\\d{1,5}\\b(?:\\s+\\((?:[A-Z][\\w.' ]{0,40}\\s)?(?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -999,6 +1030,7 @@
         },
         {
           "id": "cite.foreign.civil-code",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill"]},
           "pattern": "\\bArts?\\.?\\s+\\d+(?:\\.\\d+)*(?:\\s*[-—–]\\s*\\d+)?\\s+(?:Civil|Criminal|Penal|Commercial|Labour|Family)\\s+Code(?:\\s+of\\s+[A-Z][\\w-]+)?(?:\\s*\\([A-Z][\\w ]{1,30}\\))?",
           "flags": "",
           "canonical": {},
@@ -1006,6 +1038,7 @@
         },
         {
           "id": "cite.foreign.civil-court",
+          "source": {"authority": "case", "reason": "foreign_court_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:Cass\\s+(?:civ|crim|com|soc|req|ch\\s+r[ée]un)(?:\\s+\\d(?:e|re|ère|er))?|Ass\\s+pl[ée]n|Ch\\s+mixte|Cons\\s+const|CE(?:\\s+Ass)?|CA\\s+[A-Z][\\w-]+|Trib\\s+(?:gr\\s+inst|com|corr|admin|inst)\\s+[A-Z][\\w-]+|T\\s?confl|(?:[A-Z][\\w’']*\\s+){0,4}Court,\\s*[A-Z][\\w-]+|BGH|BVerfG|[A-Z][\\w-]*(?:\\s+[\\w-]+){0,5}\\s+\\[[^\\]\\n]{3,60}\\](?:,\\s*[A-Z][\\w-]+)?),\\s*(?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\b",
           "flags": "",
           "canonical": {},
@@ -1013,6 +1046,7 @@
         },
         {
           "id": "cite.foreign.french-instrument",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:Loi|Ordonnance|D[ée]cret|Arr[êe]t[ée]|Loi\\s+organique|Loi\\s+constitutionnelle)\\s+(?:(?:no|n°)\\s*[\\d-]+\\s+)?du\\s+\\d{1,2}(?:er)?\\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)\\s+(?:1[6-9]|20)\\d{2}(?:[^,;\\n]{0,200}?,\\s*JO,\\s*(?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}(?:\\s*\\([^()\\n]{1,10}\\))?(?:,\\s*(?:no\\s+)?\\d+)?)?",
           "flags": "",
           "canonical": {},
@@ -1020,6 +1054,7 @@
         },
         {
           "id": "cite.foreign.french-doctrine",
+          "source": {"authority": "journal", "reason": "foreign_doctrine_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:Juris-?[Cc]lasseur|Encyclop[ée]die\\s+juridique\\s+Dalloz)\\b[^;\\n]{0,200}?(?:fasc\\s+[\\w-]+|No\\s+\\d+)(?:\\s+by\\s+[A-Z][\\w.' -]{2,40})?|\\[(?:1[6-9]|20)\\d{2}\\]\\s+(?:\\d{1,3}\\s+)?(?:Defr[ée]nois|D\\s+(?:Chron|Jur|Somm)|JCP(?:\\s+[GEN])?\\s+(?:I|II|III|IV)|R\\s+Dr\\s+[\\w&\\s]{2,40}?)\\s*,?\\s*(?:[ée]tude\\s+)?\\d+",
           "flags": "",
           "canonical": {},
@@ -1027,6 +1062,7 @@
         },
         {
           "id": "cite.foreign.eu",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["mcgill", "oscola"]},
           "pattern": "\\b(?:Regulation|Directive|Decision)\\s+(?:\\((?:EU|EC|EEC|Euratom)\\)\\s+)?(?:No\\s+)?\\d{1,4}/\\d{1,4}(?:/(?:EU|EC|EEC|CFSP))?\\b|\\[(?:1[6-9]|20)\\d{2}\\]\\s+OJ,?\\s+(?:[LC]\\s*\\d+/\\d+|Annex\\s+[\\d/-]+)",
           "flags": "",
           "canonical": {},
@@ -1034,6 +1070,7 @@
         },
         {
           "id": "cite.foreign.eu-case",
+          "source": {"authority": "case", "reason": "foreign_court_grammar", "guides": ["mcgill", "oscola"]},
           "pattern": "\\bCase\\s+[CTF]-\\d{1,4}/\\d{2}(?:\\s+P)?\\b|\\b[CTF]-\\d{1,4}/\\d{2}(?:\\s+P)?,\\s*\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}-)?\\d+|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}-)?\\d+|\\bECLI:[A-Z]{2}:[A-Z0-9]+:(?:1[6-9]|20)\\d{2}:[\\w.]+",
           "flags": "",
           "canonical": {},
@@ -1041,6 +1078,7 @@
         },
         {
           "id": "cite.foreign.commonwealth-parliament",
+          "source": {"authority": "parliamentary_paper", "reason": "foreign_parliamentary_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:Parliamentary\\s+Debates|Hansard)\\s*(?:\\((?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)|,\\s*[^,;\\n]{2,80},\\s*(?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2})|\\bParl(?:iamentary)?\\s+Paper\\s+No\\s+\\d+(?:\\s*\\((?:1[6-9]|20)\\d{2}\\))?|\\b(?:HC|HL)\\s+Deb\\s+\\((?:\\d{1,2}(?:er)?\\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?|(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\),\\s*vol\\s+\\d+,\\s*cols?\\s+\\d+|\\bMinisterial\\s+Document\\s+Service,\\s*No\\s+[\\d/-]+|\\bB\\d{1,3}-(?:1[6-9]|20)\\d{2}\\b",
           "flags": "",
           "canonical": {},
@@ -1048,6 +1086,7 @@
         },
         {
           "id": "cite.statute.title-year",
+          "source": {"authority": "statute", "reason": "title_year_statute_grammar", "guides": ["oscola", "aglc", "nzlsg"]},
           "pattern": "\\b[A-Z][\\w'’()-]*(?:\\s+(?:[A-Z][\\w'’()-]*|(?:of|the|and|for|to|on|in|etc|a|an))){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance)\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|NT|ACT|NZ|UK|NI|Scot|Wales|Imp)\\))?",
           "flags": "",
           "canonical": {},
@@ -1055,6 +1094,7 @@
         },
         {
           "id": "cite.us.code-section",
+          "source": {"authority": "statute", "reason": "foreign_statute_grammar", "guides": ["bluebook"]},
           "pattern": "\\b(?:\\d{1,3}(?:-[\\dA-Z]{1,4})?\\s+)?(?=[^§\\n;]{0,80}[A-Za-z]\\.[^§\\n;]{0,80}(?:§|\\br\\.))(?!Id\\.)(?:(?:[A-Z][A-Za-z'’]*\\.(?:[A-Z]\\.)*|[A-Z][a-z]+|&)\\s*,?\\s+){1,7}(?:tit\\.\\s*[\\w]+,\\s*)?(?:§§?|r\\.)\\s*[\\dA-Z][\\w.:/-]*(?:\\([\\w]+\\))*(?:\\s+\\((?:[^()\\n]{0,40}(?:1[6-9]|20)\\d{2}|\\{[^{}]{0,30}\\})\\))?",
           "flags": "",
           "canonical": {},
@@ -1062,6 +1102,7 @@
         },
         {
           "id": "cite.us.court-rule",
+          "source": {"authority": "court_rule", "reason": "court_rules_grammar", "guides": ["bluebook"]},
           "pattern": "\\b(?:(?:Fed|[A-Z][a-z]{1,6}|[A-Z]\\.[A-Z]\\.|Pa|Super|Sup|Ill|Iowa|Minn|Mass|Utah|UTAH)\\.?\\s*(?:(?:S\\.|Sup\\.|Super\\.|Ct\\.|Civ\\.|Crim\\.|App\\.|Evid\\.|Bankr\\.|CIV\\.)\\s*)*R\\.\\s*(?:(?:Civ|Crim|App|Evid|Bankr|Juv|CIV)\\.\\s*)?(?:P\\.\\s*)?\\d[\\w.:-]*(?:\\([\\w]+\\))*|\\b(?!(?:Under|Since|Citing|See|Per|By|In|As|Pursuant|Existing|Proposed|The|This|That|Its|Their|Our|Each|Every|Any|New|Former|Current)\\b)(?:[A-Z][a-z]+\\s+){1,3}Rules?\\s+(?:of\\s+Court,\\s+rule\\s+)?\\d[\\w.-]*(?:\\([\\w]+\\))*|\\b(?:MCR|SDCL|HRCP\\s+Rule|M\\.R\\.C\\.P\\.|N\\.D\\.R\\.Civ\\.P\\.|Pa\\.R\\.C\\.P\\.)\\s*\\d[\\w.:-]*(?:\\([\\w]+\\))*)",
           "flags": "",
           "canonical": {},
@@ -1069,6 +1110,7 @@
         },
         {
           "id": "cite.us.opinion",
+          "source": {"authority": "government_document", "reason": "report_grammar", "guides": ["bluebook"]},
           "pattern": "\\b\\d{1,3}\\s+(?:[A-Z][a-z]*\\.\\s+)?(?:Op\\.\\s+Off\\.\\s+Legal\\s+Counsel|Op\\.\\s+Att['’]y\\s+Gen\\.|Att['’]y\\s+Gen\\.\\s+Op\\.)\\s+\\d+(?:\\s+\\((?:1[6-9]|20)\\d{2}\\))?",
           "flags": "",
           "canonical": {},
@@ -1076,6 +1118,7 @@
         },
         {
           "id": "cite.us.book-edition",
+          "source": {"authority": "book", "reason": "book_edition_grammar", "guides": ["bluebook"]},
           "pattern": "\\(\\d+(?:st|nd|rd|th|d)\\s+ed\\.(?:,?\\s+[A-Z][^()\\n]{0,40})?\\s+(?:1[6-9]|20)\\d{2}(?:-\\d{2})?\\)",
           "flags": "",
           "canonical": {},
@@ -1083,6 +1126,7 @@
         },
         {
           "id": "cite.us.periodical",
+          "source": {"authority": "journal", "reason": "news_grammar", "guides": ["bluebook"]},
           "pattern": "\\b\\d{1,4}\\s+(?:[A-Z][A-Za-z.&'’]*\\s+){1,8}\\d{1,5}(?:,\\s*\\d+(?:-\\d+)?)?\\s+\\((?:[A-Z][a-z]{2,5}\\.?\\s+(?:\\d{1,2},\\s+)?)?(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -1090,6 +1134,7 @@
         },
         {
           "id": "cite.aglc.online-at",
+          "source": {"authority": "book", "reason": "encyclopedia_grammar", "guides": ["aglc"]},
           "pattern": "\\(online\\s+at\\s+(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:1[6-9]|20)\\d{2}\\)(?:\\s+\\d+\\s+[A-Z][\\w ]{1,40})?(?:\\s*\\[[\\d,.-]+\\])?",
           "flags": "",
           "canonical": {},
@@ -1097,6 +1142,7 @@
         },
         {
           "id": "cite.case.unreported-commonwealth",
+          "source": {"authority": "case", "reason": "unreported_grammar", "guides": ["oscola", "aglc", "nzlsg"]},
           "pattern": "\\((?:[A-Z][\\w'’]*\\s+){1,6}(?:Court|Tribunal|Commission|Bench)[^()\\n,]{0,40},\\s*[A-Z][\\w'’. -]{1,40}\\s+(?:J|JJ|CJ|P|DP|AJ|JA|M|SM),\\s*(?:\\d{1,2}\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -1104,6 +1150,7 @@
         },
         {
           "id": "cite.secondary.law-reform",
+          "source": {"authority": "government_document", "reason": "report_grammar"},
           "pattern": "\\((?:Report|Discussion\\s+Paper|Issues\\s+Paper|Consultation\\s+Paper|Final\\s+Report|Interim\\s+Report|Research\\s+Paper|Background\\s+Paper|Working\\s+Paper)(?:\\s+No\\s+[\\w-]+)?,\\s*(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+)?(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -1111,6 +1158,7 @@
         },
         {
           "id": "cite.ca.securities",
+          "source": {"authority": "statute", "reason": "securities_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?:[A-Z]{2,5}\\s+)?(?:CSA\\s+)?(?:Staff\\s+)?(?:Notice|National\\s+Instrument|National\\s+Policy|Multilateral\\s+Instrument|Companion\\s+Policy|NI|NP|MI|CP)\\s+\\d{2}-\\d{2,3}(?:[A-Z]{1,3})?\\b(?:\\s*\\((?:1[6-9]|20)\\d{2}\\))?|\\b(?:[A-Z]{2,5}\\s+)?Notice\\s+(?:1[6-9]|20)\\d{2}-\\d{1,3}\\b",
           "flags": "",
           "canonical": {},
@@ -1118,6 +1166,7 @@
         },
         {
           "id": "cite.ca.gazette",
+          "source": {"authority": "statute", "reason": "securities_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\((?<year>(?:1[6-9]|20)\\d{2})\\)\\s+(?<gazette>(?:[A-Z]{1,3}\\s+)?(?:Gaz|GOQ|Gazette))\\s+(?<part>I{1,3}|[A-Z])\\b,?\\s*(?<page>\\d{1,5})(?:\\s*\\([^()\\n]{2,80}\\))?|\\b(?<canlii_year>(?:1[6-9]|20)\\d{2})\\s+(?<canlii_gazette>GOQ)\\s+(?<canlii_part>[1-3])\\s*,\\s*(?<canlii_page>\\d{1,5}[A-Z]?(?:\\s+(?:and|et|Suppl)\\s+(?:(?:19|20)\\d{2}\\s+GOQ\\s+[1-3]\\s*,\\s*)?\\d{1,5})?)(?:\\s*\\[(?<canlii_sequence>\\d)\\])?",
           "flags": "",
           "canonical": {},
@@ -1125,6 +1174,7 @@
         },
         {
           "id": "cite.secondary.correspondence",
+          "source": {"authority": "unknown", "reason": "correspondence_grammar"},
           "pattern": "\\b(?:(?:Telephone|Personal|Email|E-mail|Video)\\s+)?(?:[Ii]nterview|[Ll]etter|[Ee]-?mail|[Mm]emorandum|[Cc]orrespondence|[Pp]ersonal\\s+communication)\\s+(?:from|of|with|by)\\s+[A-Z][^()\\n;]{2,150}?\\((?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)",
           "flags": "",
           "canonical": {},
@@ -1132,6 +1182,7 @@
         },
         {
           "id": "cite.secondary.archival",
+          "source": {"authority": "unknown", "reason": "archival_grammar"},
           "pattern": "\\((?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\),\\s*[A-Z][\\w.' -]{1,40},\\s*[^,;\\n]{0,80}?\\bArchives?\\b[^;\\n(]{0,100}(?:\\([^()\\n]{1,140}\\))?",
           "flags": "",
           "canonical": {},
@@ -1139,6 +1190,7 @@
         },
         {
           "id": "cite.secondary.religious",
+          "source": {"authority": "book", "reason": "religious_text_grammar"},
           "pattern": "\\b(?:Babylonian\\s+Talmud|Jerusalem\\s+Talmud|Mishnah|Tosefta|Qur['’]an|Hadith|Holy\\s+Bible|Bible)\\b,?\\s*[^;\\n]{0,80}?\\b\\d+[ab]?(?::\\d+)?\\b",
           "flags": "",
           "canonical": {},
@@ -1146,6 +1198,7 @@
         },
         {
           "id": "cite.foreign.french-parliament",
+          "source": {"authority": "parliamentary_paper", "reason": "foreign_parliamentary_grammar", "guides": ["mcgill"]},
           "pattern": "\\b(?:Archives\\s+parlementaires|D[ée]bats\\s+parlementaires|Compte\\s+rendu(?:\\s+int[ée]gral)?|Journal\\s+officiel\\s+de\\s+l['’]Empire\\s+fran[çc]ais|Gazette\\s+nationale|Bulletin\\s+officiel|Bulletin\\s+de\\s+la\\s+semaine)\\b[^;\\n]{0,160}?(?:\\bt\\s+\\d+|No\\s+[\\w-]+|(?:[Ss]ession\\s+of\\s+)?(?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2})|\\bReport\\s+No\\s+\\d+(?:,\\s*vol\\s+\\d+)?,?\\s*\\((?:(?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2})(?:;\\s*Pr[ée]sident(?:e)?:\\s*[^()\\n]{2,60})?\\)|\\bJO,\\s*No\\s+[\\d-]+\\s+at\\s+[\\w-]+\\s*\\([^()\\n]{3,80}\\)",
           "flags": "",
           "canonical": {},
@@ -1153,6 +1206,7 @@
         },
         {
           "id": "cite.secondary.report",
+          "source": {"authority": "government_document", "reason": "report_grammar"},
           "pattern": "\\bReport\\s+\\((?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)|\\bProject\\s+No\\s+\\d+\\s*\\((?:(?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:1[6-9]|20)\\d{2})\\)|[”\\\"],\\s*(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:1[6-9]|20)\\d{2},\\s*(?:\\d{1,3}(?:st|nd|rd|th)\\s+Parliament|[A-H]\\.?\\d{1,3}[A-Z]?)\\b|\\bGazette\\s+(?:1[6-9]|20)\\d{2},\\s*\\d+\\b|\\bHansard,\\s*[^;\\n]{3,160}?\\s(?:\\d{1,2}(?:er)?\\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\b",
           "flags": "",
           "canonical": {},
@@ -1160,6 +1214,7 @@
         },
         {
           "id": "cite.url",
+          "source": {"authority": "unknown", "reason": "online_grammar", "linear": true},
           "pattern": "\\b(?:https?://|www\\.)[^\\s<>]+|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+[a-z]{2,24}/[^\\s<>]*|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+(?:com|org|net|ca|gov|edu|int|info)\\b|\\bperma\\.cc/[A-Z0-9-]+|\\bdoi:\\s*10\\.\\d{4,9}/\\S+",
           "flags": "i",
           "canonical": {},
@@ -1265,6 +1320,7 @@
         },
         {
           "id": "cite.ca.statute.first",
+          "source": {"authority": "statute", "reason": "ca_statute_grammar", "linear": true},
           "pattern": "\\b(?<series>{{ca_statute_series}}|{{fr_statute_series}})\\s*,?\\s+\\(?(?<volume>(?<year>(?:1[6-9]|20)\\d{2})(?:-\\d{2}){0,3}(?:\\(\\d[A-Za-z]?\\)|\\s\\((?:\\d(?:st|nd|rd|d|th)\\s+Sess|(?:(?:19|20)\\d{2}\\s)?Supp)\\))?)\\)?(?:(?:\\s*,\\s*|\\s+)[cC](?:h)?\\.?\\s*(?<chapter>(?:[A-Za-z]{1,2} \\d+(?:\\.\\d+)?|(?:[A-Za-z]+(?:[.\\-\u2011][A-Za-z]+)*(?:[-\u2011]\\.|[.\\-\u2011]))?\\d[A-Za-z0-9]*(?:[.\\-\u2011][A-Za-z0-9]+)*|[A-Za-z]{1,2}\\d[A-Za-z0-9]*(?:[.\\-\u2011][A-Za-z0-9]+)*)(?:\\s*\\((?:(?:\\d+(?:st|nd|rd|d|th)\\s+)?Supp\\.?|Private)\\))?))?(?:\\s*,?\\s+(?<schedule_label>[Ss]ch(?:ed(?:ule)?)?)\\b\\.?(?:\\s*(?<schedule>[A-Za-z0-9]{1,3}(?:\\.\\d{1,2})?)\\b)?)?|\\b(?<historical_series>S\\s?(?:Prov|UC|LC|NS|NB|Nfld)\\s?C?)\\s+(?<historical_year>(?:1[6-9])\\d{2})(?:\\s*\\([^()\\n]{2,30}\\))?,?\\s+c\\.?\\s*(?<historical_chapter>\\d{1,4})|\\b(?<compiled_series>{{ca_compiled_series}})\\s*,?\\s+(?:[cC](?:hapitre|hapter|hap|h)?(?:\\.\\s*|\\s+)|c)(?<compiled_chapter>[A-Za-z0-9]+(?:[.\\-‑][A-Za-z0-9]+)*)(?:,?\\s+Reg\\s+(?<compiled_regulation>\\d+(?:\\.\\d+)*))?|\\b(?<regnal>\\d{1,2}(?:\\s*&\\s*\\d{1,2})?\\s+(?:Vict|Geo|Eliz|Will|Anne?|Car|Jac|Hen|Edw)\\.?(?:\\s*[IVX]+)?),?\\s+c\\.?\\s*(?<regnal_chapter>\\d{1,4}[A-Za-z]?)|\\b(?<instrument>(?:{{ca_instrument_series}}|{{fr_instrument_series}})/\\d{2,4}[-/]\\d{1,4}[a-z]?)(?:\\s+\\(?(?<instrument_territory>NT|NU)\\b\\)?)?|\\b(?:{{ca_consolidated_series}}),?\\s*c\\.?\\s*(?<consolidated_chapter>\\d{1,4}(?:\\.\\d+)?)|\\b(?<regulation>(?:(?:[A-Z][A-Za-z]{0,3}\\.?|(?:[A-Z]\\.){2,3})\\s*)?(?:Reg|OIC)\\.?(?:\\s*\\(Nu\\))?\\s*(?:EC\\s?|R-|SI[\\s-])?(?:\\d{1,4}[A-Za-z]?|(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)\\.\\d{1,2})[-/]\\d{1,4}(?:\\s+R\\b)?(?:\\s*,\\s*[Ss]ch\\b\\.?\\s*[A-Za-z0-9]{1,3}\\b)?|C?NLR\\s*\\d{1,4}/\\d{2,4}|CR\\s+Nu\\s+R-\\d{3}-\\d{4}|Y(?:CO|MO|OC|SO|FSO|DM|SFVO|OCSST|WCBO|WCHSBO)\\s*\\d{4}/\\d{1,4}|A\\.?R\\.?\\s+\\d{1,4}/\\d{2,4}|(?<fr_regulation>R[\\u00e8e]gl\\s+(?:de\\s+l[\\u2019']Ont|du\\s+N-B|du\\s+Man|Nu)\\s*\\d{1,4}[-/]\\d{2,4}))|\\b(?<rr_series>{{ca_revised_regulation_series}})\\s+(?<rr_year>(?:1[6-9]|20)\\d{2}),?\\s+Reg\\.?\\s+(?<rr_number>\\d{1,5})\\b|\\b(?<rcs_series>R\\.?C\\.?S\\.?)\\s*,?\\s+\\(?(?<rcs_year>(?:1[6-9]|20)\\d{2})\\)?(?:\\s*,\\s*|\\s+)[cC]h?\\.?\\s*(?<rcs_chapter>(?:[A-Za-z]+(?:[.\\-][A-Za-z]+)*[.\\-])?\\d[A-Za-z0-9]*(?:[.\\-][A-Za-z0-9]+)*)",
           "flags": "",
           "canonical": {},
@@ -1494,6 +1550,7 @@
         },
         {
           "id": "cite.statute.titled",
+          "source": {"authority": "statute", "reason": "titled_statute_grammar", "linear": true},
           "pattern": "\\b(?<title>(?:[A-Z][A-Za-z'’&.-]*(?:,\\s+[A-Z][A-Za-z'’&.-]*)*\\s+(?:and|&)\\s+)?(?:[A-Z][A-Za-z'’&.-]*\\s+){1,9}(?:Acts?|Codes?|Regulations?|Rules|Convention|Treaty|Charter|Protocol))(?:,\\s*(?<title_year>(?:1[6-9]|20)\\d{2}))?\\s*\\[(?<short>[A-Z][A-Za-z0-9 '’-]{0,30})\\]|\\b(?<dated_title>(?:[A-Z][A-Za-z'’&.-]*(?:,\\s+[A-Z][A-Za-z'’&.-]*)*\\s+(?:and|&)\\s+)?(?:[A-Z][A-Za-z'’&.-]*\\s+){1,9}(?:Acts?|Codes?|Regulations?|Rules|Convention|Treaty|Charter|Protocol)),\\s*(?<year>(?:1[6-9]|20)\\d{2})\\b",
           "flags": "",
           "canonical": {},
@@ -1543,6 +1600,7 @@
         },
         {
           "id": "cite.journal.article",
+          "source": {"authority": "journal", "reason": "article_grammar"},
           "pattern": "\\((?<year>(?:1[6-9]|20)\\d{2}(?:\\s*[-–]\\s*(?:1[6-9]|20)?\\d{2})?)\\)\\s*[,.]?\\s*(?:(?<volume>\\d{1,4})(?:\\s*[:(]\\s*[0-9A-Za-z]{1,8}(?:[/.–\\-][0-9A-Za-z]{1,8})*\\)?)?(?:\\s*\\([0-9A-Za-z–\\-]{1,8}\\))?\\s+)?(?<journal>[A-Z][A-Za-z&.'’]*:?(?:,?\\s+(?:[A-Z][A-Za-z&.'’]*:?|&|of|the|and|in|for|on|de|du|des|la|le|et|del|della|di|der|für|und|y|e|zur)){0,30}(?:\\s*\\((?:\\d[a-z]{0,2}|[A-Za-z]{1,20})\\))?)\\s*,?\\s+(?:pp?\\.?\\s*)?(?<page>[a-z]?\\d{1,7})\\b|\\((?<unpaged_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?:(?<unpaged_volume>\\d{1,4})(?:\\s*[:(]\\s*[0-9A-Za-z]{1,8}\\)?)?\\s+)?(?<unpaged_journal>[A-Z][A-Za-z&.'’]*:?(?:,?\\s+(?:[A-Z][A-Za-z&.'’]*:?|&|of|the|and|in|for|on)){0,30})(?=\\s*(?:at\\s+\\d|\\[[Ff]orthcoming|\\(no\\s+page))|\\((?<open_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?<open_volume>\\d{1,4})(?:\\s*[:(]\\s*[0-9A-Za-z]{1,8}\\)?)?\\s+(?<open_journal>[A-Z][A-Za-z&.'’]*:?(?:,?\\s+(?:[A-Z][A-Za-z&.'’]*:?|&|of|the|and|in|for|on)){0,30})(?<!\\.)(?=\\s*(?:[.;)]|,\\s*(?:online|available)\\b|\\(|$))|(?<=[”\"]\\s)(?<bare_volume>\\d{1,4}):\\s*(?<bare_issue>[0-9A-Za-z]{1,8})\\s+(?<bare_journal>[A-Z][A-Za-z&.'’]*:?(?:,?\\s+(?:[A-Z][A-Za-z&.'’]*:?|&|of|the|and|in|for|on)){0,30})\\s+(?<bare_page>[a-z]?\\d{1,7})\\b|(?<=[”\"]\\s)(?<late_volume>\\d{1,4}):\\s*[0-9A-Za-z]{1,8}\\s+(?<late_journal>[A-Z][A-Za-z&.'’]*:?(?:,?\\s+(?:[A-Z][A-Za-z&.'’]*:?|&|of|the|and|in|for|on)){0,30})\\s+\\((?<late_year>(?:1[6-9]|20)\\d{2})\\)\\s+(?<late_page>[a-z]?\\d{1,7})\\b",
           "flags": "",
           "canonical": {},
@@ -1696,6 +1754,7 @@
         },
         {
           "id": "cite.book.imprint",
+          "source": {"authority": "book", "reason": "book_grammar", "linear": true},
           "pattern": "(?:\\b(?<edition>\\d{1,2}(?:st|nd|rd|th)|rev(?:ised)?|2d|3d|new)\\s+ed\\b\\.?,?\\s*\\((?<edition_imprint>[^()\\n]{0,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,30})\\)|\\((?<place>[A-Z][^()\\n:]{0,60}):\\s*(?<imprint>[^()\\n]{0,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,30})\\)|\\((?<publisher_imprint>[A-Z][^()\\n,;:]{1,90},\\s*(?:1[6-9]|20)\\d{2})\\)|\\((?<oscola_imprint>(?:\\d{1,2}(?:st|nd|rd|th)\\s+edn,\\s*)?[A-Z][^()\\n,;:]{1,80}\\s(?:1[6-9]|20)\\d{2})\\)|\\((?<aglc_imprint>[A-Z][^()\\n;:]{1,80},\\s*\\d{1,2}(?:st|nd|rd|th)\\s+ed,\\s*(?:1[6-9]|20)\\d{2})\\))(?:\\s+(?<first_page>\\d{1,6})\\b)?",
           "flags": "",
           "canonical": {},
@@ -1771,6 +1830,7 @@
         },
         {
           "id": "cite.parliamentary.paper",
+          "source": {"authority": "parliamentary_paper", "reason": "parliamentary_grammar", "linear": true},
           "pattern": "\\b(?<body>(?:(?:[A-Z][A-Za-z.'’-]*|of|the|and)\\s+){0,4})(?<record>Hansard|Debates|Evidence|Minutes\\s+of\\s+Proceedings(?:\\s+and\\s+Evidence)?|Journals)\\s*,?\\s*(?<session>\\d{1,3}\\s*[-–]\\s*\\d{1,3}|(?:\\d{1,3}(?:st|nd|rd|th)|First|Second|Third|Fourth|Fifth|Sixth)\\s+(?:Sess(?:ion)?|Parl(?:iament)?))(?:[^()]{0,60}?\\((?<sitting>[^()\\n]{3,60})\\))?|\\b(?<bill>[Bb][Ii][Ll][Ll]\\s+(?:[CS]-)?\\d{1,4},\\s*(?:An?\\s+Act\\b(?:[ \\t]+[^\\s,;.]+(?:\\.[^\\s,;.]+)*){0,25}|[A-Z][A-Za-z'’.-]*(?:\\s+[A-Za-z'’.-]+){0,10}\\s+Act\\b)(?:,\\s*\\d{1,2}(?:st|nd|rd|th)\\s+Sess,\\s*\\d{1,2}(?:st|nd|rd|th)\\s+(?:Parl|Leg)(?:,\\s*[A-Z][a-z]+)?,\\s*(?:1[6-9]|20)\\d{2})?)",
           "flags": "",
           "canonical": {},
@@ -1838,6 +1898,7 @@
         },
         {
           "id": "cite.neutral.bracketed",
+          "source": {"authority": "case", "reason": "neutral_grammar", "linear": true},
           "pattern": "\\[(?<year>(?:17|18|19|20)\\d{2})\\]\\s+(?<court>{{neutral_bracketed_courts}})\\s+(?<num>\\d+)\\b(?:\\s+\\((?<division>{{uk_divisions}})\\))?",
           "flags": "",
           "canonical": {
@@ -2102,6 +2163,7 @@
         },
         {
           "id": "cite.database",
+          "source": {"authority": "case", "reason": "database_grammar", "linear": true},
           "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<service>Carswell[A-Z][A-Za-z]{1,8}|WLNR|WL|(?:U\\.S\\.\\s+(?:(?:Dist\\.|App\\.)\\s+)?)?LEXIS)\\s+(?<number>\\d+)\\b|\\[(?<ql_year>(?:19|20)\\d{2})\\]\\s+(?<ql_service>[A-Z](?:\\.?[A-Z]){1,4}\\.?)\\s+[Nn]o\\.?\\s+(?<ql_number>\\d+)\\b|\\bJE\\s+(?<je_number>\\d{2,4}-\\d{1,5})\\b|\\b(?<soquij>EYB|REJB)\\s+(?<soquij_number>(?:19|20)\\d{2}-\\d{1,8})\\b|\\bAZ-(?<azimut_number>\\d{8})\\b",
           "flags": "",
           "canonical": {},
@@ -2162,6 +2224,7 @@
         },
         {
           "id": "cite.treaty",
+          "source": {"authority": "treaty", "reason": "treaty_grammar", "linear": true},
           "pattern": "\\b(?<volume>\\d{1,4})\\s+(?<series>{{treaty_series}})\\s+(?<page>\\d{1,5})\\b|\\b(?<ts_series>{{treaty_year_series}})\\s+(?<ts_year>(?:18|19|20)\\d{2})\\s+(?:No\\.?\\s+)?(?<ts_number>\\d{1,5})\\b|\\b(?<ets>{{treaty_number_series}})\\s+No\\.?\\s+(?<ets_number>\\d{1,4})\\b",
           "flags": "",
           "canonical": {},
@@ -2252,6 +2315,7 @@
         },
         {
           "id": "cite.ca.charter",
+          "source": {"authority": "statute", "reason": "charter_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "(?:(?<title>Canadian\\s+Charter\\s+[oa]f\\s+Rights\\s+and\\s+Freedoms|Charte\\s+canadienne\\s+des\\s+droits\\s+et\\s+libertés)(?<pin>,\\s*(?:ss?|arts?)\\.?\\s*\\d[\\dA-Za-z().]*(?:\\s*(?:[-–]|,|and|et|à|to)\\s*\\d[\\dA-Za-z().]*)*)?\\s*,\\s*)?(?<source>(?:(?:(?:Part\\s+[I1l]\\s+of\\s+the\\s+)?Constitution\\s+Act,\\s*1982\\s*,\\s*(?:be(?:i|1|l|m|í)?n?g\\s+)?)?(?:Schedule\\s+B\\s+to\\s+the\\s+)?Canada\\s+Act\\s+1982|partie\\s+I\\s+de\\s+la\\s+Loi\\s+constitutionnelle\\s+de\\s+1982\\s*,\\s*constituant\\s+l['’]annexe\\s+B\\s+de\\s+la\\s+Loi\\s+de\\s+1982\\s+sur\\s+le\\s+Canada)\\s*\\((?:UK|U\\.K\\.|R-U|R\\.-U\\.)\\)\\s*,\\s*1982\\s*,\\s*c\\.?\\s*11)",
           "flags": "",
           "canonical": {},
@@ -2301,6 +2365,7 @@
         },
         {
           "id": "cite.ca.constitution-name",
+          "source": {"authority": "constitution", "reason": "constitution_name_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\b(?<title>Canadian\\s+Charter\\s+[oa]f\\s+Rights\\s+and\\s+Freedoms|Charte\\s+canadienne\\s+des\\s+droits\\s+et\\s+libert[ée]s|(?<!Loi concernant la )(?<!Loi modifiant la )Loi\\s+constitutionnelle\\s+de\\s+(?:1867|1982))\\b",
           "flags": "",
           "canonical": {},
@@ -2338,6 +2403,7 @@
         },
         {
           "id": "cite.parliamentary.commonwealth",
+          "source": {"authority": "parliamentary_paper", "reason": "westminster_grammar", "linear": true},
           "pattern": "\\b(?<house>HC|HL)\\s+Deb\\s+(?<sitting>\\d{1,2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{4}),?\\s+vol\\.?\\s+(?<volume>\\d{1,4}),?\\s+cols?\\.?\\s+(?<column>\\d{1,5}[WS]{0,2}(?:[-–]\\d{1,5}[WS]{0,2})?)|\\b(?<au_record>Parliamentary\\s+Debates),\\s*(?<chamber>House\\s+of\\s+Representatives|Senate|Legislative\\s+(?:Assembly|Council)|House\\s+of\\s+Assembly),\\s*(?<au_sitting>\\d{1,2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{4})|\\b(?<nz_volume>\\d{1,4})\\s+(?<nz_record>NZPD)\\s+(?<nz_page>\\d{1,6})\\b|\\((?<command_series>Cm|Cmnd|Cmd|Cd)\\s+(?<command_number>\\d{1,5})(?:,\\s*(?<command_year>\\d{4}(?:-\\d{2,4})?))?\\)|\\b(?<paper_house>HC|HL)\\s+(?:Paper\\s+)?(?<paper_number>\\d{1,4}(?:-[IVX]+)?)\\s+\\((?<paper_session>\\d{4}[-–]\\d{2,4})\\)",
           "flags": "",
           "canonical": {},
@@ -2857,27 +2923,11 @@
           ]
         },
         {
-          "id": "cue.reporter-prefix",
-          "pattern": "(?:\\[\\d{4}\\]\\s+(?:\\d+\\s+)?|\\(\\d{4}\\)\\s+\\d+\\s+|\\b\\d+\\s+)([A-Z])",
-          "flags": "",
-          "canonical": {},
-          "provenance": "legal-pdf-support/src/pairing_support.rs: original McGill inventory matcher. inventory_reporters is populated from source records at runtime.",
-          "vectors": []
-        },
-        {
           "id": "cue.reporter-inventory",
           "pattern": "(?:\\[\\d{4}\\]\\s+(?:\\d+\\s+)?(?:{{inventory_reporters}})\\s+\\d+|\\(\\d{4}\\)\\s+\\d+\\s+(?:{{inventory_reporters}})\\s+\\d+|\\b\\d+\\s+(?:{{inventory_reporters}})\\s*(?:\\(\\d+[A-Za-z]{0,3}\\))?\\s+\\d+)",
           "flags": "",
           "canonical": {},
           "provenance": "legal-pdf-support/src/pairing_support.rs: original McGill inventory matcher. inventory_reporters is populated from source records at runtime.",
-          "vectors": []
-        },
-        {
-          "id": "cite.us.placeholder",
-          "pattern": "([_—–-]+\\s(A\\.?2d|A\\.?3d|AD3d|Cal\\.|F\\.?3d|F\\.Supp\\.2d|Idaho|Iowa|L\\.Ed\\.|Mass\\.|N\\.?J\\.?|N\\.C\\.\\s?App\\.|N\\.E\\.3d|N\\.J\\.\\sSuper\\.(\\sat)?|N\\.W\\.2d|N\\.W\\.3d|N\\.?Y\\.?|Nev\\.|NY3d|Ohio\\sSt\\.3d|P\\.?3d|S\\.?E\\.?2d|S\\.?E\\.?3d|S\\.?W\\.?2d|S\\.?W\\.?3d|S\\.C\\.|S\\.Ct\\.|So\\.?3d|U\\.\\s?S\\.|W\\.Va\\.|Wis\\.\\s?2d)\\s[_—–-]+)",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Eyecite 2.7.8 commit 047af17e13806a437e75f2ea85cb9615f69516c3, regexes.PLACEHOLDER_CITATIONS; tokenizer placeholder tokens are excluded from case names, not emitted as citations.",
           "vectors": []
         },
         {
@@ -2902,14 +2952,8 @@
           "vectors": []
         },
         {
-          "id": "parenthetical.us.post-short",
-          "pattern": "(?<pin_cite>,?\\ ?(?:at\\ )?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?)(?:,\\ ?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?))*(?=[,.;)\\]\\\\]|\\ ?[(\\[]|$))?\\ ?(?:\\ ?\\((?<parenthetical>.*)\\))?",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes.POST_SHORT_CITATION_REGEX and helpers: verbose source expanded without changing alternatives or captures.",
-          "vectors": []
-        },
-        {
           "id": "cite.uk.employment-tribunal",
+          "source": {"authority": "case", "reason": "employment_tribunal_grammar"},
           "pattern": "\\b(?<docket>(?:[A-Z]/)?\\d{6,8}/(?:19|20)\\d{2})\\b",
           "flags": "",
           "canonical": {},
@@ -2931,6 +2975,7 @@
         },
         {
           "id": "cite.ca.court-file",
+          "source": {"authority": "case", "reason": "court_file_grammar", "guides": ["mcgill", "coal"]},
           "pattern": "\\bCourt\\s+File\\s+(?:No\\.?|Number|#)\\s*:?\\s*(?<docket>(?:[A-Z]{1,3}-)?\\d{2,4}(?:[- ]\\d{2,10}){1,3}(?:-\\d{2}[A-Z]{2})?)\\b|\\b(?<commercial_docket>CV-\\d{2}-\\d{5,10}-\\d{2}CL)\\b|\\bOrder\\s+of\\s+(?:the\\s+Honourable\\s+)?(?:(?:Mr|Mme|Madam|Madame|Associate\\s+Chief|Chief)\\.?\\s+)?Justice\\s+[A-Z][A-Za-z'’-]+\\s+(?:dated|granted|made|pronounced)\\s+[A-Z][a-z]+\\.?\\s+\\d{1,2},?\\s+(?:19|20)\\d{2},\\s+(?:Court\\s+File\\s+)?(?:No\\.?|Number|#|[A-Za-z]{1,3}[.,])\\s*(?<order_docket>(?:[A-Z]{1,3}-?)?\\d{4,10}(?:-\\d{1,10}){0,2})\\b|\\bDecision\\s+No\\.?\\s*(?<decision>\\d{1,4}(?:-[A-Z]{1,3})+-(?:19|20)\\d{2})\\b",
           "flags": "",
           "canonical": {},
@@ -2986,6 +3031,7 @@
         },
         {
           "id": "cite.case.unreported",
+          "source": {"authority": "case", "reason": "unreported_grammar", "linear": true},
           "pattern": "\\((?<day>\\d{1,2})\\s+(?<month>Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+(?<year>(?:1[6-9]|20)\\d{2})\\),?\\s*(?:(?<place>[A-Z][A-Za-z .\\'-]{1,50}),?\\s+)?(?:(?<court_code>[A-Z]{2,6})\\s+)?(?<docket>[A-Z]{0,4}[0-9][A-Za-z0-9/.–-]{2,30})(?:\\s+\\((?<court>[A-Z][A-Za-z .]{1,30}(?:\\s*\\([A-Za-z .]{1,10}\\))?|[a-z][a-z ]{3,40})\\)|\\s+(?<court_after>[A-Z]{2,6})\\b)(?:\\s*\\[(?:unreported|unpublished)\\])?",
           "flags": "",
           "canonical": {},
@@ -3386,104 +3432,6 @@
           ]
         },
         {
-          "id": "name.us.id",
-          "pattern": "(?:^|\\s)(id\\.,?|ibid\\.)(?:\\s|$)",
-          "flags": "i",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.supra",
-          "pattern": "(?:^|\\s)([^\\sa-zA-Z0-9]*supra[^\\sa-zA-Z0-9]*)(?:\\s|$)",
-          "flags": "i",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.paragraph",
-          "pattern": "(\\n)",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.stop",
-          "pattern": "(?:^|\\s)([^\\sa-zA-Z0-9]*(?<stop_word>v|in re|re|quoting|e.g.|parte|denied|citing|aff'd|affirmed|remanded|see also|see|granted|dismissed|Cf)[^\\sa-zA-Z0-9]*)(?:\\s|$)",
-          "flags": "i",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.section",
-          "pattern": "(\\S*§\\S*)",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.year",
-          "pattern": "\\(\\d{4}\\)",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.html-versus",
-          "pattern": "\\s+vs?\\.?\\s+",
-          "flags": "i",
-          "provenance": "Pinned Eyecite helpers._extract_from_single_html_element, verbatim.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.versus",
-          "pattern": "\\s+v\\.?\\s+",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.lower-word",
-          "pattern": "\\b[a-z]\\w*\\b",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.leading-in",
-          "pattern": "^In\\s+",
-          "flags": "i",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.leading-article",
-          "pattern": "^(of|the|an|and)\\s+",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.initial-article",
-          "pattern": "^(of|the|an|and)\\b",
-          "flags": "i",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.capital",
-          "pattern": "\\b([A-Z][a-zA-Z0-9]*)\\b.*",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.ending-number",
-          "pattern": "\\b\\d+\\b$",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes and helpers.find_case_name/strip_stop_words; source pattern unchanged. Python Unicode semantics.",
-          "vectors": []
-        },
-        {
           "id": "pinpoint.item",
           "pattern": "(?<first>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z])))(?:\\s*(?<separator>[-–—]|to|à)\\s*(?<last>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?",
           "flags": "",
@@ -3574,13 +3522,6 @@
               "groups": null
             }
           ]
-        },
-        {
-          "id": "name.us.pre-full",
-          "pattern": "(?:(?<antecedent>[A-Z][a-z\\-.]+)\\ ?,?(?<pin_cite>,?\\ ?(?:at\\ )?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?)(?:,\\ ?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?))*(?=[,.;)\\]\\\\]|\\ ?[(\\[]|$))?,?\\ ?)$",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes.PRE_FULL_CITATION_REGEX and helpers.match_on_tokens; verbose syntax expanded, end anchored.",
-          "vectors": []
         }
       ]
     },
@@ -4774,6 +4715,52 @@
           ]
         },
         {
+          "id": "party.crown",
+          "pattern": "^(?:r|rex|regina|reginam|(?:the )?(?:queen|king|crown)|(?:her|his) majesty(?: (?:the )?(?:queen|king))?|sa majeste l(?:a reine|e roi))(?: in right of .*)?$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations find.rs crown(): the Crown as a party writes it, read on the party's folded words ('R', 'Regina', 'Her Majesty the Queen in right of Ontario', 'Sa Majesté le Roi'). It names no case of its own.",
+          "vectors": [
+            {
+              "input": "her majesty the queen in right of ontario",
+              "groups": {}
+            },
+            {
+              "input": "sa majeste le roi",
+              "groups": {}
+            },
+            {
+              "input": "r",
+              "groups": {}
+            },
+            {
+              "input": "rex canada",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "party.generic",
+          "pattern": "^(?:canada|united states|(?:the )?state|people|commonwealth|attorney general)$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations find.rs generic_party(): a party that names no case of its own beside the Crown, a state or people prosecuting or an attorney general, read on the party's folded words.",
+          "vectors": [
+            {
+              "input": "the state",
+              "groups": {}
+            },
+            {
+              "input": "attorney general",
+              "groups": {}
+            },
+            {
+              "input": "attorney general of canada",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "party.versus",
           "pattern": "\\b(?<versus>[vV]|c|vs|versus)\\.?\\s+",
           "flags": "",
@@ -5055,6 +5042,33 @@
             },
             {
               "input": "Criminal Code, ",
+              "groups": null
+            }
+          ]
+        },
+        {
+          "id": "style.blank-report",
+          "pattern": "(?:\\s*\\((?<year>(?:1[6-9]|20)\\d{2})\\))?\\s*,?\\s*[_—–-]+\\s+\\S[^_—–]{0,40}?\\s+[_—–-]+\\s*[,\\[]?\\s*$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Authored for the legal-citations extraction stages. A report a citation leaves blank until its volume is printed, written with blank volume and page between a style of cause and the parallel report it cites ('Bean v. State, — Nev. —, 398 P.2d 251', 'Viking River Cruises v. Moriana (2022) _ U.S. _ [213 L.Ed.2d 179]'), and the decision's year before it: no part of the style.",
+          "vectors": [
+            {
+              "input": "Bean v. State, — Nev. —",
+              "groups": {}
+            },
+            {
+              "input": "Viking River Cruises v. Moriana (2022) _ U.S. _ [",
+              "groups": {
+                "year": "2022"
+              }
+            },
+            {
+              "input": "Craig v. Harrah, ___ Nev. ___ [",
+              "groups": {}
+            },
+            {
+              "input": "Smith-Jones v. Brown-Lee",
               "groups": null
             }
           ]
@@ -5904,48 +5918,6 @@
           "canonical": {},
           "provenance": "Pinned Eyecite 2.7.8 regexes.POST_LAW_CITATION_REGEX publisher/date parenthetical content, verbatim with verbose comments and insignificant whitespace removed and Python named groups converted to corpus syntax. The existing tail parser owns the surrounding parentheses and pinpoint spans.",
           "vectors": []
-        },
-        {
-          "id": "ref.markup.following",
-          "pattern": "^\\s*(v[.s]|supra)\\s",
-          "flags": "",
-          "provenance": "Pinned Eyecite find.find_reference_citations_from_markup: exclude a styled party followed by versus or supra.",
-          "vectors": []
-        },
-        {
-          "id": "ref.markup.source-name",
-          "pattern": "<(?:em|i)>\\s*(?<name>{{name}})[:;.,\\s]*</(?:em|i)>",
-          "flags": "",
-          "provenance": "Pinned Eyecite find.find_reference_citations_from_markup, verbatim single-name alternative; caller escapes names and joins whitespace tokens.",
-          "vectors": []
-        },
-        {
-          "id": "ref.us.name-pincite",
-          "pattern": "\\b(?:(?<name>{{name}}))\\s+(?<pin_cite>,?\\ ?(?:at\\ )?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?)(?:,\\ ?(?:(?:(?:&\\ )?note|(?:&\\ )?nn?\\.?|(?:&\\ )?fn?\\.?|¶{1,2}|§{1,2}|\\*{1,4}|pg\\.?|pp?\\.?)\\ ?)?(?:\\d+:\\d+(?:-\\d+(?::\\d+)?)?|[*]?\\d+(?:-\\d+)?))*(?=[,.;)\\]\\\\]|\\ ?[(\\[]|$))",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes.reference_pin_cite_re and PIN_CITE_REGEX; verbose syntax expanded. Name is escaped by the caller.",
-          "vectors": []
-        },
-        {
-          "id": "ref.us.excluded-name",
-          "pattern": "^(?:state|united\\ states|people|commonwealth|mass|commissionerAkerman|Ashcroft|Barr|Bates|Bell|Berrien|Biddle|Black|Bonaparte|Bork|Bondi|Bradford|Breckinridge|Brewster|Brownell|Butler|Civiletti|Clark|Clement|Clifford|Crittenden|Cummings|Cushing|Daugherty|Devens|Evarts|Filip|Garland|Gerson|Gilpin|Gonzales|Gregory|Griggs|Grundy|Harmon|Hoar|Holder|Jackson|Johnson|Katzenbach|Keisler|Kennedy|Kleindienst|Knox|Lee|Legaré|Levi|Lincoln|Lynch|MacVeagh|Mason|McGranery|McGrath|McKenna|McReynolds|Meese|Miller|Mitchell|Moody|Mukasey|Murphy|Nelson|Olney|Palmer|Pierrepont|Pinkney|Randolph|Reno|Richardson|Rodney|Rogers|Rush|Sargent|Saxbe|Sessions|Smith|Speed|Stanbery|Stanton|Stone|Taft|Taney|Thornburgh|Toucey|Whitacker|Wickersham|Williams|Wirt)$",
-          "flags": "",
-          "provenance": "Pinned Eyecite utils.DISALLOWED_NAMES, verbatim values and case; caller compares the lowercase name as is_valid_name does.",
-          "vectors": []
-        },
-        {
-          "id": "parenthetical.us.year",
-          "pattern": "^(?:(?<year>\\d{4})(?:-\\d{2})?)",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes.YEAR_REGEX, anchored as helpers.process_parenthetical re.match. Verbose syntax expanded.",
-          "vectors": []
-        },
-        {
-          "id": "markup.emphasis",
-          "pattern": "<(em|i)[^>]*>(.*?)</\\1>",
-          "flags": "is",
-          "provenance": "Pinned Eyecite models.Document.identify_emphasis_tags, verbatim.",
-          "vectors": []
         }
       ]
     },
@@ -6749,13 +6721,6 @@
           "flags": "",
           "canonical": {},
           "provenance": "Eyecite 2.7.8, commit 047af17e13806a437e75f2ea85cb9615f69516c3, regexes.POST_FULL_CITATION_REGEX. Verbose whitespace/comments removed; repeated Python regex capture names numbered in occurrence order for Rust/ECMAScript. No alternatives removed.",
-          "vectors": []
-        },
-        {
-          "id": "name.us.supra-antecedent",
-          "pattern": "(?:(?<antecedent>[\\w\\-.]+)\\ ?,?\\ (?<volume>\\d+)|(?<volume_only>\\d+)|(?<antecedent_only>[\\w\\-.]+)\\ ?,?)\\ $",
-          "flags": "",
-          "provenance": "Pinned Eyecite regexes.SUPRA_ANTECEDENT_REGEX and helpers.match_on_tokens; verbose syntax expanded, end anchored, repeated capture names suffixed for Rust.",
           "vectors": []
         }
       ]

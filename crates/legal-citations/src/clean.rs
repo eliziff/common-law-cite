@@ -411,48 +411,6 @@ impl<'a> SpanUpdater<'a> {
     }
 }
 
-/// Eyecite Document's two SpanUpdaters. Reuse the annotation map, including
-/// its left/right boundary rules, for names and references in original markup.
-pub(crate) struct Markup<'a> {
-    pub source: &'a str,
-    to_source: SpanUpdater<'a>,
-    to_text: SpanUpdater<'a>,
-    #[cfg_attr(not(feature = "us"), allow(dead_code))]
-    emphasis: Vec<(Range<usize>, Range<usize>)>,
-}
-
-static EMPHASIS: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(||
-    legal_grammar::compile_python_table_entry("markup.emphasis").expect("pinned emphasis tags"));
-impl<'a> Markup<'a> {
-    pub fn new(text: &'a str, source: &'a str) -> Self {
-        let to_source = SpanUpdater::new(text, source, &placeholder_markup(source), None).expect("plain-to-markup alignment");
-        let to_text = SpanUpdater::new(source, text, text, None).expect("markup-to-plain alignment");
-        let emphasis = EMPHASIS.find_iter(source).map(|matched| {
-            let matched = matched.expect("source emphasis match");
-            (matched.start()..matched.end(),
-                to_text.byte(matched.start(), true).unwrap()..to_text.byte(matched.end(), true).unwrap())
-        }).collect();
-        Self { source, to_source, to_text, emphasis }
-    }
-
-    pub fn source_offset(&self, position: usize) -> usize {
-        self.to_source.byte(position, true).expect("plain text boundary")
-    }
-
-    #[cfg(feature = "us")]
-    pub fn tag_at(&self, position: usize) -> Option<(usize, &Range<usize>)> {
-        let position = self.source_offset(position);
-        let mut tags = self.emphasis.iter().filter(|(source, _)| source.contains(&position));
-        let (source, range) = tags.next()?;
-        tags.next().is_none().then_some((source.start, range))
-    }
-
-    pub fn text_range(&self, source: Range<usize>) -> Range<usize> {
-        let start = self.to_text.byte(source.start, false).expect("markup start boundary");
-        start..self.to_text.byte(source.end, true).expect("markup end boundary")
-    }
-}
-
 fn units(text: &str) -> Vec<Unit> {
     text.char_indices()
         .map(|(start, character)| Unit {
@@ -834,5 +792,5 @@ fn named_entity(name: &str) -> Option<char> {
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(TAG, EMPHASIS);
+    crate::warm_statics!(TAG);
 }

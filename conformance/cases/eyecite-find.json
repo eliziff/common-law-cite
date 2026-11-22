@@ -5921,8 +5921,8 @@
       "form": "ibid",
       "fullSpan": {
        "start": 37,
-       "end": 50,
-       "text": "id. 119:12-14"
+       "end": 40,
+       "text": "id."
       }
      }
     ]
@@ -5968,7 +5968,8 @@
       }
      }
     ]
-   }
+   },
+   "divergence": "The engine reads a pinpoint after Id. only with its keyword ('Id. at 119'); a bare transcript page and line ('id. 119:12-14') is no pinpoint of a report."
   },
   {
    "name": "FindTest.test_find_citations#80",
