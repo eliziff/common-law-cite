@@ -1,5 +1,5 @@
-//! Where the names of legal references end in a text: statute titles (registry/statute-titles.txt, made by
-//! tools/statute-titles.py from A2AJ's statutes), the Charter, and the titles and short forms of the statutes the
+//! Where the names of legal references end in a text: statute titles (registry/statute-titles.txt), the
+//! Charter, and the titles and short forms of the statutes the
 //! text itself cites. A publisher's citator links these names in the judgments it shows and sets a no-break space
 //! after each, so a text fragment's term that runs on past one finds nothing there.
 

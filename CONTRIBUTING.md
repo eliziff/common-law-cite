@@ -20,7 +20,7 @@ when requested.
 | `crates/legal-citations-py` | PyO3/maturin package `legal_citations` |
 | `crates/legal-citations-wasm` | wasm-bindgen build and the npm package in `js/` |
 | `conformance/` | Language-neutral cases, the JSON Schema, the Python/JS runners and the eyecite port tool |
-| `tools/` | `sync-upstream.py` (registry from reporters-db/courts-db), `eyecite-diff.py` (differential harness), `statute-titles.py` |
+| `tools/` | `sync-upstream.py` (registry from reporters-db/courts-db), `eyecite-diff.py` (differential harness) |
 
 ## Rules
 

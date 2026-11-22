@@ -193,7 +193,7 @@ fn compile_aliases(out: &std::path::Path) {
         words(pool), rows(&blocked, 1)])).expect("compiled alias mappings");
 }
 
-/// The statute titles src/reference_names.rs reads (registry/statute-titles.txt, tools/statute-titles.py), compressed.
+/// The statute titles src/reference_names.rs reads (registry/statute-titles.txt), compressed.
 fn compress_statute_titles(out: &std::path::Path) {
     println!("cargo:rerun-if-changed={}", citations!("registry/statute-titles.txt"));
     let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
