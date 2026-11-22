@@ -1443,15 +1443,8 @@ fn authority(kind: &str) -> Authority {
 fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
     let captures = INTRODUCTORY_SIGNAL.captures_screened(text.get(floor..start)?)?;
     let matched = captures.name("signal")?;
-    let normalized = matched
-        .as_str()
-        .to_lowercase()
-        .chars()
-        .map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let normalized = crate::text::normalize_javascript_whitespace(&matched.as_str().to_lowercase().chars()
+        .map(|character| if character.is_alphanumeric() { character } else { ' ' }).collect::<String>())
         .replace("e g", "eg");
     Some(Span {
         start: floor + matched.start(),

@@ -249,7 +249,7 @@ static CANLII_IDS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
 
 pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<AliasTargetInfo> {
     static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:([a-z]{2})/)?([A-Za-z0-9-]+)/((\d{4})[a-z0-9]+)$").unwrap());
-    let value = target.split_whitespace().collect::<Vec<_>>().join(" ");
+    let value = crate::text::normalize_javascript_whitespace(target);
     let Some(path) = PATH.captures(&value) else {
         // A CanLII alias target carries Canadian source provenance. Resolve an
         // observed parallel to its canonical citation before reading route metadata.

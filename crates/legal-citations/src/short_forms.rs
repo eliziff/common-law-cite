@@ -215,10 +215,9 @@ fn ref_tokens(value: &str) -> Vec<String> {
 
 pub fn supra_hint(text: &str, aggressive: bool) -> String {
     let cleaned = SUPRA_HINT_SIGNAL.replace(text, "");
-    let trim_hint = |hint: &str| hint
+    let trim_hint = |hint: &str| crate::text::normalize_javascript_whitespace(hint
         .trim_start_matches(|c: char| c.is_whitespace() || "([{\"'“”".contains(c))
-        .trim_end_matches(|c: char| c.is_whitespace() || ")]}\"'“”".contains(c))
-        .split_whitespace().collect::<Vec<_>>().join(" ");
+        .trim_end_matches(|c: char| c.is_whitespace() || ")]}\"'“”".contains(c)));
     if let Some(found) = SUPRA_HINT_START.captures(&cleaned) {
         return trim_hint(&found[1]);
     }
@@ -234,7 +233,7 @@ pub fn supra_hint(text: &str, aggressive: bool) -> String {
 /// The name a named ibid writes before it ("Blue, ibid at para 51" names Blue); a bare ibid names none.
 pub(crate) fn ibid_hint(text: &str) -> String {
     let cleaned = SUPRA_HINT_SIGNAL.replace(text, "");
-    IBID_HINT.captures(&cleaned).map(|found| found[1].split_whitespace().collect::<Vec<_>>().join(" "))
+    IBID_HINT.captures(&cleaned).map(|found| crate::text::normalize_javascript_whitespace(&found[1]))
         .unwrap_or_default()
 }
 
@@ -651,8 +650,8 @@ fn work_words(entry: &ReferenceSource) -> HashSet<String> {
 
 /// A name as names are compared: lower case, spaced once, without its quotation marks and outer brackets.
 fn name_key(value: &str) -> String {
-    ref_normalize(value).chars().filter(|c| !"\"'“”«»‹›‘’".contains(*c)).collect::<String>()
-        .trim_matches(|c: char| c.is_whitespace() || "[](),.;:".contains(c)).split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::text::normalize_javascript_whitespace(ref_normalize(value).chars().filter(|c| !"\"'“”«»‹›‘’".contains(*c)).collect::<String>()
+        .trim_matches(|c: char| c.is_whitespace() || "[](),.;:".contains(c)))
 }
 
 /// Of a note's several works, the one the text names before the reference's note marker: the one whose short
@@ -762,8 +761,7 @@ fn clause_name(prior: &str) -> String {
     while let Some(signal) = READING_SIGNAL.find(rest).filter(|signal| signal.start() == 0 && signal.end() > 0) {
         rest = &rest[signal.end()..];
     }
-    rest.trim_matches(|c: char| c.is_whitespace() || ",;:.[{]}\"'“”«»‹›".contains(c))
-        .split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::text::normalize_javascript_whitespace(rest.trim_matches(|c: char| c.is_whitespace() || ",;:.[{]}\"'“”«»‹›".contains(c)))
 }
 
 /// The names an ibid written after another citation in its note is given ("…; Tham, “Anti-Assignment Clauses”, ibid
