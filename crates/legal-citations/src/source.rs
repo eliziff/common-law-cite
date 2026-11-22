@@ -174,15 +174,18 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     citations: &[crate::Citation], jurisdiction_priority: &[String]) -> Vec<SourcePart> {
     let cited = cited_extents(citations);
     let mut parts = Vec::new();
-    let mut preceding_ibid_without_source = false;
-    for note in notes {
+    let leads_with_ibid = |note: &crate::NoteRange| text.get(note.start..note.end)
+        .is_some_and(|value| value.trim_start().to_ascii_lowercase().starts_with("ibid"));
+    for (index, note) in notes.iter().enumerate() {
         if note.start > note.end || !text.is_char_boundary(note.start)
             || !text.is_char_boundary(note.end) || note.end > text.len() { continue; }
         // The pure-reference prefilter keeps each semicolon clause intact;
         // recall splitting applies to notes with other source material.
         let value = &text[note.start..note.end];
-        let leading_ibid = value.trim_start().to_ascii_lowercase().starts_with("ibid");
-        let pure = if leading_ibid && preceding_ibid_without_source { None } else { pure_reference_parts(value) };
+        // A leading ibid right after another's note is read by the recall splitter, not the pure-reference shortcut: it may
+        // cite on ("Ibid citing St-Cloud, supra note 53 at para 65"), and its rows split so.
+        let after_ibid = index > 0 && leads_with_ibid(note) && leads_with_ibid(&notes[index - 1]);
+        let pure = if after_ibid { None } else { pure_reference_parts(value) };
         let selected = pure.unwrap_or_else(|| {
             let within = cited.iter().filter(|&&(from, _, end, _)| note.start <= from && end <= note.end)
                 .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind)).collect::<Vec<_>>();
@@ -198,9 +201,6 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
             }
             parts.push(part);
         }
-        // A leading ibid right after another's note is read by the recall splitter, not the pure-reference shortcut: it may
-        // cite on ("Ibid citing St-Cloud, supra note 53 at para 65"), and its rows split so.
-        preceding_ibid_without_source = leading_ibid;
     }
     parts.sort_by_key(|part| (part.start, part.end));
     merge_split_citations(text, notes, &mut parts, citations);
