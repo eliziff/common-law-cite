@@ -645,10 +645,15 @@ pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -
     let citations = if recall_first {
         crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() })
     } else { Vec::new() };
-    let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(&citations));
+    split_cited(text, recall_first, jurisdiction_priority, &citations)
+}
+
+/// [`split`] on the citations read in `text` already.
+pub(crate) fn split_cited(text: &str, recall_first: bool, jurisdiction_priority: &[String], citations: &[crate::Citation]) -> SourceSplit {
+    let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(citations));
     for part in &mut result.parts {
         part.jurisdiction_priority = jurisdiction_priority.to_vec();
-        part.read_fields(&citations);
+        part.read_fields(citations);
     }
     result
 }

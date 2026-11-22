@@ -318,27 +318,37 @@ pub fn quote_citation_units(texts: Vec<String>) -> Vec<QuoteCitationUnit> {
     crate::read_each(texts, |text| quote_citation_unit(text))
 }
 
+/// The note split recall-first, each part with the first authority it refers to: of the citations the split read, the first
+/// that starts in it.
 fn quote_citation_unit(text: &str) -> QuoteCitationUnit {
-    let split = split_sources(&SplitSourcesRequest { text: text.to_owned(), recall_first: true, jurisdiction_priority: crate::source::default_jurisdiction_priority(),
-        offset_unit: OffsetUnit::Utf16 });
-    let cited = crate::source::references(&split.parts, None, |prefix| prefix.encode_utf16().count());
-    let parts = split.parts.into_iter().map(|source| QuoteCitationPart {
-        reference: cited.iter().find(|item| source.start <= item.part.start && item.part.end <= source.end)
-            .and_then(|item| item.references.first()).map(|reference| reference.text.clone()).unwrap_or_default(),
-        source, first_page: None,
-    }).collect();
+    let priority = crate::source::default_jurisdiction_priority();
+    let citations = crate::extract(text, &Options { resolve: false, jurisdiction_priority: priority.clone(), ..Default::default() });
+    let mut split = crate::source::split_cited(text, true, &priority, &citations);
+    let references = split.parts.iter().map(|part| {
+        let starting = citations.iter().filter(|citation| part.start <= citation.span.start && citation.span.start < part.end)
+            .cloned().collect::<Vec<_>>();
+        crate::source::references(std::slice::from_ref(part), Some(&starting), str::len).into_iter().next()
+            .and_then(|item| item.references.into_iter().next()).map(|reference| reference.text).unwrap_or_default()
+    }).collect::<Vec<_>>();
+    split_in_unit(text, OffsetUnit::Utf16, &mut split);
+    let parts = split.parts.into_iter().zip(references).map(|(source, reference)| QuoteCitationPart { reference, source, first_page: None }).collect();
     QuoteCitationUnit { status: split.status, reasons: split.reasons, parts, delimiters: split.delimiters }
 }
 
 pub fn split_sources(request: &SplitSourcesRequest) -> crate::source::SourceSplit {
     let mut result = crate::source::split(&request.text, request.recall_first, &request.jurisdiction_priority);
-    let document = ScalarText::new(&request.text);
-    in_unit(&document, request.offset_unit, &mut [], &mut result.parts);
-    for (start, end, _) in &mut result.delimiters {
-        *start = from_byte(&document, *start, request.offset_unit);
-        *end = from_byte(&document, *end, request.offset_unit);
-    }
+    split_in_unit(&request.text, request.offset_unit, &mut result);
     result
+}
+
+/// A split's parts and delimiters in `unit`.
+fn split_in_unit(text: &str, unit: OffsetUnit, split: &mut crate::source::SourceSplit) {
+    let document = ScalarText::new(text);
+    in_unit(&document, unit, &mut [], &mut split.parts);
+    for (start, end, _) in &mut split.delimiters {
+        *start = from_byte(&document, *start, unit);
+        *end = from_byte(&document, *end, unit);
+    }
 }
 
 /// Every offset in `parts` (their extents and anchor spans) mapped by `convert`.
