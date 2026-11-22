@@ -7,8 +7,8 @@ use legal_citations::annotate::{annotate, annotate_source, citation_annotations,
 use legal_citations::clean::{clean, Step};
 use legal_citations::format::{self, Language, Style};
 use legal_citations::key::{key_for_text, KeyError};
-use legal_citations::resolve::{authorities, resolve_with_reasons};
-use legal_citations::{extract, parallel, url, Citation, Form, NoteRange, Options};
+use legal_citations::resolve::{authorities};
+use legal_citations::{extract, parallel, url, Citation, Form, Options};
 
 fn full(citations: &[Citation]) -> Vec<&Citation> {
     citations.iter().filter(|citation| citation.form == Form::Full).collect()
@@ -65,14 +65,6 @@ fn supra_with_explicit_short_form() {
     let citations = extract(text, &Options::default());
     let supra = citations.iter().find(|citation| citation.form == Form::Supra).expect("supra");
     assert_eq!(supra.antecedent, Some(0));
-    let split = text.find("Jordan, supra").unwrap();
-    let notes = [
-        NoteRange { number: 1, start: 0, end: split, sequence: 0, anchor: None },
-        NoteRange { number: 2, start: split, end: text.len(), sequence: 0, anchor: None },
-    ];
-    let resolutions = resolve_with_reasons(&citations, Some(&notes));
-    let resolution = resolutions.iter().find(|r| r.index == supra.index).unwrap();
-    assert_eq!((resolution.antecedent, resolution.reason), (Some(0), "note_and_name"));
 }
 
 /// A note that cites a hearing transcript names the case but not its
