@@ -1,7 +1,6 @@
 //! Deterministic source splitter. Source boundaries are independent of
 //! citation extents: delimiters and prose remain part of the input document.
 
-use crate::find::REPORTER_PATTERN as REPORTER;
 use crate::screen::Screened;
 use legal_grammar::CompiledGrammar;
 use num_bigint::BigUint;
@@ -18,9 +17,7 @@ macro_rules! pattern {
     };
 }
 pattern! {
-    URL => "cite.url", ONLINE_ADDRESS => "cite.url.online-unbracketed", NEUTRAL => "cite.neutral",
-    STATUTE => "cite.statute.splitter",
-    JOURNAL => "cite.journal.splitter", BOOK => "frame.book",
+    URL => "cite.url", ONLINE_ADDRESS => "cite.url.online-unbracketed",
     REFERENCE => "ref.token", PURE_REFERENCE => "ref.pure.splitter", LINK => "attach.link",
     SIGNAL => "signal.prefix.splitter", SOURCE_SIGNAL => "signal.source",
     AUTHOR => "ref.quoted-work-author", SHORT_FORM => "shortform.splitter",
@@ -45,15 +42,18 @@ pub(crate) type Cited = (usize, usize, usize, &'static str);
 
 /// The finder's citations as the splitter takes them: a part holding one is of its kind, and no cut falls inside one.
 pub(crate) fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
-    use crate::model::{Authority, Form};
+    use crate::model::{Authority, Form, Format};
     // A supra, ibid or short form names a source cited before; it is none of its own.
     citations.iter().filter(|citation| citation.form == Form::Full).filter_map(|citation| {
         let kind = match citation.authority {
-            Authority::Case => "reporter",
-            Authority::Statute | Authority::Regulation | Authority::Constitution => "statute",
+            Authority::Case => if citation.format == Some(Format::Neutral) { "neutral" } else { "reporter" },
+            Authority::Statute | Authority::Regulation | Authority::Constitution
+            | Authority::CourtRule | Authority::Treaty | Authority::Bill => "statute",
             // A periodical's volume; a dated report or news item is no journal article.
             Authority::Journal if citation.fields.volume.is_some() => "journal",
-            Authority::Book | Authority::BookChapter => "book",
+            Authority::Book | Authority::BookChapter | Authority::ParliamentaryPaper
+            | Authority::GovernmentDocument | Authority::Debate => "book",
+            Authority::Webpage => "url",
             _ => return None,
         };
         let from = citation.style.as_ref().map_or(citation.span.start, |style| style.start.min(citation.span.start));
@@ -140,20 +140,23 @@ impl SourcePart {
             jurisdiction_priority: Vec::new(), anchor_spans: Vec::new(), fields: SourceFields::default() }
     }
 
-    /// The part's fields, once its text, anchors and jurisdictions are settled. Its US sources are those of the
-    /// finder's `citations` inside it, read from its text where it holds none.
+    /// The part's fields, once its text, anchors and jurisdictions are settled. Those fields read the finder's
+    /// `citations` inside the part.
     fn read_fields(&mut self, citations: &[crate::Citation]) {
         let cited = citations.iter().filter(|citation| citation.form != crate::Form::Unknown
             && self.start <= citation.span.start && citation.span.end <= self.end).collect::<Vec<_>>();
-        let us = (!cited.is_empty()).then(|| cited.iter()
-            .filter_map(|citation| Some((spaced(&citation.span.text), us_family(&citation.fields)?))).collect::<Vec<_>>());
-        self.fields = extract_fields(&self.text, &self.anchors, self.us_forms(), us.as_deref());
+        self.fields = extract_fields(&self.text, &self.anchors, &cited);
     }
 }
 
 /// The fields of each part a host named without them (no status: no split read it), read as it enters.
 pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
-    for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) { part.read_fields(&[]); }
+    for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) {
+        let priority = if part.jurisdiction_priority.is_empty() { default_jurisdiction_priority() } else { part.jurisdiction_priority.clone() };
+        let citations = crate::find::find(&part.text, &crate::Options { jurisdiction_priority: priority, ..Default::default() });
+        let cited = citations.iter().filter(|citation| citation.form != crate::Form::Unknown).collect::<Vec<_>>();
+        part.fields = extract_fields(&part.text, &part.anchors, &cited);
+    }
 }
 
 /// Split supplied note text in its original document coordinates. The splitter's part boundaries are independent of
@@ -293,66 +296,22 @@ fn full_match(pattern: &Screened<CompiledGrammar>, text: &str) -> bool {
         .is_some_and(|found| found.start() == 0 && found.end() == text.len())
 }
 
-#[cfg(not(feature = "us"))]
-fn us_matches(_: &str) -> Vec<Anchor> {
-    Vec::new()
-}
-
-#[cfg(feature = "us")]
-fn us_matches(text: &str) -> Vec<Anchor> {
-    let named = crate::find::named_reports(text, &crate::find::named_selection(None, true, false, true), true);
-    crate::us::find(text, true, &named).into_iter()
-        .map(|found| (found.span.start, found.span.end, us_family(&found.fields).unwrap_or("reporter"))).collect()
-}
-
-/// The family of a source the US forms read, by its editions (none without them), independently of the authority
-/// classification: laws, journals, then case reporters.
-fn us_family(fields: &crate::Fields) -> Option<&'static str> {
-    let editions = || fields.exact_editions.iter().chain(&fields.variation_editions);
-    editions().next()?;
-    Some(if editions().any(|edition| edition.reporter.source == "laws") { "statute" }
-        else if editions().any(|edition| edition.reporter.source == "journals") { "journal" }
-        else { "reporter" })
-}
-
-/// The US sources in `text` ([`us_matches`]): where `cited`, the finder's (their cores and families), else read from it.
-fn us_sources(text: &str, cited: Option<&[(String, &'static str)]>) -> Vec<Anchor> {
-    let Some(cited) = cited else { return us_matches(text) };
-    let mut found = cited.iter().flat_map(|(core, family)| text.match_indices(core.as_str())
-        .map(|(start, core)| (start, start + core.len(), *family))).collect::<Vec<_>>();
-    found.sort_unstable();
-    found
-}
-
-fn anchors(text: &str, extended_us: bool) -> Vec<Anchor> {
-    let mut found = Vec::new();
-    for (kind, pattern) in [("neutral", &*NEUTRAL), ("reporter", &*REPORTER),
-        ("statute", &*STATUTE),
-        ("journal", &*JOURNAL), ("book", &*BOOK), ("url", &*URL)] {
-        found.extend(pattern.find_all(text).map(|found| {
-            let found = found.expect("source anchor match");
-            (found.start(), found.end(), kind)
-        }));
-    }
-    if extended_us {
-        found.extend(us_matches(text));
-        found.sort_by_key(|&(start, end, kind)| (start, end, match kind {
-            "statute" => 0, "journal" => 1, "reporter" => 2, "neutral" => 3, _ => 4,
-        }));
-    } else { found.sort_unstable(); }
+fn anchors_in(start: usize, end: usize, cited: &[Cited]) -> Vec<Anchor> {
     let mut deduped: Vec<Anchor> = Vec::new();
-    for item in found {
-        if let Some(previous) = deduped.last_mut().filter(|previous| item.0 < previous.1) {
-            if item.1 - item.0 > previous.1 - previous.0 { *previous = item; }
-        } else { deduped.push(item); }
+    for &(_, left, right, kind) in cited {
+        if start <= left && right <= end {
+            let item = (left - start, right - start, kind);
+            if let Some(previous) = deduped.last_mut().filter(|previous| item.0 < previous.1) {
+                if item.1 - item.0 > previous.1 - previous.0 { *previous = item; }
+            } else { deduped.push(item); }
+        }
     }
     deduped
 }
 
-/// Whether `text` holds a source anchor: whether [`anchors`] finds any.
-fn has_anchor(text: &str, extended_us: bool) -> bool {
-    [&*NEUTRAL, &*REPORTER, &*STATUTE, &*JOURNAL, &*BOOK, &*URL].into_iter().any(|pattern| matches(pattern, text))
-        || extended_us && !us_matches(text).is_empty()
+/// Whether `text[start..end]` holds a source anchor from `cited`.
+fn has_anchor_in(start: usize, end: usize, cited: &[Cited]) -> bool {
+    cited.iter().any(|&(_, left, right, _)| start <= left && right <= end)
 }
 
 /// Exact source-grammar anchors for connecting a discovered full citation to
@@ -370,25 +329,13 @@ fn anchor_spans(text: &str, found: &[Anchor]) -> Vec<(usize, usize)> {
     spans
 }
 
-fn part(text: &str, start: usize, end: usize, strict: bool, extended_us: bool, cited: &[Cited]) -> Option<SourcePart> {
+fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited]) -> Option<SourcePart> {
     let raw = &text[start..end];
     let value = raw.trim();
     if value.is_empty() { return None; }
     let start = start + raw.len() - raw.trim_start().len();
     let pure_reference = full_match(&PURE_REFERENCE, value);
-    let mut found = if pure_reference { Vec::new() } else { anchors(value, extended_us) };
-    // A core the finder read where the splitter's own grammar reads none ("Roe v Ash, 88 F 4th 525 (2023)").
-    if !pure_reference {
-        for &(_, core_start, core_end, kind) in cited {
-            if start <= core_start && core_end <= start + value.len() {
-                let (left, right) = (core_start - start, core_end - start);
-                if !found.iter().any(|&(other_left, other_right, _)| left < other_right && other_left < right) {
-                    found.push((left, right, kind));
-                }
-            }
-        }
-        found.sort_unstable();
-    }
+    let found = if pure_reference { Vec::new() } else { anchors_in(start, start + value.len(), cited) };
     let kinds = if pure_reference { vec!["reference".into()] } else {
         if strict && (found.is_empty() || found.windows(2).any(|pair| {
             let gap = &value[pair[0].1..pair[1].0];
@@ -410,9 +357,9 @@ fn inside_quotes(text: &str, position: usize) -> bool {
     inside
 }
 
-fn evidence(text: &str, extended_us: bool) -> bool {
-    has_anchor(text, extended_us) || [&*CROSS_REFERENCE, &*QUOTED, &*SECONDARY, &*LEGAL_TITLE,
-        &*NAMED_CODE, &*PROVISION_START].into_iter().any(|pattern| matches(pattern, text))
+fn evidence(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
+    has_anchor_in(start, end, cited) || [&*CROSS_REFERENCE, &*QUOTED, &*SECONDARY, &*LEGAL_TITLE,
+        &*NAMED_CODE, &*PROVISION_START].into_iter().any(|pattern| matches(pattern, &text[start..end]))
 }
 
 fn segment_start(boundaries: &[Boundary], position: usize) -> usize {
@@ -426,15 +373,15 @@ fn segment_end(boundaries: &[Boundary], position: usize, length: usize) -> usize
 
 /// Text that may cite: a source anchor or other evidence, a case name, an ibid/supra, a pinpoint, a leading
 /// signal, or any number (a year, volume, page or provision that a source the grammar does not know writes).
-fn cites(text: &str, extended_us: bool) -> bool {
-    text.contains(|character: char| character.is_ascii_digit())
-        || evidence(text, extended_us) || [&*CASE_START, &*REFERENCE, &*PARAGRAPH, &*SECTION, &*PAGE, &*SIGNAL]
-        .into_iter().any(|pattern| matches(pattern, text))
+fn cites(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
+    text[start..end].contains(|character: char| character.is_ascii_digit())
+        || evidence(text, start, end, cited) || [&*CASE_START, &*REFERENCE, &*PARAGRAPH, &*SECTION, &*PAGE, &*SIGNAL]
+        .into_iter().any(|pattern| matches(pattern, &text[start..end]))
 }
 
 /// Text that names a source, not only a cross-reference or a title: a source anchor, a case name or an ibid/supra.
-fn cites_source(text: &str, extended_us: bool) -> bool {
-    has_anchor(text, extended_us) || matches(&CASE_START, text) || matches(&REFERENCE, text)
+fn cites_source(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
+    has_anchor_in(start, end, cited) || matches(&CASE_START, &text[start..end]) || matches(&REFERENCE, &text[start..end])
 }
 
 /// Where the lowercase words standing before a position begin, when other text precedes them ("…109-116
@@ -473,11 +420,11 @@ fn enclosure(text: &str, position: usize) -> Option<(usize, usize)> {
 
 /// A semicolon divides a note splitter's tier rows where it stands outside brackets and quotes, or
 /// inside them between two sources ("(Lafrance c Nicol, 2017 QCCQ 11602; Prudhomme c Prudhomme, 2019 QCCS 64)").
-fn tier_semicolon(text: &str, position: usize, extended_us: bool) -> bool {
+fn tier_semicolon(text: &str, position: usize, cited: &[Cited]) -> bool {
     enclosure(text, position).is_none_or(|(open, close)| {
-        let left = text[open..position].rsplit(';').next().unwrap_or("");
-        let right = text[position + 1..close].split(';').next().unwrap_or("");
-        cites_source(left, extended_us) && cites_source(right, extended_us)
+        let left_start = text[open..position].rfind(';').map_or(open, |semi| open + semi + 1);
+        let right_end = text[position + 1..close].find(';').map_or(close, |semi| position + 1 + semi);
+        cites_source(text, left_start, position, cited) && cites_source(text, position + 1, right_end, cited)
     })
 }
 
@@ -485,8 +432,8 @@ fn tier_semicolon(text: &str, position: usize, extended_us: bool) -> bool {
 /// brackets and quotes divides, a sentence that cites nothing stays with the
 /// source that follows it, and a note reference starts a frame only at a
 /// capitalized name ("Jordan, supra note 2", not "supra note 2").
-fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], tiered: bool) -> Vec<Boundary> {
-    let mut boundaries = text.match_indices(';').filter(|(index, _)| !tiered || tier_semicolon(text, *index, extended_us))
+fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: bool) -> Vec<Boundary> {
+    let mut boundaries = text.match_indices(';').filter(|(index, _)| !tiered || tier_semicolon(text, *index, cited))
         .map(|(index, _)| (index, index + 1, "semicolon")).collect::<Vec<_>>();
     let sentences = SENTENCE.find_all(text).map(|found| found.expect("sentence boundary"))
         .filter(|found| !inside_quotes(text, found.start()))
@@ -497,13 +444,13 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
                     .expect("leading versus").is_some_and(|matched| matched.start() == 0))
         }).map(|found| found.end()).collect::<Vec<_>>();
     for (&start, end) in sentences.iter().zip(sentences.iter().copied().skip(1).chain([text.len()])) {
-        if extended_us && whole_anchors.iter().any(|&(left, right, _)| left < start && start < right) { continue; }
+        if extended_us && cited.iter().any(|&(_, left, right, _)| left < start && start < right) { continue; }
         // A book's publication facts belong to the title before them, whatever it ends with ("eds, Is Two-Tier
         // Health Care the Future? (Ottawa: University of Ottawa Press, 2020)").
-        if whole_anchors.iter().any(|&(left, _, kind)| left == start && kind == "book") { continue; }
+        if cited.iter().any(|&(_, left, _, kind)| left == start && kind == "book") { continue; }
         let previous = boundaries.iter().map(|&(_, right, _)| right).filter(|&right| right <= start).max().unwrap_or(0);
-        if !text[..start].trim().is_empty() && evidence(&text[start..end], extended_us)
-            && !(tiered && !cites(&text[previous..start], extended_us) && cites_source(&text[start..end], extended_us)) {
+        if !text[..start].trim().is_empty() && evidence(text, start, end, cited)
+            && !(tiered && !cites(text, previous, start, cited) && cites_source(text, start, end, cited)) {
             boundaries.push((start, start, "new_citation_sentence"));
         }
     }
@@ -514,7 +461,7 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
         if inside_quotes(text, found.start()) { continue; }
         let left = *hard.range(..=found.start()).next_back().unwrap();
         let right = *hard.range(found.end()..).next().unwrap();
-        if evidence(&text[left..found.start()], extended_us) && evidence(&text[found.start()..right], extended_us) {
+        if evidence(text, left, found.start(), cited) && evidence(text, found.start(), right, cited) {
             boundaries.push((found.start(), found.start(), "source_signal"));
         }
     }
@@ -545,12 +492,12 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
             }
             let start = segment_start(&boundaries, position);
             let end = segment_end(&boundaries, position, text.len());
-            if evidence(&text[start..position], extended_us) && (reason == "new_note_reference" || evidence(&text[position..end], extended_us)) {
+            if evidence(text, start, position, cited) && (reason == "new_note_reference" || evidence(text, position, end, cited)) {
                 boundaries.push((position, position, reason));
             }
         }
     }
-    if whole_anchors.is_empty() && matches(&SHORT_SIGNAL, text) {
+    if cited.is_empty() && matches(&SHORT_SIGNAL, text) {
         if let Some(found) = CONJOINED_SHORT.find(text).expect("conjoined short form") {
             boundaries.push((found.start(), found.start(), "conjoined_short_form"));
         }
@@ -580,15 +527,16 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
             if let Some(article) = lead.filter(|word| matches!(*word, "the" | "a" | "an")) {
                 name = article.as_ptr() as usize - text.as_ptr() as usize;
             }
+            let end = segment_end(&boundaries, position, text.len());
             if lead.is_some_and(|word| word.chars().all(|c| c.is_lowercase())) && name > start
-                && evidence(&text[start..name], extended_us) && evidence(&text[name..segment_end(&boundaries, position, text.len())], extended_us) {
+                && evidence(text, start, name, cited) && evidence(text, name, end, cited) {
                 boundaries.push((name, name, "conjoined_citation"));
             }
             continue;
         }
         // An "&" joins names (authors, editors, a journal's or a firm's) unless a citation ends just before it, at
         // most its court after it ("2018 BCCA 408 & Cassandro v Glass", "1995 CanLII 9050 (ABKB) & Heritage …").
-        if text[position..].starts_with('&') && !whole_anchors.iter().any(|&(left, right, _)| start <= left && right <= position && {
+        if text[position..].starts_with('&') && !cited.iter().any(|&(_, left, right, _)| start <= left && right <= position && {
             let tail = text[right..position].trim_matches([' ', ',', '\u{a0}']);
             tail.is_empty() || tail.len() > 1 && tail.starts_with('(') && tail.ends_with(')')
                 && !tail[1..tail.len() - 1].contains(['(', ')'].as_slice())
@@ -599,17 +547,18 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
         let case = CASE_START.find_all(&text[start..position]).map(|found| found.expect("source frame"))
             .filter(|found| text[start + found.end()..].starts_with(char::is_uppercase)).last()
             .map(|found| start + found.end());
-        if case.is_some_and(|after| !whole_anchors.iter().any(|&(left, right, _)| left < position && after < right)) { continue; }
+        if case.is_some_and(|after| !cited.iter().any(|&(_, left, right, _)| left < position && after < right)) { continue; }
         let end = segment_end(&boundaries, position, text.len());
         // Before a book's publication facts, a conjunction is its title's ("eds, Dialogues About Human Rights and Legal
         // Pluralism (Dordrecht: Springer, 2013)") unless a citation is complete before it: an anchor or a supra with no
         // new title after.
-        let first = whole_anchors.iter().filter(|&&(left, _, _)| position <= left && left < end).min();
-        if first.is_some_and(|&(_, _, kind)| kind == "book") && whole_anchors.iter()
-            .filter(|&&(left, right, _)| start <= left && right <= position).map(|&(_, right, _)| right)
+        let first = cited.iter().filter(|&&(_, left, _, _)| position <= left && left < end)
+            .min_by_key(|&&(_, left, _, _)| left);
+        if first.is_some_and(|&(_, _, _, kind)| kind == "book") && cited.iter()
+            .filter(|&&(_, left, right, _)| start <= left && right <= position).map(|&(_, _, right, _)| right)
             .chain(REFERENCE.find_all(&text[start..position]).map(|found| start + found.expect("source reference").end())).max()
             .is_none_or(|right| text[right..position].contains(['"', '“'].as_slice())) { continue; }
-        if evidence(&text[start..position], extended_us) && evidence(&text[position..end], extended_us) {
+        if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
             boundaries.push((position, position, "conjoined_citation"));
         }
     }
@@ -620,7 +569,7 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
         let start = segment_start(&boundaries, position);
         if !legal.iter().any(|&prior| start <= prior && prior < position) { continue; }
         let end = segment_end(&boundaries, position, text.len());
-        if evidence(&text[start..position], extended_us) && evidence(&text[position..end], extended_us) {
+        if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
             boundaries.push((position, position, "new_legal_source_frame"));
         }
     }
@@ -637,9 +586,7 @@ fn recall_boundaries(text: &str, extended_us: bool, whole_anchors: &[Anchor], ti
 
 /// The recall-first split also reads the text's citations with the finder ([`cited_extents`]).
 pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -> SourceSplit {
-    let citations = if recall_first {
-        crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() })
-    } else { Vec::new() };
+    let citations = crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() });
     split_cited(text, recall_first, jurisdiction_priority, &citations)
 }
 
@@ -653,8 +600,7 @@ pub(crate) fn split_cited(text: &str, recall_first: bool, jurisdiction_priority:
     result
 }
 
-/// With a note splitter's tier rules when `tiered` ([`recall_boundaries`]); `cited`, the finder's citations, only
-/// in a recall-first split.
+/// With a note splitter's tier rules when `tiered` ([`recall_boundaries`]); `cited`, the finder's citations.
 fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, cited: &[Cited]) -> SourceSplit {
     let abstain = |reason| SourceSplit { status: "abstain", parts: Vec::new(), delimiters: Vec::new(), reasons: vec![reason] };
     if text.trim().is_empty() { return abstain("empty"); }
@@ -666,7 +612,7 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
             let lead = connective_start(text, from);
             if text[..lead].trim_end().ends_with(',') && text[lead..from].split_whitespace().count() <= 2 { lead } else { from }
         };
-        let mut boundaries = recall_boundaries(text, extended_us, &anchors(text, extended_us), tiered).into_iter()
+        let mut boundaries = recall_boundaries(text, extended_us, cited, tiered).into_iter()
             .map(|(left, right, reason)| match cited.iter().find(|&&(from, _, end, _)| from < left && left < end) {
                 Some(&(from, ..)) if left == right => (begins(from), begins(from), reason),
                 _ => (left, right, reason),
@@ -692,14 +638,14 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
             if !top[position] { continue; }
             let start = boundaries.iter().filter(|(_, right, _)| *right <= position).map(|(_, right, _)| *right).max().unwrap_or(0);
             let end = boundaries.iter().filter(|(left, _, _)| *left >= position).map(|(left, _, _)| *left).min().unwrap_or(text.len());
-            if part(text, start, position, true, extended_us, &[]).is_some() && part(text, position, end, true, extended_us, &[]).is_some() {
+            if part(text, start, position, true, cited).is_some() && part(text, position, end, true, cited).is_some() {
                 boundaries.push((position, position, "explicit_source_signal"));
             }
         }
         boundaries.sort_unstable();
         if boundaries.is_empty() {
             return if full_match(&PURE_REFERENCE, text) {
-                SourceSplit { status: "deterministic_complete", parts: vec![part(text, 0, text.len(), true, extended_us, &[]).unwrap()],
+                SourceSplit { status: "deterministic_complete", parts: vec![part(text, 0, text.len(), true, cited).unwrap()],
                     delimiters: Vec::new(), reasons: vec!["pure_reference"] }
             } else { abstain("no_supported_boundary") };
         }
@@ -717,7 +663,7 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
     let ends = boundaries.iter().map(|(left, _, _)| *left).chain([text.len()]);
     let mut parts = Vec::new();
     for (start, end) in starts.zip(ends) {
-        match part(text, start, end, !recall_first, extended_us, cited) {
+        match part(text, start, end, !recall_first, cited) {
             Some(part) => parts.push(part),
             None if !recall_first => return abstain("unconsumed_or_ambiguous_clause"),
             None => {},
@@ -807,7 +753,7 @@ fn pin_values(value: &str, expand_ranges: bool) -> Vec<String> {
     values
 }
 
-fn pinpoints(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> (Vec<String>, Vec<String>) {
+fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<String>, Vec<String>) {
     let case = matches!(kind, "case" | "unreported");
     let law = matches!(kind, "statute" | "regulation" | "legislation");
     let unresolved = matches!(kind, "" | "other");
@@ -817,10 +763,11 @@ fn pinpoints(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'
         }
     }
     if law || unresolved {
-        let mut reporters = REPORTER.find_all(text).map(|found| {
-            let found = found.expect("reporter span"); found.start()..found.end()
-        }).collect::<Vec<_>>();
-        if extended_us { reporters.extend(us_sources(text, us).into_iter().filter(|(_, _, kind)| *kind == "reporter").map(|(start, end, _)| start..end)); }
+        let reporters = citations.iter().filter(|citation| citation.authority == crate::Authority::Case)
+            .flat_map(|citation| {
+                let core = spaced(&citation.span.text);
+                text.match_indices(core.as_str()).map(|(start, _)| start..start + core.len()).collect::<Vec<_>>()
+            }).collect::<Vec<_>>();
         let provision = SECTION.captures_all(text).map(|found| found.expect("provision pinpoint"))
             .find(|found| !reporters.iter().any(|span| span.contains(&found.get(0).unwrap().start())));
         if let Some(provision) = provision {
@@ -842,11 +789,10 @@ fn pinpoints(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'
     (Vec::new(), Vec::new())
 }
 
-fn kind(text: &str, anchors: &[String], extended_us: bool) -> &'static str {
+fn kind(text: &str, anchors: &[String]) -> &'static str {
     if full_match(&PURE_REFERENCE, text) { return "other"; }
-    if matches(&BOOK, text) { return if matches(&ESSAY, text) { "essay_collection" } else { "book" }; }
-    if (if extended_us { anchors.iter().any(|kind| kind == "journal") } else { matches(&JOURNAL, text) })
-        && text.contains(['"', '“']) { return "journal"; }
+    if anchors.iter().any(|kind| kind == "book") { return if matches(&ESSAY, text) { "essay_collection" } else { "book" }; }
+    if anchors.iter().any(|kind| kind == "journal") && text.contains(['"', '“']) { return "journal"; }
     if anchors.iter().any(|kind| kind == "statute") { return "statute"; }
     if anchors.iter().any(|kind| matches!(kind.as_str(), "neutral" | "reporter")) { return "case"; }
     if anchors.iter().any(|kind| kind == "journal") { return "journal"; }
@@ -865,33 +811,33 @@ pub(crate) fn kind_authority(kind: &str) -> Option<crate::Authority> {
     })
 }
 
-fn bare_citation(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> String {
+fn bare_citation(text: &str, kind: &str, citations: &[&crate::Citation]) -> String {
     let stripped = SHORT_FORM.replace_all(text, "");
     // A part cut before what follows it ends on the comma or semicolon that led on ("2009 BCSC 386,"), no citation's.
     let value = stripped.trim().trim_end_matches(['.', ',', ';', ':']).trim();
     if matches(&REFERENCE, value) { return value.into(); }
-    let mut start = match kind {
-        "case" => [&*NEUTRAL, &*REPORTER].into_iter().flat_map(|pattern| pattern.find_all(value))
-            .map(|found| found.expect("case core").start()).min(),
-        "statute" => STATUTE.find(value).expect("statute core").map(|found| found.start()),
-        "journal" => JOURNAL.find(value).expect("journal core").map(|found| found.start()),
-        _ => None,
+    let want = |citation: &&crate::Citation| citation.form == crate::Form::Full && match kind {
+        "case" => citation.authority == crate::Authority::Case,
+        "statute" => matches!(citation.authority, crate::Authority::Statute | crate::Authority::Regulation | crate::Authority::Constitution),
+        "journal" => citation.authority == crate::Authority::Journal && citation.fields.volume.is_some(),
+        _ => false,
     };
-    if extended_us {
-        let family = if kind == "case" { "reporter" } else { kind };
-        let us = us_sources(value, us).into_iter().find(|(_, _, kind)| *kind == family).map(|(start, _, _)| start);
-        start = if kind == "case" { start.into_iter().chain(us).min() } else { start.or(us) };
-    }
+    let start = citations.iter().filter(|citation| want(citation))
+        .filter_map(|citation| value.find(spaced(&citation.span.text).as_str()))
+        .min();
     value[start.unwrap_or(0)..].into()
 }
 
-fn embedded_source(text: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> bool {
+fn embedded_source(text: &str, citations: &[&crate::Citation]) -> bool {
     for signal in EMBEDDED.find_all(text) {
         let signal = signal.expect("embedded source signal");
         if text[..signal.start()].chars().count() < 3 { continue; }
         let tail = text[signal.end()..].chars().take(320).collect::<String>();
-        if [&*REFERENCE, &*NEUTRAL, &*REPORTER, &*STATUTE, &*JOURNAL, &*BOOK]
-            .into_iter().any(|pattern| matches(pattern, &tail)) || (extended_us && !us_sources(&tail, us).is_empty()) { return true; }
+        if matches(&REFERENCE, &tail) || citations.iter().any(|citation| citation.form == crate::Form::Full
+            && citation.authority != crate::Authority::Webpage
+            && tail.contains(spaced(&citation.span.text).as_str())) {
+            return true;
+        }
     }
     false
 }
@@ -930,15 +876,14 @@ fn typeset_space(character: char) -> bool {
     character != ' ' && character.is_whitespace() && !character.is_control()
 }
 
-/// The fields of a source written `text`, with the splitter's `anchors` in it and, where the finder read them, its US
-/// sources' cores and families (`us`, [`us_sources`]).
-fn extract_fields(text: &str, anchors: &[String], extended_us: bool, us: Option<&[(String, &'static str)]>) -> SourceFields {
+/// The fields of a source written `text`, with the splitter's `anchors` in it and the finder's `citations`.
+fn extract_fields(text: &str, anchors: &[String], citations: &[&crate::Citation]) -> SourceFields {
     // The fields are text, with no offsets to keep.
     let spaced = spaced(text.trim());
     let text = spaced.as_str();
-    let kind = kind(text, anchors, extended_us);
+    let kind = kind(text, anchors);
     let styled = strip_signals(text);
-    let (fragments, pages) = pinpoints(&styled, kind, extended_us, us);
+    let (fragments, pages) = pinpoints(&styled, kind, citations);
     // An address written after "online:" without its scheme or brackets is read when no other is written.
     let found = URL.find(text).expect("source URL").map(|found| (found.as_str(), found.end(), false))
         .or_else(|| ONLINE_ADDRESS.captures(text).expect("unbracketed online address")
@@ -962,9 +907,9 @@ fn extract_fields(text: &str, anchors: &[String], extended_us: bool, us: Option<
         }
     });
     let mut reasons = Vec::new();
-    if embedded_source(&styled, extended_us, us) { reasons.push("embedded_second_source"); }
+    if embedded_source(&styled, citations) { reasons.push("embedded_second_source"); }
     if styled.is_empty() { reasons.push("missing_citation_surface"); }
-    let bare = bare_citation(&styled, kind, extended_us, us);
+    let bare = bare_citation(&styled, kind, citations);
     if bare.is_empty() { reasons.push("missing_bare_citation"); }
     SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
         corrected: text.into(), kind: kind.into(), link_candidate: link.into(), pinpoint_fragments: fragments,
@@ -1024,8 +969,9 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
             let core = if linked { fields.link_candidate.clone() } else { fields.bare_citation.clone() };
             let span = part.text.find(core.as_str()).filter(|_| !core.is_empty())
                 .map(|start| (start, start + core.len())).or_else(|| {
-                    let found = anchors(&part.text, part.us_forms());
-                    Some((found.first()?.0, found.iter().map(|anchor| anchor.1).max()?))
+                    let &(first, _) = part.anchor_spans.first()?;
+                    let last = part.anchor_spans.iter().map(|&(_, end)| end).max()?;
+                    Some((first.saturating_sub(part.start), last.saturating_sub(part.start)))
                 });
             let authority = kind_authority(&fields.kind).unwrap_or(if linked { Authority::Webpage } else { Authority::Unknown });
             references.extend(span.map(|(start, end)| Reference { start: at(start), end: at(end),
@@ -1038,8 +984,11 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
 
 pub fn extract_text_fields(text: &str, extended_us: bool) -> SourceFields {
     let value = text.trim();
-    let anchors = anchors(value, extended_us).into_iter().map(|(_, _, kind)| kind.to_owned()).collect::<Vec<_>>();
-    extract_fields(value, &anchors, extended_us, None)
+    let priority = if extended_us { vec!["us".into()] } else { default_jurisdiction_priority() };
+    let citations = crate::find::find(value, &crate::Options { jurisdiction_priority: priority, ..Default::default() });
+    let anchors = cited_extents(&citations).into_iter().map(|(_, _, _, kind)| kind.to_owned()).collect::<Vec<_>>();
+    let refs = citations.iter().filter(|citation| citation.form != crate::Form::Unknown).collect::<Vec<_>>();
+    extract_fields(value, &anchors, &refs)
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
@@ -1047,7 +996,7 @@ pub(crate) fn warm() {
     crate::warm_statics!(
         PURE_CLAUSE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
         screened
-        URL, ONLINE_ADDRESS, NEUTRAL, REPORTER, STATUTE, JOURNAL, BOOK, REFERENCE, PURE_REFERENCE, LINK, SIGNAL,
+        URL, ONLINE_ADDRESS, REFERENCE, PURE_REFERENCE, LINK, SIGNAL,
         SOURCE_SIGNAL, AUTHOR, SHORT_FORM, PARAGRAPH, SECTION, PAGE, EDITORIAL, SENTENCE,
         AGGRESSIVE_SIGNAL, CASE_START, CROSS_REFERENCE, QUOTED, SECONDARY, LEGAL_TITLE,
         NAMED_CODE, CONJUNCTION, NOTE_START, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
