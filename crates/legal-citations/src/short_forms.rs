@@ -12,13 +12,7 @@ use unicode_casefold::UnicodeCaseFold;
 
 macro_rules! pattern {
     ($name:ident, $id:literal) => {
-        static $name: LazyLock<Regex> = LazyLock::new(|| {
-            let entry = &legal_grammar::load_tables().unwrap()[$id].entry;
-            // These source routines use Python's Unicode regex mode, not
-            // the ECMAScript/ASCII mode used by the citation tables.
-            regex::RegexBuilder::new(&entry.pattern)
-                .case_insensitive(entry.flags.contains('i')).build().unwrap()
-        });
+        static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($id).unwrap());
     };
 }
 pattern!(SIGNAL, "ref.infer.signal");

@@ -373,11 +373,8 @@ enum CanliiName {
 
 pub use legal_text::fold;
 
-static NONWORD: LazyLock<regex::Regex> = LazyLock::new(|| {
-    let tables = legal_grammar::load_tables().expect("grammar corpus");
-    regex::Regex::new(&tables["court.parenthetical.nonword"].entry.pattern)
-        .expect("court parenthetical normalization")
-});
+static NONWORD: LazyLock<regex::Regex> = LazyLock::new(||
+    legal_grammar::compile_rust_table_entry("court.parenthetical.nonword").expect("court parenthetical normalization"));
 /// Eyecite helpers.get_court_by_paren uses Unicode regex word characters.
 fn parenthetical_fold(surface: &str) -> String {
     NONWORD.replace_all(surface, "").to_lowercase()

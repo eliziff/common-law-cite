@@ -92,10 +92,8 @@ fn unique_resource<T: PartialEq>(resources: impl IntoIterator<Item = Option<T>>)
 }
 
 static RULES: std::sync::LazyLock<Vec<(regex::Regex, String)>> = std::sync::LazyLock::new(|| {
-    let tables = legal_grammar::load_tables().unwrap();
     (0..12).map(|index| {
-        let entry = &tables[&format!("ref.antecedent-punctuation.{index}")].entry;
-        (regex::Regex::new(&entry.pattern).unwrap(), if matches!(index, 5 | 11) { "${1}" } else { "" }.to_owned())
+        (legal_grammar::compile_rust_table_entry(&format!("ref.antecedent-punctuation.{index}")).unwrap(), if matches!(index, 5 | 11) { "${1}" } else { "" }.to_owned())
     }).collect()
 });
 fn strip_antecedent_punctuation(text: &str) -> String {
@@ -113,7 +111,7 @@ fn antecedent_matches(guess: &str, plaintiff: Option<&str>, defendant: Option<&s
 use crate::text::decimal;
 
 static PIN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(&legal_grammar::load_tables().unwrap()["ref.id-page"].entry.pattern).unwrap()
+    legal_grammar::compile_rust_table_entry("ref.id-page").unwrap()
 });
 fn invalid_id_pin(full_case: bool, page: Option<&str>, pin: Option<&str>) -> bool {
     if full_case && page.is_none() { return true; }

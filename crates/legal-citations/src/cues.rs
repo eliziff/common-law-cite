@@ -286,10 +286,7 @@ fn reporter_citation_re(first: u8) -> Option<&'static MatchGrammar> {
 
 fn has_reporter_citation(text: &str) -> bool {
     static PREFIX: OnceLock<Regex> = OnceLock::new();
-    let prefix = PREFIX.get_or_init(|| {
-        let tables = legal_grammar::load_tables().expect("citation grammar");
-        Regex::new(&tables["cue.reporter-prefix"].entry.pattern).expect("source reporter prefix")
-    });
+    let prefix = PREFIX.get_or_init(|| legal_grammar::compile_rust_table_entry("cue.reporter-prefix").expect("source reporter prefix"));
     let mut tried = 0_u32;
     prefix.captures_iter(text).any(|captures| {
         let first = captures[1].as_bytes()[0];
