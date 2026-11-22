@@ -278,17 +278,6 @@ pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> V
     links
 }
 
-/// The paragraph or provision a link's anchor opens (`par12`; `sec2subsec1` is provision `2(1)`),
-/// and for a provision the part of it the citation pinpoints (`sec2(1)(a)` gives `2(1)(a)`).
-#[derive(Clone, Debug, serde::Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct PassageLocator {
-    /// "paragraph" or "section".
-    pub kind: &'static str,
-    pub label: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub part: Option<String>,
-}
 
 /// Whether an address (absolute, or a path on this host) opens a PDF: a `.pdf`, a Decisia `document.do`, a
 /// `rendition=pdf` download, a territory's or province's statute files served as PDFs, or any address opened at a PDF
@@ -312,21 +301,13 @@ pub fn is_pdf_address(address: &str) -> bool {
         || SASKATCHEWAN.is_match(&href)
 }
 
-/// [`PassageLocator`] of `link` (absolute, or a path on this host), from its anchor.
-pub fn passage_locator(link: &str, pinpoints: &[String]) -> Option<PassageLocator> {
-    static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^par([0-9]+)$").unwrap());
-    static SECTION: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^sec([A-Za-z0-9_.-]+?)(?:subsec([A-Za-z0-9_]+))?$").unwrap());
-    let url = local_url(link).ok()?;
-    let anchor = url.fragment().unwrap_or("");
-    if let Some(paragraph) = PARAGRAPH.captures(anchor) {
-        return Some(PassageLocator { kind: "paragraph", label: paragraph[1].to_owned(), part: None });
-    }
-    let section = SECTION.captures(anchor)?;
-    let label = format!("{}{}", &section[1], section.get(2).map(|sub| format!("({})", sub.as_str())).unwrap_or_default());
-    let part = pinpoints.iter().filter_map(|pinpoint| pinpoint.strip_prefix("sec").filter(|rest| !rest.is_empty()))
-        .find(|value| value.starts_with(&format!("{label}("))).map(str::to_owned);
-    Some(PassageLocator { kind: "section", label, part })
+/// The paragraph or provision `link`'s anchor opens (`link` absolute, or a path on this host), and for a provision the part
+/// of it a pinpoint names (pinpoint `sec2(1)(a)` of `…#sec2subsec1` gives `2(1)(a)`).
+pub fn passage_locator(link: &str, pinpoints: &[String]) -> Option<(crate::source::FragmentLocator, Option<String>)> {
+    let passage = crate::source::fragment_locator(local_url(link).ok()?.fragment().unwrap_or(""))?;
+    let part = (passage.kind == "section").then(|| pinpoints.iter().filter_map(|pinpoint| crate::source::fragment_locator(pinpoint))
+        .find(|pinpoint| pinpoint.kind == "section" && pinpoint.label.starts_with(&format!("{}(", passage.label))).map(|pinpoint| pinpoint.label)).flatten();
+    Some((passage, part))
 }
 
 #[cfg(any(feature = "canada", feature = "uk"))]

@@ -267,13 +267,18 @@ pub struct FragmentLocator {
     pub label: String,
 }
 
-/// The passage a fragment names, as the fragments are written ("par" or "sec", then the label, on one line); none for
-/// another fragment (a page's, or an anchor of another kind).
+/// The passage a fragment or a link's anchor names: `par` or `sec`, then the label, on one line, up to a text fragment,
+/// a query or another anchor (`par12`; `sec6(1)(c)`; CanLII's `sec6subsec1`, provision `6(1)`); none for another
+/// fragment (a page's, or an anchor of another kind).
 pub fn fragment_locator(fragment: &str) -> Option<FragmentLocator> {
-    let (kind, label) = fragment.strip_prefix("par").map(|label| ("paragraph", label))
-        .or_else(|| fragment.strip_prefix("sec").map(|label| ("section", label)))?;
+    let fragment = &fragment[..fragment.find([':', '&', '#', '?']).unwrap_or(fragment.len())];
+    let (kind, label) = fragment.strip_prefix("par").map(|label| ("paragraph", label.to_owned()))
+        .or_else(|| fragment.strip_prefix("sec").map(|label| ("section", match label.split_once("subsec") {
+            Some((section, subsection)) => format!("{section}({subsection})"),
+            None => label.to_owned(),
+        })))?;
     (!label.is_empty() && !label.contains(['\n', '\r', '\u{2028}', '\u{2029}']))
-        .then(|| FragmentLocator { kind, label: label.to_owned() })
+        .then_some(FragmentLocator { kind, label })
 }
 
 type Anchor = (usize, usize, &'static str);
