@@ -238,37 +238,6 @@ pub fn collapse(items: &[(&str, Option<&str>)], dash: &str) -> String {
     display_groups(&locator_groups(&items), dash)
 }
 
-/// Pinpoint formatter layout: links belong to the caller, while range
-/// endpoints, shared roots and wording belong to the citation engine.
-#[derive(Clone, Debug, serde::Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct PinpointLayout {
-    pub plain: String,
-    pub prefix: String,
-    pub locators: String,
-    pub groups: Vec<LocatorGroup>,
-}
-
-pub fn pinpoint_layout(kind: &str, values: &[String], full: bool) -> PinpointLayout {
-    let mut seen = std::collections::HashSet::new();
-    let items = values.iter().map(|value| one_line(value)).filter(|value| !value.is_empty() && seen.insert(value.clone()))
-        .map(|value| (value.clone(), value)).collect::<Vec<_>>();
-    let groups = locator_groups(&items);
-    let locators = display_groups(&groups, "-");
-    let prefix = if items.is_empty() { "" } else {
-        match kind {
-            "pilcrow" => "\u{b6} ", "silcrow" => "\u{a7} ",
-            _ if !full => "",
-            _ => prefix(match kind {
-                "page" => PinpointKind::Page, "section" => PinpointKind::Section,
-                "rule" => PinpointKind::Rule, "article" => PinpointKind::Article,
-                _ => PinpointKind::Paragraph,
-            }, items.len() != 1, Language::En),
-        }
-    }.to_owned();
-    PinpointLayout { plain: format!("{prefix}{locators}"), prefix, locators, groups }
-}
-
 fn prefix(kind: PinpointKind, plural: bool, language: Language) -> &'static str {
     use PinpointKind::*;
     match (language, kind, plural) {
@@ -642,79 +611,6 @@ fn format_pattern(id: &str) -> legal_grammar::CompiledGrammar {
     legal_grammar::compile_ecmascript_backtracking_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
 }
 
-#[derive(Clone, Debug, serde::Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct CaseHeading {
-    pub name: String,
-    pub citation: String,
-}
-
-/// Splits a case page heading; the provider removes its platform suffix first.
-pub fn case_heading(heading: &str) -> CaseHeading {
-    static START: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| {
-        // The source accepts only a match at offset zero. Anchor that same
-        // pattern instead of searching the remaining heading after each comma.
-        let pattern = format_pattern("format.heading-case-start");
-        legal_grammar::CompiledGrammar::new(&format!(r"\A(?:{})", pattern.as_str())).unwrap()
-    });
-    static SEPARATOR: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.heading-case-separator"));
-    static PREFIX: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.heading-case-prefix"));
-    for separator in SEPARATOR.find_iter(heading).flatten() {
-        let rest = &heading[separator.end()..];
-        if START.find(rest).ok().flatten().is_some_and(|found| found.start() == 0) {
-            return CaseHeading { name: heading[..separator.start()].trim().into(), citation: rest.into() };
-        }
-    }
-    if let Some(parts) = PREFIX.captures(heading).ok().flatten() {
-        return CaseHeading { name: parts[2].trim().into(), citation: parts[1].trim().into() };
-    }
-    CaseHeading { name: heading.into(), citation: String::new() }
-}
-
-#[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct DocumentCitation {
-    pub document_type: String,
-    pub title: String,
-    pub citation: String,
-}
-
-#[derive(Clone, Debug, serde::Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct FormattedDocument {
-    pub title: String,
-    pub citation: String,
-    pub plain: String,
-}
-
-/// Formats a document's citation. HTML escaping and italics stay in the presentation adapter.
-pub fn document(input: &DocumentCitation) -> FormattedDocument {
-    static LEGISLATION: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.heading-legislation-start"));
-    static LOCATOR: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.legislation-locator-tail"));
-    let mut title = if input.document_type == "case" {
-        case_name_language(&case_heading(&input.title).name, None)
-    } else { input.title.clone() };
-    let mut citation = normalize_citation(&input.citation);
-    if input.document_type == "legislation" {
-        for (position, _) in title.match_indices(',') {
-            let suffix = title[position + 1..].trim_start();
-            if LEGISLATION.is_match(suffix).unwrap_or(false) {
-                if citation.is_empty() { citation = normalize_citation(suffix); }
-                title = title[..position].trim().into();
-                break;
-            }
-        }
-        citation = LOCATOR.replace(&citation, "").trim().into();
-    }
-    if !citation.is_empty() && normalize_citation(&title) == citation { title.clear(); }
-    let plain = match (title.is_empty(), citation.is_empty()) {
-        (_, true) => title.clone(), (true, _) => citation.clone(),
-        _ => format!("{title}, {citation}"),
-    };
-    FormattedDocument { title, citation, plain }
-}
-
 // ---------------------------------------------------------------------------
 // Citations
 
@@ -770,91 +666,6 @@ pub fn full(citation: &Citation, style: Style) -> String {
         _ => return one_line(&citation.full_span.text),
     };
     attach(&authority, &pinpoints(&citation.pinpoints, style))
-}
-
-#[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct CaseCitationRequest {
-    pub texts: Vec<String>,
-    pub language: Option<String>,
-    pub fallback: String,
-    pub provider: Option<String>,
-}
-
-/// The first Canadian neutral citation in `texts` (a code CanLII routes), in the language's own code
-/// where the texts carry that form too (`2019 CSC 5` for French when written).
-#[cfg(feature = "canada")]
-fn canadian_neutral(texts: &[&String], french: bool, neutral: &legal_grammar::CompiledGrammar) -> Option<String> {
-    static TRANSLATIONS: LazyLock<std::collections::HashMap<String, std::collections::HashMap<String, String>>> = LazyLock::new(||
-        serde_json::from_slice(legal_grammar::data("neutral-translations.json")).expect("neutral translation preferences"));
-    let mut neutrals = Vec::new();
-    for text in texts {
-        for found in neutral.captures_iter(&one_line(text)).flatten() {
-            let [year, code, number] = [1, 2, 3].map(|index| found.get(index).unwrap().as_str());
-            if crate::registry::registry().canlii_route(code).is_some() {
-                neutrals.push(format!("{year} {code} {number}"));
-            }
-        }
-    }
-    let first = neutrals.first()?;
-    let parts = first.split_whitespace().collect::<Vec<_>>();
-    let translated = TRANSLATIONS[if french { "fr" } else { "en" }].get(parts[1])
-        .map(|code| format!("{} {code} {}", parts[0], parts[2]));
-    Some(translated.filter(|value| neutrals.contains(value)).unwrap_or_else(|| first.clone()))
-}
-
-/// Chooses a case's display citation: apply the display grammars and
-/// first-match order without extracting identities or resolving references.
-pub fn choose_case_citation(request: &CaseCitationRequest) -> String {
-    static PATTERNS: LazyLock<[legal_grammar::CompiledGrammar; 10]> = LazyLock::new(||
-        ["case-neutral", "reporter-separator", "not-reporter", "reporter-bracketed",
-            "reporter-numbered", "case-canlii", "case-in-house", "reporter-preference.official",
-            "reporter-preference.fr", "reporter-preference.en"].map(|name| format_pattern(&format!("format.{name}"))));
-    static CANLII_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new("(?i)canlii").unwrap());
-    let french = request.language.as_deref().unwrap_or("en").to_lowercase().starts_with("fr");
-    let texts = request.texts.iter().chain(std::iter::once(&request.fallback)).collect::<Vec<_>>();
-    #[cfg(feature = "canada")]
-    if let Some(neutral) = canadian_neutral(&texts, french, &PATTERNS[0]) {
-        return neutral;
-    }
-    let mut reporters = Vec::new();
-    for text in &texts {
-        let mut start = 0;
-        for (end, next) in PATTERNS[1].find_iter(text).flatten().map(|m| (m.start(), m.end()))
-            .chain(std::iter::once((text.len(), text.len()))) {
-            let segment = normalize_citation(&text[start..end]);
-            if !PATTERNS[2].is_match(&segment).unwrap() {
-                if let Some(found) = PATTERNS[3].find(&segment).unwrap()
-                    .or_else(|| PATTERNS[4].find(&segment).unwrap()) {
-                    reporters.push(normalize_citation(found.as_str()));
-                }
-            }
-            start = next;
-        }
-    }
-    if let Some((_, reporter)) = reporters.iter().enumerate().min_by_key(|(index, reporter)| {
-        let upper = reporter.to_uppercase();
-        let score = 30 * i32::from(PATTERNS[7].is_match(&upper).unwrap())
-            + 5 * i32::from(PATTERNS[if french { 8 } else { 9 }].is_match(&upper).unwrap());
-        (-score, *index)
-    }) { return reporter.clone(); }
-    let matches = |pattern: usize| texts.iter().flat_map(|text|
-        PATTERNS[pattern].find_iter(&one_line(text)).flatten()
-            .map(|found| normalize_citation(found.as_str())).collect::<Vec<_>>()).collect::<Vec<_>>();
-    if let Some(first) = matches(5).first() {
-        return CANLII_NAME.replace(first, "CanLII").into_owned();
-    }
-    let in_house = matches(6);
-    if let Some(first) = in_house.first() {
-        let preferred = in_house.iter().find(|citation| match request.provider.as_deref() {
-            Some("westlaw") => citation.to_lowercase().contains("carswell"),
-            Some("lexis") => citation.to_lowercase().contains("no "),
-            _ => false,
-        }).unwrap_or(first);
-        return database_citation(preferred);
-    }
-    database_citation(&request.fallback)
 }
 
 /// A journal article's parts.

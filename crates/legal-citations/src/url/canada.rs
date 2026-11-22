@@ -14,28 +14,9 @@ fn language_segment(language: Language) -> &'static str {
     }
 }
 
-/// Candidate spellings for an external CanLII TSV index. These
-/// are lookup hints, never authority keys or unverified source URLs.
-/// `keys` are the citation's [`canlii_citation_keys`]: an index of CanLII's
-/// own printed citations, keyed the same way, identifies the instrument exactly.
-#[derive(Clone, Debug, serde::Serialize)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct LegislationLookup {
-    pub candidates: Vec<String>,
-    pub jurisdiction: String,
-    pub keys: Vec<String>,
-}
-
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LookupRules {
-    series: std::collections::HashSet<String>,
-    regulation_prefixes: HashMap<String, String>,
-    series_jurisdictions: HashMap<String, String>,
-    /// Groups of key prefixes that name one CanLII series (French and older names).
-    key_aliases: Vec<Vec<String>>,
-    /// Key prefixes of the statute and regulation series CanLII publishes, by jurisdiction.
-    key_jurisdictions: HashMap<String, String>,
     /// The imperial statutes CanLII's constitutional collection holds, by their citation, and its id for each.
     constitutional_documents: HashMap<String, String>,
 }
@@ -66,108 +47,6 @@ pub fn canlii_citation_key(value: &str) -> String {
         }
     }
     key
-}
-
-/// [`canlii_citation_key`] and its equivalent spellings, most specific first:
-/// the citation as written, then without a trailing provision pinpoint or
-/// amendment note (a CanLII citation can itself end "s 7", for an act enacted
-/// by a section of another; Quebec's "r 0.1" and Ontario's "Sch 24" are always
-/// identity), the same series under its French or older name (`rlrq-c-` and
-/// `cqlr-c-`, `dors-` and `sor-`) and a numbered regulation's two- or
-/// four-digit year (O Reg 191/11 and O Reg 191/2011).
-pub fn canlii_citation_keys(value: &str) -> Vec<String> {
-    static TAIL: LazyLock<Regex> = LazyLock::new(||
-        Regex::new(r"(?i)\s*,\s*(?:as am\b.*|(?:ss?|arts?)\.?\s*\d.*)$").expect("citation tail"));
-    let mut keys = Vec::new();
-    for written in [value.to_owned(), TAIL.replace(value, "").into_owned()] {
-        for key in canlii_citation_spellings(&written) {
-            if !keys.contains(&key) { keys.push(key); }
-        }
-    }
-    keys
-}
-
-fn canlii_citation_spellings(value: &str) -> Vec<String> {
-    static LONG_YEAR: LazyLock<Regex> = LazyLock::new(||
-        Regex::new(r"^((?:.*-)?(?:reg|sor|si|yoic|nlr|cnlr)-[^-]+-)(?:19|20)(\d{2})$").expect("regulation year"));
-    static SHORT_YEAR: LazyLock<Regex> = LazyLock::new(||
-        Regex::new(r"^((?:.*-)?(?:reg|sor|si|yoic|nlr|cnlr)-[^-]+-)(\d{2})$").expect("regulation year"));
-    let base = canlii_citation_key(value);
-    if base.is_empty() { return Vec::new(); }
-    let mut keys = vec![base.clone()];
-    let push = |keys: &mut Vec<String>, key: String| if !keys.contains(&key) { keys.push(key) };
-    for group in &LOOKUP_RULES.key_aliases {
-        if let Some(prefix) = group.iter().find(|prefix| base.starts_with(prefix.as_str())) {
-            for other in group { push(&mut keys, format!("{other}{}", &base[prefix.len()..])); }
-        }
-    }
-    for key in keys.clone() {
-        if let Some(year) = LONG_YEAR.captures(&key) {
-            push(&mut keys, format!("{}{}", &year[1], &year[2]));
-        } else if let Some(year) = SHORT_YEAR.captures(&key) {
-            let century = if year[2].parse::<u32>().unwrap_or(0) > 40 { "19" } else { "20" };
-            push(&mut keys, format!("{}{century}{}", &year[1], &year[2]));
-        }
-    }
-    keys
-}
-
-pub fn legislation_lookup(value: &str) -> LegislationLookup {
-    let rules = &*LOOKUP_RULES;
-    static PATTERNS: LazyLock<[legal_grammar::CompiledEcmascriptGrammar; 7]> = LazyLock::new(|| {
-        ["statute", "regulation", "instrument", "crc", "jurisdiction-statute", "jurisdiction-instrument", "jurisdiction-crc"]
-            .map(|name| legal_grammar::compile_ecmascript_table_entry(&format!("lookup.canlii-legislation.{name}"))
-                .expect("legislation index lookup grammar"))
-    });
-    let series_key = |value: &str| value.chars().filter(char::is_ascii_alphabetic).collect::<String>().to_ascii_lowercase();
-    let citation: String = value.nfkc().map(|c| if ('\u{2010}'..='\u{2015}').contains(&c) { '-' } else { c }).collect();
-    let mut candidates = Vec::new();
-    let mut add = |value: String| {
-        let value = value.to_lowercase();
-        if !value.is_empty() && !candidates.contains(&value) { candidates.push(value); }
-    };
-    for matched in PATTERNS[0].captures_iter(&citation) {
-        let series = series_key(&matched[1]);
-        if !rules.series.contains(&series) { continue; }
-        let chapter = matched[3].to_lowercase();
-        for chapter in [chapter.clone(), chapter.replace('.', "-"), chapter.replace(['.', '-'], "")] {
-            add(format!("{series}-{}-c-{chapter}", &matched[2]));
-        }
-    }
-    if let Some(matched) = PATTERNS[1].captures(&citation) {
-        if let Some(prefix) = rules.regulation_prefixes.get(&series_key(&matched[1])) {
-            add(format!("{prefix}-reg-{}-{}", &matched[2], &matched[3]));
-        }
-    }
-    if let Some(matched) = PATTERNS[2].captures(&citation) {
-        add(format!("{}-{}-{}", &matched[1], &matched[2], &matched[3]));
-    }
-    if let Some(matched) = PATTERNS[3].captures(&citation) { add(format!("crc-c-{}", &matched[1])); }
-    // Most CanLII identifiers are the citation key itself, or it without the
-    // period of a chapter number (RSO 1990, c H.8 is rso-1990-c-h8).
-    let keys = canlii_citation_keys(value);
-    for key in &keys {
-        add(key.clone());
-        add(key.replace('.', ""));
-        add(key.replace('.', "-"));
-    }
-    // The original jurisdiction lookup uses the written text, without the
-    // candidate spelling's NFKC/dash normalization.
-    let mut jurisdiction = if let Some(matched) = PATTERNS[4].captures(value) {
-        rules.series_jurisdictions.get(&series_key(&matched[1])).cloned().unwrap_or_default()
-    } else if let Some(matched) = PATTERNS[1].captures(value) {
-        match rules.regulation_prefixes.get(&series_key(&matched[1])).map(String::as_str).unwrap_or("") {
-            "alta" => "ab", "o" => "on", "man" => "mb", "sask" => "sk", prefix => prefix,
-        }.to_owned()
-    } else if PATTERNS[5].is_match(value) || PATTERNS[6].is_match(value) { "ca".to_owned() }
-    else { String::new() };
-    if jurisdiction.is_empty() {
-        jurisdiction = keys.iter().find_map(|key| rules.key_jurisdictions.iter()
-            .filter(|(prefix, _)| key.starts_with(prefix.as_str()))
-            .max_by_key(|(prefix, _)| prefix.len()).map(|(_, value)| value.clone()))
-            .unwrap_or_default();
-    }
-    LegislationLookup { candidates, jurisdiction, keys }
 }
 
 // ---------------------------------------------------------------------------

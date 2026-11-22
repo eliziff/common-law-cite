@@ -2890,55 +2890,6 @@
           "vectors": []
         },
         {
-          "id": "lookup.canlii-legislation.statute",
-          "pattern": "\\b([A-Z.]{1,10})\\s+(\\d{4}(?:-\\d{2,4}){0,2})\\s*,?\\s*c(?:h)?\\.?\\s*([A-Z0-9][A-Z0-9.-]*)",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.regulation",
-          "pattern": "\\b([A-Za-z. ]{1,28}?)\\s+Reg\\.?\\s+(\\d+)\\s*\\/\\s*(\\d{2,4})\\b",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.instrument",
-          "pattern": "\\b(SOR|DORS|SI|TR)[/-](\\d{2}|\\d{4})-(\\d+)\\b",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.crc",
-          "pattern": "\\bC\\.?R\\.?C\\.?,?\\s+c\\.?\\s*(\\d+)\\b",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.jurisdiction-statute",
-          "pattern": "\\b([A-Z.]{1,10})\\s+\\d{4}(?:-\\d{2,4}){0,2}\\s*,?\\s*c",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.jurisdiction-instrument",
-          "pattern": "\\b(?:SOR|DORS|SI|TR)[/-]\\d",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "lookup.canlii-legislation.jurisdiction-crc",
-          "pattern": "\\bC\\.?R\\.?C\\.?\\b",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "cite.uk.employment-tribunal",
           "pattern": "\\b(?<docket>(?:[A-Z]/)?\\d{6,8}/(?:19|20)\\d{2})\\b",
           "flags": "",
@@ -6382,41 +6333,6 @@
           "rust": true
         },
         {
-          "id": "format.heading-case-start",
-          "pattern": "(?:\\[(?:18|19|20)\\d{2}\\]|(?:18|19|20)\\d{2}\\s+(?:CanLII|[A-Z][A-Za-z0-9.-]*)\\s+\\d+\\b)",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.heading-case-separator",
-          "pattern": ",\\s*|\\s+[|—–]\\s+",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.heading-case-prefix",
-          "pattern": "^((?:18|19|20)\\d{2}\\s+(?:CanLII|[A-Z][A-Za-z0-9.-]*)\\s+\\d+(?:\\s*\\([^)]*\\))?)\\s*(?:\\||[—–]|-\\s)\\s*(.+)$",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.heading-legislation-start",
-          "pattern": "^(?:(?:(?:R\\.?S\\.?|S\\.?|L\\.?R\\.?|L\\.?)?[A-Z.]{2,8}|C\\.?C\\.?S\\.?M\\.?|C\\.?P\\.?L\\.?M\\.?|C\\.?Q\\.?L\\.?R\\.?|R\\.?L\\.?R\\.?Q\\.?),?\\s+(?:\\(?\\d{4}\\)?|c\\b)|(?:[A-Z][A-Za-z.]*\\s+){0,3}Reg\\.?\\s+\\d|(?:SOR|SI|DORS|TR)[/-]\\d|C\\.?R\\.?C\\.?,?\\s+c\\b)",
-          "flags": "",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.legislation-locator-tail",
-          "pattern": ",\\s*(?:(?:ss?|sections?)|(?:rr?|rules?)|(?:arts?|articles?)|\\u00a7{1,2})\\.?\\s+.+$",
-          "flags": "i",
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
           "id": "format.citation-canlii-label",
           "pattern": "\\s*\\(CanLII\\)\\s*",
           "flags": "i",
@@ -6473,70 +6389,6 @@
           "flags": "i",
           "canonical": {},
           "provenance": "Legal Structure Parser src/lib.rs canadian_report_start, verbatim Rust pattern with the page capture named. A partial reporter/page cue for pagination, not authority identity.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.administrative-tail",
-          "pattern": "\\s*\\(\\s*(?:Book\\s+of\\s+Authorities\\s*,?\\s*)?TAB\\s+[A-Za-z0-9.-]+\\s*\\)(?:\\s+\\d{1,4})?\\s*$",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.reference",
-          "pattern": "\\b(supra\\s+note\\s+\\d+|ibid)\\b",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.case",
-          "pattern": "(\\[\\d{4}\\]\\s|\\(\\d{4}\\)[\\s,]|\\b[12]\\d{3}\\s+(?:CanLII|[A-Z]{2,7})\\s+\\d+|\\b[12]\\d{3}\\s+Carswell[A-Za-z]+\\s+\\d+|\\b\\d+\\s+US\\s+\\d+|\\b\\d+\\s+F\\s*\\(?\\d*[a-z]*\\)?\\s+\\d+)",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.statute",
-          "pattern": "\\b(?:RSC|RSO|RSA|RSS|RSM|RSQ|RSY|RSBC|RSNL|RSNB|RSNS|RSPEI|RSNWT|SC|SO|SA|SS|SM|SQ|SY|SBC|SNL|SNB|SNS|SNWT|CQLR|CCSM)\\b\\s*[\\s,]\\s*\\d{4}|\\bCQLR\\b|\\bCCSM\\b",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.signal",
-          "pattern": "^(?:but\\s+see|see\\s+e\\.?g\\.?,?|see\\s+eg,?|see\\s+also|see\\s+further|see\\s+generally|see|contra|cf|compare|and|or)[,.]?\\s+",
-          "flags": "i",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.short-form",
-          "pattern": "\\s*\\[[^\\[\\]]{1,60}\\]\\s*\\.?\\s*$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.commentary",
-          "pattern": "\\s*\\((?:[^()]*\\b(?:J|JA|JJ|JJA|CJ|CJC|LC|LJ|dissenting|concurring|discussing|suggesting|noting|holding|describing|emphasizing|quoting|citing|stating|arguing|observing)\\b[^()]*|Lord\\s[^()]*|Lady\\s[^()]*|[“\\\"][^()]*)\\)\\s*\\.?\\s*$",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
-          "vectors": []
-        },
-        {
-          "id": "format.bare.sentence",
-          "pattern": "\\.\\s+(?=[A-Z])",
-          "flags": "",
-          "canonical": {},
-          "provenance": "Authored.",
           "vectors": []
         },
         {

@@ -373,8 +373,8 @@ fn encode_component_matches_javascript() {
 }
 
 #[test]
-fn canlii_citation_keys_match_canlii_printed_citations() {
-    use legal_citations::url::{canlii_citation_key, canlii_citation_keys, legislation_lookup};
+fn canlii_citation_key_matches_canlii_printed_citations() {
+    use legal_citations::url::canlii_citation_key;
     // A provider's periods and CanLII's McGill spelling fold to one key.
     assert_eq!(canlii_citation_key("R.S.O. 1990, c. H.8"), "rso-1990-c-h.8");
     assert_eq!(canlii_citation_key("RSO 1990, c H.8"), "rso-1990-c-h.8");
@@ -382,26 +382,5 @@ fn canlii_citation_keys_match_canlii_printed_citations() {
     assert_eq!(canlii_citation_key("CQLR c C-25.01, r 0.1"), "cqlr-c-c-25.01-r-0.1");
     assert_eq!(canlii_citation_key("SO 2010, c 1, Sch 24"), "so-2010-c-1-sch-24");
     assert_eq!(canlii_citation_key("NWT Reg (Nu) 060-93"), "nwt-reg-nu-060-93");
-    // The citation as written comes first; without its pinpoint, after every spelling of it.
-    let keys = canlii_citation_keys("RSC 1985, c C-46, s 2");
-    assert_eq!(keys[0], "rsc-1985-c-c-46-s-2");
-    assert!(keys.iter().position(|key| key == "rsc-1985-c-c-46") > keys.iter().position(|key| key == "lrc-1985-c-c-46-s-2"));
     assert_eq!(canlii_citation_key("SC 2005, c 11, s 7"), "sc-2005-c-11-s-7");
-    assert!(canlii_citation_keys("RLRQ c C-12").contains(&"cqlr-c-c-12".to_owned()));
-    assert!(canlii_citation_keys("O. Reg. 191/2011").contains(&"o-reg-191-11".to_owned()));
-    assert!(canlii_citation_keys("BC Reg 337/95").contains(&"bc-reg-337-1995".to_owned()));
-    // Series the fixed lookup patterns never covered now yield CanLII's identifiers.
-    for (citation, id, jurisdiction) in [
-        ("RRO 1990, Reg 194", "rro-1990-reg-194", "on"), ("NLR 2/05", "nlr-2-05", "nl"),
-        ("CQLR c C-12", "cqlr-c-c-12", "qc"), ("CCSM c E110", "ccsm-c-e110", "mb"),
-        ("RRS c T-18.1 Reg 1", "rrs-c-t-18.1-reg-1", "sk"), ("YOIC 2020/68", "yoic-2020-68", "yk"),
-        ("NWT Reg 089-2019", "nwt-reg-089-2019", "nt"), ("Nu Reg 001-2007", "nu-reg-001-2007", "nu"),
-        ("PEI Reg EC342/06", "pei-reg-ec342-06", "pe"), ("NB Reg 84-20", "nb-reg-84-20", "nb"),
-        ("SQ 2019, c 28", "sq-2019-c-28", "qc"), ("SNu 2008, c 15", "snu-2008-c-15", "nu"),
-        ("RSO 1990, c H.8", "rso-1990-c-h8", "on"),
-    ] {
-        let lookup = legislation_lookup(citation);
-        assert!(lookup.candidates.contains(&id.to_owned()), "{citation}: {:?}", lookup.candidates);
-        assert_eq!(lookup.jurisdiction, jurisdiction, "{citation}");
-    }
 }

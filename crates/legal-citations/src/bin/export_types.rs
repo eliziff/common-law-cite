@@ -28,16 +28,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         KeyForTextResponse,
         FormatRequest,
         FormatResponse,
-        legal_citations::format::Article,
-        legal_citations::format::DocumentCitation,
-        legal_citations::format::CaseCitationRequest,
-        legal_citations::format::FormattedDocument,
-        legal_citations::format::CaseHeading,
-        PinpointLayoutsRequest,
-        legal_citations::format::PinpointLayout,
         UrlRequest,
         UrlResponse,
-        AliasTargetRequest,
         legal_citations::url::AliasTargetInfo,
         AnnotateRequest,
         AnnotateResponse,
@@ -49,8 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         HasCitationResponse,
         VersionResponse,
         ApiError,
-        legal_citations::excerpt::ExcerptClassification,
-        legal_citations::url::LegislationLookup
+        legal_citations::excerpt::ExcerptClassification
     );
     for entry in std::fs::read_dir(config.out_dir())? {
         let path = entry?.path();

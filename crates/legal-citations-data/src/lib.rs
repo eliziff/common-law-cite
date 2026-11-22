@@ -18,7 +18,6 @@ pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
         "us-extractors.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/us-extractors.bin")),
         "upstream/pins.json" => include_bytes!(concat!(env!("OUT_DIR"), "/pins.json")),
         "mcgill-inventory.json" => include_bytes!("../../legal-citations/registry/mcgill-inventory.json"),
-        "neutral-translations.json" => include_bytes!("../../legal-citations/registry/neutral-translations.json"),
         "canlii-index.json" => include_bytes!("../../legal-citations/registry/canlii-index.json"),
         "canlii-case-ids.tsv.gz" => include_bytes!("../../legal-citations/registry/canlii-case-ids.tsv.gz"),
         "jurisdictions" => return Some(JURISDICTIONS.get_or_init(|| legal_grammar::compiled_jurisdictions!()).as_bytes()),

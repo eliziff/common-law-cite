@@ -107,11 +107,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             Ok(Value::Null)
         }
         "resolve" => to_value(resolve(&parse(method, request)?)?),
-        #[cfg(feature = "canada")]
-        "legislationLookup" => {
-            let request: HasCitationRequest = parse(method, request)?;
-            to_value(url_stage::legislation_lookup(&request.text))
-        }
         "authorities" => to_value(crate::authorities::authorities(&parse(method, request)?)),
         "splitSources" => {
             let request: SplitSourcesRequest = parse(method, request)?;
@@ -124,23 +119,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
         "key" => to_value(key(&parse(method, request)?)),
         "keyForText" => to_value(key_for_text(&parse(method, request)?)?),
         "format" => to_value(format(&parse(method, request)?)?),
-        "formatArticle" => to_value(format_stage::article(&parse(method, request)?)),
-        "chooseCaseCitation" => to_value(format_stage::choose_case_citation(&parse(method, request)?)),
-        "formatDocument" => to_value(format_stage::document(&parse(method, request)?)),
-        "caseHeading" => {
-            #[derive(Deserialize)]
-            #[serde(deny_unknown_fields)]
-            struct Request { text: String }
-            let request: Request = parse(method, request)?;
-            to_value(format_stage::case_heading(&request.text))
-        },
-        "pinpointLayouts" => {
-            let request: PinpointLayoutsRequest = parse(method, request)?;
-            if !matches!(request.style.as_deref(), None | Some("short" | "full")) {
-                return Err(ApiError::invalid("pinpointLayouts: style must be short or full"));
-            }
-            to_value(request.values.iter().map(|values| format_stage::pinpoint_layout(&request.kind, values, request.style.as_deref() == Some("full"))).collect::<Vec<_>>())
-        },
         "url" => to_value(url(&parse(method, request)?)?),
         "sourceAnchor" => {
             #[derive(Deserialize)]
@@ -149,18 +127,6 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             let request: Request = parse(method, request)?;
             to_value(request.labels.iter().map(|label| url_stage::source_anchor_within(&request.url, &request.kind, label, request.depth))
                 .collect::<Vec<_>>())
-        },
-        #[cfg(feature = "canada")]
-        "canliiAliasTargetInfo" => {
-            let request: AliasTargetRequest = parse(method, request)?;
-            let mut info = url_stage::canlii_alias_target_info(&request.target, api_language("canliiAliasTargetInfo", request.language.as_deref())?);
-            if request.pdf {
-                info = info.and_then(|mut info| {
-                    info.url = url_stage::canlii_pdf_url(&info.url)?;
-                    Some(info)
-                });
-            }
-            to_value(info)
         },
         "annotate" => to_value(annotate(&parse(method, request)?)?),
         "clean" => to_value(clean(&parse(method, request)?)?),
@@ -785,15 +751,6 @@ pub struct FormatRequest {
     pub range_dash: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct PinpointLayoutsRequest {
-    pub kind: String,
-    pub values: Vec<Vec<String>>,
-    #[serde(default)] pub style: Option<String>,
-}
-
 /// `{kind: "paragraph", locators: [{first: "12", last: "14"}]}` →
 /// `at paras 12-14`.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -975,15 +932,6 @@ pub struct UrlRequest {
     /// Append the anchor of a single pinpoint (`#par12`) when the source has one.
     #[serde(default)]
     pub anchor: bool,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct AliasTargetRequest {
-    pub target: String,
-    #[serde(default)] pub language: Option<String>,
-    #[serde(default)] pub pdf: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
