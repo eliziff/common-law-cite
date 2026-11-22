@@ -198,45 +198,14 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
             }
             parts.push(part);
         }
-        // A preceding ibid has no independent source in Phase 1. The splitter declines
-        // the pure-reference shortcut for the next leading ibid in that case.
+        // A leading ibid right after another's note is read by the recall splitter, not the pure-reference shortcut: it may
+        // cite on ("Ibid citing St-Cloud, supra note 53 at para 65"), and its rows split so.
         preceding_ibid_without_source = leading_ibid;
     }
     parts.sort_by_key(|part| (part.start, part.end));
     merge_split_citations(text, notes, &mut parts, citations);
     for part in &mut parts { part.read_fields(citations); }
     parts
-}
-
-/// Extraction first splits consecutive ibids conservatively; the caller can
-/// merge a continuation once its predecessor has an identified antecedent.
-pub(crate) fn linked_ibid_candidates(text: &str, notes: &[crate::NoteRange], parts: &[SourcePart]) -> Vec<usize> {
-    notes.iter().enumerate().skip(1).filter_map(|(index, note)| {
-        let previous = &notes[index - 1];
-        let prior = text.get(previous.start..previous.end)?;
-        let value = text.get(note.start..note.end)?;
-        let starts_ibid = |value: &str| value.trim_start().to_ascii_lowercase().starts_with("ibid");
-        (starts_ibid(prior) && starts_ibid(value) && !value.contains(';')
-            && PURE_CLAUSE.is_match(value)
-            && parts.iter().filter(|part| note.start <= part.start && part.end <= note.end).count() > 1)
-            .then_some(index)
-    }).collect()
-}
-
-pub(crate) fn merge_linked_ibids(text: &str, notes: &[crate::NoteRange], parts: &mut Vec<SourcePart>,
-    linked: &[usize]) {
-    for &index in linked {
-        let note = &notes[index];
-        let within = |part: &SourcePart| note.start <= part.start && part.end <= note.end;
-        let priority = parts.iter().find(|part| within(part)).map(|part| part.jurisdiction_priority.clone()).unwrap_or_default();
-        parts.retain(|part| !within(part));
-        let raw = &text[note.start..note.end];
-        let mut part = SourcePart::reference(note.start + raw.len() - raw.trim_start().len(), raw.trim());
-        part.jurisdiction_priority = priority;
-        part.read_fields(&[]);
-        parts.push(part);
-    }
-    parts.sort_by_key(|part| (part.start, part.end));
 }
 
 /// A note splitter's tiers keep a citation whole: two parts of one note are one

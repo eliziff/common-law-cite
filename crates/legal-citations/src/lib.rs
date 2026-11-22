@@ -526,7 +526,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
-    let mut parts = source::split_notes(text, notes, &citations, &priority);
+    let parts = source::split_notes(text, notes, &citations, &priority);
     let linking = Linking::chosen(options.linking.as_ref(), options.split_tier);
     // A work's own short form written after it refers to it, written alone too with [`Linking::bare_mentions`].
     let defined = parts.iter().filter(|part| part.text.contains('[')).filter_map(|part| {
@@ -565,20 +565,6 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
             reference.index = citations.len();
             citations.push(reference);
         }
-    }
-    let candidates = source::linked_ibid_candidates(text, notes, &parts);
-    if !candidates.is_empty() {
-        let preview = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, &linking, &options.extents, Some(text));
-        let linked = candidates.into_iter().filter(|&index| {
-            let previous = &notes[index - 1];
-            citations.iter().filter(|citation| previous.start <= citation.span.start
-                && citation.span.end <= previous.end)
-                .max_by_key(|citation| citation.span.start)
-                .and_then(|citation| preview.iter().find(|resolution| resolution.index == citation.index))
-                .is_some_and(|resolution| resolution.antecedent.is_some() || resolution.source_part.is_some())
-        }).collect::<Vec<_>>();
-        source::merge_linked_ibids(text, notes, &mut parts, &linked);
     }
     let resolutions = if options.resolve {
         let resolutions = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
