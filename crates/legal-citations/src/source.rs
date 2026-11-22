@@ -915,7 +915,7 @@ fn extract_fields(text: &str, anchors: &[String], citations: &[&crate::Citation]
     let bare = bare_citation(&styled, kind, citations);
     if bare.is_empty() { reasons.push("missing_bare_citation"); }
     SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
-        corrected: text.into(), kind: kind.into(), link_candidate: link.into(), pinpoint_fragments: fragments,
+        corrected: text.into(), kind: kind.into(), link_candidate: link, pinpoint_fragments: fragments,
         page_pinpoints: pages, bare_citation: bare, short_form: short_form(&styled, kind),
         citation_with_style: styled, reasons: reasons.into_iter().map(String::from).collect() }
 }

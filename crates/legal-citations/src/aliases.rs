@@ -177,6 +177,13 @@ pub(crate) fn canonical(target: &AliasTarget, options: &crate::Options) -> Optio
     (citations.len() == 1).then(|| citations.remove(0))
 }
 
+/// Build this module's lazily built statics now ([`crate::warm`]).
+pub(crate) fn warm() {
+    crate::warm_statics!(
+        TABLE
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,11 +229,4 @@ mod tests {
             assert!(!review["evidence"].as_array().unwrap().is_empty());
         }
     }
-}
-
-/// Build this module's lazily built statics now ([`crate::warm`]).
-pub(crate) fn warm() {
-    crate::warm_statics!(
-        TABLE
-    );
 }

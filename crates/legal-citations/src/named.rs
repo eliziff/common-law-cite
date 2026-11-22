@@ -147,12 +147,14 @@ struct Index {
     marks: Vec<String>,
     /// For each name, the rows it names by the shapes they use, in the order the rows give them: each shape with the
     /// rows naming it by a name of theirs, then by a variation.
-    by_shape: Vec<Vec<(usize, Vec<&'static Row>, Vec<&'static Row>)>>,
+    by_shape: Vec<Vec<ShapeRows>>,
     /// The shapes the selected rows use, by position in [`shapes`].
     shapes: HashMap<usize, OnceLock<Shape>>,
     /// For each whole shape, the rows giving it.
     whole: Vec<(usize, Vec<usize>)>,
 }
+
+type ShapeRows = (usize, Vec<&'static Row>, Vec<&'static Row>);
 
 static INDEXES: LazyLock<Mutex<HashMap<Selection, Arc<Index>>>> = LazyLock::new(Default::default);
 

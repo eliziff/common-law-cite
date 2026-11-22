@@ -239,7 +239,7 @@ fn us_extractors(variables: &BTreeMap<String, String>) -> Value {
     let mut extractors: Vec<(String, Value)> = Vec::new();
     let mut add = |template: &str, names: &[String], edition: usize, kind: &str, standard: bool| {
         let filled = names.iter().map(|name| relaxed(name)).collect::<Vec<_>>().join("|");
-        let pattern = substitute(&expand(template, &variables), &BTreeMap::from([("edition".to_owned(), filled)]));
+        let pattern = substitute(&expand(template, variables), &BTreeMap::from([("edition".to_owned(), filled)]));
         let strings: &[String] = if pattern.contains(&relaxed(&names[0])) { names } else { &[] };
         let short = pattern.replace("(?P<page>", r"at\s?(p(\.|age)?)? (?P<page>");
         let forms = std::iter::once((pattern.clone(), false)).chain((short != pattern).then_some((short, true)));

@@ -28,8 +28,8 @@
 //! * legislation.gov.uk ([`legislation_gov_uk`]) for UK public general Acts by calendar year (from 1963) or
 //!   regnal year.
 //! * CourtListener ([`courtlistener`]) citation lookup for US reporters.
-//! Source-part routes are derived from the same court records and their
-//! neutral identifiers; there is no separate route inventory.
+//!   Source-part routes are derived from the same court records and their
+//!   neutral identifiers; there is no separate route inventory.
 
 use crate::format::Language;
 use crate::model::{Citation, Form, Format};

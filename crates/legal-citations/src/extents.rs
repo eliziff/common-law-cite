@@ -82,7 +82,7 @@ pub fn register(pack: &str) {
             at += number(parts.next()).unwrap_or(0);
             let (last_page, paragraphs) = if fields[0] == "N" {
                 // As JavaScript's Number reads it: an empty count is 0.
-                (None, parts.next().map(|count| if count.is_empty() { Some(0) } else { number(Some(count)) }).flatten())
+                (None, parts.next().and_then(|count| if count.is_empty() { Some(0) } else { number(Some(count)) }))
             } else {
                 let (span, paragraphs) = (parts.next().filter(|span| !span.is_empty()), parts.next().filter(|count| !count.is_empty()));
                 (span.map(|span| at + number(Some(span)).unwrap_or(0)), number(paragraphs))

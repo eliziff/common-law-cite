@@ -171,7 +171,7 @@ pub fn classify_citator_excerpt(excerpt: &str) -> ExcerptClassification {
     let best = segments
         .iter()
         .flat_map(|segment| segment.split('\n'))
-        .map(|line| trim_javascript_whitespace(line))
+        .map(trim_javascript_whitespace)
         .map(|line| (line, lowercase_words(line), utf16_len(line)))
         .reduce(|best, candidate| {
             if (candidate.1, candidate.2) > (best.1, best.2) {

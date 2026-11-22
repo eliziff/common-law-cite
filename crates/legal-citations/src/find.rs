@@ -1301,7 +1301,7 @@ struct BackReference {
 }
 
 enum Core {
-    Full(Anchor),
+    Full(Box<Anchor>),
     Back(Hit, BackReference),
     /// A bare section symbol and its section.
     Unknown(Hit, String),
@@ -1770,7 +1770,7 @@ fn cores(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<C
 }
 
 fn cores_in(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<Core> {
-    let mut cores = citation_anchors(text, options, scopes, enrich).into_iter().map(Core::Full).collect::<Vec<_>>();
+    let mut cores = citation_anchors(text, options, scopes, enrich).into_iter().map(|anchor| Core::Full(Box::new(anchor))).collect::<Vec<_>>();
     if !enrich { return cores; }
     let taken = CitationRanges::new(cores.iter().map(|core| core.span().clone()));
     cores.extend(back_reference_cores(text, &taken));
@@ -1811,9 +1811,14 @@ impl Occurrences {
     /// each search resuming where the last occurrence ends.
     fn within(&self, name: &str, from: usize, to: usize) -> Vec<Range<usize>> {
         let mut resume = from;
-        self.names[name].iter().filter(|&&start| start >= from && start + name.len() <= to).filter_map(|&start| {
-            (start >= resume).then(|| { resume = start + name.len(); start..resume })
-        }).collect()
+        let mut hits = Vec::new();
+        for &start in &self.names[name] {
+            if start >= resume && start + name.len() <= to {
+                resume = start + name.len();
+                hits.push(start..resume);
+            }
+        }
+        hits
     }
 }
 
@@ -2107,7 +2112,7 @@ pub(crate) fn ocr_twins(citations: &mut [Citation]) {
         let titled = |chapter: &str| members.iter().filter(|&&at| citations[at].fields.chapter.as_deref() == Some(chapter)
             && citations[at].style.as_ref().is_some_and(|style| !style.text.trim().is_empty())).count();
         let mut ranked = counts.into_iter().map(|(chapter, count)| (chapter, count, titled(chapter))).collect::<Vec<_>>();
-        ranked.sort_by(|left, right| (right.1, right.2).cmp(&(left.1, left.2)));
+        ranked.sort_by_key(|left| std::cmp::Reverse((left.1, left.2)));
         if (ranked[0].1, ranked[0].2) == (ranked[1].1, ranked[1].2) { continue; }
         let chapter = ranked[0].0.to_owned();
         let Some(twin) = members.iter().find(|&&at| citations[at].fields.chapter.as_deref() == Some(chapter.as_str())).copied() else { continue };

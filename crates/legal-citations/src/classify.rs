@@ -230,7 +230,7 @@ fn journal_base(surface: &str) -> &str {
 /// The one journal the registry knows by `surface` without its ordinal series, where it has a series.
 fn series_journal(surface: &str) -> Option<&'static Journal> {
     let base = journal_base(surface);
-    let journals = (base.len() < surface.len()).then(|| registry().journals_by_surface(base)).unwrap_or_default();
+    let journals = if base.len() < surface.len() { registry().journals_by_surface(base) } else { Default::default() };
     (journals.len() == 1).then(|| journals[0])
 }
 
@@ -712,13 +712,13 @@ fn parliamentary(core: &str) -> Option<Reading> {
 /// and the journals written the same way (`(2019) 97 Can Bar Rev 1`).
 fn reported_from_parts(captures: &legal_grammar::GrammarCaptures<'_>, journal: bool) -> Option<Reading> {
     let fields = Fields {
-        reporter: Some(fancy_group(&captures, "reporter")?),
-        year: fancy_group(&captures, "year"),
-        volume: fancy_group(&captures, "volume"),
-        page: fancy_group(&captures, "page"),
+        reporter: Some(fancy_group(captures, "reporter")?),
+        year: fancy_group(captures, "year"),
+        volume: fancy_group(captures, "volume"),
+        page: fancy_group(captures, "page"),
         ..Fields::default()
     };
-    Some(reported_fields(fields, journal, false, fancy_group(&captures, "open"),
+    Some(reported_fields(fields, journal, false, fancy_group(captures, "open"),
         captures.name("at").map(|matched| matched.start())))
 }
 
@@ -731,7 +731,7 @@ pub(crate) fn reported_fields(
     let (known_reporter, known_journal) = verified_publication(surface);
     let is_journal = issued || (journal && (!known_reporter || known_journal))
         || (known_journal && !known_reporter)
-        || (!known_reporter && JOURNAL_CUE.is_match(&surface));
+        || (!known_reporter && JOURNAL_CUE.is_match(surface));
     let mut reading = if is_journal {
         Reading::new(Authority::Journal, Some(Format::Publication), "journal_grammar")
     } else {
@@ -755,10 +755,9 @@ pub(crate) fn reported_fields(
     reading.fields.page = reading.fields.page.filter(|page| !page.chars().all(|c| c == '_'));
     if reading.fields.year.is_none()
         && reading.fields.volume.as_deref().is_some_and(|volume| volume.len() == 4)
+        && year_volume
     {
-        if year_volume {
-            reading.fields.year = reading.fields.volume.take();
-        }
+        reading.fields.year = reading.fields.volume.take();
     }
     reading
 }
@@ -847,7 +846,7 @@ fn book(core: &str) -> Option<Reading> {
     if let Some(imprint) = imprint {
         fields.year = last_year(&imprint);
         let publisher = imprint
-            .split(|character| character == ',' || character == ';')
+            .split([',', ';'])
             .map(str::trim)
             .find(|part| !part.is_empty() && !part.chars().all(|character| character.is_ascii_digit()))
             .map(str::to_owned);
@@ -1207,7 +1206,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             if court.is_none() && reading.authority == Some(Authority::Case) && explicit_courts(citation).is_none() {
                 let observed = crate::aliases::observed_court(citation)
                     .filter(|court| reporter_supports_court(reporter, court));
-                let inferred = observed.map(|court| court.id.as_str()).or(reporter.default_court.as_deref()).or_else(|| match reporter.courts.as_slice() {
+                let inferred = observed.map(|court| court.id.as_str()).or(reporter.default_court.as_deref()).or(match reporter.courts.as_slice() {
                     [only] => Some(only.as_str()), _ => None,
                 });
                 if let Some(found) = inferred.and_then(|id| registry.court(id)) {

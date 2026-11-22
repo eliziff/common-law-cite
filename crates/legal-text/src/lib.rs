@@ -128,6 +128,11 @@ impl<'a> ScalarText<'a> {
     }
 
     #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.scalar_len == 0
+    }
+
+    #[inline]
     pub fn utf16_len(&self) -> usize {
         self.utf16_len
     }

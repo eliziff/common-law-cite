@@ -132,11 +132,13 @@ pub(crate) fn is_journal(core: &str) -> bool {
     })
 }
 
+type EditionSet = (bool, BTreeSet<usize>, BTreeSet<usize>);
+
 /// Each reporter name, without whitespace, the extractors read: whether a standard (`$volume $reporter,? $page`) one
 /// reads it, and the report and journal editions the extractors reading it read exactly and by variation.
-static EDITIONS: LazyLock<BTreeMap<String, (bool, BTreeSet<usize>, BTreeSet<usize>)>> = LazyLock::new(|| {
+static EDITIONS: LazyLock<BTreeMap<String, EditionSet>> = LazyLock::new(|| {
     let reported = |index: &usize| matches!(extractors().edition(*index).source, "reporters" | "journals");
-    let mut map = BTreeMap::<String, (bool, BTreeSet<usize>, BTreeSet<usize>)>::new();
+    let mut map = BTreeMap::<String, EditionSet>::new();
     for index in 0..extractors().len() {
         let extractor = extractors().get(index);
         for surface in extractor.strings() {

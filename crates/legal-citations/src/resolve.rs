@@ -334,7 +334,7 @@ impl<'a> Resolver<'a> {
         let mut seen = vec![false; self.citations.len()];
         let note_count = self.notes.map_or(0, |notes| notes.len());
         let has_citations = (0..note_count).map(|note|
-            self.note_of.iter().any(|&owner| owner == Some(note))).collect::<Vec<_>>();
+            self.note_of.contains(&Some(note))).collect::<Vec<_>>();
         let mut handled_notes = vec![false; note_count];
         for position in self.order() {
             if seen[position] { continue; }
@@ -451,7 +451,7 @@ impl<'a> Resolver<'a> {
         let full = positions.iter().map(|&(_, position)| &self.citations[position])
             .filter(|citation| citation.form == Form::Full && !cites_record(citation)).collect::<Vec<_>>();
         #[cfg(feature = "canada")]
-        let fallback = crate::url::source_fallback(&full, &fields, part)
+        let fallback = crate::url::source_fallback(&full, fields, part)
             .filter(|(index, _)| full.iter().any(|citation| citation.index == *index && !citation.is_ambiguous()));
         #[cfg(not(feature = "canada"))]
         let fallback: Option<(usize, String)> = None;
@@ -987,7 +987,7 @@ impl<'a> Resolver<'a> {
             if legislation.contains(&index) { *counts.entry(target).or_default() += 1; }
         }
         let mut ranked = counts.into_iter().collect::<Vec<_>>();
-        ranked.sort_by(|left, right| right.1.cmp(&left.1));
+        ranked.sort_by_key(|left| std::cmp::Reverse(left.1));
         match ranked.as_slice() {
             [(target, count), rest @ ..] if *count >= 3 && rest.first().is_none_or(|(_, next)| *count >= 2 * next) => Some(*target),
             _ => None,
@@ -1139,7 +1139,7 @@ impl<'a> Resolver<'a> {
 
     fn previous_citation(&self, position: usize, previous: Option<usize>) -> (Option<Target>, &'static str) {
         let Some(previous) = previous else { return (None, "ibid_no_previous"); };
-        let Some(link) = self.resolved[previous].clone() else { return (None, "ibid_after_unresolved"); };
+        let Some(link) = self.resolved[previous] else { return (None, "ibid_after_unresolved"); };
         let target = match &link {
             Target::Authority(index) => self.positions.get(index).map(|&at| &self.citations[at]),
             Target::Source(_) => None,
@@ -1186,8 +1186,8 @@ impl<'a> Resolver<'a> {
         // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
         if case_name_reference {
             let hint_words = words(hint);
-            let exact = candidates.iter().filter(|(_, other)| self.name_words(*other).iter()
-                .any(|name| *name == hint_words)).map(|(authority, _)| *authority).collect::<std::collections::BTreeSet<_>>()
+            let exact = candidates.iter().filter(|(_, other)| self.name_words(*other).contains(&hint_words))
+                .map(|(authority, _)| *authority).collect::<std::collections::BTreeSet<_>>()
                 .into_iter().collect::<Vec<_>>();
             if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
                 if let [authority] = exact.as_slice() { return (Some(*authority), "name_only"); }

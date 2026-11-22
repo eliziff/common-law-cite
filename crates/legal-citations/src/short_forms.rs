@@ -134,8 +134,8 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     let hint = strip_signals(hint);
     let mut candidates = Vec::new();
     if !hint.is_empty() { candidates.push(hint.to_owned()); }
-    candidates.extend(infer(&hint, crate::Authority::Case));
-    let author = author_short_form(&surname_list(&hint));
+    candidates.extend(infer(hint, crate::Authority::Case));
+    let author = author_short_form(&surname_list(hint));
     if !author.is_empty() { candidates.push(author); }
     let mut seen = HashSet::new();
     candidates.retain(|value| {

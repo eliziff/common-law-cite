@@ -773,7 +773,7 @@ fn regulation_parts(citation: &Citation) -> Option<(String, String)> {
     (digits(written) && digits(year)).then(|| (year.to_owned(), written.to_owned()))
 }
 
-//// The CanLII page of a statute or regulation whose series CanLII publishes:
+/// The CanLII page of a statute or regulation whose series CanLII publishes:
 /// `https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html`.
 pub fn canlii_legislation(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full {

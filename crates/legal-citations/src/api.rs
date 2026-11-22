@@ -378,11 +378,13 @@ fn from_byte(document: &ScalarText<'_>, byte: usize, unit: OffsetUnit) -> usize 
     }
 }
 
+type ExtractedCitations = (Vec<Citation>, Vec<crate::source::SourcePart>, Vec<crate::resolve::Resolution>);
+
 fn extract_citations(
     document: &ScalarText<'_>,
     options: &Options,
     unit: OffsetUnit,
-) -> Result<(Vec<Citation>, Vec<crate::source::SourcePart>, Vec<crate::resolve::Resolution>), ApiError> {
+) -> Result<ExtractedCitations, ApiError> {
     let options = byte_options(document, options, unit)?;
     let (mut citations, mut parts, resolutions) = crate::extract_with_parts(document.value, &options);
     in_unit(document, unit, &mut citations, &mut parts);
@@ -553,8 +555,8 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         // The resolver reads offsets as bytes of the text; the citations go back in `unit`.
         let failed = std::cell::Cell::new(None);
         let byte = |offset| to_byte(document, offset, unit, "resolve").unwrap_or_else(|_| { failed.set(Some(offset)); 0 });
-        map_citation_offsets(&mut citations, &byte);
-        map_part_offsets(&mut source_parts, &byte);
+        map_citation_offsets(&mut citations, byte);
+        map_part_offsets(&mut source_parts, byte);
         if let Some(offset) = failed.get() {
             return Err(ApiError::new(ErrorCode::InvalidOffset,
                 format!("resolve: {offset} is not a {unit:?} boundary inside the text")));

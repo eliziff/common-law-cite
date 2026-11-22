@@ -108,8 +108,10 @@ fn batch() -> Result<(), Failure> {
     Ok(())
 }
 
+type InputEntry = (Map<String, Value>, String);
+
 /// Each text with where it came from: one per file (`-` stdin), or one per line with `--jsonl`.
-fn texts(cli: &Cli) -> Result<Vec<(Map<String, Value>, String)>, Failure> {
+fn texts(cli: &Cli) -> Result<Vec<InputEntry>, Failure> {
     let mut texts = Vec::new();
     for path in &cli.files {
         let label = path.display().to_string();

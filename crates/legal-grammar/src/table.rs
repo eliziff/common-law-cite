@@ -16,6 +16,10 @@ impl Words {
         self.0.len() / 4
     }
 
+    pub fn is_empty(self) -> bool {
+        self.len() == 0
+    }
+
     pub fn get(self, index: usize) -> u32 {
         let len = self.len();
         u32::from_le_bytes([0, 1, 2, 3].map(|plane| self.0[plane * len + index]))
@@ -50,6 +54,10 @@ pub struct Rows {
 impl Rows {
     pub fn len(self) -> usize {
         self.words.len() / self.width
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.len() == 0
     }
 
     pub fn get(self, row: usize, column: usize) -> u32 {
