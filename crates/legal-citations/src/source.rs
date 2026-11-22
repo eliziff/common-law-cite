@@ -72,7 +72,7 @@ static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(||
 
 /// A note made only of ibid/supra references, at most four semicolon clauses in at most 400 characters, as one
 /// reference part per clause (in the note's offsets); none when any clause needs the ordinary splitter.
-fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
+pub fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
     if crate::text::normalize_javascript_whitespace(note).chars().count() > 400 || !matches(&REFERENCE, note) { return None; }
     let mut cursor = 0;
     let clauses = note.split(';').map(|clause| {
