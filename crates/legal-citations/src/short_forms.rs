@@ -5,7 +5,8 @@
 //! resolution contracts and do not depend on that inference or on retrieval.
 
 use regex::Regex;
-use serde::{Deserialize, Serialize};
+use crate::resolve::Target;
+use serde::Serialize;
 use std::{borrow::Borrow, collections::HashSet, sync::LazyLock};
 use unicode_casefold::UnicodeCaseFold;
 use unicode_normalization::UnicodeNormalization;
@@ -157,43 +158,26 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     candidates
 }
 
-/// Sources already identified by the caller. Targets are opaque authority or
-/// source identifiers; matching never depends on a URL or retrieval status.
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(default)]
-#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub struct ReferenceSource {
-    pub note: serde_json::Value,
+/// A work a reference can name, as the resolver registered it: a note part, or a full citation read on its own.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ReferenceSource {
+    /// The number of the note it was registered from.
+    pub note: Option<u32>,
     pub sequence: Option<u32>,
-    pub verbatim: Option<String>,
-    pub target: Option<String>,
+    pub verbatim: String,
+    pub target: Option<Target>,
     /// Names of the identified source, also inherited by references to it.
     pub names: Vec<String>,
     pub short_form: Option<String>,
-    pub short_form_norm: Option<String>,
-    pub rule: Option<String>,
-    /// The source part the entry was registered from, in a note splitter's rows.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// The short forms [`infer`] reads from its text, where they link ([`crate::Linking::inferred_short_forms`]).
+    pub inferred: Vec<String>,
+    /// The source part the entry was registered from.
     pub part: Option<usize>,
-    /// The note (its position among the resolver's notes) the entry was registered from, which tells
-    /// apart notes that carry the same number.
-    #[serde(skip)]
-    pub note_index: Option<usize>,
-    /// Whether the work is cited without a name of its own ("2022 SCC 36", its style of cause in the text).
-    #[serde(skip)]
-    pub nameless: bool,
 }
 
 impl ReferenceSource {
-    pub(crate) fn target(&self) -> &str { self.target.as_deref().unwrap_or("") }
-    /// Whether the entry's note, as a decimal string (empty when it has none), is `number`.
-    pub(crate) fn note_is(&self, number: &str) -> bool {
-        match &self.note {
-            serde_json::Value::String(note) => note == number,
-            serde_json::Value::Number(note) if note.as_f64() != Some(0.0) => note.to_string() == number,
-            _ => number.is_empty(),
-        }
-    }
+    /// Whether the entry was registered from the note numbered `number`.
+    pub(crate) fn in_note(&self, number: u64) -> bool { self.note.is_some_and(|note| u64::from(note) == number) }
 }
 
 fn ref_normalize(value: &str) -> String {
@@ -213,14 +197,24 @@ pub struct ReferenceInfo {
 }
 
 pub fn reference_info(text: &str) -> ReferenceInfo {
-    let notes = [&*REGISTRY_NOTE, &*REGISTRY_N, &*REGISTRY_NN].into_iter()
-        .flat_map(|pattern| pattern.captures_iter(text).map(|found| found[1].to_owned()))
-        .collect();
-    ReferenceInfo {
-        kind: if IBID.is_match(text) { "ibid" } else if SUPRA.is_match(text) { "supra" } else { "" },
-        notes,
-        normalized: ref_normalize(text),
-    }
+    ReferenceInfo { kind: reference_kind(text), notes: note_digits(text).map(str::to_owned).collect(), normalized: ref_normalize(text) }
+}
+
+/// Whether a text is an ibid's ("ibid"), a supra's ("supra") or neither ("").
+pub(crate) fn reference_kind(text: &str) -> &'static str {
+    if IBID.is_match(text) { "ibid" } else if SUPRA.is_match(text) { "supra" } else { "" }
+}
+
+/// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in that order.
+fn note_digits(text: &str) -> impl Iterator<Item = &str> {
+    [&*REGISTRY_NOTE, &*REGISTRY_N, &*REGISTRY_NN].into_iter()
+        .flat_map(move |pattern| pattern.captures_iter(text).map(|found| found.get(1).expect("note group").as_str()))
+}
+
+/// The note numbers a reference writes ([`note_digits`]); one past every note's is read as the largest number.
+pub(crate) fn written_notes(text: &str) -> Vec<u64> {
+    note_digits(text).map(|digits| crate::text::decimal(digits).and_then(|number| u64::try_from(number).ok())
+        .unwrap_or(u64::MAX)).collect()
 }
 
 fn ref_tokens(value: &str) -> Vec<String> {
@@ -277,16 +271,15 @@ pub(crate) fn names_year(text: &str) -> bool {
 
 /// The source a name names by its short form, a bracketed definition or a party's name; never by words
 /// that merely occur in a source's text ("Poirier" in "… which Johanne Poirier described as …").
-pub(crate) fn resolve_named<R: Borrow<ReferenceSource>>(hint: &str, registry: &[R]) -> Option<String> {
-    let (resource, method) = resolve_registry_hint_scoped("", hint, registry, None, false);
-    if !resource.is_empty() && matches!(method, "exact_sf" | "token_sf" | "bracket_definition") {
-        return Some(resource);
+pub(crate) fn resolve_named<R: Borrow<ReferenceSource>>(hint: &str, registry: &[R]) -> Option<Target> {
+    if let (Some(target), "exact_sf" | "token_sf" | "bracket_definition") = resolve_name(hint, registry) {
+        return Some(target);
     }
     let name = ref_normalize(hint);
     let name = name.trim_matches(['[', ']', '(', ')', ' ', '.']);
     if name.is_empty() { return None; }
     unique_target(entries(registry).filter(|entry| entry.names.iter()
-        .any(|party| ref_normalize(party).trim_matches(['[', ']', '(', ')', ' ', '.']) == name))).map(str::to_owned)
+        .any(|party| ref_normalize(party).trim_matches(['[', ']', '(', ')', ' ', '.']) == name)))
 }
 
 pub fn fallback_hint(text: &str) -> String {
@@ -305,7 +298,7 @@ pub(crate) fn supra_position(text: &str) -> Option<usize> {
 
 fn match_text(entry: &ReferenceSource) -> String {
     ref_normalize(&format!("{} {} {}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
-        entry.verbatim.as_deref().unwrap_or("").chars().take(200).collect::<String>()))
+        entry.verbatim.chars().take(200).collect::<String>()))
 }
 
 /// A registry's entries, whether the caller holds them or refers to them.
@@ -313,203 +306,89 @@ fn entries<R: Borrow<ReferenceSource>>(registry: &[R]) -> impl Iterator<Item = &
     registry.iter().map(Borrow::borrow)
 }
 
-fn unique_target<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<&'a str> {
-    let targets = entries.into_iter().map(ReferenceSource::target).collect::<HashSet<_>>();
-    (targets.len() == 1).then(|| *targets.iter().next().unwrap()).filter(|target| !target.is_empty())
+/// The one identity entries name, an entry without one counting as another.
+fn unique_target<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
+    let targets = entries.into_iter().map(|entry| entry.target).collect::<HashSet<_>>();
+    if targets.len() == 1 { targets.into_iter().next().flatten() } else { None }
 }
 
-/// The same registry tiers for a name already captured by citation discovery.
-pub(crate) fn resolve_registry_hint<R: Borrow<ReferenceSource>>(text: &str, hint: &str, registry: &[R]) -> (String, &'static str) {
-    resolve_registry_hint_scoped(text, hint, registry, None, false)
+/// The registry's name tiers for a name already read, with no note number.
+pub(crate) fn resolve_name<R: Borrow<ReferenceSource>>(hint: &str, registry: &[R]) -> (Option<Target>, &'static str) {
+    resolve_hint(None, hint, registry, None, &Matching::default())
 }
 
-fn resolve_registry_hint_scoped<R: Borrow<ReferenceSource>>(text: &str, hint: &str, registry: &[R],
-    sequence: Option<u32>, by_name: bool) -> (String, &'static str) {
-    resolve_hint(text, hint, registry, sequence, by_name, &Matching::default())
+/// A reference's name as the name tiers compare it: by its whole words ([`Matching::matching`]), else by its ASCII
+/// runs of three letters or more within a work's text.
+struct Name {
+    normalized: String,
+    tokens: Vec<String>,
+    /// The name as a short form is compared to it.
+    wanted: String,
+    words: bool,
+    /// Short forms read without their McGill wording ([`Matching::short_forms`]).
+    clean: bool,
+    /// Short forms compared without their quotation marks.
+    keyed: bool,
 }
 
-fn resolve_hint<R: Borrow<ReferenceSource>>(text: &str, hint: &str, registry: &[R],
-    sequence: Option<u32>, by_name: bool, rules: &Matching) -> (String, &'static str) {
-    let normalized = ref_normalize(hint);
-    let normalized = normalized.trim_matches(['[', ']', '(', ')', ' ']);
-    // Name matching reads whole words, in any script; registry tokens are ASCII runs of three letters or more.
-    let tokens = if rules.matching { word_tokens(hint, 3) } else { ref_tokens(&hint) };
-    let matches_tokens = |value: &str| tokens.iter().all(|token| value.contains(token.as_str()));
-    let matches_entry = |entry: &ReferenceSource| if rules.matching {
-        let words = work_words(entry);
-        tokens.iter().all(|token| words.contains(token))
-    } else { matches_tokens(&match_text(entry)) };
-    // Where the rules read names, a name and a short form compare without their quotation marks.
-    let keyed = rules.short_forms || rules.matching;
-    let wanted = if keyed { name_key(hint) } else { normalized.to_owned() };
-    let short_of = |entry: &ReferenceSource| {
+impl Name {
+    fn new(hint: &str, rules: &Matching) -> Self {
+        let normalized = ref_normalize(hint).trim_matches(['[', ']', '(', ')', ' ']).to_owned();
+        let (words, keyed) = (rules.matching, rules.short_forms || rules.matching);
+        Self { tokens: if words { word_tokens(hint, 3) } else { ref_tokens(hint) },
+            wanted: if keyed { name_key(hint) } else { normalized.clone() }, normalized, words, clean: rules.short_forms, keyed }
+    }
+
+    fn unnamed(&self) -> bool { self.normalized.is_empty() && self.tokens.is_empty() }
+
+    /// Whether the work holds every token of the name.
+    fn named_by(&self, entry: &ReferenceSource) -> bool {
+        if self.words {
+            let held = work_words(entry);
+            self.tokens.iter().all(|token| held.contains(token))
+        } else {
+            let text = match_text(entry);
+            self.tokens.iter().all(|token| text.contains(token.as_str()))
+        }
+    }
+
+    /// The work's short form as the name is compared to it.
+    fn short_of(&self, entry: &ReferenceSource) -> String {
         let short = entry.short_form.as_deref().unwrap_or("");
-        let short = if rules.short_forms { clean_short_form(short) } else { short.to_owned() };
-        if keyed { name_key(&short) } else { ref_normalize(&short).trim_matches(['[', ']', '(', ')', ' ']).to_owned() }
-    };
-    let number = [&*REGISTRY_NOTE, &*REGISTRY_N, &*REGISTRY_NN].into_iter()
-        .find_map(|pattern| pattern.captures(text))
-        .and_then(|found| crate::text::decimal(&found[1])).map(|number| number.to_string());
-    let numbered = number.map(|number| (|| -> (String, &'static str) {
-            let local = sequence.filter(|&sequence| entries(registry).any(|entry|
-                entry.note_is(&number) && entry.sequence == Some(sequence)));
-            if local.is_none() && sequence.is_some() && entries(registry).filter(|entry|
-                entry.note_is(&number))
-                .filter_map(|entry| entry.sequence).collect::<HashSet<_>>().len() > 1 {
-                return (String::new(), "abstain_ambiguous_note_number_scope");
-            }
-            let in_note = |entry: &&ReferenceSource| entry.note_is(&number)
-                && local.is_none_or(|sequence| entry.sequence == Some(sequence));
-            let mut note_sources = entries(registry).filter(in_note).collect::<Vec<_>>();
-            if note_sources.is_empty() { return (String::new(), "note_without_authority"); }
-            // A work the reference's pinpoint cannot be in is no work it names. A name none of the note's works bears
-            // says the note is not the one it means ("Johnson, supra note 243" written for note 242), and the pinpoint
-            // then settles nothing.
-            let unnamed = normalized.is_empty() && tokens.is_empty();
-            let named_here = || note_sources.iter().any(|entry| matches_entry(entry) || short_of(entry) == wanted);
-            if let Some(fits) = rules.fits.filter(|_| unnamed || named_here()) {
-                let fitting = note_sources.iter().copied().filter(|entry| entry.target().is_empty() || fits(entry))
-                    .collect::<Vec<_>>();
-                if fitting.iter().all(|entry| entry.target().is_empty()) && !note_sources.iter().all(|entry| entry.target().is_empty()) {
-                    return (String::new(), "locator_conflict");
-                }
-                note_sources = fitting;
-            }
-            if normalized.is_empty() && tokens.is_empty() {
-                // Of a note's several works, the one the pinpoint is likely in.
-                let preferred = || rules.prefers.and_then(|prefers|
-                    unique_identified(note_sources.iter().copied().filter(|entry| prefers(entry))));
-                let spoken = || rules.body.and_then(|body| body_named(body, &note_sources));
-                return match pick(rules.matching,note_sources.clone()) {
-                    Some(target) => (target.to_owned(), "note_only"),
-                    None if spoken().is_some() => spoken().map(|(target, reason)| (target.to_owned(), reason)).unwrap(),
-                    None if preferred().is_some() => (preferred().unwrap().to_owned(), "locator_preferred"),
-                    None if rules.first_of_note => note_sources.iter().map(|entry| entry.target())
-                        .find(|target| !target.is_empty())
-                        .map_or((String::new(), "ambiguous_note"), |target| (target.to_owned(), "note_first")),
-                    None => (String::new(), "ambiguous_note"),
-                };
-            }
-            // A work's own short form names it before words that occur in another's text ("Chesler" over a
-            // sentence that mentions her; "Renvoi manitobain (C.A.)" over "Renvoi manitobain").
-            if rules.matching {
-                let exact = note_sources.iter().copied().filter(|entry| {
-                    let short = short_of(entry);
-                    !short.is_empty() && short == wanted
-                }).collect::<Vec<_>>();
-                if let Some(target) = unique_identified(exact) { return (target.to_owned(), "note_short_form"); }
-            }
-            let matching = note_sources.iter().copied()
-                .filter(|entry| matches_entry(entry)).collect::<Vec<_>>();
-            if let Some(target) = pick(rules.matching,matching.clone()) {
-                return (target.to_owned(), "note_number");
-            }
-            // Where the name's words fit several works, the one that holds the most of them, its
-            // short words and court included ("(C.A.)", "Part 2").
-            if rules.distinguishing && matching.len() > 1 {
-                let words = word_tokens(hint, 1);
-                let scored = matching.iter().map(|entry| {
-                    let held = work_words(entry);
-                    (words.iter().filter(|word| held.contains(*word)).count(), entry.target())
-                }).filter(|(_, target)| !target.is_empty()).collect::<Vec<_>>();
-                let best = scored.iter().map(|(score, _)| *score).max().unwrap_or(0);
-                let leaders = scored.iter().filter(|(score, _)| *score == best)
-                    .map(|(_, target)| *target).collect::<HashSet<_>>();
-                if best > 0 && leaders.len() == 1 {
-                    return ((*leaders.iter().next().unwrap()).to_owned(), "distinguishing_words");
-                }
-            }
-            // Of several works the name fits, the one the pinpoint is likely in.
-            if let Some(prefers) = rules.prefers.filter(|_| matching.len() > 1) {
-                if let Some(target) = unique_identified(matching.iter().copied().filter(|entry| prefers(entry))) {
-                    return (target.to_owned(), "locator_preferred");
-                }
-            }
-            // A supra names the work its note cites, not a reference in that note to another work.
-            if let Some(target) = pick(rules.matching,matching.iter().copied().filter(|entry|
-                !REFERENCE.is_match(entry.verbatim.as_deref().unwrap_or(""))).collect()) {
-                return (target.to_owned(), "note_number");
-            }
-            let suffix = note_sources.iter().copied().filter(|entry| {
-                let short = ref_tokens(entry.short_form.as_deref().unwrap_or(""));
-                short.len() >= 2 && tokens.ends_with(&short)
-            }).collect::<Vec<_>>();
-            if !matching.is_empty() {
-                // "R v Mann & Mann, supra" names the source whose short form it ends with.
-                return match bracket_definition(normalized, matching.into_iter(), rules.short_forms)
-                    .or_else(|| unique_target(suffix.iter().copied()).map(str::to_owned)) {
-                    Some(target) => (target, "bracket_definition"),
-                    None => (String::new(), "abstain_ambiguous_note_number"),
-                };
-            }
-            if let Some(target) = unique_target(suffix.iter().copied()) {
-                return (target.to_owned(), "note_number_short_form_suffix");
-            }
-            if !suffix.is_empty() { return (String::new(), "abstain_ambiguous_note_number_suffix"); }
-            if let Some(target) = bracket_definition(normalized, note_sources.iter().copied(), rules.short_forms) {
-                return (target, "bracket_definition");
-            }
-            // A name one letter off the only work of the note that writes it so ("Campell" for Campbell).
-            if rules.near {
-                let words = word_tokens(hint, 5);
-                if let [word] = words.as_slice() {
-                    let near = note_sources.iter().copied().filter(|entry|
-                        work_words(entry).iter().any(|held| one_letter_apart(word, held))).collect::<Vec<_>>();
-                    if let Some(target) = unique_identified(near) { return (target.to_owned(), "near_name"); }
-                }
-            }
-            // A name that names no work anywhere ("The English statute") leaves the note to say which: its
-            // one work.
-            if rules.descriptive && !tokens.is_empty() && !rules.document.iter().any(|entry| {
-                let held = work_words(entry);
-                tokens.iter().all(|token| held.contains(token))
-            }) {
-                if let Some(target) = unique_identified(note_sources.iter().copied()) {
-                    return (target.to_owned(), "note_single_work");
-                }
-            }
-            // A note citing one work, and that without a name of its own, is what the name stands for: its
-            // style of cause was the text's ("Annapolis, supra note 1" with "¹ 2022 SCC 36").
-            if rules.nameless {
-                if let Some(target) = unique_identified(note_sources.iter().copied()) {
-                    if note_sources.iter().filter(|entry| entry.target() == target).all(|entry| entry.nameless) {
-                        return (target.to_owned(), "note_nameless");
-                    }
-                }
-            }
-            // A name half-written ("Lekcey & Mendelsohn", "Ashley noted that …") names the work of its note that holds
-            // the most of its words, unless a work elsewhere holds them all: then the number is the slip.
-            if rules.best_fit {
-                let words = word_tokens(hint, 4);
-                // The words a work holds as written and those it holds one slip off.
-                let held = |entry: &ReferenceSource| {
-                    let held = work_words(entry);
-                    let exact = words.iter().filter(|word| held.contains(*word)).count();
-                    let near = words.iter().filter(|word| !held.contains(*word) && word.chars().count() >= 5
-                        && held.iter().any(|other| near_word(word, other))).count();
-                    (exact, near)
-                };
-                let elsewhere = || entries(registry).any(|entry| !entry.note_is(&number) && !entry.target().is_empty()
-                    && !note_sources.iter().any(|own| own.target() == entry.target()) && held(entry).0 == words.len());
-                let scored = note_sources.iter().filter(|entry| !entry.target().is_empty())
-                    .map(|entry| (held(entry), entry.target())).collect::<Vec<_>>();
-                let best = scored.iter().map(|((exact, near), _)| exact + near).max().unwrap_or(0);
-                let leaders = scored.iter().filter(|((exact, near), _)| exact + near == best).collect::<Vec<_>>();
-                // One word held as written is what the stricter rules above already read: a slip or a second word says more.
-                let telling = leaders.iter().all(|((exact, near), _)| *near > 0 || *exact >= 2);
-                let targets = leaders.iter().map(|(_, target)| *target).collect::<HashSet<_>>();
-                if !words.is_empty() && best > 0 && targets.len() == 1 && telling && !elsewhere() {
-                    return ((*targets.iter().next().unwrap()).to_owned(), "note_best_fit");
-                }
-            }
-            (String::new(), "note_name_conflict")
-    })());
-    let numbered = match numbered {
-        Some((target, reason)) if !(by_name && target.is_empty()
-            && matches!(reason, "note_name_conflict" | "note_without_authority")) => return (target, reason),
+        let short = if self.clean { clean_short_form(short) } else { short.to_owned() };
+        if self.keyed { name_key(&short) } else { ref_normalize(&short).trim_matches(['[', ']', '(', ')', ' ']).to_owned() }
+    }
+
+    /// Whether the work's short form holds every token, and can name the article it writes ([`names_article`]).
+    fn short_named(&self, entry: &ReferenceSource) -> bool {
+        let Some(short) = entry.short_form.as_deref().filter(|short| !short.is_empty() && !self.tokens.is_empty())
+        else { return false };
+        if self.words {
+            let held = word_tokens(short, 1);
+            self.tokens.iter().all(|token| held.contains(token)) && names_article(&self.tokens, short, |value| word_tokens(value, 3))
+        } else {
+            let written = ref_normalize(short);
+            self.tokens.iter().all(|token| written.contains(token.as_str())) && names_article(&self.tokens, short, ref_tokens)
+        }
+    }
+
+    /// The one identity a pool names: by whole words, entries without one aside ([`unique_identified`]).
+    fn pick<'a>(&self, pool: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
+        if self.words { unique_identified(pool) } else { unique_target(pool) }
+    }
+}
+
+/// The name tiers: the note `number` names, else the registry's short forms, names and texts, else a bracketed
+/// definition. A numbered note that cites another work than the name, or none, leaves the name to the other tiers.
+fn resolve_hint<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, registry: &[R], sequence: Option<u32>,
+    rules: &Matching) -> (Option<Target>, &'static str) {
+    let name = Name::new(hint, rules);
+    let numbered = match number.map(|number| note_reading(&name, hint, number, registry, sequence, rules)) {
+        Some((target, reason)) if target.is_some() || !matches!(reason, "note_name_conflict" | "note_without_authority") =>
+            return (target, reason),
         numbered => numbered.map(|(_, reason)| reason),
     };
-    if normalized.is_empty() && tokens.is_empty() { return (String::new(), numbered.unwrap_or("abstain_no_hint")); }
+    if name.unnamed() { return (None, numbered.unwrap_or("abstain_no_hint")); }
     let mut abstain = "abstain_no_match";
     for (method, ambiguous) in [
         ("exact_sf", "abstain_ambiguous_exact_sf"),
@@ -518,24 +397,142 @@ fn resolve_hint<R: Borrow<ReferenceSource>>(text: &str, hint: &str, registry: &[
     ] {
         // A name read past its numbered note is matched to a short form, not to words in a source's text.
         if numbered.is_some() && method == "token_verb" { continue; }
-        let pool = entries(registry).filter(|entry| rules.fits.is_none_or(|fits| entry.target().is_empty() || fits(entry)))
+        let pool = entries(registry).filter(|entry| rules.fits.is_none_or(|fits| entry.target.is_none() || fits(entry)))
             .filter(|entry| match method {
-            "exact_sf" => !wanted.is_empty() && short_of(entry) == wanted,
-            "token_sf" => !tokens.is_empty() && entry.short_form.as_ref().is_some_and(|short| !short.is_empty() && if rules.matching {
-                let held = word_tokens(short, 1);
-                tokens.iter().all(|token| held.contains(token)) && names_article(&tokens, short, |value| word_tokens(value, 3))
-            } else { matches_tokens(&ref_normalize(short)) && names_article(&tokens, short, ref_tokens) }),
-            _ => !tokens.is_empty() && matches_entry(entry),
-        }).collect::<Vec<_>>();
+                "exact_sf" => !name.wanted.is_empty() && name.short_of(entry) == name.wanted,
+                "token_sf" => name.short_named(entry),
+                _ => !name.tokens.is_empty() && name.named_by(entry),
+            }).collect::<Vec<_>>();
         if pool.is_empty() { continue; }
-        if let Some(target) = pick(rules.matching,pool) { return (target.to_owned(), method); }
+        if let Some(target) = name.pick(pool) { return (Some(target), method); }
         abstain = ambiguous;
         break;
     }
-    if let Some(target) = bracket_definition(normalized, entries(registry), rules.short_forms) {
-        return (target, "bracket_definition");
+    if let Some(target) = bracket_definition(&name.normalized, entries(registry), rules.short_forms) {
+        return (Some(target), "bracket_definition");
     }
-    (String::new(), numbered.unwrap_or(abstain))
+    (None, numbered.unwrap_or(abstain))
+}
+
+/// The work of the note `number` names that the name names.
+fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64, registry: &[R], sequence: Option<u32>,
+    rules: &Matching) -> (Option<Target>, &'static str) {
+    let local = sequence.filter(|&sequence| entries(registry).any(|entry| entry.in_note(number) && entry.sequence == Some(sequence)));
+    if local.is_none() && sequence.is_some() && entries(registry).filter(|entry| entry.in_note(number))
+        .filter_map(|entry| entry.sequence).collect::<HashSet<_>>().len() > 1 {
+        return (None, "abstain_ambiguous_note_number_scope");
+    }
+    let mut note_sources = entries(registry).filter(|entry| entry.in_note(number)
+        && local.is_none_or(|sequence| entry.sequence == Some(sequence))).collect::<Vec<_>>();
+    if note_sources.is_empty() { return (None, "note_without_authority"); }
+    // A work the reference's pinpoint cannot be in is no work it names. A name none of the note's works bears
+    // says the note is not the one it means ("Johnson, supra note 243" written for note 242), and the pinpoint
+    // then settles nothing.
+    let named_here = || note_sources.iter().any(|entry| name.named_by(entry) || name.short_of(entry) == name.wanted);
+    if let Some(fits) = rules.fits.filter(|_| name.unnamed() || named_here()) {
+        let fitting = note_sources.iter().copied().filter(|entry| entry.target.is_none() || fits(entry)).collect::<Vec<_>>();
+        if fitting.iter().all(|entry| entry.target.is_none()) && !note_sources.iter().all(|entry| entry.target.is_none()) {
+            return (None, "locator_conflict");
+        }
+        note_sources = fitting;
+    }
+    if name.unnamed() {
+        if let Some(target) = name.pick(note_sources.iter().copied()) { return (Some(target), "note_only"); }
+        if let Some((target, reason)) = rules.body.and_then(|body| body_named(body, &note_sources)) { return (Some(target), reason); }
+        // Of a note's several works, the one the pinpoint is likely in.
+        if let Some(target) = rules.prefers.and_then(|prefers|
+            unique_identified(note_sources.iter().copied().filter(|entry| prefers(entry)))) {
+            return (Some(target), "locator_preferred");
+        }
+        return (None, "ambiguous_note");
+    }
+    // A work's own short form names it before words that occur in another's text ("Chesler" over a
+    // sentence that mentions her; "Renvoi manitobain (C.A.)" over "Renvoi manitobain").
+    if name.words {
+        let exact = note_sources.iter().copied().filter(|entry| {
+            let short = name.short_of(entry);
+            !short.is_empty() && short == name.wanted
+        });
+        if let Some(target) = unique_identified(exact) { return (Some(target), "note_short_form"); }
+    }
+    let matching = note_sources.iter().copied().filter(|entry| name.named_by(entry)).collect::<Vec<_>>();
+    if let Some(target) = name.pick(matching.iter().copied()) { return (Some(target), "note_number"); }
+    // Where the name's words fit several works, the one that holds the most of them, its
+    // short words and court included ("(C.A.)", "Part 2").
+    if matching.len() > 1 {
+        let words = word_tokens(hint, 1);
+        let scored = matching.iter().filter_map(|entry| entry.target.map(|target| {
+            let held = work_words(entry);
+            (words.iter().filter(|word| held.contains(*word)).count(), target)
+        })).collect::<Vec<_>>();
+        let best = scored.iter().map(|(score, _)| *score).max().unwrap_or(0);
+        let leaders = scored.iter().filter(|(score, _)| *score == best).map(|(_, target)| *target).collect::<HashSet<_>>();
+        if best > 0 && leaders.len() == 1 { return (leaders.into_iter().next(), "distinguishing_words"); }
+    }
+    // Of several works the name fits, the one the pinpoint is likely in.
+    if let Some(prefers) = rules.prefers.filter(|_| matching.len() > 1) {
+        if let Some(target) = unique_identified(matching.iter().copied().filter(|entry| prefers(entry))) {
+            return (Some(target), "locator_preferred");
+        }
+    }
+    // A supra names the work its note cites, not a reference in that note to another work.
+    if let Some(target) = name.pick(matching.iter().copied().filter(|entry| !REFERENCE.is_match(&entry.verbatim))) {
+        return (Some(target), "note_number");
+    }
+    let suffix = note_sources.iter().copied().filter(|entry| {
+        let short = ref_tokens(entry.short_form.as_deref().unwrap_or(""));
+        short.len() >= 2 && name.tokens.ends_with(&short)
+    }).collect::<Vec<_>>();
+    if !matching.is_empty() {
+        // "R v Mann & Mann, supra" names the source whose short form it ends with.
+        return match bracket_definition(&name.normalized, matching.into_iter(), rules.short_forms)
+            .or_else(|| unique_target(suffix.iter().copied())) {
+            Some(target) => (Some(target), "bracket_definition"),
+            None => (None, "abstain_ambiguous_note_number"),
+        };
+    }
+    if let Some(target) = unique_target(suffix.iter().copied()) { return (Some(target), "note_number_short_form_suffix"); }
+    if !suffix.is_empty() { return (None, "abstain_ambiguous_note_number_suffix"); }
+    if let Some(target) = bracket_definition(&name.normalized, note_sources.iter().copied(), rules.short_forms) {
+        return (Some(target), "bracket_definition");
+    }
+    // A name one letter off the only work of the note that writes it so ("Campell" for Campbell).
+    if let [word] = word_tokens(hint, 5).as_slice() {
+        let near = note_sources.iter().copied().filter(|entry| work_words(entry).iter().any(|held| one_letter_apart(word, held)));
+        if let Some(target) = unique_identified(near) { return (Some(target), "near_name"); }
+    }
+    // A name that names no work anywhere ("The English statute") leaves the note to say which: its one work.
+    if rules.descriptive && !name.tokens.is_empty() && !rules.document.iter().any(|entry| {
+        let held = work_words(entry);
+        name.tokens.iter().all(|token| held.contains(token))
+    }) {
+        if let Some(target) = unique_identified(note_sources.iter().copied()) { return (Some(target), "note_single_work"); }
+    }
+    // A name half-written ("Lekcey & Mendelsohn", "Ashley noted that …") names the work of its note that holds
+    // the most of its words, unless a work elsewhere holds them all: then the number is the slip.
+    if rules.best_fit {
+        let words = word_tokens(hint, 4);
+        // The words a work holds as written and those it holds one slip off.
+        let held = |entry: &ReferenceSource| {
+            let held = work_words(entry);
+            let exact = words.iter().filter(|word| held.contains(*word)).count();
+            let near = words.iter().filter(|word| !held.contains(*word) && word.chars().count() >= 5
+                && held.iter().any(|other| near_word(word, other))).count();
+            (exact, near)
+        };
+        let elsewhere = || entries(registry).any(|entry| !entry.in_note(number) && entry.target.is_some()
+            && !note_sources.iter().any(|own| own.target == entry.target) && held(entry).0 == words.len());
+        let scored = note_sources.iter().filter_map(|entry| entry.target.map(|target| (held(entry), target))).collect::<Vec<_>>();
+        let best = scored.iter().map(|((exact, near), _)| exact + near).max().unwrap_or(0);
+        let leaders = scored.iter().filter(|((exact, near), _)| exact + near == best).collect::<Vec<_>>();
+        // One word held as written is what the stricter rules above already read: a slip or a second word says more.
+        let telling = leaders.iter().all(|((exact, near), _)| *near > 0 || *exact >= 2);
+        let targets = leaders.iter().map(|(_, target)| *target).collect::<HashSet<_>>();
+        if !words.is_empty() && best > 0 && targets.len() == 1 && telling && !elsewhere() {
+            return (targets.into_iter().next(), "note_best_fit");
+        }
+    }
+    (None, "note_name_conflict")
 }
 
 /// Whether a name's words can name the article a short form writes whole, its authors, a comma and its title ("Catherine
@@ -549,56 +546,43 @@ fn names_article(tokens: &[String], short: &str, words: impl Fn(&str) -> Vec<Str
 
 /// The work whose bracketed definition is the name; with `clean`, a definition read without its McGill
 /// wording ([`clean_short_form`]).
-fn bracket_definition<'a>(normalized: &str, entries: impl Iterator<Item = &'a ReferenceSource>, clean: bool) -> Option<String> {
+fn bracket_definition<'a>(normalized: &str, entries: impl Iterator<Item = &'a ReferenceSource>, clean: bool) -> Option<Target> {
     if normalized.is_empty() { return None; }
     let mut bases = HashSet::new();
-    let mut best = "";
+    let mut best = None;
     for entry in entries {
-        for bracket in EXPLICIT.captures_iter(entry.verbatim.as_deref().unwrap_or("")) {
+        for bracket in EXPLICIT.captures_iter(&entry.verbatim) {
             if BRACKET_SKIP.is_match(bracket[1].trim()) { continue; }
             for piece in bracket[1].split(';') {
                 let piece = if clean { clean_short_form(piece).into() } else { HEREINAFTER.replace(piece, "") };
                 if ref_normalize(&piece).trim_matches(['[', ']', '(', ')', ' ']) == normalized {
-                    bases.insert(entry.target());
-                    best = entry.target();
+                    bases.insert(entry.target);
+                    best = entry.target;
                 }
             }
         }
     }
-    (bases.len() == 1 && !best.is_empty()).then(|| best.to_owned())
+    if bases.len() == 1 { best } else { None }
 }
 
-/// Resolution after strict abstention, retaining its two existing tiers.
-pub(crate) fn resolve_after_strict_abstention<R: Borrow<ReferenceSource>>(
-    text: &str, registry: &[R], inferred_forms: &[R],
-) -> (String, String) {
+/// The fallbacks where the name tiers abstain ([`crate::Linking::inferred_short_forms`]), among the works of the notes
+/// `notes` names (every work where it names none): for a bare supra ("supra note 4"), the one work its note cites
+/// other than through a reference; else the one work a name the supra writes is an inferred short form of.
+pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
     let candidates = reference_candidates(text);
-    let note_numbers = reference_info(text).notes;
-    let in_note = |item: &&ReferenceSource| note_numbers.is_empty() || note_numbers.iter().any(|number| item.note_is(number));
-    let registry = entries(registry).filter(in_note).collect::<Vec<_>>();
-    let inferred_forms = entries(inferred_forms).filter(in_note).collect::<Vec<_>>();
-    if let Some(note) = NOTE.captures(text).filter(|_| candidates.is_empty()) {
-        let pool = registry.iter().copied().filter(|item| item.note_is(&note[1])
-            && !REFERENCE.is_match(item.verbatim.as_deref().unwrap_or(""))).collect::<Vec<_>>();
-        if let Some(target) = unique_target(pool) {
-            return (target.to_owned(), "bare_note_unique_citation".into());
-        }
+    let registry = registry.iter().copied()
+        .filter(|entry| notes.is_empty() || notes.iter().any(|&number| entry.in_note(number))).collect::<Vec<_>>();
+    if let Some(&number) = notes.first().filter(|_| candidates.is_empty() && NOTE.is_match(text)) {
+        let pool = registry.iter().copied().filter(|entry| entry.in_note(number) && !REFERENCE.is_match(&entry.verbatim));
+        if let Some(target) = unique_target(pool) { return Some((target, "bare_note_unique_citation")); }
     }
-    resolve_inferred_candidates(&candidates, &registry, &inferred_forms)
-}
-
-pub(crate) fn resolve_inferred_candidates<R: Borrow<ReferenceSource>>(
-    candidates: &[String], registry: &[R], inferred_forms: &[R],
-) -> (String, String) {
     let keys = candidates.iter().map(|value| normalize(value)).collect::<HashSet<_>>();
-    let inferred = entries(inferred_forms).filter(|item|
-        item.short_form_norm.as_ref().is_some_and(|key| keys.contains(key))).collect::<Vec<_>>();
-    let Some(chosen) = inferred.last() else { return (String::new(), String::new()); };
-    let authoritative = entries(registry).filter(|item|
-        keys.contains(&normalize(item.short_form.as_deref().unwrap_or(""))));
-    let Some(target) = unique_target(inferred.iter().copied().chain(authoritative))
-        else { return (String::new(), String::new()); };
-    (target.to_owned(), format!("inferred_short_form:{}", chosen.rule.as_deref().unwrap_or("")))
+    let inferred = registry.iter().copied()
+        .filter(|entry| entry.inferred.iter().any(|form| keys.contains(&normalize(form)))).collect::<Vec<_>>();
+    if inferred.is_empty() { return None; }
+    let authoritative = registry.iter().copied()
+        .filter(|entry| keys.contains(&normalize(entry.short_form.as_deref().unwrap_or(""))));
+    unique_target(inferred.into_iter().chain(authoritative)).map(|target| (target, "inferred_short_form"))
 }
 
 /// Own-scope pinpoints replace inherited fragments;
@@ -625,23 +609,15 @@ pub fn reanchor_reference(origin_link: &str, text: &str) -> String {
     if !IBID.is_match(text) && SUPRA.is_match(text) { base.to_owned() } else { link }
 }
 
-/// What a split resolver's linking rules ask of the registry's name tiers ([`crate::Linking`]).
+/// What a resolver's linking rules ask of the registry's name tiers ([`crate::Linking`]).
 #[derive(Default)]
 pub(crate) struct Matching<'a> {
-    /// [`crate::Linking::name_reading`]: a reference's names as [`reading_hints`] reads them.
-    pub reading: bool,
-    /// [`crate::Linking::name_matching`].
+    /// [`crate::Linking::name_matching`]: names compared by their whole words, a work's own short form first.
     pub matching: bool,
-    /// [`crate::Linking::distinguishing_words`].
-    pub distinguishing: bool,
-    /// [`crate::Linking::near_names`].
-    pub near: bool,
     /// [`crate::Linking::descriptive_names`].
     pub descriptive: bool,
     /// Every work the document has cited, whatever note sequence: what "a name that names no work anywhere" reads.
     pub document: &'a [ReferenceSource],
-    /// [`crate::Linking::first_of_note`].
-    pub first_of_note: bool,
     /// [`crate::Linking::short_forms`]: short forms read without their McGill wording.
     pub short_forms: bool,
     /// [`crate::Linking::locators`]: whether a registered work can hold the reference's pinpoint, to refuse it.
@@ -650,8 +626,6 @@ pub(crate) struct Matching<'a> {
     pub prefers: Option<&'a dyn Fn(&ReferenceSource) -> bool>,
     /// [`crate::Linking::body_names`]: the text's clause before the reference's own note marker.
     pub body: Option<&'a str>,
-    /// [`crate::Linking::nameless_notes`].
-    pub nameless: bool,
     /// [`crate::Linking::note_best_fit`].
     pub best_fit: bool,
 }
@@ -676,7 +650,7 @@ fn word_tokens(value: &str, min: usize) -> Vec<String> {
 /// The words a registered work is named by: its short form, names and text, without its publication facts but
 /// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
 fn work_words(entry: &ReferenceSource) -> HashSet<String> {
-    let verbatim = entry.verbatim.as_deref().unwrap_or("");
+    let verbatim = entry.verbatim.as_str();
     let mut years = String::new();
     let verbatim = PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
         for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) { years.push(' '); years.push_str(word); }
@@ -695,20 +669,19 @@ fn name_key(value: &str) -> String {
 /// Of a note's several works, the one the text names before the reference's note marker: the one whose short
 /// form it writes, else the one a distinctive word of whose name (a party's, a statute's) it writes and no other
 /// work's name holds. A bare supra's sentence speaks of its work by a party or the short form the note set.
-fn body_named<'a>(body: &str, pool: &[&'a ReferenceSource]) -> Option<(&'a str, &'static str)> {
+fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
     let fold = |value: &str| value.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
         .map(|word| word.nfkd().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()).collect::<Vec<_>>();
     let said = fold(body);
     let spoken = format!(" {} ", said.join(" "));
-    let identified = pool.iter().copied().filter(|entry| !entry.target().is_empty()).collect::<Vec<_>>();
+    let identified = pool.iter().copied().filter(|entry| entry.target.is_some()).collect::<Vec<_>>();
     let short = identified.iter().copied().filter(|entry| {
         let short = fold(&clean_short_form(entry.short_form.as_deref().unwrap_or("")));
         !short.is_empty() && spoken.contains(&format!(" {} ", short.join(" ")))
     });
     if let Some(target) = unique_identified(short) { return Some((target, "body_short_form")); }
     let words = identified.iter().map(|entry| {
-        let name = entry.names.first().cloned().or_else(|| entry.verbatim.clone()).unwrap_or_default();
-        crate::format::distinctive_party_words(&name).into_iter()
+        crate::format::distinctive_party_words(entry.names.first().unwrap_or(&entry.verbatim)).into_iter()
             .filter(|word| word.chars().count() >= 4 && word.chars().all(char::is_alphabetic)).collect::<HashSet<_>>()
     }).collect::<Vec<_>>();
     let named = identified.iter().enumerate().filter(|&(at, _)| words[at].iter().any(|word| said.contains(word)
@@ -716,16 +689,10 @@ fn body_named<'a>(body: &str, pool: &[&'a ReferenceSource]) -> Option<(&'a str, 
     unique_identified(named).map(|target| (target, "body_name"))
 }
 
-/// The one identity a pool names: with `identified`, entries with none aside ([`unique_identified`]).
-fn pick<'a>(identified: bool, pool: Vec<&'a ReferenceSource>) -> Option<&'a str> {
-    if identified { unique_identified(pool) } else { unique_target(pool) }
-}
-
 /// The one identity entries name, entries with none aside.
-fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<&'a str> {
-    let targets = entries.into_iter().map(ReferenceSource::target).filter(|target| !target.is_empty())
-        .collect::<HashSet<_>>();
-    (targets.len() == 1).then(|| *targets.iter().next().unwrap())
+fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
+    let targets = entries.into_iter().filter_map(|entry| entry.target).collect::<HashSet<_>>();
+    if targets.len() == 1 { targets.into_iter().next() } else { None }
 }
 
 /// Whether two words are one letter apart (one added, dropped or changed).
@@ -822,7 +789,7 @@ pub(crate) fn ibid_names(prior: &str) -> Vec<String> {
         .fold(Vec::new(), |mut names, name| { if !names.contains(&name) { names.push(name); } names })
 }
 
-/// A supra's names as a reader reads them ([`crate::Linking::name_reading`]): the words of its own clause
+/// A supra's names as a reader reads them: the words of its own clause
 /// before it, without the signals that open it and the quotation marks around it, and the name that ends
 /// them where they lead in to one. None where the supra opens its own sentence ("… flawed.” Supra note 58").
 pub(crate) fn reading_hints(text: &str) -> Vec<String> {
@@ -843,24 +810,19 @@ pub(crate) fn reading_hints(text: &str) -> Vec<String> {
     hints
 }
 
-/// The registry's name tiers for a supra its linking rules read ([`Matching`]): each of its names in turn, the
-/// first that names a work winning; a bare supra read by its note alone.
-pub(crate) fn resolve_registry_with<R: Borrow<ReferenceSource>>(text: &str, registry: &[R], aggressive: bool,
-    sequence: Option<u32>, by_name: bool, matching: &Matching) -> (String, &'static str) {
-    if !matching.reading {
-        let hint = supra_hint(text, aggressive);
-        let hint = if hint.is_empty() { fallback_hint(text) } else { hint };
-        return resolve_hint(text, &hint, registry, sequence, by_name, matching);
-    }
+/// A supra read by the registry's name tiers ([`Matching`]): each of the names [`reading_hints`] reads in turn, the
+/// first that names a work winning; a bare supra read by its note alone. `number` is the note it writes.
+pub(crate) fn resolve_supra(text: &str, number: Option<u64>, registry: &[&ReferenceSource], sequence: Option<u32>,
+    rules: &Matching) -> (Option<Target>, &'static str) {
     let hints = reading_hints(text);
-    if hints.is_empty() { return resolve_hint(text, "", registry, sequence, by_name, matching); }
+    if hints.is_empty() { return resolve_hint(number, "", registry, sequence, rules); }
     let mut first = None;
     for hint in &hints {
-        let result = resolve_hint(text, hint, registry, sequence, by_name, matching);
-        if !result.0.is_empty() { return result; }
+        let result = resolve_hint(number, hint, registry, sequence, rules);
+        if result.0.is_some() { return result; }
         first.get_or_insert(result);
     }
-    first.unwrap()
+    first.expect("a hint")
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

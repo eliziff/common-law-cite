@@ -255,10 +255,6 @@ pub struct Options {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct Linking {
-    /// A reference's name read without the signals, lead-in words and quotation marks around it
-    /// ("see generally Gross", "Voir CCE, «Mesures volontaires»", "In Lewis v. Bankole"), and none
-    /// read from the sentence before a supra that opens its own ("… flawed.” Supra note 58").
-    pub name_reading: bool,
     /// A work's short form read without its McGill wording ("[hereinafter “Caron, SCC”]",
     /// "[Lavoie avec renvois aux N.S.R.]", "[Shelf Holdings ABQB cited to CanLII]"), and a short form
     /// written after a decision's subsequent history or a parenthetical held by the citation it ends
@@ -268,36 +264,25 @@ pub struct Linking {
     /// another's text, never by its publication facts ("Allen & Unwin"), and a part of prose no work
     /// a name can name.
     pub name_matching: bool,
-    /// Where a name's words fit several works of the note it numbers, the one work that holds the
-    /// most of them ("Renvoi manitobain (C.A.)", "Braidwood Commission Report, Part 2").
-    pub distinguishing_words: bool,
     /// A link refused where the reference's pinpoint cannot be in the work: a section of a decision,
     /// a paragraph of an article, a page of a statute, a page before a report's first or after its
     /// last ([`Options::extents`]), a paragraph past a decision's last; and, among a note's works, the
     /// one the pinpoint fits.
     pub locators: bool,
-    /// A supra numbering a note whose number several notes carry names the nearest one before it.
-    pub nearest_note: bool,
-    /// A name one letter off the only work of its note that writes it so ("Campell" for Campbell).
-    pub near_names: bool,
     /// A supra whose words name no work anywhere in the document ("The English statute") names the
     /// one work of the note it numbers.
     pub descriptive_names: bool,
-    /// A supra whose name is exactly one earlier work's short form names it even where its number
-    /// names another note ([`SplitTier::Moderate`]'s rule, for any tier).
-    pub named_override: bool,
-    /// A bare supra numbering a note of several works names the note's first.
-    pub first_of_note: bool,
+    /// A supra whose numbered note cites another work than its name names the work its name is exactly the short form
+    /// of, where the document renumbered its notes: at least three supras name works in other notes than they number.
+    pub renumbered_notes: bool,
     /// A supra its notes leave open names the one earlier decision a party of which is its name
     /// (eyecite's antecedent rule).
     pub party_names: bool,
-    /// An ibid after a note of several works continues the one its pinpoint fits.
-    pub ibid_locators: bool,
-    /// The aggressive tier's ibid does not continue from the last source of a note of several.
-    pub no_ibid_last_part: bool,
-    /// A work's short form written with a pinpoint after the work ("IBP, at 21") refers to it.
-    pub short_form_references: bool,
-    /// A work's short form written alone after the work ("the Charter") refers to it.
+    /// A supra the name tiers leave open names, for a bare "supra note 4", the one work its note cites, else the one work
+    /// a name it writes is an inferred short form of (a case's party, a statute's title or acronym, a work's authors).
+    pub inferred_short_forms: bool,
+    /// A work's short form written alone after the work ("the Charter") refers to it, as one written with a pinpoint
+    /// after it ("IBP, at 21") always does.
     pub bare_mentions: bool,
     /// A bare supra whose note holds several works names the one whose short form or party the text says
     /// before the supra's own note marker ("… as the Court held in Vriend.⁹" with "⁹ Supra note 5.").
@@ -308,13 +293,6 @@ pub struct Linking {
     /// A supra whose name is found only past the note it writes links there only where the document's supras drift
     /// by that distance (a safe tier's veto on a misnumbered supra).
     pub confirmed_drift: bool,
-    /// A named supra whose note cites one work, and that without a name of its own (its style of cause given in the
-    /// text before the marker), names that work.
-    pub nameless_notes: bool,
-    /// A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
-    /// "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the other
-    /// mechanisms find (an implied ibid, the text before the note's marker), within the works its locator fits.
-    pub bare_locators: bool,
     /// A reference that names no work continues the work the note cites just before it ("Ibid, s 33(4). … (see s
     /// 33(5))"), or, opening its note, the work the note before ends on: an ibid it does not write.
     pub implied_ibid: bool,
@@ -323,10 +301,6 @@ pub struct Linking {
     /// letter off or with two letters swapped counting, where no other work holds as many and no work elsewhere
     /// holds them all.
     pub note_best_fit: bool,
-    /// A web address a note part cites beside another of its citations ("Robyn Doolittle & Tom Cardoso, “…” (2023),
-    /// online: <https://www.theglobeandmail.com/…>") is where that work is read, not a second work, so that an ibid
-    /// after the note continues the work.
-    pub web_addresses: bool,
     /// A bare locator no other mechanism links ("s. 503") is the statute's the document cites far more than any other
     /// before it, where the locator fits it: a criminal law paper's sections are the Criminal Code's.
     pub principal_statute: bool,
@@ -340,24 +314,29 @@ impl Linking {
     /// them (right / wrong links, build; evaluation): safest 15,053 / 198, 3,668 / 78; safe 15,345 / 216, 3,704 / 82;
     /// moderate 15,825 / 357, 3,884 / 96; aggressive 15,910 / 363, 3,892 / 112. The locator veto pays in the safe
     /// tiers only, a body's names, bare mentions, implied ibids, a note's best fit and the principal statute in the
-    /// others, bare locators and web addresses in every tier; first-of-note costs too many wrong links in every tier.
+    /// others. What every tier does is no mechanism: a reference's name read without its signals, lead-in words and
+    /// quotation marks; the work of a numbered note holding the most of its words, or one letter off; a supra whose name
+    /// is exactly one earlier work's short form named by it where its number names no note or one without a work; an
+    /// ibid after a note of several works continuing the one its pinpoint fits; a short form written with a pinpoint
+    /// after its work, and a locator written outside every citation, a reference; a web address beside another citation
+    /// of its part where that work is read.
     pub fn for_tier(tier: SplitTier) -> Self {
-        let safe = Self {
-            name_reading: true, distinguishing_words: true, short_form_references: true, ibid_locators: true,
-            named_override: true, near_names: true, bare_locators: true, web_addresses: true,
-            ..Self::default()
-        };
         let moderate = Self {
             name_matching: true, short_forms: true, descriptive_names: true, body_names: true, body_citation_names: true,
             bare_mentions: true, implied_ibid: true, note_best_fit: true, principal_statute: true,
-            ..safe.clone()
+            ..Self::default()
         };
         match tier {
-            SplitTier::Safest => Self { locators: true, confirmed_drift: true, ..safe },
-            SplitTier::Safe => Self { locators: true, ..safe },
-            SplitTier::Moderate => moderate,
-            SplitTier::Aggressive => Self { party_names: true, no_ibid_last_part: true, ..moderate },
+            SplitTier::Safest => Self { locators: true, confirmed_drift: true, ..Self::default() },
+            SplitTier::Safe => Self { locators: true, ..Self::default() },
+            SplitTier::Moderate => Self { renumbered_notes: true, ..moderate },
+            SplitTier::Aggressive => Self { party_names: true, inferred_short_forms: true, ..moderate },
         }
+    }
+
+    /// The mechanisms a host names, else its tier's.
+    pub(crate) fn chosen(linking: Option<&Linking>, tier: SplitTier) -> Self {
+        linking.cloned().unwrap_or_else(|| Self::for_tier(tier))
     }
 }
 
@@ -548,22 +527,20 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
     let mut parts = source::split_notes(text, notes, &citations, &priority);
-    // A work's own short form written after it refers to it ([`Linking::short_form_references`],
-    // [`Linking::bare_mentions`]).
-    // The mechanisms the host names, else its split tier's.
-    let linking = options.linking.clone().unwrap_or_else(|| Linking::for_tier(options.split_tier));
-    if linking.short_form_references || linking.bare_mentions {
-        let defined = parts.iter().filter(|part| part.text.contains('[')).filter_map(|part| {
-            let short = short_forms::clean_short_form(&part.fields.short_form);
-            (!short.is_empty() && part.text.contains(short.as_str())).then_some((short, part.end))
-        }).collect::<Vec<_>>();
-        for mut reference in find::short_form_references(text, &citations, &defined, linking.bare_mentions) {
-            reference.index = citations.len();
-            citations.push(reference);
-        }
+    let linking = Linking::chosen(options.linking.as_ref(), options.split_tier);
+    // A work's own short form written after it refers to it, written alone too with [`Linking::bare_mentions`].
+    let defined = parts.iter().filter(|part| part.text.contains('[')).filter_map(|part| {
+        let short = short_forms::clean_short_form(&part.fields.short_form);
+        (!short.is_empty() && part.text.contains(short.as_str())).then_some((short, part.end))
+    }).collect::<Vec<_>>();
+    for mut reference in find::short_form_references(text, &citations, &defined, linking.bare_mentions) {
+        reference.index = citations.len();
+        citations.push(reference);
     }
-    // A locator a note writes outside every citation ([`Linking::bare_locators`]).
-    if linking.bare_locators {
+    // A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
+    // "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the
+    // resolver's other mechanisms find, within the works its locator fits.
+    {
         let provisions = notes.iter().filter_map(|note| text.get(note.start..note.end).map(|written| (note.start, written)))
             .flat_map(|(offset, written)| short_forms::provision_mentions(written).into_iter()
                 .map(move |(range, name)| (offset + range.start..offset + range.end, name)))
@@ -592,8 +569,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     let candidates = source::linked_ibid_candidates(text, notes, &parts);
     if !candidates.is_empty() {
         let preview = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, options.split_tier,
-            options.linking.as_ref(), &options.extents, Some(text));
+            &parts, &linking, &options.extents, Some(text));
         let linked = candidates.into_iter().filter(|&index| {
             let previous = &notes[index - 1];
             citations.iter().filter(|citation| previous.start <= citation.span.start
@@ -606,8 +582,7 @@ fn read_markup_with_parts(text: &str, markup: Option<&str>, options: &Options)
     }
     let resolutions = if options.resolve {
         let resolutions = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, options.split_tier,
-            options.linking.as_ref(), &options.extents, Some(text));
+            &parts, &linking, &options.extents, Some(text));
         // Each citation by its index, the first that holds it as a search from the start finds it.
         let mut positions = std::collections::HashMap::with_capacity(citations.len());
         for (position, citation) in citations.iter().enumerate() { positions.entry(citation.index).or_insert(position); }
