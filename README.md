@@ -71,16 +71,17 @@ top-level `await`, so it also loads in a service worker.
 CLI (JSON out; reads files or stdin):
 
 ```sh
-legal-citations extract opinion.txt --pretty           # offsets in chars by default
-legal-citations key  < note.txt
-legal-citations format --language fr notes/*.txt
-legal-citations url --anchor brief.txt
-legal-citations annotate page.html --clean-step html --before '<a href="{url}">' --after '</a>'
-legal-citations call registry <<< '{"table": "courts", "surface": "FCA"}'
+legal-citations extract opinion.txt --pretty --request '{"offsetUnit": "char"}'
+legal-citations keyForText - < note.txt
+legal-citations format notes/*.txt --request '{"language": "fr"}'
+legal-citations url brief.txt --request '{"anchor": true}'
+legal-citations annotate page.txt --raw --request '{"before": "<a href=\"{url}\">", "after": "</a>"}'
+legal-citations registry --request '{"table": "courts", "surface": "FCA"}'
 legal-citations batch < requests.jsonl                  # one process, many calls, JSON Lines
 ```
 
-`--jsonl` treats each input line as `{"text": ...}`; `batch` answers
+The first argument is any API method; each input file is the request's `text`. `--jsonl` treats each input line as
+`{"text": ...}`; `--raw` prints a `{text}` response's text; `batch` answers
 `{"id", "method", "request"}` lines with `{"id", "result"}` or `{"id", "error"}`
 lines, which is the cheapest way to use the engine from a language without a
 binding.
