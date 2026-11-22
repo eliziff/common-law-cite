@@ -16,7 +16,7 @@ pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
         "registry-source.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-source.json.gz")),
         #[cfg(feature = "us")]
         "us-extractors.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/us-extractors.bin")),
-        "upstream/pins.json" => include_bytes!("../../legal-citations/registry/upstream/pins.json"),
+        "upstream/pins.json" => include_bytes!(concat!(env!("OUT_DIR"), "/pins.json")),
         "mcgill-inventory.json" => include_bytes!("../../legal-citations/registry/mcgill-inventory.json"),
         "neutral-translations.json" => include_bytes!("../../legal-citations/registry/neutral-translations.json"),
         "canlii-index.json" => include_bytes!("../../legal-citations/registry/canlii-index.json"),

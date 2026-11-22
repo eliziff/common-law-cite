@@ -201,8 +201,28 @@ fn compress_statute_titles(out: &std::path::Path) {
     fs::write(out.join("statute-titles.txt.gz"), compressed.finish().unwrap()).unwrap();
 }
 
+/// Each upstream project's repository, version and commit as upstream.lock pins them, the registry version's `upstream`.
+fn upstream_pins(out: &std::path::Path) {
+    const LOCK: &str = "../../upstream.lock";
+    println!("cargo:rerun-if-changed={LOCK}");
+    let mut pins = serde_json::Map::new();
+    let mut project: Option<String> = None;
+    for line in fs::read_to_string(LOCK).expect("upstream.lock").lines().map(str::trim) {
+        if let Some(section) = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) {
+            // A project's own table, not its `[project.sha256]` hashes.
+            project = (!section.contains('.')).then(|| section.to_owned());
+        } else if let (Some(project), Some((key, value))) = (&project, line.split_once(" = ")) {
+            if matches!(key, "repository" | "version" | "commit") {
+                pins.entry(project.clone()).or_insert_with(|| serde_json::json!({}))[key] = value.trim_matches('"').into();
+            }
+        }
+    }
+    fs::write(out.join("pins.json"), serde_json::to_vec(&pins).unwrap()).expect("upstream pins");
+}
+
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    upstream_pins(&out);
     println!("cargo:rerun-if-changed={GRAMMAR}");
     fs::write(out.join("grammar-corpus.json.gz"), compressed_grammar()).expect("embedded grammar");
     build_registry::compile(&out);
