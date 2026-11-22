@@ -20,11 +20,9 @@ pub fn legislation_gov_uk(citation: &Citation) -> Option<String> {
         return None;
     }
     if let Some(regnal) = fields.regnal.as_deref() {
-        static REGNAL: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^(\d+)(?:\s*(?:&|and)\s*(\d+))?\s+(Vict|Edw\.?\s*(?:VII|VIII|7|8)|Geo\.?\s*(?:V|VI|5|6)|Eliz\.?\s*(?:II|2))\.?$").unwrap()
-        });
+        static REGNAL: LazyLock<Regex> = LazyLock::new(|| crate::screen::linear("url.uk-regnal"));
         let captures = REGNAL.captures(regnal.trim())?;
-        let monarch = fold(&captures[3]);
+        let monarch = fold(&captures["monarch"]);
         let monarch = match monarch.as_str() {
             "vict" => "Vict",
             "edwvii" | "edw7" => "Edw7",
@@ -34,9 +32,9 @@ pub fn legislation_gov_uk(citation: &Citation) -> Option<String> {
             "elizii" | "eliz2" => "Eliz2",
             _ => return None,
         };
-        let years = match captures.get(2) {
-            Some(second) => format!("{}-{}", &captures[1], second.as_str()),
-            None => captures[1].to_owned(),
+        let years = match captures.name("second") {
+            Some(second) => format!("{}-{}", &captures["first"], second.as_str()),
+            None => captures["first"].to_owned(),
         };
         return Some(format!("https://www.legislation.gov.uk/ukpga/{monarch}/{years}/{chapter}"));
     }

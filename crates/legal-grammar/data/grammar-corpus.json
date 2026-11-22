@@ -4426,6 +4426,43 @@
           ]
         },
         {
+          "id": "url.uk-regnal",
+          "pattern": "^(?<first>\\d+)(?:\\s*(?:&|and)\\s*(?<second>\\d+))?\\s+(?<monarch>Vict|Edw\\.?\\s*(?:VII|VIII|7|8)|Geo\\.?\\s*(?:V|VI|5|6)|Eliz\\.?\\s*(?:II|2))\\.?$",
+          "flags": "",
+          "canonical": {},
+          "provenance": "Moved from legal-citations url/uk.rs: a UK statute's regnal year (the statute grammar's `regnal` group) as legislation.gov.uk addresses it, by its years and monarch.",
+          "vectors": [
+            {
+              "input": "30 & 31 Vict",
+              "groups": {
+                "first": "30",
+                "second": "31",
+                "monarch": "Vict"
+              }
+            },
+            {
+              "input": "1 Edw VIII",
+              "groups": {
+                "first": "1",
+                "second": null,
+                "monarch": "Edw VIII"
+              }
+            },
+            {
+              "input": "12 Geo. 6.",
+              "groups": {
+                "first": "12",
+                "second": null,
+                "monarch": "Geo. 6"
+              }
+            },
+            {
+              "input": "1990",
+              "groups": null
+            }
+          ]
+        },
+        {
           "id": "party.versus",
           "pattern": "\\b(?<versus>v|c|vs|versus)\\.?\\s+",
           "flags": "i",
