@@ -3,8 +3,18 @@
 
 // The citation engine's data (legal-citations-data): this runs the engine.
 use legal_citations_data as _;
-use legal_citations::annotate::{annotate, annotate_source, citation_annotations, Extent, Unbalanced};
-use legal_citations::clean::{clean, Step};
+use legal_citations::annotate::{citation_annotations, prepare, render, source_annotations, Annotation, Extent, Unbalanced};
+use legal_citations::clean::{clean, Cleaned, Step};
+
+/// `annotations` (ranges of `text`) written into it, as the annotate method writes them.
+fn annotate(text: &str, annotations: &[Annotation]) -> String {
+    render(text, &prepare(text, annotations, Unbalanced::Unchecked, |_, annotation| Some(annotation.start..annotation.end)))
+}
+
+/// `annotations` (ranges of `cleaned.text`) written into `source`, as the annotate method writes them.
+fn annotate_source(source: &str, cleaned: &Cleaned, annotations: &[Annotation], unbalanced: Unbalanced) -> String {
+    render(source, &source_annotations(source, cleaned, annotations, unbalanced))
+}
 use legal_citations::format::{self, Language, Style};
 use legal_citations::key::{key_for_text, KeyError};
 use legal_citations::resolve::{authorities};

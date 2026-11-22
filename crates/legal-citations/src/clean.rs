@@ -240,33 +240,10 @@ impl Step {
     }
 }
 
-/// What a markup token is.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub enum TagKind {
-    Open,
-    Close,
-    /// `<br>`, `<img>`, `<x/>`: opens nothing.
-    SelfClosing,
-    /// Comments, doctypes, processing instructions.
-    Other,
-}
-
-/// A markup token of the source, in source byte offsets.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Tag {
-    pub start: usize,
-    pub end: usize,
-    /// Lowercase element name; empty for [`TagKind::Other`].
-    pub name: String,
-    pub kind: TagKind,
-}
-
 /// Cleaned text with its exact map back to the source.
 #[derive(Clone, Debug, Default)]
 pub struct Cleaned {
     pub text: String,
-    /// Markup tokens found by [`Step::Html`], in source offsets and order.
-    pub tags: Vec<Tag>,
     /// Source range of the character each cleaned byte belongs to.
     starts: Vec<usize>,
     ends: Vec<usize>,
@@ -302,15 +279,15 @@ impl Cleaned {
                 }
             }
         }
-        Self::from_units(mapped, self.source_len, self.tags.clone())
+        Self::from_units(mapped, self.source_len)
     }
 
     /// The source unchanged, with an identity map.
     pub fn identity(source: &str) -> Self {
-        Self::from_units(units(source), source.len(), Vec::new())
+        Self::from_units(units(source), source.len())
     }
 
-    fn from_units(units: Vec<Unit>, source_len: usize, tags: Vec<Tag>) -> Self {
+    fn from_units(units: Vec<Unit>, source_len: usize) -> Self {
         let mut text = String::with_capacity(units.len());
         let mut starts = Vec::with_capacity(units.len());
         let mut ends = Vec::with_capacity(units.len());
@@ -323,7 +300,6 @@ impl Cleaned {
         }
         Self {
             text,
-            tags,
             initial_end: starts.first().copied().unwrap_or(source_len),
             terminal_start: ends.last().copied().unwrap_or(source_len),
             starts,
@@ -489,21 +465,21 @@ fn units(text: &str) -> Vec<Unit> {
 
 /// Clean `source` with `steps` in order.
 pub fn clean(source: &str, steps: &[Step]) -> Cleaned {
-    apply(units(source), Vec::new(), source.len(), steps)
+    apply(units(source), source.len(), steps)
 }
 
 impl Cleaned {
     /// Apply more steps to already cleaned text, keeping the map to the
     /// original source.
     pub fn then(&self, steps: &[Step]) -> Cleaned {
-        apply(self.units(), self.tags.clone(), self.source_len, steps)
+        apply(self.units(), self.source_len, steps)
     }
 }
 
-fn apply(mut current: Vec<Unit>, mut tags: Vec<Tag>, source_len: usize, steps: &[Step]) -> Cleaned {
+fn apply(mut current: Vec<Unit>, source_len: usize, steps: &[Step]) -> Cleaned {
     for step in steps {
         current = match step {
-            Step::Html => html(&current, &mut tags),
+            Step::Html => html(&current),
             Step::Xml => {
                 // eyecite.clean.xml: ^<\?xml.*?\?> (without DOTALL).
                 let text: String = current.iter().map(|unit| unit.character).collect();
@@ -522,8 +498,7 @@ fn apply(mut current: Vec<Unit>, mut tags: Vec<Tag>, source_len: usize, steps: &
                 .collect(),
         };
     }
-    tags.sort_by_key(|tag: &Tag| tag.start);
-    Cleaned::from_units(current, source_len, tags)
+    Cleaned::from_units(current, source_len)
 }
 
 fn is_zero_width(character: char) -> bool {
@@ -580,9 +555,6 @@ fn underscores(input: &[Unit]) -> Vec<Unit> {
 // ---------------------------------------------------------------------------
 // HTML
 
-const VOID: [&str; 14] = [
-    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
-];
 struct Html<'a> {
     input: &'a [Unit],
     output: Vec<Unit>,
@@ -661,23 +633,13 @@ impl Html<'_> {
         Some((decoded, position + 1))
     }
 
-    fn run(mut self, tags: &mut Vec<Tag>) -> Vec<Unit> {
+    fn run(mut self) -> Vec<Unit> {
         let mut position = 0;
         while position < self.input.len() {
             let unit = self.input[position];
             match unit.character {
                 '<' if self.starts_with_ignore_case(position, "<!--") => {
-                    let end = self
-                        .find_ignore_case(position + 4, "-->")
-                        .map_or(self.input.len(), |close| close + 3);
-                    let (start, stop) = self.range(position, end);
-                    tags.push(Tag {
-                        start,
-                        end: stop,
-                        name: String::new(),
-                        kind: TagKind::Other,
-                    });
-                    position = end;
+                    position = self.find_ignore_case(position + 4, "-->").map_or(self.input.len(), |close| close + 3);
                 }
                 '<' if self
                     .char_at(position + 1)
@@ -688,7 +650,7 @@ impl Html<'_> {
                         position += 1;
                         continue;
                     };
-                    position = self.tag(position, end, tags);
+                    position = self.tag(position, end);
                 }
                 '&' => match self.entity(position) {
                     Some((character, end)) => {
@@ -714,62 +676,19 @@ impl Html<'_> {
         self.output
     }
 
-    /// Handle the tag `start..end`; returns where scanning resumes.
-    fn tag(&mut self, start: usize, end: usize, tags: &mut Vec<Tag>) -> usize {
-        let inner = self.input[start + 1..end - 1]
-            .iter()
-            .map(|unit| unit.character)
-            .collect::<String>();
-        let source = self.range(start, end);
-        let (kind, name) = if inner.starts_with(['!', '?']) {
-            (TagKind::Other, String::new())
-        } else {
-            let closing = inner.starts_with('/');
-            let name = inner
-                .trim_start_matches('/')
-                .chars()
-                .take_while(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | ':' | '_'))
-                .collect::<String>()
-                .to_ascii_lowercase();
-            let kind = if closing {
-                TagKind::Close
-            } else if inner.trim_end().ends_with('/') || VOID.contains(&name.as_str()) {
-                TagKind::SelfClosing
-            } else {
-                TagKind::Open
-            };
-            (kind, name)
-        };
-        tags.push(Tag {
-            start: source.0,
-            end: source.1,
-            name: name.clone(),
-            kind,
-        });
-        let name = name.as_str();
-        if kind == TagKind::Open && matches!(name, "script" | "style") {
-            let closing = format!("</{name}");
-            if let Some(close) = self.find_ignore_case(end, &closing) {
-                if let Some(close_end) = self.tag_end(close) {
-                    let (close_start, close_stop) = self.range(close, close_end);
-                    tags.push(Tag {
-                        start: close_start,
-                        end: close_stop,
-                        name: name.to_owned(),
-                        kind: TagKind::Close,
-                    });
-                    return close_end;
-                }
-            }
-            return self.input.len();
-        }
-        end
+    /// Past the tag `start..end`, and past the whole element of an opening `script` or `style`: where scanning resumes.
+    fn tag(&self, start: usize, end: usize) -> usize {
+        let inner = self.input[start + 1..end - 1].iter().map(|unit| unit.character).collect::<String>();
+        let name = inner.chars().take_while(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | ':' | '_'))
+            .collect::<String>().to_ascii_lowercase();
+        if !matches!(name.as_str(), "script" | "style") || inner.trim_end().ends_with('/') { return end; }
+        self.find_ignore_case(end, &format!("</{name}")).map_or(self.input.len(), |close| self.tag_end(close).unwrap_or(self.input.len()))
     }
 }
 
 /// The text eyecite's `html` step keeps, each character mapped to its source.
-fn html(input: &[Unit], tags: &mut Vec<Tag>) -> Vec<Unit> {
-    let mapped = Html { input, output: Vec::with_capacity(input.len()) }.run(tags);
+fn html(input: &[Unit]) -> Vec<Unit> {
+    let mapped = Html { input, output: Vec::with_capacity(input.len()) }.run();
     let source: String = input.iter().map(|unit| unit.character).collect();
     let document = scraper::Html::parse_document(&source);
     // Port of eyecite.clean.html's XPath. normalize-space() is a predicate,
@@ -788,7 +707,7 @@ fn html(input: &[Unit], tags: &mut Vec<Tag>) -> Vec<Unit> {
         }
         Some(value.text.as_ref())
     }).collect::<Vec<&str>>().join(" ");
-    Cleaned::from_units(mapped, input.last().map_or(0, |unit| unit.end), Vec::new())
+    Cleaned::from_units(mapped, input.last().map_or(0, |unit| unit.end))
         .align(&text).units()
 }
 

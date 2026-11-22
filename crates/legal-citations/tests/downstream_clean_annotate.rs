@@ -1,8 +1,18 @@
 // The citation engine's data (legal-citations-data): this runs the engine.
 use legal_citations_data as _;
-use legal_citations::annotate::{annotate, annotate_source, citation_annotations, Annotation, Extent, Unbalanced};
-use legal_citations::clean::{clean, Cleaned, Step, TagKind};
+use legal_citations::annotate::{citation_annotations, prepare, render, source_annotations, Annotation, Extent, Unbalanced};
+use legal_citations::clean::{clean, Cleaned, Step};
 use legal_citations::{Authority, Citation, Fields, Form, Span};
+
+/// `annotations` (ranges of `text`) written into it, as the annotate method writes them.
+fn annotate(text: &str, annotations: &[Annotation]) -> String {
+    render(text, &prepare(text, annotations, Unbalanced::Unchecked, |_, annotation| Some(annotation.start..annotation.end)))
+}
+
+/// `annotations` (ranges of `cleaned.text`) written into `source`, as the annotate method writes them.
+fn annotate_source(source: &str, cleaned: &Cleaned, annotations: &[Annotation], unbalanced: Unbalanced) -> String {
+    render(source, &source_annotations(source, cleaned, annotations, unbalanced))
+}
 
 fn cleaned_range(cleaned: &Cleaned, needle: &str) -> std::ops::Range<usize> {
     let start = cleaned.text.find(needle).unwrap_or_else(|| panic!("{needle:?} not in {:?}", cleaned.text));
@@ -24,22 +34,9 @@ fn html_decodes_entities_and_maps_them_whole() {
 }
 
 #[test]
-fn html_records_tags_in_source_offsets() {
+fn html_skips_comments_and_quoted_attributes() {
     let source = "<p class=\"a>b\">x <!-- c --> <i>y</i><br/></p>";
     let cleaned = clean(source, &[Step::Html]);
-    let kinds = cleaned.tags.iter().map(|tag| (tag.name.as_str(), tag.kind)).collect::<Vec<_>>();
-    assert_eq!(
-        kinds,
-        vec![
-            ("p", TagKind::Open),
-            ("", TagKind::Other),
-            ("i", TagKind::Open),
-            ("i", TagKind::Close),
-            ("br", TagKind::SelfClosing),
-            ("p", TagKind::Close),
-        ]
-    );
-    assert_eq!(&source[cleaned.tags[0].start..cleaned.tags[0].end], "<p class=\"a>b\">");
     assert_eq!(cleaned.text, "x  y");
 }
 
@@ -117,7 +114,7 @@ fn annotate_plain_text() {
 }
 
 #[test]
-fn annotate_drops_overlaps_and_bad_ranges() {
+fn annotate_clamps_overlaps_and_drops_bad_ranges() {
     let text = "abcdef é";
     let annotated = annotate(
         text,
@@ -128,7 +125,7 @@ fn annotate_drops_overlaps_and_bad_ranges() {
             Annotation::new(5, 99, "(", ")"),
         ],
     );
-    assert_eq!(annotated, "[abcd]ef é");
+    assert_eq!(annotated, "[abcd]{e}f é");
 }
 
 #[test]
@@ -156,7 +153,8 @@ fn annotate_source_unbalanced_modes() {
         annotate_source(source, &cleaned, &annotation, Unbalanced::Unchecked),
         "<p>See <i><a>R v Jordan</i>, 2016 SCC 27</a>.</p>"
     );
-    assert_eq!(annotate_source(source, &cleaned, &annotation, Unbalanced::Skip), source);
+    // eyecite's skip mode first widens the span over the style tag it opens inside.
+    assert_eq!(annotate_source(source, &cleaned, &annotation, Unbalanced::Skip), "<p>See <a><i>R v Jordan</i>, 2016 SCC 27</a>.</p>");
     assert_eq!(
         annotate_source(source, &cleaned, &annotation, Unbalanced::Wrap),
         "<p>See <i><a>R v Jordan</a></i><a>, 2016 SCC 27</a>.</p>"
@@ -179,7 +177,8 @@ fn annotate_source_wraps_across_paragraphs() {
     assert_eq!(cleaned.text, "R v Jordan, 2016 SCC 27");
     let range = cleaned_range(&cleaned, "R v Jordan, 2016 SCC 27");
     let annotated = annotate_source(source, &cleaned, &[Annotation::new(range.start, range.end, "<a>", "</a>")], Unbalanced::Wrap);
-    assert_eq!(annotated, "<p><a>R v Jordan,</a></p><p><a>2016 SCC 27</a></p>");
+    // eyecite wraps tag by tag, so the two adjacent tags hold an empty pair between them.
+    assert_eq!(annotated, "<p><a>R v Jordan,</a></p><a></a><p><a>2016 SCC 27</a></p>");
 }
 
 fn citation(start: usize, end: usize, text: &str, full_start: usize) -> Citation {
