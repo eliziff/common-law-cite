@@ -210,18 +210,9 @@ fn expand(value: &str, variables: &BTreeMap<String, String>) -> String {
     panic!("template exceeds reporters-db's recursion depth: {value}")
 }
 
-/// Python's `re.escape`: each character of its special set behind a backslash.
-fn escape(name: &str) -> String {
-    name.chars().fold(String::new(), |mut escaped, character| {
-        if "()[]{}?*+-|^$\\.&~# \t\n\r\x0b\x0c".contains(character) { escaped.push('\\'); }
-        escaped.push(character);
-        escaped
-    })
-}
-
 /// eyecite's `_relax_ws(re.escape(name))`: a period may be followed by whitespace, and a run of spaces is any.
 fn relaxed(name: &str) -> String {
-    let escaped = escape(name).replace(r"\.", r"\.\s*");
+    let escaped = legal_grammar::python_escape(name).replace(r"\.", r"\.\s*");
     let space = |rest: &str| rest.strip_prefix("\\ ").or_else(|| rest.strip_prefix(' ')).map(str::len);
     let mut relaxed = String::with_capacity(escaped.len());
     let mut rest = escaped.as_str();

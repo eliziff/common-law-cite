@@ -715,6 +715,15 @@ pub fn compile_rust_table_entry(entry_id: &str) -> Result<regex::Regex> {
         .map_err(|error| Error::Message(format!("{entry_id}: {error}")))
 }
 
+/// Python's `re.escape`: each character of its special set behind a backslash, for a literal in a Python-dialect pattern.
+pub fn python_escape(literal: &str) -> String {
+    literal.chars().fold(String::new(), |mut escaped, character| {
+        if "()[]{}?*+-|^$\\.&~# \t\n\r\x0b\x0c".contains(character) { escaped.push('\\'); }
+        escaped.push(character);
+        escaped
+    })
+}
+
 /// A template entry's pattern with its placeholder def (`{{name}}`, which the corpus holds as a pattern matching nothing)
 /// filled with `value` at run time.
 pub fn fill_table_entry(entry_id: &str, def: &str, value: &str) -> Result<String> {

@@ -5,6 +5,7 @@
 //! The grammar is the corpus `cue.*` family, read with its own defs.
 
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, MatchGrammar};
+use legal_grammar::python_escape;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::{LazyLock, OnceLock};
@@ -40,17 +41,6 @@ pub fn matches_reporter_header(text: &str, citations: &[crate::Citation]) -> boo
 
 /// Original legal-pdf-support abbreviation spelling rules, including editions,
 /// punctuation, apostrophes and spaced capital abbreviations.
-fn python_escape(value: &str) -> String {
-    let mut escaped = String::new();
-    for character in value.chars() {
-        if "()[]{}?*+-|^$\\.&~# \t\n\r\u{000b}\u{000c}".contains(character) {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    escaped
-}
-
 fn reporter_abbreviation_regex(abbreviation: &str) -> String {
     let mut result = String::new();
     let characters: Vec<char> = abbreviation.chars().collect();
