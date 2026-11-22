@@ -18,11 +18,11 @@ macro_rules! pattern {
 }
 pattern! {
     URL => "cite.url", ONLINE_ADDRESS => "cite.url.online-unbracketed",
-    REFERENCE => "ref.token", PURE_REFERENCE => "ref.pure.splitter", LINK => "attach.link",
+    PURE_REFERENCE => "ref.pure.splitter", LINK => "attach.link",
     SIGNAL => "signal.prefix.splitter", SOURCE_SIGNAL => "signal.source",
-    AUTHOR => "ref.quoted-work-author", SHORT_FORM => "shortform.splitter",
+    AUTHOR => "ref.quoted-work-author",
     PARAGRAPH => "pinpoint.para.splitter", SECTION => "pinpoint.section.splitter",
-    PAGE => "pinpoint.page.splitter", EDITORIAL => "bracket.editorial",
+    PAGE => "pinpoint.page.splitter",
     SENTENCE => "boundary.sentence.splitter", AGGRESSIVE_SIGNAL => "signal.aggressive",
     CASE_START => "boundary.case.splitter", CROSS_REFERENCE => "ref.cross-reference",
     QUOTED => "cite.quoted", SECONDARY => "cite.secondary", LEGAL_TITLE => "title.legal.splitter",
@@ -73,7 +73,7 @@ static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(||
 /// A note made only of ibid/supra references, at most four semicolon clauses in at most 400 characters, as one
 /// reference part per clause (in the note's offsets); none when any clause needs the ordinary splitter.
 pub fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
-    if crate::text::normalize_javascript_whitespace(note).chars().count() > 400 || !matches(&REFERENCE, note) { return None; }
+    if crate::text::normalize_javascript_whitespace(note).chars().count() > 400 || !crate::short_forms::is_reference(note) { return None; }
     let mut cursor = 0;
     let clauses = note.split(';').map(|clause| {
         let start = cursor + clause.len() - clause.trim_start().len();
@@ -375,13 +375,17 @@ fn segment_end(boundaries: &[Boundary], position: usize, length: usize) -> usize
 /// signal, or any number (a year, volume, page or provision that a source the grammar does not know writes).
 fn cites(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
     text[start..end].contains(|character: char| character.is_ascii_digit())
-        || evidence(text, start, end, cited) || [&*CASE_START, &*REFERENCE, &*PARAGRAPH, &*SECTION, &*PAGE, &*SIGNAL]
-        .into_iter().any(|pattern| matches(pattern, &text[start..end]))
+        || evidence(text, start, end, cited)
+        || crate::short_forms::is_reference(&text[start..end])
+        || [&*CASE_START, &*PARAGRAPH, &*SECTION, &*PAGE, &*SIGNAL]
+            .into_iter().any(|pattern| matches(pattern, &text[start..end]))
 }
 
 /// Text that names a source, not only a cross-reference or a title: a source anchor, a case name or an ibid/supra.
 fn cites_source(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
-    has_anchor_in(start, end, cited) || matches(&CASE_START, &text[start..end]) || matches(&REFERENCE, &text[start..end])
+    has_anchor_in(start, end, cited)
+        || matches(&CASE_START, &text[start..end])
+        || crate::short_forms::is_reference(&text[start..end])
 }
 
 /// Where the lowercase words standing before a position begin, when other text precedes them ("…109-116
@@ -556,7 +560,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             .min_by_key(|&&(_, left, _, _)| left);
         if first.is_some_and(|&(_, _, _, kind)| kind == "book") && cited.iter()
             .filter(|&&(_, left, right, _)| start <= left && right <= position).map(|&(_, _, right, _)| right)
-            .chain(REFERENCE.find_all(&text[start..position]).map(|found| start + found.expect("source reference").end())).max()
+            .chain(crate::short_forms::reference_ends(&text[start..position]).map(|end| start + end)).max()
             .is_none_or(|right| text[right..position].contains(['"', '“'].as_slice())) { continue; }
         if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
             boundaries.push((position, position, "conjoined_citation"));
@@ -707,11 +711,10 @@ fn strip_signals(text: &str) -> String {
 }
 
 fn short_form(text: &str, kind: &str) -> String {
-    if let Some(bracket) = SHORT_FORM.captures(text).expect("source short form") {
-        let value = bracket.name("short").unwrap().as_str().trim();
-        if !value.chars().all(|c| c.is_numeric()) && !matches(&EDITORIAL, value) { return value.into(); }
+    if let Some(value) = crate::metadata::explicit_short_form_label(text) {
+        if !value.chars().all(|c| c.is_numeric()) && !crate::metadata::is_editorial(value) { return value.into(); }
     }
-    if matches(&REFERENCE, text) {
+    if crate::short_forms::is_reference(text) {
         if matches(&IBID, text) { return "Ibid".into(); }
         let value = strip_signals(text);
         let end = crate::short_forms::supra_position(&value).unwrap_or(value.len());
@@ -812,10 +815,10 @@ pub(crate) fn kind_authority(kind: &str) -> Option<crate::Authority> {
 }
 
 fn bare_citation(text: &str, kind: &str, citations: &[&crate::Citation]) -> String {
-    let stripped = SHORT_FORM.replace_all(text, "");
+    let stripped = crate::metadata::strip_short_form(text);
     // A part cut before what follows it ends on the comma or semicolon that led on ("2009 BCSC 386,"), no citation's.
     let value = stripped.trim().trim_end_matches(['.', ',', ';', ':']).trim();
-    if matches(&REFERENCE, value) { return value.into(); }
+    if crate::short_forms::is_reference(value) { return value.into(); }
     let want = |citation: &&crate::Citation| citation.form == crate::Form::Full && match kind {
         "case" => citation.authority == crate::Authority::Case,
         "statute" => matches!(citation.authority, crate::Authority::Statute | crate::Authority::Regulation | crate::Authority::Constitution),
@@ -833,7 +836,7 @@ fn embedded_source(text: &str, citations: &[&crate::Citation]) -> bool {
         let signal = signal.expect("embedded source signal");
         if text[..signal.start()].chars().count() < 3 { continue; }
         let tail = text[signal.end()..].chars().take(320).collect::<String>();
-        if matches(&REFERENCE, &tail) || citations.iter().any(|citation| citation.form == crate::Form::Full
+        if crate::short_forms::is_reference(&tail) || citations.iter().any(|citation| citation.form == crate::Form::Full
             && citation.authority != crate::Authority::Webpage
             && tail.contains(spaced(&citation.span.text).as_str())) {
             return true;
@@ -996,8 +999,8 @@ pub(crate) fn warm() {
     crate::warm_statics!(
         PURE_CLAUSE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
         screened
-        URL, ONLINE_ADDRESS, REFERENCE, PURE_REFERENCE, LINK, SIGNAL,
-        SOURCE_SIGNAL, AUTHOR, SHORT_FORM, PARAGRAPH, SECTION, PAGE, EDITORIAL, SENTENCE,
+        URL, ONLINE_ADDRESS, PURE_REFERENCE, LINK, SIGNAL,
+        SOURCE_SIGNAL, AUTHOR, PARAGRAPH, SECTION, PAGE, SENTENCE,
         AGGRESSIVE_SIGNAL, CASE_START, CROSS_REFERENCE, QUOTED, SECONDARY, LEGAL_TITLE,
         NAMED_CODE, CONJUNCTION, NOTE_START, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
         SHORT_SIGNAL, CONJOINED_SHORT, CONJUNCTION_END, PROVISION_START, PIN_SEPARATOR,

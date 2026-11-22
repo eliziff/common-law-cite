@@ -299,8 +299,7 @@ fn secondary_hits(value: &str, primary: &[Hit], family: &dyn Fn(&Hit) -> Family,
                     || statute_style_start_above(value, start, floors.paragraph_floor(start)) != start,
                 // A command paper's number and year ("(Cm 3782, 1997)") are its parliamentary series, not an imprint. A
                 // court/date tail is no publisher's imprint, and an authored work cannot claim a case core as its title.
-                "book_grammar" => !linear_form("cite.parliamentary.commonwealth").captures(matched).is_some_and(|captures|
-                        captures.name("command_series").is_some() && captures.get(0).is_some_and(|whole| whole.len() == matched.len()))
+                "book_grammar" => !crate::classify::is_command_paper(matched)
                     && (!["publisher_imprint", "oscola_imprint", "aglc_imprint"].into_iter().any(read) || {
                         let authored = matched_style_above(&*AUTHORED_WORK, "work", value, start, styled.floor(start));
                         authored != start && !primary.iter().any(|core|

@@ -658,6 +658,11 @@ fn numberless(core: &str) -> Option<Reading> {
     Some(reading)
 }
 
+pub(crate) fn is_command_paper(text: &str) -> bool {
+    linear_form("cite.parliamentary.commonwealth").captures(text).is_some_and(|captures|
+        captures.name("command_series").is_some() && captures.get(0).is_some_and(|whole| whole.len() == text.len()))
+}
+
 fn parliamentary(core: &str) -> Option<Reading> {
     if let Some(captures) = whole(linear_form("cite.parliamentary.commonwealth"), core) {
         let debate = ["house", "au_record", "nz_record"]

@@ -80,7 +80,27 @@ fn editorial_bracket(text: &str, start: usize, limit: usize) -> Option<usize> {
     let open = rest.len() - rest.trim_start().len();
     let body = rest[open..].strip_prefix('[')?;
     let close = body.find(']')?;
-    EDITORIAL.is_match(body[..close].trim_start()).ok()?.then_some(start + open + close + 2)
+    is_editorial(body[..close].trim_start()).then_some(start + open + close + 2)
+}
+
+pub(crate) fn is_editorial(text: &str) -> bool {
+    EDITORIAL.is_match(text).unwrap_or(false)
+}
+
+pub(crate) fn explicit_short_form_label(text: &str) -> Option<&str> {
+    SHORT_FORM_SUFFIX.captures(text)?.name("short").map(|matched| matched.as_str().trim())
+}
+
+pub(crate) fn strip_short_form(text: &str) -> String {
+    let mut output = String::with_capacity(text.len());
+    let mut last = 0;
+    for found in SHORT_FORM_SUFFIX.find_iter(text) {
+        output.push_str(&text[last..found.start()]);
+        last = found.end();
+    }
+    if last == 0 { return text.to_owned(); }
+    output.push_str(&text[last..]);
+    output
 }
 
 /// A parenthetical may hold nested parentheses but never runs on for pages.

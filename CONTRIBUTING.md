@@ -100,6 +100,8 @@ exercises it.
 goes out only from a commit whose CI is green; `release.yml` runs the tests for
 every tag, candidates included.
 
+**Code style & maintainability.** Keep stage helpers small and readable, compile each corpus entry once and share it across stages instead of duplicating patterns or re-deriving already-extracted fields, and keep functions free of `clippy` warnings.
+
 ## Checks
 
 Bare Cargo commands select the grammar and citation core only; the bindings are
@@ -107,6 +109,7 @@ explicit package targets, so ordinary core edits do not compile those wrappers.
 
 ```sh
 cargo fmt --all --check
+cargo clippy --workspace --all-targets
 cargo test -p legal-grammar -p legal-citations -p legal-citations-cli   # vectors, engine, conformance, schema
 python tools/sync-upstream.py --check                                   # registry matches upstream.lock
 

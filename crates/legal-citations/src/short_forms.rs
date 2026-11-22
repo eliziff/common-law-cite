@@ -50,6 +50,14 @@ pub(crate) fn strip_signals(text: &str) -> &str {
     rest
 }
 
+pub(crate) fn is_reference(text: &str) -> bool {
+    REFERENCE.is_match(text)
+}
+
+pub(crate) fn reference_ends(text: &str) -> impl Iterator<Item = usize> + '_ {
+    REFERENCE.find_iter(text).map(|found| found.end())
+}
+
 fn has_explicit(text: &str) -> bool {
     EXPLICIT.captures_iter(text).any(|captures| {
         let value = captures[1].trim();
