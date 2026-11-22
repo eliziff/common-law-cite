@@ -4,7 +4,7 @@ mod downstream_common;
 
 use downstream_common::*;
 use legal_citations::resolve::{authorities, reference_name, resolve, resolve_with_reasons, Resolution};
-use legal_citations::{Authority, Citation, Form, Format, NoteRange};
+use legal_citations::{Authority, Citation, Form, Format};
 
 fn jordan(index: usize, start: usize) -> Citation {
     case(index, "2016 SCC 27", start)
