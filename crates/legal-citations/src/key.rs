@@ -87,6 +87,7 @@
 //!   guessed from free text.
 
 use crate::model::{Authority, Citation, Form, Format};
+use crate::text::four_digit_year as year;
 use legal_text::fold;
 use crate::registry::{self, Journal, Registry, Reporter, Series};
 use std::fmt;
@@ -452,21 +453,28 @@ fn regulation(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     Some(vec!["regulation".into(), jurisdiction, series, year_part, number])
 }
 
+fn digit_pair<'a>(left: &'a str, right: &'a str) -> Option<(&'a str, &'a str)> {
+    let digits = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+    let (left, right) = (left.trim(), right.trim());
+    (digits(left) && digits(right)).then_some((left, right))
+}
+
 /// `191/11` → (`11`, `191`); `2002-227` → (`2002`, `227`); `227` → (None, `227`).
 fn split_regulation_number(value: &str) -> (Option<&str>, &str) {
-    let digits = |part: &str| !part.is_empty() && part.chars().all(|character| character.is_ascii_digit());
-    if let Some((number, year)) = value.split_once('/') {
-        let (number, year) = (number.trim(), year.trim());
-        if digits(number) && digits(year) && matches!(year.len(), 2 | 4) {
-            return (Some(year), number);
-        }
+    if let Some((number, year)) = value
+        .split_once('/')
+        .and_then(|(l, r)| digit_pair(l, r))
+        .filter(|(_, year)| matches!(year.len(), 2 | 4))
+    {
+        return (Some(year), number);
     }
     for dash in ['-', '\u{2013}', '\u{2010}', '\u{2011}'] {
-        if let Some((year, number)) = value.split_once(dash) {
-            let (year, number) = (year.trim(), number.trim());
-            if digits(number) && digits(year) && matches!(year.len(), 2 | 4) {
-                return (Some(year), number);
-            }
+        if let Some((year, number)) = value
+            .split_once(dash)
+            .and_then(|(l, r)| digit_pair(l, r))
+            .filter(|(year, _)| matches!(year.len(), 2 | 4))
+        {
+            return (Some(year), number);
         }
     }
     (None, value)
@@ -572,11 +580,6 @@ fn num(value: &str) -> Option<String> {
         return Some(crate::text::plain_number(&value).into());
     }
     Some(value)
-}
-
-fn year(value: &str) -> Option<String> {
-    let digits = value.chars().filter(char::is_ascii_digit).collect::<String>();
-    (digits.len() == 4).then_some(digits)
 }
 
 // ---------------------------------------------------------------------------

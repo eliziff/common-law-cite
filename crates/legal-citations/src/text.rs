@@ -55,6 +55,13 @@ pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
     ascii.parse().ok()
 }
 
+/// The four digits of a year string, or `None` when it has any other count.
+#[cfg_attr(not(any(feature = "canada", feature = "uk")), allow(dead_code))]
+pub(crate) fn four_digit_year(value: &str) -> Option<String> {
+    let digits = value.chars().filter(char::is_ascii_digit).collect::<String>();
+    (digits.len() == 4).then_some(digits)
+}
+
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(DIGITS);

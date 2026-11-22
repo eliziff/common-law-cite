@@ -1320,6 +1320,10 @@ pub fn version() -> VersionResponse {
 mod tests {
     use super::*;
 
+    fn ok_json(method: &str, request: &str) -> Value {
+        serde_json::from_str(&call(method, request).unwrap()).unwrap()
+    }
+
     #[test]
     fn unknown_method_and_option_are_errors() {
         assert_eq!(
@@ -1333,10 +1337,7 @@ mod tests {
 
     #[test]
     fn extract_envelope() {
-        let response: Value = serde_json::from_str(
-            &call("extract", r#"{"text":"nothing here","offsetUnit":"utf16"}"#).unwrap(),
-        )
-        .unwrap();
+        let response = ok_json("extract", r#"{"text":"nothing here","offsetUnit":"utf16"}"#);
         assert_eq!(response["schemaVersion"], SCHEMA_VERSION);
         assert_eq!(response["offsetUnit"], "utf16");
         assert!(response["citations"].is_array());
@@ -1354,23 +1355,12 @@ mod tests {
 
     #[test]
     fn pinpoint_formatting_and_clean() {
-        let response: Value = serde_json::from_str(
-            &call(
-                "format",
-                r#"{"pinpoint":{"kind":"paragraph","locators":[{"first":"12","last":"14"}]}}"#,
-            )
-            .unwrap(),
-        )
-        .unwrap();
+        let response = ok_json(
+            "format",
+            r#"{"pinpoint":{"kind":"paragraph","locators":[{"first":"12","last":"14"}]}}"#,
+        );
         assert_eq!(response["pinpoint"], "at paras 12-14");
-        let response: Value = serde_json::from_str(
-            &call(
-                "clean",
-                r#"{"text":"a  <i>b</i>","steps":["html","all_whitespace"]}"#,
-            )
-            .unwrap(),
-        )
-        .unwrap();
+        let response = ok_json("clean", r#"{"text":"a  <i>b</i>","steps":["html","all_whitespace"]}"#);
         assert_eq!(response["text"], "a b");
         assert_eq!(
             call("clean", r#"{"text":"x","steps":["bogus"]}"#)
@@ -1401,7 +1391,7 @@ mod tests {
 
     #[test]
     fn version_reports_schema() {
-        let response: Value = serde_json::from_str(&call("version", "").unwrap()).unwrap();
+        let response = ok_json("version", "");
         assert_eq!(response["schemaVersion"], SCHEMA_VERSION);
         assert_eq!(response["version"], env!("CARGO_PKG_VERSION"));
     }

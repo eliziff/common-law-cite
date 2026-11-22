@@ -441,12 +441,12 @@ impl<'a> Resolver<'a> {
                 kept
             });
         }
-        let mut kind = short_forms::reference_kind(&part.text);
+        let mut ref_form = short_forms::reference_form(&part.text);
         // A part opening with an ibid the finder reads in another spelling (Bluebook "Id. at 9", "See id.") is an ibid.
         let signal = |words: &str| short_forms::strip_signals(words).trim().is_empty();
-        if kind.is_empty() && positions.first().is_some_and(|&(_, position)| self.citations[position].form == Form::Ibid
+        if ref_form.is_none() && positions.first().is_some_and(|&(_, position)| self.citations[position].form == Form::Ibid
             && part.text.get(..self.citations[position].span.start.saturating_sub(part.start)).is_some_and(signal)) {
-            kind = "ibid";
+            ref_form = Some(Form::Ibid);
         }
         let full = positions.iter().map(|&(_, position)| &self.citations[position])
             .filter(|citation| citation.form == Form::Full && !cites_record(citation)).collect::<Vec<_>>();
@@ -457,7 +457,7 @@ impl<'a> Resolver<'a> {
         let fallback: Option<(usize, String)> = None;
         // Explicit URLs on reference parts are cleared before the part's
         // link is resolved.
-        let explicit = kind.is_empty() && !fields.link_candidate.is_empty()
+        let explicit = ref_form.is_none() && !fields.link_candidate.is_empty()
             && fields.link_candidate.to_lowercase() != "other"
             && !(fallback.is_some() && prefers_fallback(&fields.kind, &part.text));
         #[cfg_attr(not(feature = "canada"), allow(unused_mut))]
@@ -489,7 +489,7 @@ impl<'a> Resolver<'a> {
             before[..open].trim_end().ends_with(',') && before[close..].chars().skip(1).any(char::is_alphanumeric)
         };
         let passing = full.is_empty() && !positions.is_empty() && positions.iter().all(|&(_, position)| titled(position));
-        let own_target = if kind.is_empty() || passing {
+        let own_target = if ref_form.is_none() || passing {
             if full.is_empty() {
                 // An opaque source can be associated without inventing a
                 // citation identity. A record citation remains a barrier.
@@ -519,7 +519,7 @@ impl<'a> Resolver<'a> {
         // The work of the note before that an ibid opening its part names ("Tham, “Anti-Assignment Clauses”, ibid at
         // 290", "See also Ktunaxa ibid at para 79"), which the plain "Name, ibid" form does not read. Words that name
         // no work there leave the ibid to the rules below: they are as often a lead-in as a name.
-        let part_named = positions.first().filter(|_| kind == "ibid").map(|&(_, position)| &self.citations[position])
+        let part_named = positions.first().filter(|_| ref_form == Some(Form::Ibid)).map(|&(_, position)| &self.citations[position])
             .filter(|citation| citation.form == Form::Ibid)
             .and_then(|citation| part.text.get(..citation.span.start.saturating_sub(part.start)))
             .and_then(|prior| {
@@ -527,22 +527,22 @@ impl<'a> Resolver<'a> {
                 short_forms::ibid_names(prior).iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
             });
         // Each whole part is resolved once.
-        let ibid_hint = (kind == "ibid").then(|| short_forms::ibid_hint(&part.text)).filter(|hint| !hint.is_empty());
-        let part_result: Option<Found> = match (kind, ibid_hint.as_deref()) {
-            ("supra", _) if several => None,
-            ("supra", _) => Some(self.part_supra(part, &positions, &history.records[..prior_records], range.sequence, positions.iter().map(|&(_, position)| position)
+        let ibid_hint = (ref_form == Some(Form::Ibid)).then(|| short_forms::ibid_hint(&part.text)).filter(|hint| !hint.is_empty());
+        let part_result: Option<Found> = match (ref_form, ibid_hint.as_deref()) {
+            (Some(Form::Supra), _) if several => None,
+            (Some(Form::Supra), _) => Some(self.part_supra(part, &positions, &history.records[..prior_records], range.sequence, positions.iter().map(|&(_, position)| position)
                 .find(|&position| self.citations[position].form == Form::Supra))),
             // A named ibid continues the source its name names in the note before, and no other.
-            ("ibid", Some(hint)) => {
+            (Some(Form::Ibid), Some(hint)) => {
                 let (start, end) = history.previous_note_records;
                 let target = short_forms::resolve_named(hint, &history.records[start..end]);
                 Some((target, if target.is_some() { "ibid_named" } else { "ibid_named_unmatched" }, None))
             }
-            ("ibid", _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
-            ("ibid", _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
+            (Some(Form::Ibid), _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
+            (Some(Form::Ibid), _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
                 courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
                 Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
-            ("ibid", _) => {
+            (Some(Form::Ibid), _) => {
                 let prior = sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
                 let mut result = if let Some(target) = prior {
                     let reason = if target.is_none() { "ibid_after_unresolved" }
@@ -627,10 +627,10 @@ impl<'a> Resolver<'a> {
         // Prose, a part inside another part's parentheses ("Criminal Code, …, s 241.2(2) (" | "As amended by …") and a
         // decision's subsequent history ("rev'g 2022 ONSC 5886") are no source an ibid continues from; the history
         // stays at hand for an ibid that names its court.
-        let history_part = kind.is_empty() && !full.is_empty()
+        let history_part = ref_form.is_none() && !full.is_empty()
             && full.iter().all(|citation| self.is_history(note, part.start, citation.index));
-        let prose = kind.is_empty() && !self.is_source(part, &positions, fields);
-        let enclosed = kind.is_empty() && self.inside_parentheses(note, part.start);
+        let prose = ref_form.is_none() && !self.is_source(part, &positions, fields);
+        let enclosed = ref_form.is_none() && self.inside_parentheses(note, part.start);
         // A short form bracketed after a decision's subsequent history or a parenthetical names the citation
         // they follow ("…, aff'g … 2021 BCSC 2344 [Rooney]"), unless it names the history's court ("[Hak QCCA]").
         if self.linking.short_forms && (history_part || enclosed) && !several_full && part.text.contains('[') {
@@ -653,7 +653,7 @@ impl<'a> Resolver<'a> {
         if !several_full {
             history.records.push(self.source_record(Some(range), part.text.clone(), record_target, short_form,
                 Some(part_index), work_kind));
-            if kind.is_empty() && !history_part && !prose && !enclosed {
+            if ref_form.is_none() && !history_part && !prose && !enclosed {
                 history.principal = Some(history.records.len() - 1);
             }
         }
@@ -663,7 +663,7 @@ impl<'a> Resolver<'a> {
             return;
         }
         if prose || enclosed { return; }
-        if kind.is_empty() { history.passed_history = None; }
+        if ref_form.is_none() { history.passed_history = None; }
         history.note_sources.push(part_target);
         history.last_part_target = Some(part_target);
     }

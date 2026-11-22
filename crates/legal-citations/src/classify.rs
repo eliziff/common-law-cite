@@ -40,6 +40,8 @@ static COURT_FILE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear
 static EMPLOYMENT_TRIBUNAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.uk.employment-tribunal"));
 static PARLIAMENTARY: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("cite.parliamentary.paper"));
+static COMMONWEALTH_PARLIAMENTARY: LazyLock<CompiledEcmascriptGrammar> =
+    LazyLock::new(|| linear("cite.parliamentary.commonwealth"));
 static FRENCH_REPORTER: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("reporter.language.fr"));
 static INSTRUMENT_KIND: LazyLock<CompiledGrammar> =
@@ -659,12 +661,12 @@ fn numberless(core: &str) -> Option<Reading> {
 }
 
 pub(crate) fn is_command_paper(text: &str) -> bool {
-    linear_form("cite.parliamentary.commonwealth").captures(text).is_some_and(|captures|
+    COMMONWEALTH_PARLIAMENTARY.captures(text).is_some_and(|captures|
         captures.name("command_series").is_some() && captures.get(0).is_some_and(|whole| whole.len() == text.len()))
 }
 
 fn parliamentary(core: &str) -> Option<Reading> {
-    if let Some(captures) = whole(linear_form("cite.parliamentary.commonwealth"), core) {
+    if let Some(captures) = whole(&COMMONWEALTH_PARLIAMENTARY, core) {
         let debate = ["house", "au_record", "nz_record"]
             .iter()
             .any(|name| captures.name(name).is_some());
@@ -1418,7 +1420,7 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
 pub(crate) fn warm() {
     crate::warm_statics!(
         NEUTRAL, TRIBUNAL, BRACKETED, PARENTHESIZED, DATED, CANLII, STATUTE, STATUTE_TITLED, ROUTING,
-        BOOK, UNREPORTED, COURT_FILE, EMPLOYMENT_TRIBUNAL, PARLIAMENTARY, FRENCH_REPORTER,
-        INSTRUMENT_KIND, BOOK_CHAPTER, FRENCH_SERIES, GAZETTE
+        BOOK, UNREPORTED, COURT_FILE, EMPLOYMENT_TRIBUNAL, PARLIAMENTARY, COMMONWEALTH_PARLIAMENTARY,
+        FRENCH_REPORTER, INSTRUMENT_KIND, BOOK_CHAPTER, FRENCH_SERIES, GAZETTE
     );
 }

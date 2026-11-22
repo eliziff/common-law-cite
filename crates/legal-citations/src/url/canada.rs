@@ -3,6 +3,7 @@
 use super::*;
 use crate::key;
 use crate::model::PinpointKind;
+use crate::text::four_digit_year;
 use legal_text::fold;
 use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;

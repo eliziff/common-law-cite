@@ -186,9 +186,24 @@ pub fn reference_info(text: &str) -> ReferenceInfo {
     ReferenceInfo { kind: reference_kind(text), notes: note_digits(text).map(str::to_owned).collect(), normalized: ref_normalize(text) }
 }
 
+/// Whether a text is an ibid (`Form::Ibid`), a supra (`Form::Supra`), or neither.
+pub(crate) fn reference_form(text: &str) -> Option<crate::Form> {
+    if IBID.is_match(text) {
+        Some(crate::Form::Ibid)
+    } else if SUPRA.is_match(text) {
+        Some(crate::Form::Supra)
+    } else {
+        None
+    }
+}
+
 /// Whether a text is an ibid's ("ibid"), a supra's ("supra") or neither ("").
 pub(crate) fn reference_kind(text: &str) -> &'static str {
-    if IBID.is_match(text) { "ibid" } else if SUPRA.is_match(text) { "supra" } else { "" }
+    match reference_form(text) {
+        Some(crate::Form::Ibid) => "ibid",
+        Some(crate::Form::Supra) => "supra",
+        _ => "",
+    }
 }
 
 /// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in the text's order.

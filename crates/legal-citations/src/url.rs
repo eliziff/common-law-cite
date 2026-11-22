@@ -116,12 +116,6 @@ fn html_sibling(pdf: &str) -> Option<String> {
     Some(format!("{}.html", &pdf[..stem]))
 }
 
-#[cfg(any(feature = "canada", feature = "uk"))]
-fn four_digit_year(value: &str) -> Option<String> {
-    let digits = value.chars().filter(char::is_ascii_digit).collect::<String>();
-    (digits.len() == 4).then_some(digits)
-}
-
 // ---------------------------------------------------------------------------
 // A source's page at a pinpoint: the anchor each publisher's page has for it
 

@@ -1381,13 +1381,17 @@ impl CitationRanges {
     }
 }
 
+fn open_range(start: usize, end: usize, taken: &CitationRanges) -> Option<Hit> {
+    let range = start..end;
+    (!taken.overlaps(&range)).then_some(range)
+}
+
 /// `Ibid`, `Id.`, `supra`, `above n`, `(n 4)`, `précité` and `op. cit.`
 /// tokens outside every full citation core.
 fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
     BACK_REFERENCE.captures_all(text).flatten().filter_map(|captures| {
         let whole = captures.get(0).unwrap();
-        let range = whole.start()..whole.end();
-        if taken.overlaps(&range) { return None; }
+        let range = open_range(whole.start(), whole.end(), taken)?;
         let note = ["supra_note", "above_note", "oscola_note", "precite_note", "opcit_note"]
             .iter()
             .find_map(|name| captures.name(name))
@@ -1415,10 +1419,7 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
     SECTION_SYMBOL.captures_all(text)
         .filter_map(|captures| {
             let whole = captures.get(0).unwrap();
-            let range = whole.start()..whole.end();
-            if taken.overlaps(&range) {
-                return None;
-            }
+            let range = open_range(whole.start(), whole.end(), &taken)?;
             if taken.previous(range.start).is_some_and(|end| {
                 let gap = text[end..range.start].trim_start_matches(|character: char| {
                     javascript_whitespace(character) || character == ','

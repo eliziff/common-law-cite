@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::model::Authority;
+use crate::text::four_digit_year;
 use legal_text::fold;
 
 /// legislation.gov.uk for a UK public general Act: `/ukpga/1998/42` by
