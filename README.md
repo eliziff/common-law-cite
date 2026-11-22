@@ -197,13 +197,13 @@ returns every entry a surface names, preferred first — `FCA` is the Federal
 Court of Appeal before the Federal Court of Australia). Schema v4 exposes the
 upstream `laws` table and original field shapes. See the
 [registry contract](crates/legal-citations/registry/README.md) for source identity,
-optional extensions and compiled matching records. Authority keys remain v3.
+optional extensions and compiled matching records.
 
-## Identity keys (v3)
+## Identity keys
 
 `key` identifies an authority, not a spelling: `2015 SCC 5` and `2015 CSC 5`
-share `3:neutral:2015:scc:5`; `RSC 1985, c C-46` and `LRC 1985, ch C-46` share
-`3:statute:ca:rsc:1985:c-46`. The grammar is a durable contract that changes
+share `4:neutral:2015:scc:5`; `RSC 1985, c C-46` and `LRC 1985, ch C-46` share
+`4:statute:ca:rsc:1985:c-46` (the leading number is `keyVersion`). The grammar is a durable contract that changes
 only with `keyVersion`; see the [`key` module documentation](crates/legal-citations/src/key.rs).
 
 Reporter keys include their registry id and edition. They preserve the year

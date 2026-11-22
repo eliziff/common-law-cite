@@ -1,1 +1,1 @@
-Read [AGENTS.md](AGENTS.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md).
