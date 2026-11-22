@@ -3,7 +3,6 @@
 //! it is subsequent history of.
 
 use crate::model::{Citation, Form, Format, ParentheticalKind};
-use crate::text::one_line;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -58,9 +57,9 @@ pub fn representative<'a>(full: &[&'a Citation]) -> Option<&'a Citation> {
 /// another citation of the same authority writes (a citation in a heading without its Act's title, a
 /// decision whose first citation a recognizer garbled before its style of cause).
 fn name(representative: &Citation, full: &[&Citation]) -> Option<String> {
-    let written = |citation: &Citation| citation.style.as_ref().map(|style| one_line(&style.text)).filter(|text| !text.is_empty());
+    let written = |citation: &Citation| citation.style.as_ref().map(|style| crate::text::normalize_javascript_whitespace(&style.text)).filter(|text| !text.is_empty());
     written(representative)
-        .or_else(|| representative.fields.anchor_title.as_ref().map(|title| one_line(&title.text)))
+        .or_else(|| representative.fields.anchor_title.as_ref().map(|title| crate::text::normalize_javascript_whitespace(&title.text)))
         .or_else(|| representative.fields.instrument_title.clone())
         .or_else(|| reference_work_title(representative))
         .or_else(|| full.iter().find_map(|citation| written(citation)))
@@ -72,7 +71,7 @@ fn name(representative: &Citation, full: &[&Citation]) -> Option<String> {
 fn reference_work_title(citation: &Citation) -> Option<String> {
     citation.reasons.iter().any(|reason| reason == "dictionary_grammar" || reason == "encyclopedia_grammar").then(|| {
         let text = citation.span.text.as_str();
-        one_line(&text[..text.find([',', '(']).unwrap_or(text.len())])
+        crate::text::normalize_javascript_whitespace(&text[..text.find([',', '(']).unwrap_or(text.len())])
     })
 }
 
@@ -89,7 +88,7 @@ pub fn authorities(request: &AuthoritiesRequest) -> Vec<AuthorityReading> {
         // A core that does not name its court (a CanLII ID, a reporter) keeps the court written after it.
         let court = (chosen.format != Some(Format::Neutral)).then(|| chosen.parentheticals.iter()
             .find(|parenthetical| parenthetical.kind == ParentheticalKind::Court)).flatten();
-        let citation = one_line(&[Some(chosen.span.text.as_str()), court.map(|court| court.span.text.as_str())]
+        let citation = crate::text::normalize_javascript_whitespace(&[Some(chosen.span.text.as_str()), court.map(|court| court.span.text.as_str())]
             .into_iter().flatten().collect::<Vec<_>>().join(" "));
         AuthorityReading { representative: Some(chosen.index), name: name(chosen, &full), citation: Some(citation), history_of: None }
     }).collect::<Vec<_>>();
@@ -119,7 +118,7 @@ pub struct CaptionRequest {
 /// the name.
 pub fn caption_style_of_cause(request: &CaptionRequest) -> Option<String> {
     let balanced = |style: &str, open: char, close: char| style.matches(open).count() == style.matches(close).count();
-    let text = one_line(&request.text);
+    let text = crate::text::normalize_javascript_whitespace(&request.text);
     crate::extract(&text, &crate::Options::default()).into_iter().find_map(|citation| {
         let style = citation.style.as_ref()?;
         let key = crate::key::key_for_text(&citation.span.text).ok().or(citation.key.clone())?;

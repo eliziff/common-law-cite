@@ -21,7 +21,6 @@
 //!   and the Word `TA \c` category ([`ta_category`]).
 
 use crate::model::{Authority, Citation, Format, Pinpoint, PinpointKind};
-use crate::text::one_line;
 use regex::Regex;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
@@ -230,8 +229,8 @@ fn display_groups(groups: &[LocatorGroup], dash: &str) -> String {
 pub fn collapse(items: &[(&str, Option<&str>)], dash: &str) -> String {
     let mut seen = std::collections::HashSet::new();
     let items = items.iter().filter_map(|(first, last)| {
-        let first = one_line(first);
-        let last = last.map(one_line).filter(|last| !last.is_empty() && *last != first);
+        let first = crate::text::normalize_javascript_whitespace(first);
+        let last = last.map(crate::text::normalize_javascript_whitespace).filter(|last| !last.is_empty() && *last != first);
         if first.is_empty() || !seen.insert((first.clone(), last.clone())) { return None; }
         Some((first.clone(), last.unwrap_or(first)))
     }).collect::<Vec<_>>();
@@ -279,10 +278,10 @@ pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style
     let distinct = items
         .iter()
         .filter(|(first, _)| !first.trim().is_empty())
-        .map(|(first, _)| one_line(first))
+        .map(|(first, _)| crate::text::normalize_javascript_whitespace(first))
         .collect::<std::collections::BTreeSet<_>>()
         .len();
-    let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| one_line(last) != one_line(first) && !last.trim().is_empty()));
+    let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| crate::text::normalize_javascript_whitespace(last) != crate::text::normalize_javascript_whitespace(first) && !last.trim().is_empty()));
     format!("{}{collapsed}", prefix(kind, plural, style.language))
 }
 
@@ -379,7 +378,7 @@ static COURT_SUFFIX: LazyLock<Regex> =
 
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {
-    let party = one_line(value);
+    let party = crate::text::normalize_javascript_whitespace(value);
     if crate::find::crown(&party) {
         return "R".into();
     }
@@ -421,7 +420,7 @@ pub fn party(value: &str, language: Language) -> String {
     party = LOWER_INITIALS
         .replace_all(&party, |captures: &legal_grammar::GrammarCaptures| captures[1].replace('.', ""))
         .into_owned();
-    one_line(&party)
+    crate::text::normalize_javascript_whitespace(&party)
 }
 
 /// A style of cause in McGill form:
@@ -434,7 +433,7 @@ pub fn case_name(style: &str, language: Language) -> String {
 }
 
 fn case_name_language(style: &str, language: Option<Language>) -> String {
-    let name = one_line(style.trim().trim_end_matches([',', ';']));
+    let name = crate::text::normalize_javascript_whitespace(style.trim().trim_end_matches([',', ';']));
     let name = COURT_SUFFIX.replace(&name, "").into_owned();
     let has_versus = VERSUS.is_match(&name);
     if !has_versus {
@@ -660,10 +659,10 @@ pub fn full(citation: &Citation, style: Style) -> String {
             None => core,
         },
         authority if authority.is_legislation() => match name {
-            Some(name) => format!("{}, {core}", one_line(&name)),
+            Some(name) => format!("{}, {core}", crate::text::normalize_javascript_whitespace(&name)),
             None => core,
         },
-        _ => return one_line(&citation.full_span.text),
+        _ => return crate::text::normalize_javascript_whitespace(&citation.full_span.text),
     };
     attach(&authority, &pinpoints(&citation.pinpoints, style))
 }
@@ -693,7 +692,7 @@ pub fn article(article: &Article) -> String {
     let authors = article
         .authors
         .iter()
-        .map(|author| one_line(author))
+        .map(|author| crate::text::normalize_javascript_whitespace(author))
         .filter(|author| !author.is_empty())
         .collect::<Vec<_>>();
     let byline = match authors.len() {
@@ -702,7 +701,7 @@ pub fn article(article: &Article) -> String {
         2 | 3 => format!("{} & {}", authors[..authors.len() - 1].join(", "), authors[authors.len() - 1]),
         _ => format!("{} et al", authors[0]),
     };
-    let clean = |value: &Option<String>| value.as_deref().map(one_line).filter(|value| !value.is_empty());
+    let clean = |value: &Option<String>| value.as_deref().map(crate::text::normalize_javascript_whitespace).filter(|value| !value.is_empty());
     let year = clean(&article.year).map(|year| year.chars().take(4).collect::<String>());
     let volume = [clean(&article.volume), clean(&article.issue)]
         .into_iter()
@@ -719,7 +718,7 @@ pub fn article(article: &Article) -> String {
         [year.map(|year| format!("({year})")), article.document.clone().filter(|value| !value.is_empty())]
             .into_iter().flatten().collect::<Vec<_>>().join(", ")
     };
-    let title = one_line(&article.title);
+    let title = crate::text::normalize_javascript_whitespace(&article.title);
     let work = format!("\u{201c}{title}\u{201d} {located}").trim().to_owned();
     [byline, work]
         .into_iter()

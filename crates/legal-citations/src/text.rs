@@ -8,11 +8,6 @@ pub(crate) fn python_whitespace(character: char) -> bool {
     character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
 }
 
-/// `value` on one line: each run of white space one space, none at either end.
-pub(crate) fn one_line(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 static DIGIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\p{Nd}$").unwrap());
 /// A number as written without its leading zeros (`007` is `7`, `000` is `0`).
 pub(crate) fn plain_number(digits: &str) -> &str {
