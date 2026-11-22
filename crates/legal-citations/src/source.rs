@@ -860,7 +860,8 @@ fn kind(text: &str, anchors: &[String], extended_us: bool) -> &'static str {
 
 fn bare_citation(text: &str, kind: &str, extended_us: bool, us: Option<&[(String, &'static str)]>) -> String {
     let stripped = SHORT_FORM.replace_all(text, "");
-    let value = stripped.trim().trim_end_matches('.').trim();
+    // A part cut before what follows it ends on the comma or semicolon that led on ("2009 BCSC 386,"), no citation's.
+    let value = stripped.trim().trim_end_matches(['.', ',', ';', ':']).trim();
     if matches(&REFERENCE, value) { return value.into(); }
     let mut start = match kind {
         "case" => [&*NEUTRAL, &*REPORTER].into_iter().flat_map(|pattern| pattern.find_all(value))
