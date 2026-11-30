@@ -637,5 +637,48 @@
   "name": {
    "en": "South Africa"
   }
+ },
+ {
+  "id": "in",
+  "name": {
+   "en": "India"
+  }
+ },
+ {
+  "id": "my",
+  "name": {
+   "en": "Malaysia"
+  }
+ },
+ {
+  "id": "ke",
+  "name": {
+   "en": "Kenya"
+  }
+ },
+ {
+  "id": "ng",
+  "name": {
+   "en": "Nigeria"
+  }
+ },
+ {
+  "id": "ph",
+  "name": {
+   "en": "Philippines"
+  }
+ },
+ {
+  "id": "carib",
+  "name": {
+   "en": "Commonwealth Caribbean"
+  }
+ },
+ {
+  "id": "jm",
+  "name": {
+   "en": "Jamaica"
+  },
+  "parent": "carib"
  }
 ]

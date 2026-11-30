@@ -118,11 +118,11 @@ pub(crate) fn observed_form(text: &str) -> bool {
 fn supports_court(citation: &Citation, court: &str) -> bool {
     let registry = registry::registry();
     let reporter = citation.fields.reporter_id.as_deref()
-        .and_then(|id| registry.reporters.iter().find(|reporter| reporter.id == id));
+        .and_then(|id| registry.reporters().iter().find(|reporter| reporter.id() == id));
     if reporter.zip(registry.court(court)).is_some_and(|(reporter, court)|
         !crate::classify::reporter_supports_court(reporter, court)) { return false; }
     crate::classify::explicit_courts(citation).is_none_or(|courts|
-        courts.iter().any(|candidate| candidate.id == court))
+        courts.iter().any(|candidate| candidate.id() == court))
         && citation.court.as_ref().is_none_or(|candidate| candidate.id == court)
 }
 
@@ -147,7 +147,7 @@ fn observed_court_id(row: usize) -> &'static str {
     TABLE.court(TABLE.observed, row).expect("observed court")
 }
 
-pub(crate) fn observed_court(citation: &Citation) -> Option<&'static registry::Court> {
+pub(crate) fn observed_court(citation: &Citation) -> Option<registry::Court> {
     let form = legal_text::fold(&citation.span.text);
     if TABLE.blocked(&form) { return None; }
     let structural = key::key_in(citation, registry::registry());

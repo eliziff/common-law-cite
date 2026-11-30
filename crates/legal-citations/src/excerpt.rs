@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 type Hit = Range<usize>;
 
-use crate::screen::linear as grammar;
+use crate::prefilter::linear as grammar;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

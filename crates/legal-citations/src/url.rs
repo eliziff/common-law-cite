@@ -66,12 +66,12 @@ pub fn caselaw(citation: &Citation) -> Option<String> {
     let row = match division {
         None => court,
         Some(division) => {
-            let written = format!("{} ({})", court.neutral.first()?, division.content);
-            registry.courts.iter().find(|row| row.parent.as_deref() == Some(court.id.as_str())
-                && row.aliases.iter().any(|alias| alias.eq_ignore_ascii_case(&written)))?
+            let written = format!("{} ({})", court.neutral().first()?, division.content);
+            registry.courts().iter().find(|row| row.parent() == Some(court.id())
+                && row.aliases().iter().any(|alias| alias.eq_ignore_ascii_case(&written)))?
         }
     };
-    Some(row.caselaw.as_ref()?.replace("{year}", citation.fields.year.as_deref()?)
+    Some(row.caselaw()?.replace("{year}", citation.fields.year.as_deref()?)
         .replace("{number}", crate::text::plain_number(citation.fields.number.as_deref()?)))
 }
 

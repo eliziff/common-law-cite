@@ -3,11 +3,11 @@
 use super::{
     case_style_start_above, matched_style_above, statute_style_start_above, work_style_start_above,
     Anchor, CaseFloors, Hit, StyledFloors, ACCESS_DATE, AUTHORED_WORK, CHARTER, JOURNAL_ARTICLE,
-    JOURNAL_PATTERN, LINK_LEAD, ONLINE_SOURCE, REPORTER_PATTERN, SECONDARY_SCREEN,
+    JOURNAL_PATTERN, LINK_LEAD, ONLINE_SOURCE, QUOTED_WORK, REPORTER_PATTERN, SECONDARY_SCREEN,
 };
 use crate::metadata;
 use crate::model::Authority;
-use crate::screen::{backtracking, linear};
+use crate::prefilter::{backtracking, linear};
 use crate::text::javascript_whitespace;
 use crate::CitationStyle;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
@@ -62,16 +62,16 @@ impl SecondaryForm {
     }
 }
 
-pub(super) fn secondary_screen_ids() -> Vec<(&'static str, crate::screen::Dialect)> {
+pub(super) fn secondary_screen_ids() -> Vec<(&'static str, crate::prefilter::Dialect)> {
     SECONDARY_FORMS
         .iter()
         .map(|form| {
             (
                 form.id,
                 if form.linear {
-                    crate::screen::Dialect::Linear
+                    crate::prefilter::Dialect::Linear
                 } else {
-                    crate::screen::Dialect::Backtracking
+                    crate::prefilter::Dialect::Backtracking
                 },
             )
         })
@@ -193,10 +193,29 @@ pub(super) fn secondary_hits(
                 // A command paper's number and year ("(Cm 3782, 1997)") are its parliamentary series, not an imprint. A
                 // court/date tail is no publisher's imprint, and an authored work cannot claim a case core as its title.
                 "book_grammar" => !crate::classify::is_command_paper(matched)
-                    && (!["publisher_imprint", "oscola_imprint", "aglc_imprint"].into_iter().any(read) || {
-                        let authored = matched_style_above(&*AUTHORED_WORK, "work", value, start, styled.floor(start));
-                        authored != start && !primary.iter().any(|core|
-                            authored <= core.start && core.end <= start && family(core).0 == Authority::Case)
+                    && (![
+                        "publisher_imprint", "city_comma_imprint", "oscola_imprint", "aglc_imprint",
+                        "collection_year", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
+                    ].into_iter().any(read) || {
+                        let floor = styled.floor(start);
+                        let authored = {
+                            let a = matched_style_above(&*AUTHORED_WORK, "work", value, start, floor);
+                            if a < start {
+                                a
+                            } else if read("collection_year") || read("city_comma_imprint") || read("bare_ed_imprint") || read("bb_book_imprint") || read("year_press_imprint") {
+                                matched_style_above(&*QUOTED_WORK, "work", value, start, floor)
+                            } else {
+                                a
+                            }
+                        };
+                        let style_slice = &value[work_style_start_above(value, start, floor)..start];
+                        let has_title_letters = style_slice.chars().filter(|c| c.is_alphabetic()).count() >= 2;
+                        let overlaps_case = primary.iter().any(|core|
+                            authored < core.end && core.start < start && family(core).0 == Authority::Case);
+                        authored != start
+                            && has_title_letters
+                            && !overlaps_case
+                            && !looks_like_court_date_imprint(matched, style_slice)
                     }),
                 // The Charter's name before its enacting instrument styles that citation; it is no other.
                 "constitution_name_grammar" => !CHARTER.captures_all(&value[start..]).flatten().next().is_some_and(|captures|
@@ -208,13 +227,30 @@ pub(super) fn secondary_hits(
                     && (!matched.starts_with("Court") || !value[..start].strip_suffix(' ').is_some_and(|before| {
                         let word = &before[before.char_indices().rev().find(|(_, c)| !c.is_alphabetic())
                             .map_or(0, |(at, c)| at + c.len_utf8())..];
-                        !word.is_empty() && word.chars().all(|c| c.is_lowercase())
+                        !word.is_empty() && word.chars().all(char::is_lowercase)
                             && before.len() > word.len() && before[..before.len() - word.len()].ends_with(' ')
                     })),
-                // An edition and year in parentheses cite a book only after its author and title ("Hill, Remedies § 3.1
-                // (2d ed. 1977)").
                 "book_edition_grammar" => value[work_style_start_above(value, start, styled.floor(start))..start]
                     .chars().any(char::is_alphabetic),
+                "report_grammar" => {
+                    let after = &value[hit.end..];
+                    let line_before = &value[value[..start].rfind('\n').map_or(0, |n| n + 1)..start];
+                    let in_short_brackets = value[..start].ends_with('[') && after.contains(']')
+                        && !after[..after.find(']').unwrap_or(after.len())].contains('\n');
+                    let before_backref = after.split('\n').next().is_some_and(|line| {
+                        let tail = line.trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == ' ');
+                        let lower = tail.to_ascii_lowercase();
+                        lower.starts_with(", supra") || lower.starts_with(", ibid") || lower.starts_with(", id")
+                    });
+                    let coordinated = ["SOC", "RRA", "Request"].iter().any(|p| matched.starts_with(p))
+                        && line_before.trim_end().ends_with(" and");
+                    !in_short_brackets && !before_backref && !coordinated && (matched.starts_with('(')
+                        || ["SOC", "RRA", "Request", "AUC", "AER", "Budget"]
+                            .iter()
+                            .any(|prefix| matched.starts_with(prefix))
+                        || value[work_style_start_above(value, start, styled.floor(start))..start]
+                            .chars().any(char::is_alphabetic))
+                }
                 _ => true,
             }
         };
@@ -231,6 +267,9 @@ pub(super) fn secondary_hits(
                 let mut link_end = None;
                 ONLINE_SOURCE.find_all(value).filter_map(|matched| {
                     let link = link_core(value, matched.range());
+                    if non_citation_url(&value[link.clone()]) {
+                        return None;
+                    }
                     let alternate = link_end.is_some_and(|end| alternate_link(value, end, link.start));
                     link_end = Some(link_end_with_closer(value, &link));
                     (!alternate).then_some(link)
@@ -261,6 +300,55 @@ pub(super) fn secondary_hits(
     resolve(found, |anchor| &anchor.span)
 }
 
+/// Whether a parenthetical matching a publisher/OSCOLA imprint is actually a court-date tail
+/// (`(Minn. App. 2000)`, `(CA8 2003)`, `(D. Wyo. June 7, 2022)`) rather than a book imprint.
+fn looks_like_court_date_imprint(matched: &str, style_slice: &str) -> bool {
+    if style_slice.contains("Case ") && style_slice.contains("-cv-") {
+        return true;
+    }
+    let inner = matched
+        .trim()
+        .strip_prefix('(')
+        .and_then(|rest| rest.split(')').next())
+        .unwrap_or(matched);
+    // Books do not put exact month+day dates inside bare `(Publisher, Year)` imprints.
+    const MONTHS: [&str; 28] = [
+        "Jan.", "Feb.", "Mar.", "Apr.", "Aug.", "Sept.", "Sep.", "Oct.", "Nov.", "Dec.",
+        "Jan ", "Feb ", "Mar ", "Apr ", "May ", "June ", "July ", "Jun ", "Jul ",
+        "Aug ", "Sept ", "Sep ", "Oct ", "Nov ", "Dec ", "January ", "February ", "August ",
+    ];
+    const FULL_MONTHS: [&str; 4] = ["March ", "April ", "September ", "December "];
+    if MONTHS.iter().any(|m| inner.contains(m)) || FULL_MONTHS.iter().any(|m| inner.contains(m)) {
+        return true;
+    }
+    const COURT_MARKERS: [&str; 12] = [
+        "Cir.", "App.", "Dist.", "Ct.", "Bankr.", "S.D.", "N.D.", "E.D.", "W.D.", "M.D.", "C.D.", "D. ",
+    ];
+    if COURT_MARKERS.iter().any(|m| inner.contains(m)) {
+        return true;
+    }
+    // Federal circuit shorthand like `CA8 2003`, `CA2 2010`, `BAP 2015`.
+    let first_tok = inner.split_whitespace().next().unwrap_or("");
+    if let Some(rest) = first_tok.strip_prefix("CA") {
+        if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether `link` is a non-citation researcher/license metadata badge (ORCID or Creative Commons).
+fn non_citation_url(link: &str) -> bool {
+    let bare = link
+        .trim_start()
+        .strip_prefix("https://")
+        .or_else(|| link.trim_start().strip_prefix("http://"))
+        .unwrap_or_else(|| link.trim_start());
+    let bare = bare.strip_prefix("www.").unwrap_or(bare);
+    let lower = bare.to_ascii_lowercase();
+    lower.starts_with("orcid.org/") || lower.starts_with("creativecommons.org/licenses/")
+}
+
 /// A link without the sentence punctuation after it, or a closing bracket
 /// that encloses it rather than belonging to it ("<https://example.org/a>.",
 /// "[https://example.org/a]").
@@ -275,6 +363,7 @@ fn link_core(text: &str, mut link: Hit) -> Hit {
             ')' => unbalanced('('),
             ']' => unbalanced('['),
             '}' => unbalanced('{'),
+            '>' => unbalanced('<'),
             _ => false,
         };
         if !trailing || link.end - last.len_utf8() <= link.start { break; }
@@ -346,7 +435,7 @@ pub(super) fn occurrence_family(core: &str) -> Family {
     if REPORTER_PATTERN.find_screened(core).ok().flatten().is_some_and(|hit| whole(hit.start()..hit.end())) {
         return (Authority::Case, "reporter_grammar");
     }
-    (if core.contains("CanLII") { Authority::Case } else { Authority::Unknown }, "citation_grammar")
+    (if core.to_ascii_lowercase().contains("canlii") { Authority::Case } else { Authority::Unknown }, "citation_grammar")
 }
 
 pub(super) fn warm() {

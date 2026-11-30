@@ -208,3 +208,234 @@ fn html_round_trip_through_clean_extract_and_annotate() {
     let plain = annotate(&cleaned.text, &core);
     assert!(plain.contains("<a>2016 SCC 27</a>"), "{plain}");
 }
+
+#[test]
+fn short_form_disambiguates_using_work_last_page_extents() {
+    let text = "Alpha Co. v. Beta Co., 324 U.S. 515 (1945). Gamma Co. v. Delta Co., 324 U.S. 581 (1945). See 324 U.S. at 604.";
+    let without = extract(text, &Options::default());
+    assert_eq!(without[2].form, Form::Short);
+    assert_eq!(without[2].antecedent, None);
+    let options = Options {
+        extents: vec![legal_citations::Extent {
+            key: without[0].key.clone().expect("full key"),
+            last_page: Some(580),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let with = extract(text, &options);
+    assert_eq!(with[2].antecedent, Some(1));
+}
+
+#[test]
+fn us_short_form_matches_in_re_style_and_case_suffix() {
+    let in_re = extract(
+        "In re Campbell, 59 V.I. 701 (V.I. 2013). In re Gonzalez, 59 V.I. 710 (V.I. 2013). Later, In re Campbell, 59 V.I. at 716.",
+        &Options::default(),
+    );
+    assert_eq!(in_re[2].form, Form::Short);
+    assert_eq!(in_re[2].antecedent, Some(0));
+
+    let suffixed = extract(
+        "Alpha Co. v. SEC, 324 U.S. 515 (1945); Colorado Interstate Gas Co. v. FPC, 324 U.S. 581 (1945). Colorado Interstate Gas Co. case, 324 U.S. at 589.",
+        &Options::default(),
+    );
+    assert_eq!(suffixed[2].form, Form::Short);
+    assert_eq!(suffixed[2].antecedent, Some(1));
+}
+
+#[test]
+fn ibid_accepts_parallel_group_pages_and_non_page_pinpoints() {
+    let parallel_pin = extract(
+        "Disciplinary Counsel v. Motylinski, 134 Ohio St. 3d 562, 2012-Ohio-5779, 983 N.E.2d 1314 (2012). Id. at 1317.",
+        &Options::default(),
+    );
+    let parallel_ibid = parallel_pin.last().expect("ibid");
+    assert_eq!(parallel_ibid.form, Form::Ibid);
+    assert_eq!(parallel_ibid.antecedent, Some(0));
+
+    let footnote_pin = extract(
+        "Shamrock Oil & Gas Corp. v. Sheets, 313 U.S. 100 (1941). Ibid., n. 2.",
+        &Options::default(),
+    );
+    assert_eq!(footnote_pin[1].form, Form::Ibid);
+    assert_eq!(footnote_pin[1].antecedent, Some(0));
+
+    let para_pin = extract(
+        "Garcia v. Gillette, 2014-Ohio-1868, 2014 WL 1800429. Id. at ¶ 24.",
+        &Options::default(),
+    );
+    let para_ibid = para_pin.last().expect("ibid");
+    assert_eq!(para_ibid.form, Form::Ibid);
+    assert_eq!(para_ibid.antecedent, Some(0));
+
+    let reporter_para = extract(
+        "Vineberg v. Bissonnette, 548 F.3d 50 (1st Cir. 2008). Id. ¶ 6.",
+        &Options::default(),
+    );
+    assert_eq!(reporter_para[1].form, Form::Ibid);
+    assert_eq!(reporter_para[1].antecedent, None);
+
+    let reporter_sec = extract(
+        "Downer v. Aquamarine Operators, Inc., 701 S.W.2d 238 (Tex. 1985). Id. § 74.351(a).",
+        &Options::default(),
+    );
+    assert_eq!(reporter_sec[1].form, Form::Ibid);
+    assert_eq!(reporter_sec[1].antecedent, None);
+}
+
+#[test]
+fn unnumbered_footnotes_do_not_defer_later_body_citations() {
+    let header = "This disposition is not for publication.";
+    let body = "United States v. Lot 4, 904 F.2d 487 (9th Cir. 1990).";
+    let note1 = "See Lot 4, 904 F.2d at 491.";
+    let text = format!("{header}\n\n{body}\n\n{note1}");
+    let n1_start = header.len() + 2 + body.len() + 2;
+    let extracted = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": text,
+            "options": {
+                "resolve": true,
+                "notes": [
+                    {"number": u32::MAX, "sequence": u32::MAX, "start": 0, "end": header.len()},
+                    {"number": 1, "sequence": 0, "start": n1_start, "end": text.len()}
+                ]
+            }
+        }),
+    )
+    .unwrap();
+    assert_eq!(extracted["resolutions"][0]["antecedent"], 0, "{extracted}");
+}
+
+#[test]
+fn ibid_after_quoted_prose_in_footnote_ignores_prose_and_preserves_named_ibid() {
+    let olano = "United States v. Olano, 507 U.S. 725, 113 S.Ct. 1770 (1993). Rather, \"the phrase 'error or defect' is more simply read as 'error.' \" Id.";
+    let res_olano = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": olano,
+            "options": {"resolve": true, "notes": [{"number": 1, "sequence": 0, "start": 0, "end": olano.len()}]}
+        }),
+    )
+    .unwrap();
+    let olano_ibid = res_olano["resolutions"].as_array().unwrap().last().unwrap();
+    assert_eq!(olano_ibid["antecedent"], 0, "{res_olano}");
+
+    let monroe = "Monroe v. Pape, 365 U.S. 167, 81 S.Ct. 473 (1961), holding that an officer acts \"under color of law\" even when state law did not authorize his action, id. at 183.";
+    let res_monroe = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": monroe,
+            "options": {"resolve": true, "notes": [{"number": 2, "sequence": 0, "start": 0, "end": monroe.len()}]}
+        }),
+    )
+    .unwrap();
+    let monroe_ibid = res_monroe["resolutions"].as_array().unwrap().last().unwrap();
+    assert_eq!(monroe_ibid["antecedent"], 0, "{res_monroe}");
+
+    let note1 = "Delgamuukw v British Columbia, [1997] 3 SCR 1010 [Delgamuukw]; R v Jordan, 2016 SCC 27.";
+    let note2 = "Delgamuukw, ibid at para 165.";
+    let named = format!("{note1}\n\n{note2}");
+    let res_named = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": named,
+            "options": {"resolve": true, "notes": [
+                {"number": 3, "sequence": 0, "start": 0, "end": note1.len()},
+                {"number": 4, "sequence": 0, "start": note1.len() + 2, "end": named.len()}
+            ]}
+        }),
+    )
+    .unwrap();
+    assert_eq!(res_named["resolutions"][0]["antecedent"], 0, "{res_named}");
+    assert_eq!(res_named["resolutions"][0]["reason"], "ibid_named", "{res_named}");
+}
+
+#[test]
+fn abbreviation_periods_do_not_truncate_supra_case_names() {
+    let ware = extract(
+        "Confectionary & Tobacco Drivers and Ware. U. v. NLRB, 312 F.2d 108 (2d Cir. 1963). See Confectionary & Tobacco Drivers and Ware. U., supra, at 112.",
+        &Options::default(),
+    );
+    assert_eq!(ware[1].form, Form::Supra);
+    assert_eq!(
+        ware[1].short_name.as_deref(),
+        Some("Confectionary & Tobacco Drivers and Ware. U.")
+    );
+    assert_eq!(ware[1].antecedent, Some(0));
+
+    let bluefield = extract(
+        "Bluefield Co. v. Pub. Serv. Comm., 262 U.S. 679 (1923). Bluefield Co. v. Pub. Serv. Comm., supra, 691-692.",
+        &Options::default(),
+    );
+    assert_eq!(bluefield[1].form, Form::Supra);
+    assert_eq!(
+        bluefield[1].short_name.as_deref(),
+        Some("Bluefield Co. v. Pub. Serv. Comm.")
+    );
+    assert_eq!(bluefield[1].antecedent, Some(0));
+}
+
+#[test]
+fn parallel_short_forms_inherit_antecedent_across_reporters() {
+    let hunt = extract(
+        "Other v. State, 97 S.Ct. 100 (1977). Hunt v. Washington Apple Comm'n, 432 U.S. 333, 97 S.Ct. 2434 (1977). Hunt, 432 U.S. at 350, 97 S.Ct. at 2445. Hunt, 432 U.S., at 347, [97 S.Ct., at 2443].",
+        &Options::default(),
+    );
+    assert_eq!(hunt[4].form, Form::Short);
+    assert_eq!(hunt[4].antecedent, Some(1));
+    assert_eq!(hunt[6].form, Form::Short);
+    assert_eq!(hunt[6].antecedent, Some(1));
+
+    let montana = extract(
+        "Montana v. United States, 440 U.S. 147, 59 L. Ed. 2d 210 (1979). Montana v. United States, 440 U.S. at 153, 99 S. Ct. at 973.",
+        &Options::default(),
+    );
+    let par_sct = montana.last().expect("99 S. Ct.");
+    assert_eq!(par_sct.form, Form::Short);
+    assert_eq!(par_sct.antecedent, Some(0));
+
+    // Two comma-separated short cites in the same reporter series never inherit.
+    let same_series = extract(
+        "Roe v. Wade, 410 U.S. 113 (1973). 410 U.S. at 153, 412 U.S. at 200.",
+        &Options::default(),
+    );
+    assert_eq!(same_series[2].form, Form::Short);
+    assert_eq!(same_series[2].antecedent, None);
+}
+
+#[test]
+fn out_of_order_footnote_numbers_do_not_invert_body_citation_order() {
+    let n5 = "Preliminary footnote five.";
+    let body_full = "United States v. Brandao, 448 F.Supp.2d 311 (D.Mass. 2006). United States v. Marino, 277 F.3d 11 (1st Cir. 2002).";
+    let n1 = "First footnote.";
+    let body_short_marino = "Marino, 277 F.3d at 33.";
+    let n3 = "Third footnote.";
+    let body_short_brandao = "Brandao, 448 F.Supp.2d at 317.";
+    let parts = [n5, body_full, n1, body_short_marino, n3, body_short_brandao];
+    let text = parts.join("\n\n");
+    let mut off = 0usize;
+    let mut spans = Vec::new();
+    for p in parts {
+        spans.push((off, off + p.len()));
+        off += p.len() + 2;
+    }
+    let extracted = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": text,
+            "options": {
+                "resolve": true,
+                "notes": [
+                    {"number": 5, "sequence": 0, "start": spans[0].0, "end": spans[0].1},
+                    {"number": 1, "sequence": 0, "start": spans[2].0, "end": spans[2].1},
+                    {"number": 3, "sequence": 0, "start": spans[4].0, "end": spans[4].1}
+                ]
+            }
+        }),
+    )
+    .unwrap();
+    assert_eq!(extracted["resolutions"][0]["antecedent"], 1, "{extracted}");
+    assert_eq!(extracted["resolutions"][1]["antecedent"], 0, "{extracted}");
+}

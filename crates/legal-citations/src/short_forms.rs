@@ -109,7 +109,16 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
             let words = title.split_whitespace().collect::<Vec<_>>();
             let acronym = words.iter().filter_map(|word| word.chars().next())
                 .filter(|character| character.is_uppercase()).collect::<String>();
-            if words.len() >= 3 && acronym.chars().count() >= 2 { add(&acronym); }
+            if words.len() >= 3 && acronym.chars().count() >= 2 {
+                add(&acronym);
+                let after_title = clean[captures.get(0).unwrap().end()..].trim_start_matches([',', ' ']);
+                if after_title.len() >= 4
+                    && after_title.as_bytes()[..4].iter().all(u8::is_ascii_digit)
+                    && matches!(&after_title.as_bytes()[..2], b"16" | b"17" | b"18" | b"19" | b"20")
+                {
+                    add(&format!("{acronym} {}", &after_title[..4]));
+                }
+            }
         }
     }
     if matches!(kind, Authority::Journal | Authority::Book | Authority::BookChapter | Authority::GovernmentDocument | Authority::Webpage) {
@@ -768,11 +777,41 @@ fn clause_name(prior: &str) -> String {
 
 /// The names an ibid written after another citation in its note is given ("…; Tham, “Anti-Assignment Clauses”, ibid
 /// at 290", "noted in J.J., ibid"): its clause's words and the name a lead-in ends with, where they run up to it or to
-/// a comma before it. None where a colon or a parenthesis leads into the ibid (": ibid at para 44", "(ibid at 40)").
+/// a comma before it. None where a colon, closing quote, bracket, or prose sentence break precedes the ibid.
 pub(crate) fn ibid_names(prior: &str) -> Vec<String> {
     let prior = prior.trim_end();
-    if prior.is_empty() || prior.ends_with([':', '(', '[', '.', ';']) { return Vec::new(); }
+    if prior.is_empty()
+        || prior.ends_with([':', '(', '[', '.', ';', '"', '”', '’', '\'', ')', ']', '?', '!'])
+        || has_prose_sentence_break(prior)
+    {
+        return Vec::new();
+    }
     clause_names(prior, None)
+}
+
+fn has_prose_sentence_break(prior: &str) -> bool {
+    if prior.trim_start().starts_with('.')
+        || [".” ", ".”", "?” ", "! ”", "?\""].iter().any(|break_mark| prior.contains(break_mark))
+    {
+        return true;
+    }
+    // Text containing prose words after a closing quote (e.g. a quoted holding followed by "even when ...") is a sentence, not a title.
+    if let Some(after_quote) = prior.rsplit(['”', '"', '»']).next().filter(|_| prior.contains(['”', '"', '»'])) {
+        if after_quote.chars().any(char::is_alphabetic) {
+            return true;
+        }
+    }
+    let bytes = prior.as_bytes();
+    for (at, _) in prior.match_indices(". ") {
+        let word = prior[..at]
+            .rsplit(|c: char| !c.is_alphabetic())
+            .next()
+            .unwrap_or("");
+        if word.chars().count() >= 3 && bytes.get(at + 2).is_some() {
+            return true;
+        }
+    }
+    false
 }
 
 /// A reference's clause words before it ([`clause_name`]), then `reader`'s name, then the name a lead-in ends with, each once.

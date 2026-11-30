@@ -15,7 +15,7 @@ macro_rules! grammars {
     (@warm built $name:ident) => { std::sync::LazyLock::force(&$name); };
     ($($vis:vis $kind:ident $name:ident: $ty:ty = $init:expr;)*) => {
         $($vis static $name: std::sync::LazyLock<$ty> = std::sync::LazyLock::new(|| $init);)*
-        fn warm_grammars() { $(crate::screen::grammars!(@warm $kind $name);)* }
+        fn warm_grammars() { $(crate::prefilter::grammars!(@warm $kind $name);)* }
     };
 }
 pub(crate) use grammars;
@@ -29,11 +29,11 @@ pub(crate) enum Dialect {
 }
 
 impl Dialect {
-    fn literals(self, id: &str) -> Option<Vec<String>> {
+    fn literals(self, id: &str) -> Option<Vec<&'static str>> {
         let entry = crate::grammar_literals::entry(id);
         match self {
-            Self::Linear => entry.linear.clone(),
-            Self::Backtracking => entry.backtracking.clone(),
+            Self::Linear => entry.linear(),
+            Self::Backtracking => entry.backtracking(),
         }
     }
 }
@@ -45,11 +45,15 @@ pub(crate) struct Screened<G> {
     compile: Box<dyn Fn() -> G + Send + Sync>,
     literals: Option<AhoCorasick>,
     /// The named group every match opens with.
-    leading: Option<String>,
+    leading: Option<&'static str>,
 }
 
 impl<G> Screened<G> {
-    pub(crate) fn new(compile: impl Fn() -> G + Send + Sync + 'static, literals: Option<Vec<String>>) -> Self {
+    pub(crate) fn new<I, P>(compile: impl Fn() -> G + Send + Sync + 'static, literals: Option<I>) -> Self
+    where
+        I: IntoIterator<Item = P>,
+        P: AsRef<[u8]>,
+    {
         Self { grammar: OnceLock::new(), compile: Box::new(compile),
             literals: literals.map(|literals| AhoCorasick::new(literals).expect("grammar literals")), leading: None }
     }
@@ -139,7 +143,7 @@ impl Screened<legal_grammar::StartGrammar> {
     /// [`legal_grammar::compile_start_table_entry`] with its literals: a grammar read only for where a match starts,
     /// which is where the group its every match opens with does, or, having no such group, for where its groups do.
     pub(crate) fn start(id: &'static str) -> Self {
-        let leading = crate::grammar_literals::entry(id).leading.clone();
+        let leading = crate::grammar_literals::entry(id).leading();
         let groups = leading.is_none();
         let mut screened = Self::new(move || or_panic(legal_grammar::compile_start_table_entry(id, groups)), Dialect::Linear.literals(id));
         screened.leading = leading;
@@ -150,7 +154,7 @@ impl Screened<legal_grammar::StartGrammar> {
 impl GroupStart for Screened<legal_grammar::StartGrammar> {
     fn group_start(&self, group: &str, text: &str) -> Option<usize> {
         if !self.may_match(text) { return None; }
-        self.grammar().start((self.leading.as_deref() != Some(group)).then_some(group), text)
+        self.grammar().start((self.leading != Some(group)).then_some(group), text)
     }
 }
 
@@ -159,7 +163,7 @@ impl Screened<CompiledEcmascriptGrammar> {
     pub(crate) fn linear(id: &'static str) -> Self {
         let mut screened = Self::new(move || linear(id),
             Dialect::Linear.literals(id));
-        screened.leading = crate::grammar_literals::entry(id).leading.clone();
+        screened.leading = crate::grammar_literals::entry(id).leading();
         screened
     }
 
@@ -203,15 +207,15 @@ pub(crate) struct Screen {
 
 impl Screen {
     pub(crate) fn new(entries: &[(&str, Dialect)]) -> Self {
-        let mut literals = Vec::<String>::new();
+        let mut literals = Vec::<&'static str>::new();
         let mut owners = Vec::<Vec<usize>>::new();
-        let mut index = HashMap::<String, usize>::new();
+        let mut index = HashMap::<&'static str, usize>::new();
         let mut open = Vec::with_capacity(entries.len());
         for (slot, (id, dialect)) in entries.iter().enumerate() {
             let found = dialect.literals(id);
             open.push(found.is_none());
             for literal in found.into_iter().flatten() {
-                let at = *index.entry(literal.clone()).or_insert_with(|| {
+                let at = *index.entry(literal).or_insert_with(|| {
                     literals.push(literal);
                     owners.push(Vec::new());
                     owners.len() - 1

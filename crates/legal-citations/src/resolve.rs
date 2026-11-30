@@ -32,7 +32,6 @@
 //! [`NoteRange::number`] and [`NoteRange::sequence`] and never infers numbering.
 
 use crate::model::{Citation, Form};
-use crate::text::decimal;
 use crate::{Linking, NoteRange};
 use crate::source::SourcePart;
 use crate::short_forms::{self, ReferenceSource};
@@ -40,6 +39,7 @@ use serde::Serialize;
 use std::{cell::OnceCell, collections::HashMap};
 
 mod authorities;
+mod matchers;
 mod names;
 
 pub use authorities::authorities;
@@ -114,25 +114,50 @@ pub(crate) fn set_antecedents(citations: &mut [Citation], resolutions: &[Resolut
     }
 }
 
+/// Shared document inputs for [`resolve_with_sources`].
+pub(crate) struct ResolveInput<'a> {
+    pub(crate) notes: Option<&'a [NoteRange]>,
+    pub(crate) links: &'a [(usize, usize)],
+    pub(crate) reading_order: Option<Vec<usize>>,
+    pub(crate) source_parts: &'a [SourcePart],
+    pub(crate) linking: &'a Linking,
+    pub(crate) extents: &'a [crate::Extent],
+    pub(crate) text: Option<&'a str>,
+}
+
 /// The resolution of every non-full citation with the reason for it, without changing the citations.
 pub fn resolve_with_reasons(citations: &[Citation]) -> Vec<Resolution> {
-    resolve_with_sources(citations, None, &[], None, &[], &Linking::for_tier(crate::SplitTier::default()), &[], None)
+    let linking = Linking::for_tier(crate::SplitTier::default());
+    resolve_with_sources(citations, ResolveInput {
+        notes: None,
+        links: &[],
+        reading_order: None,
+        source_parts: &[],
+        linking: &linking,
+        extents: &[],
+        text: None,
+    })
 }
 
 /// Resolve references against ordered citation and source-part identities with `linking`'s mechanisms. A document's
 /// notes split into parts are read as their rows; citations outside them one by one. URLs enrich the result after an
 /// antecedent has been identified.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn resolve_with_sources(
-    citations: &[Citation], notes: Option<&[NoteRange]>, links: &[(usize, usize)],
-    reading_order: Option<Vec<usize>>, source_parts: &[SourcePart], linking: &Linking,
-    extents: &[crate::Extent], text: Option<&str>,
-) -> Vec<Resolution> {
+pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'_>) -> Vec<Resolution> {
+    let ResolveInput { notes, links, reading_order, source_parts, linking, extents, text } = input;
     let notes = notes.filter(|notes| !notes.is_empty());
-    let note_of = citations.iter().map(|citation| notes.and_then(|notes| notes.iter().position(|note|
+    let note_of: Vec<Option<usize>> = citations.iter().map(|citation| notes.and_then(|notes| notes.iter().position(|note|
         note.start <= citation.span.start && citation.span.start < note.end))).collect();
+    let in_authority_list: std::collections::HashSet<usize> = text
+        .map(|text| crate::find::authority_list_citations(text, citations, notes.unwrap_or(&[])))
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
     let clustered = authorities_with_resolutions(citations, links, &[]).into_iter().flat_map(|cluster| {
-        let first = cluster[0];
+        let first = cluster
+            .iter()
+            .copied()
+            .find(|index| !in_authority_list.contains(index))
+            .unwrap_or(cluster[0]);
         cluster.into_iter().map(move |index| (index, first))
     }).collect::<HashMap<_, _>>();
     let full_authority: Vec<_> = citations.iter().map(|citation|
@@ -141,8 +166,21 @@ pub(crate) fn resolve_with_sources(
     for (position, _) in citations.iter().enumerate().filter(|(_, citation)| citation.form == Form::Full) {
         authority_members.entry(full_authority[position]).or_default().push(position);
     }
+    let history_targets: std::collections::HashSet<usize> = citations
+        .iter()
+        .flat_map(|citation| citation.history.iter().filter_map(|item| item.target))
+        .collect();
+    let mut parallel_heads: HashMap<usize, usize> = HashMap::new();
+    for (position, citation) in citations.iter().enumerate() {
+        if note_of[position].is_none() {
+            if let Some(group) = citation.parallel_group {
+                parallel_heads.entry(group).or_insert(position);
+            }
+        }
+    }
     let mut resolver = Resolver {
         citations, text, extents, notes, note_of, full_authority, authority_members, reading_order, source_parts, linking,
+        in_authority_list, history_targets, parallel_heads,
         resolved: vec![None; citations.len()], done: vec![false; citations.len()],
         source_urls: HashMap::new(), source_origins: HashMap::new(), renumbered: false, drift: None,
         names: citations.iter().map(|_| OnceCell::new()).collect(),
@@ -200,8 +238,24 @@ struct Resolver<'a> {
     name_words: Vec<OnceCell<Vec<Vec<String>>>>,
     /// The mechanisms references link with.
     linking: &'a Linking,
+    /// Indices of full/reference citations sitting inside a Table/List of Authorities.
+    in_authority_list: std::collections::HashSet<usize>,
+    /// Citation indices referenced as subsequent history (`citation.history[..].target`).
+    history_targets: std::collections::HashSet<usize>,
+    /// Earliest body-text citation position for each `parallel_group`.
+    parallel_heads: HashMap<usize, usize>,
     /// Each citation's position by its index.
     positions: HashMap<usize, usize>,
+}
+
+/// Functional role of a note `SourcePart` for linking and `ibid` barrier handling.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum PartRole {
+    Authority,
+    Reference,
+    OpaqueWork,
+    SubordinateHistory,
+    Prose,
 }
 
 /// What a reference resolves to: an authority (a full citation's index, or its parallel group's first), or a note
@@ -235,6 +289,13 @@ struct History {
     note_sources: Vec<Option<Target>>,
 }
 
+struct PartState<'s> {
+    history: &'s mut History,
+    previous: &'s mut Option<usize>,
+    seen: &'s mut [bool],
+    output: &'s mut Vec<Resolution>,
+}
+
 impl<'a> Resolver<'a> {
     fn names(&self, position: usize) -> &[String] {
         self.names[position].get_or_init(|| candidate_names(&self.citations[position]))
@@ -256,8 +317,12 @@ impl<'a> Resolver<'a> {
         let hint = legal_text::fold(&short_forms::supra_hint(text, true));
         if hint.is_empty() { return None; }
         let notes = self.notes?;
-        let mut named = self.citations.iter().enumerate().filter(|(at, other)|
-            other.span.start < citation.span.start && names[*at].contains(&hint))
+        let rank = self.reading_rank(notes);
+        let pos_rank = rank(position);
+        let mut named = self.citations.iter().enumerate().filter(|&(at, _)|
+            !self.in_authority_list.contains(&self.citations[at].index)
+                && rank(at) < pos_rank
+                && names[at].contains(&hint))
             .filter_map(|(at, _)| self.note_of[at]).map(|note| u64::from(notes[note].number)).collect::<Vec<_>>();
         named.dedup();
         let [cited] = named.as_slice() else { return None };
@@ -279,28 +344,70 @@ impl<'a> Resolver<'a> {
             .filter_map(|at| self.name_note_drift(at, &names, &numbered)).collect()
     }
 
+    /// Logical reading-order rank for `position` given `notes`: when any note supplies a body `anchor`,
+    /// footnotes sort right after their body anchor rather than at the end of a concatenated unit buffer,
+    /// while unanchored numbered notes inherit the preceding anchored note's anchor so footnote numbering stays monotone.
+    fn reading_rank<'n>(&'n self, notes: &'n [NoteRange]) -> impl Fn(usize) -> (usize, u8, u32, i64, usize) + 'n {
+        let any_anchored = notes.iter().any(|note| note.anchor.is_some());
+        let effective_anchors = if any_anchored {
+            let mut anchors: Vec<usize> = notes.iter().map(|n| n.anchor.unwrap_or(n.start)).collect();
+            let mut ordered: Vec<usize> = (0..notes.len())
+                .filter(|&i| notes[i].anchor.is_some() || notes[i].number != u32::MAX)
+                .collect();
+            ordered.sort_by_key(|&i| (notes[i].sequence, notes[i].number, notes[i].start, i));
+            let mut last = 0usize;
+            for i in ordered {
+                if let Some(a) = notes[i].anchor {
+                    last = a;
+                } else {
+                    anchors[i] = last;
+                }
+            }
+            anchors
+        } else {
+            Vec::new()
+        };
+        move |position: usize| {
+            let citation = &self.citations[position];
+            if any_anchored {
+                if let Some(note) = self.note_of[position] {
+                    let n = &notes[note];
+                    let anchor = effective_anchors[note];
+                    (anchor, 1u8, n.sequence, n.number as i64, citation.span.start)
+                } else {
+                    (citation.span.start, 0u8, 0u32, -1i64, citation.span.start)
+                }
+            } else {
+                let note_rank = match self.note_of[position] {
+                    Some(note) => Some(note),
+                    None => notes
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, note)| {
+                            note.end <= citation.span.start
+                                && note.number != u32::MAX
+                                && note.sequence != u32::MAX
+                        })
+                        .max_by_key(|(_, note)| (note.sequence, note.number, note.end))
+                        .map(|(note, _)| note),
+                };
+                let (sequence, number) = note_rank.map_or((0, -1), |note|
+                    (notes[note].sequence, notes[note].number as i64));
+                (0, 0, sequence, number, citation.span.start)
+            }
+        }
+    }
+
     /// Citations in reading order: notes in their supplied order, and a
     /// citation outside every note after the last note that starts before it.
     fn order(&self) -> Vec<usize> {
         if let Some(order) = &self.reading_order { return order.clone(); }
         let mut order = (0..self.citations.len()).collect::<Vec<_>>();
         if let Some(notes) = self.notes {
-            let rank = |position: usize| -> (u32, i64, usize) {
-                let citation = &self.citations[position];
-                let note_rank = match self.note_of[position] {
-                    Some(note) => Some(note),
-                    None => notes
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, note)| note.end <= citation.span.start)
-                        .max_by_key(|(_, note)| note.end)
-                        .map(|(note, _)| note),
-                };
-                let (sequence, number) = note_rank.map_or((0, -1), |note|
-                    (notes[note].sequence, notes[note].number as i64));
-                (sequence, number, citation.span.start)
-            };
+            let rank = self.reading_rank(notes);
             order.sort_by_key(|&position| rank(position));
+        } else {
+            order.sort_by_key(|&position| self.citations[position].span.start);
         }
         order
     }
@@ -310,12 +417,27 @@ impl<'a> Resolver<'a> {
         let mut output = Vec::new();
         let mut previous = None;
         let mut seen = vec![false; self.citations.len()];
-        let note_count = self.notes.map_or(0, |notes| notes.len());
+        let note_count = self.notes.map_or(0, <[_]>::len);
+        let has_anchors = self.notes.is_some_and(|notes| notes.iter().any(|note| note.anchor.is_some()));
         let has_citations = (0..note_count).map(|note|
             self.note_of.contains(&Some(note))).collect::<Vec<_>>();
         let mut handled_notes = vec![false; note_count];
         for position in self.order() {
             if seen[position] { continue; }
+            if self.in_authority_list.contains(&self.citations[position].index) {
+                if self.citations[position].form != Form::Full {
+                    output.push(Resolution {
+                        index: self.citations[position].index,
+                        antecedent: None,
+                        url: None,
+                        source_part: None,
+                        target_part: None,
+                        reason: "authority_list",
+                    });
+                }
+                seen[position] = true;
+                continue;
+            }
             if let Some(note) = self.note_of[position].filter(|_| !self.source_parts.is_empty()) {
                 let missing = (0..note_count).filter(|&other|
                     !handled_notes[other] && !has_citations[other]
@@ -324,11 +446,21 @@ impl<'a> Resolver<'a> {
                             (notes[other].sequence, notes[other].number) < (notes[note].sequence, notes[note].number)
                         } else { other < note }).collect::<Vec<_>>();
                 for other in missing {
-                    self.process_note(other, &mut history, &mut previous, &mut seen, &mut output);
+                    if has_anchors {
+                        let mut note_previous = previous;
+                        self.process_note(other, &mut history, &mut note_previous, &mut seen, &mut output);
+                    } else {
+                        self.process_note(other, &mut history, &mut previous, &mut seen, &mut output);
+                    }
                     handled_notes[other] = true;
                 }
                 if !handled_notes[note] {
-                    self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
+                    if has_anchors {
+                        let mut note_previous = previous;
+                        self.process_note(note, &mut history, &mut note_previous, &mut seen, &mut output);
+                    } else {
+                        self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
+                    }
                     handled_notes[note] = true;
                 }
             } else {
@@ -341,7 +473,12 @@ impl<'a> Resolver<'a> {
             let remaining = (0..note_count).filter(|&note| !handled_notes[note] && !has_citations[note])
                 .collect::<Vec<_>>();
             for note in remaining {
-                self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
+                if has_anchors {
+                    let mut note_previous = previous;
+                    self.process_note(note, &mut history, &mut note_previous, &mut seen, &mut output);
+                } else {
+                    self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
+                }
             }
         }
         output.sort_by_key(|resolution| resolution.index);
@@ -365,18 +502,19 @@ impl<'a> Resolver<'a> {
         let prior_records = history.records.len();
         history.note_sources.clear();
         history.principal = None;
+        let mut state = PartState { history, previous, seen, output };
         for (_, event, index) in parts {
             if event == 0 {
-                self.process_part(note, index, prior_records, history, previous, seen, output);
-            } else if !seen[index] {
-                self.process_citation(index, history, previous, output, None, true);
-                seen[index] = true;
+                self.process_part(note, index, prior_records, &mut state);
+            } else if !state.seen[index] {
+                self.process_citation(index, state.history, state.previous, state.output, None, true);
+                state.seen[index] = true;
                 // A citation the splitter cut across parts ("Bill S-208, An Act to Amend the Criminal Code (" |
                 // "Independence of the Judiciary), …") is a source the note names, as a part would be.
                 if self.citations[index].form == Form::Full {
                     let target = self.resolved[index];
-                    history.note_sources.push(target);
-                    history.last_part_target = Some(target);
+                    state.history.note_sources.push(target);
+                    state.history.last_part_target = Some(target);
                 }
             }
         }
@@ -391,9 +529,11 @@ impl<'a> Resolver<'a> {
         history.previous_note_records = (prior_records, history.records.len());
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn process_part(&mut self, note: usize, part_index: usize, prior_records: usize, history: &mut History,
-        previous: &mut Option<usize>, seen: &mut [bool], output: &mut Vec<Resolution>) {
+    fn process_part(&mut self, note: usize, part_index: usize, prior_records: usize, state: &mut PartState<'_>) {
+        let history = &mut *state.history;
+        let previous = &mut *state.previous;
+        let seen = &mut *state.seen;
+        let output = &mut *state.output;
         // The work the part before in this note named, which an ibid opening this part continues from.
         let sibling = history.note_sources.last().copied();
         let part = &self.source_parts[part_index];
@@ -420,8 +560,19 @@ impl<'a> Resolver<'a> {
             });
         }
         let mut ref_form = short_forms::reference_form(&part.text);
-        // A part opening with an ibid the finder reads in another spelling (Bluebook "Id. at 9", "See id.") is an ibid.
-        let signal = |words: &str| short_forms::strip_signals(words).trim().is_empty();
+        // A part opening with an ibid the finder reads in another spelling (Bluebook "Id. at 9", "See id.", NZLSG "12 At [148]") is an ibid.
+        let signal = |words: &str| {
+            let trimmed = words.trim_start();
+            let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
+            let rest = if (1..=4).contains(&digits)
+                && trimmed[digits..].starts_with(|c: char| c.is_whitespace() || c == '.')
+            {
+                trimmed[digits..].trim_start_matches(['.', ' ', '\t'])
+            } else {
+                words
+            };
+            short_forms::strip_signals(rest).trim().is_empty()
+        };
         if ref_form.is_none() && positions.first().is_some_and(|&(_, position)| self.citations[position].form == Form::Ibid
             && part.text.get(..self.citations[position].span.start.saturating_sub(part.start)).is_some_and(signal)) {
             ref_form = Some(Form::Ibid);
@@ -605,13 +756,24 @@ impl<'a> Resolver<'a> {
         // Prose, a part inside another part's parentheses ("Criminal Code, …, s 241.2(2) (" | "As amended by …") and a
         // decision's subsequent history ("rev'g 2022 ONSC 5886") are no source an ibid continues from; the history
         // stays at hand for an ibid that names its court.
-        let history_part = ref_form.is_none() && !full.is_empty()
-            && full.iter().all(|citation| self.is_history(note, part.start, citation.index));
-        let prose = ref_form.is_none() && !self.is_source(part, &positions, fields);
-        let enclosed = ref_form.is_none() && self.inside_parentheses(note, part.start);
         // A short form bracketed after a decision's subsequent history or a parenthetical names the citation
         // they follow ("…, aff'g … 2021 BCSC 2344 [Rooney]"), unless it names the history's court ("[Hak QCCA]").
-        if self.linking.short_forms && (history_part || enclosed) && !several_full && part.text.contains('[') {
+        let role = if ref_form.is_some() {
+            PartRole::Reference
+        } else if !full.is_empty() && full.iter().all(|citation| self.is_history(note, part.start, citation.index)) {
+            PartRole::SubordinateHistory
+        } else if self.inside_parentheses(note, part.start) || !self.is_source(part, &positions, fields) {
+            PartRole::Prose
+        } else if full.is_empty() {
+            PartRole::OpaqueWork
+        } else {
+            PartRole::Authority
+        };
+        let subordinate_or_enclosed = role == PartRole::SubordinateHistory || self.inside_parentheses(note, part.start);
+        let history_part = role == PartRole::SubordinateHistory;
+        let prose = role == PartRole::Prose && !self.inside_parentheses(note, part.start);
+        let enclosed = role == PartRole::Prose && self.inside_parentheses(note, part.start);
+        if self.linking.short_forms && subordinate_or_enclosed && !several_full && part.text.contains('[') {
             if let (Some(short), Some(principal)) = (short_form.clone(), history.principal) {
                 let mut said = short.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
                     .map(str::to_lowercase).collect::<Vec<_>>();
@@ -631,7 +793,7 @@ impl<'a> Resolver<'a> {
         if !several_full {
             history.records.push(self.source_record(Some(range), part.text.clone(), record_target, short_form,
                 Some(part_index), work_kind));
-            if ref_form.is_none() && !history_part && !prose && !enclosed {
+            if role == PartRole::Authority || role == PartRole::OpaqueWork {
                 history.principal = Some(history.records.len() - 1);
             }
         }
@@ -646,361 +808,6 @@ impl<'a> Resolver<'a> {
         history.last_part_target = Some(part_target);
     }
 
-    /// A supra's own clause in its part: the whole part where the supra is its one citation and writes no short name;
-    /// else its own words where they open it, or else the words from the end of the citation before it (or the part's
-    /// start) to its end.
-    fn supra_clause(&self, part: &'a SourcePart, positions: &[(usize, usize)], position: usize) -> &'a str {
-        let citation = &self.citations[position];
-        let own = &citation.full_span;
-        // Its own words open its clause where they write its name, or a parenthesis it opens ("(supra note 6 at 679)").
-        let opened = citation.style.is_some() || own.text.get(..short_forms::supra_position(&own.text).unwrap_or(0))
-            .is_some_and(|before| before.chars().any(|c| c.is_alphanumeric() || c == '('));
-        if opened { return &own.text; }
-        if positions.len() == 1 { return &part.text; }
-        let at = positions.iter().position(|&(_, other)| other == position).expect("the part's citation");
-        let start = at.checked_sub(1).map_or(part.start, |before| self.citations[positions[before].1].full_span.end).min(own.start);
-        self.text.and_then(|text| text.get(start..own.end)).unwrap_or(&own.text)
-    }
-
-    /// A supra of a part read from its clause ([`Self::supra_clause`]), or the part's text where the part's supra is no
-    /// citation, against the works the notes before named.
-    fn part_supra(&self, part: &'a SourcePart, positions: &[(usize, usize)], registry: &[ReferenceSource], sequence: u32,
-        position: Option<usize>) -> Found {
-        let text = position.map_or(part.text.as_str(), |position| self.supra_clause(part, positions, position));
-        self.resolve_supra_text(text, registry, Some(sequence), position)
-
-    }
-
-    /// Whether the citation is the subsequent history of a citation earlier in its note.
-    fn is_history(&self, note: usize, before: usize, index: usize) -> bool {
-        self.citations.iter().enumerate().any(|(position, other)| self.note_of[position] == Some(note)
-            && other.span.start < before && other.history.iter().any(|item| item.target == Some(index)))
-    }
-
-    /// Whether a part names a source: a citation, a recognized kind of work, a grammar anchor, a pinpoint
-    /// ("…, Definitive Proxy Statement (Schedule 14A), at 67"), a web address, a short form of its own or the
-    /// year of a work ("Ronald Dworkin, Taking Rights Seriously
-    /// (London, Duckworth, 1977)"). A part of plain prose ("This is especially true in the northern
-    /// regions.") does none of these.
-    fn is_source(&self, part: &SourcePart, positions: &[(usize, usize)], fields: &crate::source::SourceFields) -> bool {
-        positions.iter().any(|&(_, position)| self.citations[position].form != Form::Unknown)
-            || fields.kind != "other" || !fields.short_form.is_empty() || !part.anchors.is_empty()
-            || !fields.page_pinpoints.is_empty() || !fields.pinpoint_fragments.is_empty()
-            || (!fields.link_candidate.is_empty() && fields.link_candidate != "other")
-            || short_forms::names_year(&part.text)
-    }
-
-    /// Whether a part starts inside parentheses an earlier part of its note opened.
-    fn inside_parentheses(&self, note: usize, start: usize) -> bool {
-        let range = &self.notes.expect("owned note")[note];
-        let depth = self.source_parts.iter().filter(|part| range.start <= part.start && part.end <= start)
-            .flat_map(|part| part.text.chars()).fold(0i32, |depth, c| match c {
-                '(' => depth + 1, ')' => (depth - 1).max(0), _ => depth });
-        depth > 0
-    }
-
-    /// A supra read from `text` against the works `registry` holds. `at`: the reference's position among the
-    /// citations, whose pinpoints the locators read and whose place bounds the decisions a party name can name.
-    fn resolve_supra_text(&self, text: &str, registry: &[ReferenceSource], sequence: Option<u32>, at: Option<usize>) -> Found {
-        // Note identifiers need not be globally unique: a host may have
-        // restarted numbering, so a numbered reference can only consult the
-        // matching numbering sequence, including the inferred fallbacks.
-        let notes = short_forms::written_notes(text);
-        let written = notes.first().copied();
-        let linking = self.linking;
-        // A short name written exactly as one earlier citation's short form names it, whatever
-        // note number is written with it.
-        let named = || {
-            let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_default();
-            match short_forms::resolve_name(&hint, registry) {
-                (Some(target), "exact_sf" | "token_sf" | "bracket_definition") => Some(target),
-                _ => None,
-            }
-        };
-        let pins = at.map(|position| self.citations[position].pinpoints.clone()).unwrap_or_default();
-        // A work is refused only where its part is its citation; where several fit, the likelier is chosen.
-        let fits = |entry: &ReferenceSource| entry.target.is_none_or(|target|
-            entry.part.is_some_and(|part| !self.citation_part(part)) || self.locator_fits(&pins, &target, true));
-        let prefers = |entry: &ReferenceSource| entry.target.is_none_or(|target| self.locator_fits(&pins, &target, false));
-        let fits: Option<&dyn Fn(&ReferenceSource) -> bool> = (linking.locators && !pins.is_empty()).then_some(&fits);
-        let prefers: Option<&dyn Fn(&ReferenceSource) -> bool> = (linking.locators && !pins.is_empty()).then_some(&prefers);
-        if let (Some(number), Some(notes)) = (written, self.notes) {
-            let carrying = notes.iter().filter(|note| u64::from(note.number) == number
-                && sequence.is_none_or(|sequence| note.sequence == sequence)).count();
-            if carrying == 0 { if let Some(target) = named() { return (Some(target), "named_short_form", written); } }
-            if carrying != 1 { return (None, if carrying == 0 { "note_out_of_range" } else { "ambiguous_note" }, written); }
-        }
-        let scoped = registry.iter().filter(|entry|
-            written.is_none() || sequence.is_none_or(|sequence| entry.sequence.is_none_or(|owner| owner == sequence)))
-            .collect::<Vec<_>>();
-        let matching = short_forms::Matching { matching: linking.name_matching, descriptive: linking.descriptive_names,
-            document: registry, short_forms: linking.short_forms, fits, prefers,
-            body: at.filter(|_| linking.body_names).and_then(|position| self.body_clause(position)),
-            best_fit: linking.note_best_fit };
-        // A name found past the note the supra writes is taken only from the note its document's drift points to
-        // ("Legal Profession Act, supra note 5" for the Act in note 6, where its supras run one short): `None` where
-        // the target is the written note's or the rule is off, else whether the drift confirms it.
-        let drift_check = |target: Target| -> Option<bool> {
-            let written = written.filter(|_| linking.confirmed_drift)?;
-            if scoped.iter().any(|entry| entry.in_note(written) && entry.target == Some(target)) { return None; }
-            let drifted = self.drift.zip(i64::try_from(written).ok()).map(|(drift, written)| written + drift);
-            Some(drifted.is_some_and(|note| scoped.iter().any(|entry|
-                entry.note.is_some_and(|own| i64::from(own) == note) && entry.target == Some(target))))
-        };
-        let (strict, reason) = short_forms::resolve_supra(text, written, &scoped, sequence, &matching);
-        if let Some(target) = strict {
-            return match drift_check(target) {
-                Some(true) => (Some(target), "note_drift", written),
-                Some(false) => (None, "unconfirmed_note_drift", written),
-                None => (Some(target), reason, written),
-            };
-        }
-        // eyecite's antecedent rule: the one earlier decision a party of which is the supra's name.
-        if linking.party_names && reason != "locator_conflict" {
-            if let Some(authority) = self.party_named(text, at) { return (Some(Target::Authority(authority)), "party_name", written); }
-        }
-        // A note that holds no authority leaves the name to say which one is meant. A note that
-        // cites another work than the name is a conflict, and stays unresolved, unless the document
-        // renumbered its notes: several supras name works their numbered notes do not cite.
-        if reason == "note_without_authority" || reason == "note_name_conflict" && self.renumbered {
-            if let Some(target) = named() {
-                return match drift_check(target) {
-                    Some(false) => (None, "unconfirmed_note_drift", written),
-                    _ => (Some(target), "named_short_form", written),
-                };
-            }
-        }
-        if linking.inferred_short_forms {
-            if let Some((target, reason)) = short_forms::inferred_fallback(text, &notes, &scoped) {
-                return (Some(target), reason, written);
-            }
-        }
-        (None, reason, written)
-    }
-
-    /// Whether a reference with these pinpoints can be in the work ([`crate::Linking::locators`]): any citation
-    /// of a decision's parallel group may hold its pinpoint. `strict` reads only what cannot be otherwise (a
-    /// section of a decision, a page outside a report's or article's pages, a paragraph past a decision's last),
-    /// for refusing a link; otherwise it also reads what writers' habits make likely (a paragraph is no article's,
-    /// a page no statute's nor a decision's cited only by its neutral citation), for choosing among candidates.
-    fn locator_fits(&self, pins: &[crate::Pinpoint], target: &Target, strict: bool) -> bool {
-        let Some(pin) = pins.first() else { return true; };
-        match target {
-            Target::Authority(authority) => {
-                self.authority_members.get(authority).is_none_or(|group|
-                    group.iter().any(|&position| self.citation_fits(pin, &self.citations[position], strict)))
-            }
-            Target::Source(index) => {
-                if strict { return true; }
-                let kind = self.source_parts[*index].fields.kind.as_str();
-                use crate::PinpointKind as K;
-                match pin.kind {
-                    K::Section | K::Subsection | K::Article | K::Schedule | K::Clause | K::Rule => !matches!(kind, "case" | "journal"),
-                    K::Paragraph => kind != "journal",
-                    _ => true,
-                }
-            }
-        }
-    }
-
-    /// Whether one citation of a work can hold the pinpoint ([`Resolver::locator_fits`]).
-    fn citation_fits(&self, pin: &crate::Pinpoint, citation: &Citation, strict: bool) -> bool {
-        use crate::{Authority as A, Format as F, PinpointKind as K};
-        let number = pin.first.parse::<u64>().ok();
-        let case = citation.authority == A::Case;
-        let article = citation.authority == A::Journal;
-        match pin.kind {
-            // A section of a statute or regulation whose numbered sections are known lies within them ("s 719" is no
-            // section of a forty-section Act). An annual statute's chapter can enact other Acts numbered by their own
-            // sections ("Canadian Energy Regulator Act, SC 2019, c 28, s 10"), so its range rules out nothing.
-            K::Section | K::Subsection => !case && (strict || !article) && {
-                let annual = citation.fields.series.as_deref()
-                    .and_then(|series| crate::key::selected_series(citation, crate::registry::registry(), series))
-                    .is_some_and(|series| series.kind == crate::registry::SeriesKind::AnnualStatutes);
-                let number = pin.first.split(|c: char| !c.is_ascii_digit()).next().and_then(|digits| digits.parse::<u64>().ok());
-                let sections = number.filter(|_| !annual).and_then(|_| self.extent(citation)).and_then(|extent| extent.sections);
-                match (number, sections) {
-                    (Some(number), Some([low, high])) => low <= number && number <= high,
-                    _ => true,
-                }
-            },
-            K::Article | K::Schedule | K::Clause | K::Rule => !case && (strict || !article),
-            K::Paragraph => {
-                if article && !strict { return false; }
-                match (number, self.extent(citation).and_then(|extent| extent.paragraphs)) {
-                    (Some(paragraph), Some(last)) => paragraph <= last,
-                    _ => true,
-                }
-            }
-            K::Page => {
-                if !strict && citation.authority.is_legislation() { return false; }
-                if !strict && case && matches!(citation.format, Some(F::Neutral | F::CanLii)) { return false; }
-                let first = citation.fields.page.as_deref().and_then(|page| page.parse::<u64>().ok());
-                match (number, first) {
-                    (Some(page), Some(first)) if citation.format == Some(F::Reporter) || article => {
-                        let extent = self.extent(citation);
-                        if page < first {
-                            // A citation pinpointing below its own "first page" ("Working Papers, Paper 234 at 1")
-                            // gives no first page. Below a report's first page a number is the decision's paragraph
-                            // where it has that many ("CCH, supra note 143 at 28"); where its paragraphs are
-                            // unknown only the likelier work is preferred.
-                            let unpaged = citation.pinpoints.iter().any(|own| own.kind == K::Page
-                                && own.first.parse::<u64>().is_ok_and(|own| own < first));
-                            let paragraphs = extent.as_ref().and_then(|extent| extent.paragraphs);
-                            return unpaged || case && paragraphs.map_or(strict, |last| page <= last);
-                        }
-                        // A report whose extent is unknown is taken to run no more than LONGEST_REPORT pages.
-                        extent.and_then(|extent| extent.last_page)
-                            .map_or(!case || page <= first + LONGEST_REPORT, |last| page <= last)
-                    }
-                    _ => true,
-                }
-            }
-            K::Footnote => true,
-        }
-    }
-
-    /// Whether a note part is its citations and little else: the only part whose citation can be taken for its
-    /// work when refusing a link ("McCarthy Tétrault, … SBC 2003, c 53" names more than the statute).
-    fn citation_part(&self, part: usize) -> bool {
-        let part = &self.source_parts[part];
-        let letters = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).count();
-        let mut cited = 0;
-        for citation in self.citations.iter().filter(|citation| citation.form == Form::Full
-            && part.start <= citation.full_span.start && citation.full_span.end <= part.end) {
-            cited += letters(&citation.full_span.text);
-        }
-        let total = letters(&part.text);
-        cited > 0 && total.saturating_sub(cited) <= 20.max(total / 4)
-    }
-
-    /// What the host knows of a citation's work, by its key: the request's ([`crate::Options::extents`]), else what
-    /// the host registered (`registerExtents`). A page is the report's as written ("69 C.R. (3d) 97 at 105" runs in
-    /// the C.R., not in "[1989] 1 SCR 1296", whose key it shares), so its last page is read by the citation's own key;
-    /// a paragraph is the decision's, read by either.
-    fn extent(&self, citation: &Citation) -> Option<crate::Extent> {
-        let find = |key: &str| self.extents.iter().find(|extent| extent.key == key).cloned()
-            .or_else(|| crate::extents::registered(key));
-        let own = crate::key::key_in(citation, crate::registry::registry());
-        let written = own.as_deref().and_then(find);
-        let identity = citation.key.as_deref().filter(|key| own.as_deref() != Some(*key)).and_then(find);
-        match (written, identity) {
-            (Some(written), identity) => Some(crate::Extent {
-                paragraphs: written.paragraphs.or(identity.and_then(|identity| identity.paragraphs)), ..written }),
-            (None, identity) => identity.map(|identity| crate::Extent { last_page: None, ..identity }),
-        }
-    }
-
-    /// The work a bare locator refers to, only where the evidence is one work its
-    /// locator fits: the work it names; else the work an implied ibid continues ([`crate::Linking::implied_ibid`]) and
-    /// the one the text before its note's marker names ([`crate::Linking::body_names`]), where they do not disagree.
-    /// A section or article is only a statute's, within the sections it is known to number.
-    fn bare_locator_target(&self, position: usize, history: &History) -> (Option<Target>, &'static str) {
-        let citation = &self.citations[position];
-        let statute = |target: &Target| match target {
-            Target::Authority(index) => self.citations.iter().find(|other| other.index == *index)
-                .is_some_and(|other| other.authority.is_legislation()) && self.locator_fits(&citation.pinpoints, target, true),
-            Target::Source(_) => false,
-        };
-        let unique = |targets: std::collections::HashSet<Target>| (targets.len() == 1).then(|| targets.into_iter().next()).flatten();
-        if let Some(name) = citation.short_name.as_deref() {
-            let target = short_forms::resolve_named(name, &history.records).filter(|target| statute(target));
-            let reason = if target.is_some() { "bare_locator_named" } else { "bare_locator_unmatched" };
-            return (target, reason);
-        }
-        // An implied ibid: the work the note cites just before it, or, where it opens its note, the one work the note
-        // before ends on.
-        let implied = self.linking.implied_ibid.then(|| {
-            let start = citation.span.start;
-            let before = (0..self.citations.len()).filter(|&other| other != position && self.done[other]
-                && self.note_of[other].is_some() && self.note_of[other] == self.note_of[position]
-                && !is_bare_locator(&self.citations[other]) && self.citations[other].span.end <= start)
-                .max_by_key(|&other| self.citations[other].span.start);
-            match before {
-                Some(other) => self.resolved[other],
-                None => history.previous_note_sources.iter().rev().find_map(|&target| target),
-            }
-        }).flatten().filter(|target| statute(target));
-        // The work the text before the note's marker names.
-        let named = self.linking.body_names.then(|| self.body_clause(position)).flatten().and_then(|clause| {
-            unique(history.records.iter().filter(|record| record.short_form.iter().chain(&record.names)
-                .map(|name| name.split(',').next().unwrap_or("").trim())
-                .filter(|name| name.chars().filter(|c| c.is_alphabetic()).count() >= 4)
-                .any(|name| has_words(clause, name)))
-                .filter_map(|record| record.target).filter(|target| statute(target)).collect())
-        });
-        match (implied, named) {
-            (Some(implied), Some(named)) if implied != named => (None, "bare_locator_conflict"),
-            (Some(implied), _) => (Some(implied), "implied_ibid"),
-            (None, Some(named)) => (Some(named), "bare_locator_body"),
-            (None, None) => match self.principal_statute(position).filter(|_| self.linking.principal_statute && self.stands_alone(position)) {
-                Some(target) if statute(&target) => (Some(target), "principal_statute"),
-                _ => (None, "bare_locator_unresolved"),
-            },
-        }
-    }
-
-    /// Whether a locator stands alone in its clause, no name written before it ("s. 503", "See section 469"), unlike
-    /// one whose work its words name though the finder read none ("Competition Act at s. 52", "Ibid, c 37, s 37(1)").
-    fn stands_alone(&self, position: usize) -> bool {
-        let Some(text) = self.text else { return false };
-        let start = self.citations[position].span.start;
-        let floor = crate::text::window_start(text, start, 120);
-        let Some(before) = text.get(floor..start) else { return false };
-        let clause = before.rsplit(['.', ';', ':', '(', ')', '\n']).next().unwrap_or("");
-        clause.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).all(|word|
-            matches!(word.to_lowercase().as_str(), "see" | "also" | "cf" | "and" | "or" | "under" | "at" | "in" | "of" | "to")
-                || !word.chars().next().is_some_and(char::is_uppercase) && word.to_lowercase() != "ibid")
-    }
-
-    /// The statute a document cites far more than any other before a reference ([`crate::Linking::principal_statute`]):
-    /// cited at least three times, and at least twice as often as the next.
-    fn principal_statute(&self, position: usize) -> Option<Target> {
-        let legislation = self.citations.iter().filter(|citation| citation.authority.is_legislation())
-            .map(|citation| citation.index).collect::<std::collections::HashSet<_>>();
-        let mut counts = HashMap::<Target, usize>::new();
-        for other in (0..self.citations.len()).filter(|&other| self.done[other] && other != position
-            && !is_bare_locator(&self.citations[other]) && self.citations[other].span.start < self.citations[position].span.start) {
-            let Some(target @ Target::Authority(index)) = self.resolved[other] else { continue };
-            if legislation.contains(&index) { *counts.entry(target).or_default() += 1; }
-        }
-        let mut ranked = counts.into_iter().collect::<Vec<_>>();
-        ranked.sort_by_key(|left| std::cmp::Reverse(left.1));
-        match ranked.as_slice() {
-            [(target, count), rest @ ..] if *count >= 3 && rest.first().is_none_or(|(_, next)| *count >= 2 * next) => Some(*target),
-            _ => None,
-        }
-    }
-
-    /// The clause of the text a reference's note hangs from: its words before the note's marker, back to the
-    /// sentence's start and never past the marker before it.
-    fn body_clause(&self, at: usize) -> Option<&'a str> {
-        let (text, notes) = (self.text?, self.notes?);
-        let anchor = notes[self.note_of[at]?].anchor?;
-        if anchor > text.len() || !text.is_char_boundary(anchor) { return None; }
-        let floor = crate::text::window_start(text, anchor, 400);
-        let floor = notes.iter().filter_map(|note| note.anchor).filter(|&other| other < anchor).max().map_or(floor, |other| other.max(floor));
-        Some(&text[crate::find::styled_floor(text, floor, anchor)..anchor])
-    }
-
-    /// eyecite's antecedent rule for a supra its notes leave open: the one earlier decision a party of which is
-    /// its name, word for word.
-    fn party_named(&self, text: &str, at: Option<usize>) -> Option<usize> {
-        let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_else(|| short_forms::supra_hint(text, true));
-        let wanted = words(&hint);
-        if wanted.is_empty() || crate::find::generic_party(&wanted.join(" ")) { return None; }
-        let before = at.map_or(usize::MAX, |position| self.citations[position].span.start);
-        let mut found = Vec::new();
-        for (position, citation) in self.citations.iter().enumerate() {
-            if citation.form != Form::Full || citation.authority != crate::Authority::Case || citation.span.start >= before
-                || !self.done[position] { continue; }
-            let parties = citation.parties.as_ref();
-            let named = [parties.and_then(|parties| parties.plaintiff.as_deref()), parties.and_then(|parties| parties.defendant.as_deref())]
-                .into_iter().flatten().any(|party| contains_words(&words(party), &wanted));
-            if named && !found.contains(&self.full_authority[position]) { found.push(self.full_authority[position]); }
-        }
-        match found.as_slice() { [authority] => Some(*authority), _ => None }
-    }
 
     /// Resolve one citation, by `found` where its part read it, and record it where `record_full` asks: a full
     /// citation is a work a later reference can name.
@@ -1017,7 +824,9 @@ impl<'a> Resolver<'a> {
                     citation.explicit_short_name.clone().or_else(|| citation.short_name.clone())
                         .or_else(|| citation.style.as_ref().map(|style| style.text.clone())), None, citation.authority));
             }
-            *previous = Some(position);
+            if !self.is_subordinate_body_citation(position, *previous) {
+                *previous = Some(position);
+            }
             return;
         }
         let written = if citation.full_span.text.is_empty() { &citation.span.text } else { &citation.full_span.text };
@@ -1045,12 +854,37 @@ impl<'a> Resolver<'a> {
                     let (target, reason) = self.bare_locator_target(position, history);
                     (target, reason, None)
                 }
+                Form::Reference if citation.reasons.iter().any(|r| matches!(r.as_str(), "bare_act_reference" | "bare_provision_reference")) => {
+                    let earlier = (0..self.citations.len())
+                        .rev()
+                        .find(|&other| {
+                            other != position
+                                && self.done[other]
+                                && self.citations[other].form == Form::Full
+                                && self.citations[other].authority.is_legislation()
+                                && !self.in_authority_list.contains(&self.citations[other].index)
+                        })
+                        .map(|other| self.full_authority[other]);
+                    let authority = earlier.or_else(|| {
+                        let all: std::collections::BTreeSet<_> = (0..self.citations.len())
+                            .filter(|&other| {
+                                other != position
+                                    && self.citations[other].form == Form::Full
+                                    && self.citations[other].authority.is_legislation()
+                                    && !self.in_authority_list.contains(&self.citations[other].index)
+                            })
+                            .map(|other| self.full_authority[other])
+                            .collect();
+                        (all.len() == 1).then(|| *all.iter().next().unwrap())
+                    });
+                    (authority.map(Target::Authority), if authority.is_some() { "bare_act_legislation" } else { "no_match" }, None)
+                }
                 Form::Reference => {
                     let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
                     (authority.map(Target::Authority), reason, None)
                 }
                 Form::Short => {
-                    let (authority, reason) = self.short(position, &history.records);
+                    let (authority, reason) = self.short(position, &history.records, *previous);
                     (authority.map(Target::Authority), reason, None)
                 }
                 Form::Unknown => (None, "unknown_form", None),
@@ -1071,8 +905,10 @@ impl<'a> Resolver<'a> {
         }
         self.resolved[position] = target;
         self.done[position] = true;
-        // An ibid never continues a bare locator: it continues the work the locator's own note cites.
-        if !is_bare_locator(citation) { *previous = Some(position); }
+        // An ibid never continues a bare locator or a citation inside a subordinate history/parenthetical clause.
+        if !is_bare_locator(citation) && !self.is_subordinate_body_citation(position, *previous) {
+            *previous = Some(position);
+        }
         let source_part = target.and_then(|target| self.source_origins.get(&target).copied());
         let url = target.and_then(|target| self.source_urls.get(&target))
             .map(|url| short_forms::reanchor_reference(url, &citation.full_span.text));
@@ -1095,188 +931,6 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    /// The decision of the target's chain of history (the decision and its subsequent history) whose court a reference
-    /// names in parentheses: after "2023 SCC 14, rev'g 2021 BCCA 222 [Hansman]", "Hansman at para 13 (BCCA)" is the
-    /// Court of Appeal's and a later "Ibid at para 3 (SCC)" the Supreme Court's again.
-    fn history_named(&self, target: &Target, text: &str) -> Option<Target> {
-        let Target::Authority(authority) = target else { return None };
-        let histories = |position: usize| self.citations[position].history.iter()
-            .filter_map(|item| item.target).filter_map(|index| self.positions.get(&index).copied()).collect::<Vec<_>>();
-        let own = (0..self.citations.len()).filter(|&position| self.full_authority[position] == *authority).collect::<Vec<_>>();
-        let heads = (0..self.citations.len())
-            .filter(|&position| histories(position).iter().any(|other| own.contains(other))).collect::<Vec<_>>();
-        let chain = own.iter().chain(&heads).flat_map(|&position| std::iter::once(position).chain(histories(position)));
-        let named = |citation: &Citation| citation.court.iter().flat_map(court_spellings)
-            .any(|court| !court.is_empty() && text.contains(&format!("({court})")));
-        let mut found = chain.filter(|&position| named(&self.citations[position]))
-            .map(|position| self.full_authority[position]).collect::<Vec<_>>();
-        found.sort_unstable();
-        found.dedup();
-        match found.as_slice() { [one] if one != authority => Some(Target::Authority(*one)), _ => None }
-    }
-
-    fn previous_citation(&self, position: usize, previous: Option<usize>) -> (Option<Target>, &'static str) {
-        let Some(previous) = previous else { return (None, "ibid_no_previous"); };
-        let Some(link) = self.resolved[previous] else { return (None, "ibid_after_unresolved"); };
-        let target = match &link {
-            Target::Authority(index) => self.positions.get(index).map(|&at| &self.citations[at]),
-            Target::Source(_) => None,
-        };
-        let citation = &self.citations[position];
-        let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
-        if target.is_some_and(|target| is_us(target) && invalid_id_pin(
-            target.authority == crate::Authority::Case && target.format == Some(crate::Format::Reporter),
-            target.fields.page.as_deref(), pin.map(|pin| pin.text.as_str()),
-        )) {
-            return (None, "ibid_invalid_pinpoint");
-        }
-        (Some(link), "ibid_previous")
-    }
-
-    fn by_name(&self, position: usize, hint: Option<String>, registry: &[ReferenceSource]) -> (Option<usize>, &'static str) {
-        let Some(hint) = hint else {
-            return (None, "no_hint");
-        };
-        let candidates = self.earlier_full(position).collect::<Vec<_>>();
-        self.name_in_registry(&hint, registry, &candidates, true)
-    }
-
-    /// `(authority, position)` of every full citation read before `position`
-    /// that a reference can name: a record document's citation is not one.
-    fn earlier_full(&self, position: usize) -> impl Iterator<Item = (usize, usize)> + '_ {
-        (0..self.citations.len())
-            .filter(move |&other| other != position && self.done[other] && self.citations[other].form == Form::Full
-                && !cites_record(&self.citations[other]))
-            .map(|other| (self.full_authority[other], other))
-    }
-
-    /// The registry owns name tiers; the case-name word comparison only
-    /// handles actual case-name references after a genuine registry no-match.
-    fn name_in_registry(&self, hint: &str, registry: &[ReferenceSource],
-        candidates: &[(usize, usize)], case_name_reference: bool) -> (Option<usize>, &'static str) {
-        let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
-        let pool = registry.iter().filter(|entry| match entry.target {
-            Some(Target::Authority(authority)) => allowed.contains(&authority),
-            _ => true,
-        }).collect::<Vec<_>>();
-        // A reference written word for word as one earlier citation's own name or bracketed short
-        // form ("U.S. Steel S.C." for "… 2015 ONSC 5103 [U.S. Steel S.C.]") names it, though
-        // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
-        if case_name_reference {
-            let hint_words = words(hint);
-            let exact = candidates.iter().filter(|(_, other)| self.name_words(*other).contains(&hint_words))
-                .map(|(authority, _)| *authority).collect::<std::collections::BTreeSet<_>>()
-                .into_iter().collect::<Vec<_>>();
-            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-                if let [authority] = exact.as_slice() { return (Some(*authority), "name_only"); }
-            }
-        }
-        let (resource, reason) = short_forms::resolve_name(hint, &pool);
-        if let Some(Target::Authority(authority)) = resource { return (Some(authority), "name_only"); }
-        if reason != "abstain_no_match" || !case_name_reference {
-            return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
-        }
-        let hint_words = words(hint);
-        if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-            // The exact tier above found no one name: the hint's words within a name, in order.
-            let mut matches = Vec::new();
-            for &(authority, other) in candidates {
-                if self.name_words(other).iter().any(|name| contains_words(name, &hint_words)) && !matches.contains(&authority) {
-                    matches.push(authority);
-                }
-            }
-            if let [authority] = matches.as_slice() { return (Some(*authority), "name_only"); }
-            if matches.len() > 1 { return (None, "ambiguous_name"); }
-        }
-        // An acronym names the one enactment the document cites in full whose title's words it
-        // spells ("CCAA" for the Companies' Creditors Arrangement Act). A brief may give that
-        // title only in its heading, in capitals, or in its list of authorities at its end.
-        if hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
-            let mut spelled = Vec::new();
-            for (other, citation) in self.citations.iter().enumerate() {
-                let authority = self.full_authority[other];
-                if citation.form != Form::Full || !citation.authority.is_legislation()
-                    || spelled.contains(&authority) { continue; }
-                if citation.style.as_ref().is_some_and(|style| acronym_of(&style.text) == hint) {
-                    spelled.push(authority);
-                }
-            }
-            if let [authority] = spelled.as_slice() { return (Some(*authority), "acronym"); }
-        }
-        (None, "no_match")
-    }
-
-    /// The record of a work a later reference can name: a part of `note`, or a citation; `kind` is the kind of work
-    /// its short forms are inferred for ([`crate::Linking::inferred_short_forms`]).
-    fn source_record(&self, note: Option<&NoteRange>, verbatim: String, target: Option<Target>,
-        short_form: Option<String>, part: Option<usize>, kind: crate::Authority) -> ReferenceSource {
-        let names = match target {
-            // A decision a note cites without its style of cause is also known by the one the text gives before the
-            // note's marker ("… decision in Quebec (Attorney General) v Senneville¹").
-            Some(Target::Authority(index)) => self.positions.get(&index).copied()
-                .map(|position| self.names(position).iter().cloned()
-                    .chain(self.citations[position].fields.anchor_title.as_ref().map(|title| title.text.clone())).collect())
-                .unwrap_or_default(),
-            Some(Target::Source(index)) => {
-                let part = &self.source_parts[index];
-                std::iter::once(part.text.clone()).chain(self.citations.iter()
-                    .filter(|citation| self.linking.body_citation_names && part.start <= citation.span.start
-                        && citation.span.end <= part.end)
-                    .flat_map(|citation| [&citation.fields.anchor_title, &citation.fields.anchor_mention])
-                    .flatten().map(|name| name.text.clone())).collect()
-            }
-            None => Vec::new(),
-        };
-        let inferred = if self.linking.inferred_short_forms && target.is_some() {
-            short_forms::infer(&verbatim, kind)
-        } else { Vec::new() };
-        ReferenceSource { note: note.map(|note| note.number), sequence: note.map(|note| note.sequence), verbatim, target,
-            names, short_form, inferred, part }
-    }
-
-    fn short(&self, position: usize, registry: &[ReferenceSource]) -> (Option<usize>, &'static str) {
-        let citation = &self.citations[position];
-        let reporters = reporter_readings(citation);
-        let Some(volume) = citation.fields.volume.as_deref().map(normal_number) else {
-            return (None, "short_no_match");
-        };
-        let pin = citation.fields.page.as_deref()
-            .or_else(|| citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str()))
-            .and_then(decimal);
-        let mut candidates = Vec::new();
-        for (authority, other) in self.earlier_full(position) {
-            let candidate = &self.citations[other];
-            if candidate.authority != crate::Authority::Case
-                || !reporter_readings(candidate).iter().any(|(id, surface)| reporters.iter().any(|(wanted_id, wanted)| {
-                    surface == wanted && (id.is_none() || wanted_id.is_none() || id == wanted_id)
-                }))
-                || candidate.fields.volume.as_deref().map(normal_number).as_deref() != Some(volume.as_str())
-            {
-                continue;
-            }
-            if let (Some(pin), Some(page)) = (&pin, candidate.fields.page.as_deref().and_then(decimal)) {
-                if page > *pin { continue; }
-            }
-            candidates.push((authority, other));
-        }
-        if let Some(authority) = unique_resource(candidates.iter().map(|&(authority, _)| Some(authority))) {
-            return (Some(authority), "short_reporter");
-        }
-        if candidates.is_empty() { return (None, "short_no_match"); }
-        let Some(hint) = reference_name(citation) else { return (None, "short_ambiguous"); };
-        if is_us(citation) {
-            let hint = strip_antecedent_punctuation(&hint);
-            let authority = unique_resource(candidates.iter().filter(|&&(_, other)| {
-                let candidate = &self.citations[other];
-                let parties = candidate.parties.as_ref();
-                let (plaintiff, defendant) = (parties.and_then(|p| p.plaintiff.as_deref()), parties.and_then(|p| p.defendant.as_deref()));
-                antecedent_matches(&hint, plaintiff, defendant)
-            }).map(|&(authority, _)| Some(authority)));
-            return (authority, if authority.is_some() { "short_name" } else { "short_ambiguous" });
-        }
-        let (authority, _) = self.name_in_registry(&hint, registry, &candidates, false);
-        (authority, if authority.is_some() { "short_name" } else { "short_ambiguous" })
-    }
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

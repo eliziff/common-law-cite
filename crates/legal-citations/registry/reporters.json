@@ -10510,5 +10510,859 @@
   "edition_order": [
    "BCLR"
   ]
+ },
+ {
+  "name": "All South Africa Law Reports",
+  "kind": "general",
+  "jurisdiction": "za",
+  "editions": {
+   "All SA": {
+    "start": "1996",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_south_africa",
+     "$commonwealth_report_year_volume"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "allsa-za",
+  "abbreviation": "All SA",
+  "edition_order": [
+   "All SA"
+  ]
+ },
+ {
+  "name": "Industrial Law Journal (South Africa)",
+  "kind": "specialty",
+  "jurisdiction": "za",
+  "editions": {
+   "ILJ": {
+    "start": "1980",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_year_volume",
+     "$full_cite"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "ilj-za",
+  "abbreviation": "ILJ",
+  "edition_order": [
+   "ILJ"
+  ]
+ },
+ {
+  "name": "Supreme Court Cases (India)",
+  "kind": "general",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCC": {
+    "start": "1950",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scc_paren",
+     "$commonwealth_report_india_scc_supp",
+     "$commonwealth_report_india_scc_postvol",
+     "$commonwealth_report_india_scc_early"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scc-in",
+  "abbreviation": "SCC",
+  "edition_order": [
+   "SCC"
+  ]
+ },
+ {
+  "name": "All India Reporter",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "AIR": {
+    "start": "1914",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_prefix_court"
+    ]
+   }
+  },
+  "variations": {
+   "A.I.R.": "AIR"
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "air-in",
+  "abbreviation": "AIR",
+  "edition_order": [
+   "AIR"
+  ]
+ },
+ {
+  "name": "Supreme Court Reports (India, Supplement)",
+  "kind": "official",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCR": {
+    "start": "1950",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scr_supp"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scr-in-supp",
+  "abbreviation": "SCR",
+  "edition_order": [
+   "SCR"
+  ]
+ },
+ {
+  "name": "SCALE (Supreme Court Almanac)",
+  "kind": "general",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCALE": {
+    "start": "1981",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_south_africa",
+     "$commonwealth_report_year_volume",
+     "$full_cite"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scale-in",
+  "abbreviation": "SCALE",
+  "edition_order": [
+   "SCALE"
+  ]
+ },
+ {
+  "name": "Criminal Law Journal (India)",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "editions": {
+   "Cri LJ": {
+    "start": "1904",
+    "end": null
+   }
+  },
+  "variations": {
+   "CrLJ": "Cri LJ",
+   "Cri. L.J.": "Cri LJ"
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "crilj-in",
+  "abbreviation": "Cri LJ",
+  "edition_order": [
+   "Cri LJ"
+  ]
+ },
+ {
+  "name": "Company Cases",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "editions": {
+   "Comp Cas": {
+    "start": "1931",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "compcas-in",
+  "abbreviation": "Comp Cas",
+  "edition_order": [
+   "Comp Cas"
+  ]
+ },
+ {
+  "name": "Income Tax Reports",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "editions": {
+   "ITR": {
+    "start": "1933",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "itr-in",
+  "abbreviation": "ITR",
+  "edition_order": [
+   "ITR"
+  ]
+ },
+ {
+  "name": "Delhi Law Times",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "DLT": {
+    "start": "1965",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "dlt-in",
+  "abbreviation": "DLT",
+  "edition_order": [
+   "DLT"
+  ]
+ },
+ {
+  "name": "Kerala Law Times",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "KLT": {
+    "start": "1949",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_year_volume",
+     "$commonwealth_report_south_africa",
+     "$full_cite"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "klt-in",
+  "abbreviation": "KLT",
+  "edition_order": [
+   "KLT"
+  ]
+ },
+ {
+  "name": "Bombay Cases Reporter",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "Bom CR": {
+    "start": "1977",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "bomcr-in",
+  "abbreviation": "Bom CR",
+  "edition_order": [
+   "Bom CR"
+  ]
+ },
+ {
+  "name": "Bombay Law Reporter",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "Bom LR": {
+    "start": "1899",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "bomlr-in",
+  "abbreviation": "Bom LR",
+  "edition_order": [
+   "Bom LR"
+  ]
+ },
+ {
+  "name": "Calcutta Weekly Notes",
+  "kind": "general",
+  "jurisdiction": "in",
+  "editions": {
+   "CWN": {
+    "start": "1896",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "cwn-in",
+  "abbreviation": "CWN",
+  "edition_order": [
+   "CWN"
+  ]
+ },
+ {
+  "name": "Hong Kong Law Reports and Digest",
+  "kind": "official",
+  "jurisdiction": "hk",
+  "editions": {
+   "HKLRD": {
+    "start": "1997",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "hklrd-hk",
+  "abbreviation": "HKLRD",
+  "edition_order": [
+   "HKLRD"
+  ]
+ },
+ {
+  "name": "Hong Kong Court of Final Appeal Reports",
+  "kind": "official",
+  "jurisdiction": "hk",
+  "courts": [
+   "hkcfa"
+  ],
+  "editions": {
+   "HKCFAR": {
+    "start": "1997",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "hkcfar-hk",
+  "abbreviation": "HKCFAR",
+  "edition_order": [
+   "HKCFAR"
+  ]
+ },
+ {
+  "name": "Hong Kong Cases",
+  "kind": "general",
+  "jurisdiction": "hk",
+  "editions": {
+   "HKC": {
+    "start": "1982",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "hkc-hk",
+  "abbreviation": "HKC",
+  "edition_order": [
+   "HKC"
+  ]
+ },
+ {
+  "name": "Hong Kong Law Reports",
+  "kind": "official",
+  "jurisdiction": "hk",
+  "editions": {
+   "HKLR": {
+    "start": "1905",
+    "end": "1996"
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "hklr-hk",
+  "abbreviation": "HKLR",
+  "edition_order": [
+   "HKLR"
+  ]
+ },
+ {
+  "name": "Singapore Law Reports",
+  "kind": "official",
+  "jurisdiction": "sg",
+  "editions": {
+   "SLR": {
+    "start": "1992",
+    "end": null
+   },
+   "SLR(R)": {
+    "start": "1965",
+    "end": "2009"
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "slr-sg",
+  "abbreviation": "SLR",
+  "edition_order": [
+   "SLR",
+   "SLR(R)"
+  ]
+ },
+ {
+  "name": "Malayan Law Journal",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "MLJ": {
+    "start": "1932",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "mlj-my",
+  "abbreviation": "MLJ",
+  "edition_order": [
+   "MLJ"
+  ]
+ },
+ {
+  "name": "Current Law Journal (Malaysia)",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "CLJ": {
+    "start": "1981",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "clj-my",
+  "abbreviation": "CLJ",
+  "edition_order": [
+   "CLJ"
+  ]
+ },
+ {
+  "name": "All Malaysia Reports",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "AMR": {
+    "start": "1993",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "amr-my",
+  "abbreviation": "AMR",
+  "edition_order": [
+   "AMR"
+  ]
+ },
+ {
+  "name": "Malayan Law Reports Appellate",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "MLRA": {
+    "start": "2012",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "mlra-my",
+  "abbreviation": "MLRA",
+  "edition_order": [
+   "MLRA"
+  ]
+ },
+ {
+  "name": "Nigerian Weekly Law Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "NWLR": {
+    "start": "1985",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_part_paren",
+     "$commonwealth_report_year_volume",
+     "$full_cite"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "nwlr-ng",
+  "abbreviation": "NWLR",
+  "edition_order": [
+   "NWLR"
+  ]
+ },
+ {
+  "name": "Federation Weekly Law Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "FWLR": {
+    "start": "2000",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_part_paren",
+     "$commonwealth_report_year_volume",
+     "$full_cite"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "fwlr-ng",
+  "abbreviation": "FWLR",
+  "edition_order": [
+   "FWLR"
+  ]
+ },
+ {
+  "name": "Supreme Court of Nigeria Judgments",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "SCNJ": {
+    "start": "1983",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scnj-ng",
+  "abbreviation": "SCNJ",
+  "edition_order": [
+   "SCNJ"
+  ]
+ },
+ {
+  "name": "Law Pavilion Electronic Law Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "LPELR": {
+    "start": "2000",
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "lpelr-ng",
+  "abbreviation": "LPELR",
+  "edition_order": [
+   "LPELR"
+  ]
+ },
+ {
+  "name": "Supreme Court Reports Annotated (Philippines)",
+  "kind": "general",
+  "jurisdiction": "ph",
+  "editions": {
+   "SCRA": {
+    "start": "1961",
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "scra-ph",
+  "abbreviation": "SCRA",
+  "edition_order": [
+   "SCRA"
+  ]
+ },
+ {
+  "name": "Philippine Reports",
+  "kind": "official",
+  "jurisdiction": "ph",
+  "editions": {
+   "Phil.": {
+    "start": "1901",
+    "end": null
+   }
+  },
+  "variations": {
+   "Phil": "Phil."
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "phil-ph",
+  "abbreviation": "Phil.",
+  "edition_order": [
+   "Phil."
+  ]
+ },
+ {
+  "name": "West Indian Reports",
+  "kind": "general",
+  "jurisdiction": "carib",
+  "editions": {
+   "WIR": {
+    "start": "1958",
+    "end": null
+   }
+  },
+  "variations": {
+   "W.I.R.": "WIR"
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "wir-carib",
+  "abbreviation": "WIR",
+  "edition_order": [
+   "WIR"
+  ]
+ },
+ {
+  "name": "Kenya Law Reports",
+  "kind": "general",
+  "jurisdiction": "ke",
+  "editions": {
+   "KLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "klr-ke",
+  "abbreviation": "KLR",
+  "edition_order": [
+   "KLR"
+  ],
+  "variations": {
+   "K.L.R.": "KLR"
+  }
+ },
+ {
+  "name": "East Africa Law Reports",
+  "kind": "general",
+  "jurisdiction": "ke",
+  "editions": {
+   "EA": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "ea-ke",
+  "abbreviation": "EA",
+  "edition_order": [
+   "EA"
+  ],
+  "variations": {
+   "E.A.": "EA",
+   "E.A.L.R.": "EA"
+  }
+ },
+ {
+  "name": "East African Court of Appeal Reports",
+  "kind": "general",
+  "jurisdiction": "ke",
+  "editions": {
+   "EACA": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "eaca-ke",
+  "abbreviation": "EACA",
+  "edition_order": [
+   "EACA"
+  ],
+  "variations": {
+   "E.A.C.A.": "EACA"
+  }
+ },
+ {
+  "name": "All Nigeria Law Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "All NLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "all-nlr-ng",
+  "abbreviation": "All NLR",
+  "edition_order": [
+   "All NLR"
+  ],
+  "variations": {
+   "All N.L.R.": "All NLR"
+  }
+ },
+ {
+  "name": "West African Court of Appeal Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "WACA": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "waca-ng",
+  "abbreviation": "WACA",
+  "edition_order": [
+   "WACA"
+  ],
+  "variations": {
+   "W.A.C.A.": "WACA"
+  }
+ },
+ {
+  "name": "Nigerian Monthly Law Reports",
+  "kind": "general",
+  "jurisdiction": "ng",
+  "editions": {
+   "NMLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "nmlr-ng",
+  "abbreviation": "NMLR",
+  "edition_order": [
+   "NMLR"
+  ],
+  "variations": {
+   "N.M.L.R.": "NMLR"
+  }
+ },
+ {
+  "name": "Current Law Journal Reprint",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "CLJ (REP)": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "clj-rep-my",
+  "abbreviation": "CLJ (REP)",
+  "edition_order": [
+   "CLJ (REP)"
+  ]
+ },
+ {
+  "name": "Malayan Cases Law",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "MCL": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "mcl-my",
+  "abbreviation": "MCL",
+  "edition_order": [
+   "MCL"
+  ]
+ },
+ {
+  "name": "Personal Injury Reports (Malaysia)",
+  "kind": "general",
+  "jurisdiction": "my",
+  "editions": {
+   "PIR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "pir-my",
+  "abbreviation": "PIR",
+  "edition_order": [
+   "PIR"
+  ]
+ },
+ {
+  "name": "Jamaica Law Reports",
+  "kind": "general",
+  "jurisdiction": "carib",
+  "editions": {
+   "JLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "jlr-carib",
+  "abbreviation": "JLR",
+  "edition_order": [
+   "JLR"
+  ],
+  "variations": {
+   "J.L.R.": "JLR"
+  }
+ },
+ {
+  "name": "Trinidad and Tobago Law Reports",
+  "kind": "general",
+  "jurisdiction": "carib",
+  "editions": {
+   "TTLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "ttlr-carib",
+  "abbreviation": "TTLR",
+  "edition_order": [
+   "TTLR"
+  ],
+  "variations": {
+   "T.T.L.R.": "TTLR"
+  }
+ },
+ {
+  "name": "Barbados Law Reports",
+  "kind": "general",
+  "jurisdiction": "carib",
+  "editions": {
+   "Barb LR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "barb-lr-carib",
+  "abbreviation": "Barb LR",
+  "edition_order": [
+   "Barb LR"
+  ],
+  "variations": {
+   "Barb. L.R.": "Barb LR"
+  }
  }
 ]

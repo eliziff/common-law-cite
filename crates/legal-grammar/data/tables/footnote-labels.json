@@ -1,0 +1,4 @@
+{
+  "description": "Spelling follows the sources exactly: superscript digits, † ‡ § ¶ and ⟦ ⟧ are literal where the source writes them literally (_LABEL_RE/_PURE_LABEL_RE/_SUPER_RE/_INLINE_FN_RE), while _STANDALONE_REF_RE's \\u2020\\u2021\\u00a7\\u00b6 escapes and _DOUBLE_ZERO_WIDTH_RE's invisible \\u200b are kept as escapes exactly as the source spells them — a spelling dialect, not a semantic one. (?P<label> translated to JS syntax. Python compiles re.ASCII, JS without u. None of these carry re.I.",
+  "entries": []
+}

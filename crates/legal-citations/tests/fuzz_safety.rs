@@ -38,3 +38,20 @@ fn arbitrary_unicode_and_broken_punctuation_never_panic() {
         }
     }
 }
+
+#[test]
+fn unicode_boundary_slices_never_panic() {
+    let inputs = [
+        "100 F.3d 10 (1996); 100 F.3d 20 (1997). Plaintiff’s claim in 100 F.3d at 15, §\u{00a0}4.",
+        "“Alpha” v. “Beta”, 2023 SCC OnLine Del 12; “Alpha”’s view, cited above, at §\u{00a0}9.",
+        "Doe v. Roe, 456 SCRA 1 (Rollo at 3). Id. at 2—see “Note’s Title”, supra.",
+    ];
+    for text in inputs {
+        let opts = Options { resolve: true, ..Options::default() };
+        let citations = extract(text, &opts);
+        for c in citations {
+            assert!(text.is_char_boundary(c.span.start) && text.is_char_boundary(c.span.end));
+            assert!(text.is_char_boundary(c.full_span.start) && text.is_char_boundary(c.full_span.end));
+        }
+    }
+}

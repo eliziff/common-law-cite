@@ -626,6 +626,7 @@ dependencies = [
  "legal-grammar",
  "legal-text",
  "serde_json",
+ "sha2",
  "unicode-normalization",
 ]
 
@@ -660,7 +661,6 @@ name = "legal-grammar"
 version = "0.1.0"
 dependencies = [
  "fancy-regex",
- "flate2",
  "legal-citations-data",
  "regex",
  "regex-automata",

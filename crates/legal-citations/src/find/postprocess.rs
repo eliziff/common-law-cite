@@ -1,10 +1,12 @@
 //! Post-discovery passes: commented works, titled/OCR legislation cleanup, anchor titles, link/statute joining, and filtering.
 
 use super::{
-    case_style_start, span, statute_style_start, styled_floor, trim_style_end, work_style_start,
-    AUTHORITY_LIST, AUTHORITY_LIST_END, CASE_VERSUS, COMMENTED_SUBJECT, INSTRUMENT_WORD,
-    LINK_LEAD, PARTICLE, REPRINT, REPRINT_LOCATION,
+    apply_tail, blank_citation, case_style_start, ditto_reporter_id, span, statute_style_start,
+    styled_floor, trim_style_end, work_style_start, CitationRanges, AUTHORITY_LIST,
+    AUTHORITY_LIST_END, CASE_VERSUS, COMMENTED_SUBJECT, INSTRUMENT_WORD, LINK_LEAD, PARTICLE,
+    REPRINT, REPRINT_LOCATION,
 };
+use crate::metadata::{self, TailRules};
 use crate::model::{Authority, Citation, Form, PinpointKind, Span};
 use crate::text::javascript_whitespace;
 
@@ -231,18 +233,26 @@ fn anchor_case_mention(text: &str, anchor: usize, bound: usize) -> Option<Span> 
 /// the heading ends it (a PDF's notes follow its page's text).
 pub(crate) fn authority_list_citations(text: &str, citations: &[Citation], notes: &[crate::NoteRange]) -> Vec<usize> {
     const ENTRY_GAP: usize = 320;
+    const BOUNDED_ENTRY_GAP: usize = 1200;
     let mut listed = Vec::new();
     for heading in AUTHORITY_LIST.find_all(text).flatten() {
+        let heading_text = text.get(heading.start()..heading.end()).unwrap_or("");
+        if heading_text.len() < 120 && (heading_text.contains("...") || heading_text.contains('\u{2026}')) {
+            continue;
+        }
         if notes.iter().any(|note| note.start <= heading.start() && heading.start() < note.end) { continue; }
         let note_start = notes.iter().map(|note| note.start).filter(|&start| start >= heading.end()).min();
-        let limit = AUTHORITY_LIST_END.find_all(&text[heading.end()..]).flatten().next()
-            .map_or(text.len(), |found| heading.end() + found.start()).min(note_start.unwrap_or(text.len()));
-        let mut inside = citations.iter().filter(|citation| heading.end() <= citation.full_span.start
+        let end_heading = AUTHORITY_LIST_END.find_all(&text[heading.end()..]).flatten().next();
+        let limit = end_heading
+            .map_or(text.len(), |found| heading.end() + found.start())
+            .min(note_start.unwrap_or(text.len()));
+        let max_gap = if end_heading.is_some() { BOUNDED_ENTRY_GAP } else { ENTRY_GAP };
+        let mut inside = citations.iter().filter(|citation| heading.start() <= citation.full_span.start
             && citation.full_span.start < limit).collect::<Vec<_>>();
         inside.sort_by_key(|citation| citation.full_span.start);
-        let mut cursor = heading.end();
+        let mut cursor = heading.start();
         for citation in inside {
-            if citation.full_span.start > cursor + ENTRY_GAP { break; }
+            if citation.full_span.start > cursor + max_gap { break; }
             listed.push(citation.index);
             cursor = cursor.max(citation.full_span.end);
         }
@@ -389,6 +399,44 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
     ordered.sort_by_key(|citation| extent(citation, true));
     let mut filtered: Vec<Citation> = Vec::new();
     for citation in ordered {
+        // Drop TOC dot-leader artifacts, broken cross-paragraph ("\n\n") core spans, and vehicle-model collisions ("2016 RAM 1500").
+        if citation.span.text.contains("....")
+            || citation.full_span.text.contains("....")
+            || (citation.span.text.contains("\n\n")
+                && !citation.reasons.iter().any(|r| r == "court_file_grammar"))
+            || citation.span.text.contains(" RAM 1500")
+            || citation.span.text.contains(" RAM 2500")
+            || citation.span.text.contains(" RAM 3500")
+        {
+            continue;
+        }
+        if citation.reasons.iter().any(|r| r == "court_rules_grammar") {
+            let t = citation.span.text.as_str();
+            if t.contains("\n\n")
+                || ["Making Rule", "Taking Rule", "Giving Rule", "Using Rule"]
+                    .iter()
+                    .any(|p| t.starts_with(p))
+            {
+                continue;
+            }
+        }
+        // Exchequer Reports ("Ex.") only ever had 11 volumes (1847-1856); higher volumes are
+        // court-record exhibit references ("298 Ex. 803", "137 Ex. 411").
+        if citation.form == Form::Full
+            && citation
+                .fields
+                .reporter
+                .as_deref()
+                .is_some_and(|r| r.eq_ignore_ascii_case("Ex") || r.eq_ignore_ascii_case("Ex."))
+            && citation
+                .fields
+                .volume
+                .as_deref()
+                .and_then(|v| v.parse::<u32>().ok())
+                .is_some_and(|v| v > 11)
+        {
+            continue;
+        }
         if let Some(previous) = filtered.last() {
             let (start, end) = extent(&citation, true);
             let (prior_start, prior_end) = extent(previous, true);
@@ -402,4 +450,334 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
     }
     for (index, citation) in filtered.iter_mut().enumerate() { citation.index = index; }
     filtered
+}
+
+/// Drop identical bare URLs that repeat across running page headers or footers
+/// (e.g. `47 ● http://tlp.law.pitt.edu`, or repeated short footer prefixes `>= 3` times),
+/// while preserving substantive authored/titled webpage citations.
+pub(super) fn drop_repeated_bare_urls(citations: &mut Vec<Citation>) {
+    let mut bare_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut footer_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let is_url_cand = |c: &Citation| {
+        let lower_full = c.full_span.text.to_ascii_lowercase();
+        c.form == Form::Full
+            && c.authority == Authority::Webpage
+            && !c.full_span.text.contains('<')
+            && !c.full_span.text.contains('"')
+            && !c.full_span.text.contains('“')
+            && !c.full_span.text.contains(" v. ")
+            && !lower_full.contains("online:")
+            && !lower_full.contains("retrieved from")
+    };
+    let is_pure_bare = |c: &Citation| {
+        is_url_cand(c)
+            && c.style.is_none()
+            && c.full_span
+                .text
+                .trim_end_matches(|ch: char| ".,;:) ".contains(ch))
+                .ends_with(c.span.text.trim_end_matches(|ch: char| ".,;:) ".contains(ch)))
+    };
+    let is_noise_homepage = |c: &Citation, raw: &str| {
+        let lower = raw.to_ascii_lowercase();
+        let has_scheme = lower.starts_with("http://") || lower.starts_with("https://");
+        let host = lower
+            .strip_prefix("https://")
+            .or_else(|| lower.strip_prefix("http://"))
+            .unwrap_or(&lower)
+            .trim_end_matches('/');
+        let bare_host = host.strip_prefix("www.").unwrap_or(host);
+        let is_homepage = !host.contains('/') && !host.contains('?') && !host.contains('#') && host.contains('.');
+        let is_social = matches!(
+            bare_host,
+            "facebook.com" | "twitter.com" | "x.com" | "instagram.com" | "linkedin.com" | "youtube.com"
+        );
+        let unstyled_or_bare_lead = c.style.is_none() || !c.full_span.text.contains(',');
+        is_homepage && unstyled_or_bare_lead && (has_scheme || is_social)
+    };
+    for c in citations.iter() {
+        let key = c.span.text.trim_end_matches(|ch: char| ".,;:) ".contains(ch)).to_ascii_lowercase();
+        if is_pure_bare(c) {
+            *bare_counts.entry(key.clone()).or_default() += 1;
+        }
+        if is_url_cand(c) && c.style.is_none() {
+            *footer_counts.entry(key).or_default() += 1;
+        }
+    }
+    citations.retain(|c| {
+        let raw = c.span.text.trim_end_matches(|ch: char| ".,;:) ".contains(ch));
+        if is_url_cand(c) && is_noise_homepage(c, raw) {
+            return false;
+        }
+        let key = raw.to_ascii_lowercase();
+        if is_pure_bare(c) && bare_counts.get(&key).copied().unwrap_or(0) >= 2 {
+            return false;
+        }
+        if is_url_cand(c) && c.style.is_none() && footer_counts.get(&key).copied().unwrap_or(0) >= 3 {
+            return false;
+        }
+        true
+    });
+}
+
+/// Drop unstyled judgment self-citations (neutral, database, or docket numbers) that open in the
+/// document header (`span.start < 350`) and repeat unstyled `>= 3` times as running page headers.
+pub(super) fn drop_running_header_self_citations(citations: &mut Vec<Citation>) {
+    let mut header_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut unstyled_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let is_unstyled_header_cand = |c: &Citation| {
+        c.form == Form::Full
+            && c.authority == Authority::Case
+            && c.style.is_none()
+            && matches!(
+                c.format,
+                Some(
+                    crate::model::Format::Neutral
+                        | crate::model::Format::Database
+                        | crate::model::Format::Docket
+                )
+            )
+    };
+    for c in citations.iter().filter(|c| is_unstyled_header_cand(c)) {
+        let key = c.span.text.to_ascii_lowercase();
+        if c.span.start < 350 {
+            header_keys.insert(key.clone());
+        }
+        *unstyled_counts.entry(key).or_default() += 1;
+    }
+    if header_keys.is_empty() {
+        return;
+    }
+    citations.retain(|c| {
+        if !is_unstyled_header_cand(c) {
+            return true;
+        }
+        let key = c.span.text.to_ascii_lowercase();
+        !(header_keys.contains(&key) && unstyled_counts.get(&key).copied().unwrap_or(0) >= 3)
+    });
+}
+
+/// Discover `<vol> id. <page>` reporter ditto citations (`Vrooman v. Turner, 69 id. 280`), inheriting
+/// the reporter from the preceding reported case citation and classifying repeat mentions as short forms.
+pub(super) fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Citation> {
+    if !text.contains("id.") && !text.contains("Id.") {
+        return citations;
+    }
+    let bytes = text.as_bytes();
+    let mut pos = 0usize;
+    let mut extra = Vec::new();
+    let mut taken = CitationRanges::new(citations.iter().map(|c| c.span.start..c.span.end));
+    let leading_party = |s: &str| -> Option<String> {
+        let lower = s.to_ascii_lowercase();
+        let idx = lower.find(" v. ")?;
+        let tok: String = lower[..idx]
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .collect();
+        (tok.len() >= 3).then_some(tok)
+    };
+    while let Some(rel) = [text[pos..].find("id."), text[pos..].find("Id.")]
+        .into_iter()
+        .flatten()
+        .min()
+    {
+        let id_start = pos + rel;
+        let id_end = id_start + 3;
+        pos = id_end;
+        if !ditto_reporter_id(text, id_start, id_end) {
+            continue;
+        }
+        let ws_before = text[..id_start].trim_end_matches([' ', '\t']);
+        let vol_start = ws_before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let after = &text[id_end..];
+        let page_rel_start = after.len() - after.trim_start_matches([' ', '\t']).len();
+        let page_start = id_end + page_rel_start;
+        let page_end = page_start + (text[page_start..].len() - text[page_start..].trim_start_matches(|c: char| c.is_ascii_digit()).len());
+        let span_range = vol_start..page_end;
+        if taken.overlaps(&span_range) {
+            continue;
+        }
+        let Some(prev_case) = citations
+            .iter()
+            .chain(extra.iter())
+            .filter(|c| {
+                c.form == Form::Full
+                    && c.authority == Authority::Case
+                    && c.format == Some(crate::model::Format::Reporter)
+                    && c.fields.reporter.is_some()
+                    && c.full_span.end <= vol_start
+            })
+            .max_by_key(|c| c.span.start)
+        else {
+            continue;
+        };
+        let prev_end = taken.previous_end(vol_start);
+        let next_start = taken.next_start(page_end, text.len());
+        let styled_start = case_style_start(text, vol_start, prev_end);
+        let has_style = styled_start < vol_start
+            && text[styled_start..vol_start].chars().any(char::is_alphabetic);
+        let style_range = has_style.then_some(styled_start..trim_style_end(text, styled_start, vol_start));
+        let st_text = style_range
+            .as_ref()
+            .map(|sr| text[sr.clone()].trim_matches(|c: char| javascript_whitespace(c) || ",;:.".contains(c)))
+            .filter(|s| !s.is_empty());
+        let party_key = st_text.and_then(leading_party);
+        let line_end = text[page_end..].find('\n').map_or(bytes.len(), |n| page_end + n);
+        let limit = next_start.min(line_end);
+        let mut tail = metadata::tail(text, page_end, limit, TailRules::default());
+        let vol = text[vol_start..ws_before.len()].to_owned();
+        let mut page = text[page_start..page_end].to_owned();
+        let rep_canon = prev_case
+            .fields
+            .reporter_canonical
+            .as_deref()
+            .or(prev_case.fields.reporter.as_deref())
+            .map(str::to_ascii_lowercase);
+        let earlier_match = citations.iter().chain(extra.iter()).find(|c| {
+            c.form == Form::Full
+                && c.authority == Authority::Case
+                && c.span.start < vol_start
+                && c.fields.volume.as_deref() == Some(vol.as_str())
+                && c.fields
+                    .reporter_canonical
+                    .as_deref()
+                    .or(c.fields.reporter.as_deref())
+                    .map(str::to_ascii_lowercase)
+                    == rep_canon
+                && (c.fields.page.as_deref() == Some(page.as_str())
+                    || party_key.as_ref().is_some_and(|pk| {
+                        c.style
+                            .as_ref()
+                            .map(|sp| sp.text.as_str())
+                            .or(c.short_name.as_deref())
+                            .and_then(leading_party)
+                            .as_ref()
+                            == Some(pk)
+                    }))
+        });
+        let form = if let Some(earlier) = earlier_match {
+            if let (Ok(pin), Some(Ok(head_page))) = (
+                page.parse::<u64>(),
+                earlier.fields.page.as_deref().map(str::parse::<u64>),
+            ) {
+                if pin < head_page {
+                    if let Some(ep) = &earlier.fields.page {
+                        page = ep.clone();
+                    }
+                }
+            }
+            Form::Short
+        } else {
+            Form::Full
+        };
+        let mut citation = blank_citation(text, form, Authority::Case, span_range.clone(), "ditto_reporter_id");
+        citation.format = Some(crate::model::Format::Reporter);
+        citation.jurisdiction = prev_case.jurisdiction.clone();
+        citation.fields.volume = Some(vol);
+        citation.fields.page = Some(page);
+        citation.fields.reporter = prev_case.fields.reporter.clone();
+        citation.fields.reporter_canonical = prev_case.fields.reporter_canonical.clone();
+        citation.fields.reporter_id = prev_case.fields.reporter_id.clone();
+        citation.fields.exact_editions = prev_case.fields.exact_editions.clone();
+        citation.fields.variation_editions = prev_case.fields.variation_editions.clone();
+        citation.fields.source_edition = prev_case.fields.source_edition.clone();
+        if let Some(sr) = style_range {
+            if let Some(st) = st_text {
+                citation.parties = metadata::parties(st);
+                citation.short_name = Some(if form == Form::Short {
+                    citation
+                        .parties
+                        .as_ref()
+                        .and_then(|p| p.plaintiff.clone())
+                        .unwrap_or_else(|| st.to_owned())
+                } else {
+                    st.to_owned()
+                });
+            }
+            citation.style = Some(span(text, sr.clone()));
+            citation.full_span = span(text, sr.start..tail.end);
+        } else {
+            citation.full_span = span(text, vol_start..tail.end);
+        }
+        apply_tail(&mut citation, &mut tail);
+        taken.push(span_range);
+        extra.push(citation);
+    }
+    citations.extend(extra);
+    citations
+}
+
+/// Demote unstyled repeat reporter/neutral citations carrying a pinpoint (`347 U.S. 186, 189`,
+/// `(1968) 118 CLR 271 at 279`, `[2016] NZSC 102 at [59]`) to `Form::Short` when an earlier
+/// non-authority-list `Form::Full` case citation shares the same core identity.
+pub(crate) fn demote_repeat_reporter_short_forms(
+    citations: &mut [Citation],
+    authority_list: &std::collections::HashSet<usize>,
+) {
+    let mut seen: std::collections::HashSet<(String, String, String)> = std::collections::HashSet::new();
+    for c in citations.iter_mut() {
+        if c.form != Form::Full
+            || c.authority != Authority::Case
+            || authority_list.contains(&c.index)
+        {
+            continue;
+        }
+        let key = match c.format {
+            Some(crate::model::Format::Reporter) => {
+                let (Some(vol), Some(rep), Some(page)) = (
+                    c.fields.volume.as_deref(),
+                    c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()),
+                    c.fields.page.as_deref(),
+                ) else {
+                    continue;
+                };
+                (vol.to_owned(), rep.to_ascii_lowercase(), page.to_owned())
+            }
+            Some(crate::model::Format::Neutral) => {
+                let (Some(year), Some(court), Some(num)) = (
+                    c.fields.year.as_deref(),
+                    c.court
+                        .as_ref()
+                        .map(|court| court.id.as_str())
+                        .or(c.fields.reporter.as_deref()),
+                    c.fields.number.as_deref().or(c.fields.page.as_deref()),
+                ) else {
+                    continue;
+                };
+                (year.to_owned(), court.to_ascii_lowercase(), num.to_owned())
+            }
+            _ => continue,
+        };
+        let explicit_at = c
+            .fields
+            .pin_cite
+            .as_ref()
+            .is_some_and(|pin| pin.text.trim_start().to_ascii_lowercase().starts_with("at "));
+        if c.style.is_none() && !c.pinpoints.is_empty() && !explicit_at && seen.contains(&key) {
+            c.form = Form::Short;
+        } else {
+            seen.insert(key);
+        }
+    }
+}
+
+/// Strip leading/trailing whitespace from `span` and `full_span` so downstream
+/// consumers never receive dirty boundary offsets (e.g. `"18 U.S.C. § 924(c) "`).
+pub(super) fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
+    fn trim_span(text: &str, s: &mut Span) {
+        let trimmed = s.text.trim();
+        if trimmed.is_empty() || trimmed.len() == s.text.len() {
+            return;
+        }
+        let lead = s.text.len() - s.text.trim_start().len();
+        let trail = s.text.len() - s.text.trim_end().len();
+        let start = s.start + lead;
+        let end = s.end.saturating_sub(trail);
+        if start < end && end <= text.len() && text.is_char_boundary(start) && text.is_char_boundary(end) {
+            *s = span(text, start..end);
+        }
+    }
+    for c in citations.iter_mut() {
+        trim_span(text, &mut c.span);
+        trim_span(text, &mut c.full_span);
+    }
 }

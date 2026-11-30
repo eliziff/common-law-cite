@@ -1,0 +1,169 @@
+{
+  "description": "These patterns identify provision pointers and their external-instrument context; they do not derive document structure.",
+  "defs": {
+    "provision_word_en": "(?:sub-?section|section|paragraph|subparagraph|clause|subclause|item|article|part|division|schedule|definition)",
+    "provision_word_fr": "(?:sous-alinéas?|alinéas?|paragraphes?|articles?|sous-divisions?|divisions?|parties?|annexes?)",
+    "numeric_label": "\\d{1,4}[A-Za-z]?(?:\\.\\d{1,4}[A-Za-z]?)*(?:\\s?\\([^\\s()]{1,12}\\))*",
+    "sub_only_label": "(?:\\([^\\s()]{1,12}\\))+",
+    "roman_label": "[IVXLCDM]{1,7}"
+  },
+  "entries": [
+    {
+      "id": "provision.reference.numeric",
+      "pattern": "\\b({{provision_word_en}})(s)?\\s+(?:({{numeric_label}})|({{sub_only_label}}))",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "under Section 5.3",
+          "groups": {}
+        },
+        {
+          "input": "paragraph (b) above",
+          "groups": {}
+        },
+        {
+          "input": "this section hereof",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.reference.roman",
+      "pattern": "\\b(article|articles|part|parts|division|divisions)\\s+({{roman_label}})\\b",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "set forth in Article VI",
+          "groups": {}
+        },
+        {
+          "input": "Section IV",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.leading-subdivision",
+      "pattern": "^\\s*\\([a-z0-9]{1,4}\\)",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "(d) of the Exchange Act",
+          "groups": {}
+        },
+        {
+          "input": "of this Agreement",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.following",
+      "pattern": "^(?:of|to|under)\\s+(\\w+)",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "of the Income Tax Act",
+          "groups": {}
+        },
+        {
+          "input": "hereof",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.instrument-lead",
+      "pattern": "\\b(?:code|act|regulations?|rules?|statutes?|laws?|chapter|title|ordinance|directive|treaty|convention|constitution)\\s*$",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "Exchange Act",
+          "groups": {}
+        },
+        {
+          "input": "this Agreement",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.list-continuation",
+      "pattern": "^(?:\\s*(?:,|and|or|through)\\s*\\d[\\w.()-]*)+",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": " and 906 of the Sarbanes-Oxley Act",
+          "groups": {}
+        },
+        {
+          "input": " of this Agreement",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.hyphenated-number",
+      "pattern": "^-\\s?\\d",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "-4(b)(2)",
+          "groups": {}
+        },
+        {
+          "input": " of this Agreement",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.thereof",
+      "pattern": "^\\s*thereof\\b",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": " thereof",
+          "groups": {}
+        },
+        {
+          "input": " hereof",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "provision.external.list-owner",
+      "pattern": "^\\s*(?:of|under)\\s+(\\w+)",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": " of the Sarbanes-Oxley Act",
+          "groups": {}
+        },
+        {
+          "input": " to be satisfied",
+          "groups": null
+        }
+      ]
+    }
+  ]
+}

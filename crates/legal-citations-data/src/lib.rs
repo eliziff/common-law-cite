@@ -7,18 +7,17 @@ static JURISDICTIONS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 #[no_mangle]
 pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
     Some(match name {
-        "grammar-corpus.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-corpus.json.gz")),
+        "grammar-corpus.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-corpus.bin")),
         "aliases.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/aliases.bin")),
         "statute-titles.txt.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/statute-titles.txt.gz")),
-        "grammar-literals.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-literals.json.gz")),
-        "named.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/named.json.gz")),
-        "registry-index.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-index.json.gz")),
+        "grammar-literals.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-literals.bin")),
+        "named.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/named.bin")),
+        "registry-index.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-index.bin")),
+        #[cfg(feature = "registry-source")]
         "registry-source.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-source.json.gz")),
         #[cfg(feature = "us")]
         "us-extractors.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/us-extractors.bin")),
-        "upstream/pins.json" => include_bytes!(concat!(env!("OUT_DIR"), "/pins.json")),
-        "mcgill-inventory.json" => include_bytes!("../../legal-citations/registry/mcgill-inventory.json"),
-        "canlii-index.json" => include_bytes!("../../legal-citations/registry/canlii-index.json"),
+        "pins.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/pins.bin")),
         "canlii-case-ids.tsv.gz" => include_bytes!("../../legal-citations/registry/canlii-case-ids.tsv.gz"),
         "jurisdictions" => return Some(JURISDICTIONS.get_or_init(|| legal_grammar::compiled_jurisdictions!()).as_bytes()),
         _ => return None,

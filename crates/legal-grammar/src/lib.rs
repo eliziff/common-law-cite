@@ -6,10 +6,7 @@ use regex::{Regex, RegexBuilder as LinearRegexBuilder};
 use regex_automata::nfa::thompson::{self, backtrack::{self, BoundedBacktracker}, pikevm::{self, PikeVM}, WhichCaptures};
 use regex_automata::util::{captures::Captures, pool::Pool, primitives::PatternID};
 use regex_automata::{hybrid, Input};
-use serde::Deserialize;
-use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
-use std::io::Read;
 use std::ops::Range;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -69,23 +66,27 @@ extern "Rust" {
     fn __legal_citations_data(name: &str) -> Option<&'static [u8]>;
 }
 
-/// One of the engine's data files by name ("grammar-corpus.json.gz", "aliases.bin", "canlii-index.json", ...), as
+/// An embedded data file if compiled into `legal-citations-data`.
+pub fn try_data(name: &str) -> Option<&'static [u8]> {
+    // SAFETY: the symbol is defined once, by legal-citations-data, with this signature; a program without it fails to link.
+    unsafe { __legal_citations_data(name) }
+}
+
+/// One of the engine's data files by name ("grammar-corpus.bin", "aliases.bin", ...), as
 /// legal-citations-data holds them. Its data is not this crate's, so an edit to it recompiles no crate of the engine.
 pub fn data(name: &str) -> &'static [u8] {
-    // SAFETY: the symbol is defined once, by legal-citations-data, with this signature; a program without it fails to link.
-    unsafe { __legal_citations_data(name) }.unwrap_or_else(|| panic!("legal-citations-data holds no {name}"))
+    try_data(name).unwrap_or_else(|| panic!("legal-citations-data holds no {name}"))
 }
 
-fn inflate_json(bytes: &[u8]) -> String {
-    let mut text = String::new();
-    flate2::read::GzDecoder::new(bytes).read_to_string(&mut text).expect("embedded grammar JSON");
-    text
-}
-
-/// The original corpus bytes, restored once from the compact runtime representation.
-pub fn grammar_corpus_json() -> &'static str {
-    static TEXT: OnceLock<String> = OnceLock::new();
-    TEXT.get_or_init(|| inflate_json(data("grammar-corpus.json.gz")))
+/// SHA-256 hex digest of the compiled grammar corpus, computed at build time.
+pub fn grammar_corpus_sha256() -> &'static str {
+    static DIGEST: OnceLock<&'static str> = OnceLock::new();
+    DIGEST.get_or_init(|| {
+        let blob = table::Blob::new(data("grammar-corpus.bin"));
+        let strings = blob.strings(0);
+        let meta = blob.words(2);
+        strings.get(meta.get(1))
+    })
 }
 pub const SOURCE_WHITESPACE: &str = concat!(
     r" \t\n\r\f\v\x1c-\x1f\x85\u00a0\u1680",
@@ -98,64 +99,40 @@ pub const ECMASCRIPT_WHITESPACE: &str = concat!(
 pub const ECMASCRIPT_WORD: &str = "0-9A-Z_a-z";
 
 /// One input of an entry's evidence and the groups it matches with (none for an input it must not match).
-#[derive(Debug, Clone, Deserialize)]
-struct GrammarVector {
-    input: String,
-    groups: Value,
-    #[serde(default)]
-    canonical: Option<Value>,
+#[derive(Debug, Clone, Default)]
+pub struct CanonicalRules {
+    pub lowercase: Vec<String>,
+    pub strip: HashMap<String, String>,
+    pub map: HashMap<String, HashMap<String, String>>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default)]
 pub struct GrammarEntry {
     pub id: String,
     pub pattern: String,
-    #[serde(default)]
     pub flags: String,
     /// A frozen Rust regex: retain its native Unicode classes and boundaries.
-    #[serde(default)]
     pub rust: bool,
     /// The rules (lowercase, strip, map) that give its named groups' values their canonical form ([`canonical_group`]).
-    #[serde(default)]
-    canonical: Value,
-    /// Its evidence ([`run_vectors`]).
-    #[serde(default)]
-    vectors: Vec<GrammarVector>,
+    canonical: CanonicalRules,
     /// What the finder reads it as, where it is a citation form of its own beside the primary grammars.
-    #[serde(default)]
     pub source: Option<SourceForm>,
 }
 
 /// A secondary citation form: the authority it cites (`journal`, `parliamentary_paper`, ...), the reason the finder
 /// gives for it, the citation guides that prescribe it (every guide's form where it names none), and whether it is read
 /// in the linear dialect rather than the backtracking one.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default)]
 pub struct SourceForm {
     pub authority: String,
     pub reason: String,
-    #[serde(default)]
     pub guides: Vec<String>,
-    #[serde(default)]
     pub linear: bool,
 }
 
 /// An entry of no table, compiled from its pattern alone.
 fn bare_entry(id: &str, pattern: &str, flags: &str) -> GrammarEntry {
     GrammarEntry { id: id.to_owned(), pattern: pattern.to_owned(), flags: flags.to_owned(), ..GrammarEntry::default() }
-}
-
-#[derive(Debug, Deserialize)]
-struct GrammarTable {
-    #[serde(default)]
-    defs: HashMap<String, String>,
-    #[serde(default)]
-    entries: Vec<GrammarEntry>,
-}
-
-#[derive(Debug, Deserialize)]
-struct GrammarCorpus {
-    format: String,
-    tables: BTreeMap<String, GrammarTable>,
 }
 
 #[derive(Debug, Clone)]
@@ -165,31 +142,95 @@ pub struct TableEntry {
 }
 
 fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, String> {
-    let mut result = BTreeMap::new();
-    let corpus: GrammarCorpus = serde_json::from_str(grammar_corpus_json())
-        .map_err(|error| format!("grammar-corpus.json: {error}"))?;
-    if corpus.format != GRAMMAR_CORPUS_FORMAT {
-        return Err(format!(
-            "unexpected grammar corpus format {:?}",
-            corpus.format
-        ));
+    let blob = table::Blob::new(data("grammar-corpus.bin"));
+    let strings = blob.strings(0);
+    let meta = blob.words(2);
+    let format = strings.get(meta.get(0));
+    if format != GRAMMAR_CORPUS_FORMAT {
+        return Err(format!("unexpected grammar corpus format {:?}", format));
     }
-    for (name, table) in corpus.tables {
-        let defs = Arc::new(table.defs);
-        for entry in table.entries {
-            let id = entry.id.clone();
-            if result
-                .insert(
-                    id.clone(),
-                    TableEntry {
-                        entry,
-                        defs: Arc::clone(&defs),
-                    },
-                )
-                .is_some()
-            {
-                return Err(format!("{name}: duplicate grammar entry id {id:?}"));
+    let table_rows = blob.rows(3, 3);
+    let def_rows = blob.rows(4, 2);
+    let entry_rows = blob.rows(5, 17);
+    let str_pool = blob.words(6);
+    let strip_pool = blob.rows(7, 2);
+    let map_pool = blob.rows(8, 3);
+
+    let table_defs: Vec<Arc<HashMap<String, String>>> = (0..table_rows.len())
+        .map(|row| {
+            let start = table_rows.get(row, 1) as usize;
+            let len = table_rows.get(row, 2) as usize;
+            let mut defs = HashMap::with_capacity(len);
+            for d in start..start + len {
+                defs.insert(
+                    strings.get(def_rows.get(d, 0)).to_owned(),
+                    strings.get(def_rows.get(d, 1)).to_owned(),
+                );
             }
+            Arc::new(defs)
+        })
+        .collect();
+
+    let mut result = BTreeMap::new();
+    for row in 0..entry_rows.len() {
+        let id = strings.get(entry_rows.get(row, 0)).to_owned();
+        let table_idx = entry_rows.get(row, 1) as usize;
+        let pattern = strings.get(entry_rows.get(row, 2)).to_owned();
+        let flags = strings.get(entry_rows.get(row, 3)).to_owned();
+        let rust = entry_rows.get(row, 4) != 0;
+        let has_source = entry_rows.get(row, 5) != 0;
+        let source = has_source.then(|| SourceForm {
+            authority: strings.get(entry_rows.get(row, 6)).to_owned(),
+            reason: strings.get(entry_rows.get(row, 7)).to_owned(),
+            guides: str_pool
+                .run(entry_rows.get(row, 8), entry_rows.get(row, 9))
+                .map(|sid| strings.get(sid).to_owned())
+                .collect(),
+            linear: entry_rows.get(row, 10) != 0,
+        });
+        let lowercase = str_pool
+            .run(entry_rows.get(row, 11), entry_rows.get(row, 12))
+            .map(|sid| strings.get(sid).to_owned())
+            .collect();
+        let strip_start = entry_rows.get(row, 13) as usize;
+        let strip_len = entry_rows.get(row, 14) as usize;
+        let mut strip = HashMap::with_capacity(strip_len);
+        for s in strip_start..strip_start + strip_len {
+            strip.insert(
+                strings.get(strip_pool.get(s, 0)).to_owned(),
+                strings.get(strip_pool.get(s, 1)).to_owned(),
+            );
+        }
+        let map_start = entry_rows.get(row, 15) as usize;
+        let map_len = entry_rows.get(row, 16) as usize;
+        let mut map: HashMap<String, HashMap<String, String>> = HashMap::new();
+        for m in map_start..map_start + map_len {
+            map.entry(strings.get(map_pool.get(m, 0)).to_owned())
+                .or_default()
+                .insert(
+                    strings.get(map_pool.get(m, 1)).to_owned(),
+                    strings.get(map_pool.get(m, 2)).to_owned(),
+                );
+        }
+        let entry = GrammarEntry {
+            id: id.clone(),
+            pattern,
+            flags,
+            rust,
+            canonical: CanonicalRules { lowercase, strip, map },
+            source,
+        };
+        if result
+            .insert(
+                id.clone(),
+                TableEntry {
+                    entry,
+                    defs: Arc::clone(&table_defs[table_idx]),
+                },
+            )
+            .is_some()
+        {
+            return Err(format!("duplicate grammar entry id {id:?}"));
         }
     }
     Ok(result)
@@ -790,13 +831,10 @@ pub fn python_escape(literal: &str) -> String {
     })
 }
 
-/// A template entry's pattern with its placeholder def (`{{name}}`, which the corpus holds as a pattern matching nothing)
-/// filled with `value` at run time.
-pub fn fill_table_entry(entry_id: &str, def: &str, value: &str) -> Result<String> {
-    let pattern = &table_entry(entry_id)?.entry.pattern;
-    let placeholder = format!("{{{{{def}}}}}");
-    if !pattern.contains(&placeholder) { return Err(Error::Message(format!("{entry_id} has no {placeholder}"))); }
-    Ok(pattern.replace(&placeholder, value))
+/// A table entry's pattern with its defs, compiled as a forward [`MatchGrammar`].
+pub fn compile_match_table_entry(entry_id: &str) -> Result<MatchGrammar> {
+    let value = table_entry(entry_id)?;
+    MatchGrammar::new(&expand_pattern(&value.entry.pattern, &value.defs)?)
 }
 
 fn table_entry(entry_id: &str) -> Result<&'static TableEntry> {
@@ -941,33 +979,21 @@ pub fn compile_ascii_bounded_table_entry(entry_id: &str) -> Result<AsciiBoundedG
 }
 
 
-fn canonicalize(groups: &mut HashMap<String, Option<String>>, rules: &Value) -> Result<()> {
-    if let Some(names) = rules.get("lowercase").and_then(Value::as_array) {
-        for name in names.iter().filter_map(Value::as_str) {
-            if let Some(Some(value)) = groups.get_mut(name) {
-                *value = value.to_lowercase();
-            }
+fn canonicalize(groups: &mut HashMap<String, Option<String>>, rules: &CanonicalRules) -> Result<()> {
+    for name in &rules.lowercase {
+        if let Some(Some(value)) = groups.get_mut(name) {
+            *value = value.to_lowercase();
         }
     }
-    if let Some(strip) = rules.get("strip").and_then(Value::as_object) {
-        for (name, characters) in strip {
-            let Some(characters) = characters.as_str() else {
-                continue;
-            };
-            if let Some(Some(value)) = groups.get_mut(name) {
-                value.retain(|character| !characters.contains(character));
-            }
+    for (name, characters) in &rules.strip {
+        if let Some(Some(value)) = groups.get_mut(name) {
+            value.retain(|character| !characters.contains(character));
         }
     }
-    if let Some(maps) = rules.get("map").and_then(Value::as_object) {
-        for (name, mapping) in maps {
-            let Some(mapping) = mapping.as_object() else {
-                continue;
-            };
-            if let Some(Some(value)) = groups.get_mut(name) {
-                if let Some(replacement) = mapping.get(value.as_str()).and_then(Value::as_str) {
-                    *value = replacement.to_owned();
-                }
+    for (name, mapping) in &rules.map {
+        if let Some(Some(value)) = groups.get_mut(name) {
+            if let Some(replacement) = mapping.get(value.as_str()) {
+                *value = replacement.clone();
             }
         }
     }
@@ -984,68 +1010,126 @@ pub fn canonical_group(entry_id: &str, group: &str, value: &str) -> Option<Strin
     groups.remove(group).flatten()
 }
 
+#[cfg(test)]
 pub fn run_vectors() -> Result<Vec<String>> {
+    use serde::Deserialize;
+    use serde_json::Value;
+
+    #[derive(Deserialize)]
+    struct JsonVector {
+        input: String,
+        groups: Value,
+        #[serde(default)]
+        canonical: Option<Value>,
+    }
+
+    #[derive(Deserialize)]
+    struct JsonEntry {
+        id: String,
+        pattern: String,
+        #[serde(default)]
+        flags: String,
+        #[serde(default)]
+        rust: bool,
+        #[serde(default)]
+        vectors: Vec<JsonVector>,
+    }
+
+    #[derive(Deserialize)]
+    struct JsonTable {
+        #[serde(default)]
+        entries: Vec<JsonEntry>,
+    }
+
+    let tables = load_tables()?;
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/tables");
+    let mut paths: Vec<_> = std::fs::read_dir(&dir)
+        .map_err(|error| Error::Message(format!("read {}: {error}", dir.display())))?
+        .filter_map(|e| {
+            let p = e.ok()?.path();
+            (p.extension().and_then(|s| s.to_str()) == Some("json")).then_some(p)
+        })
+        .collect();
+    paths.sort();
+
     let mut failures = Vec::new();
-    for (entry_id, table_entry) in load_tables()? {
-        let evidence = &table_entry.entry;
-        let pattern = match compile_backtracking_entry(&table_entry.entry, &table_entry.defs, false) {
-            Ok(pattern) => pattern,
-            Err(error) => {
-                failures.push(error.to_string());
+    for path in paths {
+        let bytes = std::fs::read(&path)
+            .map_err(|error| Error::Message(format!("read {}: {error}", path.display())))?;
+        let table: JsonTable = serde_json::from_slice(&bytes)
+            .map_err(|error| Error::Message(format!("{}: {error}", path.display())))?;
+        for json_entry in table.entries {
+            let entry_id = &json_entry.id;
+            let Some(table_entry) = tables.get(entry_id.as_str()) else {
+                failures.push(format!("{entry_id}: missing from compiled grammar-corpus.bin"));
+                continue;
+            };
+            if table_entry.entry.pattern != json_entry.pattern
+                || table_entry.entry.flags != json_entry.flags
+                || table_entry.entry.rust != json_entry.rust
+            {
+                failures.push(format!("{entry_id}: compiled binary entry differs from source JSON"));
                 continue;
             }
-        };
-        for vector in &evidence.vectors {
-            let captures = pattern.captures(&vector.input).map_err(|error| {
-                Error::Message(format!("{entry_id}: matching vector failed: {error}"))
-            })?;
-            let Some(expected) = vector.groups.as_object() else {
-                if captures.is_some() {
+            let pattern = match compile_backtracking_entry(&table_entry.entry, &table_entry.defs, false) {
+                Ok(pattern) => pattern,
+                Err(error) => {
+                    failures.push(error.to_string());
+                    continue;
+                }
+            };
+            for vector in &json_entry.vectors {
+                let captures = pattern.captures(&vector.input).map_err(|error| {
+                    Error::Message(format!("{entry_id}: matching vector failed: {error}"))
+                })?;
+                let Some(expected) = vector.groups.as_object() else {
+                    if captures.is_some() {
+                        failures.push(format!(
+                            "{entry_id}: {:?} expected no match, got one",
+                            vector.input
+                        ));
+                    }
+                    continue;
+                };
+                let Some(captures) = captures else {
                     failures.push(format!(
-                        "{entry_id}: {:?} expected no match, got one",
+                        "{entry_id}: {:?} expected a match, got none",
                         vector.input
                     ));
+                    continue;
+                };
+                let mut groups = HashMap::new();
+                for name in expected.keys() {
+                    groups.insert(
+                        name.clone(),
+                        captures
+                            .name(name)
+                            .map(|matched| matched.as_str().to_owned()),
+                    );
                 }
-                continue;
-            };
-            let Some(captures) = captures else {
-                failures.push(format!(
-                    "{entry_id}: {:?} expected a match, got none",
-                    vector.input
-                ));
-                continue;
-            };
-            let mut groups = HashMap::new();
-            for name in expected.keys() {
-                groups.insert(
-                    name.clone(),
-                    captures
-                        .name(name)
-                        .map(|matched| matched.as_str().to_owned()),
-                );
-            }
-            for (name, expected_value) in expected {
-                let expected_value = expected_value.as_str().map(str::to_owned);
-                if groups.get(name).cloned().flatten() != expected_value {
-                    failures.push(format!(
-                        "{entry_id}: {:?} group {name}: expected {:?}, got {:?}",
-                        vector.input,
-                        expected_value,
-                        groups.get(name).cloned().flatten()
-                    ));
-                }
-            }
-            if let Some(expected_canonical) = vector.canonical.as_ref().and_then(Value::as_object) {
-                canonicalize(&mut groups, &evidence.canonical)?;
-                for (name, expected_value) in expected_canonical {
+                for (name, expected_value) in expected {
                     let expected_value = expected_value.as_str().map(str::to_owned);
                     if groups.get(name).cloned().flatten() != expected_value {
                         failures.push(format!(
-                            "{entry_id}: {:?} canonical {name}: expected {:?}, got {:?}",
+                            "{entry_id}: {:?} group {name}: expected {:?}, got {:?}",
                             vector.input,
                             expected_value,
                             groups.get(name).cloned().flatten()
                         ));
+                    }
+                }
+                if let Some(expected_canonical) = vector.canonical.as_ref().and_then(Value::as_object) {
+                    canonicalize(&mut groups, &table_entry.entry.canonical)?;
+                    for (name, expected_value) in expected_canonical {
+                        let expected_value = expected_value.as_str().map(str::to_owned);
+                        if groups.get(name).cloned().flatten() != expected_value {
+                            failures.push(format!(
+                                "{entry_id}: {:?} canonical {name}: expected {:?}, got {:?}",
+                                vector.input,
+                                expected_value,
+                                groups.get(name).cloned().flatten()
+                            ));
+                        }
                     }
                 }
             }
@@ -1068,6 +1152,12 @@ macro_rules! compiled_jurisdictions { () => {
         ("hong-kong", cfg!(feature = "hong-kong")),
         ("singapore", cfg!(feature = "singapore")),
         ("south-africa", cfg!(feature = "south-africa")),
+        ("india", cfg!(feature = "india")),
+        ("malaysia", cfg!(feature = "malaysia")),
+        ("kenya", cfg!(feature = "kenya")),
+        ("nigeria", cfg!(feature = "nigeria")),
+        ("philippines", cfg!(feature = "philippines")),
+        ("caribbean", cfg!(feature = "caribbean")),
     ].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect::<Vec<_>>().join(",")
 } }
 
@@ -1118,6 +1208,21 @@ mod tests {
         let whitespace = compile_ecmascript_pattern("test.ecmascript-space", r"^\s$", "").unwrap();
         assert!(whitespace.is_match("\u{feff}"));
         assert!(!whitespace.is_match("\u{85}"));
+    }
+
+    #[test]
+    fn cite_grammars_have_unique_ids_and_avoid_greedy_trailing_dots() {
+        let tables = load_tables().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for (id, entry) in tables {
+            assert!(seen.insert(id.as_str()), "duplicate grammar id `{id}`");
+            if id.starts_with("cite.") {
+                assert!(
+                    !entry.entry.pattern.trim_end().ends_with(r"[\w.]+"),
+                    "{id} ends in greedy `[\\w.]+` which can swallow trailing sentence periods"
+                );
+            }
+        }
     }
 
 }

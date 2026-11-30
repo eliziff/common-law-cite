@@ -1,0 +1,98 @@
+{
+  "description": "Grammars for the citator excerpt classifier (legal-citations excerpt.rs), moved verbatim from its inline regexes. Compiled in the ECMAScript dialect.",
+  "entries": [
+    {
+      "id": "excerpt.name-leadin",
+      "pattern": "(?:[A-Z][\\w.'’()‑-]*(?:\\s+[\\w.'’()‑-]+){0,6}\\s+(?:v|c)\\.\\s+[A-Z][\\w.'’()‑-]*(?:\\s+[\\w.'’()‑-]+){0,6},?\\s*)$",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored.",
+      "vectors": [
+        {
+          "input": "In R. v. Jordan, ",
+          "groups": {}
+        },
+        {
+          "input": "the court held that ",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "excerpt.pinpoint",
+      "pattern": "^\\s*(?:,\\s*)?(?:at\\s+)?para?s?\\.?\\s+\\d+(?:\\s*[-–]\\s*\\d+)?",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Moved verbatim from legal-citations excerpt.rs PINPOINT: a paragraph pinpoint trailing a citation in a quoted excerpt.",
+      "vectors": [
+        {
+          "input": " at paras 12-14 the court",
+          "groups": {}
+        },
+        {
+          "input": ", para 5",
+          "groups": {}
+        },
+        {
+          "input": " the court",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "excerpt.glue",
+      "pattern": "^[\\s,;]*(?:and\\s+)?$",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Moved verbatim from legal-citations excerpt.rs GLUE: the punctuation that merges adjacent citation spans into one run.",
+      "vectors": [
+        {
+          "input": "; ",
+          "groups": {}
+        },
+        {
+          "input": ", and ",
+          "groups": {}
+        },
+        {
+          "input": " held ",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "excerpt.window-first",
+      "pattern": "^\\S*\\s+",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Moved verbatim from legal-citations excerpt.rs trim_window_edges FIRST: the possibly truncated first word of a prose window.",
+      "vectors": [
+        {
+          "input": "ment of the court",
+          "groups": {}
+        },
+        {
+          "input": "single",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "excerpt.window-last",
+      "pattern": "\\s+\\S*$",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Moved verbatim from legal-citations excerpt.rs trim_window_edges LAST: the possibly truncated last word of a prose window.",
+      "vectors": [
+        {
+          "input": "the court he",
+          "groups": {}
+        },
+        {
+          "input": "single",
+          "groups": null
+        }
+      ]
+    }
+  ]
+}

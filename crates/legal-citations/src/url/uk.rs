@@ -21,7 +21,7 @@ pub fn legislation_gov_uk(citation: &Citation) -> Option<String> {
         return None;
     }
     if let Some(regnal) = fields.regnal.as_deref() {
-        static REGNAL: LazyLock<Regex> = LazyLock::new(|| crate::screen::linear("url.uk-regnal"));
+        static REGNAL: LazyLock<Regex> = LazyLock::new(|| crate::prefilter::linear("url.uk-regnal"));
         let captures = REGNAL.captures(regnal.trim())?;
         let monarch = fold(&captures["monarch"]);
         let monarch = match monarch.as_str() {

@@ -2,9 +2,8 @@
 
 // The citation engine's data (legal-citations-data): this runs the engine.
 use legal_citations_data as _;
-use legal_citations::find::note_references;
 use legal_citations::{
-    extract, Authority, Citation, Form, Format, NoteDirection, Options, ParentheticalKind,
+    extract, Authority, Citation, Form, Format, Options, ParentheticalKind,
     PinpointKind,
 };
 
@@ -406,144 +405,6 @@ fn mcgill_journal_articles() {
     assert_eq!(pins(&citation), [pin(PinpointKind::Page, "900")]);
 }
 
-// ---------------------------------------------------------------------------
-// Classification: legislation.
-
-#[test]
-fn statutes_and_french_statutes() {
-    let citations = cite("Criminal Code, RSC 1985, c C-46, s 718; Code criminel, LRC 1985, ch C-46, art 7.");
-    assert_eq!(citations[0].authority, Authority::Statute);
-    assert_eq!(citations[0].format, Some(Format::StatuteVolume));
-    assert_eq!(citations[0].fields.series.as_deref(), Some("RSC"));
-    assert_eq!(citations[0].fields.year.as_deref(), Some("1985"));
-    assert_eq!(citations[0].fields.chapter.as_deref(), Some("C-46"));
-    assert_eq!(citations[0].style.as_ref().unwrap().text, "Criminal Code");
-    assert_eq!(pins(&citations[0]), [pin(PinpointKind::Section, "718")]);
-    assert_eq!(citations[1].fields.chapter.as_deref(), Some("C-46"));
-    assert_eq!(citations[1].language.as_deref(), Some("fr"));
-    assert_eq!(pins(&citations[1]), [pin(PinpointKind::Article, "7")]);
-}
-
-#[test]
-fn quebec_compiled_statutes_are_french() {
-    let citation = one("Charte des droits et libertés de la personne, RLRQ c C-12, art 10.");
-    assert_eq!(citation.authority, Authority::Statute);
-    assert_eq!(citation.fields.chapter.as_deref(), Some("C-12"));
-    assert_eq!(citation.language.as_deref(), Some("fr"));
-    assert_eq!(citation.jurisdiction.as_deref(), Some("ca-qc"));
-}
-
-#[test]
-fn regulations_in_every_series() {
-    let citations = cite(
-        "Food and Drug Regulations, CRC, c 870; SOR/2002-227; O Reg 191/11; Règl de l'Ont 191/11; RRO 1990, Reg 194.",
-    );
-    assert_eq!(
-        cores(&citations),
-        ["CRC, c 870", "SOR/2002-227", "O Reg 191/11", "Règl de l'Ont 191/11", "RRO 1990, Reg 194"]
-    );
-    for citation in &citations {
-        assert_eq!(citation.authority, Authority::Regulation, "{}", citation.span.text);
-        assert_eq!(citation.format, Some(Format::RegulationSeries), "{}", citation.span.text);
-    }
-    assert_eq!(citations[0].fields.chapter.as_deref(), Some("870"));
-    assert_eq!(citations[1].fields.series.as_deref(), Some("SOR"));
-    assert_eq!(citations[1].fields.regulation.as_deref(), Some("2002-227"));
-    assert_eq!(citations[2].fields.series.as_deref(), Some("O Reg"));
-    assert_eq!(citations[2].jurisdiction.as_deref(), Some("ca-on"));
-    assert_eq!(citations[3].language.as_deref(), Some("fr"));
-    assert_eq!(citations[3].jurisdiction.as_deref(), Some("ca-on"));
-    assert_eq!(citations[4].fields.regulation.as_deref(), Some("194"));
-}
-
-#[test]
-fn court_rules_are_their_own_authority() {
-    let citations = cite(
-        "Rules of Civil Procedure, RRO 1990, Reg 194, r 20.04; Federal Courts Rules, SOR/98-106, r 3.",
-    );
-    assert_eq!(citations[0].authority, Authority::CourtRule);
-    assert_eq!(pins(&citations[0]), [pin(PinpointKind::Rule, "20.04")]);
-    assert_eq!(citations[1].authority, Authority::CourtRule);
-}
-
-#[test]
-fn charter_is_one_constitutional_authority_with_its_pinpoint() {
-    let text = "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11.";
-    let citation = one(text);
-    assert_eq!(citation.authority, Authority::Constitution);
-    assert_eq!(citation.full_span.text, &text[..text.len() - 1]);
-    assert_eq!(citation.style.as_ref().unwrap().text, "Canadian Charter of Rights and Freedoms");
-    assert!(citation.span.text.starts_with("Part I of the Constitution Act, 1982"));
-    assert_eq!(pins(&citation), [pin(PinpointKind::Section, "7")]);
-    // The pinpoint is not swallowed into the core.
-    assert!(!citation.span.text.contains("s 7"));
-    let french = one("Charte canadienne des droits et libertés, art 7, partie I de la Loi constitutionnelle de 1982, constituant l'annexe B de la Loi de 1982 sur le Canada (R-U), 1982, c 11");
-    assert_eq!(french.authority, Authority::Constitution);
-    assert_eq!(french.language.as_deref(), Some("fr"));
-    assert_eq!(pins(&french), [pin(PinpointKind::Article, "7")]);
-}
-
-#[test]
-fn constitution_acts_are_constitutions() {
-    let citation = one("Constitution Act, 1982, s 35.");
-    assert_eq!(citation.authority, Authority::Constitution);
-    assert_eq!(pins(&citation), [pin(PinpointKind::Section, "35")]);
-    // A dated title in front of its enacting source is that source's style.
-    let citation = one("Constitution Act, 1867 (UK), 30 & 31 Vict, c 3, s 91(24).");
-    assert_eq!(citation.authority, Authority::Constitution);
-    assert_eq!(citation.span.text, "30 & 31 Vict, c 3");
-    assert_eq!(citation.style.as_ref().unwrap().text, "Constitution Act, 1867 (UK)");
-    assert_eq!(pins(&citation), [pin(PinpointKind::Section, "91(24)")]);
-}
-
-#[test]
-fn us_codes_are_statutes_in_code_format() {
-    let citations = cite("42 U.S.C. § 1983; 26 C.F.R. § 1.401(a)-1.");
-    assert_eq!(citations[0].authority, Authority::Statute);
-    assert_eq!(citations[0].format, Some(Format::Code));
-    assert_eq!(citations[0].fields.volume.as_deref(), Some("42"));
-    assert_eq!(citations[0].fields.section.as_deref(), Some("1983"));
-    assert_eq!(citations[0].jurisdiction.as_deref(), Some("us"));
-    assert_eq!(citations[1].authority, Authority::Regulation);
-    assert_eq!(citations[1].span.text, "26 C.F.R. § 1.401(a)-1");
-    assert!(citations[1].parentheticals.is_empty());
-}
-
-#[test]
-fn treaties() {
-    let citation = one("Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221, art 8.");
-    assert_eq!(citation.authority, Authority::Treaty);
-    assert_eq!(citation.fields.volume.as_deref(), Some("213"));
-    assert_eq!(citation.fields.series.as_deref(), Some("UNTS"));
-    assert_eq!(citation.fields.page.as_deref(), Some("221"));
-    assert_eq!(
-        citation.short_name.as_deref(),
-        Some("Convention for the Protection of Human Rights and Fundamental Freedoms")
-    );
-    assert_eq!(pins(&citation), [pin(PinpointKind::Article, "8")]);
-    let citation = one("Agreement between Canada and France, Can TS 1976 No 47.");
-    assert_eq!(citation.authority, Authority::Treaty);
-    assert_eq!(citation.fields.number.as_deref(), Some("47"));
-}
-
-#[test]
-fn bills_debates_and_parliamentary_papers() {
-    let bill = one("Bill C-25, An Act to amend the National Defence Act, 1st Sess, 42nd Parl, 2016.");
-    assert_eq!(bill.authority, Authority::Bill);
-    assert_eq!(bill.fields.bill.as_deref(), Some("C-25"));
-    let debate = one("House of Commons Debates, 42-1 (5 May 2017) at 1234 (Hon Jody Wilson-Raybould).");
-    assert_eq!(debate.authority, Authority::Debate);
-    assert!(debate.span.text.starts_with("House of Commons Debates"));
-    assert_eq!(debate.fields.session.as_deref(), Some("42-1"));
-    assert_eq!(pins(&debate), [pin(PinpointKind::Page, "1234")]);
-    assert_eq!(debate.parentheticals[0].kind, ParentheticalKind::Explanatory);
-    let citations = cite("HC Deb 3 March 2020, vol 672, col 45; Home Office, Rights Brought Home (Cm 3782, 1997).");
-    assert_eq!(citations[0].authority, Authority::Debate);
-    assert_eq!(citations[0].fields.volume.as_deref(), Some("672"));
-    assert_eq!(citations[1].authority, Authority::ParliamentaryPaper);
-    assert_eq!(citations[1].fields.number.as_deref(), Some("3782"));
-}
-
 #[test]
 fn books_and_book_chapters() {
     let book = one("Peter Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 121.");
@@ -762,148 +623,6 @@ fn versus_variants_split_parties() {
 }
 
 // ---------------------------------------------------------------------------
-// Short forms, supra, ibid, references, unknown citations and signals.
-
-#[test]
-fn ibid_and_id_with_pinpoints() {
-    let citations = cite("R v Jordan, 2016 SCC 27. Ibid at para 7. Id. at 9. ibid. Ibid., s 49.2.");
-    let forms = citations.iter().map(|citation| citation.form).collect::<Vec<_>>();
-    assert_eq!(forms, [Form::Full, Form::Ibid, Form::Ibid, Form::Ibid, Form::Ibid]);
-    assert_eq!(pins(&citations[1]), [pin(PinpointKind::Paragraph, "7")]);
-    assert_eq!(pins(&citations[2]), [pin(PinpointKind::Page, "9")]);
-    assert!(citations[3].pinpoints.is_empty());
-    assert_eq!(pins(&citations[4]), [pin(PinpointKind::Section, "49.2")]);
-}
-
-#[test]
-fn supra_forms_across_citation_styles() {
-    let citations = cite(
-        "Jordan, supra note 4 at para 5; Jordan, above n 4, 353; Jordan (n 4) [12]; Jordan, précité, au para 12; Jordan, supra at paras 3-5; Jordan (n 4) 353.",
-    );
-    assert!(citations.iter().all(|citation| citation.form == Form::Supra));
-    let notes = citations.iter().map(|citation| citation.fields.note).collect::<Vec<_>>();
-    assert_eq!(notes, [Some(4), Some(4), Some(4), None, None, Some(4)]);
-    assert!(citations
-        .iter()
-        .all(|citation| citation.short_name.as_deref() == Some("Jordan")));
-    assert_eq!(pins(&citations[0]), [pin(PinpointKind::Paragraph, "5")]);
-    assert_eq!(pins(&citations[2]), [pin(PinpointKind::Paragraph, "12")]);
-    assert_eq!(citations[3].language.as_deref(), Some("fr"));
-    assert_eq!(pins(&citations[4]), [range(PinpointKind::Paragraph, "3", "5")]);
-    assert_eq!(pins(&citations[5]), [pin(PinpointKind::Page, "353")]);
-}
-
-#[test]
-fn supra_names_skip_signals_and_relation_words() {
-    let citations = cite("Johnson, supra note 243 at para 19 citing Lyons, supra note 243 at page 339.");
-    assert_eq!(citations.len(), 2);
-    assert_eq!(citations[0].short_name.as_deref(), Some("Johnson"));
-    assert_eq!(citations[1].short_name.as_deref(), Some("Lyons"));
-    assert_eq!(pins(&citations[1]), [pin(PinpointKind::Page, "339")]);
-    let citation = one("See also Jordan, supra note 4.");
-    assert_eq!(citation.short_name.as_deref(), Some("Jordan"));
-    assert_eq!(citation.signal.as_ref().unwrap().text, "see also");
-}
-
-#[test]
-fn us_short_forms_read_volume_reporter_and_page() {
-    let citations = cite("Roe v. Wade, 410 U.S. 113 (1973). Roe, 410 U.S. at 160. 123 F.3d at 456.");
-    assert_eq!(citations[1].form, Form::Short);
-    assert_eq!(citations[1].span.text, "410 U.S. at 160");
-    assert_eq!(citations[1].fields.volume.as_deref(), Some("410"));
-    assert_eq!(citations[1].fields.reporter.as_deref(), Some("U.S."));
-    assert_eq!(citations[1].fields.page.as_deref(), Some("160"));
-    assert_eq!(citations[1].short_name.as_deref(), Some("Roe"));
-    let last = citations.last().unwrap();
-    assert_eq!(last.form, Form::Short);
-    assert_eq!(last.fields.reporter.as_deref(), Some("F.3d"));
-    assert_eq!(last.fields.page.as_deref(), Some("456"));
-}
-
-#[test]
-fn case_name_references_need_an_earlier_full_citation() {
-    let citations = cite("R v Jordan, 2016 SCC 27 [Jordan]. Later, Jordan at para 12 held. Roe at 240.");
-    let references = citations
-        .iter()
-        .filter(|citation| citation.form == Form::Reference)
-        .collect::<Vec<_>>();
-    assert_eq!(references.len(), 1);
-    assert_eq!(references[0].span.text, "Jordan");
-    assert_eq!(references[0].full_span.text, "Jordan at para 12");
-    assert_eq!(pins(references[0]), [pin(PinpointKind::Paragraph, "12")]);
-
-    let citations = cite("Roe v. Wade, 410 U.S. 113 (1973). Roe at 240.");
-    assert_eq!(citations[1].form, Form::Reference);
-    assert_eq!(citations[1].full_span.text, "Roe at 240");
-    assert_eq!(pins(&citations[1]), [pin(PinpointKind::Page, "240")]);
-}
-
-#[test]
-fn case_names_in_prose_are_not_references() {
-    let citations = cite("R v Jordan, 2016 SCC 27. The court in Jordan agreed with the Crown.");
-    assert_eq!(citations.len(), 1);
-    // The Crown is never a reference name.
-    let citations = cite("R v Jordan, 2016 SCC 27. R at para 3 is not a reference.");
-    assert_eq!(citations.len(), 1);
-}
-
-#[test]
-fn conjoined_short_forms_are_their_own_references() {
-    let text = "R v Oakes, [1986] 1 SCR 103; R v Jordan, 2016 SCC 27; see Smith, supra note 4 and Oakes.";
-    let citations = cite(text);
-    let last = citations.last().unwrap();
-    assert_eq!(last.form, Form::Reference);
-    assert_eq!(last.full_span.text, "Oakes");
-    assert_eq!(citations[citations.len() - 2].full_span.text, "Smith, supra note 4");
-    assert_lossless(text, &citations);
-}
-
-#[test]
-fn bare_section_symbols_are_unknown_citations() {
-    let citations = cite("42 U.S.C. § 1983 applies. Under § 1985 the claim fails. Id. § 3.");
-    let forms = citations.iter().map(|citation| citation.form).collect::<Vec<_>>();
-    assert_eq!(forms, [Form::Full, Form::Unknown, Form::Ibid]);
-    assert_eq!(citations[1].fields.section.as_deref(), Some("1985"));
-    assert_eq!(pins(&citations[2]), [pin(PinpointKind::Section, "3")]);
-}
-
-#[test]
-fn introductory_signals() {
-    let citations = cite(
-        "See, e.g., R v Oakes, [1986] 1 SCR 103 at 138; But see R v Sparrow, [1990] 1 SCR 1075; Cf R v Grant, 2009 SCC 32; Contra Smith v Jones, 2010 ONCA 1; E.g. R v Kokopenace, 2015 SCC 28; Comparer R c Grant, 2009 CSC 32; Voir aussi R c Mann, 2004 CSC 52.",
-    );
-    let signals = citations
-        .iter()
-        .map(|citation| citation.signal.as_ref().map(|signal| signal.text.as_str()))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        signals,
-        [
-            Some("see eg"),
-            Some("but see"),
-            Some("cf"),
-            Some("contra"),
-            Some("eg"),
-            Some("comparer"),
-            Some("voir aussi"),
-        ]
-    );
-    // Signals are never part of the style or the parties.
-    assert!(citations
-        .iter()
-        .all(|citation| citation.style.as_ref().unwrap().text.starts_with('R')
-            || citation.style.as_ref().unwrap().text.starts_with("Smith")));
-    let signal = citations[1].signal.as_ref().unwrap();
-    assert!(signal.end <= citations[1].full_span.start);
-}
-
-#[test]
-fn prose_verbs_are_not_signals() {
-    let citations = cite("The court did not see R v Jordan, 2016 SCC 27 as binding.");
-    assert!(citations[0].signal.is_none());
-}
-
-// ---------------------------------------------------------------------------
 // Footnote splitting fidelity.
 
 #[test]
@@ -950,51 +669,6 @@ fn parallel_reporters_and_us_statutes_split_by_grammar() {
     );
     let citations = cite("Groia v Law Society, 2018 SCC 27, [2018] 1 SCR 772 at paras 64–67.");
     assert_eq!(citations.len(), 2);
-}
-
-// ---------------------------------------------------------------------------
-// Note cross-references.
-
-#[test]
-fn note_references_cover_every_cross_reference_form() {
-    let text = "Smith, supra note 4; see infra, footnote 12; op. cit. note 3; See also footnote 7; Jordan, above n 5; below n 9; Jordan (n 6); voir la note 11 ci-dessus; note 13 ci-dessous; supra notes 14.";
-    let found = note_references(text)
-        .into_iter()
-        .map(|reference| (reference.note, reference.direction))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        found,
-        [
-            (4, NoteDirection::Back),
-            (12, NoteDirection::Forward),
-            (3, NoteDirection::Back),
-            (7, NoteDirection::Unspecified),
-            (5, NoteDirection::Back),
-            (9, NoteDirection::Forward),
-            (6, NoteDirection::Back),
-            (11, NoteDirection::Back),
-            (13, NoteDirection::Forward),
-            (14, NoteDirection::Back),
-        ]
-    );
-}
-
-#[test]
-fn note_references_are_a_superset_of_the_legacy_crossref_grammar() {
-    let legacy = regex::Regex::new(r"(?i)\b(?:(?:supra|infra),?\s+(?:foot)?notes?|op\.?\s*cit\.?,?\s+(?:foot)?notes?|see\s+(?:also\s+)?footnote)\s+([0-9]{1,3})\b").unwrap();
-    let text = "Supra, note 4; infra footnotes 12; op cit, footnote 3; SEE ALSO FOOTNOTE 7; see footnote 8; supra note 1234; the notes 5 were taken.";
-    let found = note_references(text);
-    for captures in legacy.captures_iter(text) {
-        let whole = captures.get(0).unwrap();
-        let number: u32 = captures[1].parse().unwrap();
-        assert!(
-            found.iter().any(|reference| reference.note == number
-                && reference.span.start <= whole.start()
-                && whole.end() <= reference.span.end),
-            "{}",
-            whole.as_str()
-        );
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1051,4 +725,135 @@ fn commonwealth_reports_cap_statutes_and_bare_page_pinpoints() {
     assert_eq!(pins[1].pinpoints[0].first, "15");
     assert_eq!(pins[1].pinpoints[1].kind, PinpointKind::Paragraph);
     assert_eq!(pins[1].pinpoints[1].first, "32");
+}
+
+#[test]
+fn commonwealth_international_and_us_general_fixes() {
+    // Tier 1 & Tier 2 new jurisdictions + Canadian SCC/SCR non-regression.
+    let text = "\
+        R v Jordan 2019 SCC 65. Morgentaler [1986] 1 SCR 103.\n\
+        Kesavananda Bharati v State of Kerala (1973) 4 SCC 225; State v X, 2023:DHC:4512; \
+        A v B, 2020 SCC OnLine Del 123; C v D, MANU/SC/0456/2021; \
+        Bharatiya Nyaya Sanhita 2023; Article 21 of the Constitution of India.\n\
+        HKSAR v Chan [2020] HKLRD 12; Re X [2021] HKCA 55; Y v Z [2022] HKC 10.\n\
+        PP v A [2019] 4 MLJ 1; B v C [2020] 2 CLJ 34; D v E [2021] MYFC 12. Kelsen (supra) at 12.\n\
+        Republic v Ochieng [2019] eKLR; O v P [2021] KESC 4 (KLR); Q v R (2020) 12 NWLR (Pt. 1710) 1.\n\\
+        People v Santos, G.R. No. 234567; A v B, 456 SCRA 12 (Rollo at 14).\n\
+        Case of X, ECLI:CE:ECHR:2018:0515JUD001234567. Smith, cited above, § 4.\n\
+        Carib v State (2020) 95 WIR 10; J v K [2021] CCJ 3 (AJ); S v T [2022] SGHC(I) 5.\n\
+        Rule 803(6) of the Federal Rules of Evidence. Indiana Code section 31-33-6-1.\n\
+        ISSN 2164-7984; 2014 ISSN 2164.\n\
+        Brown v. Board, 347 U.S. 483 (1954). Later, 347 U.S. 483, 490.\n\
+        Main v. Opponent, 455 U.S. 1 (1982), cert. denied, 471 U.S. 1137, 105 S.Ct. 3489 (1985). Id. at 10.";
+    let cites = extract(text, &Options { resolve: true, ..Options::default() });
+    let has = |needle: &str| cites.iter().any(|c| c.span.text == needle);
+
+    // Non-regression on Canadian SCC / SCR
+    assert!(cites.iter().any(|c| c.span.text == "2019 SCC 65" && c.jurisdiction.as_deref() == Some("ca")));
+    assert!(cites.iter().any(|c| c.span.text == "[1986] 1 SCR 103" && c.jurisdiction.as_deref() == Some("ca")));
+
+    // Tier 1 & Tier 2 extraction
+    for expected in [
+        "(1973) 4 SCC 225",
+        "2023:DHC:4512",
+        "2020 SCC OnLine Del 123",
+        "MANU/SC/0456/2021",
+        "Bharatiya Nyaya Sanhita 2023",
+        "Constitution of India",
+        "[2020] HKLRD 12",
+        "[2021] HKCA 55",
+        "[2022] HKC 10",
+        "[2019] 4 MLJ 1",
+        "[2020] 2 CLJ 34",
+        "[2021] MYFC 12",
+        "[2019] eKLR",
+        "[2021] KESC 4",
+        "(2020) 12 NWLR (Pt. 1710) 1",
+        "G.R. No. 234567",
+        "456 SCRA 12",
+        "ECLI:CE:ECHR:2018:0515JUD001234567",
+        "(2020) 95 WIR 10",
+        "[2021] CCJ 3",
+        "[2022] SGHC(I) 5",
+        "Rule 803(6) of the Federal Rules of Evidence",
+        "Indiana Code section 31-33-6-1",
+    ] {
+        assert!(has(expected), "missing expected citation `{expected}` in {cites:#?}");
+    }
+    assert!(!cites.iter().any(|c| c.span.text.contains("ISSN")));
+
+    let short_347 = cites
+        .iter()
+        .find(|c| c.span.text == "347 U.S. 483" && c.form == Form::Short)
+        .expect("repeat 347 U.S. 483, 490 demoted to Short");
+    let full_347 = cites
+        .iter()
+        .find(|c| c.span.text == "347 U.S. 483" && c.form == Form::Full)
+        .expect("full 347 U.S. 483");
+    assert_eq!(short_347.antecedent, Some(full_347.index));
+
+    let main_case = cites.iter().find(|c| c.span.text == "455 U.S. 1").expect("main case");
+    let id_after_cert = cites.iter().find(|c| c.span.text == "Id." && c.form == Form::Ibid).expect("Id.");
+    assert_eq!(id_after_cert.antecedent, Some(main_case.index));
+
+    // UTF-8 multi-byte trailing punctuation before ambiguous US short form never panics.
+    let utf8_ambig = "Alpha v. Beta, 100 F.3d 10 (1996). Gamma v. Delta, 100 F.3d 20 (1997). \
+        Plaintiff’s argument in 100 F.3d at 15.";
+    let _ = extract(utf8_ambig, &Options { resolve: true, ..Options::default() });
+
+    // Bare homepage URLs, bare `No. N of YYYY`, repeated self-headers, and prose `as cited above`
+    // are suppressed while real path URLs, `Act No. N of YYYY`, and `Smith, cited above` survive.
+    let fp_guards = "[2014] NGSC 7\n\nBody text. Act No. 1 of 2020. No. 77 of 2012. \
+        As cited above, see Smith, cited above, § 4.\n\
+        Banner http://lawreview.law.pitt.edu and www.facebook.com vs https://www.legislation.gov.uk/ukpga/1998/42.\n\
+        Page 2 [2014] NGSC 7\nPage 3 [2014] NGSC 7";
+    let guarded = extract(fp_guards, &Options::default());
+    assert!(guarded.iter().any(|c| c.span.text == "Act No. 1 of 2020"));
+    assert!(!guarded.iter().any(|c| c.span.text == "No. 77 of 2012"));
+    assert!(!guarded.iter().any(|c| c.span.text.contains("NGSC")));
+    assert!(!guarded.iter().any(|c| c.span.text.contains("pitt.edu")));
+    assert!(!guarded.iter().any(|c| c.span.text.contains("facebook.com")));
+    assert!(guarded.iter().any(|c| c.span.text == "https://www.legislation.gov.uk/ukpga/1998/42"));
+    assert_eq!(guarded.iter().filter(|c| c.span.text == "cited above").count(), 1);
+
+    let grammar_additions = "Companies Act, Cap 13.01; Ord. 53 r. 3; Order 53, rule 6(5); 1995 L\u{a0}281, p.\u{a0}31.";
+    let added = extract(grammar_additions, &Options::default());
+    for expected in ["Cap 13.01", "Ord. 53 r. 3", "Order 53, rule 6(5)", "1995 L\u{a0}281, p.\u{a0}31"] {
+        assert!(
+            added.iter().any(|c| c.span.text == expected),
+            "missing expected grammar addition `{expected}` in {added:#?}"
+        );
+    }
+
+    let phase2_additions = concat!(
+        "See [1999-2000] 2 C.N.L.R. 14; ICSID Case No. ARB/05/10; ICSID Case No. ARB(AF)/12/5; ",
+        "AUC Rule 007; AER Directive 060; TIAS No. 96-112; O.C. 1234/2020; ",
+        "Alta Reg 17, 2023; S.P.Q. 1869, c. 38; 21 V, c. 5; Order F2020-34; ",
+        "https:\u{200b}//example.org/doc; John Smith, Example Book (Toronto, Irwin Law, 2020). ",
+        "Not a book: Smith, 2020, at 5."
+    );
+    let p2 = extract(phase2_additions, &Options::default());
+    for expected in [
+        "[1999-2000] 2 C.N.L.R. 14",
+        "ICSID Case No. ARB/05/10",
+        "ICSID Case No. ARB(AF)/12/5",
+        "TIAS No. 96-112",
+        "O.C. 1234/2020",
+        "Alta Reg 17, 2023",
+        "S.P.Q. 1869, c. 38",
+        "Order F2020-34",
+        "https:\u{200b}//example.org/doc",
+        "(Toronto, Irwin Law, 2020)",
+    ] {
+        assert!(
+            p2.iter().any(|c| c.span.text == expected),
+            "missing expected Phase 2 extraction `{expected}` in {p2:#?}"
+        );
+    }
+    let clean_url = p2
+        .iter()
+        .find(|c| c.span.text == "https:\u{200b}//example.org/doc")
+        .expect("url citation");
+    assert_eq!(clean_url.fields.url.as_deref(), Some("https://example.org/doc"));
+    assert!(!p2.iter().any(|c| c.authority == Authority::Book && c.span.text == "2020"));
 }

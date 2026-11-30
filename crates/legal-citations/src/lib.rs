@@ -39,7 +39,7 @@ pub mod parallel;
 pub mod reference_names;
 pub mod registry;
 pub mod resolve;
-mod screen;
+mod prefilter;
 mod grammar_literals;
 pub mod short_forms;
 pub mod source;
@@ -52,6 +52,7 @@ mod us_extractors;
 
 pub use legal_grammar as grammar;
 pub use extents::register as register_extents;
+pub use extents::register_blob as register_extents_blob;
 
 /// Build the named lazily built statics now ([`warm`]): `warm_statics!(A, B; screened C, D)` also compiles
 /// each screened grammar.
@@ -62,14 +63,6 @@ macro_rules! warm_statics {
     };
 }
 pub(crate) use warm_statics;
-
-/// Decode embedded data in bulk: serde's reader otherwise asks the gzip decoder for individual bytes.
-pub(crate) fn embedded_json<T: serde::de::DeserializeOwned>(compressed: &[u8], context: &str) -> T {
-    use std::io::Read;
-    let mut bytes = Vec::new();
-    flate2::read::GzDecoder::new(compressed).read_to_end(&mut bytes).expect(context);
-    serde_json::from_slice(&bytes).expect(context)
-}
 
 /// A short document with notes that cite the common kinds of authority, read by [`warm`]: its
 /// first line is the text the notes annotate, each later line one note.
@@ -166,6 +159,30 @@ pub enum SplitTier {
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum CitationStyle { #[default] Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg }
 
+/// Structural role of a document span supplied by an upstream parser (`legal-structure` / `legal-pdf-parser`).
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+pub enum UnitKind {
+    Caption,
+    Toc,
+    AuthorityList,
+    Heading,
+    Body,
+    Footnote,
+    Index,
+}
+
+/// One structural unit span in the request's offset unit.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+pub struct UnitRange {
+    pub start: usize,
+    pub end: usize,
+    pub kind: UnitKind,
+}
+
 /// Options for [`extract`].
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -180,6 +197,9 @@ pub struct Options {
     /// Treat each `\n\n`-separated block, or each entry of [`Options::notes`],
     /// as a footnote whose number `supra note N` can refer to.
     pub notes: Option<Vec<NoteRange>>,
+    /// Optional structural unit spans (`caption`, `toc`, `authorityList`, `heading`, `body`, `footnote`, `index`)
+    /// from an upstream layout/structure parser. When absent, lightweight text heuristics apply.
+    pub units: Option<Vec<UnitRange>>,
     /// Ordered jurisdiction preferences for ambiguous abbreviations: `["ca"]` by default, `["us"]` or
     /// `["uk", "ca"]` for another order. An explicit court takes precedence. Empty is neutral.
     pub jurisdiction_priority: Vec<String>,
@@ -357,7 +377,7 @@ pub(crate) fn read_each<T: Send + Sync + 'static, R: Send + 'static>(
         static READERS: OnceLock<(Mutex<mpsc::Sender<Job>>, usize)> = OnceLock::new();
         let (jobs, threads) = READERS.get_or_init(|| {
             // Two read as fast as one per core: every thread past the second added a set of caches, not speed.
-            let threads = std::thread::available_parallelism().map_or(1, |count| count.get()).min(2);
+            let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get).min(2);
             let (jobs, waiting) = mpsc::channel::<Job>();
             let waiting = Arc::new(Mutex::new(waiting));
             for _ in 0..threads {
@@ -399,6 +419,7 @@ impl Default for Options {
             resolve: true,
             parallel: true,
             notes: None,
+            units: None,
             jurisdiction_priority: source::default_jurisdiction_priority(),
             jurisdictions: None,
             authorities: None,
@@ -501,13 +522,170 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
     let parts = source::split_notes(text, notes, &citations, &priority);
+    for mut ibid in find::note_at_ibids(text, notes, &citations) {
+        ibid.index = citations.len();
+        citations.push(ibid);
+    }
     let linking = Linking::chosen(options.linking.as_ref(), options.split_tier);
-    // A work's own short form written after it refers to it, written alone too with [`Linking::bare_mentions`].
-    let defined = parts.iter().filter(|part| part.text.contains('[')).filter_map(|part| {
-        let short = short_forms::clean_short_form(&part.fields.short_form);
-        (!short.is_empty() && part.text.contains(short.as_str())).then_some((short, part.end))
-    }).collect::<Vec<_>>();
-    for mut reference in find::short_form_references(text, &citations, &defined, linking.bare_mentions) {
+    let authority_list: std::collections::HashSet<usize> =
+        find::authority_list_citations(text, &citations, notes).into_iter().collect();
+    find::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
+    let note_anchor_at = |offset: usize| -> usize {
+        notes
+            .iter()
+            .find(|note| note.start <= offset && offset <= note.end)
+            .and_then(|note| note.anchor)
+            .unwrap_or(offset)
+    };
+    let earlier_anchor = |offset: usize| -> usize { offset.min(note_anchor_at(offset)) };
+    let is_distinctive_bare = |short: &str| {
+        short.split_whitespace().count() >= 2 && short.chars().count() >= 7
+    };
+    let mut defined_map: std::collections::HashMap<String, (usize, bool, Option<Authority>, bool)> =
+        std::collections::HashMap::new();
+    let mut record_defined = |raw: &str, after: usize, allow_bare: bool, authority: Option<Authority>| {
+        let short = short_forms::clean_short_form(raw);
+        if short.is_empty() {
+            return;
+        }
+        defined_map
+            .entry(short)
+            .and_modify(|(earliest, bare_flag, existing_auth, conflict)| {
+                *earliest = (*earliest).min(after);
+                *bare_flag |= allow_bare;
+                match (*existing_auth, authority) {
+                    (Some(prev), Some(curr)) if prev != curr => {
+                        *existing_auth = None;
+                        *conflict = true;
+                    }
+                    (None, Some(curr)) if !*conflict => {
+                        *existing_auth = Some(curr);
+                    }
+                    _ => {}
+                }
+            })
+            .or_insert((after, allow_bare, authority, false));
+    };
+    for part in parts
+        .iter()
+        .filter(|part| metadata::explicit_short_form_label(&part.text).is_some())
+    {
+        let in_list = citations.iter().any(|c| {
+            authority_list.contains(&c.index) && part.start <= c.span.start && c.span.end <= part.end
+        });
+        if !in_list && part.text.contains(short_forms::clean_short_form(&part.fields.short_form).as_str()) {
+            let part_auth = citations
+                .iter()
+                .find(|c| c.form == Form::Full && part.start <= c.span.start && c.span.end <= part.end)
+                .map(|c| c.authority)
+                .or_else(|| source::kind_authority(&part.fields.kind));
+            record_defined(&part.fields.short_form, earlier_anchor(part.end), false, part_auth);
+        }
+    }
+    for citation in citations
+        .iter()
+        .filter(|citation| citation.form == Form::Full && !authority_list.contains(&citation.index))
+    {
+        if let Some(short) = citation.explicit_short_name.as_deref() {
+            let clean = short_forms::clean_short_form(short);
+            let bare = is_distinctive_bare(&clean);
+            record_defined(short, earlier_anchor(citation.full_span.end), bare, Some(citation.authority));
+        }
+    }
+    // Unique yearless short statute titles and unambiguous statute acronyms after citing legislation.
+    {
+        let mut statute_bases: std::collections::HashMap<String, (std::collections::HashSet<String>, usize, Authority)> =
+            std::collections::HashMap::new();
+        let mut statute_acronyms: std::collections::HashMap<String, (std::collections::HashSet<String>, usize, Authority)> =
+            std::collections::HashMap::new();
+        for citation in citations
+            .iter()
+            .filter(|c| c.form == Form::Full && c.authority.is_legislation() && !authority_list.contains(&c.index))
+        {
+            let raw_title = citation.style.as_ref().map(|s| s.text.as_str()).unwrap_or(&citation.span.text).trim();
+            let mut stripped = raw_title;
+            if let Some(idx) = stripped.rfind('(') {
+                if stripped.ends_with(')') && idx > 0 {
+                    let inside = &stripped[idx + 1..stripped.len() - 1];
+                    if inside.len() <= 12 && !inside.chars().any(|c| c.is_ascii_digit()) {
+                        stripped = stripped[..idx].trim_end();
+                    }
+                }
+            }
+            let bytes = stripped.as_bytes();
+            let trailing_year = (bytes.len() >= 6
+                && bytes[bytes.len() - 4..].iter().all(u8::is_ascii_digit)
+                && matches!(&bytes[bytes.len() - 4..bytes.len() - 2], b"16" | b"17" | b"18" | b"19" | b"20")
+                && stripped[..stripped.len() - 4].ends_with(|c: char| c.is_ascii_whitespace() || c == ','))
+                .then(|| &stripped[stripped.len() - 4..]);
+            let mut head = if let Some(year) = trailing_year {
+                let mut h = stripped[..stripped.len() - 4].trim_end_matches(|c: char| c.is_ascii_whitespace() || c == ',');
+                if let Some(no_of_idx) = h.rfind(" of") {
+                    let before_of = &h[..no_of_idx];
+                    let trimmed = before_of.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
+                    if trimmed.len() < before_of.len() && (trimmed.ends_with("Act") || trimmed.ends_with("No.") || trimmed.ends_with("No")) {
+                        h = trimmed.trim_end_matches(|c: char| c == '.' || c.is_ascii_whitespace())
+                            .strip_suffix("No").unwrap_or(trimmed).trim_end();
+                    }
+                }
+                let _ = year;
+                h
+            } else {
+                stripped
+            };
+            if let Some(rest) = head.strip_prefix("The ").or_else(|| head.strip_prefix("the ")) {
+                head = rest;
+            }
+            let word_count = head.split_whitespace().count();
+            let valid_kind = matches!(
+                head.split_whitespace().last(),
+                Some("Act" | "Acts" | "Code" | "Codes" | "Law" | "Rules" | "Regulations" | "Charter" | "Convention" | "Treaty" | "Protocol" | "Ordinance")
+            );
+            let after = earlier_anchor(citation.full_span.end);
+            if trailing_year.is_some() && word_count >= 2 && valid_kind && head.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+                let year = trailing_year.unwrap();
+                let key = format!("{head}:{year}").to_ascii_lowercase();
+                let entry = statute_bases.entry(head.to_owned()).or_insert_with(|| (std::collections::HashSet::new(), after, citation.authority));
+                entry.0.insert(key);
+                entry.1 = entry.1.min(after);
+            }
+            if word_count >= 3 && valid_kind && head.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+                let acronym: String = head
+                    .split_whitespace()
+                    .filter_map(|word| word.chars().next())
+                    .filter(|c| c.is_ascii_uppercase())
+                    .collect();
+                if (2..=6).contains(&acronym.len()) && !find::is_non_statute_acronym(&acronym) {
+                    let year_opt = trailing_year.or(citation.fields.year.as_deref());
+                    let title_key = year_opt
+                        .map_or_else(|| head.to_ascii_lowercase(), |y| format!("{head}:{y}").to_ascii_lowercase());
+                    let entry = statute_acronyms
+                        .entry(acronym.clone())
+                        .or_insert_with(|| (std::collections::HashSet::new(), after, citation.authority));
+                    entry.0.insert(title_key.clone());
+                    entry.1 = entry.1.min(after);
+                    if let Some(year) = year_opt {
+                        let dated = format!("{acronym} {year}");
+                        let entry = statute_acronyms
+                            .entry(dated)
+                            .or_insert_with(|| (std::collections::HashSet::new(), after, citation.authority));
+                        entry.0.insert(title_key);
+                        entry.1 = entry.1.min(after);
+                    }
+                }
+            }
+        }
+        for (base, (variants, after, auth)) in statute_bases.into_iter().chain(statute_acronyms) {
+            if variants.len() == 1 {
+                record_defined(&base, after, false, Some(auth));
+            }
+        }
+    }
+    let defined: Vec<(String, usize, bool, Option<Authority>)> = defined_map
+        .into_iter()
+        .map(|(name, (after, allow_bare, auth, _))| (name, after, allow_bare, auth))
+        .collect();
+    for mut reference in find::short_form_references(text, &citations, &defined, linking.bare_mentions, options.notes.as_deref()) {
         reference.index = citations.len();
         citations.push(reference);
     }
@@ -541,11 +719,51 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         }
     }
     let resolutions = if options.resolve {
-        let resolutions = resolve::resolve_with_sources(&citations, options.notes.as_deref(), &[], None,
-            &parts, &linking, &options.extents, Some(text));
+        let resolutions = resolve::resolve_with_sources(&citations, resolve::ResolveInput {
+            notes: options.notes.as_deref(),
+            links: &[],
+            reading_order: None,
+            source_parts: &parts,
+            linking: &linking,
+            extents: &options.extents,
+            text: Some(text),
+        });
         resolve::set_antecedents(&mut citations, &resolutions);
         resolutions
     } else { Vec::new() };
+    if options.split_tier == SplitTier::Safest {
+        citations.retain(|citation| match citation.form {
+            Form::Supra | Form::Ibid => true,
+            Form::Short => citation.antecedent.is_some(),
+            Form::Full => {
+                !citation.is_ambiguous()
+                    && citation.authority != Authority::Webpage
+                    && (matches!(
+                        citation.format,
+                        Some(
+                            crate::model::Format::Neutral
+                                | crate::model::Format::Reporter
+                                | crate::model::Format::CanLii
+                                | crate::model::Format::Database
+                        )
+                    ) || (citation.authority.is_legislation()
+                        && (citation.key.is_some()
+                            || citation.fields.year.is_some()
+                            || citation.fields.chapter.is_some()
+                            || citation.fields.series.is_some()
+                            || citation
+                                .span
+                                .text
+                                .as_bytes()
+                                .windows(4)
+                                .any(|w| {
+                                    w.iter().all(u8::is_ascii_digit)
+                                        && matches!(&w[..2], b"18" | b"19" | b"20")
+                                }))))
+            }
+            Form::Reference | Form::Unknown => false,
+        });
+    }
     if options.remove_ambiguous {
         citations.retain(|citation| !citation.is_ambiguous());
     }

@@ -15,7 +15,7 @@ use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use crate::screen::{backtracking, linear};
+use crate::prefilter::{backtracking, linear};
 
 // The locator needs lookahead so a lettered locator ("12a") never eats the
 // first letter of a following word, which is the backtracking dialect.
@@ -87,8 +87,93 @@ pub(crate) fn is_editorial(text: &str) -> bool {
     EDITORIAL.is_match(text).unwrap_or(false)
 }
 
+pub(crate) fn is_date_bracket(text: &str) -> bool {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.len() > 4 {
+        return false;
+    }
+    let has_year = words.iter().any(|word| {
+        let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        w.len() == 4
+            && w.bytes().all(|b| b.is_ascii_digit())
+            && matches!(&w.as_bytes()[..2], b"16" | b"17" | b"18" | b"19" | b"20")
+    });
+    let has_day = words.iter().any(|word| {
+        let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        (1..=2).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_digit())
+    });
+    let has_month = words.iter().any(|word| {
+        let lower = word
+            .trim_matches(|c: char| !c.is_alphabetic())
+            .to_lowercase();
+        matches!(
+            lower.as_str(),
+            "january"
+                | "jan"
+                | "february"
+                | "feb"
+                | "march"
+                | "mar"
+                | "april"
+                | "apr"
+                | "may"
+                | "june"
+                | "jun"
+                | "july"
+                | "jul"
+                | "august"
+                | "aug"
+                | "september"
+                | "sep"
+                | "sept"
+                | "october"
+                | "oct"
+                | "november"
+                | "nov"
+                | "december"
+                | "dec"
+                | "janvier"
+                | "févr"
+                | "février"
+                | "fevrier"
+                | "mars"
+                | "avril"
+                | "mai"
+                | "juin"
+                | "juillet"
+                | "août"
+                | "aout"
+                | "septembre"
+                | "octobre"
+                | "novembre"
+                | "décembre"
+                | "decembre"
+        )
+    });
+    has_year && has_day && has_month
+}
+
 pub(crate) fn explicit_short_form_label(text: &str) -> Option<&str> {
     SHORT_FORM_SUFFIX.captures(text)?.name("short").map(|matched| matched.as_str().trim())
+}
+
+pub(crate) fn defined_short_form(text: &str) -> Option<&str> {
+    let captures = DEFINED_TERM.captures(text.trim())?;
+    ["short", "single_short", "bare_short", "unquoted_short"]
+        .into_iter()
+        .find_map(|name| captures.name(name))
+        .map(|matched| matched.as_str().trim())
+}
+
+pub(crate) fn defined_short_form_suffix(text: &str) -> Option<&str> {
+    let trimmed = text.trim_end().trim_end_matches('.');
+    let close = trimmed.strip_suffix(')')?;
+    let mut depth = 1i32;
+    let open = close.char_indices().rev().find_map(|(at, ch)| {
+        depth += match ch { ')' => 1, '(' => -1, _ => 0 };
+        (depth == 0).then_some(at)
+    })?;
+    defined_short_form(&close[open + 1..])
 }
 
 pub(crate) fn strip_short_form(text: &str) -> String {
@@ -191,7 +276,7 @@ fn is_roman(value: &str) -> bool {
 
 /// One keyword-led pinpoint group at `start`: `at paras 62-64 and 70`,
 /// `, s 7(2)`, `au para 23`, `at 553, 559`.
-fn pinpoint_group(
+pub(crate) fn pinpoint_group(
     text: &str,
     start: usize,
     limit: usize,
@@ -335,7 +420,10 @@ fn explicit_short_form(text: &str, start: usize, limit: usize) -> Option<(String
         return None;
     }
     let short = captures.name("short").unwrap().as_str().trim();
-    if short.chars().all(|character| character.is_ascii_digit()) || EDITORIAL.is_match(short).unwrap_or(false) {
+    if short.chars().all(|character| character.is_ascii_digit())
+        || is_date_bracket(short)
+        || EDITORIAL.is_match(short).unwrap_or(false)
+    {
         return None;
     }
     // A book's tab ("[TAB 2]", "[BOA TAB 1]", "[Monitor's BOA, Tab 16]") says where the authority
@@ -503,10 +591,12 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         }
     }
     // A parenthetical that defines the short name the document uses for the citation
-    // ("(“Century Services”)", "(the “CCAA”)") is its explicit short form, as a bracket is.
+    // ("(“Century Services”)", "(the “CCAA”)", "('Sadler')", "(hereafter the Fanti case)")
+    // is its explicit short form, as a bracket is.
     if result.short.is_none() {
-        if let Some((short, span)) = result.parentheticals.iter().find_map(|part| DEFINED_TERM.captures(part.content.trim())
-            .and_then(|captures| captures.name("short")).map(|short| (short.as_str().trim().to_owned(), part.span.clone()))) {
+        if let Some((short, span)) = result.parentheticals.iter().find_map(|part| {
+            defined_short_form(&part.content).map(|short| (short.to_owned(), part.span.clone()))
+        }) {
             result.short = Some(short);
             result.short_span = Some(span);
         }
@@ -542,6 +632,18 @@ fn relation(phrase: &str) -> &'static str {
     }
     let stem = words.first().copied().unwrap_or_default();
     let ing = stem.ends_with('g') || stem.ends_with("ing");
+    if stem.starts_with("vacat") {
+        return if ing { "vacating" } else { "vacated" };
+    }
+    if stem.starts_with("remand") {
+        return if ing { "remanding" } else { "remanded" };
+    }
+    if stem.starts_with("abrogat") {
+        return if ing { "abrogating" } else { "abrogated" };
+    }
+    if stem.starts_with("supersed") {
+        return if ing { "superseding" } else { "superseded" };
+    }
     match stem.chars().next() {
         Some('a') if ing => "affirming",
         Some('a') => "affirmed",

@@ -275,7 +275,7 @@ fn neutral(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
 /// The citation's registry court: its own, else the one its neutral identifier names.
 fn registry_court(citation: &Citation, registry: &Registry) -> Option<String> {
     citation.court.as_ref().filter(|court| !court.id.is_empty()).map(|court| court.id.clone())
-        .or_else(|| registry.court_by_surface(citation.fields.series.as_deref()?).map(|court| court.id.clone()))
+        .or_else(|| registry.court_by_surface(citation.fields.series.as_deref()?).map(|court| court.id().to_owned()))
 }
 
 fn court_id(citation: &Citation, registry: &Registry) -> Option<String> {
@@ -296,26 +296,26 @@ pub(crate) fn reporter_component(
             .flatten()
             .find_map(|surface| selected_journal(citation, registry, surface))
         {
-            return Some((nonempty(fold(&journal.abbreviation))?, None));
+            return Some((nonempty(fold(journal.abbreviation()))?, None));
         }
     }
     let known = selected_reporter(citation, registry);
     match known {
         Some((reporter, canonical)) => {
-            let edition = reporter.editions.iter().find(|edition| edition.abbreviation == canonical)?;
+            let edition = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)?;
             let year = fields.year.as_deref().and_then(|year| year.parse::<u16>().ok());
-            let (year_volume, canonical) = if edition.numbering.is_empty() {
-                (reporter.year_volume, canonical)
+            let (year_volume, canonical) = if edition.numbering().is_empty() {
+                (reporter.year_volume(), canonical)
             } else {
-                let policies: Vec<_> = edition.numbering.iter().filter(|period| {
-                    year.is_none_or(|year| period.start.is_none_or(|start| year >= start)
-                        && period.end.is_none_or(|end| year <= end))
-                }).map(|period| (period.year_volume, period.edition.as_deref().unwrap_or(canonical))).collect();
+                let policies: Vec<_> = edition.numbering().iter().filter(|period| {
+                    year.is_none_or(|year| period.start().is_none_or(|start| year >= start)
+                        && period.end().is_none_or(|end| year <= end))
+                }).map(|period| (period.year_volume(), period.edition().unwrap_or(canonical))).collect();
                 let first = *policies.first()?;
                 if policies.iter().any(|policy| *policy != first) { return None; }
                 first
             };
-            Some((format!("{}:{}", reporter.id, nonempty(fold(canonical))?), Some(year_volume)))
+            Some((format!("{}:{}", reporter.id(), nonempty(fold(canonical))?), Some(year_volume)))
         }
         None => {
             if fields.reporter_id.is_some() { return None; }
@@ -399,12 +399,12 @@ fn series_parts(citation: &Citation, registry: &Registry) -> (String, String) {
     let written = citation.fields.series.as_deref();
     let known = written.and_then(|series| selected_series(citation, registry, series));
     let series = match (known, written) {
-        (Some(series), _) => series.id.clone(),
+        (Some(series), _) => series.id().to_owned(),
         (None, Some(written)) => nonempty(fold(written)).unwrap_or_else(|| "-".into()),
         (None, None) => "-".into(),
     };
     let jurisdiction = known
-        .map(|series| series.jurisdiction.clone())
+        .map(|series| series.jurisdiction().to_owned())
         .or_else(|| citation.jurisdiction.clone())
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "-".into());
@@ -504,7 +504,7 @@ fn code(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let fields = &citation.fields;
     let surface = fields.series.as_deref().or(fields.reporter.as_deref())?;
     let series = match selected_series(citation, registry, surface) {
-        Some(series) => series.id.clone(),
+        Some(series) => series.id().to_owned(),
         None => nonempty(fold(fields.source_edition.as_ref()
             .map_or(surface, |edition| edition.short_name.as_str())))?,
     };
@@ -596,20 +596,20 @@ fn num(value: &str) -> Option<String> {
 
 /// Reuse classification's selected identity in keys, ranking and URLs. Never
 /// perform a new first-match lookup that changes a jurisdictional choice.
-pub(crate) fn selected_reporter<'r>(citation: &Citation, registry: &'r Registry) -> Option<(&'r Reporter, &'r str)> {
+pub(crate) fn selected_reporter(citation: &Citation, registry: &Registry) -> Option<(Reporter, &'static str)> {
     let fields = &citation.fields;
     if let Some(id) = &fields.reporter_id {
-        let reporter = registry.reporters.iter().find(|reporter| &reporter.id == id)?;
+        let reporter = registry.reporters().iter().find(|reporter| reporter.id() == id)?;
         let canonical = fields.reporter_canonical.as_deref()?;
-        let edition = reporter.editions.iter().find(|edition| edition.abbreviation == canonical)?;
-        return Some((reporter, &edition.abbreviation));
+        let edition = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)?;
+        return Some((reporter, edition.abbreviation()));
     }
     if citation.interpretations.iter().any(|reading| reading.kind == "reporter") { return None; }
     let surface = fields.reporter_canonical.as_deref().or(fields.reporter.as_deref())?;
     {
         let candidates = registry.reporters_by_surface(surface);
         let compatible: Vec<_> = candidates.into_iter().filter(|(reporter, _)| {
-            citation.jurisdiction.as_deref().is_none_or(|jurisdiction| reporter.jurisdiction.as_deref().is_some_and(|candidate| {
+            citation.jurisdiction.as_deref().is_none_or(|jurisdiction| reporter.jurisdiction().is_some_and(|candidate| {
                 jurisdiction == candidate || jurisdiction.strip_prefix(candidate).is_some_and(|rest| rest.starts_with('-'))
             }))
         }).collect();
@@ -626,20 +626,26 @@ fn in_doubt(citation: &Citation) -> bool {
 }
 
 /// The registry row of `kind` classification selected for the citation, else the one `surface` names; none in doubt.
-fn selected<'r, T>(citation: &Citation, kind: &str, rows: &'r [T], id: fn(&T) -> &str, by_surface: Option<&'r T>) -> Option<&'r T> {
+fn selected<T: Copy>(
+    citation: &Citation,
+    kind: &str,
+    mut rows: impl Iterator<Item = T>,
+    id: fn(T) -> &'static str,
+    by_surface: Option<T>,
+) -> Option<T> {
     if in_doubt(citation) { return None; }
     match citation.interpretations.iter().find(|entry| entry.kind == kind && entry.selected) {
-        Some(chosen) => rows.iter().find(|row| id(row) == chosen.id),
+        Some(chosen) => rows.find(|row| id(*row) == chosen.id),
         None => by_surface,
     }
 }
 
-pub(crate) fn selected_journal<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Journal> {
-    selected(citation, "journal", &registry.journals, |journal| &journal.id, registry.journal_by_surface(surface))
+pub(crate) fn selected_journal(citation: &Citation, registry: &Registry, surface: &str) -> Option<Journal> {
+    selected(citation, "journal", registry.journals().iter(), Journal::id, registry.journal_by_surface(surface))
 }
 
-pub(crate) fn selected_series<'r>(citation: &Citation, registry: &'r Registry, surface: &str) -> Option<&'r Series> {
-    selected(citation, "series", &registry.series, |series| &series.id, registry.series_by_surface(surface))
+pub(crate) fn selected_series(citation: &Citation, registry: &Registry, surface: &str) -> Option<Series> {
+    selected(citation, "series", registry.series().iter(), Series::id, registry.series_by_surface(surface))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

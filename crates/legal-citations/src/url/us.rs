@@ -17,10 +17,9 @@ pub fn courtlistener(citation: &Citation) -> Option<String> {
         return None;
     }
     let (reporter, canonical) = key::selected_reporter(citation, registry::registry())?;
-    let american = reporter.source == "reporters-db"
+    let american = reporter.source() == "reporters-db"
         || reporter
-            .jurisdiction
-            .as_deref()
+            .jurisdiction()
             .is_some_and(|jurisdiction| jurisdiction == "us" || jurisdiction.starts_with("us-"));
     if !american {
         return None;

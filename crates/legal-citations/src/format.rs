@@ -448,7 +448,7 @@ static ABBREVIATION: LazyLock<Regex> = LazyLock::new(|| {
 static LOWER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
     LazyLock::new(|| format_pattern("format.lower-initials"));
 static VERSUS: LazyLock<Regex> =
-    LazyLock::new(|| crate::screen::linear("party.versus"));
+    LazyLock::new(|| crate::prefilter::linear("party.versus"));
 static MATTER_SUFFIX: LazyLock<Regex> =
     LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-suffix").unwrap());
 static MATTER_PREFIX: LazyLock<Regex> =
@@ -550,8 +550,8 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
         "regina", "rex", "crown", "the", "re", "in", "matter", "reference", "procureur", "procureure", "generale", "reine",
         "roi", "sa", "ltd", "ltee", "limited", "inc", "corp", "corporation", "co", "company", "cie", "et", "al", "and", "of",
         "province", "government", "gouvernement", "estate"];
-    let jurisdictions = crate::registry::registry().jurisdictions.iter()
-        .flat_map(|jurisdiction| [Some(jurisdiction.name.en.as_str()), jurisdiction.name.fr.as_deref()])
+    let jurisdictions = crate::registry::registry().jurisdictions().iter()
+        .flat_map(|jurisdiction| { let name = jurisdiction.name(); [Some(name.en), name.fr] })
         .flatten().map(legal_text::fold).collect::<std::collections::HashSet<_>>();
     let name = case_name_language(style, None);
     let mut words = Vec::new();

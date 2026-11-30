@@ -13,7 +13,7 @@ rust-version.workspace = true
 # Its registry holds the jurisdictions its features name, which must be the engine's (legal-citations checks): every one
 # by default, as legal-citations has.
 [features]
-default = ["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa"]
+default = ["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa", "india", "malaysia", "kenya", "nigeria", "philippines", "caribbean", "registry-source"]
 canada = []
 uk = []
 us = []
@@ -23,6 +23,13 @@ ireland = []
 hong-kong = []
 singapore = []
 south-africa = []
+india = []
+malaysia = []
+kenya = []
+nigeria = []
+philippines = []
+caribbean = []
+registry-source = []
 
 [dependencies]
 legal-grammar.workspace = true
@@ -31,5 +38,6 @@ legal-grammar.workspace = true
 legal-text.workspace = true
 legal-grammar.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 flate2 = "1"
 unicode-normalization.workspace = true

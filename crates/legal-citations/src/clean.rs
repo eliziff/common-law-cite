@@ -645,6 +645,7 @@ impl Html<'_> {
 }
 
 /// The text eyecite's `html` step keeps, each character mapped to its source.
+#[cfg(feature = "html")]
 fn html(input: &[Unit]) -> Vec<Unit> {
     let mapped = Html { input, output: Vec::with_capacity(input.len()) }.run();
     let source: String = input.iter().map(|unit| unit.character).collect();
@@ -667,6 +668,11 @@ fn html(input: &[Unit]) -> Vec<Unit> {
     }).collect::<Vec<&str>>().join(" ");
     Cleaned::from_units(mapped, input.last().map_or(0, |unit| unit.end))
         .align(&text).units()
+}
+
+#[cfg(not(feature = "html"))]
+fn html(input: &[Unit]) -> Vec<Unit> {
+    Html { input, output: Vec::with_capacity(input.len()) }.run()
 }
 
 fn named_entity(name: &str) -> Option<char> {

@@ -8,14 +8,177 @@ mod build_registry;
 /// Where the data lives: the registry in legal-citations, the grammar in legal-grammar, where the tools that maintain them
 /// write them.
 macro_rules! citations { ($path:literal) => { concat!("../legal-citations/", $path) } }
-const GRAMMAR: &str = "../legal-grammar/data/grammar-corpus.json";
+const GRAMMAR_TABLES: &str = "../legal-grammar/data/tables";
 
-fn compressed_grammar() -> Vec<u8> {
-    let mut corpus: serde_json::Value = serde_json::from_slice(&fs::read(GRAMMAR).expect("grammar source")).expect("grammar JSON");
+fn compiled_grammar() -> Vec<u8> {
+    let mut entries: Vec<PathBuf> = fs::read_dir(GRAMMAR_TABLES)
+        .expect("grammar tables dir")
+        .filter_map(|e| {
+            let p = e.ok()?.path();
+            (p.extension().and_then(|s| s.to_str()) == Some("json")).then_some(p)
+        })
+        .collect();
+    entries.sort();
+    let mut tables = serde_json::Map::new();
+    for path in entries {
+        println!("cargo:rerun-if-changed={}", path.display());
+        let name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .expect("grammar table stem")
+            .to_owned();
+        let mut table: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).expect("grammar table source"))
+                .expect("grammar table JSON");
+        if let Some(root) = table.as_object_mut() {
+            root.remove("provenance");
+            if let Some(entries) = root.get_mut("entries").and_then(|v| v.as_array_mut()) {
+                for entry in entries {
+                    if let Some(obj) = entry.as_object_mut() {
+                        obj.remove("provenance");
+                        obj.remove("conventions");
+                        obj.remove("vectors");
+                    }
+                }
+            }
+        }
+        tables.insert(name, table);
+    }
+    let mut corpus = serde_json::json!({
+        "format": "legal-grammar-corpus:v1",
+        "tables": tables,
+    });
     registry_defs(&mut corpus);
-    let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
-    compressed.write_all(&serde_json::to_vec(&corpus).unwrap()).expect("compress grammar");
-    compressed.finish().expect("finish grammar")
+
+    // Fold mcgill-inventory.json directly into `citations` defs (`inventory_reporters`).
+    let inv_path = citations!("registry/mcgill-inventory.json");
+    println!("cargo:rerun-if-changed={inv_path}");
+    let inventory: Vec<String> = serde_json::from_slice(&fs::read(inv_path).expect("mcgill-inventory.json"))
+        .expect("mcgill-inventory JSON");
+    let inventory_reporters = inventory
+        .iter()
+        .filter(|value| value.starts_with(|first: char| first.is_ascii_uppercase()))
+        .map(|value| legal_grammar::abbreviation_pattern(value))
+        .collect::<Vec<_>>()
+        .join("|");
+    corpus["tables"]["citations"]["defs"]
+        .as_object_mut()
+        .expect("citation defs")
+        .insert("inventory_reporters".to_owned(), serde_json::Value::String(inventory_reporters));
+
+    let sha256: String = {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(&serde_json::to_vec(&corpus).unwrap())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    };
+
+    let mut strings = StringsWriter::default();
+    let format_id = strings.id(corpus["format"].as_str().unwrap());
+    let sha256_id = strings.id(&sha256);
+
+    let mut table_rows = Vec::new();
+    let mut def_rows = Vec::new();
+    let mut entry_rows = Vec::new();
+    let mut str_pool = Vec::new();
+    let mut strip_pool = Vec::new();
+    let mut map_pool = Vec::new();
+
+    for (table_idx, (_name, table)) in corpus["tables"].as_object().unwrap().iter().enumerate() {
+        let defs_start = (def_rows.len() / 2) as u32;
+        if let Some(defs) = table.get("defs").and_then(|v| v.as_object()) {
+            let mut sorted: Vec<(&String, &serde_json::Value)> = defs.iter().collect();
+            sorted.sort_by_key(|(k, _)| *k);
+            for (k, v) in sorted {
+                def_rows.extend([strings.id(k), strings.id(v.as_str().unwrap())]);
+            }
+        }
+        let defs_len = (def_rows.len() / 2) as u32 - defs_start;
+        table_rows.extend([strings.id(_name), defs_start, defs_len]);
+
+        if let Some(entries) = table.get("entries").and_then(|v| v.as_array()) {
+            for entry in entries {
+                let id = strings.id(entry["id"].as_str().unwrap());
+                let pattern = strings.id(entry["pattern"].as_str().unwrap());
+                let flags = strings.id(entry.get("flags").and_then(|v| v.as_str()).unwrap_or(""));
+                let rust = u32::from(entry.get("rust").and_then(|v| v.as_bool()).unwrap_or(false));
+
+                let (has_source, authority, reason, guides_start, guides_len, linear) =
+                    if let Some(source) = entry.get("source").filter(|v| !v.is_null()) {
+                        let start = str_pool.len() as u32;
+                        if let Some(guides) = source.get("guides").and_then(|v| v.as_array()) {
+                            for g in guides {
+                                str_pool.push(strings.id(g.as_str().unwrap()));
+                            }
+                        }
+                        let len = str_pool.len() as u32 - start;
+                        (
+                            1u32,
+                            strings.id(source["authority"].as_str().unwrap()),
+                            strings.id(source["reason"].as_str().unwrap()),
+                            start,
+                            len,
+                            u32::from(source.get("linear").and_then(|v| v.as_bool()).unwrap_or(false)),
+                        )
+                    } else {
+                        (0u32, strings.id(""), strings.id(""), 0, 0, 0)
+                    };
+
+                let canonical = entry.get("canonical");
+                let lower_start = str_pool.len() as u32;
+                if let Some(names) = canonical.and_then(|c| c.get("lowercase")).and_then(|v| v.as_array()) {
+                    for name in names.iter().filter_map(|v| v.as_str()) {
+                        str_pool.push(strings.id(name));
+                    }
+                }
+                let lower_len = str_pool.len() as u32 - lower_start;
+
+                let strip_start = (strip_pool.len() / 2) as u32;
+                if let Some(strip) = canonical.and_then(|c| c.get("strip")).and_then(|v| v.as_object()) {
+                    for (group, chars) in strip {
+                        if let Some(chars) = chars.as_str() {
+                            strip_pool.extend([strings.id(group), strings.id(chars)]);
+                        }
+                    }
+                }
+                let strip_len = (strip_pool.len() / 2) as u32 - strip_start;
+
+                let map_start = (map_pool.len() / 3) as u32;
+                if let Some(maps) = canonical.and_then(|c| c.get("map")).and_then(|v| v.as_object()) {
+                    for (group, mapping) in maps {
+                        if let Some(mapping) = mapping.as_object() {
+                            for (from, to) in mapping {
+                                if let Some(to) = to.as_str() {
+                                    map_pool.extend([strings.id(group), strings.id(from), strings.id(to)]);
+                                }
+                            }
+                        }
+                    }
+                }
+                let map_len = (map_pool.len() / 3) as u32 - map_start;
+
+                entry_rows.extend([
+                    id, table_idx as u32, pattern, flags, rust,
+                    has_source, authority, reason, guides_start, guides_len, linear,
+                    lower_start, lower_len, strip_start, strip_len, map_start, map_len,
+                ]);
+            }
+        }
+    }
+
+    let [offsets, arena] = strings.sections();
+    blob(&[
+        offsets,
+        arena,
+        words([format_id, sha256_id]),
+        rows(&table_rows, 3),
+        rows(&def_rows, 2),
+        rows(&entry_rows, 17),
+        words(str_pool),
+        rows(&strip_pool, 2),
+        rows(&map_pool, 3),
+    ])
 }
 
 /// The citation grammar's defs that list registry names, which live once, in the registry's rows. The statute grammar
@@ -101,10 +264,11 @@ fn registry_defs(corpus: &mut serde_json::Value) {
 /// program supplies it (src/lib.rs).
 #[no_mangle]
 fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
-    static GRAMMAR_GZ: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    (name == "grammar-corpus.json.gz").then(|| GRAMMAR_GZ.get_or_init(compressed_grammar).as_slice())
+    static GRAMMAR_BIN: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    (name == "grammar-corpus.bin").then(|| GRAMMAR_BIN.get_or_init(compiled_grammar).as_slice())
 }
 
+#[allow(dead_code)]
 fn compress(path: PathBuf, value: &serde_json::Value) {
     let mut compressed = GzEncoder::new(Vec::new(), Compression::best());
     compressed.write_all(&serde_json::to_vec(value).unwrap()).unwrap();
@@ -172,30 +336,42 @@ fn compress_statute_titles(out: &std::path::Path) {
     fs::write(out.join("statute-titles.txt.gz"), compressed.finish().unwrap()).unwrap();
 }
 
-/// Each upstream project's repository, version and commit as upstream.lock pins them, the registry version's `upstream`.
+/// Each upstream project's repository, version and commit as upstream.lock pins them, compiled into `pins.bin`:
+/// strings (sections 0 and 1) and rows (section 2, width 4: project, repository, version, commit).
 fn upstream_pins(out: &std::path::Path) {
     const LOCK: &str = "../../upstream.lock";
     println!("cargo:rerun-if-changed={LOCK}");
-    let mut pins = serde_json::Map::new();
+    let mut pins: BTreeMap<String, [String; 3]> = BTreeMap::new();
     let mut project: Option<String> = None;
     for line in fs::read_to_string(LOCK).expect("upstream.lock").lines().map(str::trim) {
         if let Some(section) = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) {
             // A project's own table, not its `[project.sha256]` hashes.
             project = (!section.contains('.')).then(|| section.to_owned());
         } else if let (Some(project), Some((key, value))) = (&project, line.split_once(" = ")) {
-            if matches!(key, "repository" | "version" | "commit") {
-                pins.entry(project.clone()).or_insert_with(|| serde_json::json!({}))[key] = value.trim_matches('"').into();
+            let value = value.trim_matches('"').to_owned();
+            let slot = pins.entry(project.clone()).or_default();
+            match key {
+                "repository" => slot[0] = value,
+                "version" => slot[1] = value,
+                "commit" => slot[2] = value,
+                _ => {}
             }
         }
     }
-    fs::write(out.join("pins.json"), serde_json::to_vec(&pins).unwrap()).expect("upstream pins");
+    let mut strings = StringsWriter::default();
+    let mut pin_rows = Vec::new();
+    for (project, [repo, version, commit]) in pins {
+        pin_rows.extend([strings.id(&project), strings.id(&repo), strings.id(&version), strings.id(&commit)]);
+    }
+    let [offsets, arena] = strings.sections();
+    fs::write(out.join("pins.bin"), blob(&[offsets, arena, rows(&pin_rows, 4)])).expect("upstream pins");
 }
 
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     upstream_pins(&out);
-    println!("cargo:rerun-if-changed={GRAMMAR}");
-    fs::write(out.join("grammar-corpus.json.gz"), compressed_grammar()).expect("embedded grammar");
+    println!("cargo:rerun-if-changed={GRAMMAR_TABLES}");
+    fs::write(out.join("grammar-corpus.bin"), compiled_grammar()).expect("embedded grammar");
     build_registry::compile(&out);
     compile_aliases(&out);
     compress_statute_titles(&out);

@@ -29,10 +29,12 @@ roxmltree = "0.21"
 ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }
 # For this package's own programs only (the `data` feature): the engine's crates never link it.
 legal-citations-data = { workspace = true, optional = true }
-scraper = { version = "0.27", default-features = false }
+scraper = { version = "0.27", default-features = false, optional = true }
 
 [features]
-default =["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa"]
+default = ["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa", "india", "malaysia", "kenya", "nigeria", "philippines", "caribbean", "html", "registry-source"]
+html = ["dep:scraper"]
+registry-source = []
 # Each jurisdiction's grammar, data and publishers.
 canada = []
 uk = []
@@ -42,6 +44,12 @@ ireland = []
 hong-kong = []
 singapore = []
 south-africa = []
+india = []
+malaysia = []
+kenya = []
+nigeria = []
+philippines = []
+caribbean = []
 # US reporters, journals and laws (legal-grammar's eyecite/reporters-db extractors) and CourtListener.
 us = []
 binding-types = ["dep:ts-rs", "legal-citations-model/binding-types"]
@@ -53,5 +61,12 @@ name = "export-types"
 path = "src/bin/export_types.rs"
 required-features = ["binding-types", "data"]
 
+[[test]]
+name = "registry_sources"
+required-features = ["registry-source"]
+
 [dev-dependencies]
 legal-citations-data.workspace = true
+
+[lints]
+workspace = true

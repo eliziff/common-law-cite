@@ -10,7 +10,7 @@
 //! literals every match of it contains.
 use aho_corasick::{AhoCorasick, MatchKind};
 use fancy_regex::Regex;
-use serde::{Deserialize, Serialize};
+use legal_grammar::table::{Blob, Rows, Strings, Words};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
@@ -21,8 +21,7 @@ const SLOT: &str = "(?P<reporter>$edition)";
 const HEAD_WINDOW: usize = 160;
 
 /// The registry table a named row comes from.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Table {
     Reporters,
     Journals,
@@ -31,43 +30,94 @@ pub enum Table {
 }
 
 /// A registry row as a citation names it: one edition of a reporter, a journal, a court's neutral citation.
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Copy, Debug)]
 pub struct Row {
     pub table: Table,
     /// The edition's or series' own name (`F.3d`, `RSC`, `U.S.C.`).
-    pub edition: String,
+    pub edition: &'static str,
     /// `authored`, `mcgill` or `reporters-db`.
-    pub source: String,
-    pub jurisdiction: String,
-    /// Other names the row is written by (`S.C.R.`, `R.C.S.`, `LRC`).
-    pub variations: Vec<String>,
-    /// The row's shapes, by position in the expanded shapes.
-    shapes: Vec<usize>,
+    pub source: &'static str,
+    pub jurisdiction: &'static str,
+    index: usize,
 }
 
-#[derive(Deserialize)]
 struct Data {
-    shapes: Vec<String>,
-    rows: Vec<Row>,
+    strings: Strings,
     conventions: Conventions,
-    /// For each whole shape (one with no slot for a name), the literals one of which its every match holds, loosely
-    /// spaced; worked out when the crate builds.
-    whole_literals: Vec<Option<Vec<String>>>,
+    shapes: Rows,
+    rows: Rows,
+    str_pool: Words,
+    shape_idx_pool: Words,
 }
 
 /// What a writer adds around a volume, expanded: the year before it (`commonwealth_year_before`) and the issue after
 /// it (`commonwealth_issue`), and the volume they are read around (reporters-db's `volume`).
-#[derive(Deserialize)]
 struct Conventions {
-    year_before: String,
-    issue: String,
-    volume: String,
+    year_before: &'static str,
+    issue: &'static str,
+    volume: &'static str,
 }
 
 static DATA: LazyLock<Data> = LazyLock::new(|| {
-    let compressed = legal_grammar::data("named.json.gz");
-    crate::embedded_json(compressed, "compiled named rows")
+    let blob = Blob::new(legal_grammar::data("named.bin"));
+    let strings = blob.strings(0);
+    let conv = blob.words(2);
+    Data {
+        strings,
+        conventions: Conventions {
+            year_before: strings.get(conv.get(0)),
+            issue: strings.get(conv.get(1)),
+            volume: strings.get(conv.get(2)),
+        },
+        shapes: blob.rows(3, 4),
+        rows: blob.rows(4, 8),
+        str_pool: blob.words(5),
+        shape_idx_pool: blob.words(6),
+    }
 });
+
+impl Data {
+    fn row(&self, at: usize) -> Row {
+        let table = match self.rows.get(at, 0) {
+            0 => Table::Reporters,
+            1 => Table::Journals,
+            2 => Table::Courts,
+            other => panic!("unknown named table {other}"),
+        };
+        Row {
+            table,
+            edition: self.strings.get(self.rows.get(at, 1)),
+            source: self.strings.get(self.rows.get(at, 2)),
+            jurisdiction: self.strings.get(self.rows.get(at, 3)),
+            index: at,
+        }
+    }
+
+    fn row_variations(&self, at: usize) -> impl Iterator<Item = &'static str> + '_ {
+        self.str_pool
+            .run(self.rows.get(at, 4), self.rows.get(at, 5))
+            .map(|id| self.strings.get(id))
+    }
+
+    fn row_shapes(&self, at: usize) -> impl Iterator<Item = usize> + '_ {
+        self.shape_idx_pool
+            .run(self.rows.get(at, 6), self.rows.get(at, 7))
+            .map(|id| id as usize)
+    }
+
+    fn shape(&self, at: usize) -> &'static str {
+        self.strings.get(self.shapes.get(at, 0))
+    }
+
+    fn whole_literals(&self, at: usize) -> Option<Vec<&'static str>> {
+        (self.shapes.get(at, 1) != 0).then(|| {
+            self.str_pool
+                .run(self.shapes.get(at, 2), self.shapes.get(at, 3))
+                .map(|id| self.strings.get(id))
+                .collect()
+        })
+    }
+}
 
 /// Which rows a reading loads. Rows left out are never scanned for. Every reading reads whitespace anywhere inside a
 /// name ("S C R", "S.C.R .", "Wis. L.\nRev.") and any run of whitespace where a shape writes one space; never requires
@@ -112,8 +162,8 @@ pub struct Named {
     /// The name inside it.
     pub name: Range<usize>,
     /// The rows it names by a name of theirs, then those it names by a variation.
-    pub rows: Vec<&'static Row>,
-    pub variations: Vec<&'static Row>,
+    pub rows: Vec<Row>,
+    pub variations: Vec<Row>,
     /// Each named group the shape reads, where it reads it, `reporter` being the name as written.
     pub groups: Vec<(String, Range<usize>)>,
     /// Where the short form's "at" starts, from the core's start.
@@ -154,7 +204,7 @@ struct Index {
     whole: Vec<(usize, Vec<usize>)>,
 }
 
-type ShapeRows = (usize, Vec<&'static Row>, Vec<&'static Row>);
+type ShapeRows = (usize, Vec<Row>, Vec<Row>);
 
 static INDEXES: LazyLock<Mutex<HashMap<Selection, Arc<Index>>>> = LazyLock::new(Default::default);
 
@@ -172,13 +222,15 @@ impl Index {
         let mut marks: Vec<String> = Vec::new();
         let mut shapes = HashMap::new();
         let mut whole: HashMap<usize, Vec<usize>> = HashMap::new();
-        for (at, row) in DATA.rows.iter().enumerate().filter(|(_, row)| selection.selects(row)) {
-            for &shape in &row.shapes {
-                if !DATA.shapes[shape].contains(SLOT) { whole.entry(shape).or_default().push(at); }
+        for at in 0..DATA.rows.len() {
+            let row = DATA.row(at);
+            if !selection.selects(&row) { continue; }
+            for shape in DATA.row_shapes(at) {
+                if !DATA.shape(shape).contains(SLOT) { whole.entry(shape).or_default().push(at); }
                 shapes.entry(shape).or_insert_with(OnceLock::new);
             }
-            if row.shapes.iter().all(|&shape| !DATA.shapes[shape].contains(SLOT)) { continue; }
-            for (surface, exact) in std::iter::once((&row.edition, true)).chain(row.variations.iter().map(|variation| (variation, false))) {
+            if DATA.row_shapes(at).all(|shape| !DATA.shape(shape).contains(SLOT)) { continue; }
+            for (surface, exact) in std::iter::once((row.edition, true)).chain(DATA.row_variations(at).map(|variation| (variation, false))) {
                 let name = compact(surface).0;
                 if name.is_empty() { continue; }
                 let position = *positions.entry(name.clone()).or_insert_with(|| {
@@ -208,10 +260,10 @@ impl Index {
         let mut whole: Vec<_> = whole.into_iter().collect();
         whole.sort();
         let by_shape = rows.iter().map(|named| {
-            let mut by_shape: Vec<(usize, Vec<&'static Row>, Vec<&'static Row>)> = Vec::new();
+            let mut by_shape: Vec<(usize, Vec<Row>, Vec<Row>)> = Vec::new();
             for &(at, exact) in named {
-                let row = &DATA.rows[at];
-                for &shape in &row.shapes {
+                let row = DATA.row(at);
+                for shape in DATA.row_shapes(at) {
                     let position = by_shape.iter().position(|(other, _, _)| *other == shape).unwrap_or_else(|| {
                         by_shape.push((shape, Vec::new(), Vec::new()));
                         by_shape.len() - 1
@@ -232,11 +284,11 @@ fn python(pattern: &str) -> Regex {
 
 /// A shape in reporters-db's dialect as a reading reads it: loosely spaced ([`legal_grammar::spaced`]).
 fn compile(index: usize, selection: &Selection) -> Shape {
-    let shape = DATA.shapes[index].as_str();
+    let shape = DATA.shape(index);
     let Some((head, tail)) = shape.split_once(SLOT) else {
         let pattern = legal_grammar::spaced(shape);
-        let literals = DATA.whole_literals[index].as_ref()
-            .map(|literals| AhoCorasick::new(literals).expect("named shape literals"));
+        let literals = DATA.whole_literals(index)
+            .map(|literals| AhoCorasick::new(&literals).expect("named shape literals"));
         return Shape::Whole { source: format!(r"(?:^|[^A-Za-z0-9])(?P<__core>{pattern})(?:[^A-Za-z0-9]|$)"),
             pattern: OnceLock::new(), literals };
     };
@@ -244,7 +296,7 @@ fn compile(index: usize, selection: &Selection) -> Shape {
     // carry an issue.
     let conventions = &DATA.conventions;
     let mut head = head.to_owned();
-    if let Some(rest) = head.strip_prefix(conventions.volume.as_str()) {
+    if let Some(rest) = head.strip_prefix(conventions.volume) {
         head = format!("{}{}{rest}", conventions.volume, conventions.issue);
         if !head.contains("(?P<year") { head = format!("(?:{})?{head}", conventions.year_before); }
     }
@@ -338,7 +390,7 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
             groups(pattern, &captures, 0, &mut read);
             if !selection.roman_pages && !arabic(text, &read) { continue; }
             let name = captures.name("reporter").map_or(core.start()..core.end(), |name| name.start()..name.end());
-            found.push(Named { span: core.start()..core.end(), name, rows: rows.iter().map(|&at| &DATA.rows[at]).collect(),
+            found.push(Named { span: core.start()..core.end(), name, rows: rows.iter().map(|&at| DATA.row(at)).collect(),
                 variations: Vec::new(), groups: read, short_at: None });
         }
     }
@@ -346,7 +398,7 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 }
 
 /// The citations each shape of a name's rows reads around it.
-fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<&'static Row>, Vec<&'static Row>)], index: &Index,
+fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
     selection: &Selection, found: &mut Vec<Named>) {
     for (shape, rows, variations) in by_shape {
         let Some(Shape::Slot { head, tail, short }) = index.shapes.get(shape)
@@ -400,9 +452,9 @@ fn resolve(mut found: Vec<Named>, text: &str) -> Vec<Named> {
     for named in found {
         match merged.last_mut() {
             Some(previous) if previous.span == named.span => {
-                for row in named.rows { if !previous.rows.iter().any(|kept| std::ptr::eq(*kept, row)) { previous.rows.push(row); } }
+                for row in named.rows { if !previous.rows.iter().any(|kept| kept.index == row.index) { previous.rows.push(row); } }
                 for row in named.variations {
-                    if !previous.rows.iter().chain(&previous.variations).any(|kept| std::ptr::eq(*kept, row)) { previous.variations.push(row); }
+                    if !previous.rows.iter().chain(&previous.variations).any(|kept| kept.index == row.index) { previous.variations.push(row); }
                 }
             }
             _ => merged.push(named),

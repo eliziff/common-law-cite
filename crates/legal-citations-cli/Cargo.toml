@@ -15,12 +15,20 @@ include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
 name = "legal-citations"
 path = "src/main.rs"
 
+[[bin]]
+name = "gold-packets"
+path = "src/bin/gold_packets/main.rs"
+
 [dependencies]
 legal-citations-data.workspace = true
 legal-citations.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4.5", features = ["derive"] }
 
 [dev-dependencies]
 serde.workspace = true
 serde_json.workspace = true
+
+[lints]
+workspace = true

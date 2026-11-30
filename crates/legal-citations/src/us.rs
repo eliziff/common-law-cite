@@ -6,7 +6,7 @@ use legal_grammar::CompiledGrammar;
 use crate::us_extractors::extractors;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
-use crate::screen::Screened;
+use crate::prefilter::Screened;
 use std::sync::{LazyLock, OnceLock};
 
 /// What an extractor builds the first time a text names its reporter: the literals one of which every
@@ -127,8 +127,8 @@ pub(crate) fn is_journal(core: &str) -> bool {
         let surface = captures["reporter"].chars().filter(|c| !crate::text::javascript_whitespace(*c)).collect::<String>();
         let registry = crate::registry::registry();
         citation.start() == 0 && citation.end() == core.len()
-            && registry.journals_by_surface(&surface).iter().any(|journal| journal.source == "reporters-db")
-            && !registry.reporters_by_surface(&surface).iter().any(|(reporter, _)| reporter.source == "reporters-db")
+            && registry.journals_by_surface(&surface).iter().any(|journal| journal.source() == "reporters-db")
+            && !registry.reporters_by_surface(&surface).iter().any(|(reporter, _)| reporter.source() == "reporters-db")
     })
 }
 
@@ -184,7 +184,7 @@ fn fallback_ranges(text: &str) -> BTreeSet<(usize, usize)> {
 
 static COMMON: LazyLock<Screened<legal_grammar::AsciiBoundedGrammar>> = LazyLock::new(|| Screened::new(
         || legal_grammar::compile_ascii_bounded_table_entry("cite.us.law.common").unwrap(),
-        crate::grammar_literals::entry("cite.us.law.common").ascii.clone()));
+        crate::grammar_literals::entry("cite.us.law.common").ascii()));
 
 /// An extractor compiled the first time a text holds its literals, or none when the text holds none of them.
 fn compiled(index: usize, text: &str) -> Option<&'static CompiledGrammar> {
@@ -313,12 +313,12 @@ pub(crate) fn finish(citation: &mut crate::Citation) {
     if citation.is_ambiguous() { return; }
     let registry = crate::registry::registry();
     let selected_name = citation.fields.reporter_id.as_deref()
-        .and_then(|id| registry.reporters.iter().find(|reporter| reporter.id == id))
-        .map(|reporter| reporter.name.en.as_str())
+        .and_then(|id| registry.reporters().iter().find(|reporter| reporter.id() == id))
+        .map(|reporter| reporter.name().en)
         .or_else(|| {
             if citation.authority != crate::Authority::Journal { return None; }
             let surface = citation.fields.reporter_canonical.as_deref().or(citation.fields.reporter.as_deref())?;
-            crate::key::selected_journal(citation, registry, surface)?.name.as_deref()
+            crate::key::selected_journal(citation, registry, surface)?.name()
         });
     let fields = &mut citation.fields;
     let selected_edition = |edition: &&SourceEdition| {

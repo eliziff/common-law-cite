@@ -260,6 +260,18 @@ fn byte_options(document: &ScalarText<'_>, options: &Options, unit: OffsetUnit) 
         byte_notes(document, notes, unit, "options.notes[]")?;
         check_notes("extract", notes)?;
     }
+    if let Some(units) = options.units.as_mut() {
+        for u in units {
+            u.start = to_byte(document, u.start, unit, "options.units[].start")?;
+            u.end = to_byte(document, u.end, unit, "options.units[].end")?;
+            if u.start > u.end {
+                return Err(ApiError::new(
+                    ErrorCode::InvalidOffset,
+                    "extract: unit starts after its end",
+                ));
+            }
+        }
+    }
     Ok(options)
 }
 
@@ -429,9 +441,16 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         }
         Ok(order.iter().map(|index| positions[index]).collect::<Vec<_>>())
     }).transpose()?;
-    let resolutions = crate::resolve::resolve_with_sources(&citations, notes.as_deref(), &links,
-        order, &source_parts, &crate::Linking::chosen(request.linking.as_ref(), request.split_tier), &request.extents,
-        request.text.as_deref());
+    let linking = crate::Linking::chosen(request.linking.as_ref(), request.split_tier);
+    let resolutions = crate::resolve::resolve_with_sources(&citations, crate::resolve::ResolveInput {
+        notes: notes.as_deref(),
+        links: &links,
+        reading_order: order,
+        source_parts: &source_parts,
+        linking: &linking,
+        extents: &request.extents,
+        text: request.text.as_deref(),
+    });
     crate::resolve::set_antecedents(&mut citations, &resolutions);
     let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions);
     if let Some(document) = document.as_ref() { in_unit(document, unit, &mut citations, &mut []); }
@@ -774,7 +793,9 @@ pub fn clean(request: &CleanRequest) -> Result<CleanResponse, ApiError> {
 /// The table names [`registry`] accepts, read from the serialized registry so
 /// a new table is picked up without touching this file.
 pub fn registry_tables() -> Vec<String> {
-    registry_stage::source_registry().as_object().expect("registry tables").keys().cloned().collect()
+    registry_stage::try_source_registry()
+        .map(|source| source.as_object().expect("registry tables").keys().cloned().collect())
+        .unwrap_or_default()
 }
 
 fn unknown_table(table: &str) -> ApiError {
@@ -783,7 +804,9 @@ fn unknown_table(table: &str) -> ApiError {
 
 /// Source records retain upstream field names and values; matching uses the compiled index.
 pub fn registry(request: &RegistryRequest) -> Result<Value, ApiError> {
-    let source = registry_stage::source_registry();
+    let source = registry_stage::try_source_registry().ok_or_else(|| {
+        ApiError::invalid("registry: source records are not included in this build (enable the `registry-source` feature)")
+    })?;
     let Some(table) = request.table.as_deref() else {
         if request.surface.is_some() { return Err(ApiError::invalid("registry: `surface` needs a `table`")); }
         return Ok(source.clone());
@@ -795,15 +818,19 @@ pub fn registry(request: &RegistryRequest) -> Result<Value, ApiError> {
         if table == "courts" || table == "jurisdictions" {
             data.as_array().expect("source records").iter().find(|row| row["id"].as_str() == Some(id))
                 .expect("compiled index refers to source record").clone()
-        } else { registry_stage::source_record(table, id).clone() }
+        } else {
+            registry_stage::try_source_record(table, id)
+                .expect("compiled source record")
+                .clone()
+        }
     };
     Ok(match table {
-        "courts" => Value::Array(index.courts_by_surface(surface).iter().map(|court| row(&court.id)).collect()),
+        "courts" => Value::Array(index.courts_by_surface(surface).iter().map(|court| row(court.id())).collect()),
         "reporters" => Value::Array(index.reporters_by_surface(surface).into_iter().map(|(reporter, canonical)|
-            serde_json::json!({"reporter": row(&reporter.id), "canonical": canonical})).collect()),
-        "laws" => Value::Array(index.series_candidates(surface).iter().map(|series| row(&series.id)).collect()),
-        "journals" => Value::Array(index.journals_by_surface(surface).iter().map(|journal| row(&journal.id)).collect()),
-        "jurisdictions" => Value::Array(index.jurisdiction(surface).into_iter().map(|jurisdiction| row(&jurisdiction.id)).collect()),
+            serde_json::json!({"reporter": row(reporter.id()), "canonical": canonical})).collect()),
+        "laws" => Value::Array(index.series_candidates(surface).iter().map(|series| row(series.id())).collect()),
+        "journals" => Value::Array(index.journals_by_surface(surface).iter().map(|journal| row(journal.id())).collect()),
+        "jurisdictions" => Value::Array(index.jurisdiction(surface).into_iter().map(|jurisdiction| row(jurisdiction.id())).collect()),
         _ => return Err(ApiError::invalid(format!("registry: table {table:?} has no surface lookup"))),
     })
 }
@@ -816,16 +843,33 @@ pub fn has_citation(request: &HasCitationRequest) -> HasCitationResponse {
     }
 }
 
+fn upstream_pins() -> Map<String, Value> {
+    let blob = legal_grammar::table::Blob::new(legal_grammar::data("pins.bin"));
+    let strings = blob.strings(0);
+    let rows = blob.rows(2, 4);
+    let mut map = Map::new();
+    for row in 0..rows.len() {
+        let project = strings.get(rows.get(row, 0)).to_owned();
+        let entry = serde_json::json!({
+            "repository": strings.get(rows.get(row, 1)),
+            "version": strings.get(rows.get(row, 2)),
+            "commit": strings.get(rows.get(row, 3)),
+        });
+        map.insert(project, entry);
+    }
+    map
+}
+
 pub fn version() -> VersionResponse {
     let registry = registry_stage::registry();
     let mut sources = std::collections::BTreeMap::new();
     for source in registry
-        .reporters
+        .reporters()
         .iter()
-        .map(|reporter| &reporter.source)
-        .chain(registry.journals.iter().map(|journal| &journal.source))
+        .map(registry_stage::Reporter::source)
+        .chain(registry.journals().iter().map(registry_stage::Journal::source))
     {
-        *sources.entry(source.clone()).or_insert(0) += 1;
+        *sources.entry(source.to_owned()).or_insert(0) += 1;
     }
     VersionResponse {
         version: env!("CARGO_PKG_VERSION").to_owned(),
@@ -833,24 +877,17 @@ pub fn version() -> VersionResponse {
         key_version: key_stage::KEY_VERSION.to_owned(),
         grammar: GrammarVersion {
             format: legal_grammar::GRAMMAR_CORPUS_FORMAT.to_owned(),
-            entries: legal_grammar::load_tables().map_or(0, |tables| tables.len()),
-            sha256: {
-                use sha2::{Digest, Sha256};
-                Sha256::digest(legal_grammar::grammar_corpus_json().as_bytes())
-                    .iter()
-                    .map(|byte| format!("{byte:02x}"))
-                    .collect()
-            },
+            entries: legal_grammar::load_tables().map_or(0, std::collections::BTreeMap::len),
+            sha256: legal_grammar::grammar_corpus_sha256().to_owned(),
         },
         registry: RegistryVersion {
-            jurisdictions: registry.jurisdictions.len(),
-            courts: registry.courts.len(),
-            reporters: registry.reporters.len(),
-            series: registry.series.len(),
-            journals: registry.journals.len(),
+            jurisdictions: registry.jurisdictions().len(),
+            courts: registry.courts().len(),
+            reporters: registry.reporters().len(),
+            series: registry.series().len(),
+            journals: registry.journals().len(),
             sources,
-            upstream: serde_json::from_slice(legal_grammar::data("upstream/pins.json"))
-                .expect("registry/upstream/pins.json"),
+            upstream: upstream_pins(),
         },
     }
 }
@@ -921,11 +958,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "registry-source")]
     fn registry_tables_and_errors() {
         assert!(registry_tables().iter().any(|table| table == "journals"));
         let error = call("registry", r#"{"table":"nope"}"#).unwrap_err();
         assert!(error.message.contains("journals"));
         assert!(call("registry", r#"{"table":"courts","surface":"SCC"}"#).is_ok());
+    }
+
+    #[test]
+    #[cfg(not(feature = "registry-source"))]
+    fn registry_without_source_feature_returns_clear_error() {
+        assert!(registry_tables().is_empty());
+        let error = call("registry", r#"{"table":"courts"}"#).unwrap_err();
+        assert!(error.message.contains("registry-source"));
     }
 
     #[test]

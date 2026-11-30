@@ -35,6 +35,14 @@ opt-level = 3
 [profile.release.build-override]
 opt-level = 3
 
+[workspace.lints.clippy]
+needless_collect = "warn"
+inefficient_to_string = "warn"
+manual_let_else = "warn"
+redundant_closure_for_method_calls = "warn"
+dbg_macro = "warn"
+todo = "warn"
+
 [profile.release]
 codegen-units = 16
 strip = true

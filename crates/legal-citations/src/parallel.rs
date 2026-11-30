@@ -105,6 +105,11 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
 /// Readings that always name two different decisions.
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if left.is_ambiguous() || right.is_ambiguous() { return true; }
+    if let (Some(ls), Some(rs)) = (left.explicit_short_name.as_deref(), right.explicit_short_name.as_deref()) {
+        if fold(ls) != fold(rs) {
+            return true;
+        }
+    }
     let keys = [key::identity(left), key::identity(right)];
     // Evidence-backed aliases can contradict a printed parallel even when
     // the two members use different reporters and have no written courts.
@@ -231,8 +236,8 @@ pub fn members(citations: &[Citation], group: usize) -> Vec<usize> {
 pub fn rank(citation: &Citation) -> u8 {
     let kind = key::selected_reporter(citation, registry::registry())
         // An unverified registry entry is no evidence of kind.
-        .filter(|(reporter, _)| reporter.verified)
-        .map(|(reporter, _)| reporter.kind);
+        .filter(|(reporter, _)| reporter.verified())
+        .map(|(reporter, _)| reporter.kind());
     match (citation.format, kind) {
         (Some(Format::Neutral), _) => 0,
         (_, Some(ReporterKind::Digest)) => 6,

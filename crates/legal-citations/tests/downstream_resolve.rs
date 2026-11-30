@@ -307,3 +307,95 @@ fn every_reason_is_reported_once_per_reference() {
     assert_eq!(resolutions.iter().map(|r| r.index).collect::<Vec<_>>(), vec![1, 2, 3]);
     let _ = Format::Neutral;
 }
+
+#[test]
+fn table_of_authorities_is_excluded_from_resolution() {
+    let text = concat!(
+        "iii TABLE OF AUTHORITIES\n",
+        "Cases\n",
+        "Smith v. Jones, 500 U.S. 1 (1991) ...... 4\n",
+        "STATEMENT OF JURISDICTION\n",
+        "Argument follows.\n",
+        "Doe v. Roe, 600 U.S. 2 (2000). Id. at 5.\n",
+        "500 U.S. at 3.\n",
+    );
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let out = legal_citations::extract(text, &opts);
+    let id_cite = out.iter().find(|c| c.form == Form::Ibid).expect("Id. cite");
+    let doe = out.iter().find(|c| c.span.text == "600 U.S. 2").expect("Doe full");
+    assert_eq!(id_cite.antecedent, Some(doe.index));
+    // Short form in body before any body full of 500 U.S. 1 must not resolve backward into TOA.
+    let short_smith = out.iter().find(|c| c.form == Form::Short && c.span.text.contains("500 U.S.")).expect("short 500 U.S.");
+    assert_eq!(short_smith.antecedent, None);
+}
+
+#[test]
+fn anchored_footnotes_precede_backmatter_and_preserve_body_ibid() {
+    let body_prefix = "In R v Oakes [Oakes], the test applies.";
+    let anchor1 = body_prefix.len();
+    let body_rest = " Later in R v Jordan, 2016 SCC 27 [Jordan]. This follows. Ibid.";
+    let toa = "\n\nLIST OF AUTHORITIES\nHaig v. Canada, [1993] 2 SCR 995\n";
+    let note1_prefix = format!("{body_prefix}{body_rest}{toa}");
+    let n1_start = note1_prefix.len();
+    let note1_text = "R v Oakes, [1986] 1 SCR 103 [Oakes]; Haig v. Canada, [1993] 2 SCR 995. Ibid.";
+    let full = format!("{note1_prefix}{note1_text}");
+    let notes = vec![legal_citations::NoteRange {
+        number: 1,
+        start: n1_start,
+        end: n1_start + note1_text.len(),
+        sequence: 0,
+        anchor: Some(anchor1),
+    }];
+    let opts = legal_citations::Options {
+        resolve: true,
+        notes: Some(notes),
+        ..Default::default()
+    };
+    let out = legal_citations::extract(&full, &opts);
+    let jordan_idx = out.iter().find(|c| c.span.text == "2016 SCC 27").expect("Jordan").index;
+    let body_ibid = out.iter().find(|c| c.form == Form::Ibid && c.span.start < n1_start).expect("body Ibid");
+    assert_eq!(body_ibid.antecedent, Some(jordan_idx));
+}
+
+#[test]
+fn unclosed_paren_and_cert_denied_handle_subsequent_ibid() {
+    let text = concat!(
+        "Alpha v. Beta, 100 F.3d 1 (1996) (see 200 F.3d 2\n\n",
+        "Gamma v. Delta, 300 F.3d 3 (2001). Id. at 4.\n",
+        "Primary v. Party, 400 F.3d 4 (10th Cir. 2000), cert. denied, 534 U.S. 1083 (2001). Id. at 5.\n",
+    );
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let out = legal_citations::extract(text, &opts);
+    let ibids: Vec<_> = out.iter().filter(|c| c.form == Form::Ibid).collect();
+    let gamma = out.iter().find(|c| c.span.text == "300 F.3d 3").expect("Gamma");
+    let primary = out.iter().find(|c| c.span.text == "400 F.3d 4").expect("Primary");
+    assert_eq!(ibids[0].antecedent, Some(gamma.index));
+    assert_eq!(ibids[1].antecedent, Some(primary.index));
+}
+
+#[test]
+fn ditto_reporter_id_does_not_misresolve_as_ibid() {
+    let text = "Vrooman v. Turner, 69 N. Y. 280. Later, Dingeldine v. Third Ave., 37 N. Y. 575; Vrooman v. Turner, 69 id. 280.";
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let out = legal_citations::extract(text, &opts);
+    assert!(out.iter().all(|c| c.form != Form::Ibid), "69 id. 280 must not emit Form::Ibid: {out:?}");
+    let vrooman_full = out.iter().find(|c| c.form == Form::Full && c.fields.volume.as_deref() == Some("69")).expect("69 N. Y. 280");
+    let ditto_vrooman = out.iter().find(|c| c.span.text.contains("id.")).expect("69 id. 280");
+    assert_eq!(ditto_vrooman.form, Form::Short);
+    assert_eq!(ditto_vrooman.antecedent, Some(vrooman_full.index));
+}
+
+#[test]
+fn court_date_tails_and_repeated_header_urls_are_filtered() {
+    let text = concat!(
+        "47 \u{25cf} http://tlp.law.pitt.edu\n\n",
+        "604 N. W. 2d 128, 130 (Minn. App. 2000). 324 F. 3d 635, 636 (CA8 2003) (en banc).\n\n",
+        "See Example, online: <https://example.org/post>.\n\n",
+        "47 \u{25cf} http://tlp.law.pitt.edu\n",
+    );
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let out = legal_citations::extract(text, &opts);
+    assert!(out.iter().all(|c| c.authority != Authority::Book), "unexpected Book in {out:?}");
+    assert!(out.iter().all(|c| !c.span.text.contains("tlp.law.pitt.edu")), "repeated footer URL leaked");
+    assert!(out.iter().any(|c| c.span.text.contains("example.org/post")));
+}

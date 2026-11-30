@@ -235,7 +235,7 @@ pub fn reference_name(citation: &Citation) -> Option<String> {
     };
     let lower = text.to_lowercase();
     let cut = [
-        "supra", "above", "ci-dessus", "(n ", "(n\u{a0}", " at ", " au ", " aux ", " à la ",
+        "supra", "above", "cited above", "ci-dessus", "(n ", "(n\u{a0}", " at ", " au ", " aux ", " à la ",
         "ibid", " id.",
     ]
     .iter()

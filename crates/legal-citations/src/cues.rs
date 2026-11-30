@@ -88,14 +88,9 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
 }
 
 /// A report citation of any abbreviation McGill's inventory lists, each written loosely as
-/// [`legal_grammar::abbreviation_pattern`] reads it.
+/// [`legal_grammar::abbreviation_pattern`] reads it (`{{inventory_reporters}}` folded at build time).
 static INVENTORY_CITATION: LazyLock<MatchGrammar> = LazyLock::new(|| {
-    let abbreviations: Vec<String> = serde_json::from_slice(legal_grammar::data("mcgill-inventory.json"))
-        .expect("McGill abbreviation inventory");
-    let reporters = abbreviations.iter().filter(|value| value.starts_with(|first: char| first.is_ascii_uppercase()))
-        .map(|value| legal_grammar::abbreviation_pattern(value)).collect::<Vec<_>>().join("|");
-    MatchGrammar::new(&legal_grammar::fill_table_entry("cue.reporter-inventory", "inventory_reporters", &reporters)
-        .expect("citation grammar")).expect("reporter inventory grammar")
+    legal_grammar::compile_match_table_entry("cue.reporter-inventory").expect("reporter inventory grammar")
 });
 
 /// Builds the layout cues' grammars before a document needs them.

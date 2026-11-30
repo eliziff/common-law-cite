@@ -7,7 +7,7 @@ use super::{
     STYLED_FLOOR, TRAILING_DATE,
 };
 use crate::model::Span;
-use crate::screen::GroupStart;
+use crate::prefilter::GroupStart;
 use crate::text::javascript_whitespace;
 use std::sync::OnceLock;
 
@@ -95,13 +95,27 @@ pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize
         .map_or(floor, |matched| floor + matched.end())
 }
 
+const ABBREVIATION_PERIODS: &[&str] = &[
+    "Co.", "Inc.", "Corp.", "Ltd.", "Serv.", "Comm.", "Pub.", "Dep't.", "Dept.",
+    "Ass'n.", "Assn.", "Nat'l.", "Fed.", "Tel.", "Ry.", "Mfg.", "Ins.", "Dist.",
+    "Cnty.", "Hosp.", "Univ.", "Ware.", "Bros.",
+];
+
 /// A floor match that ends no sentence: an abbreviation's period before a parenthesis or a lowercase word the window
-/// holds (`after`: "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash"), and a title's own question or exclamation mark
-/// before a parenthesis, which may open the core itself (`rest`, the text past the match: "Who's Afraid of Gender? (New
-/// York: Knopf, 2024)").
+/// holds (`after`: "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash"), a known corporate/agency abbreviation inside a
+/// party name ("Bluefield Co. v. Pub. Serv. Comm.") unless an introductory signal opens next, and a title's own
+/// question or exclamation mark before a parenthesis, which may open the core itself (`rest`, the text past the match:
+/// "Who's Afraid of Gender? (New York: Knopf, 2024)").
 fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
     let matched = matched.trim_end();
-    matched.ends_with('.') && after.starts_with(|character: char| character == '(' || character.is_lowercase())
+    matched.ends_with('.')
+        && (after.starts_with(|character: char| character == '(' || character.is_lowercase())
+            || (ABBREVIATION_PERIODS
+                .iter()
+                .any(|abbr| matched.eq_ignore_ascii_case(abbr))
+                && !SIGNAL_PREFIX
+                    .find_screened(after)
+                    .is_some_and(|hit| hit.start() == 0)))
         || matched.ends_with(['?', '!']) && rest.starts_with('(')
 }
 
@@ -333,11 +347,24 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
     // No style of cause runs back over a semicolon, which parts one citation from the next.
     // (The last that does, read from the citation back: each is read to the citation, so reading every one is
     // quadratic in the text before it.)
-    let ends: Vec<_> = STYLED_FLOOR.find_all(&text[floor..core_start]).collect();
-    let floor = ends.into_iter().rev()
-        .find(|matched| matched.as_str().starts_with(';') || matched.as_str().trim_end().ends_with('.')
-            && !text[floor + matched.end()..core_start].starts_with(char::is_lowercase)
-            && SIGNAL_PREFIX.find_screened(&text[floor + matched.end()..core_start]).is_some())
+    let floor = STYLED_FLOOR
+        .find_all(&text[floor..core_start])
+        .filter(|matched| {
+            let raw = matched.as_str();
+            let trimmed = raw.trim_end();
+            raw.starts_with(';')
+                || (trimmed.ends_with('.')
+                    && !text[floor + matched.end()..core_start].starts_with(char::is_lowercase)
+                    && (SIGNAL_PREFIX.find_screened(&text[floor + matched.end()..core_start]).is_some()
+                        || trimmed.strip_suffix('.').is_some_and(|head| {
+                            head.ends_with(|character: char| {
+                                character.is_ascii_digit() || matches!(character, ')' | ']')
+                            }) || (head.chars().count() >= 5
+                                && head.chars().all(char::is_alphabetic)
+                                && !ABBREVIATION_PERIODS.iter().any(|abbr| trimmed.eq_ignore_ascii_case(abbr)))
+                        })))
+        })
+        .last()
         .map_or(floor, |matched| floor + matched.end());
     let prefix = text[floor..core_start]
         .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',');

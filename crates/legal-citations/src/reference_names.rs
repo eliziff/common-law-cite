@@ -44,6 +44,14 @@ pub fn cited_names(citations: &[Citation]) -> Vec<String> {
         .collect()
 }
 
+pub(crate) fn registry_title_matches(text: &str) -> Vec<(usize, usize)> {
+    REGISTRY
+        .find_iter(text)
+        .filter(|found| crate::text::whole_words(text, found.start(), found.end()))
+        .map(|found| (found.start(), found.end()))
+        .collect()
+}
+
 /// Byte offsets in `text` where the name of a legal reference ends, each a whole name's end, sorted: a registry's
 /// statute title, or one of the names (`cited`, [`cited_names`]) the text's own citations give.
 pub fn reference_name_ends(text: &str, cited: &[String]) -> Vec<usize> {
