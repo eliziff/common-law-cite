@@ -1,7 +1,6 @@
-# legal-citations
+# common-law-cite
 
-A deterministic legal citation engine in Rust for Canadian, Commonwealth and
-US legal text, with Python, JavaScript/WebAssembly and command-line bindings.
+A deterministic legal citation engine in Rust for common law legal texts.
 
 This engine is under development; the packages described below are not yet
 certified for release.
