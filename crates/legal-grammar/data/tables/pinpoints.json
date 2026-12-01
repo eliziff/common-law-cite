@@ -5,7 +5,7 @@
     "pin_sep_splitter": "(?:,\\s*(?:and|&)?\\s*|\\s+(?:and|&)\\s+)",
     "pin_seq_splitter": "{{pin_item_splitter}}(?:\\s*{{pin_sep_splitter}}\\s*{{pin_item_splitter}})*",
     "pin_item_toa": "\\d+(?:\\.\\d+)*(?:\\([A-Za-z0-9]+\\))*(?:\\s?ff\\b)?",
-    "pin_seq_toa": "{{pin_item_toa}}(?:\\s*(?:,|and|to|[-–—])\\s*{{pin_item_toa}})*"
+    "pin_seq_toa": "{{pin_item_toa}}(?:\\s*(?:,\\s*(?:and|&)?|and|&|to|[-–—])\\s*{{pin_item_toa}})*"
   },
   "entries": [
     {
@@ -129,7 +129,7 @@
     },
     {
       "id": "pinpoint.section.toa",
-      "pattern": "\\b(?:s(?:ection)?s?|ss?\\.?|rules?|rr?\\.?|arts?\\.?|articles?)\\s*({{pin_seq_toa}})",
+      "pattern": "\\b(?:(?:sub)?sections?|ss?\\.?|rules?|rr?\\.?|arts?\\.?|articles?)\\s*({{pin_seq_toa}})",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored.",
@@ -144,7 +144,7 @@
         },
         {
           "input": "DOLA, supra note 13, subsection 4(4).",
-          "groups": null
+          "groups": {}
         },
         {
           "input": "no provision named",
@@ -158,7 +158,7 @@
     },
     {
       "id": "pinpoint.page.splitter",
-      "pattern": "\\bat\\s+(?:(?:pp?\\.?|pages?)\\s+)?(?<values>{{pin_seq_splitter}})",
+      "pattern": "(?:\\bat\\s+(?:(?:pp?\\.?|pages?)\\s+)?|\\b(?:pp?\\.?|pages?)\\s+)(?<values>{{pin_seq_splitter}})",
       "flags": "i",
       "canonical": {},
       "provenance": "Abbreviation period sits inside the alternation and a following space is mandatory; named group in source.",
@@ -187,7 +187,7 @@
     },
     {
       "id": "pinpoint.page.toa",
-      "pattern": "\\bat\\s+(?:(?:pp?|pages?)\\.?\\s*)?({{pin_seq_toa}})",
+      "pattern": "(?:\\bat\\s+(?:(?:pp?|pages?)\\.?\\s*)?|\\b(?:pp?|pages?)\\.?\\s*)({{pin_seq_toa}})",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored.",
@@ -208,7 +208,7 @@
     },
     {
       "id": "pinpoint.locator",
-      "pattern": "^(?<lead>[\\s,]*(?:(?<at>at|au|aux|à\\s+la|à)\\s+|(?<elided>à\\s+l['’]))?)(?<keyword>[Pp]aragraphs?|[Pp]aras?\\.?|[Pp][Aa][Rr][Ss]?\\.?|[Pp]ages?|[Pp]p?\\.?|[Ss]ubsections?|[Ss]ubs?\\.?|[Ss]ections?|[Ss]ecs?\\.?|[Ss]s?\\.?|[Aa]rticles?|[Aa]rts?\\.?|[Rr]ules?|[Rr]r?\\.?|[Ss]ch(?:ed(?:ule)?)?s?\\.?|[Aa]nnexes?|[Ff]ootnotes?|[Ff]ns?\\.?|[Nn]otes?|[Nn]n?\\.?|[Cc]lauses?|[Cc]ls?\\.?|¶¶?|§§?)?\\s*(?<values>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))(?:\\s*(?:[-–—]|to|à)\\s*(?:(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?(?:\\s*(?:,|and|&|et)\\s*(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))(?:\\s*(?:[-–—]|to|à)\\s*(?:(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?)*)",
+      "pattern": "^(?<lead>[\\s,]*(?:(?<at>at|au|aux|à\\s+la|à)\\s+|(?<elided>à\\s+l['’]))?)(?<keyword>[Pp]aragraphs?|[Pp]aras?\\.?|[Pp][Aa][Rr][Ss]?\\.?|[Pp]ages?|[Pp]p?\\.?|[Ss]ubsections?|[Ss]ubs?\\.?|[Ss]ections?|[Ss]ecs?\\.?|[Ss]s?\\.?|[Aa]rticles?|[Aa]rts?\\.?|[Rr]ules?|[Rr]r?\\.?|[Ss]ch(?:ed(?:ule)?)?s?\\.?|[Aa]nnexes?|[Ff]ootnotes?|[Ff]ns?\\.?|[Nn]otes?|[Nn]n?\\.?|[Cc]lauses?|[Cc]ls?\\.?|¶¶?|§§?)?\\s*(?<values>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))(?:\\s*(?:[-–—]|to|à)\\s*(?:(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?(?:\\s*(?:,\\s*(?:and|&|et)?|and|&|et)\\s*(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))(?:\\s*(?:[-–—]|to|à)\\s*(?:(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?)*)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Converges pinpoint.para/section/page .splitter and .toa into one locator read at the start of the text after a citation core: English 'at', French 'au'/'aux'/'à la'/'à l'' and the keyword name the kind (paragraph, page, section, subsection, rule, article, schedule, footnote, clause, ¶, §); the value list keeps ranges whole ('62-64', '7(2)-(4)', '23 to 27', '12 à 15') and separates list items on ',', 'and', '&', 'et'. Unlike the toa dialect a dash never separates list items, so 'paras 62-64' keeps 63. Roman pages follow eyecite's page grammar and never swallow a following word.",

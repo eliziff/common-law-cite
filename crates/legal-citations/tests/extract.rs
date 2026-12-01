@@ -857,3 +857,38 @@ fn commonwealth_international_and_us_general_fixes() {
     assert_eq!(clean_url.fields.url.as_deref(), Some("https://example.org/doc"));
     assert!(!p2.iter().any(|c| c.authority == Authority::Book && c.span.text == "2020"));
 }
+
+#[test]
+fn longhand_pinpoints() {
+    let statute = "Criminal Code, RSC 1985, c C-46, section 5; \
+        Criminal Code, RSC 1985, c C-46, sections 5 and 6; \
+        Criminal Code, RSC 1985, c C-46, sections 5, 6, and 7; \
+        Criminal Code, RSC 1985, c C-46, subsection 3; \
+        Criminal Code, RSC 1985, c C-46, subsections 3 and 4.";
+    let stat_cites = cite(statute);
+    assert_eq!(pins(&stat_cites[0]), [pin(PinpointKind::Section, "5")]);
+    assert_eq!(pins(&stat_cites[1]), [pin(PinpointKind::Section, "5"), pin(PinpointKind::Section, "6")]);
+    assert_eq!(pins(&stat_cites[2]), [pin(PinpointKind::Section, "5"), pin(PinpointKind::Section, "6"), pin(PinpointKind::Section, "7")]);
+    assert_eq!(pins(&stat_cites[3]), [pin(PinpointKind::Subsection, "3")]);
+    assert_eq!(pins(&stat_cites[4]), [pin(PinpointKind::Subsection, "3"), pin(PinpointKind::Subsection, "4")]);
+
+    let pages = "R v Oakes, [1986] 1 SCR 103, page 5; \
+        R v Oakes, [1986] 1 SCR 103, pages 5 and 6; \
+        R v Oakes, [1986] 1 SCR 103 at page 5; \
+        R v Oakes, [1986] 1 SCR 103 at pages 5 & 6.";
+    let page_cites = cite(pages);
+    assert_eq!(pins(&page_cites[0]), [pin(PinpointKind::Page, "5")]);
+    assert_eq!(pins(&page_cites[1]), [pin(PinpointKind::Page, "5"), pin(PinpointKind::Page, "6")]);
+    assert_eq!(pins(&page_cites[2]), [pin(PinpointKind::Page, "5")]);
+    assert_eq!(pins(&page_cites[3]), [pin(PinpointKind::Page, "5"), pin(PinpointKind::Page, "6")]);
+
+    let paras = "R v Vavilov, 2019 SCC 65, paragraph 5; \
+        R v Vavilov, 2019 SCC 65, paragraphs 5 & 6; \
+        R v Vavilov, 2019 SCC 65 at paragraph 5; \
+        Ibid, paragraphs 5 & 6.";
+    let para_cites = cite(paras);
+    assert_eq!(pins(&para_cites[0]), [pin(PinpointKind::Paragraph, "5")]);
+    assert_eq!(pins(&para_cites[1]), [pin(PinpointKind::Paragraph, "5"), pin(PinpointKind::Paragraph, "6")]);
+    assert_eq!(pins(&para_cites[2]), [pin(PinpointKind::Paragraph, "5")]);
+    assert_eq!(pins(&para_cites[3]), [pin(PinpointKind::Paragraph, "5"), pin(PinpointKind::Paragraph, "6")]);
+}

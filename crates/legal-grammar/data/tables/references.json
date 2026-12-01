@@ -4,7 +4,7 @@
     "intro_signal": "(?:but\\s+)?see(?:\\s+also|\\s+generally)?(?:,?\\s+e\\.\\s?g\\.)?|e\\.\\s?g\\.|cf\\.?|contra|compare|accord|voir(?:\\s+aussi|\\s+également|\\s+notamment|\\s+toutefois|\\s+cependant|\\s+par\\s+ex(?:emple|\\.))?|comparer",
     "ref_num": "\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*)?",
     "ref_nums": "{{ref_num}}(?:\\s*(?:,|and|&)\\s*{{ref_num}})*",
-    "ref_pin": "(?:at\\s+(?:paras?\\.?|pp?\\.?|pages?)?\\s*{{ref_nums}}(?:ff)?|(?:paras?\\.?|ss?\\.?|(?:sub)?sections?|arts?\\.?|articles?)\\s+{{ref_nums}}(?:ff)?)",
+    "ref_pin": "(?:at\\s+(?:para(?:graph)?s?\\.?|pp?\\.?|pages?)?\\s*{{ref_nums}}(?:ff)?|(?:para(?:graph)?s?\\.?|ss?\\.?|(?:sub)?sections?|arts?\\.?|articles?)\\s+{{ref_nums}}(?:ff)?)",
     "name": "(?!)"
   },
   "entries": [
@@ -1114,7 +1114,7 @@
     },
     {
       "id": "source.pure-reference-clause",
-      "pattern": "(?i)^\\s*(?:(?:see(?:,?\\s+e\\.?g\\.?,?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?|see\\s+generally)\\s+)?(?:ibid\\.?|(?:[^,;.]{1,60}\\s*,\\s*)?supra(?:\\s+(?:note|nn?\\.?)\\s+\\d+)?)(?:\\s*,)?(?:\\s+(?:at\\s+(?:(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*|(?:(?:paras?\\.?|pp?\\.?|pages?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+)?\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*)(?:ff)?|(?:paras?\\.?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*(?:ff)?|(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*(?:ff)?))?\\s*[.;]?\\s*$",
+      "pattern": "(?i)^\\s*(?:(?:see(?:,?\\s+e\\.?g\\.?,?)?(?:\\s+also)?|but\\s+see|contra|compare|cf\\.?|see\\s+generally)\\s+)?(?:ibid\\.?|(?:[^,;.]{1,60}\\s*,\\s*)?supra(?:\\s+(?:note|nn?\\.?)\\s+\\d+)?)(?:\\s*,)?(?:\\s+(?:at\\s+(?:(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*|(?:(?:para(?:graph)?s?\\.?|pp?\\.?|pages?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+)?\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*)(?:ff)?|(?:para(?:graph)?s?\\.?|(?:ss?\\.?|sections?|arts?\\.?|articles?))\\s+\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?)?)*(?:ff)?|(?:rr?\\.?|rules?)\\s+\\d+(?:\\.\\d+){0,3}[a-z]?(?:\\s*(?:,|and|&)\\s*\\d+(?:\\.\\d+){0,3}[a-z]?)*(?:ff)?))?\\s*[.;]?\\s*$",
       "flags": "",
       "rust": true,
       "canonical": {},
@@ -2105,7 +2105,7 @@
     },
     {
       "id": "pinpoint.continuation.splitter",
-      "pattern": "^\\s*(?:(?:at\\s+)?(?:paras?\\.?|pp?\\.?|pages?|¶¶?)\\s*)?\\d{1,5}(?:\\s*[-–]\\s*\\d{1,5})?(?:(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+|\\s*&\\s*)\\d{1,5}(?:\\s*[-–]\\s*\\d{1,5})?)*\\s*(?:\\[[^\\[\\]\\n]{2,60}\\])?\\s*[.;]?\\s*$",
+      "pattern": "^\\s*(?:(?:at\\s+)?(?:para(?:graph)?s?\\.?|pp?\\.?|pages?|¶¶?)\\s*)?\\d{1,5}(?:\\s*[-–]\\s*\\d{1,5})?(?:(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+|\\s*&\\s*)\\d{1,5}(?:\\s*[-–]\\s*\\d{1,5})?)*\\s*(?:\\[[^\\[\\]\\n]{2,60}\\])?\\s*[.;]?\\s*$",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored. A clause holding only further pinpoints, and perhaps the short form, of the citation before it, written after a semicolon ('2031 ONSC 42 at paras 9–11; 15 [Alder]'): the splitter keeps it with that citation. Independently invented vectors.",
