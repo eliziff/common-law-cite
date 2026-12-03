@@ -737,7 +737,6 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
             Form::Short => citation.antecedent.is_some(),
             Form::Full => {
                 !citation.is_ambiguous()
-                    && citation.authority != Authority::Webpage
                     && (matches!(
                         citation.format,
                         Some(
@@ -745,6 +744,7 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
                                 | crate::model::Format::Reporter
                                 | crate::model::Format::CanLii
                                 | crate::model::Format::Database
+                                | crate::model::Format::Url
                         )
                     ) || (citation.authority.is_legislation()
                         && (citation.key.is_some()

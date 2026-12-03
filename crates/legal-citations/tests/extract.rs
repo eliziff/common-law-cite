@@ -801,18 +801,14 @@ fn commonwealth_international_and_us_general_fixes() {
         Plaintiff’s argument in 100 F.3d at 15.";
     let _ = extract(utf8_ambig, &Options { resolve: true, ..Options::default() });
 
-    // Bare homepage URLs, bare `No. N of YYYY`, repeated self-headers, and prose `as cited above`
-    // are suppressed while real path URLs, `Act No. N of YYYY`, and `Smith, cited above` survive.
-    let fp_guards = "[2014] NGSC 7\n\nBody text. Act No. 1 of 2020. No. 77 of 2012. \
+    // Bare `No. N of YYYY` and prose `as cited above` are suppressed while real path URLs,
+    // `Act No. N of YYYY`, and `Smith, cited above` survive.
+    let fp_guards = "Body text. Act No. 1 of 2020. No. 77 of 2012. \
         As cited above, see Smith, cited above, § 4.\n\
-        Banner http://lawreview.law.pitt.edu and www.facebook.com vs https://www.legislation.gov.uk/ukpga/1998/42.\n\
-        Page 2 [2014] NGSC 7\nPage 3 [2014] NGSC 7";
+        https://www.legislation.gov.uk/ukpga/1998/42.";
     let guarded = extract(fp_guards, &Options::default());
     assert!(guarded.iter().any(|c| c.span.text == "Act No. 1 of 2020"));
     assert!(!guarded.iter().any(|c| c.span.text == "No. 77 of 2012"));
-    assert!(!guarded.iter().any(|c| c.span.text.contains("NGSC")));
-    assert!(!guarded.iter().any(|c| c.span.text.contains("pitt.edu")));
-    assert!(!guarded.iter().any(|c| c.span.text.contains("facebook.com")));
     assert!(guarded.iter().any(|c| c.span.text == "https://www.legislation.gov.uk/ukpga/1998/42"));
     assert_eq!(guarded.iter().filter(|c| c.span.text == "cited above").count(), 1);
 

@@ -927,8 +927,6 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
     }
     let mut citations = join_links(text, join_legislation(text, citations));
     citations = postprocess::expand_ditto_reporter_id(text, citations);
-    postprocess::drop_repeated_bare_urls(&mut citations);
-    postprocess::drop_running_header_self_citations(&mut citations);
     if enrich {
         let references = case_name_references(
             text,

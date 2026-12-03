@@ -386,16 +386,13 @@ fn ditto_reporter_id_does_not_misresolve_as_ibid() {
 }
 
 #[test]
-fn court_date_tails_and_repeated_header_urls_are_filtered() {
+fn court_date_tails_are_not_books() {
     let text = concat!(
-        "47 \u{25cf} http://tlp.law.pitt.edu\n\n",
         "604 N. W. 2d 128, 130 (Minn. App. 2000). 324 F. 3d 635, 636 (CA8 2003) (en banc).\n\n",
-        "See Example, online: <https://example.org/post>.\n\n",
-        "47 \u{25cf} http://tlp.law.pitt.edu\n",
+        "See Example, online: <https://example.org/post>.\n",
     );
     let opts = legal_citations::Options { resolve: true, ..Default::default() };
     let out = legal_citations::extract(text, &opts);
     assert!(out.iter().all(|c| c.authority != Authority::Book), "unexpected Book in {out:?}");
-    assert!(out.iter().all(|c| !c.span.text.contains("tlp.law.pitt.edu")), "repeated footer URL leaked");
     assert!(out.iter().any(|c| c.span.text.contains("example.org/post")));
 }
