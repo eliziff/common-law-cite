@@ -12,6 +12,23 @@ use std::sync::LazyLock;
 
 const NONE: u32 = u32::MAX;
 
+#[inline]
+fn fold_with<'a>(surface: &str, buf: &'a mut [u8; 128], heap: &'a mut String) -> &'a str {
+    if surface.is_ascii() && surface.len() <= buf.len() {
+        let mut n = 0usize;
+        for &b in surface.as_bytes() {
+            if b.is_ascii_alphanumeric() {
+                buf[n] = b.to_ascii_lowercase();
+                n += 1;
+            }
+        }
+        // SAFETY: Every pushed byte is ASCII (`b <= 0x7f`), so `&buf[..n]` is valid UTF-8.
+        return unsafe { std::str::from_utf8_unchecked(&buf[..n]) };
+    }
+    *heap = fold(surface);
+    heap.as_str()
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Names {
     pub en: &'static str,
@@ -810,19 +827,48 @@ impl Registry {
             .map(|row| Court(self.court_by_id.get(row, 1)))
     }
 
+    fn surface_row(&self, table: &Rows, surface: &str) -> Option<usize> {
+        let mut buf = [0u8; 128];
+        let mut heap = String::new();
+        let key = fold_with(surface, &mut buf, &mut heap);
+        table.find(self.strings, 0, key)
+    }
+
+    fn surface_idx_run<'a>(&'a self, table: &'a Rows, surface: &str) -> impl Iterator<Item = u32> + 'a {
+        self.surface_row(table, surface)
+            .into_iter()
+            .flat_map(move |row| self.idx_pool.run(table.get(row, 1), table.get(row, 2)))
+    }
+
+    fn surface_reporter_run(&self, surface: &str) -> impl Iterator<Item = (Reporter, &'static str)> + '_ {
+        self.surface_row(&self.reporter_by_surface, surface)
+            .into_iter()
+            .flat_map(move |row| {
+                let start = self.reporter_by_surface.get(row, 1);
+                let len = self.reporter_by_surface.get(row, 2);
+                (start..start + len).map(|p| {
+                    (
+                        Reporter(self.reporter_pool.get(p as usize, 0)),
+                        self.strings.get(self.reporter_pool.get(p as usize, 1)),
+                    )
+                })
+            })
+    }
+
     pub fn court_by_surface(&self, surface: &str) -> Option<Court> {
-        self.courts_by_surface(surface).into_iter().next()
+        self.surface_idx_run(&self.court_by_surface, surface).next().map(Court)
+    }
+
+    pub fn has_court_surface(&self, surface: &str) -> bool {
+        self.surface_row(&self.court_by_surface, surface).is_some()
+    }
+
+    pub fn any_court_by_surface(&self, surface: &str, mut pred: impl FnMut(Court) -> bool) -> bool {
+        self.surface_idx_run(&self.court_by_surface, surface).map(Court).any(|c| pred(c))
     }
 
     pub fn courts_by_surface(&self, surface: &str) -> Vec<Court> {
-        let key = fold(surface);
-        let Some(row) = self.court_by_surface.find(self.strings, 0, &key) else {
-            return Vec::new();
-        };
-        self.idx_pool
-            .run(self.court_by_surface.get(row, 1), self.court_by_surface.get(row, 2))
-            .map(Court)
-            .collect()
+        self.surface_idx_run(&self.court_by_surface, surface).map(Court).collect()
     }
 
     pub fn courts_by_parenthetical(&self, surface: &str) -> Vec<Court> {
@@ -948,54 +994,47 @@ impl Registry {
     }
 
     pub fn reporter_by_surface(&self, surface: &str) -> Option<(Reporter, &'static str)> {
-        self.reporters_by_surface(surface).into_iter().next()
+        self.surface_reporter_run(surface).next()
+    }
+
+    pub fn has_reporter_surface(&self, surface: &str) -> bool {
+        self.surface_row(&self.reporter_by_surface, surface).is_some()
+    }
+
+    pub fn any_reporter_by_surface(
+        &self,
+        surface: &str,
+        mut pred: impl FnMut(Reporter, &'static str) -> bool,
+    ) -> bool {
+        self.surface_reporter_run(surface).any(|(r, name)| pred(r, name))
     }
 
     pub fn reporters_by_surface(&self, surface: &str) -> Vec<(Reporter, &'static str)> {
-        let key = fold(surface);
-        let Some(row) = self.reporter_by_surface.find(self.strings, 0, &key) else {
-            return Vec::new();
-        };
-        let start = self.reporter_by_surface.get(row, 1);
-        let len = self.reporter_by_surface.get(row, 2);
-        (start..start + len)
-            .map(|p| {
-                (
-                    Reporter(self.reporter_pool.get(p as usize, 0)),
-                    self.strings.get(self.reporter_pool.get(p as usize, 1)),
-                )
-            })
-            .collect()
+        self.surface_reporter_run(surface).collect()
     }
 
     pub fn journal_by_surface(&self, surface: &str) -> Option<Journal> {
-        self.journals_by_surface(surface).into_iter().next()
+        self.surface_idx_run(&self.journal_by_surface, surface).next().map(Journal)
+    }
+
+    pub fn has_journal_surface(&self, surface: &str) -> bool {
+        self.surface_row(&self.journal_by_surface, surface).is_some()
+    }
+
+    pub fn any_journal_by_surface(&self, surface: &str, mut pred: impl FnMut(Journal) -> bool) -> bool {
+        self.surface_idx_run(&self.journal_by_surface, surface).map(Journal).any(|j| pred(j))
     }
 
     pub fn journals_by_surface(&self, surface: &str) -> Vec<Journal> {
-        let key = fold(surface);
-        let Some(row) = self.journal_by_surface.find(self.strings, 0, &key) else {
-            return Vec::new();
-        };
-        self.idx_pool
-            .run(self.journal_by_surface.get(row, 1), self.journal_by_surface.get(row, 2))
-            .map(Journal)
-            .collect()
+        self.surface_idx_run(&self.journal_by_surface, surface).map(Journal).collect()
     }
 
     pub fn series_by_surface(&self, surface: &str) -> Option<Series> {
-        self.series_candidates(surface).into_iter().next()
+        self.surface_idx_run(&self.series_by_surface, surface).next().map(Series)
     }
 
     pub fn series_candidates(&self, surface: &str) -> Vec<Series> {
-        let key = fold(surface);
-        let Some(row) = self.series_by_surface.find(self.strings, 0, &key) else {
-            return Vec::new();
-        };
-        self.idx_pool
-            .run(self.series_by_surface.get(row, 1), self.series_by_surface.get(row, 2))
-            .map(Series)
-            .collect()
+        self.surface_idx_run(&self.series_by_surface, surface).map(Series).collect()
     }
 
     pub fn constitutional_document(&self, document: &str) -> Option<&'static str> {

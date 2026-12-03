@@ -204,8 +204,8 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         let mut source = Anchor::new(span.clone(), (Authority::Case, "reporter_grammar"));
         source.read(value);
         let registered = source.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref())
-            .is_some_and(|surface| !crate::registry::registry().reporters_by_surface(surface).is_empty()
-                || !crate::registry::registry().journals_by_surface(surface).is_empty());
+            .is_some_and(|surface| crate::registry::registry().has_reporter_surface(surface)
+                || crate::registry::registry().has_journal_surface(surface));
         if !registered && !crate::aliases::observed_form(&value[span.clone()]) { continue; }
         if let Some(anchor) = overlap {
             anchor.source_span = Some(span);
@@ -368,7 +368,7 @@ fn repaired_reports(value: &str) -> Vec<(Hit, crate::classify::Reading)> {
         let reading = crate::classify::read(&view[span.clone()], "reporter_grammar")?;
         let surface = reading.fields.reporter.as_deref().filter(|_| reading.reported())?;
         let reporters = registry.reporters_by_surface(surface);
-        if reporters.is_empty() && registry.journals_by_surface(surface).is_empty() { return None; }
+        if reporters.is_empty() && !registry.has_journal_surface(surface) { return None; }
         let year = reading.fields.year.as_deref().and_then(|year| year.parse::<u16>().ok())?;
         if !reporters.iter().any(|(reporter, _)| crate::classify::holds_year(*reporter, year)) { return None; }
         Some((span, reading))
@@ -438,12 +438,10 @@ fn no_report(value: &str, hit: Hit) -> bool {
                 .starts_with(|c: char| c.is_ascii_digit())
         });
     let standard_id = value[hit].split_whitespace().any(|tok| {
-        matches!(
-            tok.trim_matches(|c: char| !c.is_ascii_alphanumeric())
-                .to_ascii_uppercase()
-                .as_str(),
-            "ISSN" | "ISBN" | "ISMN"
-        )
+        let trimmed = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        trimmed.eq_ignore_ascii_case("ISSN")
+            || trimmed.eq_ignore_ascii_case("ISBN")
+            || trimmed.eq_ignore_ascii_case("ISMN")
     });
     dated || thousands || leader || eu_oj || standard_id
 }
@@ -459,7 +457,7 @@ fn month_reporter(hit: &str) -> bool {
 
 /// Whether a reporter is registered written exactly so: an edition's abbreviation or a variation.
 fn written_reporter(surface: &str) -> bool {
-    crate::registry::registry().reporters_by_surface(surface).iter().any(|(reporter, _)|
+    crate::registry::registry().any_reporter_by_surface(surface, |reporter, _|
         reporter.editions().iter().any(|edition| edition.abbreviation() == surface) || reporter.variations().get(surface).is_some())
 }
 

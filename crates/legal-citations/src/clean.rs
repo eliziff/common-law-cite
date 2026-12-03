@@ -436,25 +436,37 @@ impl Cleaned {
 
 fn apply(mut current: Vec<Unit>, source_len: usize, steps: &[Step]) -> Cleaned {
     for step in steps {
-        current = match step {
-            Step::Html => html(&current),
+        match step {
+            Step::Html => current = html(&current),
             Step::Xml => {
                 // eyecite.clean.xml: ^<\?xml.*?\?> (without DOTALL).
-                let text: String = current.iter().map(|unit| unit.character).collect();
-                let end = text.strip_prefix("<?xml")
-                    .and_then(|tail| tail.split('\n').next()?.find("?>"))
-                    .map_or(0, |offset| text[..offset + 7].chars().count());
-                current.drain(..end);
-                current
+                let end = if current.len() >= 7
+                    && current[0].character == '<'
+                    && current[1].character == '?'
+                    && current[2].character == 'x'
+                    && current[3].character == 'm'
+                    && current[4].character == 'l'
+                {
+                    let line_end = current[5..]
+                        .iter()
+                        .position(|u| u.character == '\n')
+                        .map_or(current.len(), |p| 5 + p);
+                    current[5..line_end]
+                        .windows(2)
+                        .position(|w| w[0].character == '?' && w[1].character == '>')
+                        .map_or(0, |k| 5 + k + 2)
+                } else {
+                    0
+                };
+                if end > 0 {
+                    current.drain(..end);
+                }
             }
-            Step::InlineWhitespace => collapse(&current, |character| matches!(character, ' ' | '\t')),
-            Step::AllWhitespace => collapse(&current, |character| character == '\u{200b}' || is_space(character)),
-            Step::Underscores => underscores(&current),
-            Step::ZeroWidth => current
-                .into_iter()
-                .filter(|unit| !is_zero_width(unit.character))
-                .collect(),
-        };
+            Step::InlineWhitespace => collapse_in_place(&mut current, |character| matches!(character, ' ' | '\t')),
+            Step::AllWhitespace => collapse_in_place(&mut current, |character| character == '\u{200b}' || is_space(character)),
+            Step::Underscores => underscores_in_place(&mut current),
+            Step::ZeroWidth => current.retain(|unit| !is_zero_width(unit.character)),
+        }
     }
     Cleaned::from_units(current, source_len)
 }
@@ -466,48 +478,52 @@ fn is_zero_width(character: char) -> bool {
     )
 }
 
-fn collapse(input: &[Unit], matches: impl Fn(char) -> bool) -> Vec<Unit> {
-    let mut output: Vec<Unit> = Vec::with_capacity(input.len());
+fn collapse_in_place(units: &mut Vec<Unit>, matches: impl Fn(char) -> bool) {
+    let mut write = 0usize;
     let mut in_run = false;
-    for unit in input {
+    for read in 0..units.len() {
+        let unit = units[read];
         if matches(unit.character) {
             if in_run {
-                let last = output.last_mut().expect("run has a unit");
-                last.end = last.end.max(unit.end);
+                units[write - 1].end = units[write - 1].end.max(unit.end);
             } else {
-                output.push(Unit {
+                units[write] = Unit {
                     character: ' ',
-                    ..*unit
-                });
+                    ..unit
+                };
+                write += 1;
                 in_run = true;
             }
         } else {
-            output.push(*unit);
+            units[write] = unit;
+            write += 1;
             in_run = false;
         }
     }
-    output
+    units.truncate(write);
 }
 
-fn underscores(input: &[Unit]) -> Vec<Unit> {
-    let mut output = Vec::with_capacity(input.len());
-    let mut position = 0;
-    while position < input.len() {
-        if input[position].character == '_' {
+fn underscores_in_place(units: &mut Vec<Unit>) {
+    let mut write = 0usize;
+    let mut position = 0usize;
+    while position < units.len() {
+        if units[position].character == '_' {
             let mut end = position;
-            while end < input.len() && input[end].character == '_' {
+            while end < units.len() && units[end].character == '_' {
                 end += 1;
             }
             if end - position == 1 {
-                output.push(input[position]);
+                units[write] = units[position];
+                write += 1;
             }
             position = end;
         } else {
-            output.push(input[position]);
+            units[write] = units[position];
+            write += 1;
             position += 1;
         }
     }
-    output
+    units.truncate(write);
 }
 
 // ---------------------------------------------------------------------------
@@ -636,11 +652,30 @@ impl Html<'_> {
 
     /// Past the tag `start..end`, and past the whole element of an opening `script` or `style`: where scanning resumes.
     fn tag(&self, start: usize, end: usize) -> usize {
-        let inner = self.input[start + 1..end - 1].iter().map(|unit| unit.character).collect::<String>();
-        let name = inner.chars().take_while(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | ':' | '_'))
-            .collect::<String>().to_ascii_lowercase();
-        if !matches!(name.as_str(), "script" | "style") || inner.trim_end().ends_with('/') { return end; }
-        self.find_ignore_case(end, &format!("</{name}")).map_or(self.input.len(), |close| self.tag_end(close).unwrap_or(self.input.len()))
+        let name_start = start + 1;
+        let inner_end = end - 1;
+        let is_name_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '_');
+        let close_tag = if self.starts_with_ignore_case(name_start, "script")
+            && (name_start + 6 >= inner_end || !is_name_char(self.input[name_start + 6].character))
+        {
+            "</script"
+        } else if self.starts_with_ignore_case(name_start, "style")
+            && (name_start + 5 >= inner_end || !is_name_char(self.input[name_start + 5].character))
+        {
+            "</style"
+        } else {
+            return end;
+        };
+        let self_closing = self.input[name_start..inner_end]
+            .iter()
+            .rev()
+            .find(|u| !u.character.is_whitespace())
+            .is_some_and(|u| u.character == '/');
+        if self_closing {
+            return end;
+        }
+        self.find_ignore_case(end, close_tag)
+            .map_or(self.input.len(), |close| self.tag_end(close).unwrap_or(self.input.len()))
     }
 }
 
@@ -799,4 +834,54 @@ fn named_entity(name: &str) -> Option<char> {
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(TAG);
+}
+
+#[cfg(test)]
+mod perf_tests {
+    use super::*;
+
+    fn xml_step_ref(mut current: Vec<Unit>, source_len: usize) -> Cleaned {
+        let text: String = current.iter().map(|unit| unit.character).collect();
+        let end = text
+            .strip_prefix("<?xml")
+            .and_then(|tail| tail.split('\n').next()?.find("?>"))
+            .map_or(0, |offset| text[..offset + 7].chars().count());
+        current.drain(..end);
+        Cleaned::from_units(current, source_len)
+    }
+
+    #[test]
+    fn step_xml_zero_alloc_parity_and_bench() {
+        let xml_doc = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{}", "Legal court record paragraph R. v. Oakes [1986] 1 S.C.R. 103. ".repeat(1500));
+        let plain_doc = "Court of King's Bench of Alberta judgment text 123 S.C.R. 456. ".repeat(1500);
+        let unclosed_xml = format!("<?xml version=\"1.0\"\n{}", "Body text without closing declaration. ".repeat(1500));
+
+        for src in [&xml_doc, &plain_doc, &unclosed_xml, &"<?xml?>\nHi".to_string(), &"<?x".to_string()] {
+            let u = units(src);
+            let r_opt = apply(u.clone(), src.len(), &[Step::Xml]);
+            let r_ref = xml_step_ref(u, src.len());
+            assert_eq!(r_opt.text, r_ref.text);
+        }
+
+        let u_plain = units(&plain_doc);
+        let rounds = 400usize;
+        let t0 = std::time::Instant::now();
+        let mut s_ref = 0usize;
+        for _ in 0..rounds {
+            s_ref ^= xml_step_ref(u_plain.clone(), plain_doc.len()).text.len();
+        }
+        let before_ms = t0.elapsed().as_secs_f64() * 1e3;
+
+        let t1 = std::time::Instant::now();
+        let mut s_opt = 0usize;
+        for _ in 0..rounds {
+            s_opt ^= apply(u_plain.clone(), plain_doc.len(), &[Step::Xml]).text.len();
+        }
+        let after_ms = t1.elapsed().as_secs_f64() * 1e3;
+        assert_eq!(s_ref, s_opt);
+        eprintln!(
+            "[bench] legal-citations Step::Xml ({rounds}x 96K units): before(String collect)={before_ms:.2}ms after(zero-alloc)={after_ms:.2}ms speedup={:.2}x",
+            before_ms / after_ms.max(1e-6)
+        );
+    }
 }

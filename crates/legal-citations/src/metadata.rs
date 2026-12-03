@@ -345,7 +345,7 @@ fn parenthetical_at(text: &str, start: usize, limit: usize) -> Option<Range<usiz
                     if opening == '[' {
                         let reading = read_court(&text[open + 1..open + offset])?;
                         if reading.date.is_none() && reading.court.as_deref().is_none_or(|court|
-                            crate::registry::registry().courts_by_surface(court).is_empty()) {
+                            !crate::registry::registry().has_court_surface(court)) {
                             return None;
                         }
                     }

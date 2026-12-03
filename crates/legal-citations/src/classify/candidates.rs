@@ -115,8 +115,8 @@ pub(super) fn court_score(court: Court, surface: &str, reading: &Reading, neutra
     // of them writes the form, a court that does not is no reading of it, whatever the jurisdictions' order.
     let identifies = |court: Court| court.neutral().iter().any(|code| fold(code) == fold(surface));
     let writes = |court: Court| within(court.jurisdiction(), "ca") != reading.bracketed;
-    if neutral && identifies(court) && !writes(court) && registry().courts_by_surface(surface).into_iter()
-        .any(|other| other.id() != court.id() && identifies(other) && writes(other)) { return None; }
+    if neutral && identifies(court) && !writes(court) && registry().any_court_by_surface(surface,
+        |other| other.id() != court.id() && identifies(other) && writes(other)) { return None; }
     // Where courts share an identifier ("NBBR" is the Court of Queen's Bench and, from 2022, the Court of King's
     // Bench), the one that sat in the citation's year reads it before one that did not.
     let year = year_of(&reading.fields);

@@ -400,26 +400,21 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 /// The citations each shape of a name's rows reads around it.
 fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
     selection: &Selection, found: &mut Vec<Named>) {
+    // Hoist name-level properties out of `by_shape` and initialize joined padding lazily.
+    let tail_slice = &text[name.end..];
+    let two_digits = tail_slice.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_digit() && b[1].is_ascii_digit());
+    let joined = text[..name.end].ends_with('.')
+        && two_digits
+        && text[name.clone()].chars().filter(|character| character.is_alphanumeric()).count() >= 2;
+    let shift = usize::from(joined);
+    let mut padded: Option<String> = None;
+
     for (shape, rows, variations) in by_shape {
         let Some(Shape::Slot { head, tail, short }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
         // A citation that opens with its name opens at a boundary, as a head does.
         if head.is_none() && text[..name.start].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
-        // A name of two letters or more its period closes may run into a page of two digits or more ("[1974] 1
-        // W.W.R.481"), read as if spaced; less is too little to tell from garbled text or a chapter ("65 L.7 . Ch . 521",
-        // "R.S.O. 1990 C. F.3").
-        let digits = text[name.end..].chars().take_while(char::is_ascii_digit).count();
-        let joined = text[..name.end].ends_with('.') && digits >= 2
-            && text[name.clone()].chars().filter(|character| character.is_alphanumeric()).count() >= 2;
-        let padded = if joined { format!(" {}", &text[name.end..]) } else { String::new() };
-        let (rest, shift) = if joined { (padded.as_str(), 1) } else { (&text[name.end..], 0) };
-        let (tail_captures, tail) = match tail.captures(rest).ok().flatten() {
-            Some(captures) => (captures, tail),
-            None => match short.as_ref().and_then(|short| short.captures(rest).ok().flatten().map(|captures| (captures, short))) {
-                Some(found) => found,
-                None => continue,
-            },
-        };
+        // Check bounded 160-byte head prefix BEFORE running full-remainder tail/short regexes or padding.
         let mut read = Vec::new();
         let start = match head {
             None => name.start,
@@ -432,6 +427,18 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
                 groups(head, &captures, window, &mut read);
                 window + matched
             }
+        };
+        let rest = if joined {
+            padded.get_or_insert_with(|| format!(" {tail_slice}")).as_str()
+        } else {
+            tail_slice
+        };
+        let (tail_captures, tail) = match tail.captures(rest).ok().flatten() {
+            Some(captures) => (captures, tail),
+            None => match short.as_ref().and_then(|short| short.captures(rest).ok().flatten().map(|captures| (captures, short))) {
+                Some(found) => found,
+                None => continue,
+            },
         };
         read.push(("reporter".to_owned(), name.clone()));
         // A joined page's captures count the space read before it.

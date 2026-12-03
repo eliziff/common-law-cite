@@ -393,8 +393,35 @@ fn alternate_link(text: &str, end: usize, start: usize) -> bool {
 pub(super) fn link_lead_start(text: &str, link_start: usize, floor: usize) -> usize {
     let end = link_start - text[..link_start].strip_suffix(['<', '[']).map_or(0, |_| 1);
     let from = floor.max(end.saturating_sub(200)).min(end);
-    (from..end).filter(|at| text.is_char_boundary(*at)).find(|&at| LINK_LEAD.find_screened(&text[at..end]).ok()
-        .flatten().is_some_and(|found| found.start() == 0 && found.end() == end - at)).unwrap_or(link_start)
+    if from >= end {
+        return link_start;
+    }
+    let window = &text.as_bytes()[from..end];
+    // `attach.link` always ends with `(?:online...|available\s+at|at)\s*<?\s*$`,
+    // so if the slice contains neither `"at"` nor `"online"` (ASCII case-insensitive), no start offset can match.
+    let has_keyword = window.windows(2).any(|w| w.eq_ignore_ascii_case(b"at"))
+        || window.windows(6).any(|w| w.eq_ignore_ascii_case(b"online"));
+    if !has_keyword {
+        return link_start;
+    }
+    let can_start_link_lead = |at: usize| -> bool {
+        let b = text.as_bytes()[at];
+        if b < 0x80 {
+            matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c | b'(' | b',' | b'o' | b'O' | b'a' | b'A')
+        } else {
+            text[at..end].chars().next().is_some_and(javascript_whitespace)
+        }
+    };
+    (from..end)
+        .filter(|&at| text.is_char_boundary(at) && can_start_link_lead(at))
+        .find(|&at| {
+            LINK_LEAD
+                .find_screened(&text[at..end])
+                .ok()
+                .flatten()
+                .is_some_and(|found| found.start() == 0 && found.end() == end - at)
+        })
+        .unwrap_or(link_start)
 }
 
 /// A link citation's extent: its own enclosing bracket and the alternate or

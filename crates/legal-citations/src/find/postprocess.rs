@@ -124,15 +124,26 @@ pub(crate) fn ocr_twins(citations: &mut [Citation]) {
 /// before the note's marker ("… the federal government enacted the Good Samaritan Drug Overdose
 /// Act.¹"). A sentence naming no instrument there, or several, gives none.
 pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[crate::NoteRange]) {
+    let mut anchors: Vec<usize> = notes.iter().filter_map(|other| other.anchor).collect();
+    anchors.sort_unstable();
+    let mut cit_order: Vec<(usize, usize)> = citations
+        .iter()
+        .enumerate()
+        .map(|(i, citation)| (citation.full_span.start, i))
+        .collect();
+    cit_order.sort_unstable();
     for note in notes {
         let Some(anchor) = note.anchor.filter(|&anchor| anchor <= text.len() && text.is_char_boundary(anchor)
             && (anchor <= note.start || note.end <= anchor)) else { continue };
         // The text the note hangs from: its paragraph's, back to the marker of the note before it at the furthest.
-        let bound = notes.iter().filter_map(|other| other.anchor).filter(|&other| other < anchor).max()
-            .unwrap_or(0).max(paragraph_start(text, anchor));
-        let Some(citation) = citations.iter_mut()
-            .filter(|citation| note.start <= citation.full_span.start && citation.full_span.start < note.end)
-            .min_by_key(|citation| citation.full_span.start) else { continue };
+        let bound = anchors
+            .partition_point(|&other| other < anchor)
+            .checked_sub(1)
+            .map_or(0, |idx| anchors[idx])
+            .max(paragraph_start(text, anchor));
+        let pos = cit_order.partition_point(|&(start, _)| start < note.start);
+        let Some(&(_, cit_idx)) = cit_order.get(pos).filter(|&&(start, _)| start < note.end) else { continue };
+        let citation = &mut citations[cit_idx];
         if citation.form == Form::Full && citation.authority == Authority::Case
             && citation.style.as_ref().is_none_or(|style| style.text.trim().is_empty()) {
             citation.fields.anchor_title = anchor_case_name(text, anchor, bound, citation.fields.explicit_short_span.as_ref());

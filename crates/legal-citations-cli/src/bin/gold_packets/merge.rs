@@ -246,6 +246,50 @@ fn make_gold_row(doc_idx: &DocIndex, loaded: &LoadedDoc, row: GoldRowInput) -> G
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn push_decided_gold_row(
+    doc_idx: &DocIndex,
+    loaded: &LoadedDoc,
+    dec: &DecisionRow,
+    form: String,
+    start: usize,
+    end: usize,
+    full_start: usize,
+    full_end: usize,
+    text: String,
+    scored: bool,
+    fallback_target: Option<&SpanRef>,
+    seen_spans: &mut HashSet<(usize, usize)>,
+    doc_rows: &mut Vec<GoldRow>,
+) -> Result<(), String> {
+    let target = if !scored {
+        None
+    } else if fallback_target.is_none() || dec.target_aid.is_some() || dec.target_quote.is_some() {
+        Some(resolve_target_from_decision(doc_idx, loaded, start, dec)?)
+    } else {
+        fallback_target.cloned()
+    };
+    let alt_targets = if scored {
+        resolve_alt_targets(doc_idx, loaded, &dec.alt_target_aids)?
+    } else {
+        Vec::new()
+    };
+    if seen_spans.insert((start, end)) {
+        doc_rows.push(make_gold_row(doc_idx, loaded, GoldRowInput {
+            form,
+            start,
+            end,
+            full_start,
+            full_end,
+            text,
+            scored,
+            target,
+            alt_targets,
+        }));
+    }
+    Ok(())
+}
+
 pub(super) fn run(args: super::MergeArgs) -> Result<bool, String> {
     let index_path: &Path = &args.index;
     let decisions_path: &Path = &args.decisions;
@@ -299,31 +343,11 @@ pub(super) fn run(args: super::MergeArgs) -> Result<bool, String> {
                         dec.span_quote.as_deref(),
                     )?;
                     let form = dec.form.clone().unwrap_or_else(|| "full".to_owned());
-                    let is_full = form == "full";
-                    let scored = !is_full && dec.action == "keep";
-                    let target = if scored {
-                        Some(resolve_target_from_decision(doc_idx, &loaded, s, dec)?)
-                    } else {
-                        None
-                    };
-                    let alts = if scored {
-                        resolve_alt_targets(doc_idx, &loaded, &dec.alt_target_aids)?
-                    } else {
-                        Vec::new()
-                    };
-                    if seen_spans.insert((s, e)) {
-                        doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
-                            form,
-                            start: s,
-                            end: e,
-                            full_start: s,
-                            full_end: e,
-                            text: txt,
-                            scored,
-                            target,
-                            alt_targets: alts,
-                        }));
-                    }
+                    let scored = form != "full" && dec.action == "keep";
+                    push_decided_gold_row(
+                        doc_idx, &loaded, dec, form, s, e, s, e, txt, scored, None,
+                        &mut seen_spans, &mut doc_rows,
+                    )?;
                 } else if seen_spans.insert((auth.start, auth.end)) {
                     doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
                         form: "full".to_owned(),
@@ -341,48 +365,24 @@ pub(super) fn run(args: super::MergeArgs) -> Result<bool, String> {
         }
 
         for aa in &doc_idx.auto_accepts {
-            if let Some(cid) = &aa.cid {
-                if let Some(dec) = dec_by_key.get(&(doc_idx.id.clone(), cid.clone())) {
-                    if dec.action == "skip" {
-                        continue;
-                    }
-                    let (s, e, txt) = trim_span_by_quote(
-                        doc_text,
-                        aa.start,
-                        aa.end,
-                        &aa.text,
-                        dec.span_quote.as_deref(),
-                    )?;
-                    let form = dec.form.clone().unwrap_or_else(|| aa.form.clone());
-                    let is_full = form == "full";
-                    let scored = !is_full && dec.action != "unscored";
-                    let target = if !scored {
-                        None
-                    } else if dec.target_aid.is_some() || dec.target_quote.is_some() {
-                        Some(resolve_target_from_decision(doc_idx, &loaded, s, dec)?)
-                    } else {
-                        Some(aa.target.clone())
-                    };
-                    let alts = if scored {
-                        resolve_alt_targets(doc_idx, &loaded, &dec.alt_target_aids)?
-                    } else {
-                        Vec::new()
-                    };
-                    if seen_spans.insert((s, e)) {
-                        doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
-                            form,
-                            start: s,
-                            end: e,
-                            full_start: s.min(aa.full_start),
-                            full_end: e.max(aa.full_end),
-                            text: txt,
-                            scored,
-                            target,
-                            alt_targets: alts,
-                        }));
-                    }
+            if let Some(dec) = aa.cid.as_ref().and_then(|cid| dec_by_key.get(&(doc_idx.id.clone(), cid.clone()))) {
+                if dec.action == "skip" {
                     continue;
                 }
+                let (s, e, txt) = trim_span_by_quote(
+                    doc_text,
+                    aa.start,
+                    aa.end,
+                    &aa.text,
+                    dec.span_quote.as_deref(),
+                )?;
+                let form = dec.form.clone().unwrap_or_else(|| aa.form.clone());
+                let scored = form != "full" && dec.action != "unscored";
+                push_decided_gold_row(
+                    doc_idx, &loaded, dec, form, s, e, s.min(aa.full_start), e.max(aa.full_end),
+                    txt, scored, Some(&aa.target), &mut seen_spans, &mut doc_rows,
+                )?;
+                continue;
             }
             if seen_spans.insert((aa.start, aa.end)) {
                 doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
@@ -419,29 +419,10 @@ pub(super) fn run(args: super::MergeArgs) -> Result<bool, String> {
                     )?;
                     let form = dec.form.clone().unwrap_or_else(|| cand.form.clone());
                     let scored = form != "full" && dec.action == "keep";
-                    let target = if scored {
-                        Some(resolve_target_from_decision(doc_idx, &loaded, s, dec)?)
-                    } else {
-                        None
-                    };
-                    let alts = if scored {
-                        resolve_alt_targets(doc_idx, &loaded, &dec.alt_target_aids)?
-                    } else {
-                        Vec::new()
-                    };
-                    if seen_spans.insert((s, e)) {
-                        doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
-                            form,
-                            start: s,
-                            end: e,
-                            full_start: s.min(cand.full_start),
-                            full_end: e.max(cand.full_end),
-                            text: txt,
-                            scored,
-                            target,
-                            alt_targets: alts,
-                        }));
-                    }
+                    push_decided_gold_row(
+                        doc_idx, &loaded, dec, form, s, e, s.min(cand.full_start), e.max(cand.full_end),
+                        txt, scored, None, &mut seen_spans, &mut doc_rows,
+                    )?;
                 }
                 other => {
                     return Err(format!(
@@ -479,29 +460,10 @@ pub(super) fn run(args: super::MergeArgs) -> Result<bool, String> {
                     .clone()
                     .ok_or_else(|| format!("{}: recall decision missing form", doc_idx.id))?;
                 let scored = form != "full" && ex.action == "keep";
-                let target = if scored {
-                    Some(resolve_target_from_decision(doc_idx, &loaded, s, ex)?)
-                } else {
-                    None
-                };
-                let alts = if scored {
-                    resolve_alt_targets(doc_idx, &loaded, &ex.alt_target_aids)?
-                } else {
-                    Vec::new()
-                };
-                if seen_spans.insert((s, e)) {
-                    doc_rows.push(make_gold_row(doc_idx, &loaded, GoldRowInput {
-                        form,
-                        start: s,
-                        end: e,
-                        full_start: s,
-                        full_end: e,
-                        text: txt,
-                        scored,
-                        target,
-                        alt_targets: alts,
-                    }));
-                }
+                push_decided_gold_row(
+                    doc_idx, &loaded, ex, form, s, e, s, e, txt, scored, None,
+                    &mut seen_spans, &mut doc_rows,
+                )?;
             }
         }
 

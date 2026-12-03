@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub(super) struct NormalizedCite {
     pub(super) form: String,
@@ -299,222 +300,67 @@ pub(super) fn run(args: super::PacketsArgs) -> Result<bool, String> {
             .map_err(|e| format!("create {}: {e}", recall_dir.display()))?;
     }
 
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(selected.len().max(1));
+    let next_idx = AtomicUsize::new(0);
+    let spot_pct = u64::from(spot_check_pct);
+
+    let per_worker = std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(workers);
+        for _ in 0..workers {
+            handles.push(scope.spawn(|| -> Result<Vec<(usize, DocIndex, usize, usize, usize)>, String> {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if idx >= selected.len() {
+                        break;
+                    }
+                    let (doc_index, doc_auto, doc_spot, doc_review) = process_doc(
+                        &selected[idx],
+                        corpus_root,
+                        manifest_path,
+                        &eyecite_by_id,
+                        &packets_dir,
+                        &recall_dir,
+                        spot_pct,
+                        emit_recall,
+                    )?;
+                    local.push((idx, doc_index, doc_auto, doc_spot, doc_review));
+                }
+                Ok(local)
+            }));
+        }
+        let mut all = Vec::with_capacity(workers);
+        for h in handles {
+            let chunk = h
+                .join()
+                .map_err(|_| "gold-packets worker panicked".to_owned())??;
+            all.push(chunk);
+        }
+        Ok::<Vec<Vec<(usize, DocIndex, usize, usize, usize)>>, String>(all)
+    })?;
+
+    let mut ordered: Vec<Option<(DocIndex, usize, usize, usize)>> =
+        (0..selected.len()).map(|_| None).collect();
+    for chunk in per_worker {
+        for (idx, doc_index, doc_auto, doc_spot, doc_review) in chunk {
+            ordered[idx] = Some((doc_index, doc_auto, doc_spot, doc_review));
+        }
+    }
+
     let mut doc_indices = Vec::with_capacity(selected.len());
     let mut total_review = 0usize;
     let mut total_spot = 0usize;
     let mut total_auto = 0usize;
-
-    for row in &selected {
-        let loaded = load_doc(
-            &row.corpus_path,
-            row.units_file.as_deref(),
-            corpus_root,
-            manifest_path,
-        )?;
-        let doc = &loaded.text;
-        let eng_cites = extract_engine_cites(
-            &doc.text,
-            loaded.notes,
-            Vec::new(),
-            legal_citations::SplitTier::Safe,
-        )?;
-        let eye_cites = eyecite_by_id
-            .get(&row.id)
-            .map(|e| e.citations.as_slice())
-            .unwrap_or(&[]);
-
-        let authorities = build_authorities(doc, &eng_cites, eye_cites);
-        let doc_hash = fnv1a_hash(&row.id);
-
-        // Align non-full citations (ignoring bare `unknown` tokens unless matched to an engine non-full cite)
-        struct RawCand {
-            form: String,
-            start: usize,
-            end: usize,
-            full_start: usize,
-            full_end: usize,
-            text: String,
-            eng_target: Option<SpanRef>,
-            eye_target: Option<SpanRef>,
-        }
-
-        let mut raw_cands: Vec<RawCand> = Vec::new();
-        let mut matched_eye = HashSet::new();
-
-        for ec in &eng_cites {
-            if ec.form == "full" || ec.form == "unknown" {
-                continue;
-            }
-            let ym = match_eyecite(
-                eye_cites,
-                &matched_eye,
-                ec.start,
-                ec.end,
-                ec.full_start,
-                ec.full_end,
-            );
-            let eye_target = ym.and_then(|idx| {
-                matched_eye.insert(idx);
-                eye_cites[idx].target.as_ref().map(|t| SpanRef {
-                    start: t.start,
-                    end: t.end,
-                    text: doc.slice(t.start, t.end).unwrap_or(&t.text).to_owned(),
-                })
-            });
-            raw_cands.push(RawCand {
-                form: ec.form.clone(),
-                start: ec.start,
-                end: ec.end,
-                full_start: ec.full_start,
-                full_end: ec.full_end,
-                text: doc.slice(ec.start, ec.end).unwrap_or(&ec.text).to_owned(),
-                eng_target: ec.target.clone(),
-                eye_target,
-            });
-        }
-
-        for (idx, y) in eye_cites.iter().enumerate() {
-            if matched_eye.contains(&idx) || y.form == "full" || y.form == "unknown" {
-                continue;
-            }
-            let ys = y.full_start.unwrap_or(y.start);
-            let ye = y.full_end.unwrap_or(y.end);
-            raw_cands.push(RawCand {
-                form: y.form.clone(),
-                start: y.start,
-                end: y.end,
-                full_start: ys,
-                full_end: ye,
-                text: doc.slice(y.start, y.end).unwrap_or(&y.text).to_owned(),
-                eng_target: None,
-                eye_target: y.target.as_ref().map(|t| SpanRef {
-                    start: t.start,
-                    end: t.end,
-                    text: doc.slice(t.start, t.end).unwrap_or(&t.text).to_owned(),
-                }),
-            });
-        }
-
-        raw_cands.sort_by_key(|c| (c.start, c.end));
-
-        let mut candidates = Vec::new();
-        let mut auto_accepts = Vec::new();
-        let mut next_cid = 1usize;
-
-        for (idx, rc) in raw_cands.into_iter().enumerate() {
-            let both_same_target = match (&rc.eng_target, &rc.eye_target) {
-                (Some(et), Some(yt)) => overlap_len(et.start, et.end, yt.start, yt.end) > 0,
-                _ => false,
-            };
-            let risk = rc.form == "ibid" && has_ibid_risk(doc, rc.start);
-            let is_auto = both_same_target && !risk;
-
-            let eng_aid = rc
-                .eng_target
-                .as_ref()
-                .and_then(|t| find_authority_id(&authorities, t));
-            let eye_aid = rc
-                .eye_target
-                .as_ref()
-                .and_then(|t| find_authority_id(&authorities, t));
-
-            let is_spot = is_auto
-                && ((doc_hash ^ ((idx as u64).wrapping_mul(0x9E37_79B1))) % 100)
-                    < u64::from(spot_check_pct);
-
-            let assigned_cid = if !is_auto || is_spot {
-                let cid = format!("C{next_cid}");
-                next_cid += 1;
-                Some(cid)
-            } else {
-                None
-            };
-
-            if is_auto {
-                total_auto += 1;
-                if is_spot {
-                    total_spot += 1;
-                }
-                let et = rc.eng_target.as_ref().expect("auto-accept has target");
-                // Prefer the engine's target span (typically wider style-bearing full_span).
-                auto_accepts.push(AutoAcceptEntry {
-                    cid: assigned_cid.clone(),
-                    form: rc.form.clone(),
-                    start: rc.start,
-                    end: rc.end,
-                    full_start: rc.full_start,
-                    full_end: rc.full_end,
-                    text: rc.text.clone(),
-                    target: et.clone(),
-                });
-            }
-
-            if let Some(cid) = assigned_cid {
-                let tag = if is_spot {
-                    "SPOT_CHECK".to_owned()
-                } else {
-                    total_review += 1;
-                    if both_same_target {
-                        "RISK_IBID".to_owned()
-                    } else {
-                        match (&rc.eng_target, &rc.eye_target) {
-                            (None, None) => "BOTH_UNRESOLVED".to_owned(),
-                            (Some(_), None) => "DISAGREE:engine_only".to_owned(),
-                            (None, Some(_)) => "DISAGREE:eyecite_only".to_owned(),
-                            (Some(_), Some(_)) => "DISAGREE:both_diff".to_owned(),
-                        }
-                    }
-                };
-
-                candidates.push(CandidateEntry {
-                    cid,
-                    form: rc.form,
-                    tag,
-                    start: rc.start,
-                    end: rc.end,
-                    full_start: rc.full_start,
-                    full_end: rc.full_end,
-                    text: rc.text,
-                    eng_aid,
-                    eng_target: rc.eng_target,
-                    eye_aid,
-                    eye_target: rc.eye_target,
-                    auto_accepted: is_auto,
-                });
-            }
-        }
-
-        write_packet_markdown(
-            &packets_dir.join(format!("{}.md", row.id)),
-            row,
-            doc,
-            &authorities,
-            &candidates,
-            auto_accepts.len(),
-        )?;
-
-        if emit_recall {
-            write_recall_file(
-                &recall_dir.join(format!("{}.txt", row.id)),
-                doc,
-                &eng_cites,
-                eye_cites,
-            )?;
-        }
-
-        doc_indices.push(DocIndex {
-            id: row.id.clone(),
-            corpus_path: row.corpus_path.clone(),
-            units_file: row.units_file.clone(),
-            bucket: row.bucket.clone(),
-            era: row.era.clone(),
-            reporter: row.reporter.clone(),
-            jurisdiction: row.jurisdiction.clone(),
-            style: row.style.clone(),
-            authorities,
-            candidates,
-            auto_accepts,
-        });
+    for item in ordered {
+        let (doc_index, doc_auto, doc_spot, doc_review) =
+            item.expect("every selected doc processed");
+        total_auto += doc_auto;
+        total_spot += doc_spot;
+        total_review += doc_review;
+        doc_indices.push(doc_index);
     }
 
     let index_path = out_dir.join("index.json");
@@ -532,6 +378,232 @@ pub(super) fn run(args: super::PacketsArgs) -> Result<bool, String> {
         total_review
     );
     Ok(true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_doc(
+    row: &ManifestRow,
+    corpus_root: Option<&Path>,
+    manifest_path: &Path,
+    eyecite_by_id: &HashMap<String, EyeciteDocEntry>,
+    packets_dir: &Path,
+    recall_dir: &Path,
+    spot_pct: u64,
+    emit_recall: bool,
+) -> Result<(DocIndex, usize, usize, usize), String> {
+    let loaded = load_doc(
+        &row.corpus_path,
+        row.units_file.as_deref(),
+        corpus_root,
+        manifest_path,
+    )?;
+    let doc = &loaded.text;
+    let eng_cites = extract_engine_cites(
+        &doc.text,
+        loaded.notes,
+        Vec::new(),
+        legal_citations::SplitTier::Safe,
+    )?;
+    let eye_cites = eyecite_by_id
+        .get(&row.id)
+        .map(|e| e.citations.as_slice())
+        .unwrap_or(&[]);
+
+    let authorities = build_authorities(doc, &eng_cites, eye_cites);
+    let doc_hash = fnv1a_hash(&row.id);
+
+    // Align non-full citations (ignoring bare `unknown` tokens unless matched to an engine non-full cite)
+    struct RawCand {
+        form: String,
+        start: usize,
+        end: usize,
+        full_start: usize,
+        full_end: usize,
+        text: String,
+        eng_target: Option<SpanRef>,
+        eye_target: Option<SpanRef>,
+    }
+
+    let mut raw_cands: Vec<RawCand> = Vec::new();
+    let mut matched_eye = HashSet::new();
+
+    for ec in &eng_cites {
+        if ec.form == "full" || ec.form == "unknown" {
+            continue;
+        }
+        let ym = match_eyecite(
+            eye_cites,
+            &matched_eye,
+            ec.start,
+            ec.end,
+            ec.full_start,
+            ec.full_end,
+        );
+        let eye_target = ym.and_then(|idx| {
+            matched_eye.insert(idx);
+            eye_cites[idx].target.as_ref().map(|t| SpanRef {
+                start: t.start,
+                end: t.end,
+                text: doc.slice(t.start, t.end).unwrap_or(&t.text).to_owned(),
+            })
+        });
+        raw_cands.push(RawCand {
+            form: ec.form.clone(),
+            start: ec.start,
+            end: ec.end,
+            full_start: ec.full_start,
+            full_end: ec.full_end,
+            text: doc.slice(ec.start, ec.end).unwrap_or(&ec.text).to_owned(),
+            eng_target: ec.target.clone(),
+            eye_target,
+        });
+    }
+
+    for (idx, y) in eye_cites.iter().enumerate() {
+        if matched_eye.contains(&idx) || y.form == "full" || y.form == "unknown" {
+            continue;
+        }
+        let ys = y.full_start.unwrap_or(y.start);
+        let ye = y.full_end.unwrap_or(y.end);
+        raw_cands.push(RawCand {
+            form: y.form.clone(),
+            start: y.start,
+            end: y.end,
+            full_start: ys,
+            full_end: ye,
+            text: doc.slice(y.start, y.end).unwrap_or(&y.text).to_owned(),
+            eng_target: None,
+            eye_target: y.target.as_ref().map(|t| SpanRef {
+                start: t.start,
+                end: t.end,
+                text: doc.slice(t.start, t.end).unwrap_or(&t.text).to_owned(),
+            }),
+        });
+    }
+
+    raw_cands.sort_by_key(|c| (c.start, c.end));
+
+    let mut candidates = Vec::new();
+    let mut auto_accepts = Vec::new();
+    let mut next_cid = 1usize;
+    let mut doc_auto = 0usize;
+    let mut doc_spot = 0usize;
+    let mut doc_review = 0usize;
+
+    for (idx, rc) in raw_cands.into_iter().enumerate() {
+        let both_same_target = match (&rc.eng_target, &rc.eye_target) {
+            (Some(et), Some(yt)) => overlap_len(et.start, et.end, yt.start, yt.end) > 0,
+            _ => false,
+        };
+        let risk = rc.form == "ibid" && has_ibid_risk(doc, rc.start);
+        let is_auto = both_same_target && !risk;
+
+        let eng_aid = rc
+            .eng_target
+            .as_ref()
+            .and_then(|t| find_authority_id(&authorities, t));
+        let eye_aid = rc
+            .eye_target
+            .as_ref()
+            .and_then(|t| find_authority_id(&authorities, t));
+
+        let is_spot = is_auto
+            && ((doc_hash ^ ((idx as u64).wrapping_mul(0x9E37_79B1))) % 100) < spot_pct;
+
+        let assigned_cid = if !is_auto || is_spot {
+            let cid = format!("C{next_cid}");
+            next_cid += 1;
+            Some(cid)
+        } else {
+            None
+        };
+
+        if is_auto {
+            doc_auto += 1;
+            if is_spot {
+                doc_spot += 1;
+            }
+            let et = rc.eng_target.as_ref().expect("auto-accept has target");
+            // Prefer the engine's target span (typically wider style-bearing full_span).
+            auto_accepts.push(AutoAcceptEntry {
+                cid: assigned_cid.clone(),
+                form: rc.form.clone(),
+                start: rc.start,
+                end: rc.end,
+                full_start: rc.full_start,
+                full_end: rc.full_end,
+                text: rc.text.clone(),
+                target: et.clone(),
+            });
+        }
+
+        if let Some(cid) = assigned_cid {
+            let tag = if is_spot {
+                "SPOT_CHECK".to_owned()
+            } else {
+                doc_review += 1;
+                if both_same_target {
+                    "RISK_IBID".to_owned()
+                } else {
+                    match (&rc.eng_target, &rc.eye_target) {
+                        (None, None) => "BOTH_UNRESOLVED".to_owned(),
+                        (Some(_), None) => "DISAGREE:engine_only".to_owned(),
+                        (None, Some(_)) => "DISAGREE:eyecite_only".to_owned(),
+                        (Some(_), Some(_)) => "DISAGREE:both_diff".to_owned(),
+                    }
+                }
+            };
+
+            candidates.push(CandidateEntry {
+                cid,
+                form: rc.form,
+                tag,
+                start: rc.start,
+                end: rc.end,
+                full_start: rc.full_start,
+                full_end: rc.full_end,
+                text: rc.text,
+                eng_aid,
+                eng_target: rc.eng_target,
+                eye_aid,
+                eye_target: rc.eye_target,
+                auto_accepted: is_auto,
+            });
+        }
+    }
+
+    write_packet_markdown(
+        &packets_dir.join(format!("{}.md", row.id)),
+        row,
+        doc,
+        &authorities,
+        &candidates,
+        auto_accepts.len(),
+    )?;
+
+    if emit_recall {
+        write_recall_file(
+            &recall_dir.join(format!("{}.txt", row.id)),
+            doc,
+            &eng_cites,
+            eye_cites,
+        )?;
+    }
+
+    let doc_index = DocIndex {
+        id: row.id.clone(),
+        corpus_path: row.corpus_path.clone(),
+        units_file: row.units_file.clone(),
+        bucket: row.bucket.clone(),
+        era: row.era.clone(),
+        reporter: row.reporter.clone(),
+        jurisdiction: row.jurisdiction.clone(),
+        style: row.style.clone(),
+        authorities,
+        candidates,
+        auto_accepts,
+    };
+    Ok((doc_index, doc_auto, doc_spot, doc_review))
 }
 
 fn write_packet_markdown(

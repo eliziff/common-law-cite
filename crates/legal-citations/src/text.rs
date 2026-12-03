@@ -44,6 +44,9 @@ pub(crate) fn plain_typography(text: &str) -> std::borrow::Cow<'_, str> {
 /// Unicode decimal digits are stored in contiguous runs of ten in Unicode.
 /// Convert their numeric representation without limiting Python's integer size.
 pub(crate) fn decimal(value: &str) -> Option<num_bigint::BigUint> {
+    if value.bytes().all(|b| b.is_ascii_digit()) {
+        return value.parse().ok();
+    }
     let digit = |character: char| DIGITS.is_match(character.encode_utf8(&mut [0; 4]));
     let ascii = value.chars().map(|character| {
         if character.is_ascii_digit() { return Some(character); }

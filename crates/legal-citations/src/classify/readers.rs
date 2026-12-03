@@ -57,7 +57,10 @@ pub(super) fn neutral(core: &str) -> Option<Reading> {
             continue;
         };
         let mut surface = group(&captures, "court")?;
-        if matches!(surface.to_ascii_uppercase().as_str(), "ISSN" | "ISBN" | "ISMN") {
+        if surface.eq_ignore_ascii_case("ISSN")
+            || surface.eq_ignore_ascii_case("ISBN")
+            || surface.eq_ignore_ascii_case("ISMN")
+        {
             return None;
         }
         // A year written in parentheses, as a report's is, or with colons ("2023:DHC:4512"), leaves only
@@ -66,20 +69,20 @@ pub(super) fn neutral(core: &str) -> Option<Reading> {
             if entry == "cite.neutral.parenthesized" && surface == "CanLII" {
                 return Some(canlii_reading(group(&captures, "year"), group(&captures, "num")));
             }
-            if registry().courts_by_surface(&surface).is_empty() {
+            if !registry().has_court_surface(&surface) {
                 return None;
             }
         }
         if let Some(division) = group(&captures, "division") {
             let divided = format!("{surface} {division}");
-            if !registry().courts_by_surface(&divided).is_empty() {
+            if registry().has_court_surface(&divided) {
                 surface = divided;
             }
         }
         // A year followed by a known reporter (2001 DTC 5123) is not an
         // invented court identifier. Actual court/reporter collisions retain
         // the neutral grammar and are handled by their contextual readings.
-        if registry().courts_by_surface(&surface).is_empty() && verified_publication(&surface) != (false, false)
+        if !registry().has_court_surface(&surface) && verified_publication(&surface) != (false, false)
         {
             return None;
         }
@@ -104,8 +107,8 @@ pub(super) fn neutral(core: &str) -> Option<Reading> {
 
 /// Whether the registry knows a verified reporter, and a verified journal, written `surface`.
 fn verified_publication(surface: &str) -> (bool, bool) {
-    (registry().reporters_by_surface(surface).iter().any(|(reporter, _)| reporter.verified()),
-        registry().journals_by_surface(surface).iter().any(|journal| journal.verified()))
+    (registry().any_reporter_by_surface(surface, |reporter, _| reporter.verified()),
+        registry().any_journal_by_surface(surface, |journal| journal.verified()))
 }
 
 fn canlii(core: &str) -> Option<Reading> {
@@ -221,7 +224,7 @@ fn numberless(core: &str) -> Option<Reading> {
     let captures = whole(&NUMBERLESS, core)?;
     let surface = group(&captures, "court")?;
     let registry = registry();
-    if registry.courts_by_surface(&surface).is_empty() || verified_publication(&surface) != (false, false) {
+    if !registry.has_court_surface(&surface) || verified_publication(&surface) != (false, false) {
         return None;
     }
     let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
@@ -596,7 +599,7 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
     // 2004 SCC 9") is that citation, not a report whose volume is a year: when its identifier is CanLII's or a court's.
     if let Some(rest) = whole(&DATED, core).and_then(|captures| group(&captures, "citation")) {
         let registered = |reading: &Reading| reading.court.as_deref()
-            .is_some_and(|surface| !registry().courts_by_surface(surface).is_empty());
+            .is_some_and(|surface| registry().has_court_surface(surface));
         if let Some(reading) = canlii(&rest).or_else(|| neutral(&rest).filter(registered)) {
             return Some(reading);
         }
@@ -609,8 +612,8 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
     let publication = |journal| parts.as_ref().and_then(|captures| reported_from_parts(captures, journal));
     let neutral_with_publication = |mut reading: Reading| {
         if reading.court.as_deref().is_some_and(|surface|
-            !registry().reporters_by_surface(surface).is_empty()
-                || !registry().journals_by_surface(surface).is_empty()) {
+            registry().has_reporter_surface(surface)
+                || registry().has_journal_surface(surface)) {
             reading.alternatives.extend(publication(false));
         }
         reading

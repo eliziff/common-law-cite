@@ -127,8 +127,8 @@ pub(crate) fn is_journal(core: &str) -> bool {
         let surface = captures["reporter"].chars().filter(|c| !crate::text::javascript_whitespace(*c)).collect::<String>();
         let registry = crate::registry::registry();
         citation.start() == 0 && citation.end() == core.len()
-            && registry.journals_by_surface(&surface).iter().any(|journal| journal.source() == "reporters-db")
-            && !registry.reporters_by_surface(&surface).iter().any(|(reporter, _)| reporter.source() == "reporters-db")
+            && registry.any_journal_by_surface(&surface, |journal| journal.source() == "reporters-db")
+            && !registry.any_reporter_by_surface(&surface, |reporter, _| reporter.source() == "reporters-db")
     })
 }
 

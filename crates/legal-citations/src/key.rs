@@ -320,7 +320,7 @@ pub(crate) fn reporter_component(
         None => {
             if fields.reporter_id.is_some() { return None; }
             let written = fields.reporter_canonical.as_deref().or(fields.reporter.as_deref())?;
-            if !registry.reporters_by_surface(written).is_empty() { return None; }
+            if registry.has_reporter_surface(written) { return None; }
             if citation.authority == Authority::Journal {
                 return Some((nonempty(fold(written))?, None));
             }

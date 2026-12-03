@@ -367,7 +367,7 @@ pub fn equal_fold(left: &str, right: &str) -> bool {
     if left.is_ascii() && right.is_ascii() {
         left.eq_ignore_ascii_case(right)
     } else {
-        left.to_lowercase() == right.to_lowercase()
+        left.chars().flat_map(char::to_lowercase).eq(right.chars().flat_map(char::to_lowercase))
     }
 }
 
@@ -428,13 +428,53 @@ fn folded_characters(surface: &str) -> impl Iterator<Item = char> + '_ {
 
 /// A surface as names compare it ("Québec (P.G.)" is "quebecpg"): its folded letters and digits.
 pub fn fold(surface: &str) -> String {
+    if surface.is_ascii() {
+        let mut out = String::with_capacity(surface.len());
+        for &b in surface.as_bytes() {
+            if b.is_ascii_alphanumeric() {
+                out.push(b.to_ascii_lowercase() as char);
+            }
+        }
+        return out;
+    }
     folded_characters(surface).filter(|character| character.is_alphanumeric()).collect()
 }
 
 /// A surface's folded words ("Québec (P.G.)" is "quebec", "p", "g"): its folded letters and digits, split at anything else.
 pub fn folded_words(surface: &str) -> Vec<String> {
-    folded_characters(surface).map(|character| if character.is_alphanumeric() { character } else { ' ' })
-        .collect::<String>().split_whitespace().map(str::to_owned).collect()
+    if surface.is_ascii() {
+        let mut words = Vec::new();
+        let bytes = surface.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            while i < bytes.len() && !bytes[i].is_ascii_alphanumeric() {
+                i += 1;
+            }
+            if i == bytes.len() {
+                break;
+            }
+            let mut word = String::new();
+            while i < bytes.len() && bytes[i].is_ascii_alphanumeric() {
+                word.push(bytes[i].to_ascii_lowercase() as char);
+                i += 1;
+            }
+            words.push(word);
+        }
+        return words;
+    }
+    let mut words = Vec::new();
+    let mut current = String::new();
+    for ch in folded_characters(surface) {
+        if ch.is_alphanumeric() {
+            current.push(ch);
+        } else if !current.is_empty() {
+            words.push(std::mem::take(&mut current));
+        }
+    }
+    if !current.is_empty() {
+        words.push(current);
+    }
+    words
 }
 
 #[cfg(test)]
@@ -538,5 +578,39 @@ mod tests {
         assert_eq!(normalize_javascript_whitespace("\r"), "");
         assert_eq!(normalize_javascript_whitespace("\n"), "");
         assert_eq!(normalize_javascript_whitespace("\r\n"), "");
+    }
+
+    fn baseline_folded_words(surface: &str) -> Vec<String> {
+        folded_characters(surface)
+            .map(|character| if character.is_alphanumeric() { character } else { ' ' })
+            .collect::<String>()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    #[test]
+    fn folded_words_parity_and_bench() {
+        let samples = [
+            "Québec (P.G.) v. Lacombe, 2010 SCC 38",
+            "Smith & Co. Ltd. v. Re Pacific Construction Inc.",
+            "  ---   123-456   ",
+            "",
+        ];
+        for s in samples {
+            assert_eq!(folded_words(s), baseline_folded_words(s));
+        }
+        let ascii = "Smith & Sons Construction Corp. v. Attorney General of Canada Inc.";
+        let t0 = std::time::Instant::now();
+        for _ in 0..5000 {
+            std::hint::black_box(baseline_folded_words(ascii));
+        }
+        let base_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        let t1 = std::time::Instant::now();
+        for _ in 0..5000 {
+            std::hint::black_box(folded_words(ascii));
+        }
+        let opt_ms = t1.elapsed().as_secs_f64() * 1000.0;
+        eprintln!("[bench] folded_words: baseline={:.2}ms opt={:.2}ms speedup={:.2}x", base_ms, opt_ms, base_ms / opt_ms);
     }
 }

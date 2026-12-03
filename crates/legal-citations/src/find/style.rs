@@ -171,18 +171,21 @@ impl<'t> StyledFloors<'t> {
             (STYLED_FLOOR.find_all(self.text).map(|found| found.range()).collect(), quotations(self.text)));
         let window = &self.text[..core_start];
         let kept = found.partition_point(|hit| hit.end < core_start);
-        let mut matches = found[..kept].to_vec();
-        let mut at = matches.last().map_or(0, |hit| hit.end);
+        let mut after = Vec::new();
+        let mut at = kept.checked_sub(1).map_or(0, |i| found[i].end);
         // The grammar matches no empty text (it ends on a space), so each search starts where the last match ended.
         while let Some(next) = STYLED_FLOOR.find_at(window, at) {
             at = next.end();
-            matches.push(next.range());
+            after.push(next.range());
         }
-        // Quotations close in order, so those `window` holds are a prefix.
+        // Quotations close in order, so those `window` holds are a prefix and disjoint outer spans.
         let quoted = &quotes[..quotes.partition_point(|quote| quote.end < core_start)];
-        matches.iter().rev()
-            .find(|matched| !quoted.iter().any(|quote| quote.start < matched.start && matched.end <= quote.end)
-                && !ends_no_sentence(&window[matched.start..matched.end], &window[matched.end..], &self.text[matched.end..]))
+        after.iter().rev().chain(found[..kept].iter().rev())
+            .find(|matched| {
+                let qi = quoted.partition_point(|quote| quote.end < matched.end);
+                !quoted.get(qi).is_some_and(|quote| quote.start < matched.start)
+                    && !ends_no_sentence(&window[matched.start..matched.end], &window[matched.end..], &self.text[matched.end..])
+            })
             .map_or(0, |matched| matched.end)
     }
 }

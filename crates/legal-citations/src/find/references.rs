@@ -10,6 +10,42 @@ use crate::text::javascript_whitespace;
 use regex::Regex;
 use std::ops::Range;
 
+/// Shared tail-parsing + overlap-guard + citation-push helper for reference matchers.
+#[allow(clippy::too_many_arguments)]
+fn try_push_tail_reference(
+    text: &str,
+    name: &str,
+    written: Hit,
+    max_end: usize,
+    authority: Authority,
+    reason: &str,
+    with_signal: bool,
+    pin_ok: impl FnOnce(&metadata::Tail) -> bool,
+    taken: &mut CitationRanges,
+    found: &mut Vec<Citation>,
+) -> bool {
+    let previous_end = if with_signal { taken.previous_end(written.start) } else { 0 };
+    let line_end = text[written.end..].find('\n').map_or(text.len(), |n| written.end + n);
+    let limit = taken.next_start(written.end, max_end).min(line_end);
+    let tail = metadata::tail(text, written.end, limit, TailRules::default());
+    if !pin_ok(&tail) || taken.overlaps(&(written.start..tail.end)) {
+        return false;
+    }
+    let start = written.start;
+    let mut citation = name_reference(text, name, written, authority, reason, tail);
+    if with_signal {
+        citation.signal = signal(text, previous_end, start);
+    }
+    taken.push(
+        citation
+            .signal
+            .as_ref()
+            .map_or(start, |sig| sig.start)..citation.full_span.end,
+    );
+    found.push(citation);
+    true
+}
+
 /// A reference a name written outside every citation makes, styled and named by the name, with what its tail reads.
 fn name_reference(
     text: &str,
@@ -166,20 +202,28 @@ struct Occurrences {
 
 impl Occurrences {
     fn new<'a>(text: &str, names: impl Iterator<Item = &'a str>) -> Self {
-        let mut found = std::collections::HashMap::<String, Vec<usize>>::new();
+        let mut patterns: Vec<&'a str> = Vec::new();
+        let mut seen = std::collections::HashSet::<&'a str>::new();
         for name in names {
-            found.entry(name.to_owned()).or_default();
+            if seen.insert(name) {
+                patterns.push(name);
+            }
         }
-        let patterns = found.keys().cloned().collect::<Vec<_>>();
+        if patterns.is_empty() {
+            return Self {
+                names: std::collections::HashMap::new(),
+            };
+        }
+        let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); patterns.len()];
         let automaton = aho_corasick::AhoCorasick::new(&patterns).expect("name automaton");
         for matched in automaton.find_overlapping_iter(text) {
-            found
-                .get_mut(&patterns[matched.pattern().as_usize()])
-                .expect("found name")
-                .push(matched.start());
+            buckets[matched.pattern().as_usize()].push(matched.start());
         }
-        for starts in found.values_mut() {
-            starts.sort_unstable();
+        let mut found = std::collections::HashMap::with_capacity(patterns.len());
+        for (name, starts) in patterns.into_iter().zip(buckets) {
+            if !starts.is_empty() {
+                found.insert(name.to_owned(), starts);
+            }
         }
         Self { names: found }
     }
@@ -189,8 +233,15 @@ impl Occurrences {
     fn within(&self, name: &str, from: usize, to: usize) -> Vec<Range<usize>> {
         let mut resume = from;
         let mut hits = Vec::new();
-        for &start in &self.names[name] {
-            if start >= resume && start + name.len() <= to {
+        let Some(starts) = self.names.get(name) else {
+            return hits;
+        };
+        let first = starts.partition_point(|&start| start < from);
+        for &start in &starts[first..] {
+            if start + name.len() > to {
+                break;
+            }
+            if start >= resume {
                 resume = start + name.len();
                 hits.push(start..resume);
             }
@@ -263,20 +314,25 @@ pub(super) fn case_name_references(
     let occurrences = Occurrences::new(text, names.iter().map(|(name, ..)| name.as_str()));
     // Words appearing in the document's caption unit(s) (or first ~1,200 chars when `units` is absent)
     // are likely litigants in *this* case rather than cited precedents; require a legal cue for them.
-    let caption_lower = if let Some(units) = units.filter(|u| u.iter().any(|r| r.kind == crate::UnitKind::Caption)) {
-        units
-            .iter()
-            .filter(|r| r.kind == crate::UnitKind::Caption)
-            .filter_map(|r| text.get(r.start..r.end))
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_ascii_lowercase()
-    } else {
-        let caption_end = text
-            .char_indices()
-            .nth(1200)
-            .map_or(text.len(), |(idx, _)| idx);
-        text[..caption_end].to_ascii_lowercase()
+    let caption_lower_cell = std::cell::OnceCell::new();
+    let get_caption_lower = || -> &str {
+        caption_lower_cell.get_or_init(|| {
+            if let Some(units) = units.filter(|u| u.iter().any(|r| r.kind == crate::UnitKind::Caption)) {
+                units
+                    .iter()
+                    .filter(|r| r.kind == crate::UnitKind::Caption)
+                    .filter_map(|r| text.get(r.start..r.end))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .to_ascii_lowercase()
+            } else {
+                let caption_end = text
+                    .char_indices()
+                    .nth(1200)
+                    .map_or(text.len(), |(idx, _)| idx);
+                text[..caption_end].to_ascii_lowercase()
+            }
+        })
     };
     let in_unit = |pos: usize, kind: crate::UnitKind| {
         units.is_some_and(|u| u.iter().any(|r| r.kind == kind && r.start <= pos && pos < r.end))
@@ -290,7 +346,7 @@ pub(super) fn case_name_references(
             authority == Authority::Case && (name.contains(" v ") || name.contains(" v. "));
         let is_titled_statute = authority.is_legislation() && is_titled_legislation_name(&name);
         let is_distinctive_party = authority == Authority::Case && name.chars().count() >= 5;
-        let in_caption = is_distinctive_party && caption_lower.contains(&name.to_ascii_lowercase());
+        let in_caption = is_distinctive_party && get_caption_lower().contains(&name.to_ascii_lowercase());
         let early = if early_references || is_full_case_style || is_titled_statute || is_distinctive_party {
             occurrences.within(&name, 0, before)
         } else {
@@ -412,40 +468,30 @@ pub(super) fn case_name_references(
             )
             .expect("case at para regex")
         });
+        let is_non_body = |pos: usize| {
+            in_unit(pos, crate::UnitKind::Toc)
+                || in_unit(pos, crate::UnitKind::Index)
+                || in_unit(pos, crate::UnitKind::Heading)
+        };
         for captures in R_V_PINPOINT.captures_iter(text) {
             let Some(m) = captures.name("case") else { continue };
             let written = m.start()..m.end();
-            if taken.overlaps(&written)
-                || in_unit(written.start, crate::UnitKind::Toc)
-                || in_unit(written.start, crate::UnitKind::Index)
-                || in_unit(written.start, crate::UnitKind::Heading)
-            {
-                continue;
-            }
-            let previous_end = taken.previous_end(written.start);
-            let line_end = text[written.end..].find('\n').map_or(text.len(), |n| written.end + n);
-            let limit = taken.next_start(written.end, text.len()).min(line_end);
-            let tail = metadata::tail(text, written.end, limit, TailRules::default());
-            if tail.pinpoints.is_empty() || taken.overlaps(&(written.start..tail.end)) {
+            if taken.overlaps(&written) || is_non_body(written.start) {
                 continue;
             }
             let name = text[written.clone()].to_owned();
-            let mut citation = name_reference(
+            try_push_tail_reference(
                 text,
                 &name,
-                written.clone(),
+                written,
+                text.len(),
                 Authority::Case,
                 "bare_case_pinpoint_reference",
-                tail,
+                true,
+                |tail| !tail.pinpoints.is_empty(),
+                &mut taken,
+                &mut found,
             );
-            citation.signal = signal(text, previous_end, written.start);
-            taken.push(
-                citation
-                    .signal
-                    .as_ref()
-                    .map_or(written.start, |signal| signal.start)..citation.full_span.end,
-            );
-            found.push(citation);
         }
         for captures in CASE_AT_PARA.captures_iter(text) {
             let Some(matched) = captures.name("case") else { continue };
@@ -464,35 +510,22 @@ pub(super) fn case_name_references(
                 || has_disqualifying_case_word(candidate)
                 || !crate::text::whole_words(text, written.start, written.end)
                 || taken.overlaps(&written)
-                || in_unit(written.start, crate::UnitKind::Toc)
-                || in_unit(written.start, crate::UnitKind::Index)
-                || in_unit(written.start, crate::UnitKind::Heading)
+                || is_non_body(written.start)
             {
                 continue;
             }
-            let previous_end = taken.previous_end(written.start);
-            let line_end = text[written.end..].find('\n').map_or(text.len(), |n| written.end + n);
-            let limit = taken.next_start(written.end, text.len()).min(line_end);
-            let tail = metadata::tail(text, written.end, limit, TailRules::default());
-            if tail.pinpoints.is_empty() || taken.overlaps(&(written.start..tail.end)) {
-                continue;
-            }
-            let mut citation = name_reference(
+            try_push_tail_reference(
                 text,
                 candidate,
-                written.clone(),
+                written,
+                text.len(),
                 Authority::Case,
                 "bare_case_pinpoint_reference",
-                tail,
+                true,
+                |tail| !tail.pinpoints.is_empty(),
+                &mut taken,
+                &mut found,
             );
-            citation.signal = signal(text, previous_end, written.start);
-            taken.push(
-                citation
-                    .signal
-                    .as_ref()
-                    .map_or(written.start, |signal| signal.start)..citation.full_span.end,
-            );
-            found.push(citation);
         }
     }
     // Bare "s 75 of the Act" / "Article 30 of the Treaty" / "s 14 of the amended Act" references
@@ -1103,21 +1136,18 @@ pub(crate) fn short_form_references(
                 if text[line_start..line_end].contains("....") {
                     continue;
                 }
-                let limit = taken.next_start(end, range.end).min(line_end);
-                let tail = metadata::tail(text, end, limit, TailRules::default());
-                if !is_stat_pin(&tail) || taken.overlaps(&(start..tail.end)) {
-                    continue;
-                }
-                let citation = name_reference(
+                try_push_tail_reference(
                     text,
                     &text[start..end],
                     start..end,
+                    range.end,
                     Authority::Statute,
                     "abbreviated_statute_reference",
-                    tail,
+                    false,
+                    is_stat_pin,
+                    &mut taken,
+                    &mut found,
                 );
-                taken.push(citation.full_span.start..citation.full_span.end);
-                found.push(citation);
             }
             for captures in PRE_OF_STATUTE_ACRONYM.captures_iter(slice) {
                 let Some(full) = captures.name("full") else { continue };
@@ -1157,22 +1187,18 @@ pub(crate) fn short_form_references(
                 if title.split_whitespace().count() < 2 || taken.overlaps(&(start..end)) {
                     continue;
                 }
-                let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
-                let limit = taken.next_start(end, range.end).min(line_end);
-                let tail = metadata::tail(text, end, limit, TailRules::default());
-                if !is_stat_pin(&tail) || taken.overlaps(&(start..tail.end)) {
-                    continue;
-                }
-                let citation = name_reference(
+                try_push_tail_reference(
                     text,
                     title,
                     start..end,
+                    range.end,
                     Authority::Statute,
                     "short_form_reference",
-                    tail,
+                    false,
+                    is_stat_pin,
+                    &mut taken,
+                    &mut found,
                 );
-                taken.push(citation.full_span.start..citation.full_span.end);
-                found.push(citation);
             }
             for captures in AUTHOR_YEAR_PINPOINT.captures_iter(slice) {
                 let Some(cite) = captures.name("cite") else { continue };
@@ -1194,22 +1220,18 @@ pub(crate) fn short_form_references(
                 if taken.overlaps(&(start..end)) {
                     continue;
                 }
-                let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
-                let limit = taken.next_start(end, range.end).min(line_end);
-                let tail = metadata::tail(text, end, limit, TailRules::default());
-                if tail.pinpoints.is_empty() || taken.overlaps(&(start..tail.end)) {
-                    continue;
-                }
-                let citation = name_reference(
+                try_push_tail_reference(
                     text,
                     cite.as_str(),
                     start..end,
+                    range.end,
                     Authority::Journal,
                     "author_year_reference",
-                    tail,
+                    false,
+                    |tail| !tail.pinpoints.is_empty(),
+                    &mut taken,
+                    &mut found,
                 );
-                taken.push(citation.full_span.start..citation.full_span.end);
-                found.push(citation);
             }
         }
     }

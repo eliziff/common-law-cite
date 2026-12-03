@@ -256,8 +256,16 @@ impl CitationRanges {
     }
 
     fn push(&mut self, range: Hit) {
-        self.starts.insert(self.starts.partition_point(|start| *start < range.start), range.start);
-        self.ends.insert(self.ends.partition_point(|end| *end < range.end), range.end);
+        if self.starts.last().is_none_or(|&last| last <= range.start) {
+            self.starts.push(range.start);
+        } else {
+            self.starts.insert(self.starts.partition_point(|start| *start < range.start), range.start);
+        }
+        if self.ends.last().is_none_or(|&last| last <= range.end) {
+            self.ends.push(range.end);
+        } else {
+            self.ends.insert(self.ends.partition_point(|end| *end < range.end), range.end);
+        }
     }
 }
 
@@ -369,7 +377,7 @@ fn full_citation(
     // on Fen Ltd v Ash (1986-87) 12 Can Bus LJ 43").
     let registry = crate::registry::registry();
     let journal_named = anchor.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref()).is_some_and(|surface|
-        registry.journals_by_surface(surface).iter().any(|journal| journal.verified()) && registry.reporters_by_surface(surface).is_empty());
+        registry.any_journal_by_surface(surface, |journal| journal.verified()) && !registry.has_reporter_surface(surface));
     let reported = (kind == Authority::Journal && !journal_named).then(|| case_style_start(text, core.start, previous_end))
         .filter(|start| *start < core.start && CASE_VERSUS.is_match_screened(&text[*start..core.start])
             && !text[*start..core.start].contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}']));
