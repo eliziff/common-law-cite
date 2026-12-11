@@ -229,7 +229,7 @@ impl Occurrences {
             }
         } else {
             let automaton = aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::ContiguousNFA))
+                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
                 .build(&patterns)
                 .expect("name automaton");
             for matched in automaton.find_overlapping_iter(text) {
@@ -245,13 +245,11 @@ impl Occurrences {
         Self { names: found }
     }
 
-    /// The name's occurrences in `text[from..to]`, as `str::match_indices` reads them there: left to right,
-    /// each search resuming where the last occurrence ends.
-    fn within(&self, name: &str, from: usize, to: usize) -> Vec<Range<usize>> {
+    /// Push the name's occurrences in `text[from..to]` into `out`, as `str::match_indices` reads them.
+    fn within_into(&self, name: &str, from: usize, to: usize, out: &mut Vec<Range<usize>>) {
         let mut resume = from;
-        let mut hits = Vec::new();
         let Some(starts) = self.names.get(name) else {
-            return hits;
+            return;
         };
         let first = starts.partition_point(|&start| start < from);
         for &start in &starts[first..] {
@@ -260,10 +258,9 @@ impl Occurrences {
             }
             if start >= resume {
                 resume = start + name.len();
-                hits.push(start..resume);
+                out.push(start..resume);
             }
         }
-        hits
     }
 }
 
@@ -428,6 +425,7 @@ pub(super) fn case_name_references(
         })
     };
     let mut found: Vec<Citation> = Vec::new();
+    let mut matches: Vec<Hit> = Vec::new();
     for (name, after, before, authority) in names {
         // A brief may refer to a case by its name and a pinpoint before it first cites it in full
         // ("Oakes at 138" … "R v Oakes, [1986] 1 SCR 103"), and in footnote-style judgments the
@@ -444,22 +442,21 @@ pub(super) fn case_name_references(
             && !is_full_case_style
             && !name.contains(' ')
             && get_litigant_names().contains(&name.to_ascii_lowercase());
-        let early = if early_references || is_full_case_style || is_titled_statute || is_distinctive_party {
-            occurrences.within(&name, 0, before)
-        } else {
-            Vec::new()
-        };
-        let late = occurrences.within(&name, after, text.len());
-        let mut matches = Vec::with_capacity(early.len() + late.len());
-        matches.extend_from_slice(&early);
-        matches.extend(late);
-        if !early.is_empty() && before > after {
+        matches.clear();
+        if early_references || is_full_case_style || is_titled_statute || is_distinctive_party {
+            occurrences.within_into(&name, 0, before, &mut matches);
+        }
+        let early_len = matches.len();
+        occurrences.within_into(&name, after, text.len(), &mut matches);
+        let need_sort = early_len > 0 && before > after;
+        if need_sort {
             matches.sort_by_key(|range| (range.start, range.end));
             matches.dedup();
         }
-        for matched in matches {
+        for (idx, matched) in matches.iter().enumerate() {
             let (start, end) = (matched.start, matched.end);
-            if !crate::text::whole_words(text, start, end) || taken.overlaps(&matched) {
+            let is_early = if need_sort { end <= before } else { idx < early_len };
+            if !crate::text::whole_words(text, start, end) || taken.overlaps(matched) {
                 continue;
             }
             let previous_end = taken.previous_end(start);
@@ -469,7 +466,7 @@ pub(super) fn case_name_references(
                 || is_titled_statute
                 || allow_moderate
                 || allow_aggressive
-                || previous_end > 0
+                || (previous_end > 0 && start.saturating_sub(previous_end) <= 16)
                 || metadata::tail_can_have_pinpoint_or_paren(text, end, limit);
             let mut tail = if need_tail {
                 metadata::tail(text, end, limit, TailRules::default())
@@ -585,7 +582,7 @@ pub(super) fn case_name_references(
                     && has_precedent_frame(text, previous_end, start, end));
             if tail.pinpoints.is_empty()
                 && !bare_known
-                && (!conjoined || early.contains(&matched))
+                && (!conjoined || is_early)
             {
                 continue;
             }
@@ -1039,10 +1036,13 @@ pub(crate) fn short_form_references(
             )
         };
         let sf_occurrences = Occurrences::new(text, names.iter().map(|(name, ..)| name.as_str()));
+        let mut sf_matches: Vec<Hit> = Vec::new();
         for (name, after, allow_bare, defined_authority) in names {
             let ref_authority = defined_authority.unwrap_or(Authority::Unknown);
             let mut min_next = after;
-            for matched in sf_occurrences.within(name.as_str(), after, text.len()) {
+            sf_matches.clear();
+            sf_occurrences.within_into(name.as_str(), after, text.len(), &mut sf_matches);
+            for matched in sf_matches.iter().cloned() {
                 let start = matched.start;
                 if start < min_next {
                     continue;
@@ -1417,22 +1417,25 @@ pub(crate) fn short_form_references(
                 }
                 // `try_push_tail_reference` requires a pinpoint immediately following the title;
                 // skip the expensive 8.4k-title DFA when no title-ending token precedes this cue.
-                let before_cue = slice[crate::text::window_start(slice, w_end, 24).max(reg_win_end)..w_end]
-                    .trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
-                let prev_word = before_cue
+                let before_raw = slice[crate::text::window_start(slice, w_end, 24).max(reg_win_end)..w_end].trim_end();
+                let before_cue = before_raw.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
+                let raw_prev = before_cue
                     .rsplit(|c: char| !c.is_ascii_alphanumeric())
                     .next()
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if prev_word.is_empty()
-                    || matches!(
-                        prev_word.as_str(),
-                        "the" | "of" | "in" | "to" | "for" | "with" | "by" | "from" | "on"
-                            | "at" | "this" | "that" | "these" | "those" | "such" | "a" | "an"
-                            | "and" | "or" | "under" | "pursuant" | "section" | "subsection"
-                            | "article" | "rule" | "clause" | "paragraph" | "part"
-                    )
+                    .unwrap_or("");
+                if raw_prev.is_empty()
+                    || (!before_raw.ends_with(')') && raw_prev.as_bytes()[0].is_ascii_lowercase())
                 {
+                    continue;
+                }
+                let prev_word = raw_prev.to_ascii_lowercase();
+                if matches!(
+                    prev_word.as_str(),
+                    "the" | "of" | "in" | "to" | "for" | "with" | "by" | "from" | "on"
+                        | "at" | "this" | "that" | "these" | "those" | "such" | "a" | "an"
+                        | "and" | "or" | "under" | "pursuant" | "section" | "subsection"
+                        | "article" | "rule" | "clause" | "paragraph" | "part"
+                ) {
                     continue;
                 }
                 let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);
@@ -1687,12 +1690,13 @@ pub(crate) fn short_form_references(
                 found.push(citation);
             }
             if tier != crate::SplitTier::Safest && !bare_prov_hits.is_empty() {
-                let leg_ends: Vec<usize> = citations
+                let mut leg_ends: Vec<usize> = citations
                     .iter()
                     .filter(|c| c.authority.is_legislation())
                     .map(|c| c.full_span.end.max(c.span.end))
                     .collect();
                 if !leg_ends.is_empty() {
+                    leg_ends.sort_unstable();
                     static BARE_PROV_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
                         Regex::new(
                             r"^(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Rr]ules?|[Rr]r?\.?|[Rr]egulations?|[Rr]egs?\.?|[Cc]lauses?|[Cc]ls?\.?|§§?)[ \t]*\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*(?:[ \t]*(?:,|and|&|to|[\u{2013}-])[ \t]*(?:\([0-9A-Za-z.]+\)|\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*))*"
@@ -1711,11 +1715,15 @@ pub(crate) fn short_form_references(
                         if rel_s > 0 && slice.as_bytes()[rel_s - 1].is_ascii_alphanumeric() {
                             continue;
                         }
+                        let start = range.start + rel_s;
+                        let leg_idx = leg_ends.partition_point(|&le| le <= start);
+                        if leg_idx == 0 || start.saturating_sub(leg_ends[leg_idx - 1]) > 2_500 {
+                            continue;
+                        }
                         let w_end = crate::text::line_window_end(slice, rel_s, 64);
                         let Some(m) = BARE_PROV_RE.find(&slice[rel_s..w_end]) else {
                             continue;
                         };
-                        let start = range.start + rel_s;
                         let end = range.start + rel_s + m.end();
                         bp_prev = rel_s + m.end();
                         if taken.overlaps(&(start..end)) {
@@ -1739,9 +1747,6 @@ pub(crate) fn short_form_references(
                             if rest.as_bytes().first().is_some_and(u8::is_ascii_uppercase) {
                                 continue;
                             }
-                        }
-                        if !leg_ends.iter().any(|&le| le <= start && start.saturating_sub(le) <= 2_500) {
-                            continue;
                         }
                         let Some((pins, _)) = metadata::pinpoint_group(text, start, end, false) else {
                             continue;

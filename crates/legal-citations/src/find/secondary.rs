@@ -705,8 +705,8 @@ pub(super) fn secondary_hits(
             let read = |name: &str| groups.iter().any(|(group, _)| *group == name);
             let reason_ok = match reason {
                 // A year and capitals cite a decision only where they are a registered court's.
-                "unreported_grammar" => case_style_start_above(value, start, floors.paragraph_floor(start)) != start
-                    && (form.id != "cite.neutral.numberless" || crate::classify::read(matched, reason).is_some()),
+                "unreported_grammar" => (form.id != "cite.neutral.numberless" || crate::classify::read(matched, reason).is_some())
+                    && case_style_start_above(value, start, floors.paragraph_floor(start)) != start,
                 // A revised volume and year without a chapter ("RSA 2000") cites nothing unless an Act's title leads it
                 // ("Companies' Creditors Arrangement Act, R.S.C. 1985") or it is cited for its appendix ("RSC 1985, App II, No 5").
                 "ca_statute_grammar" => !(read("series") && !read("chapter") && !read("schedule_label"))
@@ -720,9 +720,7 @@ pub(super) fn secondary_hits(
                         "publisher_imprint", "city_comma_imprint", "oscola_imprint", "aglc_imprint",
                         "collection_year", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
                     ].into_iter().any(read) || {
-                        let already_checked_paren =
-                            form.id == "cite.book.imprint" && matched.starts_with('(') && matched.ends_with(')');
-                        let court_date_ok = already_checked_paren || {
+                        let court_date_ok = {
                             let pre_window = &value[crate::text::window_start(value, start, 120)..start];
                             !looks_like_court_date_imprint(matched, pre_window)
                         };
@@ -849,9 +847,17 @@ pub(super) fn secondary_hits(
                     let i = m.start();
                     match m.pattern().as_usize() {
                         0 => {
-                            let probe_end = (i + 24).min(bytes.len());
-                            if bytes[i + 1..probe_end].windows(4).any(is_year4) {
-                                windows.push(i..crate::text::line_window_end(value, i, 220));
+                            let probe_end = (i + 15).min(bytes.len());
+                            let sub = &bytes[i + 1..probe_end];
+                            if let Some(y_rel) = sub.windows(4).position(is_year4) {
+                                let valid_lead = y_rel == 0
+                                    || (sub[0].is_ascii_uppercase() && !sub[..y_rel].contains(&b'.'));
+                                let valid_close = sub
+                                    .get(y_rel + 4)
+                                    .is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2));
+                                if valid_lead && valid_close {
+                                    windows.push(i..crate::text::line_window_end(value, i, 220));
+                                }
                             }
                         }
                         1..=3 => {
@@ -1044,7 +1050,7 @@ pub(super) fn secondary_hits(
             "cite.case.unreported" => {
                 static UNREP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(
-                        r"(?-u)\(\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|\((?:Case[ \t]+)?No\.?[ \t]+|[A-Z]{1,4}-\d{5,8}|Alberta Human Rights Commission"
+                        r"(?-u)\(\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*[ \t]+(?:1[6-9]|20)\d{2}\)|\((?:Case[ \t]+)?No\.?[ \t]+|[A-Z]{1,4}-\d{5,8}|Alberta Human Rights Commission"
                     )
                     .expect("unreported prefilter")
                 });
@@ -1053,6 +1059,49 @@ pub(super) fn secondary_hits(
                     .map(|m| char_window(value, m.start(), m.end(), 64, 180))
                     .collect();
                 run_windowed(value, form, windows, need_groups, &keep)
+            }
+            "cite.treaty" => {
+                static TREATY_TRIG: LazyLock<Option<aho_corasick::AhoCorasick>> = LazyLock::new(|| {
+                    crate::grammar_literals::entry("cite.treaty").linear().map(|lits| {
+                        aho_corasick::AhoCorasick::builder()
+                            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+                            .build(lits)
+                            .expect("treaty triggers")
+                    })
+                });
+                if let Some(ac) = &*TREATY_TRIG {
+                    let windows: Vec<Hit> = ac
+                        .find_iter(value)
+                        .map(|m| char_window(value, m.start(), m.end(), 16, 32))
+                        .collect();
+                    run_windowed(value, form, windows, need_groups, &keep)
+                } else {
+                    form.matches(value, need_groups)
+                        .into_iter()
+                        .filter(|(hit, groups)| keep(hit, groups))
+                        .collect()
+                }
+            }
+            "cite.neutral.numberless" => {
+                static NUMBERLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                    regex::Regex::new(r"(?-u)\b(?P<year>(?:19|20)\d{2})[ \t]+(?P<court>[A-Z]{2,6}[A-Z0-9]{0,3})\b")
+                        .expect("numberless neutral")
+                });
+                let registry = crate::registry::registry();
+                NUMBERLESS_RE
+                    .captures_iter(value)
+                    .filter_map(|caps| {
+                        let whole = caps.get(0)?;
+                        let y = caps.name("year")?;
+                        let c = caps.name("court")?;
+                        if !registry.has_court_surface(c.as_str()) {
+                            return None;
+                        }
+                        let hit = whole.range();
+                        let groups = vec![("year", y.range()), ("court", c.range())];
+                        keep(&hit, &groups).then_some((hit, groups))
+                    })
+                    .collect()
             }
             "cite.book.imprint" => {
                 static BOOK_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
@@ -1103,14 +1152,12 @@ pub(super) fn secondary_hits(
                         }
                         if let Some(close) = found_close {
                             let inner = &bytes[i + 1..close - 1];
-                            if inner.len() >= 6
-                                && inner.iter().any(u8::is_ascii_uppercase)
-                                && has_year_or_forthcoming(inner)
-                                && !looks_like_court_date_imprint(
-                                    &value[i..close],
-                                    &value[crate::text::window_start(value, i, 120)..i],
-                                )
-                            {
+                            let valid_open = inner.len() >= 6
+                                && (inner[0].is_ascii_uppercase()
+                                    || (inner[0].is_ascii_digit()
+                                        && (inner.windows(4).any(|w| w == b"edn,")
+                                            || inner.windows(5).any(|w| w == b"Press"))));
+                            if valid_open && has_year_or_forthcoming(inner) {
                                 let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
                                 let w_start = crate::text::window_start(value, i, 28).max(line_start);
                                 let w_end = crate::text::line_window_end(value, close, 12);
