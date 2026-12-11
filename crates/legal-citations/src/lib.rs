@@ -545,9 +545,20 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         resolve::authority_list_citations(text, &citations, notes).into_iter().collect()
     };
     resolve::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
-    let defined = short_forms::collect_defined(&citations, &parts, notes, &authority_list);
+    let defined = if options.split_tier == SplitTier::Safest {
+        Vec::new()
+    } else {
+        short_forms::collect_defined(&citations, &parts, notes, &authority_list)
+    };
     let short_refs = crate::prof::measure(&crate::prof::SHORT_FORM_REFS_NS, || {
-        find::short_form_references(text, &citations, &defined, linking.bare_mentions, options.notes.as_deref())
+        find::short_form_references(
+            text,
+            &citations,
+            &defined,
+            linking.bare_mentions,
+            options.notes.as_deref(),
+            options.split_tier,
+        )
     });
     for mut reference in short_refs {
         reference.index = citations.len();
@@ -556,7 +567,7 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     // A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
     // "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the
     // resolver's other mechanisms find, within the works its locator fits.
-    if !notes.is_empty() {
+    if !notes.is_empty() && options.split_tier != SplitTier::Safest {
         let mut by_start: Vec<(usize, usize)> = citations
             .iter()
             .map(|c| (c.full_span.start, c.full_span.end))

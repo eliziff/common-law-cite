@@ -37,10 +37,7 @@ fn anchored(id: &str) -> CompiledEcmascriptGrammar {
 /// keyword), so such a match starts at the first word after the commas and spaces, or at the word after "at": each
 /// phrase is read there alone, never searched for through the text after.
 fn pinpoint_phrase(text: &str, start: usize, limit: usize) -> Option<(PinpointKind, crate::Span)> {
-    let mut cap = limit.min(start + 128);
-    while cap < limit && !text.is_char_boundary(cap) {
-        cap += 1;
-    }
+    let cap = crate::text::window_end(text, start, 128).min(limit);
     let tail = &text[start..cap];
     let first = tail.len() - tail.trim_start_matches(|character: char| character.is_whitespace() || character == ',').len();
     if !locator_word_can_start(&tail[first..], false) {
@@ -290,10 +287,7 @@ pub(crate) fn pinpoint_group(
     limit: usize,
     bare_page: bool,
 ) -> Option<(Vec<Pinpoint>, crate::Span)> {
-    let mut cap = limit.min(start + 256);
-    while cap < limit && !text.is_char_boundary(cap) {
-        cap += 1;
-    }
+    let cap = crate::text::window_end(text, start, 256).min(limit);
     let slice = &text[start..cap];
     let trimmed = slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'));
     if !locator_word_can_start(trimmed, bare_page) {
@@ -479,10 +473,7 @@ fn oscola_page(text: &str, start: usize, limit: usize) -> Option<(Pinpoint, usiz
 /// `at [87]`, `[87]-[90]`: the bracketed paragraph of UK, Australian and New
 /// Zealand judgments.
 fn bracketed_paragraph(text: &str, start: usize, limit: usize) -> Option<(Pinpoint, usize)> {
-    let mut cap = limit.min(start + 64);
-    while cap < limit && !text.is_char_boundary(cap) {
-        cap += 1;
-    }
+    let cap = crate::text::window_end(text, start, 64).min(limit);
     let slice = &text[start..cap];
     if !slice.as_bytes()[..slice.len().min(16)].contains(&b'[') {
         return None;
@@ -805,10 +796,7 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
     }
     let reaches = |gap: &str, end: usize| gap[end..]
         .trim_matches(|character: char| javascript_whitespace(character) || character == ',').is_empty();
-    let mut head_end = whole.len().min(160);
-    while head_end < whole.len() && !whole.is_char_boundary(head_end) {
-        head_end += 1;
-    }
+    let head_end = crate::text::window_end(whole, 0, 160);
     // A phrase may also follow the citation's pinpoint, a book tab or an opening parenthesis, as
     // long as it introduces the next citation: "…at para 32, BOA TAB 8, aff'd in 2010 ABCA 191",
     // "…at para 42 (leave to appeal to MBCA ref'd, 2009 MBCA 110)".
@@ -817,10 +805,7 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
     } else {
         // Because `reaches` requires the history phrase to reach `to`, only delimiters in the
         // trailing 160 bytes before `to` can possibly match.
-        let mut tail_start = whole.len().saturating_sub(160);
-        while tail_start > 0 && !whole.is_char_boundary(tail_start) {
-            tail_start -= 1;
-        }
+        let tail_start = crate::text::window_start(whole, whole.len(), 160);
         let tail = &whole[tail_start..];
         from + tail_start
             + tail
@@ -839,10 +824,7 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
                 })?
     };
     let gap = &text[from..to];
-    let mut cap_end = gap.len().min(160);
-    while cap_end < gap.len() && !gap.is_char_boundary(cap_end) {
-        cap_end += 1;
-    }
+    let cap_end = crate::text::window_end(gap, 0, 160);
     let captures = HISTORY.captures(&gap[..cap_end])?;
     let matched = captures.get(0)?;
     let phrase = captures.name("relation")?;

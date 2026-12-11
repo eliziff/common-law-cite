@@ -433,8 +433,7 @@ fn full_citation(
     // subdivision: the section's suffix is part of its core and its section.
     // A next citation that begins before this one's core ends leaves nothing to read after it.
     let section_suffix = if has_section && source_core.end < limit {
-        let mut cap = limit.min(source_core.end + 64);
-        while cap < limit && !text.is_char_boundary(cap) { cap += 1; }
+        let cap = crate::text::window_end(text, source_core.end, 64).min(limit);
         LAW_SUBDIVISION.captures_screened(text.get(source_core.end..cap).unwrap_or_default())
             .and_then(|captures| captures.name("section_suffix"))
             .map(|suffix| source_core.end..source_core.end + suffix.end())
@@ -446,8 +445,7 @@ fn full_citation(
     let subdivision_start = section_suffix.as_ref().map_or(source_core.end, |suffix| suffix.end);
     let subdivision = (has_section && subdivision_start < limit)
         .then(|| {
-            let mut cap = limit.min(subdivision_start + 64);
-            while cap < limit && !text.is_char_boundary(cap) { cap += 1; }
+            let cap = crate::text::window_end(text, subdivision_start, 64).min(limit);
             LAW_SUBDIVISION.find_screened(text.get(subdivision_start..cap).unwrap_or_default())
         })
         .flatten()
@@ -995,11 +993,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
                     }
                     // Internal prose cross-references ("See supra note 57 and accompanying text",
                     // "(supra, at para. 94 of these reasons)") point to this document, not an authority.
-                    let after_end = (c.full_span.end + 48).min(text.len());
-                    let mut after_end = after_end;
-                    while after_end < text.len() && !text.is_char_boundary(after_end) {
-                        after_end += 1;
-                    }
+                    let after_end = crate::text::window_end(text, c.full_span.end, 48);
                     let tail_after = text[c.span.end..after_end]
                         .split('\n')
                         .next()

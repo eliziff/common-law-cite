@@ -1260,167 +1260,171 @@ pub(crate) fn short_form_references(
     defined: &[(String, usize, bool, Option<Authority>)],
     bare: bool,
     notes: Option<&[crate::NoteRange]>,
+    tier: crate::SplitTier,
 ) -> Vec<Citation> {
     let mut taken =
         CitationRanges::new(citations.iter().map(|citation| citation.full_span.start..citation.full_span.end));
     let mut found = Vec::new();
-    let mut names = defined
-        .iter()
-        .filter(|(name, _, _, _)| name.chars().count() >= 2 && name.chars().any(char::is_alphabetic))
-        .cloned()
-        .collect::<Vec<_>>();
-    names.sort_by_key(|(name, _, _, _)| std::cmp::Reverse(name.len()));
-    let is_title_kind = |name: &str| {
-        matches!(
-            name.split_whitespace().last(),
-            Some(
-                "Act"
-                    | "Acts"
-                    | "Code"
-                    | "Codes"
-                    | "Law"
-                    | "Rules"
-                    | "Regulations"
-                    | "Charter"
-                    | "Convention"
-                    | "Treaty"
-                    | "Protocol"
-                    | "Ordinance"
+    let allow_pinless_mention = bare || !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe);
+    if tier != crate::SplitTier::Safest && !defined.is_empty() {
+        let mut names = defined
+            .iter()
+            .filter(|(name, _, _, _)| name.chars().count() >= 2 && name.chars().any(char::is_alphabetic))
+            .cloned()
+            .collect::<Vec<_>>();
+        names.sort_by_key(|(name, _, _, _)| std::cmp::Reverse(name.len()));
+        let is_title_kind = |name: &str| {
+            matches!(
+                name.split_whitespace().last(),
+                Some(
+                    "Act"
+                        | "Acts"
+                        | "Code"
+                        | "Codes"
+                        | "Law"
+                        | "Rules"
+                        | "Regulations"
+                        | "Charter"
+                        | "Convention"
+                        | "Treaty"
+                        | "Protocol"
+                        | "Ordinance"
+                )
             )
-        )
-    };
-    let sf_occurrences = Occurrences::new(text, names.iter().map(|(name, ..)| name.as_str()));
-    for (name, after, allow_bare, defined_authority) in names {
-        let ref_authority = defined_authority.unwrap_or(Authority::Unknown);
-        let mut min_next = after;
-        for matched in sf_occurrences.within(name.as_str(), after, text.len()) {
-            let start = matched.start;
-            if start < min_next {
-                continue;
-            }
-            let mut matched_end = matched.end;
-            if text.get(matched_end..).is_some_and(|rest| rest.starts_with(" case")) {
-                matched_end += 5;
-            }
-            min_next = matched_end;
-            if !crate::text::whole_words(text, start, matched_end)
-                || taken.overlaps(&(start..matched_end))
-            {
-                continue;
-            }
-            if is_title_kind(&name) && !name.contains(' ') {
-                let prev_ws = text[..start].trim_end_matches(' ');
-                if prev_ws.chars().next_back().is_some_and(char::is_alphabetic) {
-                    let prev_word = prev_ws.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
-                    let is_signal_or_lead = matches!(
-                        prev_word.to_ascii_lowercase().as_str(),
-                        "the" | "a" | "an" | "this" | "that" | "such" | "see" | "also" | "compare"
-                            | "contrast" | "under" | "in" | "of" | "to" | "for" | "by" | "at"
-                            | "as" | "on" | "per" | "if" | "and" | "or"
-                    );
-                    if !is_signal_or_lead && prev_word.chars().next().is_some_and(char::is_uppercase) {
-                        continue;
-                    }
-                }
-                if let Some(after_of) = text[matched_end..]
-                    .trim_start_matches([' ', '\t'])
-                    .strip_prefix("of ")
-                {
-                    if after_of.trim_start().chars().next().is_some_and(char::is_uppercase) {
-                        continue;
-                    }
-                }
-            }
-            if is_title_kind(&name) {
-                let after_ws = text[matched_end..].trim_start_matches([' ', '\t']);
-                if after_ws.as_bytes().get(..4).is_some_and(|bytes| {
-                    bytes.iter().all(u8::is_ascii_digit)
-                        && (bytes.starts_with(b"16")
-                            || bytes.starts_with(b"17")
-                            || bytes.starts_with(b"18")
-                            || bytes.starts_with(b"19")
-                            || bytes.starts_with(b"20"))
-                }) {
+        };
+        let sf_occurrences = Occurrences::new(text, names.iter().map(|(name, ..)| name.as_str()));
+        for (name, after, allow_bare, defined_authority) in names {
+            let ref_authority = defined_authority.unwrap_or(Authority::Unknown);
+            let mut min_next = after;
+            for matched in sf_occurrences.within(name.as_str(), after, text.len()) {
+                let start = matched.start;
+                if start < min_next {
                     continue;
                 }
-            }
-            let limit = taken.next_start(matched_end, text.len()).min(
-                crate::text::line_window_end(text, matched_end, text.len().saturating_sub(matched_end)),
-            );
-            let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
-            if tail.pinpoints.is_empty() {
-                if let Some((pinpoints, paren_end)) = tail
-                    .parentheticals
-                    .first()
-                    .and_then(|part| parse_parenthesized_pinpoints(text, part))
-                {
-                    tail.pinpoints = pinpoints;
-                    tail.end = tail.end.max(paren_end);
+                let mut matched_end = matched.end;
+                if text.get(matched_end..).is_some_and(|rest| rest.starts_with(" case")) {
+                    matched_end += 5;
                 }
-            }
-            if !tail.pinpoints.is_empty() {
+                min_next = matched_end;
+                if !crate::text::whole_words(text, start, matched_end)
+                    || taken.overlaps(&(start..matched_end))
+                {
+                    continue;
+                }
+                if is_title_kind(&name) && !name.contains(' ') {
+                    let prev_ws = text[..start].trim_end_matches(' ');
+                    if prev_ws.chars().next_back().is_some_and(char::is_alphabetic) {
+                        let prev_word = prev_ws.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+                        let is_signal_or_lead = matches!(
+                            prev_word.to_ascii_lowercase().as_str(),
+                            "the" | "a" | "an" | "this" | "that" | "such" | "see" | "also" | "compare"
+                                | "contrast" | "under" | "in" | "of" | "to" | "for" | "by" | "at"
+                                | "as" | "on" | "per" | "if" | "and" | "or"
+                        );
+                        if !is_signal_or_lead && prev_word.chars().next().is_some_and(char::is_uppercase) {
+                            continue;
+                        }
+                    }
+                    if let Some(after_of) = text[matched_end..]
+                        .trim_start_matches([' ', '\t'])
+                        .strip_prefix("of ")
+                    {
+                        if after_of.trim_start().chars().next().is_some_and(char::is_uppercase) {
+                            continue;
+                        }
+                    }
+                }
+                if is_title_kind(&name) {
+                    let after_ws = text[matched_end..].trim_start_matches([' ', '\t']);
+                    if after_ws.as_bytes().get(..4).is_some_and(|bytes| {
+                        bytes.iter().all(u8::is_ascii_digit)
+                            && (bytes.starts_with(b"16")
+                                || bytes.starts_with(b"17")
+                                || bytes.starts_with(b"18")
+                                || bytes.starts_with(b"19")
+                                || bytes.starts_with(b"20"))
+                    }) {
+                        continue;
+                    }
+                }
+                let limit = taken.next_start(matched_end, text.len()).min(
+                    crate::text::line_window_end(text, matched_end, text.len().saturating_sub(matched_end)),
+                );
+                let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
+                if tail.pinpoints.is_empty() {
+                    if let Some((pinpoints, paren_end)) = tail
+                        .parentheticals
+                        .first()
+                        .and_then(|part| parse_parenthesized_pinpoints(text, part))
+                    {
+                        tail.pinpoints = pinpoints;
+                        tail.end = tail.end.max(paren_end);
+                    }
+                }
+                if !tail.pinpoints.is_empty() {
+                    let citation = name_reference(
+                        text,
+                        &name,
+                        start..matched_end,
+                        ref_authority,
+                        "short_form_reference",
+                        tail,
+                    );
+                    taken.push(citation.full_span.start..citation.full_span.end);
+                    found.push(citation);
+                    continue;
+                }
+                let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
+                let prev_end = taken.previous_end(start).max(line_start);
+                if let Some(captures) = text
+                    .get(prev_end..start)
+                    .filter(|before| ends_with_pre_of_connector(before))
+                    .and_then(|before| PRE_OF_LOCATOR.captures(before))
+                {
+                    if let Some(full) = captures.name("full") {
+                        let loc_start = prev_end + full.start();
+                        if !taken.overlaps(&(loc_start..matched_end)) {
+                            if let Some(pin) = captures.name("pin") {
+                                let pin_start = prev_end + pin.start();
+                                let pin_end = prev_end + pin.end();
+                                let parsed_pins = metadata::pinpoint_group(text, pin_start, pin_end, false)
+                                    .map(|(pins, _)| pins)
+                                    .unwrap_or_default();
+                                tail.pinpoints = parsed_pins;
+                                let mut citation = name_reference(
+                                    text,
+                                    &name,
+                                    loc_start..matched_end,
+                                    ref_authority,
+                                    "short_form_reference",
+                                    tail,
+                                );
+                                if !citation.pinpoints.is_empty()
+                                    && !citation.reasons.iter().any(|r| r == "pinpoint_grammar")
+                                {
+                                    citation.reasons.push("pinpoint_grammar".to_owned());
+                                }
+                                taken.push(citation.full_span.start..citation.full_span.end);
+                                found.push(citation);
+                                continue;
+                            }
+                        }
+                    }
+                }
+                if !allow_pinless_mention || (!bare && !allow_bare) {
+                    continue;
+                }
                 let citation = name_reference(
                     text,
                     &name,
                     start..matched_end,
                     ref_authority,
-                    "short_form_reference",
+                    "short_form_mention",
                     tail,
                 );
                 taken.push(citation.full_span.start..citation.full_span.end);
                 found.push(citation);
-                continue;
             }
-            let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-            let prev_end = taken.previous_end(start).max(line_start);
-            if let Some(captures) = text
-                .get(prev_end..start)
-                .filter(|before| ends_with_pre_of_connector(before))
-                .and_then(|before| PRE_OF_LOCATOR.captures(before))
-            {
-                if let Some(full) = captures.name("full") {
-                    let loc_start = prev_end + full.start();
-                    if !taken.overlaps(&(loc_start..matched_end)) {
-                        if let Some(pin) = captures.name("pin") {
-                            let pin_start = prev_end + pin.start();
-                            let pin_end = prev_end + pin.end();
-                            let parsed_pins = metadata::pinpoint_group(text, pin_start, pin_end, false)
-                                .map(|(pins, _)| pins)
-                                .unwrap_or_default();
-                            tail.pinpoints = parsed_pins;
-                            let mut citation = name_reference(
-                                text,
-                                &name,
-                                loc_start..matched_end,
-                                ref_authority,
-                                "short_form_reference",
-                                tail,
-                            );
-                            if !citation.pinpoints.is_empty()
-                                && !citation.reasons.iter().any(|r| r == "pinpoint_grammar")
-                            {
-                                citation.reasons.push("pinpoint_grammar".to_owned());
-                            }
-                            taken.push(citation.full_span.start..citation.full_span.end);
-                            found.push(citation);
-                            continue;
-                        }
-                    }
-                }
-            }
-            if !bare && !allow_bare {
-                continue;
-            }
-            let citation = name_reference(
-                text,
-                &name,
-                start..matched_end,
-                ref_authority,
-                "short_form_mention",
-                tail,
-            );
-            taken.push(citation.full_span.start..citation.full_span.end);
-            found.push(citation);
         }
     }
     // Standalone abbreviated statute pinpoints (`IAA, ss 5, 22(1), 63.`, `CEAA 1992, ss 5–11.`, `CER Act, ss. 4, 11`),
@@ -1528,6 +1532,8 @@ pub(crate) fn short_form_references(
         };
         for range in scan_ranges {
             let Some(slice) = text.get(range.start..range.end) else { continue };
+            let mut bare_prov_hits: Vec<(usize, usize)> = Vec::new();
+            if tier != crate::SplitTier::Safest {
             // One shared Aho-Corasick DFA pass for statutory pinpoint cues (`ABBR_STAT`, `REG_TITLE_PIN`, `BARE_PROV`)
             // and `") of "` (`PRE_OF_STAT`), replacing 4 separate full-document scans.
             static STAT_PIN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
@@ -1556,7 +1562,6 @@ pub(crate) fn short_form_references(
             let mut pre_of_stat_hits: Vec<(usize, usize)> = Vec::new();
             let mut abbr_stat_hits: Vec<(usize, usize)> = Vec::new();
             let mut reg_title_hits: Vec<(usize, usize)> = Vec::new();
-            let mut bare_prov_hits: Vec<(usize, usize)> = Vec::new();
             for trig in STAT_PIN_TRIG.find_iter(slice) {
                 let pat = trig.pattern().as_usize();
                 let (s, e) = (trig.start(), trig.end());
@@ -1675,6 +1680,26 @@ pub(crate) fn short_form_references(
                 if w_end <= reg_win_end {
                     continue;
                 }
+                // `try_push_tail_reference` requires a pinpoint immediately following the title;
+                // skip the expensive 8.4k-title DFA when no title-ending token precedes this cue.
+                let before_cue = slice[crate::text::window_start(slice, w_end, 24).max(reg_win_end)..w_end]
+                    .trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
+                let prev_word = before_cue
+                    .rsplit(|c: char| !c.is_ascii_alphanumeric())
+                    .next()
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if prev_word.is_empty()
+                    || matches!(
+                        prev_word.as_str(),
+                        "the" | "of" | "in" | "to" | "for" | "with" | "by" | "from" | "on"
+                            | "at" | "this" | "that" | "these" | "those" | "such" | "a" | "an"
+                            | "and" | "or" | "under" | "pursuant" | "section" | "subsection"
+                            | "article" | "rule" | "clause" | "paragraph" | "part"
+                    )
+                {
+                    continue;
+                }
                 let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);
                 reg_win_end = w_end;
                 crate::reference_names::for_each_registry_title(&slice[w_start..w_end], |rel_s, rel_e| {
@@ -1778,6 +1803,7 @@ pub(crate) fn short_form_references(
                     &mut taken,
                     &mut found,
                 );
+            }
             }
             }
             let sb = slice.as_bytes();
@@ -1925,89 +1951,81 @@ pub(crate) fn short_form_references(
                 taken.push(start..end);
                 found.push(citation);
             }
-            // Local-scope bare statutory provisions (`s 45(2)`, `section 180(1)`, `art 14`, `r 12.1`)
-            // when an earlier legislation citation is active within 2,500 bytes.
-            let leg_ends: Vec<usize> = citations
-                .iter()
-                .filter(|c| c.authority.is_legislation())
-                .map(|c| c.full_span.end.max(c.span.end))
-                .collect();
-            if !leg_ends.is_empty() {
-                static BARE_PROV_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-                    Regex::new(
-                        r"^(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Rr]ules?|[Rr]r?\.?|[Rr]egulations?|[Rr]egs?\.?|[Cc]lauses?|[Cc]ls?\.?|§§?)[ \t]*\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*(?:[ \t]*(?:,|and|&|to|[\u{2013}-])[ \t]*(?:\([0-9A-Za-z.]+\)|\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*))*"
-                    )
-                    .expect("bare prov re")
-                });
-                let mut bp_prev = 0usize;
-                for &(trig_s, _trig_e) in &bare_prov_hits {
-                    let mut rel_s = trig_s;
-                    if matches!(slice.as_bytes()[rel_s], b' ' | b'(' | b'\n') {
-                        rel_s += 1;
-                    }
-                    if rel_s < bp_prev {
-                        continue;
-                    }
-                    if rel_s > 0
-                        && slice.as_bytes()[rel_s - 1].is_ascii_alphanumeric()
-                    {
-                        continue;
-                    }
-                    let w_end = crate::text::line_window_end(slice, rel_s, 64);
-                    let Some(m) = BARE_PROV_RE.find(&slice[rel_s..w_end]) else {
-                        continue;
-                    };
-                    let start = range.start + rel_s;
-                    let end = range.start + rel_s + m.end();
-                    bp_prev = rel_s + m.end();
-                    if taken.overlaps(&(start..end)) {
-                        continue;
-                    }
-                    // Never split a trailing pinpoint right after a preceding citation (`Cap 622), s 12`).
-                    let prev_end = taken.previous_end(start);
-                    if prev_end > 0
-                        && text[prev_end..start]
-                            .chars()
-                            .all(|c| matches!(c, ',' | ')' | ']') || c.is_whitespace())
-                    {
-                        continue;
-                    }
-                    // Skip if followed by `of [the] <Capitalized>` (belongs to a named statute/doc).
-                    let after = text[end..].trim_start_matches([' ', '\t']);
-                    if let Some(rest) = after
-                        .strip_prefix("of ")
-                        .or_else(|| after.strip_prefix("to "))
-                        .or_else(|| after.strip_prefix("under "))
-                    {
-                        let rest = rest.strip_prefix("the ").unwrap_or(rest).trim_start();
-                        if rest.as_bytes().first().is_some_and(u8::is_ascii_uppercase) {
+            if tier != crate::SplitTier::Safest && !bare_prov_hits.is_empty() {
+                let leg_ends: Vec<usize> = citations
+                    .iter()
+                    .filter(|c| c.authority.is_legislation())
+                    .map(|c| c.full_span.end.max(c.span.end))
+                    .collect();
+                if !leg_ends.is_empty() {
+                    static BARE_PROV_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+                        Regex::new(
+                            r"^(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Rr]ules?|[Rr]r?\.?|[Rr]egulations?|[Rr]egs?\.?|[Cc]lauses?|[Cc]ls?\.?|§§?)[ \t]*\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*(?:[ \t]*(?:,|and|&|to|[\u{2013}-])[ \t]*(?:\([0-9A-Za-z.]+\)|\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*))*"
+                        )
+                        .expect("bare prov re")
+                    });
+                    let mut bp_prev = 0usize;
+                    for &(trig_s, _trig_e) in &bare_prov_hits {
+                        let mut rel_s = trig_s;
+                        if matches!(slice.as_bytes()[rel_s], b' ' | b'(' | b'\n') {
+                            rel_s += 1;
+                        }
+                        if rel_s < bp_prev {
                             continue;
                         }
+                        if rel_s > 0 && slice.as_bytes()[rel_s - 1].is_ascii_alphanumeric() {
+                            continue;
+                        }
+                        let w_end = crate::text::line_window_end(slice, rel_s, 64);
+                        let Some(m) = BARE_PROV_RE.find(&slice[rel_s..w_end]) else {
+                            continue;
+                        };
+                        let start = range.start + rel_s;
+                        let end = range.start + rel_s + m.end();
+                        bp_prev = rel_s + m.end();
+                        if taken.overlaps(&(start..end)) {
+                            continue;
+                        }
+                        let prev_end = taken.previous_end(start);
+                        if prev_end > 0
+                            && text[prev_end..start]
+                                .chars()
+                                .all(|c| matches!(c, ',' | ')' | ']') || c.is_whitespace())
+                        {
+                            continue;
+                        }
+                        let after = text[end..].trim_start_matches([' ', '\t']);
+                        if let Some(rest) = after
+                            .strip_prefix("of ")
+                            .or_else(|| after.strip_prefix("to "))
+                            .or_else(|| after.strip_prefix("under "))
+                        {
+                            let rest = rest.strip_prefix("the ").unwrap_or(rest).trim_start();
+                            if rest.as_bytes().first().is_some_and(u8::is_ascii_uppercase) {
+                                continue;
+                            }
+                        }
+                        if !leg_ends.iter().any(|&le| le <= start && start.saturating_sub(le) <= 2_500) {
+                            continue;
+                        }
+                        let Some((pins, _)) = metadata::pinpoint_group(text, start, end, false) else {
+                            continue;
+                        };
+                        if pins.is_empty() {
+                            continue;
+                        }
+                        let mut citation = blank_citation(
+                            text,
+                            Form::Reference,
+                            Authority::Statute,
+                            start..end,
+                            "bare_provision_reference",
+                        );
+                        citation.pinpoints = pins;
+                        citation.reasons.push("pinpoint_grammar".to_owned());
+                        taken.push(start..end);
+                        found.push(citation);
                     }
-                    // Require an active earlier legislation citation within 2,500 bytes.
-                    let active_leg = leg_ends
-                        .iter()
-                        .any(|&le| le <= start && start.saturating_sub(le) <= 2_500);
-                    if !active_leg {
-                        continue;
-                    }
-                    let Some((pins, _)) = metadata::pinpoint_group(text, start, end, false) else {
-                        continue;
-                    };
-                    if pins.is_empty() {
-                        continue;
-                    }
-                    let mut citation = blank_citation(
-                        text,
-                        Form::Reference,
-                        Authority::Statute,
-                        start..end,
-                        "bare_provision_reference",
-                    );
-                    citation.pinpoints = pins;
-                    citation.reasons.push("pinpoint_grammar".to_owned());
-                    taken.push(start..end);
-                    found.push(citation);
                 }
             }
         }
