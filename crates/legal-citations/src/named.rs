@@ -484,6 +484,8 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
             let s = starts[at] as usize;
             s + text[s..].chars().next().map_or(0, char::len_utf8)
         };
+        let mut tail_read = Vec::with_capacity(8);
+        let mut head_read = Vec::with_capacity(8);
         for hit in automaton.find_overlapping_iter(&compacted) {
             let name = &index.names[hit.pattern().as_usize()];
             // Only a name of more than three letters and digits may differ in case, and only after its first: "FCJ no",
@@ -518,14 +520,31 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
             }
             // A comma or semicolon parts two names; any other mark does too where the name is read in another case.
             let (marks, cased) = (&index.marks[hit.pattern().as_usize()], compacted[hit.start()..hit.end()] == *name);
-            if text[start..raw_end].chars().any(|character| !character.is_alphanumeric() && !character.is_whitespace()
-                && character != '.' && !marks.contains(character) && (!cased || matches!(character, ',' | ';'))) { continue; }
+            let span_str = &text[start..raw_end];
+            let has_bad_mark = if span_str.is_ascii() {
+                span_str.as_bytes().iter().any(|&b| {
+                    !b.is_ascii_alphanumeric()
+                        && !b.is_ascii_whitespace()
+                        && b != b'.'
+                        && !marks.as_bytes().contains(&b)
+                        && (!cased || matches!(b, b',' | b';'))
+                })
+            } else {
+                span_str.chars().any(|character| {
+                    !character.is_alphanumeric()
+                        && !character.is_whitespace()
+                        && character != '.'
+                        && !marks.contains(character)
+                        && (!cased || matches!(character, ',' | ';'))
+                })
+            };
+            if has_bad_mark { continue; }
             let end = name_end(text, start, raw_end);
             let shapes = &index.by_shape[hit.pattern().as_usize()];
-            read_name(text, start..end, shapes, &index, selection, &mut found);
+            read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
             for ending in &index.endings[hit.pattern().as_usize()] {
                 if text[end..].starts_with(ending.as_str()) {
-                    read_name(text, start..end + ending.len(), shapes, &index, selection, &mut found);
+                    read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
                 }
             }
         }
@@ -552,8 +571,9 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 }
 
 /// The citations each shape of a name's rows reads around it.
+#[allow(clippy::too_many_arguments)]
 fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
-    selection: &Selection, found: &mut Vec<Named>) {
+    selection: &Selection, tail_read: &mut Vec<(String, Range<usize>)>, head_read: &mut Vec<(String, Range<usize>)>, found: &mut Vec<Named>) {
     // Hoist name-level properties out of `by_shape` and bound the trailing slice to 128 bytes.
     let tail_end = crate::text::window_end(text, name.end, 128);
     let tail_slice = &text[name.end..tail_end];
@@ -581,8 +601,6 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         .take(32)
         .any(u8::is_ascii_digit);
 
-    let mut tail_read = Vec::with_capacity(6);
-    let mut head_read = Vec::with_capacity(6);
     for (shape, rows, variations) in by_shape {
         let Some(Shape::Slot { head, head_needs_digit, tail, short }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
@@ -593,23 +611,23 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         // Anchored `tail` at byte 0 of `rest` rejects non-citations in O(1) before scanning the 160-byte `head` slice.
         tail_read.clear();
         let Some((tail_range, short_at_rel)) = tail
-            .capture_into(rest, name.end - shift, &mut tail_read, "__tail")
+            .capture_into(rest, name.end - shift, tail_read, "__tail")
             .or_else(|| {
                 tail_read.clear();
                 short
                     .as_ref()
-                    .and_then(|short| short.capture_into(rest, name.end - shift, &mut tail_read, "__tail"))
+                    .and_then(|short| short.capture_into(rest, name.end - shift, tail_read, "__tail"))
             })
         else {
             continue;
         };
-        if !selection.roman_pages && !arabic(text, &tail_read) { continue; }
+        if !selection.roman_pages && !arabic(text, tail_read) { continue; }
         head_read.clear();
         let start = match head {
             None => name.start,
             Some(head) => {
                 // Support footnote-digit immediately before bracketed year (`1[1942] 1 D.L.R. 81`).
-                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, &mut head_read, "__head") {
+                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, head_read, "__head") {
                     Some(found) => found,
                     None => {
                         head_read.clear();
@@ -618,7 +636,7 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
                             bp > 0 && head_slice.as_bytes()[bp - 1].is_ascii_digit()
                         });
                         match bracket_pos.and_then(|bp| {
-                            head.capture_into(&head_slice[bp..], window_start_pos + bp, &mut head_read, "__head")
+                            head.capture_into(&head_slice[bp..], window_start_pos + bp, head_read, "__head")
                                 .map(|(r, s)| (bp + r.start..bp + r.end, s))
                         }) {
                             Some(found) => found,
@@ -632,7 +650,7 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
                 window_start_pos + matched
             }
         };
-        if !selection.roman_pages && (!arabic(text, &head_read) || !arabic(text, &tail_read)) { continue; }
+        if !selection.roman_pages && (!arabic(text, head_read) || !arabic(text, tail_read)) { continue; }
         let mut read = Vec::with_capacity(head_read.len() + tail_read.len() + 1);
         read.extend(head_read.iter().cloned());
         read.extend(tail_read.iter().cloned());

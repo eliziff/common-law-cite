@@ -197,12 +197,35 @@ pub(super) fn contact_line(text: &str) -> bool {
     // Postal codes, suite numbers, and phone/fax labels all require at least one ASCII digit.
     if !trimmed.bytes().any(|b| b.is_ascii_digit()) { return false; }
     // An address: a suite and a Canadian postal code ("Suite 1200 Toronto, Ontario M5G 1Z8").
-    let characters = trimmed.chars().collect::<Vec<_>>();
-    let postal = characters.windows(7).any(|code| code[0].is_ascii_uppercase() && code[1].is_ascii_digit()
-        && code[2].is_ascii_uppercase() && code[3] == ' ' && code[4].is_ascii_digit()
-        && code[5].is_ascii_uppercase() && code[6].is_ascii_digit());
-    if postal || trimmed.split_whitespace().collect::<Vec<_>>().windows(2)
-        .any(|pair| pair[0] == "Suite" && pair[1].starts_with(|c: char| c.is_ascii_digit())) { return true; }
+    let postal = if trimmed.is_ascii() {
+        trimmed.as_bytes().windows(7).any(|code| {
+            code[0].is_ascii_uppercase()
+                && code[1].is_ascii_digit()
+                && code[2].is_ascii_uppercase()
+                && code[3] == b' '
+                && code[4].is_ascii_digit()
+                && code[5].is_ascii_uppercase()
+                && code[6].is_ascii_digit()
+        })
+    } else {
+        let characters = trimmed.chars().collect::<Vec<_>>();
+        characters.windows(7).any(|code| {
+            code[0].is_ascii_uppercase()
+                && code[1].is_ascii_digit()
+                && code[2].is_ascii_uppercase()
+                && code[3] == ' '
+                && code[4].is_ascii_digit()
+                && code[5].is_ascii_uppercase()
+                && code[6].is_ascii_digit()
+        })
+    };
+    let mut prev_word = "";
+    let has_suite = trimmed.split_whitespace().any(|word| {
+        let hit = prev_word == "Suite" && word.starts_with(|c: char| c.is_ascii_digit());
+        prev_word = word;
+        hit
+    });
+    if postal || has_suite { return true; }
     const LABELS: [&str; 6] = ["Tel", "Telephone", "Phone", "Fax", "Facsimile", "Ph"];
     text.match_indices(|character: char| character.is_ascii_uppercase()).any(|(at, _)| {
         let word = text[at..].split(|character: char| !character.is_ascii_alphabetic()).next().unwrap_or("");
@@ -1157,7 +1180,47 @@ pub(super) fn secondary_hits(
                                     || (inner[0].is_ascii_digit()
                                         && (inner.windows(4).any(|w| w == b"edn,")
                                             || inner.windows(5).any(|w| w == b"Press"))));
-                            if valid_open && has_year_or_forthcoming(inner) {
+                            let has_colon = inner.contains(&b':');
+                            let has_ed_dot = inner.windows(4).any(|w| w == b" ed.");
+                            let is_year_at = |slice: &[u8]| -> bool {
+                                slice.len() == 4
+                                    && ((slice[0] == b'1' && (b'6'..=b'9').contains(&slice[1]))
+                                        || (slice[0] == b'2' && slice[1] == b'0'))
+                                    && slice[2].is_ascii_digit()
+                                    && slice[3].is_ascii_digit()
+                            };
+                            let shape_ok = valid_open && if !has_colon && !has_ed_dot {
+                                if inner.len() > 165 {
+                                    false
+                                } else {
+                                    let tail_year = is_year_at(&inner[inner.len() - 4..])
+                                        || inner.ends_with(b"Press")
+                                        || inner[inner.len().saturating_sub(45)..]
+                                            .iter()
+                                            .rposition(|&b| b == b';')
+                                            .is_some_and(|semi_rel| {
+                                                let semi_pos = inner.len().saturating_sub(45) + semi_rel;
+                                                let before_semi = &inner[..semi_pos];
+                                                let trimmed = &before_semi[..before_semi.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1)];
+                                                trimmed.len() >= 4 && is_year_at(&trimmed[trimmed.len() - 4..])
+                                            });
+                                    tail_year
+                                        && !inner_looks_like_court_date(&value[i + 1..close - 1])
+                                        && !in_case(i)
+                                        && {
+                                            let (starts, reach) = case_ranges();
+                                            let prev_case = starts.partition_point(|&s| s < i);
+                                            !(prev_case > 0
+                                                && reach[prev_case - 1] <= i
+                                                && i - reach[prev_case - 1] < 32
+                                                && value[reach[prev_case - 1]..i].chars().filter(|c| c.is_alphabetic()).count() < 2
+                                                && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed"))
+                                        }
+                                }
+                            } else {
+                                has_year_or_forthcoming(inner)
+                            };
+                            if shape_ok {
                                 let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
                                 let w_start = crate::text::window_start(value, i, 28).max(line_start);
                                 let w_end = crate::text::line_window_end(value, close, 12);
@@ -1558,17 +1621,7 @@ pub(super) fn secondary_hits(
     resolve(found, |anchor| &anchor.span)
 }
 
-/// Whether a parenthetical matching a publisher/OSCOLA imprint is actually a court-date tail
-/// (`(Minn. App. 2000)`, `(CA8 2003)`, `(D. Wyo. June 7, 2022)`) rather than a book imprint.
-fn looks_like_court_date_imprint(matched: &str, style_slice: &str) -> bool {
-    if style_slice.contains("Case ") && style_slice.contains("-cv-") {
-        return true;
-    }
-    let inner = matched
-        .trim()
-        .strip_prefix('(')
-        .and_then(|rest| rest.split(')').next())
-        .unwrap_or(matched);
+fn inner_looks_like_court_date(inner: &str) -> bool {
     // Books do not put exact month+day dates inside bare `(Publisher, Year)` imprints.
     let mut words = inner.split_whitespace().peekable();
     while let Some(word) = words.next() {
@@ -1595,6 +1648,20 @@ fn looks_like_court_date_imprint(matched: &str, style_slice: &str) -> bool {
         }
     }
     false
+}
+
+/// Whether a parenthetical matching a publisher/OSCOLA imprint is actually a court-date tail
+/// (`(Minn. App. 2000)`, `(CA8 2003)`, `(D. Wyo. June 7, 2022)`) rather than a book imprint.
+fn looks_like_court_date_imprint(matched: &str, style_slice: &str) -> bool {
+    if style_slice.contains("Case ") && style_slice.contains("-cv-") {
+        return true;
+    }
+    let inner = matched
+        .trim()
+        .strip_prefix('(')
+        .and_then(|rest| rest.split(')').next())
+        .unwrap_or(matched);
+    inner_looks_like_court_date(inner)
 }
 
 /// Whether `link` is a non-citation researcher/license metadata badge (ORCID or Creative Commons).

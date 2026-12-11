@@ -221,7 +221,7 @@ impl Occurrences {
             };
         }
         let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); patterns.len()];
-        if patterns.len() <= 16 {
+        if patterns.len() <= 3 {
             for (i, pat) in patterns.iter().enumerate() {
                 for (pos, _) in text.match_indices(*pat) {
                     buckets[i].push(pos);
@@ -229,7 +229,7 @@ impl Occurrences {
             }
         } else {
             let automaton = aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+                .kind(Some(aho_corasick::AhoCorasickKind::ContiguousNFA))
                 .build(&patterns)
                 .expect("name automaton");
             for matched in automaton.find_overlapping_iter(text) {
@@ -460,14 +460,19 @@ pub(super) fn case_name_references(
                 continue;
             }
             let previous_end = taken.previous_end(start);
-            let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
-            let limit = taken.next_start(end, text.len()).min(line_end);
+            let next_start = taken.next_start(end, text.len());
             let need_tail = is_full_case_style
                 || is_titled_statute
                 || allow_moderate
                 || allow_aggressive
                 || (previous_end > 0 && start.saturating_sub(previous_end) <= 16)
-                || metadata::tail_can_have_pinpoint_or_paren(text, end, limit);
+                || metadata::tail_can_have_pinpoint_or_paren(text, end, next_start);
+            let line_end = if need_tail || is_titled_statute || allow_safe {
+                text[end..].find('\n').map_or(text.len(), |n| end + n)
+            } else {
+                next_start
+            };
+            let limit = next_start.min(line_end);
             let mut tail = if need_tail {
                 metadata::tail(text, end, limit, TailRules::default())
             } else {
@@ -1190,6 +1195,7 @@ pub(crate) fn short_form_references(
         static PRE_OF_NAMED_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
             std::sync::LazyLock::new(|| {
                 aho_corasick::AhoCorasick::builder()
+                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
                     .build([" of ", " to ", " under ", "\tof ", "\tto ", "\tunder "])
                     .expect("pre-of named trig")
             });
@@ -1303,6 +1309,10 @@ pub(crate) fn short_form_references(
             for trig in STAT_PIN_TRIG.find_iter(slice) {
                 let pat = trig.pattern().as_usize();
                 let (s, e) = (trig.start(), trig.end());
+                let token_s = s + usize::from(slice.as_bytes()[s].is_ascii_whitespace());
+                if taken.overlaps(&(range.start + token_s..range.start + e)) {
+                    continue;
+                }
                 if pat < 2 {
                     pre_of_stat_hits.push((s, e));
                 } else {
@@ -1648,6 +1658,11 @@ pub(crate) fn short_form_references(
                 if !is_acronym && !has_source_word {
                     continue;
                 }
+                let src_abs_start = range.start + src_start_rel;
+                let end = src_abs_start + src_str.len();
+                if taken.overlaps(&(src_abs_start..end)) {
+                    continue;
+                }
                 let line_start_rel = slice[..src_start_rel].rfind('\n').map_or(0, |n| n + 1);
                 let win_start_rel = crate::text::window_start(slice, src_start_rel, 120).max(line_start_rel);
                 let Some(captures) = PRE_OF_NAMED_SOURCE.captures(&slice[win_start_rel..src_start_rel]) else { continue };
@@ -1655,7 +1670,6 @@ pub(crate) fn short_form_references(
                 let pin_abs_start = range.start + win_start_rel + pin_rel.start();
                 let pin_abs_end = range.start + win_start_rel + pin_rel.end();
                 let start = pin_abs_start;
-                let end = range.start + src_start_rel + src_str.len();
                 if taken.overlaps(&(start..end)) {
                     continue;
                 }

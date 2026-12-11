@@ -529,7 +529,7 @@ fn full_citation(
     // a lone label before a link ("French: https://…").
     // A bill's citation holds its own title ("Bill C-9, An Act to …"): what comes before it is
     // no name of it.
-    let styled_start = if charter.is_none() && (text[styled_start..core.start].matches("\n\n").count() > 2
+    let styled_start = if styled_start < core.start && charter.is_none() && (text[styled_start..core.start].matches("\n\n").count() > 2
         || text[styled_start..core.start].chars().count() > 250
         || contact_line(&text[styled_start..core.start])
         || core_text.starts_with("Bill ") && core_text.contains(',')) { core.start } else { styled_start };
