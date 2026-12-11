@@ -781,6 +781,7 @@ pub struct Registry {
     series_by_surface: Rows,
     journal_by_surface: Rows,
     idx_pool: Words,
+    reporter_id_map: std::sync::OnceLock<std::collections::HashMap<&'static str, Reporter>>,
 }
 
 static NONWORD: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -825,6 +826,16 @@ impl Registry {
         self.court_by_id
             .find(self.strings, 0, id)
             .map(|row| Court(self.court_by_id.get(row, 1)))
+    }
+
+    pub fn reporter(&self, id: &str) -> Option<Reporter> {
+        let map = self.reporter_id_map.get_or_init(|| {
+            self.reporters()
+                .iter()
+                .map(|r| (r.id(), r))
+                .collect()
+        });
+        map.get(id).copied()
     }
 
     fn surface_row(&self, table: &Rows, surface: &str) -> Option<usize> {
@@ -1085,6 +1096,7 @@ fn load() -> Registry {
         series_by_surface: blob.rows(21, 3),
         journal_by_surface: blob.rows(22, 3),
         idx_pool: blob.words(23),
+        reporter_id_map: std::sync::OnceLock::new(),
     }
 }
 

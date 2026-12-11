@@ -649,7 +649,7 @@ pub(super) fn case_name_references(
             std::sync::LazyLock::new(|| {
                 aho_corasick::AhoCorasick::builder()
                     .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["at ", "at\t"])
+                    .build([" at ", " at\t", "\nat ", "\nat\t", "(at ", "[at "])
                     .expect("at space dfa")
             });
         static CASE_AT_PARA_ANCHOR: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
@@ -663,12 +663,12 @@ pub(super) fn case_name_references(
                 || in_unit(pos, crate::UnitKind::Index)
                 || in_unit(pos, crate::UnitKind::Heading)
         };
-        static V_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
+        static R_V_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
             std::sync::LazyLock::new(|| {
                 aho_corasick::AhoCorasick::builder()
                     .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build([" v ", " v.", " c ", " c.", " v\t", " c\t"])
-                    .expect("v trig dfa")
+                    .build(["R v", "R. v", "R c", "R. c", "Attorney General", "Attorney\tGeneral"])
+                    .expect("r v trig dfa")
             });
         static R_PAREN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
             std::sync::LazyLock::new(|| {
@@ -677,7 +677,7 @@ pub(super) fn case_name_references(
                     .build(["R (", "R. (", "R("])
                     .expect("r paren trig dfa")
             });
-        if V_TRIG.is_match(text) {
+        if R_V_TRIG.is_match(text) {
             for captures in R_V_PINPOINT.captures_iter(text) {
                 let Some(m) = captures.name("case") else { continue };
                 let written = m.start()..m.end();
@@ -778,7 +778,7 @@ pub(super) fn case_name_references(
         }
         // Walk backwards from `at para` / `at [12]` up to 5 case-name words in O(1).
         for m in AT_SPACE_DFA.find_iter(text) {
-            let at_start = m.start();
+            let at_start = m.start() + 1;
             if at_start > 0
                 && (text_bytes[at_start - 1].is_ascii_alphanumeric() || text_bytes[at_start - 1] == b'_')
             {
@@ -1585,8 +1585,18 @@ pub(crate) fn short_form_references(
                 if !sb.get(src_start_rel).is_some_and(u8::is_ascii_uppercase) {
                     continue;
                 }
+                let kw_floor = before.saturating_sub(56);
+                let has_div_kw_start = (kw_floor..before).any(|k| {
+                    matches!(
+                        sb[k],
+                        b's' | b'S' | b'a' | b'A' | b'p' | b'P' | b'r' | b'R' | b'c' | b'C'
+                    ) && (k == 0 || !sb[k - 1].is_ascii_alphabetic())
+                });
+                if !has_div_kw_start {
+                    continue;
+                }
                 let rest = &slice[src_start_rel..];
-                let line_end_rel = rest.find('\n').unwrap_or(rest.len());
+                let line_end_rel = crate::text::line_window_end(rest, 0, 140);
                 let line_rest = &rest[..line_end_rel];
                 // Scan forward up to 7 capitalized/connector words in O(1) BEFORE running PRE_OF_NAMED_SOURCE.
                 let mut cur = 0usize;

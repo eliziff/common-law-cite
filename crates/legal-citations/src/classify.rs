@@ -108,9 +108,10 @@ impl Reading {
 fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Options) -> Option<CourtRef> {
     let registry = registry();
     let mut court = None;
+    let (explicit_opt, explicit_entries) = explicit_courts_info(citation);
     let core_court = reading.court.is_some();
     if let Some(surface) = reading.court.take() {
-        if let Some(found) = court_for(&surface, reading, true, citation, options) {
+        if let Some(found) = court_for(&surface, reading, true, citation, options, Some((explicit_opt.as_deref(), explicit_entries.as_slice()))) {
             reading.jurisdiction.get_or_insert_with(|| found.jurisdiction().to_owned());
             court = Some(CourtRef {
                 id: found.id().to_owned(),
@@ -153,8 +154,8 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
         let lookup = if reading.format == Some(Format::Database)
             && registry.reporters_by_surface(&surface).is_empty()
         { format!("{surface} No") } else { surface.clone() };
-        let found = reporter_for(&lookup, reading.open.as_deref(), fields,
-            reading.jurisdiction.as_deref(), citation, options);
+        let (found, observed_alias) = reporter_for(&lookup, reading.open.as_deref(), fields,
+            reading.jurisdiction.as_deref(), citation, options, explicit_opt.as_deref());
         if let Some((reporter, canonical)) = found {
             if let Some(volume) = fields.volume.as_deref().filter(|volume| volume.len() == 2) {
                 if let Some(edition) = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical) {
@@ -188,8 +189,8 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
                         .map(str::to_owned).or(fields.year.take());
                 }
             }
-            if court.is_none() && reading.authority == Some(Authority::Case) && explicit_courts(citation).is_none() {
-                let observed = crate::aliases::observed_court(citation)
+            if court.is_none() && reading.authority == Some(Authority::Case) && explicit_opt.is_none() {
+                let observed = observed_alias
                     .filter(|court| reporter_supports_court(reporter, *court));
                 let inferred = observed.map(crate::registry::Court::id).or(reporter.default_court()).or_else(|| {
                     let mut courts = reporter.courts().iter();
@@ -239,11 +240,10 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             }
         }
     }
-    if !core_court && explicit_courts(citation).is_some() {
-        let surface = written_courts(citation).find(|surface| !registry.courts_by_parenthetical(surface).is_empty());
-        if let Some(surface) = surface {
-            if let Some(found) = court_for(&surface, reading, false, citation, options) {
-                court = Some(CourtRef { id: found.id().to_owned(), text: surface });
+    if !core_court && explicit_opt.is_some() {
+        if let Some((surface, _)) = explicit_entries.first() {
+            if let Some(found) = court_for(surface, reading, false, citation, options, Some((explicit_opt.as_deref(), explicit_entries.as_slice()))) {
+                court = Some(CourtRef { id: found.id().to_owned(), text: surface.clone() });
                 // The written court refines a series-wide jurisdiction.
                 if reading.jurisdiction.as_deref().is_none_or(|current| within(found.jurisdiction(), current)) {
                     reading.jurisdiction = Some(found.jurisdiction().to_owned());
@@ -374,7 +374,8 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
         reading.authority = Some(Authority::Regulation);
         reading.format = Some(Format::RegulationSeries);
     }
-    if reading.fields.year.is_none()
+    if !citation.parentheticals.is_empty()
+        && reading.fields.year.is_none()
         && reading.fields.month.is_none()
         && reading.fields.day.is_none()
     {

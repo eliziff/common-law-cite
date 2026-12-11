@@ -274,16 +274,19 @@ pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
 pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
-    let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
-    if quoted < core_start {
-        return quoted;
-    }
-    // An unsigned work opens with its quoted title where the work begins: past
-    // the floor, a note number and any signal, never in running text.
-    let blank = text[floor..core_start].len() - text[floor..core_start].trim_start_matches(javascript_whitespace).len();
-    if let Some(opening) = style_span_start(text, floor + blank, core_start) {
-        if let Some(work) = QUOTED_TITLE.group_start("work", &text[opening..core_start]) {
-            return opening + work;
+    let has_quote = text[floor..core_start].contains(['"', '\u{201c}', '\u{201d}', '\u{00ab}', '\u{00bb}', '\'', '\u{2018}', '\u{2019}']);
+    if has_quote {
+        let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
+        if quoted < core_start {
+            return quoted;
+        }
+        // An unsigned work opens with its quoted title where the work begins: past
+        // the floor, a note number and any signal, never in running text.
+        let blank = text[floor..core_start].len() - text[floor..core_start].trim_start_matches(javascript_whitespace).len();
+        if let Some(opening) = style_span_start(text, floor + blank, core_start) {
+            if let Some(work) = QUOTED_TITLE.group_start("work", &text[opening..core_start]) {
+                return opening + work;
+            }
         }
     }
     // The author's and the plain title's styles are read above the floor found again from this one, whose window

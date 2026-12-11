@@ -118,7 +118,7 @@ pub(crate) fn observed_form(text: &str) -> bool {
 fn supports_court(citation: &Citation, court: &str) -> bool {
     let registry = registry::registry();
     let reporter = citation.fields.reporter_id.as_deref()
-        .and_then(|id| registry.reporters().iter().find(|reporter| reporter.id() == id));
+        .and_then(|id| registry.reporter(id));
     if reporter.zip(registry.court(court)).is_some_and(|(reporter, court)|
         !crate::classify::reporter_supports_court(reporter, court)) { return false; }
     crate::classify::explicit_courts(citation).is_none_or(|courts|
@@ -156,7 +156,16 @@ pub(crate) fn observed_court(citation: &Citation) -> Option<registry::Court> {
 
 /// The alias target of a full citation whose structural key is `structural` ([`key::identify`] sets it).
 pub(crate) fn resolve(citation: &Citation, structural: Option<&str>) -> Option<AliasTarget> {
-    if citation.form != Form::Full || citation.is_ambiguous() { return None; }
+    if citation.form != Form::Full
+        || citation.is_ambiguous()
+        || !matches!(citation.authority, crate::Authority::Case | crate::Authority::Unknown)
+        || !matches!(
+            citation.format,
+            None | Some(Format::Reporter | Format::Neutral | Format::CanLii | Format::Database)
+        )
+    {
+        return None;
+    }
     let form = legal_text::fold(&citation.span.text);
     if TABLE.blocked(&form) { return None; }
     let target = structural.and_then(|key| TABLE.targets.find(TABLE.strings, 0, key))

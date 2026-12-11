@@ -286,9 +286,14 @@ enum Shape {
 
 /// A selection's rows, ready to scan for.
 struct Index {
-    /// Every name and variation, compacted ([`compact`]), and the automaton finding them.
+    /// Every name and variation, compacted ([`compact`]), and the automatons finding them.
     names: Vec<String>,
-    automaton: Option<AhoCorasick>,
+    /// Case-sensitive automaton for short names (`len <= 3`), eliminating lowercase prose hits.
+    small_automaton: Option<AhoCorasick>,
+    small_pos: Vec<usize>,
+    /// Case-insensitive automaton for longer names (`len > 3`), keeping full mixed-case recall.
+    large_automaton: Option<AhoCorasick>,
+    large_pos: Vec<usize>,
     /// For each name, the punctuation its surfaces end with past what [`name_end`] reads ("," of "Chase,").
     endings: Vec<Vec<String>>,
     /// For each name, the marks other than a period its surfaces hold within them ("," of "Holt, Eq", "&" of "Nfld &
@@ -353,17 +358,36 @@ impl Index {
                 }
             }
         }
-        // Use a DFA when the selected reporter set is single-jurisdiction sized (<= 6,500 names,
-        // covering US + all Commonwealth jurisdictions) for ~5x faster overlapping scans; fall back
-        // to ContiguousNFA for unfiltered global scans.
-        let kind = if names.len() <= 6_500 {
-            aho_corasick::AhoCorasickKind::DFA
-        } else {
-            aho_corasick::AhoCorasickKind::ContiguousNFA
+        let mut small_names: Vec<&str> = Vec::new();
+        let mut small_pos: Vec<usize> = Vec::new();
+        let mut large_names: Vec<&str> = Vec::new();
+        let mut large_pos: Vec<usize> = Vec::new();
+        for (pos, name) in names.iter().enumerate() {
+            if name.chars().count() <= 3 {
+                small_names.push(name.as_str());
+                small_pos.push(pos);
+            } else {
+                large_names.push(name.as_str());
+                large_pos.push(pos);
+            }
+        }
+        let build_ac = |pats: &[&str], ci: bool| {
+            let kind = if pats.len() <= 6_500 {
+                aho_corasick::AhoCorasickKind::DFA
+            } else {
+                aho_corasick::AhoCorasickKind::ContiguousNFA
+            };
+            (!pats.is_empty()).then(|| {
+                AhoCorasick::builder()
+                    .match_kind(MatchKind::Standard)
+                    .kind(Some(kind))
+                    .ascii_case_insensitive(ci)
+                    .build(pats)
+                    .expect("named row names")
+            })
         };
-        let automaton = (!names.is_empty()).then(|| AhoCorasick::builder().match_kind(MatchKind::Standard)
-            .kind(Some(kind))
-            .ascii_case_insensitive(true).build(&names).expect("named row names"));
+        let small_automaton = build_ac(&small_names, false);
+        let large_automaton = build_ac(&large_names, true);
         let mut whole: Vec<_> = whole.into_iter().collect();
         whole.sort();
         let by_shape = rows.iter().map(|named| {
@@ -381,7 +405,7 @@ impl Index {
             }
             by_shape
         }).collect();
-        Self { names, automaton, endings, marks, by_shape, shapes, whole }
+        Self { names, small_automaton, small_pos, large_automaton, large_pos, endings, marks, by_shape, shapes, whole }
     }
 }
 
@@ -430,6 +454,19 @@ fn compile(index: usize, selection: &Selection) -> Shape {
 /// bytes' characters starts in `text` (each ends where that character does).
 fn compact(text: &str) -> (String, Vec<u32>) {
     let bytes = text.as_bytes();
+    if text.is_ascii() {
+        let mut compacted = Vec::with_capacity(bytes.len());
+        let mut starts = Vec::with_capacity(bytes.len());
+        for (i, &b) in bytes.iter().enumerate() {
+            if b.is_ascii_alphanumeric() {
+                compacted.push(b);
+                starts.push(i as u32);
+            }
+        }
+        // Every byte pushed passed `is_ascii_alphanumeric()`, so the buffer is valid ASCII/UTF-8.
+        let compacted = unsafe { String::from_utf8_unchecked(compacted) };
+        return (compacted, starts);
+    }
     let (mut compacted, mut starts) = (String::with_capacity(bytes.len()), Vec::with_capacity(bytes.len()));
     let mut i = 0usize;
     while i < bytes.len() {
@@ -477,38 +514,42 @@ fn arabic(text: &str, groups: &[(String, Range<usize>)]) -> bool {
 pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
     let index = index(selection);
     let mut found = Vec::new();
-    if let Some(automaton) = &index.automaton {
+    if index.small_automaton.is_some() || index.large_automaton.is_some() {
         let (compacted, starts) = compact(text);
         // Where the character a compacted byte comes from ends in `text`.
         let ends = |at: usize| {
             let s = starts[at] as usize;
-            s + text[s..].chars().next().map_or(0, char::len_utf8)
+            if text.as_bytes()[s] < 0x80 {
+                s + 1
+            } else {
+                s + text[s..].chars().next().map_or(0, char::len_utf8)
+            }
         };
         let mut tail_read = Vec::with_capacity(8);
         let mut head_read = Vec::with_capacity(8);
-        for hit in automaton.find_overlapping_iter(&compacted) {
-            let name = &index.names[hit.pattern().as_usize()];
+        let mut handle_hit = |pat_idx: usize, hit_start: usize, hit_end: usize| {
+            let name = &index.names[pat_idx];
             // Only a name of more than three letters and digits may differ in case, and only after its first: "FCJ no",
             // "EWCA CIV", but not "Le" for L.E., "In" for I.N. or "so" for So.
             if name.is_ascii() {
-                let slice = &compacted.as_bytes()[hit.start()..hit.end()];
+                let slice = &compacted.as_bytes()[hit_start..hit_end];
                 if slice[0] != name.as_bytes()[0] || (name.len() <= 3 && slice != name.as_bytes()) {
-                    continue;
+                    return;
                 }
-            } else if compacted[hit.start()..].chars().next() != name.chars().next()
-                || name.chars().count() <= 3 && compacted[hit.start()..hit.end()] != *name
+            } else if compacted[hit_start..].chars().next() != name.chars().next()
+                || name.chars().count() <= 3 && compacted[hit_start..hit_end] != *name
             {
-                continue;
+                return;
             }
-            let start = starts[hit.start()] as usize;
+            let start = starts[hit_start] as usize;
             // Fast O(1) word-boundary prefilter: a reporter/court abbreviation cannot start or end
             // in the middle of an alphabetic word ("F" inside "Federal", "Or" inside "Order").
             if start > 0 && text.as_bytes()[start - 1].is_ascii_alphabetic() {
-                continue;
+                return;
             }
-            let raw_end = ends(hit.end() - 1);
+            let raw_end = ends(hit_end - 1);
             if raw_end < text.len() && text.as_bytes()[raw_end].is_ascii_alphabetic() {
-                continue;
+                return;
             }
             if !selection.roman_pages
                 && !text[raw_end..(raw_end + 64).min(text.len())]
@@ -516,10 +557,10 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
                     .iter()
                     .any(|&b| b.is_ascii_digit() || b == b'_')
             {
-                continue;
+                return;
             }
             // A comma or semicolon parts two names; any other mark does too where the name is read in another case.
-            let (marks, cased) = (&index.marks[hit.pattern().as_usize()], compacted[hit.start()..hit.end()] == *name);
+            let (marks, cased) = (&index.marks[pat_idx], compacted[hit_start..hit_end] == *name);
             let span_str = &text[start..raw_end];
             let has_bad_mark = if span_str.is_ascii() {
                 span_str.as_bytes().iter().any(|&b| {
@@ -538,14 +579,24 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
                         && (!cased || matches!(character, ',' | ';'))
                 })
             };
-            if has_bad_mark { continue; }
+            if has_bad_mark { return; }
             let end = name_end(text, start, raw_end);
-            let shapes = &index.by_shape[hit.pattern().as_usize()];
+            let shapes = &index.by_shape[pat_idx];
             read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-            for ending in &index.endings[hit.pattern().as_usize()] {
+            for ending in &index.endings[pat_idx] {
                 if text[end..].starts_with(ending.as_str()) {
                     read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
                 }
+            }
+        };
+        if let Some(ac) = &index.small_automaton {
+            for hit in ac.find_overlapping_iter(&compacted) {
+                handle_hit(index.small_pos[hit.pattern().as_usize()], hit.start(), hit.end());
+            }
+        }
+        if let Some(ac) = &index.large_automaton {
+            for hit in ac.find_overlapping_iter(&compacted) {
+                handle_hit(index.large_pos[hit.pattern().as_usize()], hit.start(), hit.end());
             }
         }
     }

@@ -655,7 +655,9 @@ pub(super) fn secondary_hits(
         if work_start == start || overlaps_case(work_start, start) {
             return false;
         }
-        let style_start = if from_quoted {
+        let style_start = if from_quoted
+            || !value[work_start..start].contains(['"', '\u{201c}', '\u{201d}', '\u{00ab}', '\u{00bb}', '\'', '\u{2018}', '\u{2019}'])
+        {
             work_start
         } else {
             work_style_start_above(value, start, floor)
@@ -879,7 +881,26 @@ pub(super) fn secondary_hits(
                                     .get(y_rel + 4)
                                     .is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2));
                                 if valid_lead && valid_close {
-                                    windows.push(i..crate::text::line_window_end(value, i, 220));
+                                    let w_end = crate::text::line_window_end(value, i, 220);
+                                    let y_end = i + 1 + y_rel + 4;
+                                    if y_end < w_end {
+                                        let paren_close = bytes[y_end..(y_end + 16).min(w_end)]
+                                            .iter()
+                                            .position(|&b| b == b')')
+                                            .map(|rel| y_end + rel + 1);
+                                        let tail_ok = paren_close.is_none_or(|close| {
+                                            let tail = &bytes[close..w_end];
+                                            let mut k = 0usize;
+                                            while k < tail.len() && matches!(tail[k], b' ' | b'\t' | b',' | b'.') {
+                                                k += 1;
+                                            }
+                                            let first_ok = tail.get(k).is_none_or(|&b| !b.is_ascii_lowercase());
+                                            first_ok && tail.iter().any(|&b| b.is_ascii_digit() || b == b'[')
+                                        });
+                                        if tail_ok {
+                                            windows.push(i..w_end);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1005,6 +1026,19 @@ pub(super) fn secondary_hits(
             }
             "cite.us.code-section" => {
                 let windows = to_windows(value, &trig_hits[TRIG_US_CODE], 120, 140);
+                run_windowed(value, form, windows, need_groups, &keep)
+            }
+            "cite.foreign.us-legislative" => {
+                static FOREIGN_US_LEG_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                    aho_corasick::AhoCorasick::builder()
+                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+                        .build(["Cong", "Gen Assem", "Leg", "Committee Print"])
+                        .expect("foreign us leg triggers")
+                });
+                let windows = FOREIGN_US_LEG_TRIG
+                    .find_iter(value)
+                    .map(|m| char_window(value, m.start(), m.end(), 360, 120))
+                    .collect();
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.us.court-rule" => {
@@ -1180,7 +1214,8 @@ pub(super) fn secondary_hits(
                                     || (inner[0].is_ascii_digit()
                                         && (inner.windows(4).any(|w| w == b"edn,")
                                             || inner.windows(5).any(|w| w == b"Press"))));
-                            let has_colon = inner.contains(&b':');
+                            let colon_pos = inner.iter().position(|&b| b == b':');
+                            let has_colon = colon_pos.is_some_and(|p| p <= 60);
                             let has_ed_dot = inner.windows(4).any(|w| w == b" ed.");
                             let is_year_at = |slice: &[u8]| -> bool {
                                 slice.len() == 4
@@ -1189,40 +1224,58 @@ pub(super) fn secondary_hits(
                                     && slice[2].is_ascii_digit()
                                     && slice[3].is_ascii_digit()
                             };
-                            let shape_ok = valid_open && if !has_colon && !has_ed_dot {
-                                if inner.len() > 165 {
-                                    false
+                            let has_sig_prefix = inner.len() >= 6
+                                && matches!(
+                                    &inner[..4],
+                                    b"See " | b"See," | b"Cf. " | b"E.g." | b"Comp" | b"Acco" | b"But " | b"Citi" | b"Quot" | b"Cont"
+                                )
+                                && [
+                                    "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
+                                ]
+                                .iter()
+                                .any(|p| inner.starts_with(p.as_bytes()));
+                            let shape_ok = valid_open
+                                && !has_sig_prefix
+                                && if !has_colon && !has_ed_dot {
+                                    if inner.len() > 165 {
+                                        false
+                                    } else {
+                                        let tail_year = is_year_at(&inner[inner.len() - 4..])
+                                            || inner.ends_with(b"Press")
+                                            || inner[inner.len().saturating_sub(45)..]
+                                                .iter()
+                                                .rposition(|&b| b == b';')
+                                                .is_some_and(|semi_rel| {
+                                                    let semi_pos = inner.len().saturating_sub(45) + semi_rel;
+                                                    let before_semi = &inner[..semi_pos];
+                                                    let trimmed = &before_semi[..before_semi.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1)];
+                                                    trimmed.len() >= 4 && is_year_at(&trimmed[trimmed.len() - 4..])
+                                                });
+                                        tail_year
+                                            && !inner_looks_like_court_date(&value[i + 1..close - 1])
+                                            && !in_case(i)
+                                            && {
+                                                let (starts, reach) = case_ranges();
+                                                let prev_case = starts.partition_point(|&s| s < i);
+                                                !(prev_case > 0
+                                                    && reach[prev_case - 1] <= i
+                                                    && i - reach[prev_case - 1] < 32
+                                                    && value[reach[prev_case - 1]..i].chars().filter(|c| c.is_alphabetic()).count() < 2
+                                                    && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed"))
+                                            }
+                                    }
                                 } else {
-                                    let tail_year = is_year_at(&inner[inner.len() - 4..])
-                                        || inner.ends_with(b"Press")
-                                        || inner[inner.len().saturating_sub(45)..]
-                                            .iter()
-                                            .rposition(|&b| b == b';')
-                                            .is_some_and(|semi_rel| {
-                                                let semi_pos = inner.len().saturating_sub(45) + semi_rel;
-                                                let before_semi = &inner[..semi_pos];
-                                                let trimmed = &before_semi[..before_semi.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1)];
-                                                trimmed.len() >= 4 && is_year_at(&trimmed[trimmed.len() - 4..])
-                                            });
-                                    tail_year
-                                        && !inner_looks_like_court_date(&value[i + 1..close - 1])
-                                        && !in_case(i)
-                                        && {
-                                            let (starts, reach) = case_ranges();
-                                            let prev_case = starts.partition_point(|&s| s < i);
-                                            !(prev_case > 0
-                                                && reach[prev_case - 1] <= i
-                                                && i - reach[prev_case - 1] < 32
-                                                && value[reach[prev_case - 1]..i].chars().filter(|c| c.is_alphabetic()).count() < 2
-                                                && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed"))
-                                        }
-                                }
-                            } else {
-                                has_year_or_forthcoming(inner)
-                            };
+                                    has_year_or_forthcoming(inner)
+                                };
                             if shape_ok {
-                                let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
-                                let w_start = crate::text::window_start(value, i, 28).max(line_start);
+                                let w_start = if value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed")
+                                    || value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("Ed")
+                                {
+                                    let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
+                                    crate::text::window_start(value, i, 28).max(line_start)
+                                } else {
+                                    i
+                                };
                                 let w_end = crate::text::line_window_end(value, close, 12);
                                 windows.push(w_start..w_end);
                             }

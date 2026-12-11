@@ -530,8 +530,16 @@ fn code(citation: &Citation, registry: &Registry) -> Option<String> {
         .or_else(|| citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str()));
     let section = match section {
         Some(section) => {
-            let captures = CODE_SECTION.captures(section.trim().trim_start_matches(['§', ' ', '\u{a0}']))?;
-            nonempty(ident(captures.name("section")?.as_str()))?
+            let trimmed = section.trim().trim_start_matches(['§', ' ', '\u{a0}']);
+            let sb = trimmed.as_bytes();
+            if sb.first().is_some_and(u8::is_ascii_digit)
+                && sb.iter().all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b':' | b'-' | b'_'))
+            {
+                nonempty(ident(trimmed))?
+            } else {
+                let captures = CODE_SECTION.captures(trimmed)?;
+                nonempty(ident(captures.name("section")?.as_str()))?
+            }
         }
         None => return None,
     };
@@ -552,6 +560,27 @@ fn nonempty(value: String) -> Option<String> {
 
 /// See the module documentation (`ident`).
 pub fn ident(value: &str) -> String {
+    if value.is_ascii() {
+        let bytes = value.as_bytes();
+        let mut output = String::with_capacity(bytes.len());
+        let mut pending_separator = false;
+        for (position, &b) in bytes.iter().enumerate() {
+            let keep_dot = b == b'.'
+                && position > 0
+                && bytes[position - 1].is_ascii_digit()
+                && bytes.get(position + 1).is_some_and(u8::is_ascii_digit);
+            if b.is_ascii_alphanumeric() || keep_dot {
+                if pending_separator && !output.is_empty() {
+                    output.push('-');
+                }
+                pending_separator = false;
+                output.push(b.to_ascii_lowercase() as char);
+            } else {
+                pending_separator = true;
+            }
+        }
+        return output;
+    }
     let characters = value.nfkc().flat_map(char::to_lowercase).collect::<Vec<_>>();
     let mut output = String::with_capacity(characters.len());
     let mut pending_separator = false;
@@ -595,7 +624,7 @@ fn num(value: &str) -> Option<String> {
 pub(crate) fn selected_reporter(citation: &Citation, registry: &Registry) -> Option<(Reporter, &'static str)> {
     let fields = &citation.fields;
     if let Some(id) = &fields.reporter_id {
-        let reporter = registry.reporters().iter().find(|reporter| reporter.id() == id)?;
+        let reporter = registry.reporter(id)?;
         let canonical = fields.reporter_canonical.as_deref()?;
         let edition = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)?;
         return Some((reporter, edition.abbreviation()));

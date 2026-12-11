@@ -664,16 +664,20 @@ fn full_citation(
         // A work a government body wrote is a government document, and a link whose title
         // names an enactment or a treaty cites that enactment or treaty.
         let style = citation.style.as_ref().map_or("", |style| style.text.as_str());
-        citation.authority = match citation.authority {
-            Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style) =>
-                Authority::GovernmentDocument,
-            Authority::Journal if reported.is_some() => Authority::Case,
-            Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style) =>
-                if ["Treaty", "Agreement", "Convention", "Accord", "Covenant", "Protocol"].iter().any(|word| style.contains(word)) {
-                    Authority::Treaty
-                } else { Authority::Statute },
-            authority => authority,
-        };
+        if !style.is_empty() {
+            citation.authority = match citation.authority {
+                Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style) =>
+                    Authority::GovernmentDocument,
+                Authority::Journal if reported.is_some() => Authority::Case,
+                Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style) =>
+                    if ["Treaty", "Agreement", "Convention", "Accord", "Covenant", "Protocol"].iter().any(|word| style.contains(word)) {
+                        Authority::Treaty
+                    } else { Authority::Statute },
+                authority => authority,
+            };
+        } else if citation.authority == Authority::Journal && reported.is_some() {
+            citation.authority = Authority::Case;
+        }
         if let Some(suffix) = section_suffix {
             if let Some(section) = &mut citation.fields.section {
                 section.push_str(&text[suffix]);

@@ -54,6 +54,12 @@ fn main() {
         "24 US docs ({:.2} MB, {} cites, in-process Rust Safe): med={:.3}s ({:.2} MB/s) best={:.3}s ({:.2} MB/s) | vs eyecite ({:.3}s): {:.1}x med, {:.1}x best",
         mb, cites, med, mb / med, best, mb / best, ec, ec / med, ec / best
     );
+    let show_prof = std::env::var_os("LEGALPDF_PHASE_TIMING").is_some()
+        || std::env::var_os("LEGALPDF_SECONDARY_TIMING").is_some();
+    if show_prof {
+        eprintln!("--- US PROFILE ---");
+        legal_citations::prof::dump();
+    }
     // Also benchmark 32 docs across all 16 jurisdictions (2 per jur, single-jur scoped).
     let jurs = ["au","ca","carib","hk","ie","in","int","ke","my","ng","nz","ph","sg","uk","us","za"];
     let mut multi: Vec<(String, Options)> = Vec::new();
@@ -98,8 +104,8 @@ fn main() {
         "32 all-16-jur docs ({:.2} MB, {} cites, Safe): med={:.3}s ({:.2} MB/s) best={:.3}s ({:.2} MB/s)",
         mmb, mcites, mtimes[1], mmb / mtimes[1], mtimes[0], mmb / mtimes[0]
     );
-    if std::env::var_os("CLC_PROF").is_some() {
+    if show_prof || std::env::var_os("CLC_PROF").is_some() {
+        eprintln!("--- MULTI-JUR PROFILE ---");
         legal_citations::dump_profile();
     }
-    legal_citations::prof::dump();
 }
