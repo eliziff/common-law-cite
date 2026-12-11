@@ -18,7 +18,7 @@ mod candidates;
 mod readers;
 
 pub(crate) use candidates::{explicit_courts, holds_year, reporter_supports_court, NOT_READ};
-pub(crate) use readers::{is_command_paper, read, reported_fields};
+pub(crate) use readers::{from_secondary, is_command_paper, read, reported_fields};
 use readers::instrument_kind;
 use candidates::*;
 
@@ -37,18 +37,11 @@ pub(super) static STATUTE: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("cite.ca.statute.first"));
 pub(super) static STATUTE_TITLED: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("cite.statute.titled"));
-pub(super) static GAZETTE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.ca.gazette"));
 pub(crate) static ROUTING: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("cite.provider-routing"));
 pub(super) static BOOK: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.book.imprint"));
 pub(super) static UNREPORTED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.case.unreported"));
 pub(super) static NUMBERLESS: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.neutral.numberless"));
-pub(super) static COURT_FILE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.ca.court-file"));
-pub(super) static EMPLOYMENT_TRIBUNAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.uk.employment-tribunal"));
-pub(super) static PARLIAMENTARY: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.parliamentary.paper"));
-pub(super) static COMMONWEALTH_PARLIAMENTARY: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.parliamentary.commonwealth"));
 pub(super) static FRENCH_REPORTER: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("reporter.language.fr"));
 pub(super) static INSTRUMENT_KIND: LazyLock<CompiledEcmascriptGrammar> =
@@ -414,7 +407,7 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
 pub(crate) fn warm() {
     crate::warm_statics!(
         NEUTRAL, TRIBUNAL, BRACKETED, PARENTHESIZED, DATED, CANLII, STATUTE, STATUTE_TITLED, ROUTING,
-        BOOK, UNREPORTED, COURT_FILE, EMPLOYMENT_TRIBUNAL, PARLIAMENTARY, COMMONWEALTH_PARLIAMENTARY,
-        FRENCH_REPORTER, INSTRUMENT_KIND, BOOK_CHAPTER, FRENCH_SERIES, GAZETTE
+        BOOK, UNREPORTED,
+        FRENCH_REPORTER, INSTRUMENT_KIND, BOOK_CHAPTER, FRENCH_SERIES
     );
 }

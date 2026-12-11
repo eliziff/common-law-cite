@@ -103,7 +103,7 @@ enum Grammar {
 }
 
 impl SecondaryForm {
-    fn grammar(&self) -> &Grammar {
+    fn grammar(&'static self) -> &'static Grammar {
         self.grammar.get_or_init(|| {
             if self.linear {
                 Grammar::Linear(linear(self.id))
@@ -117,7 +117,7 @@ impl SecondaryForm {
 
     /// Each match in `text`, with the named groups it reads where `groups` asks for them.
     /// Uses fast lazy-DFA `find_iter` across the full text and only runs `captures` on matched slices.
-    fn matches(&self, text: &str, groups: bool) -> Vec<(Hit, Vec<(&str, Hit)>)> {
+    fn matches(&'static self, text: &str, groups: bool) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
         match self.grammar() {
             Grammar::Linear(grammar) if !groups => grammar.find_iter(text).map(|found| (found.range(), Vec::new())).collect(),
             Grammar::Linear(grammar) => grammar.find_iter(text).map(|found| {
@@ -274,11 +274,11 @@ fn follows_online(after: &str) -> bool {
 /// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
 fn run_windowed(
     value: &str,
-    form: &SecondaryForm,
+    form: &'static SecondaryForm,
     mut windows: Vec<Hit>,
     groups: bool,
     keep: &impl Fn(&Hit, &[(&str, Hit)]) -> bool,
-) -> Vec<Hit> {
+) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
     if windows.is_empty() {
         return Vec::new();
     }
@@ -303,7 +303,7 @@ fn run_windowed(
                 g.end += w.start;
             }
             if keep(&hit, &gs) {
-                out.push(hit);
+                out.push((hit, gs));
             }
         }
     }
@@ -768,13 +768,31 @@ pub(super) fn secondary_hits(
         {
             continue;
         }
-        let hits: Vec<Hit> = match form.id {
+        let need_groups = matches!(
+            form.id,
+            "cite.book.imprint"
+                | "cite.ca.gazette"
+                | "cite.ca.court-file"
+                | "cite.uk.employment-tribunal"
+                | "cite.statute.cap"
+                | "cite.ca.statute-supp"
+                | "cite.parliamentary.commonwealth"
+                | "cite.parliamentary.paper"
+        ) || matches!(
+            reason,
+            "ca_statute_grammar"
+                | "book_grammar"
+                | "conference_grammar"
+                | "relaxed_article_grammar"
+                | "relaxed_unpaged_article_grammar"
+        );
+        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = match form.id {
             // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I
             // of", the instrument is the Constitution Act, 1982 or the Canada Act 1982 itself, not the Charter.
             "cite.ca.charter" => CHARTER.captures_all(value).flatten()
                 .filter(|captures| captures.name("title").is_some() || captures.name("source")
                     .is_some_and(|source| source.as_str().starts_with("Part") || source.as_str().starts_with("partie")))
-                .filter_map(|captures| captures.name("source").map(|source| source.range())).collect(),
+                .filter_map(|captures| captures.name("source").map(|source| (source.range(), Vec::new()))).collect(),
             "cite.journal.article" => {
                 // Every branch of `cite.journal.article` opens with either:
                 // (a) `(` followed within 20 bytes by a 4-digit year `(16|17|18|19|20)dd`,
@@ -872,7 +890,7 @@ pub(super) fn secondary_hits(
                 let mut out = Vec::new();
                 for w in merged {
                     for matched in JOURNAL_ARTICLE.find_all(&value[w.start..w.end]).flatten() {
-                        out.push(w.start + matched.start()..w.start + matched.end());
+                        out.push((w.start + matched.start()..w.start + matched.end(), Vec::new()));
                     }
                 }
                 out
@@ -887,7 +905,7 @@ pub(super) fn secondary_hits(
                     }
                     let alternate = link_end.is_some_and(|end| alternate_link(value, end, link.start));
                     link_end = Some(link_end_with_closer(value, &link));
-                    (!alternate).then_some(link)
+                    (!alternate).then_some((link, Vec::new()))
                 }).collect()
             }
             "cite.secondary.dated" | "cite.secondary.news" | "cite.secondary.periodical" => {
@@ -952,7 +970,7 @@ pub(super) fn secondary_hits(
                 }
                 let mut out = Vec::new();
                 for w in merged {
-                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], false) {
+                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], need_groups) {
                         hit.start += w.start;
                         hit.end += w.start;
                         for (_, g) in &mut groups {
@@ -960,7 +978,7 @@ pub(super) fn secondary_hits(
                             g.end += w.start;
                         }
                         if keep(&hit, &groups) {
-                            out.push(hit);
+                            out.push((hit, groups));
                         }
                     }
                 }
@@ -968,11 +986,11 @@ pub(super) fn secondary_hits(
             }
             "cite.us.code-section" => {
                 let windows = std::mem::take(&mut trig_windows[TRIG_US_CODE]);
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.us.court-rule" => {
                 let windows = std::mem::take(&mut trig_windows[TRIG_US_RULE]);
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.journal.colon-page" => {
                 static COLON_PAGE_ANCHOR: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -995,7 +1013,7 @@ pub(super) fn secondary_hits(
                     if let Some(nl) = value[anc.end()..win_end].find('\n') {
                         win_end = anc.end() + nl;
                     }
-                    for (mut hit, mut groups) in form.matches(&value[win_start..win_end], false) {
+                    for (mut hit, mut groups) in form.matches(&value[win_start..win_end], need_groups) {
                         hit.start += win_start;
                         hit.end += win_start;
                         for (_, g) in &mut groups {
@@ -1004,7 +1022,7 @@ pub(super) fn secondary_hits(
                         }
                         if hit.end > prev_end && keep(&hit, &groups) {
                             prev_end = hit.end;
-                            out.push(hit);
+                            out.push((hit, groups));
                         }
                     }
                 }
@@ -1021,7 +1039,7 @@ pub(super) fn secondary_hits(
                         .find_iter(value)
                         .map(|m| char_window(value, m.start(), m.end(), 16, 48)),
                 );
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.case.international" => {
                 static INTL_NO_APP: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1033,11 +1051,11 @@ pub(super) fn secondary_hits(
                         .find_iter(value)
                         .map(|m| char_window(value, m.start(), m.end(), 48, 120)),
                 );
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.subsidiary.commonwealth" => {
                 let windows = std::mem::take(&mut trig_windows[TRIG_SUBSIDIARY]);
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.case.unreported" => {
                 static UNREP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1050,7 +1068,7 @@ pub(super) fn secondary_hits(
                     .find_iter(value)
                     .map(|m| char_window(value, m.start(), m.end(), 64, 180))
                     .collect();
-                run_windowed(value, form, windows, false, &keep)
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.book.imprint" => {
                 static BOOK_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
@@ -1166,7 +1184,7 @@ pub(super) fn secondary_hits(
                             g.end += w.start;
                         }
                         if keep(&hit, &groups) {
-                            out.push(hit);
+                            out.push((hit, groups));
                         }
                     }
                 }
@@ -1258,7 +1276,7 @@ pub(super) fn secondary_hits(
                         let hit = title_start..hit_end;
                         if keep(&hit, &[]) {
                             prev_end = hit_end;
-                            out.push(hit);
+                            out.push((hit, Vec::new()));
                         }
                     }
                 }
@@ -1292,7 +1310,7 @@ pub(super) fn secondary_hits(
                     {
                         continue;
                     }
-                    for (mut hit, mut groups) in form.matches(&value[win_start..win_end], false) {
+                    for (mut hit, mut groups) in form.matches(&value[win_start..win_end], need_groups) {
                         hit.start += win_start;
                         hit.end += win_start;
                         for (_, g) in &mut groups {
@@ -1301,43 +1319,26 @@ pub(super) fn secondary_hits(
                         }
                         if hit.end > prev_end && keep(&hit, &groups) {
                             prev_end = hit.end;
-                            out.push(hit);
+                            out.push((hit, groups));
                         }
                     }
                 }
                 out
             }
-            _ => form.matches(value, matches!(reason, "ca_statute_grammar" | "book_grammar")).into_iter()
-                .filter(|(hit, groups)| keep(hit, groups)).map(|(hit, _)| hit).collect(),
+            _ => form.matches(value, need_groups).into_iter()
+                .filter(|(hit, groups)| keep(hit, groups)).collect(),
         };
-        found.extend(hits.into_iter().filter(|hit| holds_case(reason) || !in_case(hit.start))
-            .map(|hit| {
-                let needs_reader = matches!(
+        found.extend(hits.into_iter().filter(|(hit, _)| holds_case(reason) || !in_case(hit.start))
+            .map(|(hit, groups)| {
+                let reading = crate::classify::from_secondary(
+                    value,
+                    form.id,
                     reason,
-                    "reporter_grammar"
-                        | "journal_grammar"
-                        | "neutral_grammar"
-                        | "ca_statute_grammar"
-                        | "titled_statute_grammar"
-                        | "parliamentary_grammar"
-                        | "database_grammar"
-                        | "treaty_grammar"
-                        | "constitution_name_grammar"
-                        | "westminster_grammar"
-                        | "employment_tribunal_grammar"
-                        | "charter_grammar"
-                        | "book_grammar"
-                        | "article_grammar"
-                        | "us_journal_grammar"
-                        | "cap_statute_grammar"
-                        | "ca_statute_supp_grammar"
-                        | "online_grammar"
-                        | "conference_grammar"
-                        | "relaxed_article_grammar"
-                        | "relaxed_unpaged_article_grammar"
+                    form.authority,
+                    form.relaxed,
+                    &hit,
+                    &groups,
                 );
-                let reading = (!needs_reader)
-                    .then(|| crate::classify::Reading::plain(form.authority, reason, form.relaxed));
                 Anchor {
                     relaxed: form.relaxed,
                     reading,
