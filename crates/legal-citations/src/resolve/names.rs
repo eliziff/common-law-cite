@@ -122,7 +122,7 @@ pub(super) fn words(value: &str) -> Vec<String> {
 
 /// The initials of a title's words, without its articles and conjunctions ("Bankruptcy and
 /// Insolvency Act" spells BIA, "Companies' Creditors Arrangement Act" CCAA).
-pub(super) fn acronym_of(title: &str) -> String {
+pub(crate) fn acronym_of(title: &str) -> String {
     // Words in parentheses ("Income Tax Act (Canada)") are no part of it.
     let is_stopword = |w: &str| {
         matches!(w.len(), 2 | 3 | 10)

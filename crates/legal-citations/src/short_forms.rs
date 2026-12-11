@@ -89,11 +89,7 @@ pub(crate) fn statute_acronym(head: &str) -> Option<String> {
     if head.split_whitespace().count() < 3 {
         return None;
     }
-    let acronym: String = head
-        .split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .filter(|c| c.is_uppercase())
-        .collect();
+    let acronym = crate::resolve::acronym_of(head);
     (acronym.chars().count() >= 2).then_some(acronym)
 }
 
@@ -320,8 +316,25 @@ pub(crate) fn supra_position(text: &str) -> Option<usize> {
 
 fn match_text(entry: &ReferenceSource) -> &str {
     entry.cached_match_text.get_or_init(|| {
-        ref_normalize(&format!("{} {} {}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
-            entry.verbatim.chars().take(200).collect::<String>()))
+        let cap = entry.short_form.as_deref().map_or(0, str::len)
+            + entry.names.iter().map(|n| n.len() + 1).sum::<usize>()
+            + 200;
+        let mut raw = String::with_capacity(cap);
+        if let Some(sf) = &entry.short_form {
+            raw.push_str(sf);
+        }
+        for name in &entry.names {
+            raw.push(' ');
+            raw.push_str(name);
+        }
+        let v_end = entry
+            .verbatim
+            .char_indices()
+            .nth(200)
+            .map_or(entry.verbatim.len(), |(i, _)| i);
+        raw.push(' ');
+        raw.push_str(&entry.verbatim[..v_end]);
+        ref_normalize(&raw)
     }).as_str()
 }
 
@@ -330,10 +343,15 @@ fn entries<R: Borrow<ReferenceSource>>(registry: &[R]) -> impl Iterator<Item = &
     registry.iter().map(Borrow::borrow)
 }
 
+#[inline]
+fn unique_opt<T: PartialEq>(mut items: impl Iterator<Item = T>) -> Option<T> {
+    let first = items.next()?;
+    items.all(|item| item == first).then_some(first)
+}
+
 /// The one identity entries name, an entry without one counting as another.
 fn unique_target<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
-    let targets = entries.into_iter().map(|entry| entry.target).collect::<HashSet<_>>();
-    if targets.len() == 1 { targets.into_iter().next().flatten() } else { None }
+    unique_opt(entries.into_iter().map(|entry| entry.target)).flatten()
 }
 
 /// The registry's name tiers for a name already read, with no note number.
@@ -448,9 +466,15 @@ fn resolve_hint<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, reg
 fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64, registry: &[R], sequence: Option<u32>,
     rules: &Matching) -> (Option<Target>, &'static str) {
     let local = sequence.filter(|&sequence| entries(registry).any(|entry| entry.in_note(number) && entry.sequence == Some(sequence)));
-    if local.is_none() && sequence.is_some() && entries(registry).filter(|entry| entry.in_note(number))
-        .filter_map(|entry| entry.sequence).collect::<HashSet<_>>().len() > 1 {
-        return (None, "abstain_ambiguous_note_number_scope");
+    if local.is_none() && sequence.is_some() {
+        let mut seqs = entries(registry)
+            .filter(|entry| entry.in_note(number))
+            .filter_map(|entry| entry.sequence);
+        if let Some(first) = seqs.next() {
+            if seqs.any(|s| s != first) {
+                return (None, "abstain_ambiguous_note_number_scope");
+            }
+        }
     }
     let mut note_sources = entries(registry).filter(|entry| entry.in_note(number)
         && local.is_none_or(|sequence| entry.sequence == Some(sequence))).collect::<Vec<_>>();
@@ -496,8 +520,11 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
             (words.iter().filter(|word| held.contains(*word)).count(), target)
         })).collect::<Vec<_>>();
         let best = scored.iter().map(|(score, _)| *score).max().unwrap_or(0);
-        let leaders = scored.iter().filter(|(score, _)| *score == best).map(|(_, target)| *target).collect::<HashSet<_>>();
-        if best > 0 && leaders.len() == 1 { return (leaders.into_iter().next(), "distinguishing_words"); }
+        if best > 0 {
+            if let Some(target) = unique_opt(scored.iter().filter(|(score, _)| *score == best).map(|(_, target)| *target)) {
+                return (Some(target), "distinguishing_words");
+            }
+        }
     }
     // Of several works the name fits, the one the pinpoint is likely in.
     if let Some(prefers) = rules.prefers.filter(|_| matching.len() > 1) {
@@ -557,9 +584,10 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
         let leaders = scored.iter().filter(|((exact, near), _)| exact + near == best).collect::<Vec<_>>();
         // One word held as written is what the stricter rules above already read: a slip or a second word says more.
         let telling = leaders.iter().all(|((exact, near), _)| *near > 0 || *exact >= 2);
-        let targets = leaders.iter().map(|(_, target)| *target).collect::<HashSet<_>>();
-        if !words.is_empty() && best > 0 && targets.len() == 1 && telling && !elsewhere() {
-            return (targets.into_iter().next(), "note_best_fit");
+        if !words.is_empty() && best > 0 && telling && !elsewhere() {
+            if let Some(target) = unique_opt(leaders.iter().map(|(_, target)| *target)) {
+                return (Some(target), "note_best_fit");
+            }
         }
     }
     (None, "note_name_conflict")
@@ -679,6 +707,18 @@ fn word_tokens(value: &str, min: usize) -> Vec<String> {
 const REFERENCE_WORDS: [&str; 18] = ["see", "also", "but", "and", "the", "note", "supra", "ibid", "generally", "contra",
     "compare", "with", "above", "voir", "aussi", "et", "of", "de"];
 
+fn push_word_tokens(value: &str, min: usize, out: &mut HashSet<String>) {
+    for word in value.split(|c: char| !c.is_alphanumeric()) {
+        if word.chars().count() < min {
+            continue;
+        }
+        let folded: String = word.case_fold().collect();
+        if !REFERENCE_WORDS.contains(&folded.as_str()) {
+            out.insert(folded);
+        }
+    }
+}
+
 /// The words a registered work is named by: its short form, names and text, without its publication facts but
 /// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
 fn work_words(entry: &ReferenceSource) -> &HashSet<String> {
@@ -686,11 +726,28 @@ fn work_words(entry: &ReferenceSource) -> &HashSet<String> {
         let verbatim = entry.verbatim.as_str();
         let mut years = String::new();
         let verbatim = PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
-            for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) { years.push(' '); years.push_str(word); }
+            for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) {
+                years.push(' ');
+                years.push_str(word);
+            }
             " ".to_owned()
         });
-        word_tokens(&format!("{} {} {}{}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
-            verbatim.chars().take(240).collect::<String>(), years), 1).into_iter().collect()
+        let v_end = verbatim
+            .char_indices()
+            .nth(240)
+            .map_or(verbatim.len(), |(i, _)| i);
+        let mut out = HashSet::new();
+        if let Some(sf) = &entry.short_form {
+            push_word_tokens(sf, 1, &mut out);
+        }
+        for name in &entry.names {
+            push_word_tokens(name, 1, &mut out);
+        }
+        push_word_tokens(&verbatim[..v_end], 1, &mut out);
+        if !years.is_empty() {
+            push_word_tokens(&years, 1, &mut out);
+        }
+        out
     })
 }
 
@@ -705,16 +762,15 @@ fn name_key(value: &str) -> String {
 /// work's name holds. A bare supra's sentence speaks of its work by a party or the short form the note set.
 fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
     let said = legal_text::folded_words(body);
-    let spoken = format!(" {} ", said.join(" "));
     let identified = pool.iter().copied().filter(|entry| entry.target.is_some()).collect::<Vec<_>>();
     let short = identified.iter().copied().filter(|entry| {
         let short = legal_text::folded_words(&clean_short_form(entry.short_form.as_deref().unwrap_or("")));
-        !short.is_empty() && spoken.contains(&format!(" {} ", short.join(" ")))
+        !short.is_empty() && said.windows(short.len()).any(|w| w == short.as_slice())
     });
     if let Some(target) = unique_identified(short) { return Some((target, "body_short_form")); }
     let words = identified.iter().map(|entry| {
         crate::format::distinctive_party_words(entry.names.first().unwrap_or(&entry.verbatim)).into_iter()
-            .filter(|word| word.chars().count() >= 4 && word.chars().all(char::is_alphabetic)).collect::<HashSet<_>>()
+            .filter(|word| word.chars().count() >= 4 && word.chars().all(char::is_alphabetic)).collect::<Vec<_>>()
     }).collect::<Vec<_>>();
     let named = identified.iter().enumerate().filter(|&(at, _)| words[at].iter().any(|word| said.contains(word)
         && !words.iter().enumerate().any(|(other, theirs)| other != at && theirs.contains(word)))).map(|(_, entry)| *entry);
@@ -723,8 +779,7 @@ fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static
 
 /// The one identity entries name, entries with none aside.
 fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
-    let targets = entries.into_iter().filter_map(|entry| entry.target).collect::<HashSet<_>>();
-    if targets.len() == 1 { targets.into_iter().next() } else { None }
+    unique_opt(entries.into_iter().filter_map(|entry| entry.target))
 }
 
 /// Whether two words are one letter apart (one added, dropped or changed).

@@ -44,6 +44,7 @@ mod names;
 
 pub use authorities::authorities;
 pub(crate) use authorities::authorities_with_resolutions;
+pub(crate) use names::acronym_of;
 pub(crate) use names::candidate_names;
 pub use names::reference_name;
 use names::*;
