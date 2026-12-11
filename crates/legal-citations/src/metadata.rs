@@ -17,10 +17,6 @@ use std::sync::LazyLock;
 
 use crate::prefilter::{backtracking, linear};
 
-// The locator needs lookahead so a lettered locator ("12a") never eats the
-// first letter of a following word, which is the backtracking dialect.
-static LOCATOR: LazyLock<CompiledGrammar> = LazyLock::new(|| backtracking("pinpoint.locator"));
-static ITEM: LazyLock<CompiledGrammar> = LazyLock::new(|| backtracking("pinpoint.item"));
 /// Each phrase matched only where the text it is given begins ([`pinpoint_phrase`]).
 static PINPOINT_PHRASES: LazyLock<[(PinpointKind, CompiledEcmascriptGrammar); 3]> = LazyLock::new(|| [
     (PinpointKind::Paragraph, anchored("pinpoint.para.toa")),
@@ -255,10 +251,6 @@ fn pinpoint_kind(keyword: Option<&str>) -> PinpointKind {
     }
 }
 
-fn compact(value: &str) -> String {
-    value.chars().filter(|character| !character.is_whitespace()).collect()
-}
-
 /// `7(2)` and `(4)` → `7(4)`; `191` and `92` → `192`; otherwise `last` as written.
 fn range_end(first: &str, last: &str) -> String {
     if last.starts_with('(') {
@@ -275,8 +267,228 @@ fn range_end(first: &str, last: &str) -> String {
     last.to_owned()
 }
 
-fn is_roman(value: &str) -> bool {
-    !value.is_empty() && value.bytes().all(|byte| b"ivxlc".contains(&byte))
+/// Match optional `[\s,]*(?:(at|au|aux|à\s+la|à)\s+|à\s+l['’])?`, returning `(end, led, has_comma)`.
+fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
+    let mut pos = 0usize;
+    let mut has_comma = false;
+    for (at, ch) in s.char_indices() {
+        if ch == ',' {
+            has_comma = true;
+        } else if !ch.is_whitespace() {
+            pos = at;
+            break;
+        }
+        pos = at + ch.len_utf8();
+    }
+    let rest = &s[pos..];
+    for word in ["aux", "au", "at"] {
+        if let Some(after) = rest.strip_prefix(word) {
+            let ws = after.len() - after.trim_start_matches(char::is_whitespace).len();
+            if ws > 0 {
+                return (pos + word.len() + ws, true, has_comma);
+            }
+        }
+    }
+    if let Some(after_a) = rest.strip_prefix('à') {
+        let ws1 = after_a.len() - after_a.trim_start_matches(char::is_whitespace).len();
+        if ws1 > 0 {
+            let after_ws1 = &after_a[ws1..];
+            if let Some(after_la) = after_ws1.strip_prefix("la") {
+                let ws2 = after_la.len() - after_la.trim_start_matches(char::is_whitespace).len();
+                if ws2 > 0 {
+                    return (pos + 'à'.len_utf8() + ws1 + 2 + ws2, true, has_comma);
+                }
+            }
+            if let Some(after_l) = after_ws1.strip_prefix("l'").or_else(|| after_ws1.strip_prefix("l\u{2019}")) {
+                return (pos + rest.len() - after_l.len(), true, has_comma);
+            }
+            return (pos + 'à'.len_utf8() + ws1, true, has_comma);
+        }
+    }
+    (pos, false, has_comma)
+}
+
+/// Match `pinpoint.locator`'s keyword alternation at the start of `s`.
+fn parse_locator_keyword(s: &str) -> Option<&str> {
+    let b = s.as_bytes();
+    let &first = b.first()?;
+    if !first.is_ascii() {
+        for sym in ["¶¶", "¶", "§§", "§"] {
+            if s.starts_with(sym) {
+                return Some(&s[..sym.len()]);
+            }
+        }
+        return None;
+    }
+    let tail = &s[1..];
+    let match_any = |pats: &[&str]| -> Option<usize> {
+        pats.iter().find(|&&p| tail.starts_with(p)).map(|p| 1 + p.len())
+    };
+    let len = match first {
+        b'P' | b'p' => {
+            if let Some(n) = match_any(&["aragraphs", "aragraph", "aras.", "aras", "ara.", "ara"]) {
+                n
+            } else if b.get(1).is_some_and(|c| matches!(c, b'A' | b'a'))
+                && b.get(2).is_some_and(|c| matches!(c, b'R' | b'r'))
+            {
+                let mut k = 3;
+                if b.get(k).is_some_and(|c| matches!(c, b'S' | b's')) { k += 1; }
+                if b.get(k) == Some(&b'.') { k += 1; }
+                k
+            } else {
+                match_any(&["ages", "age", "p.", "p", "."]).unwrap_or(1)
+            }
+        }
+        b'S' | b's' => {
+            if let Some(n) = match_any(&[
+                "ubsections", "ubsection", "ubs.", "ubs", "ub.", "ub",
+                "ections", "ection", "ecs.", "ecs", "ec.", "ec",
+            ]) {
+                n
+            } else if let Some(after_ch) = tail.strip_prefix("ch") {
+                let mut k = 3;
+                if after_ch.starts_with("edule") { k += 5; }
+                else if after_ch.starts_with("ed") { k += 2; }
+                if b.get(k) == Some(&b's') { k += 1; }
+                if b.get(k) == Some(&b'.') { k += 1; }
+                k
+            } else {
+                match_any(&["s.", "s", "."]).unwrap_or(1)
+            }
+        }
+        b'A' | b'a' => match_any(&["rticles", "rticle", "rts.", "rts", "rt.", "rt", "nnexes", "nnexe"])?,
+        b'R' | b'r' => match_any(&["ules", "ule", "r.", "r", "."]).unwrap_or(1),
+        b'F' | b'f' => match_any(&["ootnotes", "ootnote", "ns.", "ns", "n.", "n"])?,
+        b'N' | b'n' => match_any(&["otes", "ote", "n.", "n", "."]).unwrap_or(1),
+        b'C' | b'c' => match_any(&["lauses", "lause", "ls.", "ls", "l.", "l"])?,
+        _ => return None,
+    };
+    Some(&s[..len])
+}
+
+/// Match `(?:\([A-Za-z0-9.]{1,5}\))+` at start of `s`, returning consumed bytes.
+fn parse_paren_subs(s: &str) -> usize {
+    let b = s.as_bytes();
+    let mut pos = 0usize;
+    while b.get(pos) == Some(&b'(') {
+        let mut inner = 0usize;
+        while inner < 5 {
+            let Some(&ch) = b.get(pos + 1 + inner) else { break };
+            if ch.is_ascii_alphanumeric() || ch == b'.' {
+                inner += 1;
+            } else {
+                break;
+            }
+        }
+        if inner >= 1 && b.get(pos + 1 + inner) == Some(&b')') {
+            pos += 2 + inner;
+        } else {
+            break;
+        }
+    }
+    pos
+}
+
+/// Match a lowercase Roman page number (`i..clv`) with `(?![A-Za-z])`.
+fn parse_roman_page(s: &str) -> Option<usize> {
+    let b = s.as_bytes();
+    let max = b
+        .iter()
+        .take(12)
+        .take_while(|c| matches!(c, b'i' | b'v' | b'x' | b'l' | b'c'))
+        .count();
+    if max == 0 || b.get(max).is_some_and(u8::is_ascii_alphabetic) {
+        return None;
+    }
+    let cand = &b[..max];
+    let match_units = |u: &[u8], require_nonempty: bool| -> bool {
+        if u == b"ix" || u == b"iv" {
+            return true;
+        }
+        let rest = if let Some(after) = u.strip_prefix(b"v") { after } else { u };
+        rest.len() <= 3 && rest.iter().all(|&c| c == b'i') && (!require_nonempty || !u.is_empty())
+    };
+    if matches!(cand, b"lv" | b"cv" | b"cl" | b"clv") {
+        return Some(max);
+    }
+    let mut i = usize::from(cand.first() == Some(&b'c'));
+    let mut ok = false;
+    if let Some(after) = cand.get(i..).and_then(|r| r.strip_prefix(b"xc").or_else(|| r.strip_prefix(b"xl"))) {
+        ok = match_units(after, false);
+    } else {
+        let mut j = i + usize::from(cand.get(i) == Some(&b'l'));
+        let x_start = j;
+        while cand.get(j) == Some(&b'x') && j - x_start < 3 {
+            j += 1;
+        }
+        if j > x_start && match_units(&cand[j..], false) {
+            ok = true;
+        }
+    }
+    if ok {
+        return Some(max);
+    }
+    if cand.get(i) == Some(&b'l') {
+        i += 1;
+    }
+    match_units(&cand[i..], true).then_some(max)
+}
+
+/// Match one pinpoint value atom (digit-led or Roman page numeral).
+fn parse_locator_atom(s: &str) -> Option<(usize, bool)> {
+    let b = s.as_bytes();
+    let parse_seg = |mut pos: usize| -> Option<usize> {
+        if b.get(pos) == Some(&b'*') {
+            pos += 1;
+        }
+        let d_start = pos;
+        while b.get(pos).is_some_and(u8::is_ascii_digit) {
+            pos += 1;
+        }
+        if pos == d_start {
+            return None;
+        }
+        if b.get(pos).is_some_and(u8::is_ascii_lowercase)
+            && !b.get(pos + 1).is_some_and(u8::is_ascii_alphabetic)
+        {
+            pos += 1;
+        }
+        Some(pos)
+    };
+    if let Some(mut pos) = parse_seg(0) {
+        while b.get(pos).is_some_and(|c| matches!(c, b'.' | b':')) {
+            let Some(next) = parse_seg(pos + 1) else { break };
+            pos = next;
+        }
+        pos += parse_paren_subs(&s[pos..]);
+        return Some((pos, false));
+    }
+    parse_roman_page(s).map(|len| (len, true))
+}
+
+#[inline]
+fn skip_ws(s: &str) -> usize {
+    s.len() - s.trim_start_matches(char::is_whitespace).len()
+}
+
+fn match_range_sep(s: &str) -> Option<usize> {
+    if let Some(c) = s.chars().next().filter(|c| matches!(c, '-' | '–' | '—')) {
+        return Some(c.len_utf8());
+    }
+    if s.starts_with("to") {
+        return Some(2);
+    }
+    s.starts_with('à').then_some('à'.len_utf8())
+}
+
+fn match_list_sep(s: &str) -> Option<usize> {
+    if let Some(after_comma) = s.strip_prefix(',') {
+        let ws = skip_ws(after_comma);
+        let rest = &after_comma[ws..];
+        let conj = ["and", "&", "et"].into_iter().find(|w| rest.starts_with(w)).map_or(0, str::len);
+        return Some(1 + ws + conj);
+    }
+    ["and", "&", "et"].into_iter().find(|w| s.starts_with(w)).map(str::len)
 }
 
 /// One keyword-led pinpoint group at `start`: `at paras 62-64 and 70`,
@@ -293,32 +505,72 @@ pub(crate) fn pinpoint_group(
     if !locator_word_can_start(trimmed, bare_page) {
         return None;
     }
-    let captures = LOCATOR.captures(slice).ok()??;
-    let keyword = captures.name("keyword").map(|value| value.as_str());
-    let led = captures.name("at").is_some() || captures.name("elided").is_some();
-    let lead = captures.name("lead").map_or("", |value| value.as_str());
-    if keyword.is_none() && !led && !(bare_page && lead.contains(',')) {
+    let (lead_end, led, has_comma) = parse_locator_lead(slice);
+    let mut cursor = lead_end;
+    let mut keyword = parse_locator_keyword(&slice[cursor..]);
+    if let Some(kw) = keyword {
+        cursor += kw.len();
+    }
+    cursor += skip_ws(&slice[cursor..]);
+    if keyword.is_some() && parse_locator_atom(&slice[cursor..]).is_none() {
+        keyword = None;
+        cursor = lead_end + skip_ws(&slice[lead_end..]);
+    }
+    if keyword.is_none() && !led && !(bare_page && has_comma) {
         return None;
     }
     let kind = pinpoint_kind(keyword);
-    let values = captures.name("values")?;
-    let base = start + values.start();
     let mut pinpoints = Vec::new();
-    for item in ITEM.captures_iter(values.as_str()).flatten() {
-        let whole = item.get(0)?;
-        let first = compact(item.name("first")?.as_str());
-        if is_roman(&first) && kind != PinpointKind::Page {
+    loop {
+        let item_start = cursor;
+        let Some((first_len, first_roman)) = parse_locator_atom(&slice[cursor..]) else {
+            break;
+        };
+        if first_roman && kind != PinpointKind::Page {
             break;
         }
-        let last = item
-            .name("last")
-            .map(|last| range_end(&first, &compact(last.as_str())));
+        let first = slice[cursor..cursor + first_len].to_owned();
+        cursor += first_len;
+        let save_after_first = cursor;
+        cursor += skip_ws(&slice[cursor..]);
+        let mut last = None;
+        if let Some(rsep) = match_range_sep(&slice[cursor..]) {
+            cursor += rsep;
+            cursor += skip_ws(&slice[cursor..]);
+            let last_start = cursor;
+            if let Some((last_len, _)) = parse_locator_atom(&slice[cursor..]) {
+                cursor += last_len;
+                last = Some(range_end(&first, &slice[last_start..cursor]));
+            } else {
+                let parens = parse_paren_subs(&slice[cursor..]);
+                if parens > 0 {
+                    cursor += parens;
+                    last = Some(range_end(&first, &slice[last_start..cursor]));
+                } else {
+                    cursor = save_after_first;
+                }
+            }
+        } else {
+            cursor = save_after_first;
+        }
+        let ff_ws = slice[cursor..].chars().next().filter(|c| c.is_whitespace()).map_or(0, char::len_utf8);
+        if slice[cursor + ff_ws..].starts_with("ff")
+            && !slice[cursor + ff_ws + 2..].chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+        {
+            cursor = cursor + ff_ws + 2;
+        }
         pinpoints.push(Pinpoint {
             kind,
-            span: span(text, base + whole.start()..base + whole.end()),
+            span: span(text, start + item_start..start + cursor),
             first,
             last,
         });
+        let sep_ws = skip_ws(&slice[cursor..]);
+        let Some(sep_len) = match_list_sep(&slice[cursor + sep_ws..]) else {
+            break;
+        };
+        cursor += sep_ws + sep_len;
+        cursor += skip_ws(&slice[cursor..]);
     }
     let end = pinpoints.last()?.span.end;
     if keyword.is_none() && !led
@@ -965,7 +1217,7 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        LOCATOR, ITEM, PINPOINT_PHRASES, SHORT_FORM_SUFFIX, DEFINED_TERM,
+        PINPOINT_PHRASES, SHORT_FORM_SUFFIX, DEFINED_TERM,
         SOURCE, REMARK, RECORD, COURT, LAW_PUBLICATION, POST_CITATION, HISTORY,
         BRACKETED_PARAGRAPH, EDITORIAL
     );

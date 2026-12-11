@@ -479,6 +479,102 @@ fn scan_secondary_triggers(value: &str) -> [Vec<(usize, usize)>; 12] {
     buckets
 }
 
+fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
+    aho_corasick::AhoCorasick::builder()
+        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+        .build(needles)
+        .expect("secondary form prefilter")
+}
+
+fn form_prefilter_matches(id: &str, value: &str) -> bool {
+    match id {
+        "cite.secondary.dictionary" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Dictionary", "Dictionnaire", "Lexicon"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.coursepack" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Coursepack", "coursepack", "Faculty", "Facult"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.manuscript" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
+            });
+            PRE.is_match(value)
+        }
+        "cite.secondary.encyclopedia" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Canadian Encyclopedic Digest", "CED", "Halsbury"]));
+            PRE.is_match(value)
+        }
+        "cite.parliamentary.record" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Journals", "Order Paper", "Notice Paper", "Feuilleton",
+                    "Votes and Proceedings", "s-verbaux", "Sessional Paper",
+                    "Official Report of Debates", "Journal des",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.parliamentary.commonwealth" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "HC ", "HL ", "Parliamentary Debates", "NZPD",
+                    "(Cm ", "(Cmnd ", "(Cmd ", "(Cd ",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.foreign.french-instrument" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Loi ", "Ordonnance ", "cret ", "Arr"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.paper" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Working Paper", "Working paper", "Research Paper", "Research paper",
+                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
+                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+                    "delivered at", "delivered to", "delivered for", "delivered before",
+                    "presented at", "presented to", "presented for", "presented before",
+                    "given at", "given to", "given for", "given before",
+                    "prepared at", "prepared to", "prepared for", "prepared before",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.foreign.commonwealth-parliament" => {
+            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                regex::Regex::new(
+                    r"(?-u:\b)(?:Parliamentary\s+Debates|Hansard|Parl(?:iamentary)?\s+Paper\s+No|H[CL]\s+Deb|Ministerial\s+Document\s+Service|B\d{1,3}-(?:1[6-9]|20)\d{2}\b)"
+                ).expect("foreign cw parliament prefilter")
+            });
+            PRE.is_match(value)
+        }
+        "cite.secondary.intellectual-property" => {
+            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                regex::Regex::new(
+                    r"(?-u:\b)(?:Patent\s+|(?:Can|USA|US|UK|EU)\s+(?:No\s+)?(?:TMA)?\d{5}|USA\s+[A-Za-z]{2,4}\d{6})"
+                ).expect("ip prefilter")
+            });
+            PRE.is_match(value)
+        }
+        "cite.secondary.report" => {
+            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                regex::Regex::new(
+                    r#"(?-u:\b)(?:Report\s+\(|Project\s+No\s+\d|Gazette\s+(?:1[6-9]|20)\d{2}|Hansard,)|[”"],\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"#
+                ).expect("secondary report prefilter")
+            });
+            PRE.is_match(value)
+        }
+        _ => true,
+    }
+}
+
 #[inline]
 fn to_windows(value: &str, spans: &[(usize, usize)], pre: usize, post: usize) -> Vec<Hit> {
     spans.iter().map(|&(s, e)| char_window(value, s, e, pre, post)).collect()
@@ -715,136 +811,7 @@ pub(super) fn secondary_hits(
                 legal_grammar::PrefixGuard::Work => has_work_prefix(start, true, true),
             }
         };
-        if form.id == "cite.secondary.dictionary" {
-            static DICT_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["Dictionary", "Dictionnaire", "Lexicon"])
-                    .expect("dictionary prefilter")
-            });
-            if !DICT_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.coursepack" {
-            static COURSE_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["Coursepack", "coursepack", "Faculty", "Facult"])
-                    .expect("coursepack prefilter")
-            });
-            if !COURSE_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.manuscript" {
-            static MS_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
-                    .expect("manuscript prefilter")
-            });
-            if !MS_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.encyclopedia" {
-            static ENCYC_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["Canadian Encyclopedic Digest", "CED", "Halsbury"])
-                    .expect("encyclopedia prefilter")
-            });
-            if !ENCYC_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.parliamentary.record" {
-            static PARL_REC_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build([
-                        "Journals", "Order Paper", "Notice Paper", "Feuilleton",
-                        "Votes and Proceedings", "s-verbaux", "Sessional Paper",
-                        "Official Report of Debates", "Journal des",
-                    ])
-                    .expect("parliamentary record prefilter")
-            });
-            if !PARL_REC_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.parliamentary.commonwealth" {
-            static PARL_CW_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build([
-                        "HC ", "HL ", "Parliamentary Debates", "NZPD",
-                        "(Cm ", "(Cmnd ", "(Cmd ", "(Cd ",
-                    ])
-                    .expect("commonwealth parliamentary prefilter")
-            });
-            if !PARL_CW_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.foreign.commonwealth-parliament" {
-            static CW_PARL_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r"(?-u:\b)(?:Parliamentary\s+Debates|Hansard|Parl(?:iamentary)?\s+Paper\s+No|H[CL]\s+Deb|Ministerial\s+Document\s+Service|B\d{1,3}-(?:1[6-9]|20)\d{2}\b)"
-                )
-                .expect("foreign cw parliament prefilter")
-            });
-            if !CW_PARL_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.intellectual-property" {
-            static IP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r"(?-u:\b)(?:Patent\s+|(?:Can|USA|US|UK|EU)\s+(?:No\s+)?(?:TMA)?\d{5}|USA\s+[A-Za-z]{2,4}\d{6})"
-                )
-                .expect("ip prefilter")
-            });
-            if !IP_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.report" {
-            static SEC_REP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r#"(?-u:\b)(?:Report\s+\(|Project\s+No\s+\d|Gazette\s+(?:1[6-9]|20)\d{2}|Hansard,)|[”"],\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"#
-                )
-                .expect("secondary report prefilter")
-            });
-            if !SEC_REP_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.foreign.french-instrument" {
-            static FR_INST_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                aho_corasick::AhoCorasick::builder()
-                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                    .build(["Loi ", "Ordonnance ", "cret ", "Arr"])
-                    .expect("french instrument prefilter")
-            });
-            if !FR_INST_PRE.is_match(value) {
-                continue;
-            }
-        }
-        if form.id == "cite.secondary.paper"
-            && ![
-                "Working Paper", "Working paper", "Research Paper", "Research paper",
-                "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
-                "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
-                "delivered at", "delivered to", "delivered for", "delivered before",
-                "presented at", "presented to", "presented for", "presented before",
-                "given at", "given to", "given for", "given before",
-                "prepared at", "prepared to", "prepared for", "prepared before",
-            ]
-                .iter()
-                .any(|needle| value.contains(needle))
-        {
+        if !form_prefilter_matches(form.id, value) {
             continue;
         }
         let need_groups = matches!(
@@ -1270,14 +1237,6 @@ pub(super) fn secondary_hits(
                         .max(prev_end);
                     let win_end = crate::text::line_window_end(value, anchor.end, 48);
                     if win_start >= win_end {
-                        continue;
-                    }
-                    if form.id == "cite.foreign.titled-statute"
-                        && !value[anchor.start..win_end]
-                            .as_bytes()
-                            .windows(2)
-                            .any(|w| w[0] == b'(' && w[1].is_ascii_uppercase())
-                    {
                         continue;
                     }
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end], need_groups) {
