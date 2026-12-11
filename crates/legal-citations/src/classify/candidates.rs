@@ -159,21 +159,8 @@ pub(super) fn court_for(surface: &str, reading: &Reading, neutral: bool, citatio
     select(citation, readings, scores, context).map(|at| candidates[at])
 }
 
-fn source_match(canonical: &str, name: &str, editions: &[crate::SourceEdition]) -> bool {
-    editions.iter().any(|edition| edition.short_name == canonical && edition.reporter.name == name)
-}
-
-pub(super) fn reporter_candidates(surface: &str, fields: &Fields) -> Vec<(Reporter, &'static str)> {
-    let mut candidates = registry().reporters_by_surface(surface);
-    for edition in fields.exact_editions.iter().chain(&fields.variation_editions) {
-        for candidate in registry().reporters_by_surface(&edition.short_name) {
-            if candidate.0.name().en == edition.reporter.name && !candidates.iter().any(|other|
-                other.0.id() == candidate.0.id() && other.1 == candidate.1) {
-                candidates.push(candidate);
-            }
-        }
-    }
-    candidates
+pub(super) fn reporter_candidates(surface: &str, _fields: &Fields) -> Vec<(Reporter, &'static str)> {
+    registry().reporters_by_surface(surface)
 }
 
 /// `surface` without a trailing ordinal series ("SCLR (2d)" -> "SCLR"), or all of it where it has none.
@@ -190,17 +177,8 @@ pub(super) fn series_journal(surface: &str) -> Option<Journal> {
     (journals.len() == 1).then(|| journals[0])
 }
 
-pub(super) fn journal_candidates(surface: &str, fields: &Fields) -> Vec<Journal> {
-    let mut candidates = registry().journals_by_surface(surface);
-    for edition in fields.exact_editions.iter().chain(&fields.variation_editions) {
-        for journal in registry().journals_by_surface(&edition.short_name) {
-            if journal.name() == Some(edition.reporter.name.as_str())
-                && !candidates.iter().any(|other| other.id() == journal.id()) {
-                candidates.push(journal);
-            }
-        }
-    }
-    candidates
+pub(super) fn journal_candidates(surface: &str, _fields: &Fields) -> Vec<Journal> {
+    registry().journals_by_surface(surface)
 }
 
 /// Whether a reporter ran in `year`: from its first edition's start, where every edition gives one, to its last
@@ -238,10 +216,7 @@ fn ran(start: Option<u16>, end: Option<u16>, year: u16) -> bool {
 pub(super) fn year_contradicts(reporter: Reporter, canonical: &str, fields: &Fields) -> bool {
     let Some(year) = year_of(fields) else { return false };
     let is_volume = fields.volume.as_deref() == fields.year.as_deref();
-    // A reporters-db reporter's series is always written ("F." is the first, "F.2d" the second), as the US grammars'
-    // exact editions say.
-    let written_series = reporter.source() == "reporters-db" && !fields.exact_editions.is_empty()
-        || fields.reporter.as_deref().is_some_and(|written| {
+    let written_series = fields.reporter.as_deref().is_some_and(|written| {
         let written = fold(written);
         written.ends_with("ns") || written.chars().last().is_some_and(|last| last.is_ascii_digit())
             || ["2d", "3d", "4th", "5th", "6th", "7th", "8th", "2nd", "3rd"].iter().any(|series| written.ends_with(series))
@@ -272,18 +247,6 @@ fn year_form_contradicts(reporter: Reporter, canonical: &str, bracketed: bool, f
     if periods.is_empty() { reporter.year_volume() } else { periods.iter().all(|year_volume| *year_volume) }
 }
 
-/// Whether the reporters-db editions the US grammars name exactly speak for the citation: unless its year falls outside
-/// every one of them ("(1926), 41 BR 412" is not the Bankruptcy Reporter, begun in 1979; "(1994), 122 A.L.R. 41" not
-/// the American Law Reports' first series, ended in 1948).
-pub(super) fn named_editions_hold(candidates: &[(Reporter, &str)], fields: &Fields) -> bool {
-    let Some(year) = year_of(fields) else { return true };
-    let mut named = candidates.iter().filter(|(reporter, canonical)| reporter.source() == "reporters-db"
-        && source_match(canonical, reporter.name().en, &fields.exact_editions)).peekable();
-    if named.peek().is_none() { return true; }
-    !named.all(|(reporter, canonical)| reporter.editions().iter().find(|edition| edition.abbreviation() == *canonical)
-        .is_some_and(|edition| !ran(edition.start(), edition.end(), year)))
-}
-
 pub(super) struct ReporterScoreContext<'a> {
     pub(super) surface: &'a str,
     pub(super) open: Option<&'a str>,
@@ -291,8 +254,6 @@ pub(super) struct ReporterScoreContext<'a> {
     pub(super) jurisdiction: Option<&'a str>,
     pub(super) explicit: Option<&'a [Court]>,
     pub(super) observed: Option<Court>,
-    pub(super) mirrored: bool,
-    pub(super) editions_hold: bool,
     pub(super) bracketed: bool,
     pub(super) options: &'a crate::Options,
 }
@@ -307,23 +268,10 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
         jurisdiction,
         explicit,
         observed,
-        mirrored,
-        editions_hold,
         bracketed,
         options,
     } = *ctx;
-    let source_exact = !fields.exact_editions.is_empty();
-    let source_captured = source_exact || !fields.variation_editions.is_empty();
-    let exact = source_match(canonical, reporter.name().en, &fields.exact_editions);
-    // The US grammars' editions come from reporters-db and so name only its reporters: they rule out the reporters-db
-    // rows they do not name, and an authored reporter only where a reporters-db row carries its identity. An authored
-    // reporter they cannot know ("[1961] B.R. 771", Quebec's King's Bench reports) is read by the setting, after the
-    // edition they name while that edition holds the citation's year ("337 Or. 433" is the Oregon Reports, "465 P. 50
-    // (1970)" the Pacific Reporter); a court the citation names, or a year, decides between them first.
-    if source_exact && !exact && (reporter.source() == "reporters-db" || mirrored) { return None; }
-    let unnamed = source_exact && !exact && editions_hold;
-    if !source_exact && source_captured && reporter.source() == "reporters-db"
-        && !source_match(canonical, reporter.name().en, &fields.variation_editions) { return None; }
+    let unnamed = false;
     if jurisdiction.zip(reporter.jurisdiction()).is_some_and(|(written, candidate)|
         !within(written, candidate) && !within(candidate, written)) { return None; }
     if explicit.is_some_and(|courts| !courts.iter().any(|court| reporter_supports_court(reporter, *court))) { return None; }
@@ -341,8 +289,7 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
         reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)
             .is_some_and(|edition| !ran(edition.start(), edition.end(), year))
     });
-    let variant = if !source_exact && reporter.source() == "reporters-db" && source_captured { true }
-        else { fold(canonical) != fold(surface) };
+    let variant = fold(canonical) != fold(surface);
     Some((unnamed, priority(reporter.jurisdiction(), options), year_form_contradicts(reporter, canonical, bracketed, fields),
         outside_edition, variant, !form_matches, !reporter.verified()))
 }
@@ -352,7 +299,7 @@ pub(super) fn reporter_for(surface: &str, open: Option<&str>, fields: &Fields, j
     // Their edition records identify candidates without parsing the text again.
     let candidates = reporter_candidates(surface, fields);
     mark_not_read(citation, options, candidates.iter().map(|(reporter, _)| reporter.jurisdiction()));
-    let source_captured = !fields.exact_editions.is_empty() || !fields.variation_editions.is_empty();
+    let source_captured = false;
     // A written court rules reporters out only where it is one of theirs: one the registry places with none of them
     // ("(C.A.)", read only as US courts, after "79 B.C.L.R. (2d) 360") says nothing of which it is.
     let explicit = explicit_courts(citation).filter(|courts| candidates.iter()
@@ -366,10 +313,8 @@ pub(super) fn reporter_for(surface: &str, open: Option<&str>, fields: &Fields, j
         kind: "reporter".into(), id: reporter.id().to_owned(), canonical: (*canonical).to_owned(),
         jurisdiction: reporter.jurisdiction().map(str::to_owned), selected: false, reason: String::new(),
     }).collect();
-    let editions_hold = named_editions_hold(&candidates, fields);
     let bracketed = open == Some("[") || citation.span.text.trim_start().starts_with('[');
     let mut scores = candidates.iter().map(|(reporter, canonical)| {
-        let mirrored = candidates.iter().any(|(other, _)| other.source() == "reporters-db" && other.id() == reporter.id());
         let ctx = ReporterScoreContext {
             surface,
             open,
@@ -377,8 +322,6 @@ pub(super) fn reporter_for(surface: &str, open: Option<&str>, fields: &Fields, j
             jurisdiction,
             explicit: explicit.as_deref(),
             observed,
-            mirrored,
-            editions_hold,
             bracketed,
             options,
         };
@@ -405,19 +348,11 @@ pub(super) fn reporter_for(surface: &str, open: Option<&str>, fields: &Fields, j
 }
 
 pub(super) fn journal_score(entry: Journal, fields: &Fields, jurisdiction: Option<&str>, options: &crate::Options) -> Option<Score> {
-    let source_exact = !fields.exact_editions.is_empty();
-    let source_captured = source_exact || !fields.variation_editions.is_empty();
-    let name = entry.name().unwrap_or("");
-    let exact = source_match(entry.abbreviation(), name, &fields.exact_editions);
-    if source_exact && !exact { return None; }
-    if !source_exact && source_captured && entry.source() == "reporters-db"
-        && !source_match(entry.abbreviation(), name, &fields.variation_editions) { return None; }
     if jurisdiction.zip(entry.jurisdiction()).is_some_and(|(written, candidate)|
         !within(written, candidate) && !within(candidate, written)) { return None; }
     if !options.reads_jurisdiction(entry.jurisdiction()) { return None; }
     // An article's year is its volume's ([`crate::Options::year_runs`]).
     if options.year_runs && year_of(fields).is_some_and(|year|
         !entry.holds(fields.volume.as_deref().and_then(|volume| volume.parse().ok()), year)) { return None; }
-    Some((false, priority(entry.jurisdiction(), options), false, false,
-        !source_exact && source_captured && entry.source() == "reporters-db", false, !entry.verified()))
+    Some((false, priority(entry.jurisdiction(), options), false, false, false, false, !entry.verified()))
 }

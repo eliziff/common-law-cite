@@ -208,8 +208,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         if no_report(value, span.clone()) || numbered_on(&value[span.end..]) { continue; }
         let next = anchors.partition_point(|anchor| anchor.span.end <= span.start);
         let overlap = anchors.get_mut(next).filter(|anchor| anchor.span.start < span.end);
-        if overlap.as_ref().is_some_and(|anchor| span.start >= anchor.span.start || anchor.span.end > span.end
-            || anchor.reading.as_ref().is_some_and(crate::classify::Reading::source_captured)) { continue; }
+        if overlap.as_ref().is_some_and(|anchor| span.start >= anchor.span.start || anchor.span.end > span.end) { continue; }
         let mut source = Anchor::new(span.clone(), (Authority::Case, "reporter_grammar"));
         source.read(value);
         let registered = source.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref())

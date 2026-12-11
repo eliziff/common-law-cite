@@ -335,6 +335,7 @@ const TRIG_US_RULE: usize = 0;
 const TRIG_DATABASE: usize = 1;
 const TRIG_INTL: usize = 2;
 const TRIG_SUBSIDIARY: usize = 3;
+const TRIG_US_CODE: usize = 4;
 
 static SECONDARY_TRIGGERS: LazyLock<SecondaryTriggers> = LazyLock::new(|| {
     let specs: &[(u8, usize, usize, &[&str])] = &[
@@ -372,6 +373,12 @@ static SECONDARY_TRIGGERS: LazyLock<SecondaryTriggers> = LazyLock::new(|| {
                 "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
             ],
         ),
+        (
+            TRIG_US_CODE as u8,
+            120,
+            140,
+            &["§", " r.", "\tr.", "Code", "Statutes", "Laws"],
+        ),
     ];
     let mut patterns = Vec::new();
     let mut meta = Vec::new();
@@ -388,8 +395,8 @@ static SECONDARY_TRIGGERS: LazyLock<SecondaryTriggers> = LazyLock::new(|| {
     SecondaryTriggers { ac, meta }
 });
 
-fn scan_secondary_triggers(value: &str) -> [Vec<Hit>; 4] {
-    let mut buckets: [Vec<Hit>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+fn scan_secondary_triggers(value: &str) -> [Vec<Hit>; 5] {
+    let mut buckets: [Vec<Hit>; 5] = Default::default();
     let st = &*SECONDARY_TRIGGERS;
     for m in st.ac.find_overlapping_iter(value) {
         let (bucket, pre, post) = st.meta[m.pattern().as_usize()];
@@ -960,43 +967,8 @@ pub(super) fn secondary_hits(
                 out
             }
             "cite.us.code-section" => {
-                // Every match of `cite.us.code-section` contains `§`, `\br\.`, or `(Code|Statutes|Laws) [Ann.] Sec`.
-                static US_CODE_ANCHOR: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(
-                        r"§|(?-u:\b)r\.|(?-u:\b)(?:Code|Statutes|Laws)(?:\s+Ann\.?)?\s+[Ss]ecs?"
-                    )
-                    .expect("us code anchor")
-                });
-                let mut merged: Vec<Hit> = Vec::new();
-                for m in US_CODE_ANCHOR.find_iter(value) {
-                    let w_start = crate::text::window_start(value, m.start(), 120);
-                    let mut w_end = (m.end() + 140).min(value.len());
-                    while w_end < value.len() && !value.is_char_boundary(w_end) {
-                        w_end += 1;
-                    }
-                    if let Some(last) = merged.last_mut() {
-                        if w_start <= last.end {
-                            last.end = last.end.max(w_end);
-                            continue;
-                        }
-                    }
-                    merged.push(w_start..w_end);
-                }
-                let mut out = Vec::new();
-                for w in merged {
-                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], false) {
-                        hit.start += w.start;
-                        hit.end += w.start;
-                        for (_, g) in &mut groups {
-                            g.start += w.start;
-                            g.end += w.start;
-                        }
-                        if keep(&hit, &groups) {
-                            out.push(hit);
-                        }
-                    }
-                }
-                out
+                let windows = std::mem::take(&mut trig_windows[TRIG_US_CODE]);
+                run_windowed(value, form, windows, false, &keep)
             }
             "cite.us.court-rule" => {
                 let windows = std::mem::take(&mut trig_windows[TRIG_US_RULE]);

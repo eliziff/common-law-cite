@@ -431,12 +431,9 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
                 continue;
             }
         }
-        // Reporter Volume x Year x Page plausibility envelope for short/ambiguous reporters
+        // Reporter Volume x Page plausibility envelope for short/ambiguous reporters
         // (1-3 letter abbreviations like "A.", "P.", "S.", "F.", "Ex.", "Or.", "In.", "So.", "No.").
-        if citation.form == Form::Full
-            && citation.format == Some(crate::model::Format::Reporter)
-            && !citation.fields.exact_editions.is_empty()
-        {
+        if citation.form == Form::Full && citation.format == Some(crate::model::Format::Reporter) {
             let rep_letters = citation
                 .fields
                 .reporter
@@ -455,32 +452,7 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
                     .as_deref()
                     .and_then(|v| v.parse::<u64>().ok())
                     .is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v)));
-                let year_bad = citation.fields.year_number.is_some_and(|yr| {
-                    let yr = yr as i32;
-                    let mut min_start: Option<i32> = None;
-                    let mut max_end: Option<i32> = None;
-                    let mut any_open_end = false;
-                    let mut any_dated = false;
-                    for ed in &citation.fields.exact_editions {
-                        let s = ed.start.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
-                        let e = ed.end.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
-                        if let Some(sy) = s {
-                            any_dated = true;
-                            min_start = Some(min_start.map_or(sy, |cur| cur.min(sy)));
-                        }
-                        match e {
-                            Some(ey) => {
-                                any_dated = true;
-                                max_end = Some(max_end.map_or(ey, |cur| cur.max(ey)));
-                            }
-                            None => any_open_end = true,
-                        }
-                    }
-                    any_dated
-                        && (min_start.is_some_and(|s| yr < s - 3)
-                            || (!any_open_end && max_end.is_some_and(|e| yr > e + 8)))
-                });
-                if page_bad || vol_bad || year_bad {
+                if page_bad || vol_bad {
                     continue;
                 }
             }
@@ -638,9 +610,6 @@ pub(super) fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>)
         citation.fields.reporter = prev_case.fields.reporter.clone();
         citation.fields.reporter_canonical = prev_case.fields.reporter_canonical.clone();
         citation.fields.reporter_id = prev_case.fields.reporter_id.clone();
-        citation.fields.exact_editions = prev_case.fields.exact_editions.clone();
-        citation.fields.variation_editions = prev_case.fields.variation_editions.clone();
-        citation.fields.source_edition = prev_case.fields.source_edition.clone();
         if let Some(sr) = style_range {
             if let Some(st) = st_text {
                 citation.parties = metadata::parties(st);

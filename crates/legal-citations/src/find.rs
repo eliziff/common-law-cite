@@ -405,7 +405,7 @@ fn full_citation(
     anchor: &Anchor,
     previous_end: usize,
     limit: usize,
-    reach: usize,
+    _reach: usize,
     options: Option<&Options>,
 ) -> Citation {
     let mut core = anchor.span.clone();
@@ -539,14 +539,7 @@ fn full_citation(
         limit,
         TailRules {
             core_end: Some(core.end),
-            post_citation: anchor.reading.as_ref().filter(|reading| options.is_some() && reading.source_captured() && !short_form).map(|reading| {
-                let source = match reading.family().0 {
-                        Authority::Case => metadata::PostCitation::Case,
-                        Authority::Journal => metadata::PostCitation::Journal,
-                        _ => metadata::PostCitation::Law,
-                };
-                (source, source_core.end, reach)
-            }),
+            post_citation: None,
             bare_page,
             oscola: false,
             // An online work's pinpoint precedes its link: "(2022) at 2, 13 online: <...>".
@@ -954,17 +947,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
         let mut iter = keep.into_iter();
         cores.retain(|_| iter.next().unwrap_or(true));
     }
-    // Paragraph tokens inside a recognized citation are suppressed by the
-    // source tokenizer's overlap rule; keep those newlines inside its token.
-    let source_spans: Vec<_> = cores.iter().filter_map(|core| match core {
-        Core::Full(anchor) if anchor.reading.as_ref().is_some_and(crate::classify::Reading::source_captured) =>
-            Some(anchor.source_span.as_ref().unwrap_or(&anchor.span)),
-        _ => None,
-    }).collect();
-    let paragraphs: Vec<_> = text.match_indices('\n').map(|(at, _)| at).filter(|at| {
-        let next = source_spans.partition_point(|span| span.end <= *at);
-        source_spans.get(next).is_none_or(|span| *at < span.start)
-    }).collect();
+    let paragraphs: Vec<_> = text.match_indices('\n').map(|(at, _)| at).collect();
     let mut citations = Vec::with_capacity(cores.len());
     let mut floors = Vec::with_capacity(cores.len());
     let mut previous_end = 0;

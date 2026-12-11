@@ -92,7 +92,6 @@ impl Reading {
     }
     pub(crate) fn reported(&self) -> bool { self.fields.reporter.is_some() && self.fields.volume.is_some() }
     pub(crate) fn has_section(&self) -> bool { self.format == Some(Format::Code) && self.fields.section.is_some() }
-    pub(crate) fn source_captured(&self) -> bool { !self.fields.source_groups.is_empty() }
     pub(super) fn new(authority: Authority, format: Option<Format>, reason: &'static str) -> Self {
         Self {
             authority: Some(authority),
@@ -135,7 +134,6 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             }
         }
         mark_not_read(citation, options, candidates.iter().map(|entry| entry.jurisdiction()));
-        let source_captured = !fields.exact_editions.is_empty() || !fields.variation_editions.is_empty();
         let readings = candidates.iter().map(|entry| crate::Interpretation {
             kind: "journal".into(), id: entry.id().to_owned(), canonical: entry.abbreviation().to_owned(),
             jurisdiction: entry.jurisdiction().map(str::to_owned), selected: false, reason: String::new(),
@@ -143,8 +141,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
         let scores = candidates.iter().map(|entry| journal_score(*entry, fields,
             reading.jurisdiction.as_deref(), options)).collect();
         if let Some(journal) = select(citation, readings, scores,
-            reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")
-                .or(source_captured.then_some("citation_grammar"))).map(|at| candidates[at]) {
+            reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at]) {
             fields.reporter_canonical = Some(journal.abbreviation().to_owned());
             if let Some(jurisdiction) = journal.jurisdiction() {
                 reading.jurisdiction.get_or_insert_with(|| jurisdiction.to_owned());
@@ -184,8 +181,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
                 // The reporter grammar captures a database's written citation
                 // year as its volume. Keep that year before a later decision-
                 // date parenthetical (which may name a different year).
-                if reading.format == Some(Format::Database)
-                    && fields.source_groups.get("year").and_then(Option::as_ref).is_none() {
+                if reading.format == Some(Format::Database) {
                     fields.year = fields.volume.as_deref()
                         .filter(|volume| volume.len() == 4 && volume.bytes().all(|byte| byte.is_ascii_digit()))
                         .map(str::to_owned).or(fields.year.take());
@@ -272,12 +268,10 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     reported.reason = "reporter_grammar";
     let Some(court_surface) = neutral.court.clone() else { return reading; };
     let Some(publication_surface) = reported.fields.reporter.clone() else { return reading; };
-    let source = &reading.fields;
+    let _source = &reading.fields;
     let written_jurisdiction = reading.jurisdiction.as_deref();
     neutral.jurisdiction.clone_from(&reading.jurisdiction);
     let mut publication_fields = reported.fields.clone();
-    publication_fields.exact_editions.clone_from(&source.exact_editions);
-    publication_fields.variation_editions.clone_from(&source.variation_editions);
     publication_fields.year = publication_fields.year.or_else(|| citation.fields.year.clone());
     let courts = registry().courts_by_surface(&court_surface);
     let reporters = reporter_candidates(&publication_surface, &publication_fields);
@@ -293,7 +287,6 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     let publication_form = !neutral.bracketed;
     let published = |(unnamed, priority, contradicted, period, variant, form, verified): Score|
         (unnamed, priority, contradicted, period, variant, form || publication_form, verified);
-    let editions_hold = named_editions_hold(&reporters, &publication_fields);
     let reported_bracketed = reported.open.as_deref() == Some("[") || citation.span.text.trim_start().starts_with('[');
     let reporter_rank = reporters.iter().filter_map(|(reporter, canonical)| {
         let ctx = ReporterScoreContext {
@@ -303,8 +296,6 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
             jurisdiction: written_jurisdiction,
             explicit: explicit.as_deref(),
             observed,
-            mirrored: reporters.iter().any(|(other, _)| other.source() == "reporters-db" && other.id() == reporter.id()),
-            editions_hold,
             bracketed: reported_bracketed,
             options,
         };
@@ -344,9 +335,6 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     let next = &alternatives[chosen];
     if next.authority == reading.authority && next.format == reading.format { return reading; }
     let mut next = next.clone();
-    next.fields.source_groups = reading.fields.source_groups;
-    next.fields.exact_editions = reading.fields.exact_editions;
-    next.fields.variation_editions = reading.fields.variation_editions;
     next.short_at = reading.short_at;
     next.jurisdiction = next.jurisdiction.or(reading.jurisdiction);
     next

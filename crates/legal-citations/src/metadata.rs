@@ -198,6 +198,7 @@ pub(crate) fn strip_short_form(text: &str) -> String {
 /// A parenthetical may hold nested parentheses but never runs on for pages.
 const MAX_PARENTHETICAL: usize = 600;
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum PostCitation { Case, Law, Journal }
 
@@ -920,7 +921,7 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
             citation.fields.month = citation.fields.month.take().or(date.month);
             citation.fields.day = citation.fields.day.take().or(date.day);
         }
-        if citation.authority.is_legislation() && citation.fields.source_groups.is_empty() {
+        if citation.authority.is_legislation() {
             if let Some(publication) = citation.parentheticals.iter().find_map(|parenthetical|
                 LAW_PUBLICATION.captures(&parenthetical.content)) {
                 for (name, field) in [("publisher", &mut citation.fields.publisher),

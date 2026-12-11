@@ -505,21 +505,18 @@ fn code(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let surface = fields.series.as_deref().or(fields.reporter.as_deref())?;
     let series = match selected_series(citation, registry, surface) {
         Some(series) => series.id().to_owned(),
-        None => nonempty(fold(fields.source_edition.as_ref()
-            .map_or(surface, |edition| edition.short_name.as_str())))?,
+        None => nonempty(fold(surface))?,
     };
     let section = fields
         .section
         .as_deref()
         .or(fields.page.as_deref())
-        .or_else(|| fields.source_groups.is_empty().then(||
-            citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str())).flatten());
+        .or_else(|| citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str()));
     let section = match section {
         Some(section) => {
             let captures = CODE_SECTION.captures(section.trim().trim_start_matches(['§', ' ', '\u{a0}']))?;
             nonempty(ident(captures.name("section")?.as_str()))?
         }
-        None if !fields.source_groups.is_empty() => "-".into(),
         None => return None,
     };
     let title = fields
@@ -527,24 +524,8 @@ fn code(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .as_deref()
         .and_then(|value| nonempty(ident(value)))
         .unwrap_or_else(|| "-".into());
-    let mut parts = vec!["code".into(), series, title, section];
-    // Eyecite ResourceCitation identity retains the complete source groups.
-    // Keep the shared title/section normalization, but do not discard the
-    // remaining hierarchy or publication identifiers supplied by that grammar.
-    for (name, value) in &fields.source_groups {
-        if matches!(name.as_str(), "reporter" | "section")
-            || matches!(name.as_str(), "title" | "volume") && fields.volume.is_some()
-            || name == "page" && fields.section.is_none()
-            // CFR's source `chapter` is already projected into the title slot.
-            || name == "chapter" && fields.chapter.is_none()
-        {
-            continue;
-        }
-        if let Some(value) = value.as_deref().and_then(|value| nonempty(ident(value))) {
-            parts.extend([ident(name), value]);
-        }
-    }
-    (parts[2] != "-" || parts[3] != "-" || parts.len() > 4).then_some(parts)
+    let parts = vec!["code".into(), series, title, section];
+    (parts[2] != "-" || parts[3] != "-").then_some(parts)
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-﻿//! Compile the source registry into the small records used by citation matching.
+//! Compile the source registry into the small records used by citation matching.
 //! Source fields and keys remain intact in the separately embedded registry API.
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +19,7 @@ fn slug(value: &str) -> String {
     let mut result = String::new();
     let mut separator = false;
     for c in value.nfkd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)) {
-        if matches!(c, '.' | '\'' | 'â€™') { continue; }
+        if matches!(c, '.' | '\'' | '’') { continue; }
         if c.is_ascii_alphanumeric() {
             if separator && !result.is_empty() { result.push('-'); }
             result.push(c.to_ascii_lowercase());
@@ -212,6 +212,187 @@ fn expand(value: &str, variables: &BTreeMap<String, String>) -> String {
     panic!("template exceeds reporters-db's recursion depth: {value}")
 }
 
+/// eyecite's `_relax_ws(re.escape(name))`: a period may be followed by whitespace, and a run of spaces is any.
+fn relaxed(name: &str) -> String {
+    let escaped = legal_grammar::python_escape(name).replace(r"\.", r"\.\s*");
+    let space = |rest: &str| rest.strip_prefix("\\ ").or_else(|| rest.strip_prefix(' ')).map(str::len);
+    let mut relaxed = String::with_capacity(escaped.len());
+    let mut rest = escaped.as_str();
+    while let Some(character) = rest.chars().next() {
+        if space(rest).is_some() {
+            while let Some(left) = space(rest) { rest = &rest[rest.len() - left..]; }
+            relaxed.push_str(r"\s*");
+        } else {
+            relaxed.push(character);
+            rest = &rest[character.len_utf8()..];
+        }
+    }
+    relaxed
+}
+
+/// eyecite's citation extractors (tokenizers._populate_reporter_extractors at its pinned commit) over the registry's
+/// reporters-db tables: each edition's templates (the standard citation when it has none; a law's section sign may be
+/// doubled or closed up), its name and its variations each filled in as eyecite spells them, one extractor per
+/// pattern with its short form beside it, each holding the editions it reads exactly and by variation and the names a
+/// text must write for it to run; and the always-on U.S.C. form the grammar reads. src/us_extractors.rs reads them.
+fn us_extractors(variables: &BTreeMap<String, String>) -> Value {
+    let tables = legal_grammar::load_tables().expect("grammar corpus");
+    let mut editions: Vec<Value> = Vec::new();
+    let mut extractors: Vec<(String, Value)> = Vec::new();
+    let mut add = |template: &str, names: &[String], edition: usize, kind: &str, standard: bool| {
+        let filled = names.iter().map(|name| relaxed(name)).collect::<Vec<_>>().join("|");
+        let pattern = substitute(&expand(template, variables), &BTreeMap::from([("edition".to_owned(), filled)]));
+        let strings: &[String] = if pattern.contains(&relaxed(&names[0])) { names } else { &[] };
+        let short = pattern.replace("(?P<page>", r"at\s?(p(\.|age)?)? (?P<page>");
+        let forms = std::iter::once((pattern.clone(), false)).chain((short != pattern).then_some((short, true)));
+        for (expression, is_short) in forms {
+            let at = match extractors.iter().position(|(seen, _)| *seen == expression) {
+                Some(at) => at,
+                None => {
+                    extractors.push((expression, json!({"exact": [], "variations": [], "strings": [], "short": is_short, "standard": standard})));
+                    extractors.len() - 1
+                }
+            };
+            let cluster = &mut extractors[at].1;
+            cluster[kind].as_array_mut().unwrap().push(json!(edition));
+            cluster["strings"].as_array_mut().unwrap().extend(strings.iter().map(|name| json!(name)));
+        }
+    };
+    for source_name in ["reporters", "laws", "journals"] {
+        let sources = read(&format!("registry/upstream/reporters-db/{source_name}.json"));
+        for (source_key, cluster) in sources.as_object().unwrap() {
+            for source in cluster.as_array().unwrap() {
+                let reporter = json!({"short_name": source_key, "name": source["name"], "cite_type": source["cite_type"], "source": source_name});
+                let rows: Vec<(String, &Value)> = if source_name == "reporters" {
+                    source["editions"].as_object().unwrap().iter().map(|(name, row)| (name.clone(), row)).collect()
+                } else {
+                    vec![(source_key.clone(), source)]
+                };
+                for (name, row) in rows {
+                    let edition = editions.len();
+                    editions.push(json!({"short_name": name, "reporter": reporter, "start": row["start"], "end": row["end"]}));
+                    let variations: Vec<String> = if source_name == "reporters" {
+                        source["variations"].as_object().unwrap().iter().filter(|(_, value)| string(value) == name)
+                            .map(|(key, _)| key.clone()).collect()
+                    } else {
+                        strings(&source["variations"])
+                    };
+                    let templates = row.get("regexes").map(strings).filter(|templates| !templates.is_empty())
+                        .unwrap_or_else(|| vec!["$full_cite".into()]);
+                    for template in templates {
+                        let template = if source_name == "laws" { template.replace("§ ", "§§? ?") } else { template };
+                        let standard = template == "$full_cite" && source_name != "laws";
+                        add(&template, std::slice::from_ref(&name), edition, "exact", standard);
+                        if !variations.is_empty() { add(&template, &variations, edition, "variations", standard); }
+                    }
+                }
+            }
+        }
+    }
+    let mut rows: Vec<Value> = extractors.into_iter().map(|(pattern, mut cluster)| {
+        let pattern = if cluster["short"] == json!(true) {
+            pattern.replace(r"at\s?(p(\.|age)?)? (?P<page>", r"(?P<__short_at>at)\s?(p(\.|age)?)? (?P<page>")
+        } else { pattern };
+        let pattern = format!("(?:^|[^a-zA-Z0-9])(?<__citation>{})(?:[^a-zA-Z0-9]|$)", pattern.replace("(?P<", "(?<"));
+        let mut names: Vec<String> = strings(&cluster["strings"]);
+        names.sort();
+        names.dedup();
+        let mut row = json!({"pattern": pattern});
+        for field in ["exact", "variations"] { row[field] = cluster[field].take(); }
+        row["strings"] = json!(names);
+        for field in ["short", "standard"] { row[field] = cluster[field].take(); }
+        row
+    }).collect();
+    let common = &tables["cite.us.law.common"].entry.pattern;
+    let common = common.strip_prefix("(?<![A-Za-z0-9])").unwrap_or(common);
+    let common = common.strip_suffix("(?![A-Za-z0-9])").unwrap_or(common);
+    let usc: Vec<usize> = editions.iter().enumerate()
+        .filter(|(_, edition)| edition["short_name"] == json!("U.S.C.") && edition["reporter"]["source"] == json!("laws"))
+        .map(|(at, _)| at).collect();
+    rows.push(json!({"pattern": format!("(?<![A-Za-z0-9])(?<__citation>{common})(?![A-Za-z0-9])"), "exact": usc,
+        "variations": [], "strings": [], "short": false, "standard": true, "ecmascript": true}));
+    json!({"editions": editions, "extractors": rows})
+}
+
+/// The literal screens src/grammar_literals.rs reads, worked out here once instead of at every start: for each grammar
+/// entry, the literals one of which its every match holds as each compiler reads it (linear, backtracking, Python,
+/// ASCII-bounded) and the group its every match opens with; for each US extractor, its pattern's. `null` where there
+/// are none or the entry does not compile that way.
+fn compile_grammar_literals(out: &Path, extractors: Option<&Value>) {
+    use legal_grammar::table::{blob, rows, words, StringsWriter};
+    let ok = |value: legal_grammar::Result<Option<Vec<String>>>| value.ok().flatten();
+    let mut text = StringsWriter::default();
+    let mut pool = Vec::new();
+    let mut push_run = |values: Option<Vec<String>>, text: &mut StringsWriter| -> [u32; 2] {
+        let Some(values) = values else { return [u32::MAX, 0]; };
+        let start = pool.len() as u32;
+        let len = values.len() as u32;
+        for value in values { pool.push(text.id(&value)); }
+        [start, len]
+    };
+    let mut ids: Vec<String> = legal_grammar::load_tables().expect("grammar corpus").keys().cloned().collect();
+    ids.sort();
+    let mut entries = Vec::with_capacity(ids.len() * 8);
+    for id in &ids {
+        entries.push(text.id(id));
+        entries.extend(push_run(ok(legal_grammar::ecmascript_table_entry_literals(id)), &mut text));
+        entries.extend(push_run(ok(legal_grammar::table_entry_literals(id)), &mut text));
+        entries.extend(push_run(ok(legal_grammar::ascii_bounded_table_entry_literals(id)), &mut text));
+        entries.push(legal_grammar::ecmascript_table_entry_leading_group(id).ok().flatten()
+            .map_or(u32::MAX, |leading| text.id(&leading)));
+    }
+    let mut ext_rows = Vec::new();
+    for extractor in extractors.into_iter().flat_map(|data| data["extractors"].as_array().unwrap()) {
+        let pattern = string(&extractor["pattern"]);
+        let lits = if extractor["ecmascript"] == json!(true) {
+            ok(legal_grammar::ecmascript_backtracking_pattern_literals(pattern, ""))
+        } else {
+            ok(legal_grammar::python_pattern_literals(pattern, ""))
+        };
+        ext_rows.extend(push_run(lits, &mut text));
+    }
+    let [offsets, arena] = text.sections();
+    std::fs::write(out.join("grammar-literals.bin"),
+        blob(&[offsets, arena, rows(&entries, 8), rows(&ext_rows, 2), words(pool)])).expect("compiled grammar literals");
+}
+
+/// The extractors as the blob src/us_extractors.rs reads: strings (sections 0 and 1); extractor rows (2) of pattern,
+/// exact editions, variation editions and names (each a run in the pool, 3: start and length) and flags; edition rows
+/// (4) of short name, reporter short name, name, cite type and source, start and end.
+fn compile_us_extractors(out: &Path, data: &Value) {
+    use legal_grammar::table::{blob, rows, words, StringsWriter};
+    let mut text = StringsWriter::default();
+    let (mut extractors, mut pool, mut editions) = (Vec::new(), Vec::new(), Vec::new());
+    let run = |values: Vec<u32>, pool: &mut Vec<u32>| {
+        let start = pool.len() as u32;
+        let len = values.len() as u32;
+        pool.extend(values);
+        [start, len]
+    };
+    for extractor in data["extractors"].as_array().unwrap() {
+        let indices = |field: &str| extractor[field].as_array().unwrap().iter()
+            .map(|index| u32::try_from(index.as_u64().unwrap()).unwrap()).collect::<Vec<_>>();
+        let flag = |field: &str, bit: u32| if extractor.get(field).and_then(Value::as_bool).unwrap_or(false) { bit } else { 0 };
+        extractors.push(text.id(string(&extractor["pattern"])));
+        extractors.extend(run(indices("exact"), &mut pool));
+        extractors.extend(run(indices("variations"), &mut pool));
+        let names = extractor["strings"].as_array().unwrap().iter().map(|name| text.id(string(name))).collect();
+        extractors.extend(run(names, &mut pool));
+        extractors.push(flag("short", 1) | flag("standard", 2) | flag("ecmascript", 4));
+    }
+    for edition in data["editions"].as_array().unwrap() {
+        let reporter = &edition["reporter"];
+        for value in [&edition["short_name"], &reporter["short_name"], &reporter["name"], &reporter["cite_type"], &reporter["source"]] {
+            editions.push(text.id(string(value)));
+        }
+        for date in [&edition["start"], &edition["end"]] {
+            editions.push(date.as_str().map_or(u32::MAX, |date| text.id(date)));
+        }
+    }
+    let [offsets, arena] = text.sections();
+    std::fs::write(out.join("us-extractors.bin"),
+        blob(&[offsets, arena, rows(&extractors, 8), words(pool), rows(&editions, 7)])).expect("compiled US extractors");
+}
 
 /// One named row: a registry row a citation names, its names (`exact`) and variations, and its templates.
 fn named_row(table: &str, edition: &str, source: &str, jurisdiction: &str, variations: Vec<String>, templates: Vec<String>) -> Value {
@@ -898,7 +1079,9 @@ pub fn compile(out: &Path) {
     }
     compile_registry_index(out, &index);
     compile_named(out, named);
-    compile_grammar_literals(out, None);
+    let extractors = std::env::var_os("CARGO_FEATURE_US").is_some().then(|| us_extractors(&template_variables()));
+    if let Some(extractors) = &extractors { compile_us_extractors(out, extractors); }
+    compile_grammar_literals(out, extractors.as_ref());
     if std::env::var_os("CARGO_FEATURE_REGISTRY_SOURCE").is_some() {
         for table in ["reporters", "laws", "journals"] {
             let mut positions = Map::new();
