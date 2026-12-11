@@ -618,6 +618,47 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         resolve::set_antecedents(&mut citations, &resolutions);
         resolutions
     } else { Vec::new() };
+    apply_post_extract_filters(&mut citations, &resolutions, text, options);
+    (citations, parts, resolutions)
+}
+
+impl SplitTier {
+    /// Whether a secondary form reason is allowed in `self` (Safest & Safe exclude heuristic/ambiguous
+    /// secondary discovery families in one shared place rather than duplicating lists in finder & post-filter).
+    pub(crate) fn allows_secondary_reason(self, reason: &str) -> bool {
+        if self == Self::Safest && reason == "book_grammar" {
+            return false;
+        }
+        if !matches!(self, Self::Safest | Self::Safe) {
+            return true;
+        }
+        !matches!(
+            reason,
+            "court_file_grammar"
+                | "commonwealth_docket_grammar"
+                | "ke_case_grammar"
+                | "in_writ_grammar"
+                | "database_grammar"
+                | "online_grammar"
+                | "report_grammar"
+                | "encyclopedia_grammar"
+                | "paper_grammar"
+                | "parliamentary_grammar"
+                | "constitution_name_grammar"
+                | "law_commission_grammar"
+                | "foreign_court_grammar"
+                | "news_grammar"
+        )
+    }
+}
+
+/// Apply post-extraction header-era, caption, and tier confidence gates.
+fn apply_post_extract_filters(
+    citations: &mut Vec<Citation>,
+    resolutions: &[resolve::Resolution],
+    text: &str,
+    options: &Options,
+) {
     // Document-Era Causality Veto: if the document header states an explicit decision/filing year,
     // reject short/ambiguous reporter collisions whose year exceeds doc_year + 1.
     if let Some(doc_year) = infer_document_header_year(text) {
@@ -643,14 +684,10 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
             .map(|r| r.index)
             .collect();
         citations.retain(|c| {
-            if c.form == Form::Reference
+            !(c.form == Form::Reference
                 && c.antecedent.is_none()
                 && !resolved_source.contains(&c.index)
-                && c.reasons.iter().any(|r| r == "author_year_reference")
-            {
-                return false;
-            }
-            true
+                && c.reasons.iter().any(|r| r == "author_year_reference"))
         });
     }
     if let Some(units) = options.units.as_deref() {
@@ -669,30 +706,14 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     }
     if matches!(options.split_tier, SplitTier::Safest | SplitTier::Safe) {
         citations.retain(|c| {
-            // Gate lower-precision (<25:1) discovery rules to Moderate/Aggressive so Safe targets 25:1+.
-            let noisy_for_safe = c.reasons.iter().any(|r| {
-                matches!(
-                    r.as_str(),
-                    "court_file_grammar"
-                        | "commonwealth_docket_grammar"
-                        | "ke_case_grammar"
-                        | "in_writ_grammar"
-                        | "database_grammar"
-                        | "bare_case_style"
-                        | "short_form_mention"
-                        | "author_year_reference"
-                        | "online_grammar"
-                        | "report_grammar"
-                        | "encyclopedia_grammar"
-                        | "paper_grammar"
-                        | "parliamentary_grammar"
-                        | "constitution_name_grammar"
-                        | "law_commission_grammar"
-                        | "foreign_court_grammar"
-                        | "news_grammar"
-                ) || (r == "book_grammar" && c.fields.publisher.is_none())
-            });
-            !noisy_for_safe
+            !c.reasons.iter().any(|r| {
+                !options.split_tier.allows_secondary_reason(r)
+                    || matches!(
+                        r.as_str(),
+                        "bare_case_style" | "short_form_mention" | "author_year_reference"
+                    )
+                    || (r == "book_grammar" && c.fields.publisher.is_none())
+            })
         });
     }
     if options.split_tier == SplitTier::Safest {
@@ -739,9 +760,10 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     if options.remove_ambiguous {
         citations.retain(|citation| !citation.is_ambiguous());
     }
-    citations.retain(|citation| options.authorities.as_ref().is_none_or(|listed| listed.contains(&citation.authority))
-        && options.forms.as_ref().is_none_or(|listed| listed.contains(&citation.form)));
-    (citations, parts, resolutions)
+    citations.retain(|citation| {
+        options.authorities.as_ref().is_none_or(|listed| listed.contains(&citation.authority))
+            && options.forms.as_ref().is_none_or(|listed| listed.contains(&citation.form))
+    });
 }
 
 /// Infer a document's own decision/filing year from explicit header date cues in the first 1,500 chars.

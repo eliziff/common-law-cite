@@ -679,37 +679,12 @@ pub(super) fn secondary_hits(
     // Single pass for closing-quote + parenthetical windows shared by `dated`, `news`, and `periodical`.
     // Tuple: `(quote_start, is_single_quote, immediate_paren, window_end)`.
     let quote_paren_hits: OnceCell<Vec<(usize, bool, bool, usize)>> = OnceCell::new();
-    let allows_form_tier = |reason: &str| -> bool {
-        if tier == crate::SplitTier::Safest && reason == "book_grammar" {
-            return false;
-        }
-        if !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe) {
-            return true;
-        }
-        !matches!(
-            reason,
-            "court_file_grammar"
-                | "commonwealth_docket_grammar"
-                | "ke_case_grammar"
-                | "in_writ_grammar"
-                | "database_grammar"
-                | "online_grammar"
-                | "report_grammar"
-                | "encyclopedia_grammar"
-                | "paper_grammar"
-                | "parliamentary_grammar"
-                | "constitution_name_grammar"
-                | "law_commission_grammar"
-                | "foreign_court_grammar"
-                | "news_grammar"
-        )
-    };
     let needed: Vec<bool> = SECONDARY_FORMS
         .iter()
         .map(|form| {
             (!form.relaxed || include_relaxed)
                 && allows_form_jur(form.id)
-                && allows_form_tier(form.reason)
+                && tier.allows_secondary_reason(form.reason)
                 && (form.guides.is_empty()
                     || styles.is_none_or(|styles| styles.iter().any(|style| form.guides.contains(style))))
         })

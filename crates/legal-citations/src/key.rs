@@ -113,6 +113,18 @@ pub(crate) fn identity(citation: &Citation) -> Option<&str> {
     citation.alias.as_ref().map(|target| target.key.as_str()).or(citation.key.as_deref())
 }
 
+/// Write `"4:kind:a:b..."` straight into a single buffer without intermediate `Vec<String>`/`join` allocs.
+fn finish_key(parts: &[&str]) -> String {
+    let cap = KEY_VERSION.len() + parts.iter().map(|p| 1 + p.len()).sum::<usize>();
+    let mut out = String::with_capacity(cap);
+    out.push_str(KEY_VERSION);
+    for part in parts {
+        out.push(':');
+        out.push_str(part);
+    }
+    out
+}
+
 /// The structural v3 key against `registry`, before evidence-backed parallels.
 pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
     if citation.form != Form::Full {
@@ -126,26 +138,25 @@ pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
         let title = citation.style.as_ref().map(|style| style.text.as_str())
             .or(citation.fields.instrument_title.as_deref()).unwrap_or(&citation.span.text);
         if let Some(key) = named_constitution(title) {
-            return Some(format!("{KEY_VERSION}:{key}"));
+            return Some(finish_key(&[key]));
         }
     }
-    let parts = match citation.format? {
-        Format::Neutral => neutral(citation, registry)?,
-        Format::Reporter | Format::Publication if citation.authority == Authority::Journal => journal(citation, registry)?,
-        Format::Reporter => reporter(citation, registry)?,
-        Format::CanLii => vec![
-            "canlii".into(),
-            year(citation.fields.year.as_deref()?)?,
-            num(citation.fields.number.as_deref().or(citation.fields.page.as_deref())?)?,
-        ],
-        Format::Database => database(citation, registry)?,
-        Format::Docket => docket(citation, registry)?,
-        Format::StatuteVolume => statute(citation, registry)?,
-        Format::RegulationSeries => regulation(citation, registry)?,
-        Format::Code => code(citation, registry)?,
-        Format::Publication | Format::Url => return None,
-    };
-    Some(format!("{KEY_VERSION}:{}", parts.join(":")))
+    match citation.format? {
+        Format::Neutral => neutral(citation, registry),
+        Format::Reporter | Format::Publication if citation.authority == Authority::Journal => journal(citation, registry),
+        Format::Reporter => reporter(citation, registry),
+        Format::CanLii => {
+            let y = year(citation.fields.year.as_deref()?)?;
+            let n = num(citation.fields.number.as_deref().or(citation.fields.page.as_deref())?)?;
+            Some(finish_key(&["canlii", &y, &n]))
+        }
+        Format::Database => database(citation, registry),
+        Format::Docket => docket(citation, registry),
+        Format::StatuteVolume => statute(citation, registry),
+        Format::RegulationSeries => regulation(citation, registry),
+        Format::Code => code(citation, registry),
+        Format::Publication | Format::Url => None,
+    }
 }
 
 /// Why [`key_for_text`] could not produce a key.
@@ -261,15 +272,12 @@ pub(crate) fn single_key(citations: &[Citation]) -> Result<String, KeyError> {
 // ---------------------------------------------------------------------------
 // Kinds
 
-fn neutral(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn neutral(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let court = court_id(citation, registry)?;
-    Some(vec![
-        "neutral".into(),
-        year(fields.year.as_deref()?)?,
-        court,
-        num(fields.number.as_deref().or(fields.page.as_deref())?)?,
-    ])
+    let y = year(fields.year.as_deref()?)?;
+    let n = num(fields.number.as_deref().or(fields.page.as_deref())?)?;
+    Some(finish_key(&["neutral", &y, &court, &n]))
 }
 
 /// The citation's registry court: its own, else the one its neutral identifier names.
@@ -329,7 +337,7 @@ pub(crate) fn reporter_component(
     }
 }
 
-fn reporter(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let (component, year_volume) = reporter_component(citation, registry)?;
     // A page in Roman numerals is a volume's front matter ("[1987] 1 S.C.R. ix"), no decision's report.
@@ -337,18 +345,20 @@ fn reporter(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let volume = fields.volume.as_deref().and_then(num);
     let bracketed = citation.span.text.trim_start().starts_with('[');
     let with_year = year_volume.unwrap_or(bracketed);
-    let mut parts = vec!["reporter".to_owned(), component];
     if with_year {
-        parts.push(year(fields.year.as_deref()?)?);
-        parts.extend(volume);
+        let y = year(fields.year.as_deref()?)?;
+        if let Some(v) = volume.as_deref() {
+            Some(finish_key(&["reporter", &component, &y, v, &page]))
+        } else {
+            Some(finish_key(&["reporter", &component, &y, &page]))
+        }
     } else {
-        parts.push(volume?);
+        let v = volume?;
+        Some(finish_key(&["reporter", &component, &v, &page]))
     }
-    parts.push(page);
-    Some(parts)
 }
 
-fn journal(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn journal(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let (component, _) = reporter_component(citation, registry)?;
     let page = num(fields.page.as_deref()?)?;
@@ -361,10 +371,10 @@ fn journal(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         Some(volume) => volume,
         None => year(fields.year.as_deref()?)?,
     };
-    Some(vec!["journal".into(), component, volume, page])
+    Some(finish_key(&["journal", &component, &volume, &page]))
 }
 
-fn database(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn database(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let surface = fields
         .reporter_canonical
@@ -377,14 +387,19 @@ fn database(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .map_or(trimmed, |at| &trimmed[..at]);
     // Source reporter grammars capture a database's citation year as
     // its volume. A parenthetical decision date is separate metadata.
-    let year = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
+    let y = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
     // A SOQUIJ number begins with its year ("EYB 2008-151766"): the number is what follows it.
     let number = fields.number.as_deref().or(fields.page.as_deref())?;
-    let number = number.strip_prefix(&format!("{year}-")).unwrap_or(number);
-    Some(vec!["database".into(), nonempty(fold(trimmed))?, year, num(number)?])
+    let number = number
+        .strip_prefix(y.as_str())
+        .and_then(|rest| rest.strip_prefix('-'))
+        .unwrap_or(number);
+    let folded = nonempty(fold(trimmed))?;
+    let n = num(number)?;
+    Some(finish_key(&["database", &folded, &y, &n]))
 }
 
-fn docket(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn docket(citation: &Citation, registry: &Registry) -> Option<String> {
     // A dated unreported decision is not the file itself: several decisions
     // can share a docket. Keep a document-local identity until its decision
     // identity can be represented without conflating those decisions.
@@ -392,7 +407,8 @@ fn docket(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
     let fields = &citation.fields;
     let court = registry_court(citation, registry)?;
     let docket = fields.docket.as_deref().or(fields.number.as_deref())?;
-    Some(vec!["docket".into(), court, nonempty(ident(docket))?])
+    let d = nonempty(ident(docket))?;
+    Some(finish_key(&["docket", &court, &d]))
 }
 
 fn series_parts(citation: &Citation, registry: &Registry) -> (String, String) {
@@ -418,7 +434,7 @@ pub(crate) fn chapter_number(chapter: &str) -> &str {
     LABEL.find(chapter).map_or(chapter, |label| chapter[label.end()..].trim()).trim()
 }
 
-fn statute(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn statute(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let chapter = nonempty(ident(chapter_number(fields.chapter.as_deref()?)))?;
     let (jurisdiction, series) = series_parts(citation, registry);
@@ -428,10 +444,10 @@ fn statute(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .or(fields.regnal.as_deref())
         .and_then(|value| nonempty(ident(value)))
         .unwrap_or_else(|| "-".into());
-    Some(vec!["statute".into(), jurisdiction, series, year, chapter])
+    Some(finish_key(&["statute", &jurisdiction, &series, &year, &chapter]))
 }
 
-fn regulation(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn regulation(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let (jurisdiction, series) = series_parts(citation, registry);
     let written = fields.regulation.as_deref().or(fields.number.as_deref());
@@ -458,7 +474,7 @@ fn regulation(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
             .unwrap_or_else(|| "-".into());
         (year, num(number)?)
     };
-    Some(vec!["regulation".into(), jurisdiction, series, year_part, number])
+    Some(finish_key(&["regulation", &jurisdiction, &series, &year_part, &number]))
 }
 
 fn digit_pair<'a>(left: &'a str, right: &'a str) -> Option<(&'a str, &'a str)> {
@@ -500,7 +516,7 @@ fn regulation_year(value: &str) -> Option<String> {
     }
 }
 
-fn code(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
+fn code(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let surface = fields.series.as_deref().or(fields.reporter.as_deref())?;
     let series = match selected_series(citation, registry, surface) {
@@ -524,8 +540,7 @@ fn code(citation: &Citation, registry: &Registry) -> Option<Vec<String>> {
         .as_deref()
         .and_then(|value| nonempty(ident(value)))
         .unwrap_or_else(|| "-".into());
-    let parts = vec!["code".into(), series, title, section];
-    (parts[2] != "-" || parts[3] != "-").then_some(parts)
+    (title != "-" || section != "-").then(|| finish_key(&["code", &series, &title, &section]))
 }
 
 // ---------------------------------------------------------------------------
@@ -673,6 +688,15 @@ pub(crate) fn titled_chapters(citations: &mut [Citation]) {
 /// often, the one cited with its Act's title. It takes that citation's chapter and key, and says so
 /// in its reasons ("ocr_twin"). Chapters cited alike are left as written.
 pub(crate) fn ocr_twins(citations: &mut [Citation]) {
+    if citations
+        .iter()
+        .filter(|c| c.form == Form::Full && c.authority.is_legislation() && c.key.is_some() && c.fields.chapter.is_some())
+        .take(2)
+        .count()
+        < 2
+    {
+        return;
+    }
     let confused = |chapter: &str| chapter.chars().map(|character| match character {
         'G' => 'C', 'O' | 'o' | 'Q' => '0', 'l' | 'I' => '1', 'S' => '5', 'B' => '8',
         other => other.to_ascii_uppercase() }).collect::<String>();
