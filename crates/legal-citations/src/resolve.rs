@@ -175,7 +175,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         .filter(|c| c.form == Form::Full)
         .map(|c| c.index)
         .collect();
-    let clustered = authorities_with_resolutions(citations, links, &[]).into_iter().flat_map(|cluster| {
+    let clustered = authorities::full_clusters(citations, links).into_iter().flat_map(|cluster| {
         let first = cluster
             .iter()
             .copied()

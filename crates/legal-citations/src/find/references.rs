@@ -412,18 +412,14 @@ pub(super) fn case_name_references(
                 ).expect("litigant appositive regex")
             });
             let mut set = std::collections::HashSet::new();
-            for m in PERSON_TITLE.find_iter(text) {
-                if let Some(c) = PERSON_TITLE.captures(&text[m.start()..m.end()]) {
-                    if let Some(n) = c.name("name") {
-                        set.insert(n.as_str().to_ascii_lowercase());
-                    }
+            for c in PERSON_TITLE.captures_iter(text) {
+                if let Some(n) = c.name("name") {
+                    set.insert(n.as_str().to_ascii_lowercase());
                 }
             }
-            for m in LITIGANT_APPOS.find_iter(text) {
-                if let Some(c) = LITIGANT_APPOS.captures(&text[m.start()..m.end()]) {
-                    if let Some(n) = c.name("name") {
-                        set.insert(n.as_str().to_ascii_lowercase());
-                    }
+            for c in LITIGANT_APPOS.captures_iter(text) {
+                if let Some(n) = c.name("name") {
+                    set.insert(n.as_str().to_ascii_lowercase());
                 }
             }
             set
@@ -488,29 +484,10 @@ pub(super) fn case_name_references(
             }
             let mut written = matched.clone();
             if (is_titled_statute || authority == Authority::Case) && tail.pinpoints.is_empty() {
-                let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-                let prev_end = previous_end.max(line_start);
-                if let Some(before) = text.get(prev_end..start) {
-                    let bt = before.trim_end_matches([' ', '\t']);
-                    if bt.ends_with(" of")
-                        || bt.ends_with(" the")
-                        || bt.ends_with(" under")
-                        || bt.ends_with(" to")
-                        || bt.ends_with(" in")
-                    {
-                        if let Some(captures) = PRE_OF_LOCATOR.captures(before) {
-                            if let (Some(full), Some(pin)) = (captures.name("full"), captures.name("pin")) {
-                                let loc_start = prev_end + full.start();
-                                if !taken.overlaps(&(loc_start..end)) {
-                                    let pin_start = prev_end + pin.start();
-                                    let pin_end = prev_end + pin.end();
-                                    tail.pinpoints = metadata::pinpoint_group(text, pin_start, pin_end, false)
-                                        .map(|(pins, _)| pins)
-                                        .unwrap_or_default();
-                                    written = loc_start..end;
-                                }
-                            }
-                        }
+                if let Some((loc_start, pins)) = pre_of_locator(text, previous_end, start) {
+                    if !taken.overlaps(&(loc_start..end)) {
+                        tail.pinpoints = pins;
+                        written = loc_start..end;
                     }
                 }
             }
@@ -672,11 +649,24 @@ pub(super) fn case_name_references(
                 || in_unit(pos, crate::UnitKind::Index)
                 || in_unit(pos, crate::UnitKind::Heading)
         };
-        if text.contains(" v ") || text.contains(" v.") || text.contains(" c ") || text.contains(" c.") {
-            for m_full in R_V_PINPOINT.find_iter(text) {
-                let Some(captures) = R_V_PINPOINT.captures(&text[m_full.start()..m_full.end()]) else { continue };
+        static V_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
+            std::sync::LazyLock::new(|| {
+                aho_corasick::AhoCorasick::builder()
+                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+                    .build([" v ", " v.", " c ", " c.", " v\t", " c\t"])
+                    .expect("v trig dfa")
+            });
+        static R_PAREN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
+            std::sync::LazyLock::new(|| {
+                aho_corasick::AhoCorasick::builder()
+                    .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+                    .build(["R (", "R. (", "R("])
+                    .expect("r paren trig dfa")
+            });
+        if V_TRIG.is_match(text) {
+            for captures in R_V_PINPOINT.captures_iter(text) {
                 let Some(m) = captures.name("case") else { continue };
-                let written = (m_full.start() + m.start())..(m_full.start() + m.end());
+                let written = m.start()..m.end();
                 if taken.overlaps(&written) || is_non_body(written.start) {
                     continue;
                 }
@@ -695,7 +685,7 @@ pub(super) fn case_name_references(
                 );
             }
         }
-        if text.contains("R (") || text.contains("R. (") || text.contains("R(") {
+        if R_PAREN_TRIG.is_match(text) {
             for m in R_PAREN_V.find_iter(text) {
                 let written = m.start()..m.end();
                 if taken.overlaps(&written) || is_non_body(written.start) {
@@ -1350,80 +1340,72 @@ pub(crate) fn short_form_references(
                 let limit = taken.next_start(matched_end, text.len()).min(
                     crate::text::line_window_end(text, matched_end, text.len().saturating_sub(matched_end)),
                 );
-                let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
-                if tail.pinpoints.is_empty() {
-                    if let Some((pinpoints, paren_end)) = tail
-                        .parentheticals
-                        .first()
-                        .and_then(|part| parse_parenthesized_pinpoints(text, part))
-                    {
-                        tail.pinpoints = pinpoints;
-                        tail.end = tail.end.max(paren_end);
+                let pinless_kept = allow_pinless_mention && (bare || allow_bare);
+                let mut cached_tail = (pinless_kept
+                    || metadata::tail_can_have_pinpoint_or_paren(text, matched_end, limit))
+                .then(|| {
+                    let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
+                    if tail.pinpoints.is_empty() {
+                        if let Some((pinpoints, paren_end)) = tail
+                            .parentheticals
+                            .first()
+                            .and_then(|part| parse_parenthesized_pinpoints(text, part))
+                        {
+                            tail.pinpoints = pinpoints;
+                            tail.end = tail.end.max(paren_end);
+                        }
                     }
-                }
-                if !tail.pinpoints.is_empty() {
+                    tail
+                });
+                if cached_tail.as_ref().is_some_and(|t| !t.pinpoints.is_empty()) {
                     let citation = name_reference(
                         text,
                         &name,
                         start..matched_end,
                         ref_authority,
                         "short_form_reference",
-                        tail,
+                        cached_tail.take().unwrap(),
                     );
                     taken.push(citation.full_span.start..citation.full_span.end);
                     found.push(citation);
                     continue;
                 }
-                let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-                let prev_end = taken.previous_end(start).max(line_start);
-                if let Some(captures) = text
-                    .get(prev_end..start)
-                    .filter(|before| ends_with_pre_of_connector(before))
-                    .and_then(|before| PRE_OF_LOCATOR.captures(before))
-                {
-                    if let Some(full) = captures.name("full") {
-                        let loc_start = prev_end + full.start();
-                        if !taken.overlaps(&(loc_start..matched_end)) {
-                            if let Some(pin) = captures.name("pin") {
-                                let pin_start = prev_end + pin.start();
-                                let pin_end = prev_end + pin.end();
-                                let parsed_pins = metadata::pinpoint_group(text, pin_start, pin_end, false)
-                                    .map(|(pins, _)| pins)
-                                    .unwrap_or_default();
-                                tail.pinpoints = parsed_pins;
-                                let mut citation = name_reference(
-                                    text,
-                                    &name,
-                                    loc_start..matched_end,
-                                    ref_authority,
-                                    "short_form_reference",
-                                    tail,
-                                );
-                                if !citation.pinpoints.is_empty()
-                                    && !citation.reasons.iter().any(|r| r == "pinpoint_grammar")
-                                {
-                                    citation.reasons.push("pinpoint_grammar".to_owned());
-                                }
-                                taken.push(citation.full_span.start..citation.full_span.end);
-                                found.push(citation);
-                                continue;
-                            }
+                if let Some((loc_start, pins)) = pre_of_locator(text, taken.previous_end(start), start) {
+                    if !taken.overlaps(&(loc_start..matched_end)) {
+                        let mut tail = cached_tail.unwrap_or_else(|| {
+                            metadata::tail(text, matched_end, limit, TailRules::default())
+                        });
+                        tail.pinpoints = pins;
+                        let mut citation = name_reference(
+                            text,
+                            &name,
+                            loc_start..matched_end,
+                            ref_authority,
+                            "short_form_reference",
+                            tail,
+                        );
+                        if !citation.pinpoints.is_empty()
+                            && !citation.reasons.iter().any(|r| r == "pinpoint_grammar")
+                        {
+                            citation.reasons.push("pinpoint_grammar".to_owned());
                         }
+                        taken.push(citation.full_span.start..citation.full_span.end);
+                        found.push(citation);
+                        continue;
                     }
                 }
-                if !allow_pinless_mention || (!bare && !allow_bare) {
-                    continue;
+                if pinless_kept {
+                    let citation = name_reference(
+                        text,
+                        &name,
+                        start..matched_end,
+                        ref_authority,
+                        "short_form_mention",
+                        cached_tail.unwrap(),
+                    );
+                    taken.push(citation.full_span.start..citation.full_span.end);
+                    found.push(citation);
                 }
-                let citation = name_reference(
-                    text,
-                    &name,
-                    start..matched_end,
-                    ref_authority,
-                    "short_form_mention",
-                    tail,
-                );
-                taken.push(citation.full_span.start..citation.full_span.end);
-                found.push(citation);
             }
         }
     }

@@ -508,6 +508,14 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
             if raw_end < text.len() && text.as_bytes()[raw_end].is_ascii_alphabetic() {
                 continue;
             }
+            if !selection.roman_pages
+                && !text[raw_end..(raw_end + 64).min(text.len())]
+                    .as_bytes()
+                    .iter()
+                    .any(|&b| b.is_ascii_digit() || b == b'_')
+            {
+                continue;
+            }
             // A comma or semicolon parts two names; any other mark does too where the name is read in another case.
             let (marks, cased) = (&index.marks[hit.pattern().as_usize()], compacted[hit.start()..hit.end()] == *name);
             if text[start..raw_end].chars().any(|character| !character.is_alphanumeric() && !character.is_whitespace()
@@ -547,10 +555,7 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
     selection: &Selection, found: &mut Vec<Named>) {
     // Hoist name-level properties out of `by_shape` and bound the trailing slice to 128 bytes.
-    let mut tail_end = (name.end + 128).min(text.len());
-    while tail_end < text.len() && !text.is_char_boundary(tail_end) {
-        tail_end += 1;
-    }
+    let tail_end = crate::text::window_end(text, name.end, 128);
     let tail_slice = &text[name.end..tail_end];
     if !selection.roman_pages
         && !tail_slice.as_bytes()[..tail_slice.len().min(48)]
@@ -564,7 +569,8 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         && two_digits
         && text[name.clone()].chars().filter(|character| character.is_alphanumeric()).count() >= 2;
     let shift = usize::from(joined);
-    let mut padded: Option<String> = None;
+    let padded = joined.then(|| format!(" {tail_slice}"));
+    let rest = padded.as_deref().unwrap_or(tail_slice);
 
     let window_start_pos = crate::text::window_start(text, name.start, HEAD_WINDOW);
     let head_slice = &text[window_start_pos..name.start];
@@ -582,7 +588,19 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         if head.is_none() && text[..name.start].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
         // Fast O(1) digit pre-check before invoking head regex.
         if *head_needs_digit && !head_has_digit { continue; }
-        // Check bounded 160-byte head prefix BEFORE running full-remainder tail/short regexes or padding.
+        // Anchored `tail` at byte 0 of `rest` rejects non-citations in O(1) before scanning the 160-byte `head` slice.
+        let mut tail_read = Vec::new();
+        let Some((tail_range, short_at_rel)) = tail
+            .capture_into(rest, name.end - shift, &mut tail_read, "__tail")
+            .or_else(|| {
+                short
+                    .as_ref()
+                    .and_then(|short| short.capture_into(rest, name.end - shift, &mut tail_read, "__tail"))
+            })
+        else {
+            continue;
+        };
+        if !selection.roman_pages && !arabic(text, &tail_read) { continue; }
         let mut read = Vec::new();
         let start = match head {
             None => name.start,
@@ -610,21 +628,7 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
                 window_start_pos + matched
             }
         };
-        let rest = if joined {
-            padded.get_or_insert_with(|| format!(" {tail_slice}")).as_str()
-        } else {
-            tail_slice
-        };
-        let Some((tail_range, short_at_rel)) = tail
-            .capture_into(rest, name.end - shift, &mut read, "__tail")
-            .or_else(|| {
-                short
-                    .as_ref()
-                    .and_then(|short| short.capture_into(rest, name.end - shift, &mut read, "__tail"))
-            })
-        else {
-            continue;
-        };
+        read.extend(tail_read);
         read.push(("reporter".to_owned(), name.clone()));
         if !selection.roman_pages && !arabic(text, &read) { continue; }
         let end = name.end + tail_range.end - shift;

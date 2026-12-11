@@ -124,47 +124,39 @@ pub(super) fn words(value: &str) -> Vec<String> {
 /// Insolvency Act" spells BIA, "Companies' Creditors Arrangement Act" CCAA).
 pub(super) fn acronym_of(title: &str) -> String {
     // Words in parentheses ("Income Tax Act (Canada)") are no part of it.
-    let mut depth = 0usize;
-    let title = title
-        .chars()
-        .filter(|&character| {
-            match character {
-                '(' => depth += 1,
-                ')' => {
-                    depth = depth.saturating_sub(1);
-                    return false;
+    let is_stopword = |w: &str| {
+        matches!(w.len(), 2 | 3 | 10)
+            && ["and", "of", "the", "for", "to", "on", "in", "respecting", "et", "de", "la", "le", "des", "du"]
+                .iter()
+                .any(|s| w.eq_ignore_ascii_case(s))
+    };
+    let push_initials = |src: &str, out: &mut String| {
+        for raw in src.split(|character: char| character.is_whitespace() || character == '-') {
+            let word = raw.trim_matches(|character: char| !character.is_alphanumeric());
+            if !word.is_empty() && !is_stopword(word) {
+                if let Some(ch) = word.chars().next().filter(|c| c.is_alphabetic()) {
+                    out.push(ch.to_ascii_uppercase());
                 }
-                _ => {}
             }
-            depth == 0
-        })
-        .collect::<String>();
-    title
-        .split(|character: char| character.is_whitespace() || character == '-')
-        .map(|word| word.trim_matches(|character: char| !character.is_alphanumeric()))
-        .filter(|word| {
-            !word.is_empty()
-                && !matches!(
-                    word.to_lowercase().as_str(),
-                    "and"
-                        | "of"
-                        | "the"
-                        | "for"
-                        | "to"
-                        | "on"
-                        | "in"
-                        | "respecting"
-                        | "et"
-                        | "de"
-                        | "la"
-                        | "le"
-                        | "des"
-                        | "du"
-                )
-        })
-        .filter(|word| word.chars().next().is_some_and(char::is_alphabetic))
-        .map(|word| word.chars().next().unwrap().to_ascii_uppercase())
-        .collect()
+        }
+    };
+    let mut out = String::new();
+    if !title.contains('(') {
+        push_initials(title, &mut out);
+        return out;
+    }
+    let mut depth = 0usize;
+    let mut stripped = String::with_capacity(title.len());
+    for character in title.chars() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => stripped.push(character),
+            _ => {}
+        }
+    }
+    push_initials(&stripped, &mut out);
+    out
 }
 
 pub(super) fn contains_words(haystack: &[String], needle: &[String]) -> bool {

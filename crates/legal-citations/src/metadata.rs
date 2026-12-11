@@ -1137,11 +1137,25 @@ pub(crate) fn parties(style: &str) -> Option<Parties> {
     })
 }
 
+/// O(1) check whether `&text[start..limit]` can open any pinpoint or parenthetical.
+#[inline]
+pub(crate) fn tail_can_have_pinpoint_or_paren(text: &str, start: usize, limit: usize) -> bool {
+    if start >= limit {
+        return false;
+    }
+    let cap = crate::text::window_end(text, start, 32).min(limit);
+    let trimmed = text[start..cap].trim_start_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | ':'));
+    trimmed.starts_with(['(', '[']) || locator_word_can_start(trimmed, false)
+}
+
 /// The first dated court/date parenthetical, using the same parsed fields
 /// for classification and metadata attachment.
 pub(crate) fn parenthetical_date(citation: &Citation) -> Option<CourtReading> {
     citation.parentheticals.iter()
-        .filter(|parenthetical| matches!(parenthetical.kind, ParentheticalKind::Court | ParentheticalKind::Date))
+        .filter(|parenthetical| {
+            matches!(parenthetical.kind, ParentheticalKind::Court | ParentheticalKind::Date)
+                && parenthetical.content.bytes().any(|b| b.is_ascii_digit())
+        })
         .find_map(|parenthetical| {
             read_court(&parenthetical.content).filter(|reading| reading.date.is_some())
         })
@@ -1150,10 +1164,12 @@ pub(crate) fn parenthetical_date(citation: &Citation) -> Option<CourtReading> {
 /// Dates and history links. Registry court selection is owned by classification.
 pub fn attach(text: &str, citations: &mut [Citation]) {
     for citation in citations.iter_mut() {
-        if let Some(date) = parenthetical_date(citation) {
-            citation.fields.year = citation.fields.year.take().or(date.year);
-            citation.fields.month = citation.fields.month.take().or(date.month);
-            citation.fields.day = citation.fields.day.take().or(date.day);
+        if citation.fields.year.is_none() || citation.fields.month.is_none() || citation.fields.day.is_none() {
+            if let Some(date) = parenthetical_date(citation) {
+                citation.fields.year = citation.fields.year.take().or(date.year);
+                citation.fields.month = citation.fields.month.take().or(date.month);
+                citation.fields.day = citation.fields.day.take().or(date.day);
+            }
         }
         if citation.authority.is_legislation() {
             if let Some(publication) = citation.parentheticals.iter().find_map(|parenthetical|

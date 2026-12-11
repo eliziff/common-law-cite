@@ -419,7 +419,6 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     });
     let mut hits = Vec::new();
     let mut pos = 0usize;
-    let bytes = value.as_bytes();
     while pos < value.len() {
         let Some(m) = LINEAR_SPLITTER.find_at(value, pos) else {
             break;
@@ -492,11 +491,7 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
             hits.push(start..end);
             pos = end;
         } else {
-            let mut next = start + 1;
-            while next < bytes.len() && !value.is_char_boundary(next) {
-                next += 1;
-            }
-            pos = next;
+            pos = crate::text::window_end(value, start, 1);
         }
     }
     hits
