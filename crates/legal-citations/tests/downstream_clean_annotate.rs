@@ -206,6 +206,7 @@ fn citation(start: usize, end: usize, text: &str, full_start: usize) -> Citation
         key: None,
         alias: None,
         interpretations: Vec::new(),
+        relaxed: false,
         reasons: Vec::new(),
     }
 }

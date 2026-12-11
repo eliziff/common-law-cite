@@ -169,11 +169,22 @@ pub(crate) struct ReferenceSource {
     pub inferred: Vec<String>,
     /// The source part the entry was registered from.
     pub part: Option<usize>,
+    pub(crate) cached_match_text: std::cell::OnceCell<String>,
+    pub(crate) cached_work_words: std::cell::OnceCell<HashSet<String>>,
+    pub(crate) cached_short_norm: std::cell::OnceCell<String>,
 }
 
 impl ReferenceSource {
     /// Whether the entry was registered from the note numbered `number`.
     pub(crate) fn in_note(&self, number: u64) -> bool { self.note.is_some_and(|note| u64::from(note) == number) }
+
+    /// Update `short_form` and invalidate cached normalized representations.
+    pub(crate) fn set_short_form(&mut self, short: String) {
+        self.short_form = Some(short);
+        self.cached_match_text.take();
+        self.cached_work_words.take();
+        self.cached_short_norm.take();
+    }
 }
 
 fn ref_normalize(value: &str) -> String {
@@ -297,9 +308,11 @@ pub(crate) fn supra_position(text: &str) -> Option<usize> {
     SUPRA.find(text).map(|found| found.start())
 }
 
-fn match_text(entry: &ReferenceSource) -> String {
-    ref_normalize(&format!("{} {} {}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
-        entry.verbatim.chars().take(200).collect::<String>()))
+fn match_text(entry: &ReferenceSource) -> &str {
+    entry.cached_match_text.get_or_init(|| {
+        ref_normalize(&format!("{} {} {}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
+            entry.verbatim.chars().take(200).collect::<String>()))
+    }).as_str()
 }
 
 /// A registry's entries, whether the caller holds them or refers to them.
@@ -354,10 +367,16 @@ impl Name {
     }
 
     /// The work's short form as the name is compared to it.
-    fn short_of(&self, entry: &ReferenceSource) -> String {
-        let short = entry.short_form.as_deref().unwrap_or("");
+    fn short_of<'a>(&self, entry: &'a ReferenceSource) -> std::borrow::Cow<'a, str> {
+        let Some(short) = entry.short_form.as_deref().filter(|s| !s.is_empty()) else {
+            return std::borrow::Cow::Borrowed("");
+        };
+        if !self.clean && !self.keyed {
+            let norm = entry.cached_short_norm.get_or_init(|| ref_normalize(short));
+            return std::borrow::Cow::Borrowed(norm.trim_matches(['[', ']', '(', ')', ' ']));
+        }
         let short = if self.clean { clean_short_form(short) } else { short.to_owned() };
-        if self.keyed { name_key(&short) } else { ref_normalize(&short).trim_matches(['[', ']', '(', ')', ' ']).to_owned() }
+        std::borrow::Cow::Owned(if self.keyed { name_key(&short) } else { ref_normalize(&short).trim_matches(['[', ']', '(', ')', ' ']).to_owned() })
     }
 
     /// Whether the work's short form holds every token, and can name the article it writes ([`names_article`]).
@@ -368,7 +387,7 @@ impl Name {
             let held = word_tokens(short, 1);
             self.tokens.iter().all(|token| held.contains(token)) && names_article(&self.tokens, short, |value| word_tokens(value, 3))
         } else {
-            let written = ref_normalize(short);
+            let written = entry.cached_short_norm.get_or_init(|| ref_normalize(short));
             self.tokens.iter().all(|token| written.contains(token.as_str())) && names_article(&self.tokens, short, ref_tokens)
         }
     }
@@ -652,15 +671,17 @@ const REFERENCE_WORDS: [&str; 18] = ["see", "also", "but", "and", "the", "note",
 
 /// The words a registered work is named by: its short form, names and text, without its publication facts but
 /// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
-fn work_words(entry: &ReferenceSource) -> HashSet<String> {
-    let verbatim = entry.verbatim.as_str();
-    let mut years = String::new();
-    let verbatim = PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
-        for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) { years.push(' '); years.push_str(word); }
-        " ".to_owned()
-    });
-    word_tokens(&format!("{} {} {}{}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
-        verbatim.chars().take(240).collect::<String>(), years), 1).into_iter().collect()
+fn work_words(entry: &ReferenceSource) -> &HashSet<String> {
+    entry.cached_work_words.get_or_init(|| {
+        let verbatim = entry.verbatim.as_str();
+        let mut years = String::new();
+        let verbatim = PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
+            for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) { years.push(' '); years.push_str(word); }
+            " ".to_owned()
+        });
+        word_tokens(&format!("{} {} {}{}", entry.short_form.as_deref().unwrap_or(""), entry.names.join(" "),
+            verbatim.chars().take(240).collect::<String>(), years), 1).into_iter().collect()
+    })
 }
 
 /// A name as names are compared: lower case, spaced once, without its quotation marks and outer brackets.

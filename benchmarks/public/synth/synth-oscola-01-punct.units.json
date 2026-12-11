@@ -1,0 +1,29 @@
+{
+  "doc": "synth-oscola-01-punct",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Secondary victim liability was narrowed substantially by the UK Supreme Court.",
+      "footnoteRefs": [
+        [
+          1,
+          78
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Paul v. Royal Wolverhampton NHS Trust [2024] U.K.S.C. 1, [2024] A.C. 123 (BAILII) at [14]-[15]; compare Donoghue v Stevenson [1932] AC 562 (HL) 580.",
+      "footnoteRefs": []
+    }
+  ]
+}

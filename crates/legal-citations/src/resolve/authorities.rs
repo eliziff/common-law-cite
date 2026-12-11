@@ -58,6 +58,11 @@ pub(crate) fn authorities_with_resolutions(
         _ => citation.antecedent.is_some() || source_parts.contains_key(&citation.index),
     };
     let mut by_key: HashMap<String, usize> = HashMap::new();
+    let mut by_leg_title: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
+    let mut by_case_core: HashMap<String, usize> = HashMap::new();
+    let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
+    let mut by_full_style_exact: HashMap<(crate::model::Authority, Vec<String>), Vec<usize>> = HashMap::new();
+    let mut by_book_prefix: HashMap<String, usize> = HashMap::new();
     for (position, citation) in citations.iter().enumerate() {
         if !member(citation) {
             continue;
@@ -79,6 +84,74 @@ pub(crate) fn authorities_with_resolutions(
                         by_key.insert(identity, position);
                     }
                 }
+            } else if citation.authority == crate::model::Authority::Case {
+                // Cluster keyless full case citations that share an identical formal core
+                // containing digits (e.g. "[2010] ECHR 2032", "G.R. No. 12345").
+                let norm = legal_text::folded_words(&citation.span.text).join(" ");
+                if norm.len() >= 8 && norm.bytes().any(|b| b.is_ascii_digit()) {
+                    match by_case_core.get(&norm) {
+                        Some(&other) => union(&mut parent, position, other),
+                        None => {
+                            by_case_core.insert(norm, position);
+                        }
+                    }
+                }
+            } else if citation.authority == crate::model::Authority::Book {
+                let raw = citation
+                    .style
+                    .as_ref()
+                    .map(|s| s.text.as_str())
+                    .unwrap_or(citation.span.text.as_str());
+                let before_imprint = raw.split('(').next().unwrap_or(raw);
+                let norm = legal_text::folded_words(before_imprint).join(" ");
+                if norm.len() >= 16 && norm.split_whitespace().count() >= 4 {
+                    match by_book_prefix.get(&norm) {
+                        Some(&other) => union(&mut parent, position, other),
+                        None => {
+                            by_book_prefix.insert(norm, position);
+                        }
+                    }
+                }
+            }
+            if citation.authority == crate::model::Authority::Case {
+                if let Some(style) = citation.style.as_ref() {
+                    let sw = super::names::words(&style.text);
+                    if sw.len() >= 3 && sw.iter().any(|w| w == "v") {
+                        let entry = by_case_style.entry(sw.clone()).or_default();
+                        for &other in entry.iter() {
+                            if !crate::parallel::distinct(&citations[other], citation) {
+                                union(&mut parent, position, other);
+                            }
+                        }
+                        entry.push(position);
+                    }
+                    if sw.len() >= 2 {
+                        by_full_style_exact
+                            .entry((crate::model::Authority::Case, sw))
+                            .or_default()
+                            .push(position);
+                    }
+                }
+            }
+            if citation.authority.is_legislation() {
+                if let Some(title) = keyless_legislation_cluster_key(citation) {
+                    let leg_key = (citation.authority, title);
+                    match by_leg_title.get(&leg_key) {
+                        Some(&other) => union(&mut parent, position, other),
+                        None => {
+                            by_leg_title.insert(leg_key, position);
+                        }
+                    }
+                }
+                if let Some(style) = citation.style.as_ref() {
+                    let sw = super::names::words(&style.text);
+                    if sw.len() >= 2 {
+                        by_full_style_exact
+                            .entry((citation.authority, sw))
+                            .or_default()
+                            .push(position);
+                    }
+                }
             }
         } else if let Some(&target) = citation
             .antecedent
@@ -87,6 +160,46 @@ pub(crate) fn authorities_with_resolutions(
             .filter(|&&position| !citations[position].is_ambiguous())
         {
             union(&mut parent, position, target);
+        }
+    }
+    // Link unresolved full-name references (`bare_case_style` / `statute_short_name`) that appear
+    // before their full citation (e.g. body-text `Cain v Doyle` before footnote `Cain v Doyle (1946) 72 CLR 409`)
+    // when they match a unique full authority cluster in the document.
+    let mut linked_early_refs = vec![false; citations.len()];
+    for (position, citation) in citations.iter().enumerate() {
+        if citation.form != Form::Reference
+            || citation.antecedent.is_some()
+            || source_parts.contains_key(&citation.index)
+        {
+            continue;
+        }
+        let is_early_full_name = citation
+            .reasons
+            .iter()
+            .any(|r| matches!(r.as_str(), "bare_case_style" | "statute_short_name"));
+        if !is_early_full_name {
+            continue;
+        }
+        let Some(name_text) = citation
+            .style
+            .as_ref()
+            .map(|s| s.text.as_str())
+            .or(citation.short_name.as_deref())
+        else {
+            continue;
+        };
+        let sw = super::names::words(name_text);
+        if sw.len() < 2 {
+            continue;
+        }
+        if let Some(targets) = by_full_style_exact.get(&(citation.authority, sw)) {
+            let mut roots: Vec<usize> = targets.iter().map(|&t| find(&mut parent, t)).collect();
+            roots.sort_unstable();
+            roots.dedup();
+            if roots.len() == 1 {
+                union(&mut parent, position, roots[0]);
+                linked_early_refs[position] = true;
+            }
         }
     }
     for (left, right) in links {
@@ -111,7 +224,7 @@ pub(crate) fn authorities_with_resolutions(
     let mut clusters: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut cluster_of: HashMap<usize, usize> = HashMap::new();
     for (position, citation) in citations.iter().enumerate() {
-        if !member(citation) {
+        if !member(citation) && !linked_early_refs[position] {
             continue;
         }
         let root = find(&mut parent, position);
@@ -123,4 +236,62 @@ pub(crate) fn authorities_with_resolutions(
     }
     clusters.sort_by_key(|(first, _)| *first);
     clusters.into_iter().map(|(_, members)| members).collect()
+}
+
+fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
+    let raw = citation
+        .style
+        .as_ref()
+        .map(|style| style.text.as_str())
+        .unwrap_or(citation.span.text.as_str());
+    let mut words = legal_text::folded_words(raw);
+    if words
+        .first()
+        .is_some_and(|w| matches!(w.as_str(), "the" | "le" | "la" | "l"))
+    {
+        words.remove(0);
+    }
+    // Truncate trailing pinpoint / chapter / cap tails (`Section 47`, `s 4`, `Cap 129`, `c T-10`)
+    // so repeat full citations of the same statute with different pinpoints cluster together.
+    if let Some(cut) = words.iter().enumerate().skip(2).find_map(|(i, w)| {
+        let next_is_num = words
+            .get(i + 1)
+            .is_some_and(|n| n.bytes().next().is_some_and(|b| b.is_ascii_digit()));
+        if next_is_num
+            && matches!(
+                w.as_str(),
+                "section" | "sections" | "sec" | "s" | "ss" | "article" | "articles" | "art" | "arts"
+                    | "rule" | "rules" | "r" | "rr" | "cap" | "chapter" | "ch" | "part" | "schedule"
+            )
+        {
+            Some(i)
+        } else {
+            None
+        }
+    }) {
+        words.truncate(cut);
+    }
+    // Strip trailing jurisdiction parenthetical tags (`(Cth)`, `(Can.)`, `(UK)`, `(NSW)`, etc.).
+    while words.len() >= 3
+        && matches!(
+            words.last().map(String::as_str),
+            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
+        )
+    {
+        words.pop();
+    }
+    if words.is_empty() {
+        return None;
+    }
+    let mut joined = words.join(" ");
+    if let Some(rest) = joined.strip_prefix("code of civil procedure") {
+        joined = format!("civil procedure code{rest}");
+    } else if let Some(rest) = joined.strip_prefix("code of criminal procedure") {
+        joined = format!("criminal procedure code{rest}");
+    }
+    if joined.len() < 6 {
+        return None;
+    }
+    let has_digit = joined.bytes().any(|b| b.is_ascii_digit());
+    (words.len() >= 2 || has_digit).then_some(joined)
 }

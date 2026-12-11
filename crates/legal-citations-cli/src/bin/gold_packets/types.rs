@@ -1,6 +1,7 @@
 use legal_citations::model::NoteRange;
+use legal_citations::UnitRange;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub(crate) struct ManifestRow {
@@ -31,11 +32,6 @@ pub(crate) fn default_jurisdiction() -> String {
 
 pub(crate) fn default_style() -> String {
     "bluebook".to_owned()
-}
-
-#[derive(Deserialize)]
-pub(crate) struct CorpusDocJson {
-    pub(crate) text: String,
 }
 
 /// UTF-8 string paired with its char-index -> byte-offset lookup table for O(1) char slicing.
@@ -70,197 +66,105 @@ impl CharText {
     }
 }
 
-#[derive(Deserialize)]
-pub(crate) struct EyeciteCacheFile {
-    pub(crate) by_id: HashMap<String, EyeciteDocEntry>,
-}
-
-#[derive(Deserialize)]
-pub(crate) struct EyeciteDocEntry {
-    pub(crate) citations: Vec<EyeciteCite>,
-}
-
-#[derive(Clone, Deserialize)]
-pub(crate) struct EyeciteCite {
-    pub(crate) form: String,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    #[serde(default)]
-    pub(crate) full_start: Option<usize>,
-    #[serde(default)]
-    pub(crate) full_end: Option<usize>,
-    #[serde(default)]
-    pub(crate) text: String,
-    #[serde(default)]
-    pub(crate) target: Option<EyeciteTarget>,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-pub(crate) struct SpanRef {
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) text: String,
-}
-
-#[derive(Clone, Deserialize)]
-pub(crate) struct EyeciteTarget {
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    #[serde(default)]
-    pub(crate) text: String,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct AuthorityEntry {
-    pub(crate) aid: String,
-    pub(crate) core_start: usize,
-    pub(crate) core_end: usize,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) text: String,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct CandidateEntry {
-    pub(crate) cid: String,
-    pub(crate) form: String,
-    pub(crate) tag: String,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) full_start: usize,
-    pub(crate) full_end: usize,
-    pub(crate) text: String,
-    pub(crate) eng_aid: Option<String>,
-    pub(crate) eng_target: Option<SpanRef>,
-    pub(crate) eye_aid: Option<String>,
-    pub(crate) eye_target: Option<SpanRef>,
-    pub(crate) auto_accepted: bool,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct AutoAcceptEntry {
-    pub(crate) cid: Option<String>,
-    pub(crate) form: String,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) full_start: usize,
-    pub(crate) full_end: usize,
-    pub(crate) text: String,
-    pub(crate) target: SpanRef,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct DocIndex {
-    pub(crate) id: String,
-    pub(crate) corpus_path: String,
-    #[serde(default)]
-    pub(crate) units_file: Option<String>,
-    pub(crate) bucket: String,
-    pub(crate) era: String,
-    pub(crate) reporter: String,
-    pub(crate) jurisdiction: String,
-    #[serde(default = "default_style")]
-    pub(crate) style: String,
-    pub(crate) authorities: Vec<AuthorityEntry>,
-    pub(crate) candidates: Vec<CandidateEntry>,
-    pub(crate) auto_accepts: Vec<AutoAcceptEntry>,
-}
-
-#[derive(Serialize, Deserialize)]
-pub(crate) struct PacketIndexFile {
-    pub(crate) docs: Vec<DocIndex>,
-}
-
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct DecisionRow {
-    pub(crate) doc: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) cid: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) aid: Option<String>,
-    pub(crate) action: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) form: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) target_aid: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) target_quote: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) span_quote: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) context_quote: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) alt_target_aids: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) start: Option<usize>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) end: Option<usize>,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct TargetSpan {
-    pub(crate) unit: usize,
-    pub(crate) note_id: Option<String>,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    pub(crate) text: String,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub(crate) struct GoldRow {
-    pub(crate) doc: String,
-    #[serde(default)]
-    pub(crate) bucket: String,
-    #[serde(default)]
-    pub(crate) era: String,
-    #[serde(default)]
-    pub(crate) reporter: String,
-    #[serde(default = "default_jurisdiction")]
-    pub(crate) jurisdiction: String,
-    #[serde(default = "default_style")]
-    pub(crate) style: String,
-    pub(crate) form: String,
-    #[serde(default)]
-    pub(crate) unit: usize,
-    #[serde(default)]
-    pub(crate) note_id: Option<String>,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-    #[serde(default)]
-    pub(crate) full_start: Option<usize>,
-    #[serde(default)]
-    pub(crate) full_end: Option<usize>,
-    pub(crate) text: String,
-    pub(crate) scored: bool,
-    pub(crate) target: Option<TargetSpan>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) alt_targets: Vec<TargetSpan>,
-}
-
-#[derive(Deserialize)]
-pub(crate) struct DocFieldOnly {
-    pub(crate) doc: String,
-}
-
 pub(crate) struct LoadedDoc {
     pub(crate) text: CharText,
     pub(crate) notes: Vec<NoteRange>,
-    pub(crate) unit_spans: Vec<(usize, usize, usize)>,
+    pub(crate) units: Vec<UnitRange>,
+    pub(crate) sha256: String,
 }
 
-impl LoadedDoc {
-    pub(crate) fn unit_of(&self, char_offset: usize) -> usize {
-        if self.unit_spans.is_empty() {
-            return 0;
+/// Character-offset span inside a document (`start` inclusive, `end` exclusive).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct TextSpan {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct HistoryLink {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) of: Option<usize>,
+    pub(crate) cue: TextSpan,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AuthorityType {
+    Case,
+    Leg,
+    Sec,
+    Rec,
+}
+
+impl AuthorityType {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Case => "case",
+            Self::Leg => "leg",
+            Self::Sec => "sec",
+            Self::Rec => "rec",
         }
-        let pos = self.unit_spans.partition_point(|&(s, _, _)| s <= char_offset);
-        if pos > 0 {
-            let (s, e, ord) = self.unit_spans[pos - 1];
-            if char_offset >= s && char_offset <= e {
-                return ord;
-            }
-        }
-        pos.saturating_sub(1)
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum MentionRole {
+    #[default]
+    Src,
+    Ref,
+    Toa,
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Mention {
+    pub(crate) role: MentionRole,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) auth: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) name: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) cite: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) pin: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) short: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) hist: Vec<HistoryLink>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub(crate) quoted: bool,
+}
+
+impl Mention {
+    pub(crate) fn primary_envelope(&self) -> (usize, usize) {
+        let mut lo = usize::MAX;
+        let mut hi = 0usize;
+        for sp in [&self.name, &self.cite, &self.pin].into_iter().flatten() {
+            lo = lo.min(sp.start);
+            hi = hi.max(sp.end);
+        }
+        if lo == usize::MAX {
+            if let Some(sp) = &self.short {
+                return (sp.start, sp.end);
+            }
+            return (0, 0);
+        }
+        (lo, hi)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct DocGold {
+    pub(crate) doc: String,
+    pub(crate) sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) model: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) authorities: BTreeMap<usize, AuthorityType>,
+    pub(crate) mentions: Vec<Mention>,
 }

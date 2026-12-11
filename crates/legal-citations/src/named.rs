@@ -9,11 +9,102 @@
 //! ends). A shape that writes no `$reporter` has no slot for a name, and is read whole where the text holds the
 //! literals every match of it contains.
 use aho_corasick::{AhoCorasick, MatchKind};
-use fancy_regex::Regex;
 use legal_grammar::table::{Blob, Rows, Strings, Words};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+
+/// Linear `regex::Regex` when the shape has no lookaround/backreference; `fancy_regex::Regex` fallback otherwise.
+enum FastRegex {
+    Linear(regex::Regex),
+    Backtracking(fancy_regex::Regex),
+}
+
+impl FastRegex {
+    fn compile(pattern: &str) -> Self {
+        // Convert Python named groups `(?P<name>...)` to Rust `(?<name>...)` for linear `regex::Regex`.
+        let rust_pat = pattern.replace("(?P<", "(?<");
+        if let Ok(re) = regex::RegexBuilder::new(&rust_pat)
+            .size_limit(4 << 20)
+            .dfa_size_limit(4 << 20)
+            .build()
+        {
+            return Self::Linear(re);
+        }
+        Self::Backtracking(
+            legal_grammar::compile_python_pattern(pattern, "")
+                .unwrap_or_else(|error| panic!("named shape {pattern}: {error}")),
+        )
+    }
+
+    fn capture_into(
+        &self,
+        text: &str,
+        offset: usize,
+        into: &mut Vec<(String, Range<usize>)>,
+        marker_name: &str,
+    ) -> Option<(Range<usize>, Option<usize>)> {
+        match self {
+            Self::Linear(re) => {
+                let caps = re.captures(text)?;
+                let marker = caps.name(marker_name)?.range();
+                let short_at = caps.name("__short_at").map(|m| m.start());
+                for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                    if let Some(m) = caps.name(name) {
+                        into.push((name.to_owned(), offset + m.start()..offset + m.end()));
+                    }
+                }
+                Some((marker, short_at))
+            }
+            Self::Backtracking(re) => {
+                let caps = re.captures(text).ok().flatten()?;
+                let marker = caps.name(marker_name)?.range();
+                let short_at = caps.name("__short_at").map(|m| m.start());
+                for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                    if let Some(m) = caps.name(name) {
+                        into.push((name.to_owned(), offset + m.start()..offset + m.end()));
+                    }
+                }
+                Some((marker, short_at))
+            }
+        }
+    }
+
+    fn captures_iter_into<'t>(
+        &self,
+        text: &'t str,
+        mut on_match: impl FnMut(Range<usize>, Option<Range<usize>>, Vec<(String, Range<usize>)>),
+    ) {
+        match self {
+            Self::Linear(re) => {
+                for caps in re.captures_iter(text) {
+                    let core = caps.name("__core").unwrap().range();
+                    let rep = caps.name("reporter").map(|m| m.range());
+                    let mut read = Vec::new();
+                    for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                        if let Some(m) = caps.name(name) {
+                            read.push((name.to_owned(), m.start()..m.end()));
+                        }
+                    }
+                    on_match(core, rep, read);
+                }
+            }
+            Self::Backtracking(re) => {
+                for caps in re.captures_iter(text).flatten() {
+                    let core = caps.name("__core").unwrap().range();
+                    let rep = caps.name("reporter").map(|m| m.range());
+                    let mut read = Vec::new();
+                    for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                        if let Some(m) = caps.name(name) {
+                            read.push((name.to_owned(), m.start()..m.end()));
+                        }
+                    }
+                    on_match(core, rep, read);
+                }
+            }
+        }
+    }
+}
 
 /// Where the row's names go in an expanded shape: reporters-db's `$reporter`, whose `$edition` is left for them.
 const SLOT: &str = "(?P<reporter>$edition)";
@@ -180,8 +271,17 @@ impl Named {
 /// One shape compiled for a reading: around a name (what precedes it, read as
 /// `(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>H)$` over the window before it, and what follows), or whole.
 enum Shape {
-    Slot { head: Option<Regex>, tail: Regex, short: Option<Regex> },
-    Whole { source: String, pattern: OnceLock<Regex>, literals: Option<AhoCorasick> },
+    Slot {
+        head: Option<FastRegex>,
+        head_needs_digit: bool,
+        tail: FastRegex,
+        short: Option<FastRegex>,
+    },
+    Whole {
+        source: String,
+        pattern: OnceLock<FastRegex>,
+        literals: Option<AhoCorasick>,
+    },
 }
 
 /// A selection's rows, ready to scan for.
@@ -253,9 +353,16 @@ impl Index {
                 }
             }
         }
-        // The contiguous NFA finds the same overlapping matches without building a large DFA on a cold reading.
+        // Use a DFA when the selected reporter set is single-jurisdiction sized (<= 6,500 names,
+        // covering US + all Commonwealth jurisdictions) for ~5x faster overlapping scans; fall back
+        // to ContiguousNFA for unfiltered global scans.
+        let kind = if names.len() <= 6_500 {
+            aho_corasick::AhoCorasickKind::DFA
+        } else {
+            aho_corasick::AhoCorasickKind::ContiguousNFA
+        };
         let automaton = (!names.is_empty()).then(|| AhoCorasick::builder().match_kind(MatchKind::Standard)
-            .kind(Some(aho_corasick::AhoCorasickKind::ContiguousNFA))
+            .kind(Some(kind))
             .ascii_case_insensitive(true).build(&names).expect("named row names"));
         let mut whole: Vec<_> = whole.into_iter().collect();
         whole.sort();
@@ -278,8 +385,8 @@ impl Index {
     }
 }
 
-fn python(pattern: &str) -> Regex {
-    legal_grammar::compile_python_pattern(pattern, "").unwrap_or_else(|error| panic!("named shape {pattern}: {error}"))
+fn compile_shape_regex(pattern: &str) -> FastRegex {
+    FastRegex::compile(pattern)
 }
 
 /// A shape in reporters-db's dialect as a reading reads it: loosely spaced ([`legal_grammar::spaced`]).
@@ -289,8 +396,11 @@ fn compile(index: usize, selection: &Selection) -> Shape {
         let pattern = legal_grammar::spaced(shape);
         let literals = DATA.whole_literals(index)
             .map(|literals| AhoCorasick::new(&literals).expect("named shape literals"));
-        return Shape::Whole { source: format!(r"(?:^|[^A-Za-z0-9])(?P<__core>{pattern})(?:[^A-Za-z0-9]|$)"),
-            pattern: OnceLock::new(), literals };
+        return Shape::Whole {
+            source: format!(r"(?:^|[^A-Za-z0-9])(?P<__core>{pattern})(?:[^A-Za-z0-9]|$)"),
+            pattern: OnceLock::new(),
+            literals,
+        };
     };
     // A citation by volume that states no year of its own may follow the year its writer gives, and its volume may
     // carry an issue.
@@ -300,13 +410,17 @@ fn compile(index: usize, selection: &Selection) -> Shape {
         head = format!("{}{}{rest}", conventions.volume, conventions.issue);
         if !head.contains("(?P<year") { head = format!("(?:{})?{head}", conventions.year_before); }
     }
+    let head_needs_digit = !head.is_empty()
+        && (head.contains(r"\d") || head.contains("[0-9]") || head.contains("(?P<volume") || head.contains("(?P<year"));
     let (head, tail) = (legal_grammar::spaced(&head), legal_grammar::spaced(tail));
     // Eyecite's short form: "at" (and "p.", "page") before the page.
     let short_tail = tail.replace("(?P<page>", r"(?P<__short_at>at)\s?(?:p(?:\.|age)?)? (?P<page>");
-    let tail_of = |tail: &str| python(&format!(r"^(?P<__tail>{tail})(?:[^A-Za-z0-9]|$)"));
+    let tail_of = |tail: &str| compile_shape_regex(&format!(r"^(?P<__tail>{tail})(?:[^A-Za-z0-9]|$)"));
     Shape::Slot {
         // A head that opens with a bracket opens at it whatever precedes it ("1[1942] 1 D.L.R. 81", a note's number).
-        head: (!head.is_empty()).then(|| python(&format!(r"(?:^|[^A-Za-z0-9]|(?=[\[(]))(?P<__head>{head})$"))),
+        // Compile without lookahead when possible; boundary is verified in `read_name`.
+        head: (!head.is_empty()).then(|| compile_shape_regex(&format!(r"(?:^|[^A-Za-z0-9])(?P<__head>{head})$"))),
+        head_needs_digit,
         short: (selection.short && short_tail != tail).then(|| tail_of(&short_tail)),
         tail: tail_of(&tail),
     }
@@ -314,11 +428,27 @@ fn compile(index: usize, selection: &Selection) -> Shape {
 
 /// The text a name is matched in: its letters and digits, as the registry folds a surface, and where each of its
 /// bytes' characters starts in `text` (each ends where that character does).
-fn compact(text: &str) -> (String, Vec<usize>) {
-    let (mut compacted, mut starts) = (String::with_capacity(text.len()), Vec::with_capacity(text.len()));
-    for (at, character) in text.char_indices().filter(|(_, character)| character.is_alphanumeric()) {
-        starts.extend(std::iter::repeat_n(at, character.len_utf8()));
-        compacted.push(character);
+fn compact(text: &str) -> (String, Vec<u32>) {
+    let bytes = text.as_bytes();
+    let (mut compacted, mut starts) = (String::with_capacity(bytes.len()), Vec::with_capacity(bytes.len()));
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b < 0x80 {
+            if b.is_ascii_alphanumeric() {
+                compacted.push(b as char);
+                starts.push(i as u32);
+            }
+            i += 1;
+        } else {
+            let ch = text[i..].chars().next().unwrap();
+            let len = ch.len_utf8();
+            if ch.is_alphanumeric() {
+                starts.extend(std::iter::repeat_n(i as u32, len));
+                compacted.push(ch);
+            }
+            i += len;
+        }
     }
     (compacted, starts)
 }
@@ -339,13 +469,6 @@ fn name_end(text: &str, start: usize, mut end: usize) -> usize {
     }
 }
 
-/// Each named group a pattern read, where it reads it in a text its captures start at `offset` of.
-fn groups(pattern: &Regex, captures: &fancy_regex::Captures<'_, str>, offset: usize, into: &mut Vec<(String, Range<usize>)>) {
-    for name in pattern.capture_names().flatten().filter(|name| !name.starts_with("__")) {
-        if let Some(value) = captures.name(name) { into.push((name.to_owned(), offset + value.start()..offset + value.end())); }
-    }
-}
-
 fn arabic(text: &str, groups: &[(String, Range<usize>)]) -> bool {
     groups.iter().filter(|(name, _)| name == "page").all(|(_, page)| text[page.clone()].chars().all(|character| character.is_ascii_digit() || character == '_'))
 }
@@ -357,19 +480,39 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
     if let Some(automaton) = &index.automaton {
         let (compacted, starts) = compact(text);
         // Where the character a compacted byte comes from ends in `text`.
-        let ends = |at: usize| starts[at] + text[starts[at]..].chars().next().map_or(0, char::len_utf8);
+        let ends = |at: usize| {
+            let s = starts[at] as usize;
+            s + text[s..].chars().next().map_or(0, char::len_utf8)
+        };
         for hit in automaton.find_overlapping_iter(&compacted) {
             let name = &index.names[hit.pattern().as_usize()];
             // Only a name of more than three letters and digits may differ in case, and only after its first: "FCJ no",
             // "EWCA CIV", but not "Le" for L.E., "In" for I.N. or "so" for So.
-            if compacted[hit.start()..].chars().next() != name.chars().next()
-                || name.chars().count() <= 3 && compacted[hit.start()..hit.end()] != *name { continue; }
-            let start = starts[hit.start()];
+            if name.is_ascii() {
+                let slice = &compacted.as_bytes()[hit.start()..hit.end()];
+                if slice[0] != name.as_bytes()[0] || (name.len() <= 3 && slice != name.as_bytes()) {
+                    continue;
+                }
+            } else if compacted[hit.start()..].chars().next() != name.chars().next()
+                || name.chars().count() <= 3 && compacted[hit.start()..hit.end()] != *name
+            {
+                continue;
+            }
+            let start = starts[hit.start()] as usize;
+            // Fast O(1) word-boundary prefilter: a reporter/court abbreviation cannot start or end
+            // in the middle of an alphabetic word ("F" inside "Federal", "Or" inside "Order").
+            if start > 0 && text.as_bytes()[start - 1].is_ascii_alphabetic() {
+                continue;
+            }
+            let raw_end = ends(hit.end() - 1);
+            if raw_end < text.len() && text.as_bytes()[raw_end].is_ascii_alphabetic() {
+                continue;
+            }
             // A comma or semicolon parts two names; any other mark does too where the name is read in another case.
             let (marks, cased) = (&index.marks[hit.pattern().as_usize()], compacted[hit.start()..hit.end()] == *name);
-            if text[start..ends(hit.end() - 1)].chars().any(|character| !character.is_alphanumeric() && !character.is_whitespace()
+            if text[start..raw_end].chars().any(|character| !character.is_alphanumeric() && !character.is_whitespace()
                 && character != '.' && !marks.contains(character) && (!cased || matches!(character, ',' | ';'))) { continue; }
-            let end = name_end(text, start, ends(hit.end() - 1));
+            let end = name_end(text, start, raw_end);
             let shapes = &index.by_shape[hit.pattern().as_usize()];
             read_name(text, start..end, shapes, &index, selection, &mut found);
             for ending in &index.endings[hit.pattern().as_usize()] {
@@ -383,16 +526,19 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
         let Some(Shape::Whole { source, pattern, literals }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
         if literals.as_ref().is_some_and(|literals| !literals.is_match(text)) { continue; }
-        let pattern = pattern.get_or_init(|| python(source));
-        for captures in pattern.captures_iter(text).flatten() {
-            let core = captures.name("__core").unwrap();
-            let mut read = Vec::new();
-            groups(pattern, &captures, 0, &mut read);
-            if !selection.roman_pages && !arabic(text, &read) { continue; }
-            let name = captures.name("reporter").map_or(core.start()..core.end(), |name| name.start()..name.end());
-            found.push(Named { span: core.start()..core.end(), name, rows: rows.iter().map(|&at| DATA.row(at)).collect(),
-                variations: Vec::new(), groups: read, short_at: None });
-        }
+        let pattern = pattern.get_or_init(|| compile_shape_regex(source));
+        pattern.captures_iter_into(text, |core, rep, read| {
+            if !selection.roman_pages && !arabic(text, &read) { return; }
+            let name = rep.unwrap_or_else(|| core.clone());
+            found.push(Named {
+                span: core,
+                name,
+                rows: rows.iter().map(|&at| DATA.row(at)).collect(),
+                variations: Vec::new(),
+                groups: read,
+                short_at: None,
+            });
+        });
     }
     resolve(found, text)
 }
@@ -400,8 +546,19 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 /// The citations each shape of a name's rows reads around it.
 fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
     selection: &Selection, found: &mut Vec<Named>) {
-    // Hoist name-level properties out of `by_shape` and initialize joined padding lazily.
-    let tail_slice = &text[name.end..];
+    // Hoist name-level properties out of `by_shape` and bound the trailing slice to 128 bytes.
+    let mut tail_end = (name.end + 128).min(text.len());
+    while tail_end < text.len() && !text.is_char_boundary(tail_end) {
+        tail_end += 1;
+    }
+    let tail_slice = &text[name.end..tail_end];
+    if !selection.roman_pages
+        && !tail_slice.as_bytes()[..tail_slice.len().min(48)]
+            .iter()
+            .any(|&b| b.is_ascii_digit() || b == b'_')
+    {
+        return;
+    }
     let two_digits = tail_slice.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_digit() && b[1].is_ascii_digit());
     let joined = text[..name.end].ends_with('.')
         && two_digits
@@ -409,23 +566,48 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
     let shift = usize::from(joined);
     let mut padded: Option<String> = None;
 
+    let window_start_pos = crate::text::window_start(text, name.start, HEAD_WINDOW);
+    let head_slice = &text[window_start_pos..name.start];
+    let head_has_digit = head_slice
+        .as_bytes()
+        .iter()
+        .rev()
+        .take(32)
+        .any(u8::is_ascii_digit);
+
     for (shape, rows, variations) in by_shape {
-        let Some(Shape::Slot { head, tail, short }) = index.shapes.get(shape)
+        let Some(Shape::Slot { head, head_needs_digit, tail, short }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
         // A citation that opens with its name opens at a boundary, as a head does.
         if head.is_none() && text[..name.start].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
+        // Fast O(1) digit pre-check before invoking head regex.
+        if *head_needs_digit && !head_has_digit { continue; }
         // Check bounded 160-byte head prefix BEFORE running full-remainder tail/short regexes or padding.
         let mut read = Vec::new();
         let start = match head {
             None => name.start,
             Some(head) => {
-                let window = crate::text::window_start(text, name.start, HEAD_WINDOW);
-                let Some(captures) = head.captures(&text[window..name.start]).ok().flatten() else { continue };
-                let matched = captures.name("__head").unwrap().start();
+                // Support footnote-digit immediately before bracketed year (`1[1942] 1 D.L.R. 81`).
+                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, &mut read, "__head") {
+                    Some(found) => found,
+                    None => {
+                        // Retry from the last `[` or `(` if a digit sits right before it (e.g. `1[1942]`).
+                        let bracket_pos = head_slice.rfind(['[', '(']).filter(|&bp| {
+                            bp > 0 && head_slice.as_bytes()[bp - 1].is_ascii_digit()
+                        });
+                        match bracket_pos.and_then(|bp| {
+                            head.capture_into(&head_slice[bp..], window_start_pos + bp, &mut read, "__head")
+                                .map(|(r, s)| (bp + r.start..bp + r.end, s))
+                        }) {
+                            Some(found) => found,
+                            None => continue,
+                        }
+                    }
+                };
+                let matched = matched_range.start;
                 // A head the window's edge, not a boundary, opens.
-                if matched == 0 && text[..window].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
-                groups(head, &captures, window, &mut read);
-                window + matched
+                if matched == 0 && text[..window_start_pos].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
+                window_start_pos + matched
             }
         };
         let rest = if joined {
@@ -433,19 +615,20 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         } else {
             tail_slice
         };
-        let (tail_captures, tail) = match tail.captures(rest).ok().flatten() {
-            Some(captures) => (captures, tail),
-            None => match short.as_ref().and_then(|short| short.captures(rest).ok().flatten().map(|captures| (captures, short))) {
-                Some(found) => found,
-                None => continue,
-            },
+        let Some((tail_range, short_at_rel)) = tail
+            .capture_into(rest, name.end - shift, &mut read, "__tail")
+            .or_else(|| {
+                short
+                    .as_ref()
+                    .and_then(|short| short.capture_into(rest, name.end - shift, &mut read, "__tail"))
+            })
+        else {
+            continue;
         };
         read.push(("reporter".to_owned(), name.clone()));
-        // A joined page's captures count the space read before it.
-        groups(tail, &tail_captures, name.end - shift, &mut read);
         if !selection.roman_pages && !arabic(text, &read) { continue; }
-        let end = name.end + tail_captures.name("__tail").unwrap().end() - shift;
-        let short_at = tail_captures.name("__short_at").map(|at| name.end + at.start() - shift - start);
+        let end = name.end + tail_range.end - shift;
+        let short_at = short_at_rel.map(|at| name.end + at - shift - start);
         found.push(Named { span: start..end, name: name.clone(), rows: rows.clone(), variations: variations.clone(), groups: read, short_at });
     }
 }
@@ -491,7 +674,7 @@ pub(crate) fn warm() {
     let index = index(&selection);
     for (&shape, held) in &index.shapes {
         if let Shape::Whole { source, pattern, .. } = held.get_or_init(|| compile(shape, &selection)) {
-            pattern.get_or_init(|| python(source));
+            pattern.get_or_init(|| compile_shape_regex(source));
         }
     }
 }

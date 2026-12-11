@@ -117,10 +117,6 @@ impl Screened<CompiledGrammar> {
     pub(crate) fn find_screened<'t>(&self, text: &'t str) -> fancy_regex::Result<Option<fancy_regex::Match<'t>>> {
         if self.may_match(text) { self.grammar().find(text) } else { Ok(None) }
     }
-
-    pub(crate) fn is_match_screened(&self, text: &str) -> fancy_regex::Result<bool> {
-        if self.may_match(text) { self.grammar().is_match(text) } else { Ok(false) }
-    }
 }
 
 /// A screened grammar asked where a named group starts in its first match in a text.
@@ -199,7 +195,9 @@ impl Screened<CompiledEcmascriptGrammar> {
 
 pub(crate) struct Screen {
     automaton: AhoCorasick,
-    /// The grammars each literal belongs to.
+    /// Bitmask of grammar slots each literal belongs to (when `open.len() <= 128`).
+    owner_masks: Vec<u128>,
+    /// Fallback slot lists when there are more than 128 grammars.
     owners: Vec<Vec<usize>>,
     /// The grammars that have no literals and so may match any text.
     open: Vec<bool>,
@@ -223,23 +221,73 @@ impl Screen {
                 owners[at].push(slot);
             }
         }
-        let automaton = AhoCorasick::new(&literals).expect("grammar literals");
-        Self { automaton, owners, open }
+        let owner_masks: Vec<u128> = if entries.len() <= 128 {
+            owners
+                .iter()
+                .map(|slots| slots.iter().fold(0u128, |mask, &slot| mask | (1u128 << slot)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let automaton = aho_corasick::AhoCorasick::builder()
+            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+            .build(&literals)
+            .expect("grammar literals");
+        Self { automaton, owner_masks, owners, open }
     }
 
-    /// For each grammar, whether `text` holds one of its literals (or it has none).
-    pub(crate) fn present(&self, text: &str) -> Vec<bool> {
-        let mut present = self.open.clone();
-        let mut left = present.iter().filter(|present| !**present).count();
-        if left == 0 { return present; }
+    /// For each grammar where `needed[slot]` is true, whether `text` holds one of its
+    /// literals (or it has none), stopping early once all active slots are matched.
+    pub(crate) fn present_for(&self, text: &str, needed: &[bool]) -> Vec<bool> {
+        if !self.owner_masks.is_empty() {
+            let mut open_mask = 0u128;
+            let mut want_mask = 0u128;
+            for (slot, (&open, &need)) in self.open.iter().zip(needed.iter()).enumerate() {
+                if need {
+                    if open {
+                        open_mask |= 1u128 << slot;
+                    } else {
+                        want_mask |= 1u128 << slot;
+                    }
+                }
+            }
+            let mut remaining = want_mask;
+            if remaining != 0 {
+                let masks = self.owner_masks.as_slice();
+                for found in self.automaton.find_overlapping_iter(text) {
+                    remaining &= !masks[found.pattern().as_usize()];
+                    if remaining == 0 {
+                        break;
+                    }
+                }
+            }
+            let matched = open_mask | (want_mask & !remaining);
+            return (0..self.open.len()).map(|slot| (matched & (1u128 << slot)) != 0).collect();
+        }
+        let mut present: Vec<bool> = self
+            .open
+            .iter()
+            .zip(needed.iter())
+            .map(|(&open, &need)| open && need)
+            .collect();
+        let mut left = needed
+            .iter()
+            .zip(self.open.iter())
+            .filter(|(&need, &open)| need && !open)
+            .count();
+        if left == 0 {
+            return present;
+        }
         for found in self.automaton.find_overlapping_iter(text) {
             for &slot in &self.owners[found.pattern().as_usize()] {
-                if !present[slot] {
+                if needed[slot] && !present[slot] {
                     present[slot] = true;
                     left -= 1;
                 }
             }
-            if left == 0 { break; }
+            if left == 0 {
+                break;
+            }
         }
         present
     }

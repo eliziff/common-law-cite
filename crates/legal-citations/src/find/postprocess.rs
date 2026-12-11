@@ -246,14 +246,14 @@ pub(crate) fn authority_list_citations(text: &str, citations: &[Citation], notes
     const ENTRY_GAP: usize = 320;
     const BOUNDED_ENTRY_GAP: usize = 1200;
     let mut listed = Vec::new();
-    for heading in AUTHORITY_LIST.find_all(text).flatten() {
+    for heading in AUTHORITY_LIST.find_all(text) {
         let heading_text = text.get(heading.start()..heading.end()).unwrap_or("");
         if heading_text.len() < 120 && (heading_text.contains("...") || heading_text.contains('\u{2026}')) {
             continue;
         }
         if notes.iter().any(|note| note.start <= heading.start() && heading.start() < note.end) { continue; }
         let note_start = notes.iter().map(|note| note.start).filter(|&start| start >= heading.end()).min();
-        let end_heading = AUTHORITY_LIST_END.find_all(&text[heading.end()..]).flatten().next();
+        let end_heading = AUTHORITY_LIST_END.find_all(&text[heading.end()..]).next();
         let limit = end_heading
             .map_or(text.len(), |found| heading.end() + found.start())
             .min(note_start.unwrap_or(text.len()));
@@ -284,7 +284,7 @@ pub(super) fn join_links(text: &str, citations: Vec<Citation>) -> Vec<Citation> 
         let Some(previous) = joined.last_mut().filter(|previous| link && previous.form == Form::Full
             && previous.full_span.end <= citation.full_span.start
             && (bare(&text[previous.full_span.end..citation.full_span.start])
-                || LINK_LEAD.find_screened(&text[previous.full_span.end..citation.full_span.start]).ok().flatten()
+                || LINK_LEAD.find_screened(&text[previous.full_span.end..citation.full_span.start])
                 .is_some_and(|lead| lead.start() == 0 && previous.full_span.end + lead.end() == citation.full_span.start))) else {
             joined.push(citation);
             continue;
@@ -429,6 +429,60 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
                     .any(|p| t.starts_with(p))
             {
                 continue;
+            }
+        }
+        // Reporter Volume x Year x Page plausibility envelope for short/ambiguous reporters
+        // (1-3 letter abbreviations like "A.", "P.", "S.", "F.", "Ex.", "Or.", "In.", "So.", "No.").
+        if citation.form == Form::Full
+            && citation.format == Some(crate::model::Format::Reporter)
+            && !citation.fields.exact_editions.is_empty()
+        {
+            let rep_letters = citation
+                .fields
+                .reporter
+                .as_deref()
+                .map_or(0, |r| r.chars().filter(|c| c.is_ascii_alphabetic()).count());
+            if rep_letters > 0 && rep_letters <= 3 {
+                let page_bad = citation
+                    .fields
+                    .page
+                    .as_deref()
+                    .and_then(|p| p.parse::<u64>().ok())
+                    .is_some_and(|p| p == 0 || p > 15_000);
+                let vol_bad = citation
+                    .fields
+                    .volume
+                    .as_deref()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v)));
+                let year_bad = citation.fields.year_number.is_some_and(|yr| {
+                    let yr = yr as i32;
+                    let mut min_start: Option<i32> = None;
+                    let mut max_end: Option<i32> = None;
+                    let mut any_open_end = false;
+                    let mut any_dated = false;
+                    for ed in &citation.fields.exact_editions {
+                        let s = ed.start.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
+                        let e = ed.end.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
+                        if let Some(sy) = s {
+                            any_dated = true;
+                            min_start = Some(min_start.map_or(sy, |cur| cur.min(sy)));
+                        }
+                        match e {
+                            Some(ey) => {
+                                any_dated = true;
+                                max_end = Some(max_end.map_or(ey, |cur| cur.max(ey)));
+                            }
+                            None => any_open_end = true,
+                        }
+                    }
+                    any_dated
+                        && (min_start.is_some_and(|s| yr < s - 3)
+                            || (!any_open_end && max_end.is_some_and(|e| yr > e + 8)))
+                });
+                if page_bad || vol_bad || year_bad {
+                    continue;
+                }
             }
         }
         // Exchequer Reports ("Ex.") only ever had 11 volumes (1847-1856); higher volumes are

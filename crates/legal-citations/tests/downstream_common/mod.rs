@@ -50,6 +50,7 @@ pub fn cite(index: usize, form: Form, authority: Authority, core: &str, start: u
         interpretations: Vec::new(),
         antecedent: None,
         key: None,
+        relaxed: false,
         reasons: Vec::new(),
     })
 }

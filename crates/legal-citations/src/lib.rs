@@ -235,6 +235,9 @@ pub struct Options {
     /// All E.R. 602"), or whose leading 1 was read as a letter l or I ("(l915)"), where the registry knows the reporter
     /// and it ran that year. For OCR'd text; off by default.
     pub ocr_repairs: bool,
+    /// Read incomplete/non-conformant manuscript citations using `relaxed.json` schemas (`relaxed: true`).
+    /// Strict callers and benchmarks can disable this without losing any proper guide forms.
+    pub relaxed: bool,
     /// The guides whose own forms are recognized; every guide's when absent.
     pub styles: Option<Vec<CitationStyle>>,
     /// Leave out what a document's own list or table of authorities holds: its entries list the
@@ -428,6 +431,7 @@ impl Default for Options {
             alias_keys: true,
             year_runs: false,
             ocr_repairs: false,
+            relaxed: false,
             styles: None,
             skip_authority_lists: false,
             early_references: false,
@@ -499,29 +503,33 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         citations.retain(|citation| !listed.contains(&citation.index));
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
-    metadata::attach(text, &mut citations);
-    find::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
-    #[cfg(feature = "us")]
-    for citation in &mut citations {
-        us::finish(citation);
-    }
-    for citation in &mut citations {
-        key::identify(citation, options.alias_keys);
-    }
-    if options.parallel {
-        parallel::group(text, &mut citations);
-        // A member given its group's court, jurisdiction or year is identified with them.
-        for citation in citations.iter_mut().filter(|citation| citation.parallel_group.is_some()) {
+    crate::prof::measure(&crate::prof::META_KEY_NS, || {
+        metadata::attach(text, &mut citations);
+        find::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
+        #[cfg(feature = "us")]
+        for citation in &mut citations {
+            us::finish(citation);
+        }
+        for citation in &mut citations {
             key::identify(citation, options.alias_keys);
         }
-    }
+        if options.parallel {
+            parallel::group(text, &mut citations);
+            // A member given its group's court, jurisdiction or year is identified with them.
+            for citation in citations.iter_mut().filter(|citation| citation.parallel_group.is_some()) {
+                key::identify(citation, options.alias_keys);
+            }
+        }
+    });
     find::ocr_twins(&mut citations);
     find::titled_chapters(&mut citations);
     let notes = options.notes.as_deref().unwrap_or(&[]);
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
-    let parts = source::split_notes(text, notes, &citations, &priority);
+    let parts = crate::prof::measure(&crate::prof::SPLIT_NOTES_NS, || {
+        source::split_notes(text, notes, &citations, &priority)
+    });
     for mut ibid in find::note_at_ibids(text, notes, &citations) {
         ibid.index = citations.len();
         citations.push(ibid);
@@ -530,12 +538,18 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     let authority_list: std::collections::HashSet<usize> =
         find::authority_list_citations(text, &citations, notes).into_iter().collect();
     find::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
+    let notes_sorted = notes.windows(2).all(|w| w[0].start <= w[1].start);
     let note_anchor_at = |offset: usize| -> usize {
-        notes
-            .iter()
-            .find(|note| note.start <= offset && offset <= note.end)
-            .and_then(|note| note.anchor)
-            .unwrap_or(offset)
+        if notes.is_empty() {
+            return offset;
+        }
+        let found = if notes_sorted {
+            let idx = notes.partition_point(|n| n.start <= offset);
+            idx.checked_sub(1).and_then(|i| (offset <= notes[i].end).then_some(&notes[i]))
+        } else {
+            notes.iter().find(|note| note.start <= offset && offset <= note.end)
+        };
+        found.and_then(|note| note.anchor).unwrap_or(offset)
     };
     let earlier_anchor = |offset: usize| -> usize { offset.min(note_anchor_at(offset)) };
     let is_distinctive_bare = |short: &str| {
@@ -546,6 +560,14 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     let mut record_defined = |raw: &str, after: usize, allow_bare: bool, authority: Option<Authority>| {
         let short = short_forms::clean_short_form(raw);
         if short.is_empty() {
+            return;
+        }
+        let last_word = short.split_whitespace().last().unwrap_or("").to_ascii_lowercase();
+        if matches!(
+            last_word.as_str(),
+            "proceeding" | "proceedings" | "amendment" | "amendments" | "application"
+                | "applications" | "litigation" | "dispute" | "hearing" | "trial" | "referendum"
+        ) {
             return;
         }
         defined_map
@@ -681,34 +703,47 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
             }
         }
     }
-    let defined: Vec<(String, usize, bool, Option<Authority>)> = defined_map
+    let mut defined: Vec<(String, usize, bool, Option<Authority>)> = defined_map
         .into_iter()
         .map(|(name, (after, allow_bare, auth, _))| (name, after, allow_bare, auth))
         .collect();
-    for mut reference in find::short_form_references(text, &citations, &defined, linking.bare_mentions, options.notes.as_deref()) {
+    defined.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
+    let short_refs = crate::prof::measure(&crate::prof::SHORT_FORM_REFS_NS, || {
+        find::short_form_references(text, &citations, &defined, linking.bare_mentions, options.notes.as_deref())
+    });
+    for mut reference in short_refs {
         reference.index = citations.len();
         citations.push(reference);
     }
     // A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
     // "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the
     // resolver's other mechanisms find, within the works its locator fits.
-    {
+    if !notes.is_empty() {
+        let mut by_start: Vec<(usize, usize)> = citations
+            .iter()
+            .map(|c| (c.full_span.start, c.full_span.end))
+            .collect();
+        by_start.sort_unstable();
+        let mut by_end: Vec<(usize, usize)> = by_start.clone();
+        by_end.sort_unstable_by_key(|&(_, end)| end);
         let provisions = notes.iter().filter_map(|note| text.get(note.start..note.end).map(|written| (note.start, written)))
             .flat_map(|(offset, written)| short_forms::provision_mentions(written).into_iter()
                 .map(move |(range, name)| (offset + range.start..offset + range.end, name)))
-            .filter(|(range, _)| !citations.iter()
-                .any(|citation| citation.full_span.start < range.end && range.start < citation.full_span.end))
+            .filter(|(range, _)| {
+                let first_after = by_end.partition_point(|&(_, end)| end <= range.start);
+                !by_end[first_after..].iter().any(|&(start, _)| start < range.end)
+            })
             // One written right after a citation, punctuation or "at" between them, or right before one, is that
             // citation's pinpoint ("Hogg, supra note 5, s 33"; "Section 33.1(4) Criminal Code, supra note 6"), not a
             // locator of its own.
             .filter(|(range, _)| {
                 let joined = |gap: &str| matches!(gap.trim_matches(|c: char| c.is_whitespace() || ",;:.".contains(c)), "" | "at");
-                let after = citations.iter().filter(|citation| citation.full_span.end <= range.start)
-                    .max_by_key(|citation| citation.full_span.end)
-                    .and_then(|citation| text.get(citation.full_span.end..range.start)).is_some_and(joined);
-                let before = citations.iter().filter(|citation| citation.full_span.start >= range.end)
-                    .min_by_key(|citation| citation.full_span.start)
-                    .and_then(|citation| text.get(range.end..citation.full_span.start)).is_some_and(joined);
+                let prev_idx = by_end.partition_point(|&(_, end)| end <= range.start);
+                let after = prev_idx.checked_sub(1)
+                    .and_then(|i| text.get(by_end[i].1..range.start)).is_some_and(joined);
+                let next_idx = by_start.partition_point(|&(start, _)| start < range.end);
+                let before = by_start.get(next_idx)
+                    .and_then(|&(start, _)| text.get(range.end..start)).is_some_and(joined);
                 !after && !before
             })
             .map(|(range, name)| find::bare_locator_reference(text, range, name))
@@ -719,49 +754,137 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         }
     }
     let resolutions = if options.resolve {
-        let resolutions = resolve::resolve_with_sources(&citations, resolve::ResolveInput {
-            notes: options.notes.as_deref(),
-            links: &[],
-            reading_order: None,
-            source_parts: &parts,
-            linking: &linking,
-            extents: &options.extents,
-            text: Some(text),
+        let resolutions = crate::prof::measure(&crate::prof::RESOLVE_NS, || {
+            resolve::resolve_with_sources(&citations, resolve::ResolveInput {
+                notes: options.notes.as_deref(),
+                links: &[],
+                reading_order: None,
+                source_parts: &parts,
+                linking: &linking,
+                extents: &options.extents,
+                text: Some(text),
+                authority_list: Some(&authority_list),
+            })
         });
         resolve::set_antecedents(&mut citations, &resolutions);
         resolutions
     } else { Vec::new() };
+    // Document-Era Causality Veto: if the document header states an explicit decision/filing year,
+    // reject short/ambiguous reporter collisions whose year exceeds doc_year + 1.
+    if let Some(doc_year) = infer_document_header_year(text) {
+        citations.retain(|c| {
+            if c.form != Form::Full || c.format != Some(crate::model::Format::Reporter) {
+                return true;
+            }
+            let rep_letters = c
+                .fields
+                .reporter
+                .as_deref()
+                .map_or(0, |r| r.chars().filter(|ch| ch.is_ascii_alphabetic()).count());
+            if rep_letters == 0 || rep_letters > 3 {
+                return true;
+            }
+            c.fields.year_number.is_none_or(|yr| yr <= doc_year + 1)
+        });
+    }
+    if options.resolve && options.split_tier == SplitTier::Safe {
+        let resolved_source: std::collections::HashSet<usize> = resolutions
+            .iter()
+            .filter(|r| r.source_part.is_some())
+            .map(|r| r.index)
+            .collect();
+        citations.retain(|c| {
+            if c.form == Form::Reference
+                && c.antecedent.is_none()
+                && !resolved_source.contains(&c.index)
+                && c.reasons.iter().any(|r| r == "author_year_reference")
+            {
+                return false;
+            }
+            true
+        });
+    }
+    if let Some(units) = options.units.as_deref() {
+        let captions: Vec<(usize, usize)> = units
+            .iter()
+            .filter(|u| u.kind == UnitKind::Caption)
+            .map(|u| (u.start, u.end))
+            .collect();
+        if !captions.is_empty() {
+            citations.retain(|c| {
+                !captions
+                    .iter()
+                    .any(|&(s, e)| s <= c.span.start && c.span.start < e)
+            });
+        }
+    }
+    if matches!(options.split_tier, SplitTier::Safest | SplitTier::Safe) {
+        citations.retain(|c| {
+            // Gate lower-precision (<25:1) discovery rules to Moderate/Aggressive so Safe targets 25:1+.
+            let noisy_for_safe = c.reasons.iter().any(|r| {
+                matches!(
+                    r.as_str(),
+                    "court_file_grammar"
+                        | "commonwealth_docket_grammar"
+                        | "ke_case_grammar"
+                        | "in_writ_grammar"
+                        | "database_grammar"
+                        | "bare_case_style"
+                        | "short_form_mention"
+                        | "author_year_reference"
+                        | "online_grammar"
+                        | "report_grammar"
+                        | "encyclopedia_grammar"
+                        | "paper_grammar"
+                        | "parliamentary_grammar"
+                        | "constitution_name_grammar"
+                        | "law_commission_grammar"
+                        | "foreign_court_grammar"
+                        | "news_grammar"
+                ) || (r == "book_grammar" && c.fields.publisher.is_none())
+            });
+            !noisy_for_safe
+        });
+    }
     if options.split_tier == SplitTier::Safest {
-        citations.retain(|citation| match citation.form {
-            Form::Supra | Form::Ibid => true,
-            Form::Short => citation.antecedent.is_some(),
-            Form::Full => {
-                !citation.is_ambiguous()
-                    && (matches!(
+        citations.retain(|citation| {
+            if citation.is_ambiguous()
+                || citation.reasons.iter().any(|r| r == "citation_grammar")
+            {
+                return false;
+            }
+            match citation.form {
+                Form::Supra | Form::Ibid => true,
+                Form::Short => citation.antecedent.is_some(),
+                Form::Full => {
+                    matches!(
                         citation.format,
                         Some(
                             crate::model::Format::Neutral
                                 | crate::model::Format::Reporter
                                 | crate::model::Format::CanLii
-                                | crate::model::Format::Database
-                                | crate::model::Format::Url
                         )
                     ) || (citation.authority.is_legislation()
-                        && (citation.key.is_some()
-                            || citation.fields.year.is_some()
-                            || citation.fields.chapter.is_some()
-                            || citation.fields.series.is_some()
-                            || citation
-                                .span
-                                .text
-                                .as_bytes()
-                                .windows(4)
-                                .any(|w| {
-                                    w.iter().all(u8::is_ascii_digit)
-                                        && matches!(&w[..2], b"18" | b"19" | b"20")
-                                }))))
+                        && citation.reasons.iter().any(|r| {
+                            matches!(
+                                r.as_str(),
+                                "title_year_statute_grammar"
+                                    | "ca_statute_grammar"
+                                    | "uk_statute_grammar"
+                                    | "statute_grammar"
+                                    | "court_rules_grammar"
+                            )
+                        }))
+                        || citation.reasons.iter().any(|r| r == "article_grammar")
+                }
+                Form::Reference => citation.reasons.iter().any(|r| {
+                    matches!(
+                        r.as_str(),
+                        "pre_of_named_source" | "bare_act_reference" | "case_name_reference"
+                    )
+                }),
+                Form::Unknown => false,
             }
-            Form::Reference | Form::Unknown => false,
         });
     }
     if options.remove_ambiguous {
@@ -772,4 +895,124 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     (citations, parts, resolutions)
 }
 
+/// Infer a document's own decision/filing year from explicit header date cues in the first 1,500 chars.
+fn infer_document_header_year(text: &str) -> Option<i32> {
+    static HEADER_DATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"(?i)(?:date[ \t]+of[ \t]+(?:judgment|decision|order)|judgment[ \t]+date|decided|filed)[ \t]*:[ \t]*[^\n]{0,40}\b((?:17|18|19|20)\d{2})\b"
+        )
+        .expect("header date regex")
+    });
+    let cap_end = text
+        .char_indices()
+        .nth(1500)
+        .map_or(text.len(), |(i, _)| i);
+    let head = &text[..cap_end];
+    if let Some(yr) = HEADER_DATE
+        .captures(head)
+        .and_then(|c| c.get(1))
+        .and_then(|m| m.as_str().parse::<i32>().ok())
+        .filter(|&y| (1700..=2026).contains(&y))
+    {
+        return Some(yr);
+    }
+    None
+}
+
 pub use find::has_citation;
+
+#[doc(hidden)]
+pub mod prof {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::OnceLock;
+    use std::time::Instant;
+
+    pub static PRIMARY_NS: AtomicU64 = AtomicU64::new(0);
+    pub static REPAIRED_NS: AtomicU64 = AtomicU64::new(0);
+    pub static NAMED_REPORTS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static NAMED_READING_NS: AtomicU64 = AtomicU64::new(0);
+    pub static US_SPANS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static US_FIND_NS: AtomicU64 = AtomicU64::new(0);
+    pub static SECONDARY_NS: AtomicU64 = AtomicU64::new(0);
+    pub static RESOLVE_LOOP_NS: AtomicU64 = AtomicU64::new(0);
+    pub static STYLE_CLAIMS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static BACK_REFS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static DISCOVER_LOOP_NS: AtomicU64 = AtomicU64::new(0);
+    pub static CASE_NAME_REFS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static META_KEY_NS: AtomicU64 = AtomicU64::new(0);
+    pub static SHORT_FORM_REFS_NS: AtomicU64 = AtomicU64::new(0);
+    pub static DISCOVER_TAIL_NS: AtomicU64 = AtomicU64::new(0);
+    pub static SPLIT_NOTES_NS: AtomicU64 = AtomicU64::new(0);
+    pub static RESOLVE_NS: AtomicU64 = AtomicU64::new(0);
+
+    #[inline(always)]
+    pub fn enabled() -> bool {
+        static EN: OnceLock<bool> = OnceLock::new();
+        *EN.get_or_init(|| std::env::var_os("LEGALPDF_PHASE_TIMING").is_some())
+    }
+
+    #[inline(always)]
+    pub fn measure<T>(slot: &AtomicU64, f: impl FnOnce() -> T) -> T {
+        if !enabled() {
+            return f();
+        }
+        let t0 = Instant::now();
+        let out = f();
+        slot.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        out
+    }
+
+    static SECONDARY_BY_FORM: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<&'static str, u64>>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+
+    pub fn record_secondary(id: &'static str, ns: u64) {
+        if let Ok(mut map) = SECONDARY_BY_FORM.lock() {
+            *map.entry(id).or_insert(0) += ns;
+        }
+    }
+
+    pub fn dump() {
+        if let Ok(mut map) = SECONDARY_BY_FORM.lock() {
+            if !map.is_empty() {
+                let mut rows: Vec<_> = map.drain().collect();
+                rows.sort_by(|a, b| b.1.cmp(&a.1));
+                for (id, ns) in rows {
+                    eprintln!("secform\t{id}\t{}", ns / 1000);
+                }
+            }
+        }
+        if !enabled() {
+            return;
+        }
+        let items = [
+            ("cite.primary_ranges", PRIMARY_NS.swap(0, Ordering::Relaxed)),
+            ("cite.repaired_reports", REPAIRED_NS.swap(0, Ordering::Relaxed)),
+            ("cite.named_reports", NAMED_REPORTS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.named_reading", NAMED_READING_NS.swap(0, Ordering::Relaxed)),
+            ("cite.us_spans", US_SPANS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.us_find", US_FIND_NS.swap(0, Ordering::Relaxed)),
+            ("cite.secondary_hits", SECONDARY_NS.swap(0, Ordering::Relaxed)),
+            ("cite.resolve_loop", RESOLVE_LOOP_NS.swap(0, Ordering::Relaxed)),
+            ("cite.style_claims", STYLE_CLAIMS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.back_refs", BACK_REFS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.discover_loop", DISCOVER_LOOP_NS.swap(0, Ordering::Relaxed)),
+            ("cite.case_name_refs", CASE_NAME_REFS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.meta_key", META_KEY_NS.swap(0, Ordering::Relaxed)),
+            ("cite.short_form_refs", SHORT_FORM_REFS_NS.swap(0, Ordering::Relaxed)),
+            ("cite.discover_tail", DISCOVER_TAIL_NS.swap(0, Ordering::Relaxed)),
+            ("cite.split_notes", SPLIT_NOTES_NS.swap(0, Ordering::Relaxed)),
+            ("cite.resolve", RESOLVE_NS.swap(0, Ordering::Relaxed)),
+        ];
+        for (name, ns) in items {
+            if ns > 0 {
+                let us = ns / 1000;
+                eprintln!("phase\t{name}\t{us}\t{us}");
+            }
+        }
+    }
+}
+
+#[doc(hidden)]
+pub fn dump_profile() {
+    prof::dump();
+}

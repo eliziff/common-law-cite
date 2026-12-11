@@ -3,7 +3,7 @@ use super::secondary::{
 };
 use super::style::{case_style_start, scope_floor};
 use super::{
-    Hit, CITATION_PATTERN, JOURNAL_ARTICLE, REPORTER_MONTH, REPORTER_PATTERN, REPORTER_WORD,
+    Hit, CITATION_PATTERN, JOURNAL_ARTICLE, REPORTER_MONTH, REPORTER_WORD,
     SUPRA_AFTER,
 };
 use crate::model::{Authority, Fields};
@@ -18,8 +18,10 @@ pub(super) struct Anchor {
     pub(super) source_span: Option<Hit>,
     /// Read from a copy of its text other than the text itself: OCR's garbling repaired ([`repaired_reports`]).
     pub(super) repaired: bool,
+    pub(super) relaxed: bool,
     pub(super) family: Option<Family>,
     pub(super) reading: Option<crate::classify::Reading>,
+    pub(super) claimed_style: Option<(usize, usize)>,
 }
 
 impl Anchor {
@@ -39,9 +41,11 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     let reports = options.reads_authority(&[Authority::Case, Authority::Journal]);
     let reads_us = options.reads_us() && options.reads_authority(&[Authority::Case, Authority::Journal, Authority::Statute]);
     let extended_us = options.us_forms();
-    let (mut found, reporters) = primary_ranges(value);
+    let (mut found, reporters) = crate::prof::measure(&crate::prof::PRIMARY_NS, || primary_ranges(value));
     // A report whose year OCR garbled, read repaired, replaces what the grammars read of it unrepaired.
-    let mut repaired = if options.ocr_repairs { repaired_reports(value) } else { Vec::new() };
+    let mut repaired = crate::prof::measure(&crate::prof::REPAIRED_NS, || {
+        if options.ocr_repairs { repaired_reports(value) } else { Vec::new() }
+    });
     if !repaired.is_empty() {
         found.retain(|hit| !repaired.iter().any(|(span, _)| hit.start < span.end && span.start < hit.end));
         found.extend(repaired.iter().map(|(span, _)| span.clone()));
@@ -50,18 +54,35 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     // the writer spaced it ("248 Nfld. & P.E.I.R. 64", "(1989), 49 N .B .R . 144") ([`named_reports`]). A report or
     // journal citation is read from what they read of it ([`named_reading`]). Without `reports` (no case or journal
     // read) none is read.
-    let named = if reports {
-        named_reports(value, &named_selection(options.jurisdictions.as_deref(), reads_us, options.reporter_names, extended_us), reads_us)
-    } else { Vec::new() };
-    let mut readings: Vec<(Hit, crate::classify::Reading)> = named.iter()
-        .filter_map(|named| named_reading(value, named).map(|reading| (named.span.clone(), reading))).collect();
+    let named = crate::prof::measure(&crate::prof::NAMED_REPORTS_NS, || {
+        if reports {
+            named_reports(value, &named_selection(options.jurisdictions.as_deref(), reads_us, options.reporter_names, extended_us), reads_us)
+        } else { Vec::new() }
+    });
+    let mut readings: std::collections::HashMap<Hit, crate::classify::Reading> =
+        crate::prof::measure(&crate::prof::NAMED_READING_NS, || {
+            named
+                .iter()
+                .filter_map(|named| {
+                    named_reading(value, named).map(|reading| (named.span.clone(), reading))
+                })
+                .collect()
+        });
     found.extend(named.iter().map(|named| named.span.clone()));
     // The US forms read their own forms (laws, custom reporters, short forms) and give the reports the named rows read
     // by a name they spell their editions.
     #[cfg(feature = "us")]
-    if reads_us { found.extend(crate::us::citation_spans(value, extended_us)); }
+    if reads_us {
+        crate::prof::measure(&crate::prof::US_SPANS_NS, || {
+            found.extend(crate::us::citation_spans(value, extended_us));
+        });
+    }
     #[cfg(feature = "us")]
-    let mut captured = if reads_us && enrich { crate::us::find(value, extended_us, &named) } else { Vec::new() };
+    let mut captured = if reads_us && enrich {
+        crate::prof::measure(&crate::prof::US_FIND_NS, || crate::us::find(value, extended_us, &named))
+    } else {
+        Vec::new()
+    };
     found.retain(|hit| !value[..hit.start].ends_with('/') && !numbered_on(&value[hit.end..]) && !no_report(value, hit.clone()));
     #[cfg(feature = "us")]
     captured.retain(|matched| !value[..matched.span.start].ends_with('/') && !numbered_on(&value[matched.span.end..]) && !no_report(value, matched.span.clone()));
@@ -72,23 +93,46 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     // is a case).
     // Each core's occurrence family, read once however many readings ask it.
     let families = std::cell::RefCell::new(std::collections::HashMap::new());
-    let family = |core: &Hit| *families.borrow_mut().entry(core.clone()).or_insert_with(|| occurrence_family(&value[core.clone()]));
-    let mut secondary = secondary_hits(value, &found, &family, options.styles.as_deref());
+    let family = |core: &Hit| *families.borrow_mut().entry(core.clone()).or_insert_with(|| occurrence_family(&value[core.clone()], reads_us));
+    let mut secondary = crate::prof::measure(&crate::prof::SECONDARY_NS, || {
+        secondary_hits(
+            value,
+            &found,
+            &family,
+            options.styles.as_deref(),
+            options.relaxed,
+            options.jurisdictions.as_deref(),
+            options.split_tier,
+        )
+    });
     let mut primary = Vec::new();
+    crate::prof::measure(&crate::prof::RESOLVE_LOOP_NS, || {
     for hit in &resolve(found, |hit| hit) {
         // A treaty series block ("Can TS 1994 No 2") holds the number the in-text grammar reads, and a gazette page
         // ("1991 GOQ 2, 1447") the year, capitals and number it reads as a decision. A block of just a report or journal
         // citation the named rows read is that citation, styled as its grammar reads it ("(2031), 25 Can Crim L Rev 255"
         // after the article's title), but where the hit is read from its text repaired.
         let read_repaired = repaired.iter().any(|(span, _)| span == hit);
-        match secondary.iter_mut().find(|whole| whole.family.is_some_and(|(_, reason)| holds_case(reason))
-            && whole.span.start <= hit.start && hit.end <= whole.span.end && (whole.span != *hit || !read_repaired
-                && whole.family.is_some_and(|(_, reason)| reason == "article_grammar")
-                && readings.iter().any(|(span, _)| span == hit))) {
+        // `secondary` is sorted and non-overlapping (`resolve`), so binary search finds the only possible container in O(log S).
+        let sec_idx = secondary.partition_point(|whole| whole.span.end <= hit.start);
+        let container = secondary.get_mut(sec_idx).filter(|whole| {
+            whole.family.is_some_and(|(_, reason)| holds_case(reason))
+                && whole.span.start <= hit.start
+                && hit.end <= whole.span.end
+                && (whole.span != *hit
+                    || (!read_repaired
+                        && whole.family.is_some_and(|(_, reason)| reason == "article_grammar")
+                        && readings.contains_key(hit)))
+        });
+        match container {
             Some(whole) => if whole.reading.is_none() && whole.family.is_some_and(|(_, reason)| reason == "article_grammar") {
                 // A report or journal citation the named rows read is read as they read it, the block styling it.
-                match readings.iter().position(|(span, _)| whole.span.start <= span.start && span.end <= whole.span.end) {
-                    Some(at) => whole.reading = Some(readings.swap_remove(at).1),
+                let nested_key = readings
+                    .keys()
+                    .find(|span| whole.span.start <= span.start && span.end <= whole.span.end)
+                    .cloned();
+                match nested_key.and_then(|k| readings.remove(&k)) {
+                    Some(reading) => whole.reading = Some(reading),
                     None => whole.read(value),
                 }
                 if let Some(kind) = whole.reading.as_ref().map(|reading| reading.family().0).filter(|kind| *kind != Authority::Unknown) {
@@ -107,9 +151,8 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 // styles it, but where they classify none ("(1853-55), 2 N.S.R. 31"); its reading is the named rows'.
                 None => {
                     let family = family(hit);
-                    match readings.iter().position(|(span, _)| span == hit) {
-                        Some(at) => {
-                            let reading = readings.swap_remove(at).1;
+                    match readings.remove(hit) {
+                        Some(reading) => {
                             let family = if family.0 == Authority::Unknown { reading.family() } else { family };
                             primary.push(Anchor { reading: Some(reading), ..Anchor::new(hit.clone(), family) });
                         }
@@ -119,37 +162,50 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
             },
         }
     }
-    // A case claims its style of cause, and a style of cause can read as a
-    // statute title ("Re Residential Tenancies Act, 1979, [1981] 1 SCR 714")
-    // or as a work title; nothing inside that prefix is a second authority.
+    });
+    // Precompute sorted secondary end positions for O(log S) floor lookups during style claims.
+    let mut sec_all_ends: Vec<usize> = secondary.iter().map(|a| a.span.end).collect();
+    sec_all_ends.sort_unstable();
+    let mut sec_floor_ends: Vec<usize> = secondary
+        .iter()
+        .filter(|a| {
+            a.family.is_some_and(|(kind, reason)| {
+                kind == Authority::Statute
+                    || kind == Authority::Book
+                    || reason == "neutral_grammar"
+                    || reason == "database_grammar"
+                    || reason == "article_grammar"
+                    || reason == "online_grammar"
+            })
+        })
+        .map(|a| a.span.end)
+        .collect();
+    sec_floor_ends.sort_unstable();
     let mut claimed = Vec::with_capacity(primary.len());
     let mut floor = 0;
-    for hit in &primary {
-        // A style of cause never swallows a statute the secondary grammars found before it, nor a decision they read
-        // by a tribunal's identifier or a database's ("Fen v Videotron, 2022 Comp Trib 3, 2022 CanLII 9498"), nor a
-        // publication they read by year, volume and page ("Nicholson v StDenis (1974) 4 O.R. (2d) 480, (1974) 48 D.L.R.
-        // (3d) 344"), a book by its imprint ("(Deerfield, Ill.: Clark Boardman, 1994)") or a link.
-        // A report read from its text repaired displaces no reading before it ("(1842), 10 M. & W. 478, at pp. 481-482,
-        // 152 E.R . 558").
-        let secondary_end = secondary.iter().filter(|anchor| (hit.repaired || anchor.family.is_some_and(|(kind, reason)|
-                kind == Authority::Statute || kind == Authority::Book || reason == "neutral_grammar" || reason == "database_grammar"
-                    || reason == "article_grammar" || reason == "online_grammar"))
-            && anchor.span.end <= hit.span.start).map(|anchor| anchor.span.end).max().unwrap_or(0);
+    crate::prof::measure(&crate::prof::STYLE_CLAIMS_NS, || {
+    for hit in &mut primary {
+        let ends = if hit.repaired { &sec_all_ends } else { &sec_floor_ends };
+        let idx = ends.partition_point(|&end| end <= hit.span.start);
+        let secondary_end = idx.checked_sub(1).map_or(0, |i| ends[i]);
+        let style_floor = floor.max(secondary_end).max(scope_floor(scopes, hit.span.start));
         let start = if hit.family.is_some_and(|(kind, _)| kind == Authority::Case) {
-            case_style_start(value, hit.span.start, floor.max(secondary_end).max(scope_floor(scopes, hit.span.start)))
+            let s = case_style_start(value, hit.span.start, style_floor);
+            hit.claimed_style = Some((style_floor, s));
+            s
         } else {
             hit.span.start
         };
         claimed.push(start..hit.span.end);
         floor = hit.span.end;
     }
-    // The primary hit wins when a secondary span overlaps it.
+    });
+    // The primary hit wins when a secondary span overlaps it (`claimed` is sorted and non-overlapping).
     let mut anchors = secondary
         .into_iter()
         .filter(|anchor| {
-            !claimed
-                .iter()
-                .any(|hit| anchor.span.start < hit.end && hit.start < anchor.span.end)
+            let idx = claimed.partition_point(|hit| hit.end <= anchor.span.start);
+            !claimed.get(idx).is_some_and(|hit| hit.start < anchor.span.end)
         })
         .collect::<Vec<_>>();
     anchors.extend(primary);
@@ -375,17 +431,116 @@ fn repaired_reports(value: &str) -> Vec<(Hit, crate::classify::Reading)> {
     }).collect()
 }
 
+/// Whether `core` matches `cite.reporter.splitter` as a whole string (linear lazy-DFA).
+pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
+    let hits = find_reporter_splitter_hits(core);
+    hits.first().is_some_and(|hit| hit.start == 0 && hit.end == core.len())
+}
+
+/// Linear lazy-DFA equivalent of `cite.reporter.splitter` with O(1) Rust boundary checks
+/// (avoids running `fancy_regex` backtracking across every digit in the document).
+fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
+    static LINEAR_SPLITTER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"(?i)(?:\[(?:17|18|19|20)\d{2}(?:-\d{2,4})?\]\s+(?:\d{1,4}\s+)?|\((?:17|18|19|20)\d{2}\),?\s+(?:\d{1,4}\s+)?|\d{1,4}\s+)[A-Z][A-Za-z&.'’-]{1,16}(?:\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}(?:\s+\((?:\d+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?\s+\d{1,5}"
+        )
+        .expect("linear reporter splitter")
+    });
+    let mut hits = Vec::new();
+    let mut pos = 0usize;
+    let bytes = value.as_bytes();
+    while pos < value.len() {
+        let Some(m) = LINEAR_SPLITTER.find_at(value, pos) else {
+            break;
+        };
+        let start = m.start();
+        let end = m.end();
+        // 1. Negative lookbehind `(?<![\w.])`
+        let prev_ok = value[..start]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_alphanumeric() && c != '_' && c != '.');
+        // 2. Positive lookahead `(?=\s*(?:[,;.]|\bat\b|\band\b|\bwith\b|\(|\[|$))`
+        let after = &value[end..];
+        let trimmed = after.trim_start();
+        let next_ok = if trimmed.is_empty() {
+            true
+        } else {
+            match trimmed.as_bytes()[0] {
+                b',' | b';' | b'.' | b'(' | b'[' => true,
+                _ if trimmed.len() < after.len() => {
+                    let word_end = trimmed
+                        .char_indices()
+                        .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
+                        .map_or(trimmed.len(), |(i, _)| i);
+                    let w = &trimmed[..word_end];
+                    w.eq_ignore_ascii_case("at")
+                        || w.eq_ignore_ascii_case("and")
+                        || w.eq_ignore_ascii_case("with")
+                }
+                _ => false,
+            }
+        };
+        // 3. Negative lookahead `(?!(?:at|and|in|para|paras|of|to|by|online)\b)` on first reporter word
+        let rep_ok = if prev_ok && next_ok {
+            let s = &value[start..end];
+            let mut rest = if s.starts_with('[') {
+                s.find(']').map_or(s, |i| &s[i + 1..]).trim_start()
+            } else if s.starts_with('(') {
+                let r = s.find(')').map_or(s, |i| &s[i + 1..]);
+                r.strip_prefix(',').unwrap_or(r).trim_start()
+            } else {
+                let d = s.bytes().take_while(u8::is_ascii_digit).count();
+                s[d..].trim_start()
+            };
+            // Optional secondary volume `\d{1,4}\s+` after `[year]` or `(year)`
+            if s.starts_with('[') || s.starts_with('(') {
+                let d = rest.bytes().take_while(u8::is_ascii_digit).count();
+                if d > 0 {
+                    rest = rest[d..].trim_start();
+                }
+            }
+            let word_end = rest
+                .char_indices()
+                .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
+                .map_or(rest.len(), |(i, _)| i);
+            let w = &rest[..word_end];
+            !(w.eq_ignore_ascii_case("at")
+                || w.eq_ignore_ascii_case("and")
+                || w.eq_ignore_ascii_case("in")
+                || w.eq_ignore_ascii_case("para")
+                || w.eq_ignore_ascii_case("paras")
+                || w.eq_ignore_ascii_case("of")
+                || w.eq_ignore_ascii_case("to")
+                || w.eq_ignore_ascii_case("by")
+                || w.eq_ignore_ascii_case("online"))
+        } else {
+            false
+        };
+        if prev_ok && next_ok && rep_ok {
+            hits.push(start..end);
+            pos = end;
+        } else {
+            let mut next = start + 1;
+            while next < bytes.len() && !value.is_char_boundary(next) {
+                next += 1;
+            }
+            pos = next;
+        }
+    }
+    hits
+}
+
 fn primary_ranges(value: &str) -> (Vec<Hit>, Vec<Hit>) {
     let mut found = CITATION_PATTERN.find_all(value)
         .filter(|matched| !month_reporter(matched.as_str()) && !word_reporter(matched.as_str()))
         .map(|matched| matched.start()..matched.end())
         .collect::<Vec<_>>();
     // Reports are completed only at an already recognized start.
-    let reporters = REPORTER_PATTERN.find_all(value).flatten()
-        .map(|matched| matched.start()..matched.end()).collect::<Vec<_>>();
+    let reporters = find_reporter_splitter_hits(value);
     for matched in &reporters {
-        if let Some(hit) = found.iter_mut().find(|hit| hit.start == matched.start) {
-            hit.end = hit.end.max(matched.end);
+        if let Ok(idx) = found.binary_search_by_key(&matched.start, |hit| hit.start) {
+            found[idx].end = found[idx].end.max(matched.end);
         }
     }
     (found, reporters)

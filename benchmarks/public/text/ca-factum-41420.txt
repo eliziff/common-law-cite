@@ -1,0 +1,1083 @@
+S.C.C. Court File No.: 41818
+
+IN THE SUPREME COURT OF CANADA
+
+(ON APPEAL FROM THE COURT OF APPEAL FOR ONTARIO) BETWEEN:
+
+THE ESTATE OF CRAIG SUTHERLAND and LOW-RIDE PRO-VAC INC.
+
+APPELLANTS (Respondents) AND:
+
+COLIN PATRICK MURPHY
+
+RESPONDENT (Appellant)
+
+FACTUM OF THE APPELLANTS (THE ESTATE OF CRAIG SUTHERLAND and LOW-RIDE PRO-VAC INC., APPELLANTS)
+
+(Pursuant to Rule 42 of the Rules of the Supreme Court of Canada)
+
+INVESTIGATION COUNSEL PC 55 University Avenue, Suite 900 Toronto, ON M5J 2H7
+
+Norman Groot Erin Stoik Tel.: (416) 637-3141 Fax: (416) 637-3445 Email: ngroot@investigationcounsel.com estoik@investigationcounsel.com
+
+Counsel for the Appellants, The Estate of Craig Sutherland, and Low-Ride Pro-Vac Inc.
+
+SUPREME ADVOCACY LLP 340 Gilmour St., Suite 100 Ottawa, ON K2P 0R3
+
+Marie-France Major Tel.: (613) 695-8855 Fax: (613) 695-8580 Email: mfmajor@supremeadvocacy.ca
+
+Agent for Counsel for the Appellants, The Estate of Craig Sutherland, and Low-Ride Pro-Vac Inc.
+
+WRAY LEGAL 181 University Avenue, Suite 2200 Toronto, ON M5H 3M7
+
+Andrew Wray Juan Echavarria Tel.: (416) 642-0460 Fax: (416) 363-7875 Email: awray@wraylegal.com jechavarria@wraylegal.com
+
+Counsel for the Respondent, Colin Patrick Murphy
+
+RAVENLAW LLP 1600-220 Laurier Avenue West Ottawa, ON K1P 5Z9
+
+Andrew Astritis Tel: (613) 567-2901 Fax: (613) 567-2921 Email: aastritis@ravenlaw.com
+
+Agent for the Respondent, Colin Patrick Murphy
+
+i
+
+TABLE OF CONTENTS
+
+PART I – OVERVIEW AND STATEMENT OF FACTS
+
+A. Overview
+
+1. This action involved a recovery effort to locate and preserve cryptocurrency believed to be in a digital wallet on an iPhone of the respondent Colin Murphy (“Murphy”), as well as other assets and evidence in Murphy’s possession or control. An Anton Piller Order (“APO”) was issued that included orders that Murphy surrender his iPhone and not delete any relevant data. At the execution of the APO, the iPhone was located but Murphy refused to surrender it. Murphy thereafter deleted data from the iPhone. Days later Murphy consented to a declaration of contempt of court for (1) failing to surrender the iPhone and (2) for deleting data on the iPhone.
+
+2. The day following the execution of the APO the Appellants sought orders requiring Murphy to attend an examination under oath in aid of the APO and a Mareva injunction. Murphy did not oppose these motions. Murphy retained counsel to represent him at the examinations. Two examinations took place before he consented to a declaration of contempt. Murphy acknowledged he downloaded data, deleted data by “resetting” his phone, and then uploaded select data back to the iPhone. What was not accepted as credible by the Appellants was Murphy’s explanation as to where he downloaded the data, and whether that data and digital assets still existed.
+
+3. Murphy was represented by counsel at the motion when he consented to the contempt declaration. At the motion the Appellants sought further orders to examine Murphy and others in aid of the APO and the Mareva injunction before the contempt sentencing hearing was held. The purpose of these examinations was to determine where the data on Murphy’s iPhone had been transferred to and who possessed it; or to state otherwise, to preserve assets and evidence.
+
+4. The contempt that had been declared could not be undone. That said, the APO and Mareva injunction still required Murphy to surrender his assets and relevant evidence to this action that was in his possession or control. The Appellants did not issue a notice of motion seeking a declaration of contempt for failure to surrender the data that had been removed from Murphy’s iPhone. This is because the Appellants did not know where the removed data had been transferred to and who possessed it. The motion judge granted the order for further examinations of Murphy and others in aid of the APO and the Mareva injunction prior to the sanction hearing.
+
+5. Murphy appealed his contempt sentence. The Court of Appeal for Ontario (the “Court of Appeal”) held that the examinations ordered in aid of the APO violated Murphy’s right pursuant to section 11(c) of the Canadian Charter of Rights and Freedoms (the “Charter”) to not be compelled as a witness in proceedings in which he is charged with an offence. As Murphy consented to the contempt declaration in the liability phase, s. 11(c) of the Charter was not an issue on appeal. The Court of Appeal, however, held that s. 11(c) of the Charter also applied to the sanctions phase of the contempt proceedings. The Appellants submit, and the facts bear out, that the examinations ordered were not related to the “offence” for which a contempt motion was brought. Rather the examinations were ordered in aid of the injunctions generally. The Appellants further submit that the Court of Appeal erred in finding a third implied form of contempt - and then applying a s. 11(c) Charter analysis to a contempt that was never actually alleged.
+
+6. This appeal asks whether a person who has been declared in civil contempt of an APO may be ordered to answer questions in aid of the APO, and whether the Court of Appeal erred in implying a finding of contempt that was never sought by a party to a proceeding. Neither the Appellants nor Murphy made submissions to the Court of Appeal on a third implied form of contempt. This issue is before this Court being argued de novo. The Appellants submit that the Court of Appeal erred in finding that s. 11(c) of the Charter applied in the sentencing phase of Murphy’s contempt proceeding, and to the implied third form of contempt.
+
+7. More broadly, the Appellants submit that the Charter does not apply to litigation between private parties in a civil action that rests on the common law and involves no act of government. We submit that a fraud victim applying for, and executing, an APO is not the “state”, and that a contemnor in a private civil proceeding is not a person "charged with an offence" for the purposes of the Charter. The Alberta Court of Appeal has since declined to follow this decision of the Court of Appeal for Ontario on the application of the Charter to civil contempt proceedings.
+
+8. Our position does not leave an alleged contemnor unprotected. The common law, which has developed consistently with Charter values, gives an alleged contemnor robust procedural protections including the presumption of innocence, proof beyond a reasonable doubt, and the right not to be compelled to testify in the liability phase of a civil contempt motion. The Appellants take no issue with those protections. We submit that a contemnor may be compelled to testify to purge the contempt in the period after a declaration of liability and before a sanction hearing.
+
+9. The question is what procedure and Charter protections (if any) follow once liability for civil contempt is declared. Civil contempt proceedings are deliberately bifurcated so there is a window between liability and sanction hearings for the contemnor to purge their contempt. The overriding purpose of that window is coercive: to secure obedience to the court's order. Examinations whose objective is seeking compliance with an APO and/or Mareva injunction serve that purpose. We submit that the Court of Appeal’s characterization of examinations as "compelled self-incrimination", as applied to the contempt declaration consented to, is an error because the very contempt that was declared could not be purged. We further submit that the Court of Appeal’s characterization of examinations as "compelled self-incrimination" should not apply to an implied form of contempt that was never formally sought in a notice of motion.
+
+10. A blanket bar on civil contempt sanction-phase examinations in aid of an APO and/or a Mareva injunction generally goes further than a proper balancing of Charter values requires. It rewards the contemnor who removes and conceals evidence and leaves the party who obtained the order – here, the victim of a fraud – with an injunction that cannot be enforced during the purge phase between declaration and sanction in a civil contempt proceedings. The Court of Appeal has suggested that there were other investigative steps the Appellants could have taken. Respectfully, the contemnor may be the only person who knows who removed the data and assets and to where they were transferred. In this case examinations of other people were conducted. They did not assist in the process. Prohibiting examinations of contemnors after a declaration of contempt is made and after a sanction order is served, creates an incentive for continued non-compliance with an APO.
+
+11. This case raises issues of national and public importance. The Appellants ask that the appeal be allowed, as set out in Part V.
+
+B. Statement of Facts
+
+(i) The action and the injunctive orders
+
+12. On December 15, 2022, the late Craig Sutherland and his company, Low-Ride Pro-Vac Inc. (together, the "Appellants"), sued the Respondent, Colin Patrick Murphy, for the misappropriation of $120,000 arising from his part of a scheme perpetrated with Aiden Pleterski.
+
+13. On December 16, 2023, the Appellants filed a Motion Record seeking an APO. The motion was supported by an affidavit from the late Craig Sutherland. The affidavit contained Mr. Sutherland’s statement that in April 2022 Murphy had shown him a cryptocurrency wallet or foreign exchange site with a balance of $4M in bitcoin. At the time, Mr. Pleterski was a bankrupt. Mr. Murphy was not. A Mareva injunction had been previously issued against Murphy by another investor. Murphy had not responded.
+
+14. Given Murphy’s non-response and non-compliance with a prior Mareva injunction and based on other evidence including the fact that Murphy had shown Mr. Sutherland cryptocurrency with a value of approximately $4M USD in an electronic wallet on his iPhone, the Appellants moved for an APO to be executed where Murphy resided.
+
+15. On December 22 and 29, 2022, ex parte motions were held before Justice O'Connell (the “Motion Judge”). On January 3, 2023, an APO and Mareva injunction were granted. On January 10, 2023, based on further evidence, a second APO was issued for a second address associated with Murphy. In granting both an APO and a Mareva injunction, the Motion Judge made a prima facie finding of fraud. The APOs were designed to preserve digital and other evidence, digital assets, cash and other assets including firearms.
+
+16. Relevant to this appeal, the APO dated January 10, 2023, contained the following orders:
+
+a) Paragraph 19: Murphy shall disclose, grant access and deliver up to the Authorized Persons any and all evidence and assets as set out in the Schedule A to the order;
+
+b) Paragraph 20: Murphy shall forthwith render any necessary assistance to the Authorized Persons to… access… the Evidence and Assets;
+
+c) Paragraph 21: Murphy shall forthwith render any necessary assistance to the Authorized Persons to… download information from cloud technology;
+
+d) Paragraph 23: Murphy and his solicitors shall be granted reasonable access to all evidence in the custody of the ISS for the purpose of making copies;
+
+e) Paragraph 26: Murphy shall not remove any evidence from the Premises, erase or delete from any means of electronic storage, or transmit any of the Evidence or Assets from the Premises, or alter, deface, conceal or destroy in any manner any of the Evidence.
+
+(ii) Execution of the Anton Piller order
+
+17. On January 11, 2023, the APOs were executed with the Durham Regional Police in attendance. Entry to the premises was delayed. After entry was obtained, the Durham Police left the premises. During the execution of the APO, Murphy concealed his iPhone 13. The search team found it. As it was being handed to the Independent Supervising Solicitor James Kitts (the "ISS"), Murphy snatched it back. Despite repeated cautions that he would be in contempt of court, Murphy refused to surrender the phone and threatened violence. The APO did not permit the search team to use force. For this and other reasons, the APO was frustrated.
+
+(iii) The liability phase: the contempt declarations
+
+18. On January 12, 2023 (the next day), the parties appeared before the Motion Judge. The Appellants commenced contempt proceedings for Murphy's non-compliance with the order to surrender his iPhone. The Appellants’ Notice of Motion alleged that Murphy was in contempt of paragraphs 19, 20, 21, and 26 of the January 10, 2023, APO. The Appellants also sought an order to examine Murphy. At that hearing, Murphy surrendered the phone. The Motion Judge extended the APO, ordered Murphy to attend an examination under oath and return to Court on January 20, 2023. Other orders to assist the process were also made.
+
+19. On January 16, 2023, forensic data technician Tom Warren, who attended at the APO execution, swore an affidavit. He summarized what he observed at the execution of the APO on January 11, 2023. At paragraph 13 he included a photo showing 47 applications on Murphy’s iPhone when it was located. At paragraph 15 he included a photo of Murphy’s iPhone taken on January 15, 2023 – after it was surrendered. At this time, it had no applications. The photos also show that Murphy’s iPhone had 281 videos and 1,875 photos at the time of the APO execution, and 28 videos and 282 photos at the time it was turned over to Mr. Warren. Obviously, some data was removed, or all data was removed and some loaded back on. At paragraphs 21 to 23 Mr. Warren stated that at 11 pm on January 11 the iPhone 13 was “mapped” to a plaza in Oshawa where it was “reset”. There is no issue that “reset” means all data was deleted from the iPhone.
+
+20. On January 16, 2023, Murphy retained counsel. Solicitor Sukanta Saha served a Notice of Appointment of Lawyer that day. Mr. Saha attended examinations with Murphy. Neither Mr. Saha nor Mr. Murphy raised any Charter issues. At Questions 333 to 335, Murphy testified that he “air dropped” data from his iPhone to another device, then reset his iPhone (which deleted the data), and then uploaded select data back onto his iPhone. The Appellants sought to determine whether data existed on another device or the Cloud. We did not accept Murphy’s explanation as credible.
+
+21. On January 19, 2023, Murphy was examined under oath a second time in aid of the APO and the Mareva injunction. Solicitor Saha was again in attendance. Again, Solicitor Saha and Murphy did not raise any Charter issues. The position of Murphy on the motions to be heard on January 20, 2023, was discussed, including Murphy’s consent to a declaration of contempt.
+
+22. On January 20, 2023, the Appellants sought contempt declarations for Murphy's failure to surrender the iPhone and his deletion of its data. Paragraphs 4 and 5 of the Notice of Motion dated January 19, 2023, sought a declaration of contempt of paragraphs 19, 20, 21, 23, and 26 of the January 10, 2023, APO. As stated above, paragraph 21 of the APO required Murphy to render necessary assistance to download information from the Cloud.
+
+23. The January 20, 2023, transcript of proceedings indicates that solicitor Saha represented Murphy at the contempt liability phase motion. The following extracts are relevant:
+
+Page 7 - Mr. Groot: For today's purposes and what's before you, and I've asked my friend to consent to this, is two declarations of contempt of court, one for refusing to turn over the phone at the Anton Piller search execution; a second declaration for contempt of court for deleting everything on that phone.
+
+Page 11 – Mr Saha: So, paragraph two…I take the position that, if there's going to be declaration of contempt, there should be a subsequent declaration that my client has [not] purged his contempt because he did turn the iPhone over the last time this matter was in court.
+
+Page 12 – Mr Saha: if there is a sentencing hearing, I would argue my client has purged his contempt. Paragraph three - Your Honour,.. my client did delete data to protect the privacy of his girlfriend. There were numerous, you know, intimate photos and videos, which were deleted, and the material, in my respectful submission, the data that's required for this matter was left on the phone.
+
+Page 13 – Mr. Saha: Number four, I'm in agreement, but my only request is that it be done -- there should be at least five days' notice if my friend wants to conduct any further examinations on my client.
+
+Page 27 – The Court: I don't see any reason not to find that he is in contempt of court, namely, one, the refusal to surrender the iPhone, which I was privy to last time, and two, leaving aside a potential purging or a complete explanation of why data was deleted, finding the contempt provisionally. If it turns out, you know, that some forensic examiner can determine that all he took off was personal pictures and notes to his girlfriend or girlfriends, whatever the case may be, that's another issue that would assist him with his contempt. So, I'm finding you in contempt of those, two of those, Mr. Murphy. It does not have criminal consequences. It's civil contempt, but it can still have consequences, potentially as bad as you going to jail, okay, just so you understand. So, in paragraph four of the order, I added in at the third line, as directed by counsel for the plaintiffs with five days' notice without limit to multiple examination dates.
+
+24. The January 20, 2023, endorsement stated: “… Today I signed a further order that largely went on consent”. The January 20, 2023, order stated:
+
+[2] THIS COURT DECLARES that the defendant Colin Patrick Murphy [is] in contempt of court, to wit that the defendant Murphy refused to surrender his iPhone 13 to the Independent Supervising Solicitor at the execution of the Anton Piller order on January 11, 2023, in breach of paragraphs 19, 20, 21, 23 and 26 of the Anton Piller Order dated January 10, 2023.
+
+[3] THIS COURT DECLARES that the defendant Colin Patrick Murphy [is] in contempt of court, to wit that he engaged in destruction and deletion of data of data [sic] on his iPhone 13 subsequent to the execution of the Anton Piller order on January 11, 2023, in breach of paragraphs 19, 20, 21, 23 and 26 of the Anton Piller Order dated January 10, 2023.
+
+[4] THIS COURT FURTHER ORDERS that the defendant Colin Patrick Murphy attend for examination under oath in person to be videotaped and audio recorded at a location and time as directed by counsel for the Plaintiffs, with five days notice, without limit to multiple examinations dates, related to undertakings and discovered facts relevant to the Anton Piller order and Mareva injunction.
+
+25. The Appellants submit that these orders are final, as the contempt declaration and the order to attend examinations in aid of the Mareva injunction and APO proceeded on consent and no appeal was made, or variance sought, from these orders. The Court of Appeal acknowledged that the contempt declarations are final orders:
+
+[83] It was therefore an error for the motion judge to assume that if the appellant was guilty of the first two acts of contempt—which he admitted—he was invariably guilty of the third. In fact, the third act of contempt, while related to the first two, required proof of an additional element, namely, the continued existence of the data.
+
+[84] This not only reflected error in the court below, it tainted the position the respondents advanced on appeal. The respondents argue that the compulsion in this case is of no moment because the appellant consented to findings of contempt. They say that in light of those admissions, the use of compelled testimony caused no harm. But this argument not only ignores that the protection against testimonial compulsion extends through sentencing, it ignores that the third act of contempt was a separate allegation that required its own body of proof. The appellant’s admission to the first two acts of contempt says nothing about his culpability for the third.
+
+[85] To be sure, the circumstances are suspicious. The appellant had, by his own admission, wilfully obstructed the execution of the Anton Piller order. His conduct in withholding the phone and deleting the data constitutes flagrant non-compliance.
+
+And one might think it unlikely that someone—particularly someone who has already demonstrated disregard for the court’s authority—would forfeit their ability to access assets in the form of cryptocurrency. Finally, I acknowledge that the court should not “treat with special charity people whose acts in violation of an order make subsequent compliance impossible”: Carey, at para. 41.
+
+[88] The third element is at issue in this case. The appellant could only have intentionally failed to produce the data if the data existed in a form that could be produced.
+
+[104] The finding of contempt for failing to produce the data is vacated. So too is the sentence imposed by the motion judge. The matter is remitted back to the Superior Court for a sentencing hearing to determine the penalty for the acts of contempt admitted by the appellant:
+
+a) the refusal to turn over the phone; and
+
+b) the deletion of the data.
+
+26. The Appellants submit that they never brought a motion seeking a declaration that Murphy was in contempt for failing to produce the removed data. The distinction between a motion for contempt for producing data and a motion for contempt for failing to provide assistance is important. Murphy’s contempt included a breach of paragraph 21 of the APO, which required him to render necessary assistance to download information from Cloud technology. The Motion Judge’s sanction order required Murphy to provide his assistance and return to court for this purpose. Whether implied contempt, as identified by the Court of Appeal, existed was never an issue raised by Murphy on appeal, or even argued on appeal by Murphy or the Appellants.
+
+(iv) The Post-Liability Motions and Examinations
+
+27. On February 1, 2023, Murphy was examined under oath a third time in aid of the APO and the Mareva injunction. Solicitor Saha was again in attendance. Again, they did not raise any Charter issues. Murphy did not disclose evidence in aid of the APO or Mareva injunction or render necessary assistance to download information from Cloud technology.
+
+28. On March 2, 2023, the Appellants served Murphy with a motion record returnable March 9, 2023. The Appellants did not move for a declaration of contempt that Murphy failed to produce the data removed from his iPhone 13 or another form of contempt declaration. Rather, the Appellants moved for other orders in aid of the APO and the Mareva injunction.
+
+29. On March 9, 2023, Justice Casullo ordered Murphy to answer undertakings, the defendants Kevin Murphy and Darien Armstrong to attend for examination in aid of the APO and Mareva injunction, non-party financial institutions to produce documentation, and other orders to assist in liquidating assets. The Court did not order that Murphy produce removed data from his iPhone 13, and the Appellants did not bring a contempt motion on this issue.
+
+30. On March 13, 2023, the Appellants served Murphy with a Notice of Motion returnable March 23, 2023 (adjourned to March 29, 2023, by the Court). The Appellants sought a timetable for the contempt sentencing hearing and orders in aid of the APO and Mareva injunction. Again the Appellants did not move for a declaration of contempt that Murphy failed to produce the data removed from his iPhone 13 or another form of contempt declaration.
+
+31. On March 29, 2023, the Court ordered a timetable for the contempt sentencing hearing and that Murphy produce responses to undertakings given at his January 16, January 19, and February 1, 2023, examinations in aid of the Mareva injunction and APO. The Court did not make a declaration of contempt, did not make an order that Murphy produce removed data from his iPhone 13, and the Appellants did not bring a contempt motion on this issue.
+
+32. On August 29, 2023, the Court ordered that the contempt sentencing hearing be heard on two days’ notice as a priority matter. The Court did not order that Murphy produce removed data from his iPhone 13, and the Appellants did not bring a further contempt motion on this issue. Eventually the Court issued a sentencing hearing date of October 26, 2023.
+
+33. On October 6, 2023, the Appellants examined Murphy a fifth and final time in aid of the APO and the Mareva injunction. Murphy did not disclose the location and/or existence of any data or assets that had been on his iPhone 13. Murphy also did not render necessary assistance to download information from Cloud technology (paragraph 21 of the APO).
+
+34. On October 18, 2023, the Appellants issued a Notice of Return of Motion. The Appellants sought a term of incarceration of one year or such term as the Court deemed appropriate, an order that Murphy attend before the Court upon being released to determine if further sanctions were warranted, an order for default judgment and related relief. The Appellants did not move for an additional contempt declaration and did not move for an order that Murphy produce the data removed from his iPhone 13. Further orders were sought at the conclusion of the sanctions hearing.
+
+(v) The Contempt Sanction Hearings
+
+35. On October 26, 2023, the contempt sanctions hearing commenced. The Court heard viva voce evidence from investigator Keith Elliott who played the video of the execution of the APO at which Murphy refused to surrender his iPhone 13. At the end of the day, the Motion Judge issued an endorsement indicating the sentencing hearing would continue.
+
+36. On November 15, 2023, the contempt sanctions hearing continued. The Court heard viva voce evidence from Tom Warren, the data forensics technician who attended the execution of the APO, who later inspected Murphy’s iPhone, and who attended Murphy’s examinations. Mr. Warren’s evidence addressed the deleted data aspect of the contempt declarations and how some data was reloaded to the iPhone. At pages 89 and 90, the following evidence was provided:
+
+Q. Okay. So, going back to your affidavit, paragraph 14, you indicate that it's your opinion that Murphy must have preserved some or all of his data from his iPhone 13 before he reset the device?
+
+A. That's the most common way, yes.
+
+Q. Okay. And you go on to say that -- you provided an explanation for your opinion in the next sentence, so can you explain that to the court?
+
+A. As I was saying before, what would happen is, when you do that reset on the iPhone, it literally is setting it back to factory standard, which is -- it's called factory reset. One of the things that Apple has inside its operating system, especially with iPhone, is the ability to completely erase your data from a security standpoint.
+
+Q. So, what you say here in the second sentence is that this reset meant that Murphy had to transfer data back to his iPhone 13 from somewhere?
+
+Q. And then you go on in the last sentence of that paragraph to state Murphy has not provided you the necessary assistance to preserve the data from his iPhone 13 as required by the Anton Piller order?
+
+Q. And in paragraph 15, halfway through that paragraph, you state, the iPhone at issue, therefore, could have data backup to a cloud location like an iCloud or Google as well?
+
+Q. And then you go on to say it's your opinion that Mr. Murphy hasn't been honest as to where he transferred his data from that iPhone 13 prior to resetting it?
+
+A. Yes. And he hasn't supplied the proper log-in credentials to inspect and to save that data.
+
+37. Mr. Warren did not testify that the data or assets on Murphy’s iPhone 13 still existed. The evidence that data was removed and that Murphy failed to render necessary assistance to Authorized Persons to download information from Cloud technology is factual. This evidence – that data was removed and that necessary assistance from Murphy was not provided – did not require an expert opinion. Murphy simply failed to give Mr. Warren access to his Cloud backup.
+
+38. On November 16, 2023, the court granted a partial default judgment requiring Murphy to pay $120,000 and to surrender assets, including vehicles and firearms. The Court heard from defence witness Chris Lebrun as part of the contempt sentencing hearing. This concluded the evidence for the contempt sentencing proceeding.
+
+39. On February 2, 2024, the Motion Judge gave oral reasons and sentenced Murphy to five months' imprisonment, with a return date to consider further sanctions. The Motion Judge held that Murphy had removed the data from the iPhone to avoid compliance with the APO, and had “downloaded, uploaded, cross-loaded" it.
+
+40. The February 2, 2024, sanction order included an order that Murphy could request a reduction of the sentence by way of a motion to demonstrate a purging of his contempt, and an order that if Murphy did not bring a motion to purge his contempt that upon release from incarceration a hearing date could be scheduled to determine if further sanctions were warranted. For greater clarity, Paragraph 6(b) of the Order stated that Murphy was required to account for, and forthwith produce, all data from his iPhone that was the subject of the contempt proceedings. Again, the Appellants had not brought a motion for a contempt declaration that Murphy failed to produce the removed data. Rather, the Appellants sought an order that Murphy produce the removed data. The Appellants submit that Paragraph 6(b) addressed paragraph 21 of the APO – that Murphy was to render assistance to download information from Cloud technology. Murphy’s evidence was that he did not have the passwords to do so was not accepted as credible.
+
+41. Murphy was imprisoned on February 8, 2024. After 40 days, on March 19, 2024, Nordheimer J.A. stayed the Sentencing Order pending appeal and released him.
+
+(vi) The Court of Appeal
+
+42. In reasons released March 24, 2025, the Court of Appeal for Ontario allowed Murphy's appeal. It held that the Motion Judge erred in:
+
+(a) compelling Murphy to testify, contrary to s. 11(c) of the Charter;
+
+(b) relying on the compelled testimony to find Murphy in contempt for failing to produce the deleted data;
+
+(c) sentencing Murphy for failing to produce the deleted data when that act of contempt had not been proved; and
+
+(d) requiring Murphy to purge the contempt to avoid further sanction, absent evidence that purging was possible.
+
+43. As mentioned above, the Appellants had not moved for a contempt declaration against Murphy for failing to produce data that he had removed from his iPhone. The Appellants’ decision not to move for this third declaration of contempt identified by the Court of Appeal was intentional. The Appellants did not have evidence to prove such an allegation beyond a reasonable doubt. What the Motion Judge did have was sufficient evidence to issue an order as part of the sanctions hearing that Murphy’s sentence could be reduced if he produced the removed data. If Murphy did not, he would have to serve the entire five-month sentence. The Motion Judge’s decision is supported and articulated by the Court of Appeal at paragraph 85 of their decision:
+
+[85] To be sure, the circumstances are suspicious. The appellant had, by his own admission, wilfully obstructed the execution of the Anton Piller order. His conduct in withholding the phone and deleting the data constitutes flagrant non-compliance.
+
+And one might think it unlikely that someone—particularly someone who has already demonstrated disregard for the court’s authority—would forfeit their ability to access assets in the form of cryptocurrency…
+
+(vii) Subsequent events
+
+44. On October 24, 2024, Craig Sutherland passed away. In March 2026, Sutherland’s Estate settled the action. The Estate settled this action in part on condition that this appeal proceed if leave were granted. This appeal is important nationally with respect to the procedure to be followed in contempt proceedings in aid of Mareva injunctions and Anton Piller orders. This Court was advised of the settlement by a letter submitted to the Registrar pursuant to Rule 92.1 of the Rules of the Supreme Court of Canada.
+
+PART II – QUESTIONS IN ISSUE
+
+45. This appeal raises the following questions:
+
+(a) Issue 1: Does s. 11(c) of the Charter apply to the sanction phase of a civil contempt proceeding between private parties? The Appellants submit that it does not.
+
+(b) Issue 2: Are court-ordered examinations of a contemnor between the liability phase and the sanctions hearing in civil contempt proceedings inconsistent with Charter values? The Appellants submit such examinations do not offend Charter values.
+
+(c) Issue 3: Did the Court of Appeal err in finding an implied third declaration of contempt? The Appellants submit the Court of Appeal erred in making this finding.
+
+PART III – STATEMENT OF ARGUMENT
+
+A. The Purpose and Structure of Civil Contempt Proceedings
+
+(i) Purpose
+
+46. Contempt of court "rest[s] on the power of the court to uphold its dignity and process....
+
+The rule of law is directly dependent on the ability of the courts to enforce their process and maintain their dignity and respect".
+
+47. Civil contempt is focused mainly on coercion and on protecting private interests, but it also carries an element of moral blame because the conduct shows disrespect "for the role and authority of the courts". Contempt is a measure of last resort, which should not be used routinely to obtain compliance. It is available only where there are no alternate enforcement options. Making a declaration of contempt is discretionary – a Court is not required to make a declaration of contempt if it serves no purpose.
+
+48. The above is not only a judicial directive but reflects the reality of civil contempt motions. This is especially so in the case of a fraud victim who has suffered a serious loss and incurred great expense to obtain injunctive relief. The goal is recovery, not paying further legal fees simply to see the wrongdoer punished. A civil litigant will not incur the cost of contempt proceedings unless there is no other way of obtaining compliance.
+
+(ii) Structure
+
+49. In Ontario, civil contempt is governed by r. 60.11 of the Rules of Civil Procedure. On "a finding" of contempt, the judge may order that the contemnor be imprisoned, pay a fine, do or refrain from doing an act, pay costs, and comply with "any other order that the judge considers necessary": r. 60.11(5). The judge may later discharge, set aside, vary or give directions in respect of that order: r. 60.11(8).
+
+50. Contempt proceedings are generally bifurcated into a liability phase and a penalty phase. Where liability is established, the structure gives the contemnor an opportunity to purge the contempt before the penalty phase begins.
+
+51. Because a contemnor may be imprisoned, civil contempt is quasi-criminal, and its elements must be proved beyond a reasonable doubt. The presumption of innocence and the criminal standard of proof are the safeguards built into the liability phase.
+
+52. A contemnor who purges by complying may have that compliance treated as mitigating. Where purging is impossible because of the contemnor's own conduct, that impossibility is not mitigating.
+
+53. At issue in this appeal is whether Murphy’s failure to render necessary assistance to the Authorized Persons during the sanctions phase of the contempt proceeding was an aggravating factor. The Appellants submit this is a factual issue on which the Motion Judge should be granted deference. Paragraph 6(b) of the February 2, 2024 sanction order provided Murphy the opportunity for early release if he provided the necessary assistance to Authorized Persons to download information from Cloud technology.
+
+B. Issue 1: Section 11(c) of the Charter Does Not Apply to Civil Contempt Proceedings Between Private Parties
+
+(i) The Court should decide whether the Charter applies
+
+54. The Appellants acknowledge that they did not argue in the courts below that s. 32(1) of the Charter excludes this proceeding. In the Court of Appeal, they argued that s. 11(c) of the Charter does not apply to civil contempt proceedings, or if it does, the Charter does not apply at the sentencing phase of civil contempt proceedings.
+
+55. This Court may consider a new issue of law "where it is able to do so without procedural prejudice to the opposing party and where the refusal to do so would risk an injustice". The relevant considerations include "the state of the record, fairness to all parties, the importance of having the issue resolved by this [c]ourt, its suitability for decision and the broader interests of the administration of justice". The discretion is exercised exceptionally, and the burden is on the party raising the new issue.
+
+56. The Appellants respectfully submit that this is an appropriate case for the exercise of this discretion. The record is complete and the issue is one of law. Whether the Charter applies turns on facts that are not in dispute (see para. 67 below). No further evidence is needed to decide the question.
+
+57. The Charter issue itself was not raised before the Motion Judge. The Court of Appeal considered it because "[i]t was for the court to recognize the potential Charter issue". The question of whether the Charter applies at all logically precedes any inquiry into the scope of
+
+s. 11(c). The Court of Appeal engaged with the substance of that question without the benefit of argument on s. 32. It acknowledged that "[i]n civil contempt proceedings, the state is not the singular antagonist of the individual", but held that the public dimension of civil contempt was enough.
+
+58. In Dolphin Delivery, the absence of governmental action was dispositive (see para. 62 below). A court asked to apply a Charter right should first determine whether the Charter applies. The Court of Appeal did not address the Dolphin Delivery decision.
+
+59. We submit that there is no prejudice to the Respondent. He has been on notice of the s. 32(1) issue since the application for leave, in which the Appellants submitted that the Charter does not apply to private litigation, citing Dolphin Delivery.
+
+60. The s. 32(1) issue also engages the considerations argued below: the nature of civil contempt proceedings, and whether they carry the public character that attracts s. 11. In John Howard Society, the new and existing issues likewise both concerned "the nature of the proceedings at issue".
+
+61. Refusing to consider the s. 32(1) issue risks injustice. If the Court of Appeal is wrong on the threshold, its decision extends a Charter right into private litigation that Dolphin Delivery and Hill place outside it and does so for every civil contempt proceeding in Ontario. The Court of Appeal of Alberta has since held that the protections available to an alleged contemnor "arise from the common law ... rather than through the application of s 11". Deciding the scope of s. 11(c) at the sanction phase while leaving open whether s. 11 applies at all would invite the "unnecessary expense and delay" that led this Court to consider the new issue in John Howard Society.
+
+(ii) The Charter does not apply to private litigation
+
+62. The Charter applies to the legislative, executive, and administrative branches of government: s. 32(1). It does not apply to private litigation divorced from any connection with government. In Dolphin Delivery, McIntyre J. held that a court order resolving a private dispute based on the common law is not governmental action that attracts the Charter. To hold otherwise would subject virtually all private litigation to the Charter:
+
+... I cannot equate for the purposes of Charter application the order of a court with an element of governmental action. This is not to say that the courts are not bound by the Charter. The courts are, of course, bound by the Charter as they are bound by all law. It is their duty to apply the law, but in doing so they act as neutral arbiters, not as contending parties involved in a dispute. To regard a court order as an element of governmental intervention necessary to invoke the Charter would, it seems to me, widen the scope of Charter application to virtually all private litigation. All cases must end, if carried to completion, with an enforcement order and if the Charter precludes the making of the order, where a Charter right would be infringed, it would seem that all private litigation would be subject to the Charter. ... A more direct and a more precisely-defined connection between the element of government action and the claim advanced must be present before the Charter applies.
+
+63. The necessary connection exists where a party acts on, or relies on, the authority of a statute that infringes the Charter. By contrast:
+
+Where, however, private party "A" sues private party "B" relying on the common law and where no act of government is relied upon to support the action, the Charter will not apply. ... [T]his is a distinct issue from the question whether the judiciary ought to apply and develop the principles of the common law in a manner consistent with the fundamental values enshrined in the Constitution. The answer to this question must be in the affirmative. ... But this is different from the proposition that one private party owes a constitutional duty to another, which proposition underlies the purported assertion of Charter causes of action or Charter defences between individuals.
+
+64. This Court confirmed the principle in Hill:
+
+Private parties owe each other no constitutional duties and cannot found their cause of action upon a Charter right. The party challenging the common law cannot allege that the common law violates a Charter right because, quite simply, Charter rights do not exist in the absence of state action. The most that the private litigant can do is argue that the common law is inconsistent with Charter values. ... Care must be taken not to expand the application of the Charter beyond that established by
+
+s. 32(1), either by creating new causes of action, or by subjecting all court orders to Charter scrutiny.
+
+65. This Honourable Court has repeatedly affirmed that principle: McKinney v. University of Guelph, [1990] 3 S.C.R. 229, at pp 262–63; Young v. Young, [1993] 4 S.C.R. 3; Highwood Congregation of Jehovah's Witnesses (Judicial Committee) v. Wall, 2018 SCC 26, at para 39; Trinity Western University v. Law Society of Upper Canada, 2018 SCC 33, at para 78; R. v. Singer, 2026 SCC 8, at para 270.
+
+(iii) Civil contempt proceedings between private parties involve no state action
+
+66. We submit that it follows from Dolphin Delivery and Hill that a civil contempt motion brought by one private litigant against another is not connected to government and that the Charter does not apply to it. We submit that an alleged contemnor in that setting is not a person "charged with an offence" within the meaning of s. 11.
+
+67. The Appellants here sued on the common law, obtained common law equitable remedies (the Mareva and Anton Piller orders), and moved under r. 60.11 to enforce them. The Crown was not a party. No statute said to infringe the Charter was relied on. The court acted as a neutral arbiter between private parties.
+
+(iv) Vidéotron and Pro Swing concern the alleged contemnor at the liability phase
+
+68. The Court of Appeal stated that this Court in Vidéotron "has expressly recognized that s. 11(c) applies to civil contempt proceedings". With respect, Vidéotron does not say that. The majority, per Gonthier J., held that a person cited for contempt under Quebec's Code of Civil Procedure was not compellable. The majority reasons do not apply s. 11 or s. 11(c) of the Charter and no member of the Court decided whether the Canadian Charter applied to a civil contempt proceeding between private parties.
+
+69. The majority wrote: "In my opinion, it would be inconsistent at the least if a respondent cited for contempt could be compelled to testify. This would be contrary to a fundamental principle of Quebec penal law, which is expressly recognized in s. 33.1 of the Charter of Human Rights and Freedoms, R.S.Q., c. C-12". It concluded "that the respondent must not be held to be compellable, in the context of the exceptional character of the contempt of court process in the Code of Civil Procedure"; and added that this corresponded to the approach at common law. The majority's only reference to the Canadian Charter is a single sentence: "The non-compellability of the respondent is also consistent with the Canadian Charter of Rights and Freedoms, which protects the right against self-incrimination". That is a statement that the result was consistent with a Charter value, not a holding that s. 11(c) Charter right applied.
+
+70. Only Lamer C.J. would have decided the case under s. 11(c) of the Charter. He did so in separate reasons, after concurring in Gonthier J.'s reasons "without reservation" and offering his comments "in support of a different approach".
+
+71. Vidéotron was also decided three years before Hill, which made explicit the distinction between Charter rights and Charter values in private litigation. Read in light of Hill, the majority's approach in Vidéotron is the approach Hill describes. It reasoned from the exceptional rules governing contempt, the common law, and the Quebec Charter. The balancing the majority undertook confirms this. It weighed the appellants' concern that, without compellability, "it will be very difficult to prove the contempt, and in the long term the respect shown for court orders will be undermined" against "the public law aspects of contempt of court, particularly that of imprisonment", and concluded that contempt "must be subject to certain rules of fundamental justice, even if its effectiveness might thereby be reduced". That is a reconciliation of competing principles in shaping the contempt process – the exercise Hill describes as resolving "a conflict between principles" – not a finding that a Charter right had been infringed and a s. 1 analysis of whether the infringement was justified.
+
+72. Vidéotron also concerned the liability phase. The Appellants accept that an alleged contemnor should not be compelled to testify at a quasi-criminal hearing that will decide, beyond a reasonable doubt, whether they are liable. That is not an issue in this appeal given Murphy’s consent to the declaration. Vidéotron says nothing about a contemnor whose liability has already been established.
+
+73. The Court of Appeal read Vidéotron together with Pro Swing Inc. v. Elta Golf Inc. It drew three points from Pro Swing: that civil contempt proceedings "bear the imprint of criminal law"; that an alleged contemnor is neither compellable nor competent as a witness for the prosecution; and that Vidéotron "opted for a unified approach to the nature of the contempt of court order, thus setting aside the distinction between the civil and criminal aspects that prevails in the United States". None of these points decides the question in this appeal.
+
+74. First, Pro Swing was not a Charter case. The issue was whether an Ontario court should recognize and enforce an Ohio consent decree and contempt order. The majority characterized the contempt order as quasi-criminal in order to apply the rule that "Canadian courts will not enforce a penal order, either directly or indirectly", and concluded that "the quasi-criminal nature of the contempt order precludes the enforcement of such orders in Canada". The majority reasons do not refer to s. 11 or to any other provision of the Charter. The characterization answered a conflictof-laws question. It did not decide which Charter rights a contemnor holds, or at what stage.
+
+75. Second, the protections Pro Swing describes belong to the alleged contemnor at the liability phase. Murphy received those protections: the Contempt Declarations were made on his consent, with counsel, before any of the post-liability examinations at issue.
+
+76. Third, the "unified approach" remark does not support the Court of Appeal's refusal to distinguish between the coercive and punitive aspects of contempt. In Pro Swing, the remark explained why an order labelled "civil" in Ohio would become, once enforced here, "a Canadian contempt order that has a quasi-criminal nature and exposes the offender to imprisonment". It concerns the nature of the order and the protections that attend its making, not the conduct of the sanction phase after liability is established.
+
+(v) Wigglesworth and John Howard Society concern prosecutions by the state
+
+77. The Court of Appeal relied on R. v. Wigglesworth, recently confirmed in John Howard Society, for the proposition that s. 11 applies to "persons prosecuted by the State for public offences involving punitive sanctions," including proceedings that may lead to true penal consequences. It reasoned that because civil contempt can lead to imprisonment, it is an "offence" engaging s. 11 of the Charter.
+
+78. Both Wigglesworth and John Howard Society, however, concerned disciplinary proceedings brought by the state. John Howard Society described s. 11's objective as "ensuring strong procedural protections for those who are charged with a criminal offence or who otherwise 'may well suffer a deprivation of liberty' as a result of the prosecutorial power of the state". It extended the concept of imprisonment to "state-imposed sanctions" so that "the state cannot simply label forms of imprisonment with euphemisms in order to circumvent the application of s. 11". And it cautioned that its holding "does not mean that s. 11 necessarily applies anytime a person faces a deprivation of liberty by the state as severe as that resulting from a sentence of imprisonment". Nothing in John Howard Society suggests that a sanction available in purely private litigation turns a private party into the state.
+
+79. The Court of Appeal also relied on this Court's discussion of civil contempt in John Howard Society. That discussion, however, concerned s. 7 and explaining when the residual presumption of innocence requires proof beyond a reasonable doubt, and it does not decide the question here.
+
+80. The sanction process in civil contempt also differs in kind from criminal sentencing. There is no prosecution by a state actor. The sanction is directed mainly at coercion, not at punishment for the commission of an offence. Above all, a civil contemnor may purge the contempt and ask the court to declare it purged, and the court may take purging into account and waive or suspend any sanction. A convicted accused has no equivalent.
+
+(vi) In any event, s. 11(c) does not bar compliance examinations at the sanction phase
+
+81. The Court of Appeal held that s. 11(c) continues to apply "until the final order or sentence is imposed". It relied on R. v. MacDougall and R. v. J.F., which extend s. 11(b) to sentencing, and reasoned that "the same reasoning must logically extend to s. 11(c)". It declined to follow R.
+
+v. Jones, in which this Court held that admitting psychiatric assessment evidence in sentencing for dangerous offender proceedings did not breach the Charter, on the basis that "the constitutional landscape has changed".
+
+82. If s. 11 applies to civil contempt between private parties at all, the Appellants respectfully submit that the Court of Appeal’s conclusion above is wrong for four reasons: MacDougall is a s. 11(b) decision whose reasoning is specific to that subsection; J.F. does not address s. 11(c); Jones remains good law on self-incrimination at sentencing; and the sanction phase of civil contempt is not an ordinary sentencing proceeding.
+
+83. MacDougall did not hold that every s. 11 right applies with undiminished force through sentencing. The Court emphasized that the rights in s. 11 "provide different forms and levels of protection for each stage of proceedings".
+
+84. The Court then asked whether the interests s. 11(b) protects are engaged at sentencing. It reaffirmed, citing Jones, that "the protections conferred by ss. 7 to 14 of the Charter have a more limited scope at the sentencing stage". It extended s. 11(b) because delay in sentencing prolongs the very harms that provision guards against: the offender's liberty remains restricted, and he "lives in suspense, uncertain of his or her fate, unable to get on with his or her life". By contrast, the Court acknowledged that "in many cases the bulk of fair trial interests may dissipate once a verdict of guilt is established". This Court has since confirmed that reading: after verdict, delay engages s. 11(b) "in a more attenuated manner" than delay before verdict, and "the bulk of trial-fairness interests dissipate once guilt has been established".
+
+85. Section 11(c) protects a person from being "compelled to be a witness in proceedings against that person in respect of the offence", so that, as the Court of Appeal put it, no one is "forced into assisting in one's own prosecution". That is a fair-trial interest directed at how guilt is proved – the kind of interest that, as MacDougall recognized (para. 84 above), largely dissipates once guilt is established. The Court of Appeal accepted that the s. 11(d) interests "are spent by the time of the sentencing". Section 11(c), likewise directed at the adjudication of guilt, belongs with s. 11(d), not s. 11(b).
+
+86. Further, a compliance examination does not engage the harms identified in MacDougall. Delay in sentencing prolongs both the offender’s uncertainty and restrictions on their liberty. An examination directed at compliance does the reverse: the contemnor's answers are the means by which the contempt may be purged, the sanction mitigated, and the order discharged or varied. The Court of Appeal's concern that a person should not "be required to assist the moving party in seeking a harsher penalty" does not describe an examination whose purpose is compliance.
+
+87. Similarly, J.F. adds nothing on s. 11(c). The issue in J.F. was whether an accused could bring a s. 11(b) motion based on delay in a first trial after a new trial is ordered. The Court of Appeal relied on a passage that restates MacDougall in the context of s. 11(b): "Section 11(b) protects an accused only while they have the status of a person charged with an offence", a status that lasts "until the final resolution of the matter and the end of the sentencing process". That passage describes how long a person holds the status; it says nothing about the content of each s. 11 right at each stage. J.F. does not mention s. 11(c) or Jones. If anything, it confirms that the content of a right changes with the stage of the proceeding.
+
+88. Jones has not been displaced. MacDougall distinguished it on narrow grounds: it concerned the "unique" dangerous offender proceedings rather than "ordinary sentencing", and it addressed ss. 7 and 10(b), not s. 11(b). That distinction goes to what Jones decided, not to its reasoning about the balance of interests after conviction, on which this Court continues to rely. In the same judgment, the Court relied on Jones for the proposition that ss. 7 to 14 have "a more limited scope at the sentencing stage". McLachlin J. (as she then was), writing for the Court, described Gonthier J.'s point in Jones as being that dangerous offender proceedings do not trigger "full Charter protection" – not that they trigger none. The Court of Appeal's paraphrase of that passage, as proceedings not "triggering s. 11's protections", drops that important qualifier. J.F. does not refer to Jones at all.
+
+89. Jones speaks directly to the question that matters here – the principle against self-incrimination once guilt has been established. The majority held that the offender "has, in effect, already been 'criminated', transformed from 'accused' to 'offender'". Full protection before trial "is essential to ensuring that an accused is not found culpable as a result of non-voluntary statements made against himself", but "[t]hat logic cannot easily be transferred to the post-trial phase". "The fulcrum in the state-individual balancing is different in the context of sentencing proceedings ... than in pre-trial or trial contexts", and "[t]he sentencing stage places a stronger emphasis on societal interests and more narrowly defines the procedural protection accorded to the offender". This Court has since relied on the same passages, cautioning that equating post-conviction protections with pre-trial protections "ignores a rather critical intervening fact: the accused has been found guilty of a crime".
+
+90. Jones also undercuts the Court of Appeal's reliance on true penal consequences. The majority rejected the argument that the prospect of a severe sentence attracts full s. 11 protection at the sentencing stage. Yet the Court of Appeal reasoned that because imprisonment "always satisfies the true penal consequence test", s. 11(c) "applies to all contempt hearings". The true penal consequences test identifies which proceedings attract s. 11. It does not determine the form a particular s. 11 right takes once guilt has been established in a proceeding in which the full protection of s. 11 was available. Nor does John Howard Society's call for generous interpretation support extending s. 11(c) to the sanction phase; the same judgment stresses that "it is important not to overshoot the actual purpose of the right or freedom in question".
+
+91. John Howard Society also confirms that the protections that survive a finding of guilt are contextual. The majority explained that s. 7 "provides independent protection of this principle of fundamental justice in proceedings where s. 11 does not apply", and that the "specific requirements of the presumption of innocence ... vary according to the context of the proceeding at issue". The first example it gave was sentencing, where contested aggravating facts must be proved beyond a reasonable doubt. In the passage from R. v. Pearson on which that example rests, Lamer C.J. observed that "[t]he presumption of innocence as set out in s. 11(d) arguably has no application at the sentencing stage of the trial", while "the broader substantive principle in s. 7 almost certainly would" govern contested aggravating facts. The same is true of the principle against self-incrimination. Once guilt is established, the protection is the contextual, residual protection of s. 7 that Jones applied – not the categorical protection of s. 11(c).
+
+92. Finally, the sanction phase of civil contempt is not an "ordinary sentencing proceeding" of the kind considered in MacDougall. For the reasons at para. 80 above, the proceeding is directed at coercion and the contemnor may purge. MacDougall reasoned that a charge remains unconcluded "until he or she is released from the power of the prosecutorial arm of the law". In private civil contempt, there is no prosecutorial arm.
+
+93. In this respect, the civil contempt sanction phase resembles the proceeding in Jones more than ordinary sentencing. There, the overriding aim was "not the punishment of the offender but the prevention of future violence", and the court required the fullest information because "the offender may attempt to hide elements of his character or, indeed, refuse to answer the psychiatrists' questions". The majority concluded: "While such an exclusion may be acceptable while the guilt of the accused is in question, it cannot be justified after his guilt has been established". At the sanction phase of civil contempt, the overriding aim is compliance, and the information the court most needs – whether the order can still be obeyed – is often known only to the contemnor. That is this case: Murphy is the person best placed to disclose what became of the data he deleted and to render necessary assistance to download information from Cloud technology.
+
+94. If s. 11(c) has any role at the sanction phase of a civil contempt proceeding, it should take a form tailored to that stage, as MacDougall contemplates and as the contextual approach described in John Howard Society confirms. The Court of Appeal's central concern was that compelled answers were used to prove what it characterized as a third act of contempt (failing to produce data) – a form of contempt that was never alleged. That concern is met by limiting the use that may be made of compelled answers – for example, that they may not ground a new finding of contempt or be relied on as an aggravating factor – not by prohibiting the examinations through which compliance is secured.
+
+C. Issue 2: Sanction-Phase Examinations Are Consistent with Charter Values
+
+(i) The context
+
+95. The Appellants went to great expense to obtain injunctive orders to trace and preserve the proceeds of a fraud. Those orders were granted on a prima facie finding of fraud against Murphy. Murphy breached the APO by taking back his phone and deleting its contents. Contempt was the Appellants' last resort. Murphy's conduct stripped the APO of its purpose. At the liability phase, Murphy consented to the Contempt Declarations.
+
+96. What followed was the window between liability and sanction that exists to let the contemnor purge. In that window, the Motion Judge ordered Murphy to attend examinations under oath in aid of the APO and the Mareva order. Murphy attended three post-liability examinations. Murphy did not provide access to his Cloud backup. The question is how the competing considerations should be balanced at that stage.
+
+(ii) The procedural protections in civil contempt, and where they apply
+
+97. Given the quasi-criminal nature of contempt and the risk of imprisonment, an alleged contemnor enjoys the following protections: (1) particularized allegations; (2) a hearing; (3) the presumption of innocence until guilt is proved beyond a reasonable doubt; (4) full answer and defence, including counsel, cross-examination and the right to call evidence; and (5) the right not to be compelled to testify at the hearing.
+
+98. The source of these protections is the common law, interpreted consistently with Charter values. The issue is which of them carry into the penalty phase, for a person who has already been found liable. The Appellants submit that importing the right not to be compelled to testify into that phase:
+
+(a) is not established in the common law, and
+
+(b) does not properly balance Charter values in private litigation.
+
+(iii) The common law does not bar sanction-phase examinations
+
+99. Bifurcation is deliberate. It serves two ends. First, fairness on liability: it keeps penalty-only evidence (harm, profits, prior misconduct) away from the liability decision and spares the alleged contemnor from arguing penalty before guilt is decided. Second, coercion: it gives the contemnor a last chance to apologize and comply before sentence, which serves the main goal of civil contempt – obedience to the order.
+
+100. In College of Optometrists, the Court of Appeal for Ontario gave three reasons to keep the phases apart:
+
+a) Different evidence. Liability and penalty are discrete issues, each decided on the evidence relevant to it; in a single hearing, penalty evidence may be misapplied to liability.
+
+b) Appearance of prejudgment. Hearing penalty evidence before liability suggests the outcome is settled and forces the alleged contemnor to argue on inconsistent grounds.
+
+c) The purge window. A combined hearing gives no chance to purge before penalty. Purging is relevant to penalty, not liability.
+
+101. Each reason protects the alleged contemnor before liability is found. None supports shielding a proven contemnor from questions about compliance afterwards. In fact, the third reason supports examination: the purge window exists so that compliance can be obtained. Consistent with this, Ontario courts routinely order examinations after liability is found as a condition of purging before sentence. For example: Mohammad v. Anwar; Bank of Montreal v. 8156310 Canada Inc.: Niagara Peninsula Energy INC. v. 12476436 Canada INC.; 907037 Ontario Inc. v. Plating Plus Ltd.; Canada Mortgage and Housing Corp. v. Hart; L. Morreale Consulting Professional Corp. v. Manieri; Labourers' International Union of North America, Loc 183 v. Vox Construction Inc.; and Crawford v. Standard Building Contractors Ltd.
+
+102. Of particular note is the decision 2363523 Ontario Inc. v. Nowack, which was also an investment fraud case. This is a case that our firm argued prior to bringing the contempt proceedings against Murphy. An order to account was issued as part of a default judgment and the plaintiff brought contempt of court proceedings for the failure to account. After a Notice of Motion for a declaration of contempt of court was issued, but prior to the liability hearing, Justice Dunphy ordered the defendant Mr. Nowack to attend for examination to account for the stolen funds. While Mr. Nowack attended for examination, he refused to account for the stolen funds. After the examination, Justice Dunphy held a hearing and declared Mr. Nowack in contempt of court. Justice Dunphy ordered a second examination prior to the contempt sentencing. Mr. Nowack again attended for examination but refused to account for the stolen funds. Justice Dunphy sentenced Mr. Nowack to 30 days jail with an order to return to the Court after his sentence to purge his contempt.
+
+103. Mr. Nowack appealed his sentence to the Court of Appeal for Ontario. Mr. Nowack raised section 7 of the Charter as part of his appeal. The Court of Appeal held that no violation of Mr. Nowack’s Charter rights had occurred and dismissed his appeal:
+
+[37]
+
+Section 7 of the Charter of Rights and Freedoms applies to civil contempt proceedings because they are penal in nature. Contempt proceedings must therefore afford an alleged contemnor “all necessary safeguards”. The proceeding must preserve the principles of fundamental justice by safeguarding the right to be presumed innocent and the right to make full answer and defence. (Citations removed)
+
+[38]
+
+Mr. Nowack says that the contempt proceedings were inconsistent with these principles because he was denied the presumption of innocence.
+
+[39]
+
+Mr. Nowack points to the transcript of the hearing, just before he stepped into the witness box, and says that the circumstances were “less than ideal” because the motion judge communicated an expectation he would testify. Mr. Nowack says that he was denied the right to remain silent.
+
+[40]
+
+By the time Mr. Nowack entered the witness box, the evidence 236 had put forward was sufficient to meet all three prongs of the test for contempt: there was compelling evidence of Mr. Nowack’s failure to comply with the orders that were clear and known to him. The motion judge was simply stating the obvious when he observed “let’s hear why he hasn’t done [these things] and what he’s proposing to do about it.” While Mr. Nowack had the right to remain silent, as a practical matter some explanation was required if he had any chance of raising a doubt on the question of his contempt. Mr. Nowack had legal counsel. He was not forced to testify, nor did he indicate any unwillingness to do so. Rather, he used the available opportunity, in response to his counsel’s questions, to attempt to explain his conduct
+
+…
+
+[42]
+
+There was no prejudging of the issue of contempt in this case. Contempt proceedings not infrequently involve multiple attendances, as their purpose is to secure compliance with an order. While a motion judge must tread carefully when expressing views regarding a party’s contempt prior to having the benefit of evidence in a contempt hearing, the November 26 endorsement accurately reflected the absence of any evidence of Mr. Nowack’s compliance before the judge at that time. Indeed, the adjournment provided Mr. Nowack further time to demonstrate his compliance. The motion judge clearly began the contempt hearing with the premise that he had to be satisfied of Mr. Nowack’s contempt beyond a reasonable doubt, and he afforded him the full opportunity to explain his conduct.
+
+104. Mr. Nowack’s Application for Leave to Appeal to this Court was dismissed.
+
+105. The outcomes at the penalty phase demonstrate the purpose of the examination. In Plating Plus, the contemnor attended his examination after the liability finding and paid the judgment; the court treated his contempt as purged, declined to imprison him and imposed a $2,500 fine. In LIUNA, the contemnor ignored five opportunities to be examined and was sentenced to 21 days, with liberty to seek a reduction once examined and the outstanding costs paid. In Hart, after three missed windows, the court imposed a conditional sentence that could be reduced on a full examination. The examination is the means by which a contemnor demonstrates compliance; it is not a trap. As was noted by the Ontario Court of Appeal in the Nowack decision, the contemnor enters the purging window with liability for contempt already established.
+
+106. The same logic governs custody. Where a court imprisons a civil contemnor, its primary aim is still to coerce compliance, and it leaves the contemnor a way out. In Carter, the contemnor had diverted funds in breach of a Mareva and preservation order. The court held that purging required more than ceasing the breach; it required an accounting and the restoration of the diverted funds. It sentenced him to 90 days, describing incarceration as “a necessary tool” while holding that “[t]he primary sentencing goal here, is still to coerce compliance.” It remained seized during the sentence and permitted him to seek a review if he paid $350,000 or otherwise made a meaningful effort to purge “either before or after being jailed”. The contemnor did not pay, and served the sentence after the Court of Appeal dismissed his appeal. As the court put it in the later support-enforcement proceeding, the contemnor “holds the keys to his jail cell”. A court that may incarcerate a contemnor to obtain compliance must be able to ask him, under oath, whether he has complied. Barring the examination would leave the court to coerce compliance it cannot measure, and the contemnor with no means of showing that he has earned his release.
+
+107. Courts outside Ontario take the same approach. The Quebec Court of Appeal, applying the common law structure of liability, purge window, and penalty, upheld coercive orders requiring a contemnor to answer written questions under oath about the missing funds, while requiring that he be heard on compliance before any further custody.
+
+108. At a minimum, then, the common law does not establish a rule that a contemnor cannot be examined between liability and penalty.
+
+(iv) Charter values, properly applied, do not require a blanket bar
+
+109. Charter values are not Charter rights by another name. Where no state action is involved, a private litigant cannot found a claim on a Charter right and can at most argue that the common law is inconsistent with Charter values (para. 64 above). As the Court of Appeal for Ontario explained in McKitty v. Hayani, Charter values "are a different juridical concept. They do not extend the application of Charter rights by imposing Charter duties on private parties. Although they can supply a reason to change the common law, they cannot be used to invalidate legislation".
+
+110. Charter values are "a catalogue of some of the human goods that judges can use in legal reasoning, all of which were known to the common law prior to the enactment of the Charter". Unlike Charter rights, they "are not taken from a canonical text", and there is "no methodology to guide the degree of abstraction at which they are formulated, or to resolve claims of priority when they conflict". Their use must therefore be approached "with careful attention to the rules that govern their use in different contexts", and it "cannot be assumed" that case law governing their use in one context – such as administrative decision-making – can be transposed to another.
+
+111. This case falls within the first of those contexts: a proposal to change a common law rule in litigation between private parties. The issue is not whether a Charter right has been violated, but whether a conflict between principles justifies modifying the common law. In that context, appeals to Charter values "are subject to the ordinary constraints on making changes to the common law", and the court's power to change the common law "must be exercised interstitially". Courts "must not go further than is necessary when taking Charter values into account. Far-reaching changes to the common law must be left to the legislature". The onus rests on the party challenging the common law:
+
+One party will have brought the action on the basis of the prevailing common law which may have a long history of acceptance in the community. That party should be able to rely upon that law and should not be placed in the position of having to defend it. It is up to the party challenging the common law to bear the burden of proving not only that the common law is inconsistent with Charter values but also that its provisions cannot be justified.
+
+112. Those considerations and constraints dictate the outcome here. As set out above, Ontario courts routinely order post-liability examinations as a condition of purging. A blanket rule barring such examinations would not be an interstitial adjustment to the common law; it would displace settled practice across an entire category of enforcement orders. That is the kind of change McLachlin J. cautioned against in Watkins v. Olafson, [1989] 2 S.C.R. 750, at pp. 760–61. A court deciding a single case "may not be in the best position to assess the deficiencies of the existing law, much less problems which may be associated with the changes it might make", and "[m]ajor changes to the law often involve devising subsidiary rules and procedures relevant to their implementation, a task which is better accomplished through consultation between courts and practitioners than by judicial decree". If the procedure governing sanction-phase examinations requires refinement, that is work for the legislature and the Civil Rules Committee, not for a constitutional pronouncement in a private dispute.
+
+113. To guard against the hazards of abstraction and priority described above, the Court of Appeal for Ontario drew a two-step methodology from this Court's freedom of expression jurisprudence. The first step is "to identify the core rationales or purposes behind the adoption of the Charter right – that is, those aspects of human flourishing the Charter right is intended to promote." The second is "to consider whether the impugned common law rule ... adequately promotes or protects these goods, when considered alongside competing goods". This requires "a deeper inquiry than simply reading off the text of the Charter". A formulation that is "simply a restatement of the scope of the Charter right" is "not adequate".
+
+114. A blanket bar on sanction-phase examinations does not survive the first step. Carrying "the right not to be compelled to testify" from the liability phase into the sanction phase simply restates s. 11(c). It does not identify the goods that s. 11(c) and the principle against self-incrimination protect. Properly identified, those goods concern the determination of guilt: that the state must establish its case without conscripting the accused against himself, and that the individual be protected against unreliable confessions and abuses of power.
+
+115. Measured against those purposes, a sanction-phase examination engages the underlying values weakly, if at all. It is inaccurate to describe it as "compelled self-incrimination." Incrimination has already occurred (para. 89 above): liability has been established, here on consent. The examinations seek compliance with the order that was breached. Their object is not to prove the contemnor's guilt, but to learn whether the order can still be obeyed and the contempt purged. That is what the opposing party needs, and what the court's authority requires.
+
+116. At the second step, the competing interests are not unique to this case. They are drawn from this Court's own account of the purposes of contempt: the rule of law's dependence on the courts' ability to enforce their process, and civil contempt's focus on coercing compliance and protecting private interests (paras. 46–47 above). L'Heureux-Dubé J., dissenting in Vidéotron, described the balance in terms that apply with full force once liability is established:
+
+... the primary function of the contempt of court proceeding … [is] to prevent and penalize any breach of an order recognizing the private right of one or more individuals… However, giving priority to this factor amounts to relegating to the background the private rights which the injunction order seeks to protect.
+
+Like the injunction of which it is an adjunct, [the civil contempt proceeding] is first and foremost a means by which private rights are enforced. The fact that the possibility of imprisonment is associated with it does not alter this primary function.
+
+The application of the non-compellability rule in a purely private context also seems to me to be incompatible with the underlying values which that rule and the privilege against self-incrimination are designed to protect.
+
+… …the imposition of these hurdles on a private party who has obtained an injunction… seems open to objection. It would make the enforcement of the private rights protected by an order much more difficult and would amount to transforming a purely private action into a criminal proceeding, thereby rendering meaningless the terms, conditions and purposes appropriate to civil contempt resulting from the breach of an injunction order.
+
+117. Finally, a Charter value "does not have indefeasible priority over competing considerations". Although a fully specified Charter right operates as a trump, "a Charter value does not". What matters "is the salience of the reason for changing the law and not the label that is attached to it". A blanket bar on sanction-phase examinations gives non-compellability precisely the trumping effect that McKitty rejects. Whatever the merit of the concerns underlying non-compellability at the liability phase – where the majority's view in Vidéotron prevailed, and where the balance has already been appropriately struck – they carry little weight once guilt has been proved. The reasons for permitting examinations directed at compliance are, by contrast, compelling. A blanket prohibition goes further than Charter values require.
+
+(v) Application to this case
+
+118. The post-liability examinations were directed at whether the deleted data existed elsewhere and could still be produced — the very compliance the APO required. A rule barring those questions would leave the Appellants with an order that the contemnor himself rendered unenforceable.
+
+119. Further, the impossibility of purging, if established, was of Murphy's own making and could not be a mitigating factor (para. 52 above). As the Court of Appeal itself recognized, Murphy's conduct was "akin to an obstruction of justice" and "worthy of a significant penalty".
+
+D. Issue 3: The Court of Appeal Erred in Treating Sanction-Phase Findings as an Implied Third Contempt
+
+120. The Court of Appeal held that the Motion Judge "implicitly found the appellant to be in contempt on a third basis", namely the failure to produce the deleted data, and vacated that finding. As mentioned above in this factum, with respect, no such finding was made by the Motion Judge, and none was sought. The Appellants moved for two declarations of contempt; Murphy consented to both; no other declaration issued. The Court of Appeal itself accepted that the failure to produce the data "was never formally alleged as a separate delict".
+
+121. What the Court of Appeal characterized as an implied finding was the ordinary work of the sanction phase. Once liability is declared, the sanctioning judge must decide whether the contemnor has purged, weigh the aggravating and mitigating circumstances, and set terms that will secure compliance with the breached order. The Motion Judge's finding was that Murphy had "downloaded, uploaded, cross-loaded this data to avoid compliance with the Anton Piller order." The Motion Judge included a term permitting a reduction of sentence if Murphy produced the data because the Motion Judge believed the data still existed. This finding that the data still existed was made on a balance of probabilities and reflected common sense – the same common sense that arguably led the Court of Appeal to comment on the suspicious circumstances behind Murphy’s deletion of the data. In hindsight, perhaps the term “purge” in paragraph 3 of the sanction order was not an appropriate choice of words, as Murphy’s contempt could not be purged. It is clear from the sanction order that the objective was to have Murphy produce the removed data that was the subject of the contempt proceedings. There never was a conviction for a further delict. The intention was to motivate Murphy to be transparent with what he really did with the data that he removed from his iPhone. The Motion Judge had rejected Murphy’s story about downloading data in an airdrop to another iPhone.
+
+122. The distinction matters because the onus differs. The moving party must prove contempt beyond a reasonable doubt. But it is the contemnor who must establish, on a balance of probabilities, that he has purged and any mitigating circumstance, and the court should not "treat with special charity people whose acts in violation of an order make subsequent compliance impossible". By recasting the purge inquiry as a third count, the Court of Appeal required the Appellants to prove beyond a reasonable doubt that the data Murphy deleted still existed, and held that Murphy could not be required to purge "absent evidence that it was possible to do so". The effect was to place on the party who obtained the order the burden of disproving an impossibility that the contemnor himself created.
+
+123. The Appellants accept that a contemnor may not be sanctioned for a contempt that was neither alleged nor proved, and that a contested aggravating fact at sentencing must be proved beyond a reasonable doubt (para. 91 above). If the Motion Judge treated Murphy's continued retention of the data as an aggravating fact, the proper question was whether that fact had been proved to that standard. It was not to treat the sanction phase as an unpleaded prosecution.
+
+124. The Court of Appeal's approach also imperils civil contempt practice generally. Every sanction hearing calls for findings about continued non-compliance, and every purge term presupposes that compliance remains possible. If those findings are implied findings of contempt, a court could not set a purge term, or weigh a failure to purge, without first trying a new contempt on fresh notice and to the criminal standard. The window between liability and penalty, which exists to secure compliance (paras. 50 and 99–101 above), would close before it opened.
+
+PART IV – SUBMISSIONS ON COSTS
+
+125. The Appellants and Respondent have agreed not to seek their costs of this appeal and of the application for leave to appeal.
+
+PART V – ORDER SOUGHT
+
+126. The Appellants request an order allowing this appeal and declarations that:
+
+(a) s. 11(c) of the Charter does not apply to civil contempt proceedings between private parties;
+
+(b) a court may, consistent with the common law and Charter values, order a contemnor to attend examinations under oath directed at compliance between the finding of liability and the imposition of sanction;
+
+(c) findings at the sanction phase about whether a contemnor has purged, and terms permitting a contemnor to purge, are not findings of a further contempt.
+
+PART VI – SENSITIVITY
+
+127. N/A
+
+ALL OF WHICH IS RESPECTFULLY SUBMITTED this 19th day of October, 2026.
+
+Norman Groot and Erin Stoik
+
+Counsel for the Appellants
+
+PART VII – TABLE OF AUTHORITIES
+
+Authority
+
+Paragraph(s)
+
+2363523 Ontario Inc. v. Nowack, 2016 ONSC 2518
+
+2363523 Ontario Inc. v. Nowack, 2016 ONCA 951, leave to appeal refused, 2017 CanLII 32944 (SCC)
+
+103–105
+
+907037 Ontario Inc. v. Plating Plus Ltd., 2024 ONSC 1359; 2024
+
+ONSC 4594
+
+Bank of Montreal v. 8156310 Canada Inc., 2025 ONSC 6600
+
+Bell ExpressVu Limited Partnership v. Corkery, 2009 ONCA 85
+
+Business Development Bank of Canada v. Cavalon Inc., 2017 ONCA 663, leave to appeal refused, 2018 CanLII 71041 (SCC)
+
+52, 121
+
+Canada Mortgage and Housing Corp. v. Hart, 2023 ONSC 6523
+
+Carey v. Laiken, 2015 SCC 17
+
+8, 25, 46, 47, 50, 51, 119, 122
+
+Carter v. Carter, 2025 ONSC 2121
+
+Carter v. Carter, 2026 ONCA 29
+
+97, 106
+
+Chiang (Trustee of) v. Chiang, 2009 ONCA 3
+
+47, 52, 80, 86, 122
+
+College of Optometrists of Ontario v. SHS Optical Ltd., 2008 ONCA 685, leave to appeal refused, 2009 CanLII 30406 (SCC)
+
+50, 96, 99, 100, 121
+
+Crawford v. Standard Building Contractors Ltd., 2021 ONSC 5346
+
+Dagenais v. Canadian Broadcasting Corp., [1994] 3 S.C.R. 835
+
+Director of FRO v. Carter, 2026 ONSC 5531
+
+Grant v. Torstar Corp., 2009 SCC 61
+
+Guindon v. Canada, 2015 SCC 41, [2015] 3 S.C.R. 3
+
+Habib v. Habib, 2026 ABKB 350
+
+Highwood Congregation of Jehovah's Witnesses (Judicial Committee)
+
+v. Wall, 2018 SCC 26
+
+Hill v. Church of Scientology of Toronto, 1995 CanLII 59 (SCC), [1995] 2 S.C.R. 1130
+
+7, 61, 64, 66, 71, 109, 111, 113
+
+John Howard Society of Saskatchewan v. Saskatchewan (Attorney
+
+47, 55, 60, 61, 77–79,
+
+General), 2025 SCC 6
+
+90, 91, 94
+
+L. Morreale Consulting Professional Corp. v. Manieri, 2016 ONSC 7048
+
+Authority
+
+Paragraph(s)
+
+Labourers' International Union of North America, Loc 183 v. Vox
+
+Construction Inc., 2025 ONSC 5531
+
+Lonneberg v. Onca, 2021 ONSC 6196
+
+Lymer v. Jonsson, 2025 ABCA 423
+
+7, 61
+
+McKinney v. University of Guelph, 1990 CanLII 60 (SCC), [1990] 3 S.C.R. 229
+
+McKitty v. Hayani, 2019 ONCA 805
+
+109–113, 117
+
+Mohammad v. Anwar, 2018 ONSC 814
+
+Moncur v. Plante, 2021 ONCA 462
+
+Morasse v. Nadeau-Dubois, 2016 SCC 44, [2016] 2 S.C.R. 232
+
+47, 51, 97
+
+Niagara Peninsula Energy INC. v. 12476436 Canada INC., 2026 ONSC 3037
+
+Oesterlund v. Pursglove, 2015 ONSC 6145
+
+Performance Industries Ltd. v. Sylvan Lake Golf & Tennis Club Ltd., 2002 SCC 19, [2002] 1 S.C.R. 678
+
+Pro Swing Inc. v. Elta Golf Inc., 2006 SCC 52, [2006] 2 S.C.R. 612
+
+73–76
+
+R. v. J.F., 2022 SCC 17
+
+55, 56, 81, 82, 87, 88
+
+R. v. Jones, 1994 CanLII 85 (SCC), [1994] 2 S.C.R. 229
+
+81, 82, 84, 87–91, 93
+
+R. v. MacDougall, 1998 CanLII 763 (SCC), [1998] 3 S.C.R. 45
+
+81–88, 92, 94
+
+R. v. P. (M.B.), 1994 CanLII 125 (SCC), [1994] 1 S.C.R. 555
+
+R. v. Pearson, 1992 CanLII 52 (SCC), [1992] 3 S.C.R. 665
+
+R. v. R.B.-C., 2026 SCC 30
+
+84, 88, 89
+
+R. v. Singer, 2026 SCC 8
+
+R. v. White, 1999 CanLII 689 (SCC), [1999] 2 S.C.R. 417
+
+R. v. Wigglesworth, 1987 CanLII 41 (SCC), [1987] 2 S.C.R. 541
+
+77, 78
+
+Réception de Zenda Glenhill Holdings Corporation, 2022 QCCA 270
+
+RWDSU v. Dolphin Delivery Ltd., 1986 CanLII 5 (SCC), [1986] 2 S.C.R. 573
+
+7, 58, 59, 61–63, 66
+
+Trinity Western University v. Law Society of Upper Canada, 2018 SCC 33
+
+Vale Canada Ltd. v. USWA, Local 6500, 2010 ONSC 3039
+
+Vidéotron Ltée v. Industries Microlec Produits Électroniques Inc., 1992 CanLII 29 (SCC), [1992] 2 S.C.R. 1065
+
+8, 47, 68–73, 116, 117
+
+Authority Paragraph(s)
+
+Watkins v. Olafson, 1989 CanLII 36 (SCC), [1989] 2 S.C.R. 750
+
+Young v. Young, 1993 CanLII 34 (SCC), [1993] 4 S.C.R. 3
+
+Legislation
+
+Section(s)
+
+Canadian Charter of Rights and Freedoms Charte canadienne des droits et libertés
+
+11, 32 11, 32
+
+Rules of Civil Procedure, R.R.O. 1990, Reg. 194 Règles de procédure civile, RRO 1990, Règl 194
+
+60.11
+
+60.11
+
+1 RWDSU v. Dolphin Delivery Ltd., 1986 CanLII 5 (SCC), [1986] 2 SCR 573 (“Dolphin Delivery”); Hill v. Church of Scientology of Toronto, 1995 CanLII 59 (SCC), [1995] 2 SCR 1130 (“Hill”).
+
+2 Lymer v. Jonsson, 2025 ABCA 423, at para 40 (“Lymer”).
+
+3 Vidéotron Ltée v. Industries Microlec Produits Électroniques Inc., [1992] 2 S.C.R. 1065, at p 1078 (“Vidéotron”); Carey v. Laiken, 2015 SCC 17, [2015] 2 SCR 79 (“Carey”).
+
+4 Notice of Action dated December 15, 2022 [Appellants’ Record (“AR”) Tab 5, p 65].
+
+5 Notice of Motion dated December 16, 2022 [AR Tab 6, p 91].
+
+6 Affidavit of Craig Sutherland, sworn December 12, 2022, para 43 [AR Tab 44, p 404].
+
+7 Affidavit of Craig Sutherland, sworn December 12, 2022, paras 56 to 67 [AR Tab 44, p 407– 410].
+
+8 Notice of Motion, December 16, 2022 [AR Tab 6, p 91].
+
+9 Endorsements dated December 22 and 29, 2022 [AR Tabs 7 and 8, p 111–113].
+
+10 Endorsement and Order dated January 3, 2023 [AR Tabs 9 to 11, p 114–135].
+
+11 Endorsement and Order dated January 10, 2023 [AR Tabs 12 and 13, p 136–151].
+
+12 Affidavit of James Kitts, sworn January 11, 2023, paras 4 to 7 [AR Tab 45, p 412–413].
+
+13 Affidavit of James Kitts, sworn January 11, 2023, paras 9 and 10 [AR Tab 45, p 413–414]; Excerpt of video recording from APO Execution [AR Tab 52, p 558].
+
+14 Notice of Motion dated January 11, 2023, para 4 [AR Tab 14, p 152].
+
+15 Notice of Motion dated January 11, 2023, para 9 [AR Tab 14, p 153].
+
+16 Order dated January 12, 2023, paras 1 and 5 [AR Tab 15, p 161].
+
+17 Affidavit of Tom Warren sworn January 16, 2023 [AR Tab 46, p 417].
+
+18 Transcript of Murphy dated January 16, 2023 [AR Tab 54, p 66].
+
+19 Transcript of Murphy dated January 19, 2023 [AR Tab 55, p 219].
+
+20 Notice of Motion dated January 19, 2023 [AR Tab 16, p 164].
+
+21 Transcript of Proceedings dated January 20, 2023 [AR Tab 56, p 275].
+
+22 Endorsement dated January 20, 2023 [AR Tab 17, p 175].
+
+23 Order dated January 20, 2023 [AR Tab 18, p 176].
+
+24 Sutherland Estate v. Murphy, 2025 ONCA 227, at paras 83–85, 88, 104 (“ONCA Decision”) (Emphasis added) [AR Tab 3, p 54–56, 61].
+
+25 Amended Notice of Appeal dated June 13, 2024 [AR Tab 35, p 276].
+
+26 Factum of Murphy dated June 17, 2024 [AR Tab 36, p 281].
+
+27 Factum of the Appellants dated November 28, 2024 [AR Tab 38, p 331].
+
+28 Transcript of Murphy dated February 1, 2023 [AR Tab 57, p 309].
+
+29 Notice of Motion dated March 2, 2023 [AR Tab 20, p 207].
+
+30 Order and Endorsement of March 9, 2023 [AR Tabs 21 and 22, p 225–231].
+
+31 Notice of Motion dated March 13, 2023 [AR Tab 23, p 232].
+
+32 Order and Endorsement of March 29, 2023 [AR Tabs 24 and 25, p 238–242].
+
+33 Endorsement of August 29, 2023 [AR Tab 26, p 243].
+
+34 Transcript dated October 6, 2023 [AR Tab 61, p 1].
+
+35 Notice of Motion dated October 18, 2023 [AR Tab 27, p 244].
+
+36 Transcript of Proceedings, October 26, 2023 [AR Tab 62, p 108].
+
+37 Endorsement dated October 26, 2023 [AR Tab 28, p 250].
+
+38 Transcript of Proceedings, November 15, 2023 [AR Tab 63, p 214].
+
+39 Default Judgment Order dated November 16, 2023 [AR Tab 30, p 255].
+
+40 Transcript of Proceedings dated November 16, 2023 [AR Tab 64, p 360].
+
+41 Transcript of Proceedings dated February 2, 2024 [AR Tab 65, p 448].
+
+42 Reasons for Sentence dated February 2, 2024 [AR Tab 1, p 1].
+
+43 Order dated February 2, 2024 [AR Tab 2, p 17].
+
+44 Order of Nordheimer J.A. dated March 19, 2024 [AR Tab 34, p 273].
+
+45 ONCA Decision, supra note 24, at para 97.
+
+46 Carey, supra note 3, at para 30.
+
+47 Carey, supra note 3, at para 31; Chiang (Trustee of) v. Chiang, 2009 ONCA 3, at para 117 (“Chiang”).
+
+48 John Howard Society of Saskatchewan v. Saskatchewan (Attorney General), 2025 SCC 6, at para 88 (“John Howard Society”), citing Vidéotron, supra note 3, at p 1075.
+
+49 Moncur v. Plante, 2021 ONCA 462, at para 19; Morasse v. Nadeau-Dubois, 2016 SCC 44, [2016] 2 S.C.R. 232, at paras 19, 21 (“Morasse”).
+
+50 Rules of Civil Procedure, R.R.O. 1990, Reg. 194 (the “Rules”).
+
+51 Carey, supra note 3, at para 18.
+
+52 College of Optometrists of Ontario v. SHS Optical Ltd., 2008 ONCA 685, at para 73 (“College of Optometrists”); application for leave to appeal dismissed: 2009 CanLII 30406 (SCC).
+
+53 Carey, supra note 3, at paras 32, 42; Morasse, supra note 49, at para 20; Bell ExpressVu Limited Partnership v. Corkery, 2009 ONCA 85, at paras 20, 22.
+
+54 Chiang, supra note 47, at paras 50–52.
+
+55 Business Development Bank of Canada v. Cavalon Inc., 2017 ONCA 663, at para 86 (“Cavalon”); application for leave to appeal dismissed, 2018 CanLII 71041 (SCC).
+
+56 ONCA Decision, supra note 24, at para 4.
+
+57 Guindon v. Canada, 2015 SCC 41, [2015] 3 S.C.R. 3, at para 22 (“Guindon”), quoting Performance Industries Ltd. v. Sylvan Lake Golf & Tennis Club Ltd., 2002 SCC 19, [2002] 1 S.C.R. 678, at para 33; John Howard Society, supra at note 48, at para 22.
+
+58 Guindon, supra note 57, at para 20, quoted in R. v. J.F., 2022 SCC 17 (“J.F.”), at para 41.
+
+59John Howard Society, supra at note 48, at para 22.
+
+60 J.F., supra note 58, at para 41.
+
+61 ONCA Decision, supra note 24, at para 3.
+
+62 ONCA Decision, supra note 24, at paras 36–37.
+
+63 Dolphin Delivery, supra note 1, at para 41.
+
+64 John Howard Society, supra at note 48, at para 24.
+
+65 Lymer, supra note 2, at para 40.
+
+66 John Howard Society, supra at note 48, at para 25.
+
+67 Dolphin Delivery, supra note 1, at paras 26, 33–34.
+
+68 Dolphin Delivery, supra note 1, at para 36. (Emphasis added).
+
+69 Dolphin Delivery, supra note 1, at paras 37, 40.
+
+70 Dolphin Delivery, supra note 1, at para 39.
+
+71 Hill, supra note 1, at para 95.
+
+72 ONCA Decision, supra note 24, at para 34, citing Vidéotron, supra note 3, at pp 1078–79.
+
+73 Vidéotron, supra note 3, at pp 1078–79.
+
+74 Vidéotron, supra note 3, at p 1079.
+
+75 Vidéotron, supra note 3, at p 1071.
+
+76 Hill, supra note 1, at para 95.
+
+77 Vidéotron, supra note 3, at p 1079.
+
+78 Hill, supra note 1, at para 97.
+
+79 Vidéotron, supra note 3, at p 1074.
+
+80 Pro Swing Inc. v. Elta Golf Inc., 2006 SCC 52, [2006] 2 S.C.R. 612 (“Pro Swing”); ONCA Decision, supra note 24, at paras 32, 35–37, 56.
+
+81 Pro Swing, supra note 80, at paras 34–35.
+
+82 Pro Swing, supra note 80, at para 34.
+
+83 Pro Swing, supra note 80, at para 36.
+
+84 Pro Swing, supra note 80, at para 35.
+
+85 ONCA Decision, supra note 24, at para 56.
+
+86 Pro Swing, supra note 80, at para 50.
+
+87 R. v. Wigglesworth, [1987] 2 S.C.R. 541, at p 554 (“Wigglesworth”).
+
+88 ONCA Decision, supra note 24, at paras 38, 42.
+
+89 John Howard Society, supra at note 48, at para 49.
+
+90 John Howard Society, supra at note 48, at para 55.
+
+91 John Howard Society, supra at note 48, at para 77.
+
+92 ONCA Decision, supra note 24, at paras 57–59, referencing John Howard Society, supra at note 48, at paras 84, 88.
+
+93 Rules, supra note 50, at r. 60.11(8); Chiang, supra note 47, at paras 50–52.
+
+94 ONCA Decision, supra note 24, at para 80.
+
+95 R. v. MacDougall, [1998] 3 S.C.R. 45 (“MacDougall”).
+
+96 J.F., supra note 58.
+
+97 ONCA Decision, supra note 24, at para 77.
+
+98 R. v. Jones, [1994] 2 S.C.R. 229 (“Jones”).
+
+99 ONCA Decision, supra note 24, at para 71.
+
+100 MacDougall, supra note 95, at para 10.
+
+101 MacDougall, supra note 95, at paras 28–37.
+
+102 MacDougall, supra note 95, at para 32.
+
+103 MacDougall, supra note 95, at paras 33–34.
+
+104 MacDougall, supra note 95, at para 35.
+
+105 R. v. R.B.-C., 2026 SCC 30, at paras 68, 71 (“R.B.-C.”).
+
+106 ONCA Decision, supra note 24, at para 33.
+
+107 ONCA Decision, supra note 24, at para 77.
+
+108 Rules, supra note 50, at r. 60.11(8); Chiang, supra note 47, at paras 50–52.
+
+109 ONCA Decision, supra note 24, at para 77.
+
+110 J.F., supra note 58, at para 23.
+
+111 J.F., supra note 58, at para 27.
+
+112 MacDougall, supra note 95, at para 25.
+
+113 R.B.-C., supra note 105, at paras 68–69, 72.
+
+114 MacDougall, supra note 95, at para 32.
+
+115 MacDougall, supra note 95, at para 25. (Emphasis added).
+
+116 ONCA Decision, supra note 24, at para 74.
+
+117 Jones, supra note 98, at p 279.
+
+118 Jones, supra note 98, at p 286.
+
+119 Jones, supra note 98, at pp 288–89.
+
+120 Jones, supra note 98, at p 291.
+
+121 R.B.-C., supra note 105, at para 72, quoting Jones, supra note 98, at p 286.
+
+122 ONCA Decision, supra note 24, at paras 42, 59.
+
+123 Jones, supra note 98, at p 282.
+
+124 John Howard Society, supra at note 48, at para 55.
+
+125 ONCA Decision, supra note 24, at para 59.
+
+126 John Howard Society, supra at note 48, at para 27.
+
+127 John Howard Society, supra at note 48, at para 7; ONCA Decision, supra note 24, at para 78.
+
+128 John Howard Society, supra at note 48, at para 49.
+
+129 John Howard Society, supra at note 48, at para 49.
+
+130 John Howard Society, supra at note 48, at para 82.
+
+131 R. v. Pearson, 1992 CanLII 52 (SCC), [1992] 3 S.C.R. 665, at p 686, quoted in John Howard Society, supra at note 48, at para 271, per Côté J., dissenting.
+
+132 MacDougall, supra note 95, at para 25.
+
+133 MacDougall, supra note 95, at para 13.
+
+134 Jones, supra note 98, at p 290.
+
+135 Jones, supra note 98, at p 292.
+
+136 Jones, supra note 98, at p 292.
+
+137 John Howard Society, supra at note 48, at para 81.
+
+138 ONCA Decision, supra note 24, at paras 88 and 104.
+
+139 ONCA Decision, supra note 24, at paras 62, 82–84, 96.
+
+140 College of Optometrists, supra note 52, at paras 73, 102.
+
+141 Vale Canada Ltd. v. USWA, Local 6500, 2010 ONSC 3039, at para 3, cited with approval in Oesterlund v. Pursglove, 2015 ONSC 6145, at para 7; see also Carter v. Carter, 2026 ONCA 29, at paras 45–47 (“Carter ONCA”); Morasse, supra note 49, at para 20.
+
+142 College of Optometrists, supra note 52, at paras 75–80.
+
+143 Lonneberg v. Onca, 2021 ONSC 6196, at paras 43–44.
+
+144 College of Optometrists, supra note 52, at para 75.
+
+145 College of Optometrists, supra note 52, at para 75.
+
+146 College of Optometrists, supra note 52, at para 79.
+
+147 Mohammad v. Anwar, 2018 ONSC 814, at paras 2 and 45–47.
+
+148 Bank of Montreal v. 8156310 Canada Inc., 2025 ONSC 6600.
+
+149 Niagara Peninsula Energy INC. v. 12476436 Canada INC., 2026 ONSC 3037.
+
+150 907037 Ontario Inc. v. Plating Plus Ltd., 2024 ONSC 1359, at paras 79–80.
+
+151 Canada Mortgage and Housing Corp. v. Hart, 2023 ONSC 6523, at paras 9, 12 and 18 (“Hart”).
+
+152 L. Morreale Consulting Professional Corp. v. Manieri, 2016 ONSC 7048, at paras 19–24.
+
+153 Labourers' International Union of North America, Loc 183 v. Vox Construction Inc., 2025 ONSC 5531, at para 16 (“LIUNA”).
+
+154 Crawford v. Standard Building Contractors Ltd., 2021 ONSC 5346, at paras 20 and 33–34.
+
+155 2363523 Ontario Inc. v. Nowack, 2016 ONSC 2518 (“Nowack”) – reference paragraphs 7, 10, 11, 14, 17, 18, 23 to 25, 78, 79, 100, 101, 113 and 114.
+
+156 2363523 Ontario Inc. v. Nowack, 2016 ONCA 951 (“Nowack ONCA”). (Emphasis added and citations removed)
+
+157 Steven Nowack v. 2363523 Ontario Inc., 2017 CanLII 32944 (SCC).
+
+158 907037 Ontario Inc. v. Plating Plus Ltd., 2024 ONSC 4594, at paras 6, 18, 25 and 27.
+
+159 LIUNA, supra note 153, at paras 25 and 31–32.
+
+160 Hart, supra note 151, at paras 53–54.
+
+161 Nowack ONCA, supra note 156, at para 40.
+
+162 Carter v. Carter, 2025 ONSC 2121, at paras 39–44 (“Carter”).
+
+163 Carter, supra note 162, at paras 25, 73, 83–84 and 148(a) and (d).
+
+164 Carter ONCA, supra note 141; Director of FRO v. Carter, 2026 ONSC 5531, at paras 7 and 65–66 (“Carter FRO”).
+
+165 Carter FRO, supra note 164, at para 193.
+
+166 Habib v. Habib, 2026 ABKB 350, at para 1.
+
+167 Réception de Zenda Glenhill Holdings Corporation, 2022 QCCA 270, at paras 11, 41–42, 54 and 63–64.
+
+168 Hill, supra note 1, at para 95.
+
+169 McKitty v. Hayani, 2019 ONCA 805, at para 88 (“McKitty”), referencing Hill, supra note 1, at para 95.
+
+170 McKitty, supra note 169, at para 89.
+
+171 McKitty, supra note 169, at para 90.
+
+172 McKitty, supra note 169, at paras 90–91.
+
+173 Hill, supra note 1, at para 97.
+
+174 McKitty, supra note 169, at para 92.
+
+175 Hill, supra note 1, at para 96, quoted in McKitty, supra note 169, at para 93.
+
+176 Hill, supra note 1, at para 98.
+
+177 Watkins v. Olafson, [1989] 2 S.C.R. 750, quoted in McKitty, supra note 169, at para 92.
+
+178 Grant v. Torstar Corp., 2009 SCC 61; Dagenais v. Canadian Broadcasting Corp., [1994] 3 S.C.R. 835; Hill, supra note 1, cited in McKitty, supra note 169, at para 96.
+
+179 McKitty, supra note 169, at paras 96–97.
+
+180 McKitty, supra note 169, at para 98.
+
+181 McKitty, supra note 169, at para 100.
+
+182 R. v. P. (M.B.), [1994] 1 S.C.R. 555, at pp 577–79 (per Lamer C.J.); R. v. White, [1999] 2 S.C.R. 417, at para 43, at p 438 (per Iacobucci J.).
+
+183 Vidéotron, supra note 3, at p 1091, emphasis added.
+
+184 Vidéotron, supra note 3, at p 1092, emphasis added.
+
+185 Vidéotron, supra note 3, at pp 1099–1100, emphasis added.
+
+186 McKitty, supra note 169, at para 99.
+
+187 McKitty, supra note 169, at para 99.
+
+188 Carey, supra note 3, at para 41, quoted in ONCA Decision, supra note 24, at para 85.
+
+189 ONCA Decision, supra note 24, at para 100.
+
+190 ONCA Decision, supra note 24, at paras 7, 24, 98 and 104.
+
+191 Order dated January 20, 2023 [AR Tab 18, p 176]; see para 24 above.
+
+192 ONCA Decision, supra note 24, at paras 8 and 82.
+
+193 Rules, supra note 50, at r. 60.11(5)(d), (f) and (8); Cavalon, supra note 55, at para 86; College of Optometrists, supra note 52, at para 79.
+
+194 ONCA Decision, supra note 24, at paras 11 and 24–26; Sentencing Order dated February 2, 2024, para 3 [AR Tab 2, p 18].
+
+195 ONCA Decision, supra note 24, at para 85.
+
+196 Sentencing Order dated February 2, 2024, para 6(b) [AR Tab 2, p 18].
+
+197 Carey, supra note 3, at para 32.
+
+198 Chiang, supra note 47, at paras 50–52.
+
+199 Carey, supra note 3, at para 41, quoted in ONCA Decision, supra note 24, at para 85.
+
+200 ONCA Decision, supra note 24, at paras 86–89 and 97(d).

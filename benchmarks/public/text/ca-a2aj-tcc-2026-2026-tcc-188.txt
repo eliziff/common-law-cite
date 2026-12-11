@@ -1,0 +1,763 @@
+Jiang v. The King
+Court (s) Database
+Tax Court of Canada Judgments
+Date
+2026-11-04
+Neutral citation
+2026 TCC 188
+File numbers
+2022-590(GST)I
+Judges and Taxing Officers
+Sylvain Ouimet
+Subjects
+Part IX of the Excise Tax Act (GST)
+Decision Content
+Docket: 2022-590(GST)I
+BETWEEN:
+LING JIANG,
+Appellant,
+and
+HIS MAJESTY THE KING,
+Respondent.
+Appeal heard on June 10, 2025, at Vancouver, British Columbia
+Before: The Honourable Justice Sylvain Ouimet
+Appearances:
+For the Appellant:
+The Appellant himself
+Counsel for the Respondent:
+Jessica Ko
+JUDGMENT
+The appeal from the reassessment made under the Excise Tax Act for the period from June 1, 2019, to June 30, 2019, is allowed, without costs.
+Signed at Ottawa, Canada, this 4th day of November 2026.
+“Sylvain Ouimet”
+Ouimet J.
+TABLE OF CONTENTS
+I. INTRODUCTION 1
+II. THE ISSUE 2
+III. THE RELEVANT LEGISLATIVE PROVISIONS 2
+IV. THE PARTIES’ POSITIONS 10
+A. Mr. Jiang’s position 10
+1. Existence of an interest at the time of assignment 12
+2. Characterization of the assignment under the ETA 13
+3. The decisions relied upon by HMTK 14
+a) Casa Blanca Homes 14
+b) Cheema 14
+B. HMTK’s position 15
+1. Mr. Li was a “builder” under the ETA 15
+2. The supply under the Assignment Contract was a supply of real
+property 18
+3. Section 133 of the ETA deems the entering into of an agreement to provide “property” to be a supply of that property 20
+4. If the property is not real property, then it was personal property 20
+V. THE FACTS 21
+A. Background 21
+B. Admitted facts 22
+C. Mr. Jiang’s testimony 23
+D. The Purchase Contract 24
+E. The Assignment Contract 25
+F. Buyer’s Statement of Adjustments 27
+VI. DISCUSSION 27
+A. Was Mr. Jiang properly reassessed pursuant to paragraphs 221(2)(a) and 228(4)(b) of the ETA? 28
+1. Did Mr. Li make a supply to Mr. Jiang? 30
+2. Was Mr. Li a non-resident of Canada at the time the supply was
+made? 30
+3. Was real property supplied? 30
+a) Did Mr. Li supply Mr. Jiang “messuages”, “lands”, “tenements”
+or an “estate in real property”? 33
+(1) Messuages 33
+(2) Lands 34
+(3) Tenements 35
+(4) Estate 36
+(5) Conclusion 37
+b) Did Mr. Li supply Mr. Jiang a legal or equitable interest in land or real property? 37
+(1) Legal interest in land or real property 38
+(2) Equitable interest in land or real property 43
+(3) Conclusion regarding whether a legal or equitable interest in
+land or real property was supplied 45
+c) Conclusion regarding whether real property was supplied 46
+d) The authorities cited by the Crown for the proposition that the
+rights under the Purchase Contract are interests in real property
+are unconvincing 46
+B. Was Mr. Jiang properly reassessed pursuant to subsection 165(1)
+of the ETA? 49
+1. Was the supply made in Canada? 51
+a) Subsections 142(1) and 143(1) 51
+(1) Was the supply made “in the course of a business carried
+on in Canada”? 54
+(2) Conclusion 56
+b) Subsections 221(1) and 296(1) 56
+C. Whether the assignment of the Property to Mr. Jiang is a taxable
+supply of real property pursuant to section 133 of the ETA 59
+VII. CONCLUSION 60
+Citation: 2026 TCC 188
+Date: 20261104
+Docket: 2022-590(GST)I
+BETWEEN:
+LING JIANG,
+Appellant,
+and
+HIS MAJESTY THE KING,
+Respondent.
+REASONS FOR JUDGMENT
+Ouimet J.
+I. INTRODUCTION [1] This is an appeal by Ling Jiang (“Mr. Jiang”) from a reassessment dated February 7, 2022, with respect to the reporting period of June 1, 2019, to June 30, 2019 (the “Reporting Period”). The Minister of National Revenue (the “Minister”) reassessed Mr. Jiang for Goods and Services Tax (“GST”) of $8,244.76 pursuant to section 165, subsection 123(1) and paragraphs 221(2)(a) and 228(4)(b) of the Excise Tax Act, RSC 1985, c E-15, as amended (the “ETA”).
+[2] On February 11, 2015, Mr. Gang Li (“Mr. Li”), a non-resident of Canada, entered into an agreement of purchase and sale (the “Purchase Contract”) with a developer to acquire a proposed strata lot (the “Property”) located in Vancouver, British Columbia, for $946,800.
+[3] On February 14, 2019, Mr. Li entered into an assignment agreement (the “Assignment Contract”) with Mr. Jiang, pursuant to which Mr. Li assigned to Mr. Jiang all his rights and obligations under the Purchase Contract. Under the Assignment Contract, Mr. Jiang paid $426,400.00 to Mr. Li, consisting of the following amounts:
+-A reimbursement of Mr. Li’s deposit: $241,200.00;
+-An assignment fee: $164,895.24 (the “Assignment Fee”); and
+-GST: $20,304.76.
+[4] In the Assignment Contract, Mr. Li and Mr. Jiang agreed that Mr. Jiang would be responsible for the payment of all applicable taxes, including GST.
+[5] On July 4, 2019, Mr. Jiang reported GST payable in the amount of $20,304.76 in respect of the acquisition of the Property and, on or about July 11, 2019, remitted that amount to the Minister.
+[6] Mr. Jiang subsequently applied for a refund of the $20,304.76 on the basis that no GST was payable in respect of his acquisition of the Property. On February 7, 2022, the Minister allowed the objection in part and reduced the GST payable to $8,244.76.
+II. THE ISSUE [7] The issue in this appeal is as follows:
+Whether Mr. Jiang was properly reassessed for GST in respect of the acquisition of the Property.
+III. THE RELEVANT LEGISLATIVE PROVISIONS [8] The applicable provisions of the ETA are as follows:
+Subsection 123(1) – Definitions [builder]
+builder of a residential complex or of an addition to a multiple unit residential complex means a person who
+…
+(d) acquires an interest in the complex
+(i) in the case of a condominium complex or residential condominium unit, at a time when the complex is not registered as a condominium, or
+(ii) in any case, before it has been occupied by an individual as a place of residence or lodging,
+for the primary purpose of
+(iii) making one or more supplies of the complex or parts thereof or interests therein by way of sale, or
+(iv) making one or more supplies of the complex or parts thereof by way of lease, licence or similar arrangement to persons other than to individuals who are acquiring the complex or parts otherwise than in the course of a business or an adventure or concern in the nature of trade, or
+…
+but does not include
+(f) an individual described in paragraph (a), (b) or (d) who
+(i) carries on the construction or substantial renovation,
+(ii) engages another person to carry on the construction or substantial renovation for the individual, or
+(iii) acquires the complex or interest in it,
+otherwise than in the course of a business or an adventure or concern in the nature of trade,
+…
+Subsection 123(1) – Definitions [business]
+business includes a profession, calling, trade, manufacture or undertaking of any kind whatever, whether the activity or undertaking is engaged in for profit, and any activity engaged in on a regular or continuous basis that involves the supply of property by way of lease, licence or similar arrangement, but does not include an office or employment; (entreprise)
+…
+Subsection 123(1) – Definitions [commercial activity]
+commercial activity of a person means
+(a) a business carried on by the person (other than a business carried on without a reasonable expectation of profit by an individual, a personal trust or a partnership, all of the members of which are individuals), except to the extent to which the business involves the making of exempt supplies by the person,
+(b) an adventure or concern of the person in the nature of trade (other than an adventure or concern engaged in without a reasonable expectation of profit by an individual, a personal trust or a partnership, all of the members of which are individuals), except to the extent to which the adventure or concern involves the making of exempt supplies by the person, and
+(c) the making of a supply (other than an exempt supply) by the person of real property of the person, including anything done by the person in the course of or in connection with the making of the supply; (activité commerciale)
+…
+Subsection 123(1) – Definitions [personal property]
+personal property means property that is not real property; (bien meuble)
+…
+Subsection 123(1) – Definitions [property]
+property means any property, whether real or personal, movable or immovable, tangible or intangible, corporeal or incorporeal, and includes a right or interest of any kind, a share and a chose in action, but does not include money; (bien)
+…
+Subsection 123(1) – Definitions [real property]
+real property includes
+(a) in respect of property in the Province of Quebec, immovable property and every lease thereof,
+(b) in respect of property in any other place in Canada, messuages, lands and tenements of every nature and description and every estate or interest in real property, whether legal or equitable, and
+(c) a mobile home, a floating home and any leasehold or proprietary interest therein; (immeuble)
+…
+Subsection 123(1) – Definitions [residential complex]
+residential complex means
+(a) that part of a building in which one or more residential units are located, together with
+(i) that part of any common areas and other appurtenances to the building and the land immediately contiguous to the building that is reasonably necessary for the use and enjoyment of the building as a place of residence for individuals, and
+(ii) that proportion of the land subjacent to the building that that part of the building is of the whole building,
+(b) that part of a building that is
+(i) the whole or part of a semi-detached house, rowhouse unit, residential condominium unit or other similar premises that is, or is intended to be, a separate parcel or other division of real property owned, or intended to be owned, apart from any other unit in the building, and
+(ii) a residential unit,
+together with that proportion of any common areas and other appurtenances to the building and the land subjacent or immediately contiguous to the building that is attributable to the unit and that is reasonably necessary for its use and enjoyment as a place of residence for individuals,
+(c) the whole of a building described in paragraph (a), or the whole of a premises described in subparagraph (b)(i), that is owned by or has been supplied by way of sale to an individual and that is used primarily as a place of residence of the individual, an individual related to the individual or a former spouse or common-law partner of the individual, together with
+(i) in the case of a building described in paragraph (a), any appurtenances to the building, the land subjacent to the building and that part of the land immediately contiguous to the building, that are reasonably necessary for the use and enjoyment of the building, and
+(ii) in the case of a premises described in subparagraph (b)(i), that part of any common areas and other appurtenances to the building and the land subjacent or immediately contiguous to the building that is attributable to the unit and that is reasonably necessary for the use and enjoyment of the unit,
+(d) a mobile home, together with any appurtenances to the home and, where the home is affixed to land (other than a site in a residential trailer park) for the purpose of its use and enjoyment as a place of residence for individuals, the land subjacent or immediately contiguous to the home that is attributable to the home and is reasonably necessary for that purpose, and
+(e) a floating home,
+but does not include a building, or that part of a building, that is a hotel, a motel, an inn, a boarding house, a lodging house or other similar premises, or the land and appurtenances attributable to the building or part, where the building is not described in paragraph (c) and all or substantially all of the leases, licences or similar arrangements, under which residential units in the building or part are supplied, provide, or are expected to provide, for periods of continuous possession or use of less than sixty days; (immeuble d’habitation)
+…
+Subsection 123(1) – Definitions [residential condominium unit]
+residential condominium unit means a residential complex that is, or is intended to be, a bounded space in a building designated or described as a separate unit on a registered condominium or strata lot plan or description, or a similar plan or description registered under the laws of a province, and includes any interest in land pertaining to ownership of the unit; (logement en copropriété)
+…
+Subsection 123(1) – Definitions [sale]
+sale, in respect of property, includes any transfer of the ownership of the property and a transfer of the possession of the property under an agreement to transfer ownership of the property; (vente)
+…
+Subsection 123(1) – Definitions [supply]
+supply means, subject to sections 133 and 134, the provision of property or a service in any manner, including sale, transfer, barter, exchange, licence, rental, lease, gift or disposition; (fourniture)
+…
+Subsection 123(1) – Definitions [taxable supply]
+taxable supply means a supply that is made in the course of a commercial activity; (fourniture taxable)
+…
+Section 133 – Agreement as supply
+For the purposes of this Part, where an agreement is entered into to provide property or a service,
+(a) the entering into of the agreement shall be deemed to be a supply of the property or service made at the time the agreement is entered into; and
+(b) the provision, if any, of property or a service under the agreement shall be deemed to be part of the supply referred to in paragraph (a) and not a separate supply.
+Subsection 142(1) – General rule – in Canada
+For the purposes of this Part, subject to sections 143, 144 and 179, a supply shall be deemed to be made in Canada if
+(a) in the case of a supply by way of sale of tangible personal property, the property is, or is to be, delivered or made available in Canada to the recipient of the supply;
+(b) in the case of a supply of tangible personal property otherwise than by way of sale, possession or use of the property is given or made available in Canada to the recipient of the supply;
+(c) in the case of a supply of intangible personal property,
+(i) the property may be used in whole or in part in Canada, or
+(ii) the property relates to real property situated in Canada, to tangible personal property ordinarily situated in Canada or to a service to be performed in Canada;
+(d) in the case of a supply of real property or of a service in relation to real property, the real property is situated in Canada;
+(e) [Repealed, 1997, c. 10, s. 6]
+(f) the supply is a supply of a prescribed service; or
+(g) in the case of a supply of any other service, the service is, or is to be, performed in whole or in part in Canada.
+Subsection 142(2) – General rule – outside Canada
+For the purposes of this Part, a supply shall be deemed to be made outside Canada if
+(a) in the case of a supply by way of sale of tangible personal property, the property is, or is to be, delivered or made available outside Canada to the recipient of the supply;
+(b) in the case of a supply of tangible personal property otherwise than by way of sale, possession or use of the property is given or made available outside Canada to the recipient of the supply;
+(c) in the case of a supply of intangible personal property,
+(i) the property may not be used in Canada, or
+(ii) the property relates to real property situated outside Canada, to tangible personal property ordinarily situated outside Canada or to a service to be performed wholly outside Canada;
+(d) in the case of a supply of real property or a service in relation to real property, the real property is situated outside Canada;
+(e) [Repealed, 1997, c. 10, s. 6]
+(f) the supply is a supply of a prescribed service; or
+(g) in the case of a supply of any other service, the service is, or is to be, performed wholly outside Canada.
+Subsection 143(1) – Supply by non-resident
+For the purposes of this Part, a supply of personal property or a service made in Canada by a non-resident person shall be deemed to be made outside Canada, unless
+(a) the supply is made in the course of a business carried on in Canada;
+(b) at the time the supply is made, the person is registered under Subdivision D of Division V;
+(b.1) the supply is a qualifying tangible personal property supply (as defined in subsection 211.1(1)) and the person is required under section 211.22 to be registered under Subdivision D of Division V at the time the supply is made; or
+(c) the supply is the supply of an admission in respect of a place of amusement, a seminar, an activity or an event where the non-resident person did not acquire the admission from another person.
+…
+Subsection 165(1) – Imposition of goods and services tax
+Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.
+Section 221 – Collection of tax
+(1) Every person who makes a taxable supply shall, as agent of Her Majesty in right of Canada, collect the tax under Division II payable by the recipient in respect of the supply.
+(2) A supplier (other than a prescribed supplier) who makes a taxable supply of real property by way of sale is not required to collect tax under Division II payable by the recipient in respect of the supply where
+(a) the supplier is a non-resident person or is resident in Canada by reason only of subsection 132(2);
+…
+Subsection 228(4) – Real property and emission allowance – self-assessment
+If tax under Division II is payable by a person in respect of a supply of property that is real property or an emission allowance and the supplier is not required to collect the tax and is not deemed to have collected the tax,
+(a) where the person is a registrant and acquired the property for use or supply primarily in the course of commercial activities of the person, the person shall, on or before the day on or before which the person’s return for the reporting period in which the tax became payable is required to be filed, pay the tax to the Receiver General and report the tax in that return; and
+(b) in any other case, the person shall, on or before the last day of the month following the calendar month in which the tax became payable, pay the tax to the Receiver General and file with the Minister in prescribed manner a return in respect of the tax in prescribed form containing prescribed information.
+…
+Subsection 296(1) –Assessments
+The Minister may assess
+(a) the net tax of a person under Division V for a reporting period of the person,
+(b) any tax payable by a person under Division II, IV or IV.1,
+(c) any penalty or interest payable by a person under this Part,
+(d) any amount payable by a person under any of paragraphs 228(2.1)(b) and (2.3)(d), section 230.1 and paragraphs 232.01(5)(c) and 232.02(4)(c), and
+(e) any amount which a person is liable to pay or remit under subsection 177(1.1) or Subdivision A or B.1 of Division VII,
+and may reassess or make an additional assessment of tax, net tax, penalty, interest or an amount referred to in paragraph (d) or (e).
+IV. THE PARTIES’ POSITIONS A. Mr. Jiang’s position [9] Mr. Jiang submits that he is not liable for GST on the acquisition of the Property because:
+-Mr. Li was not a “builder” within the meaning of subsection 123(1) of the ETA.
+-Mr. Li did not hold an interest in the Property at the time the Assignment Contract was entered into.
+-The Assignment Contract was not a “sale” within the meaning of subsection 123(1) of the ETA.
+[10] Mr. Jiang submits that His Majesty the King (“HMTK”) has failed to prove the factual assumptions pleaded in the Reply to the Notice of Appeal that are necessary to support the conclusion that Mr. Li was a “builder”. In particular, HMTK has not proven the assumption that Mr. Li acquired the Property with the intention of selling it in the course of a business or as an adventure or concern in the nature of trade. Mr. Jiang argues that the surrounding circumstances demonstrate that Mr. Li was not a “builder”. Specifically, he notes that any profit realized under the Assignment Contract was minimal and nominal once inflation and realtor commissions are considered. He also emphasizes that Mr. Li could not assign the Purchase Contract without the developer’s consent, a factor that is inconsistent with an intention to engage in a business of buying and selling real estate.
+[11] Mr. Jiang submits that Mr. Li did not have an interest in the Property at the time of the Assignment Contract. He relies on Yi Teng Investment Inc v Keltic (Brighouse) Development Ltd,[1] a decision of the British Columbia Supreme Court, as support for the principle that a purchaser under a pre-sale contract for a strata lot does not have a legal, beneficial or equitable interest in that strata lot. Mr. Jiang submits that Mr. Li only had a contractual right related to the strata lot.
+[12] Mr. Jiang further submits that the assignment of the Purchase Contract is not subject to GST because it does not constitute a sale for GST purposes. He relies on the Canada Revenue Agency’s GST/HST Memorandum 19.1, “Real Property and the GST/HST” to support his position.[2]
+[13] Finally, Mr. Jiang submits that the issue before the Court can be divided into the following two sub‑issues:
+-The existence of an interest at the time of assignment
+-The characterization of the assignment under the ETA
+1. Existence of an interest at the time of assignment [14] Mr. Jiang’s submissions on this topic can be summarized as follows:
+-This Court must first determine whether, at the time of the assignment, Mr. Li held any interest in real property capable of being assigned.
+-The ETA does not define the term “interest”. According to Mr. Jiang, the terms “beneficial interest”, “equitable interest”, and “proprietary interest” are well‑established legal terms of art that carry settled meanings under the common law. These concepts apply equally in both provincial and federal legal contexts. If Parliament had intended these terms to have a meaning that departs from their established common‑law interpretation, then this intention would have needed to be expressly stated in the ETA.
+-It is well established that federal courts regularly rely on jurisprudence from provincial courts, and provincial courts likewise consider relevant federal decisions, particularly where the interpretation of property rights is concerned. Pursuant to section 92 of the Constitution Act, 1867,[3] jurisdiction over “Property and Civil Rights” lies exclusively with the provinces. Accordingly, where the characterization of a property interest is at issue, federal courts should defer to provincial jurisprudence governing property rights.
+-Mr. Li entered into the Purchase Contract before the condominium unit was constructed. Yi Teng BCSC stands for the principle that Mr. Li only held a contractual right against the developer and did not acquire any legal, beneficial, or equitable interest in real property. Mr. Li likewise held no such interest at the time he assigned the Purchase Contract to Mr. Jiang. What was assigned was solely a contractual right to purchase a strata lot sometime in the future.
+-Additionally, as shown by the language in the Purchase Contract, the strata lot did not exist at the time of the Purchase Contract. Mr. Jiang submits that a person cannot have an interest in something that does not yet exist.
+2. Characterization of the assignment under the ETA [15] Mr. Jiang’s submissions on this topic can be summarized as follows:
+-This Court must also determine whether the assignment constitutes a “sale”for the purposes of the ETA.
+-Under the definition of “builder” in subsection 123(1) of the ETA, a person would be considered a “builder” only if they had acquired an interest in the residential complex by way of sale. Subsection 123(1) of the ETA defines “sale”, in respect of property, to include a transfer of ownership of the property or a transfer of possession of the property under an agreement to transfer ownership. Mr. Li held neither legal ownership nor possession of the strata lot at the time of the Assignment Contract.
+-At the time of the Assignment Contract, the strata lot had not yet been completed. Mr. Jiang submits that, until a strata lot is finished construction and given separate legal existence through subdivision, it cannot be owned. Accordingly, no ownership of real property could have been transferred at the time of the Assignment Contract.
+-In Yi Teng BCSC, the Court expressly held that an assignor under a pre-sale agreement does not hold either a legal or an equitable interest in the property prior to its construction and completion.
+-Mr. Li had paid only 25% of the purchase price at the time of the Assignment Contract. Because he had not paid the full purchase price, he could not have acquired any ownership or full interest in the strata lot at the time of the Assignment Contract.
+-Where a property has not yet been constructed, possession is legally impossible. As a result, no transfer of possession can occur. Accordingly, the assignment of a strata lot that has not yet been built does not constitute a “sale” within the meaning of the ETA.
+-Because the “interest” contemplated under the ETA must be either a legal interest or an equitable interest and because neither was held by Mr. Li, the assignment of the strata lot cannot be characterized as a sale. The assignment was merely a transfer of contractual rights and not a sale of property; therefore, it is not subject to GST.
+3. The decisions relied upon by HMTK a) Casa Blanca Homes [16] Mr. Jiang submits that this Court should not rely on the Casa Blanca Homes v The Queen[4] decision because the facts in Casa Blanca Homes are materially distinguishable from those in the present appeal. According to Mr. Jiang, the main distinctions between the present case and Casa Blanca Homes are the following:
+-In Casa Blanca Homes, there was an existing identifiable interest in a vacant lot held by the appellant under the purchase agreement at the time of the assignment. Therefore, the appellant could assign an interest in land to the assignee. In contrast, in the present case, no interest in a strata lot existed at the time of the assignment. What was transferred was only a contract, not an interest in land.
+-In Casa Blanca Homes, the appellant was carrying on the business of constructing and selling real property and clearly met the statutory definition of a “builder” under the ETA. In the present case, Mr. Li does not meet the definition of “builder” and was not engaged in the business of construction or real estate sales.
+-In Casa Blanca Homes, this Court was not asked to determine whether GST should be levied on an assignment fee. The Court’s analysis did not address, nor did the Court decide the specific GST question that is at issue in this appeal.
+b) Cheema [17] Mr. Jiang submits that this Court should not rely on the Canada v Cheema[5] decision because Cheema is materially distinguishable from the present appeal. In Cheema, this Court was addressing the new housing rebate provisions and whether a bare trustee held an interest in land for the purpose of those provisions. Because the factual background and the applicable provisions are completely different, Cheema is not relevant to the current appeal.
+B. HMTK’s position [18] HMTK submits that Mr. Jiang was liable for GST on the acquisition of the Property because:
+1-Mr. Li was a “builder” within the meaning of subsection 123(1) of the ETA, and therefore, the Assignment Contract was not exempt from GST pursuant to Schedule V of the ETA.
+2-The supply under the Assignment Contract was a supply of real property by a non-resident. Because the supply was a supply of real property made by a non-resident, paragraphs 221(2)(a) and 228(4)(b) make Mr. Jiang responsible for remitting GST in respect of the transaction.
+3-Even if the strata lot did not exist at the time of the Assignment Contract, section 133 has the effect of deeming the entering into of the Assignment Contract to be a supply of that strata lot.
+4-Alternatively, if the supply under the Assignment Contract was a supply of personal property, then the supply would remain subject to GST pursuant to subsection 165(1).
+1. Mr. Li was a “builder” under the ETA [19] HMTK’s submissions on this topic can be summarized as follows:
+-Mr. Li was a “builder” pursuant to subsection 123(1) of the ETA as he acquired the strata lot with the intention to sell it as part of his business or as an adventure or concern in the nature of trade.
+-The definition of “residential condominium unit” in the ETA includes strata lots.
+-While British Columbia may use the term “strata lot” instead of “condominium unit”, these terms are conceptually the same. The definition of “residential condominium unit” in the ETA encompasses a strata lot as shown by Canada v Polygon Southampton Development Ltd[6]and 703008 BC Ltd v The Queen,[7] where both Courts implicitly found that strata lots qualified as residential condominium units for the purposes of the ETA.
+-The definition of “residential condominium unit” includes units that are intended to be separate units on a registered strata plan even if that plan has not yet been registered. Therefore, the Property was a “residential condominium unit” for the purposes of the ETA even if separate strata lots had not yet been created through registration.
+-In Friesen v Canada,[8] the Supreme Court of Canada held that the first requirement for an adventure in the nature of trade is the existence of a scheme for profit‑making. The taxpayer must have a legitimate intention to gain profit from the sale.
+-According to the decision in McMillan v R,[9] Mr. Jiang’s burden is limited to establishing the intended use of the Property on a prima facie basis. If Mr. Jiang disagrees with any assumption of fact made by the Minister, he bears the initial onus of proving, on a balance of probabilities, that the assumption made by the Minister is incorrect. HMTK submits that it is well established that the initial onus is on a taxpayer to “demolish” the Minister’s assumptions. The Minister’s assumptions are demolished when the taxpayer has established at least a prima facie case. Once such a prima facie case is made, the burden shifts to HMTK to establish, on a balance of probabilities, that the assumptions are correct.
+-In determining whether a transaction constitutes an adventure or concern in the nature of trade, the courts have consistently held that the relevant factors are those used to distinguish whether a gain realized on the disposition of property is on income or capital account, as set out in Happy Valley Farms Ltd v MNR.[10] The relevant factors are as follows:
+-the nature of the property sold;
+-the length of the period of ownership;
+-the frequency or number of similar transactions;
+-the work expended on or in connection with the property;
+-the circumstances giving rise to the sale of the property; and
+-the taxpayer’s motive.[11]
+-While all of these factors must be considered, the most important is the taxpayer’s intention at the time of acquisition. Where that intention discloses a scheme for profit-making, the Court will generally conclude that the transaction constitutes an adventure or concern in the nature of trade. These factors are inherently fact-driven and directly or indirectly relate back to the taxpayer’s intention. The importance of the taxpayer’s motive or intention was emphasized in Friesen.
+-Although each factor may be relevant, the question of motive or intention has been the most fully developed in the jurisprudence. Together with an examination of the taxpayer’s overall conduct while holding the property, it is this consideration that typically guides the Court’s determination. As a result, even where a taxpayer’s primary intention is investment, a gain on disposition may nonetheless be characterized as income if the Court is satisfied that, at the time of acquisition, the taxpayer contemplated the possibility of selling the property if the investment did not materialize as planned.
+-Even where the primary intention is personal use, such as residing at the property, a secondary intention to resell at a profit may impart to the transaction the dual character of both capital and an adventure in the nature of trade. In such circumstances, the individual may fall within the definition of “builder” in subsection 123(1). For a secondary intention to be established, the prospect of resale at a profit must have been an operative motivation at the time of acquisition. A taxpayer’s stated intention is not determinative and must be assessed in light of all the surrounding circumstances.
+-In Martinuzzi v R,[12] this Court held that evidence of a secondary intention to build and sell a property at a profit may be sufficient to establish that the taxpayer was engaged in a business or an adventure in the nature of trade.
+-The Minister correctly reassessed Mr. Jiang for GST collectible on the assignment of the Property on the basis that Mr. Li meets the criteria set out in the definition of “builder”. Mr. Li had an interest in the Property and was its sole owner until he assigned it to Mr. Jiang.
+-Mr. Li owned the Property for approximately four years. During this time, he did not appear to reside in Canada. Mr. Li signed an agreement to assign his rights to the Property in February 2019. Approximately one year later, construction of the strata lot was completed. For most of the time that Mr. Li owned the unit, it was under construction. The unit was never Mr. Li’s primary residence at any point in time. Additionally, the fact that Mr. Li profited from the assignment of the unit is indicative that he may have intended to sell it for a profit.
+-Mr. Jiang has failed to adduce any evidence that would indicate what Mr. Li’s intentions were when he entered the Purchase Contract. The Court does not have the benefit of any direct evidence from Mr. Li or other independent witnesses as to whether Mr. Li was conducting these types of transactions frequently, what his intentions were when he acquired the Property or what his motive was for selling.
+-Mr. Jiang’s assertions that Mr. Li’s intention was to live in the strata lot are unfounded and unsupported by the evidence. There is no credible evidence that Mr. Jiang intended to make the strata lot his principal residence. Therefore, Mr. Li is a builder, and the supply of the Property is not exempt.
+2. The supply under the Assignment Contract was a supply of real property [20] HMTK’s submissions on this topic can be summarized as follows:
+-Under the ETA, “real property” is defined as including every interest in real property. When Mr. Li assigned his interests under the Purchase Contract to Mr. Jiang, that was a supply of real property.
+-Pursuant to the Purchase Contract, Mr. Li acquired the right to purchase the strata lot once complete. This right to purchase was an interest in a residential complex.
+-Prior case law supports the proposition that the right to purchase a housing unit is an “interest” for the purposes of the ETA.
+-When Mr. Li assigned the right to purchase the strata lot to Mr. Jiang, this constituted a supply of real property. In support of this position, HMTK relies on the decision of the Federal Court of Appeal in Cheema,where the Court stated:
+…
+The fact that Mr. Cheema’s home did not exist at the time he signed the agreement of purchase and sale does not render section 133 inapplicable. … Section 133 is a deeming provision. … To suggest that Parliament did not intend for the deemed supply rule to apply because the supply could not in fact occur would be to undermine the purpose of enacting a deeming provision in the first place.[13]
+…
+-In Great Land (Olive) Inc v The Queen,[14]this Court found that the entering into of pre-sale agreements for condo units that did not yet exist was a supply of real property.
+-In Malik v The Queen,[15] Casa Blanca Homes,[16] and Cheema,[17] it was found that contractual rights under real estate purchase agreements were sufficient to give a person an interest in real estate. In particular, in Malik and Casa Blanca Homes, this Court recognized that the assignment of contractual rights under real estate purchase agreements could constitute a supply of an interest in real property.
+-Under a purchase contract for a residential complex that has yet to be constructed, the purchaser acquires an interest in that residential complex through the contract itself. Accordingly, where the purchaser subsequently assigns those contractual rights to another person, the assignment constitutes a taxable supply of that interest in the residential complex.
+-Because the supply was a supply of real property made by a non-resident, Mr. Jiang is responsible for remitting GST in respect of the transaction pursuant to paragraphs 221(2)(a) and 228(4)(b) of the ETA.
+3. Section 133 of the ETA deems the entering into of an agreement to provide “property” to be a supply of that property [21] HMTK’s submissions on this topic can be summarized as follows:
+-Section 133 of the ETA deems that entering into an agreement to provide property is a supply of that property at the time the agreement is entered into. Therefore, for the purposes of the ETA, entering into an agreement to provide a “residential condominium unit” is deemed to be a supply of the “residential condominium unit”, even though it does not yet exist.
+-Pursuant to section 133, Mr. Li acquired an interest in a residential condominium unit when he entered into the Purchase Contract.
+-This was applied in Cheema, where the Federal Court of Appeal stated that the fact that the house did not exist at the time the purchaser entered into the purchase contract did not render section 133 inapplicable. Section 133 still took effect, and the supply of the unbuilt house was deemed to have occurred.
+4. If the property is not real property, then it was personal property [22] HMTK’s submissions on this topic can be summarized as follows:
+-Even if the interest acquired by Mr. Jiang pursuant to the Assignment Contract was not an interest in a residential complex and was instead a contractual interest, it would still be taxable under section 165 of the ETA.
+-Pursuant to section 165 of the ETA, the recipient of a taxable supply is required to pay GST on that supply, and therefore Mr. Jiang was properly reassessed.
+-Mr. Li supplied the contractual right to purchase the Property once it was completed. As such, the supply is subject to GST, given that Mr. Li acquired the contractual right as part of an adventure or concern in the nature of trade.
+-At trial, in his oral submissions, HMTK referred to section 165 and suggested that GST would be payable on the transfer effected by the Assignment Contract even if the interest transferred were characterized as a contractual interest. However, HMTK did not elaborate on this point.
+-In his written submissions dated June 9, 2025, HMTK expressly stated that the right to purchase the strata lot could be characterized as a contractual interest. If this were the case, HMTK maintained that the supply would remain taxable pursuant to the general rule set out in subsection165(1) of the ETA that all taxable supplies are subject to GST.
+V. THE FACTS A. Background [23] On July 4, 2019, Mr. Jiang filed a GST60 return reporting GST payable for the Reporting Period in the amount of $20,304.76, in respect of his acquisition of the Property by way of assignment from the initial purchaser, Mr. Li.
+[24] On July 11, 2019, the Minister received a cheque in the amount of $20,304.76 as payment of the GST reported in respect of the acquisition of the Property. On August 26, 2019, the Minister assessed Mr. Jiang for the Reporting Period as filed and issued a corresponding notice of assessment.
+[25] On December 18, 2019, Mr. Jiang sent a letter to the Minister stating that GST in the amount of $20,304.76 had been remitted in error.
+[26] On June 16, 2020, at Mr. Jiang’s request, Mr. Jiang’s GST60 return was amended to reverse the GST previously reported.
+[27] On August 24, 2020, the Minister reassessed Mr. Jiang for the Reporting Period and issued a notice of reassessment, reducing the GST payable to nil.
+[28] On October 16, 2020, the Minister reassessed Mr. Jiang for the Reporting Period and issued a notice of reassessment, assessing GST payable in the amount of $20,304.76.
+[29] On December 31, 2020, Mr. Jiang served a notice of objection on the Minister in respect of the Second Reassessment.
+[30] On February 7, 2022, the Minister allowed Mr. Jiang’s objection in part and issued a further notice of reassessment, reducing the GST payable to $8,244.76.
+[31] On March 3, 2022, Mr. Jiang filed with this Court a Notice of Appeal in respect of February 7, 2022, reassessment.
+B. Admitted facts [32] In determining Mr. Jiang’s GST liability for the Reporting Period, the Minister made certain assumptions of fact. The following facts were admitted by Mr. Jiang at trial:
+-Mr. Jiang is an individual, and he resided in Canada at all material times;
+-Mr. Jiang was registered by the Minister on August 19, 2019, under Part IX of the ETA with an effective date of June 1, 2019, and was assigned a registration number ending in “534”;
+-On February 11, 2015, Mr. Li entered into the Purchase Contract;
+-Mr. Li had entered into the Purchase Contract before the Property was built or occupied as a place of residence;
+-Mr. Li paid the developer $241,200.00 as a deposit under the Purchase Contract;
+-Mr. Li is not a resident of Canada;
+-On February 14, 2019, Mr. Li, as assignor, and Mr. Jiang, as assignee, entered into the Assignment Contract, whereby the Purchase Contract was assigned to Mr. Jiang;
+-The Assignment Contract was subject to the developer’s assignment fee and the developer’s consent;
+-The amount paid by Mr. Jiang to Mr. Li for the Assignment Contract was $426,400.00, which consisted of:
+-a reimbursement of Mr. Li’s deposit of $241,200.00;
+-an assignment fee of $164,895.24; and
+-GST of $20,304.76;
+-Mr. Li and Mr. Jiang agreed that Mr. Jiang would pay any applicable taxes, including GST;
+-The transaction with respect to the Assignment Contract was completed on June 3, 2019;
+-Mr. Jiang executed the Assignment Contract;
+-Mr. Jiang’s total purchase price for the Property was $1,150,000.00;
+-On July 4, 2019, Mr. Jiang reported GST of $20,304.76 for the Period from the acquisition of the Property;
+-On or about July 11, 2019, Mr. Jiang remitted $20,304.76 to the Minister for net tax payable for the Reporting Period; and
+-On December 18, 2019, Mr. Jiang represented to the Minister that the GST of $20,304.76 had been remitted by mistake.
+C. Mr. Jiang’s testimony [33] Mr. Jiang testified that he did not know Mr. Li and that the Assignment Contract was made through a realtor. To his knowledge, Mr. Li had never been to Canada; as of February 10, 2015, Mr. Li worked as a manager and resided in Shanghai, China, and he was not in the business of buying or selling condos.
+[34] Mr. Jiang’s limited knowledge about Mr. Li appears to have come from discussions with the realtor who assisted with the Assignment Contract.
+[35] At the time the Assignment Contract was entered into, construction of the Property had not been completed and had remained ongoing.
+[36] On March 6, 2020, Mr. Jiang completed the purchase of the strata lot from the developer.
+D. The Purchase Contract [37] On February 11, 2015, Mr. Li entered into the Purchase Contract. Pursuant to the Purchase Contract, he received the right to purchase a strata lot that was to be constructed or was under construction at the time. In the Purchase Contract, the strata lot was described as follows:
+Proposed Strata Lot 1P7 (Unit No. 3108) in the development known as “Vancouver House” to be constructed on the lands with a present civic address of 1480 Howe Street, Vancouver, British Columbia and presently legally described as PID: 029-349-362, Lot A Block 122 District Lot 541 Group 1 New Westminster District Plan EPP40230.
+[38] The relevant portion of the Purchase Contract reads as follows:
+…
+Re: Proposed Strata Lot 1P7 (Unit No. 3108) (the “Strata Lot”) in the development known as “Vancouver House” (the “Development”) to be constructed on the lands (the “Lands”) with a present civic address of 1480 Howe Street, Vancouver, British Columbia and presently legally described as PID: 029‑349‑362, Lot A Block 122 District Lot 541 Group 1 New Westminster District Plan EPP40230. The Lands will be subdivided so as to create one or more air space parcels (all such air space parcels together with the remainder of the Lands are hereinafter collectively referred to as the “Project”) and the Development will be located within one such air space parcel
+Purchase Price: $946,800
+(The Purchase Price is exclusive of GST, BC Transition Tax and other applicable Taxes)
+Offer. The Purchaser hereby offers to purchase from the Vendor the Strata Lot for the Purchase Price and upon the terms set forth herein subject to the encumbrances (the “Permitted Encumbrances”) referred to in section 4.3 and 4.4 of the Disclosure Statement (as hereinafter defined). The Purchaser acknowledges that he/she/it is purchasing a strata lot which is to be constructed or is presently under construction.
+…
+THE TERMS AND CONDITIONS ATTACHED HERETO AS SCHEDULE “A” ARE PART OF THIS CONTRACT, READ THEM CAREFULLY BEFORE YOU SIGN.
+E. The Assignment Contract [39] On February 14, 2019, Mr. Li, as assignor, and Mr. Jiang, as assignee, entered into the Assignment Contract. Pursuant to the Assignment Contract, Mr. Li assigned to Mr. Jiang all his right and title in and to the Purchase Contract. In the Assignment Contract, the legal description of the Property being transferred was set out as follows:
+LOT A BLOCK 122 DISTRICT LOT 54 [sic] GROUP [sic] NEW WESTMINSTER DISTRICT PLAN EPP40230 PID: 029-349-362
+[40] The relevant portions of the Assignment Contract read as follows:
+…
+4. PROPERTY
+3108 1480 Howe Street
+UNIT NO. STRATA LOT NO. PROPERTY ADDRESS
+Vancouver V6Z 1R8 800-126-751
+CITY/TOWN/MUNICIPALITY POSTAL CODE PID
+LOT A BLOCK 122 DISTRICT LOT 54 [sic] GROUP [sic] NEW WESTMINSTER DISTRICT PLAN EPP40230 PID:
+029-349-362
+LEGAL DESCRIPTION
+5. TERMS
+The Assignor hereby assigns to the Assignee as of the Effective Date (as defined in Clause 5.7), all of the Assignor’s right and title in and to the Contract [defined in the Assignment Contract as the Purchase Contract] on the following terms and subject to the following conditions:
+…
+5.6 DEVELOPER’S CONSENT: The Assigner shall be responsible for seeking the Developer’s written consent to the assignment of the Contract, if such consent is required under the terms of the Contract. If such consent is not obtained by the date specified in Clause 3, this Assignment Agreement shall be null and void.
+5.7 EFFECTIVE DATE: This assignment shall be effective upon the later of: (a) the date that the last of any conditions set forth in Clause 5.3 hereof are satisfied or waived; (b) the date the Developer consents in writing to the assignment where such consent is required under the Contract; or (c) such other date as specifically provided in Clause 5.3 hereof.
+…
+DEVELOPER’S CONSENT TO ASSIGNMENT OF CONTRACT OF PURCHASE AND SALE
+The Developer, as defined in the attached Assignment of Contract of Purchase and Sale (the “Assignment Agreement”), hereby consents to the assignment by the Assignor to the Assignee, of all of the Assignor’s right, title, interest and obligations in the Contract in accordance with the Assignment Agreement as follows:
+…
+2. The Assignee hereby covenants and agrees with the Developer that from and including the Effective Date, the Assignee will observe and perform all of the Assignor’s obligations under the Contract.
+3. The Assignee hereby:
+a) acknowledges receipt of a copy of the Contract;
+b) assumes the rights, obligations and benefits of the Assignor pursuant to the Contract as of the Effective Date;
+c) covenants and agrees with the Developer to observe and perform all of the obligations of the Assignor under the Contract as of the Effective Date.
+[41] The relevant portion of the Assignment of Contract Addendum reads as follows:
+…
+The Assignee agrees that all the addendum of the original contract will go to the Assignee including the right to the exclusive use of 1 parking stall in the Development for $ 0 and to purchase the right to the exclusive use of 1 Cellar Storage Locker in the Development for the sum of $ 55,000.00 (plus GST and other applicable taxes) upon completion. assignee [sic] agrees to pay $55,000 plus GST and other applicable taxes on top of purchase price upon completion.
+F. Buyer’s Statement of Adjustments [42] The Buyer’s Statement of Adjustments executed by Mr. Jiang on March 5, 2020, provides the following legal description of the property being conveyed to Mr. Jiang:
+Property: PID: 030-975-786, STRATA LOT 197 DISTRICT LOT 541 GROUP 1 NEW WESTMINISTER DISTRICT STRATA PLAN EPS5752
+[43] The relevant portion of the Buyer Statement of Adjustments reads as follows:
+Buyer: Ling Jiang
+Seller: Howe Street Ventures Ltd.
+Property: PID: 030-975-786, STRATA LOT 197 DISTRICT LOT 541 GROUP 1 NEW WESTMINISTER DISTRICT STRATA PLAN EPS5752 3108-1480 Howe Street, Vancouver BC V6Z 0G5
+VI. DISCUSSION [44] The issue before this Court is whether Mr. Jiang was properly reassessed for GST in respect of the acquisition of the Property.
+[45] HMTK submits that Mr. Li supplied property to Mr. Jiang pursuant to the Assignment Contract and that the property supplied was either an interest in real property or personal property.
+[46] HMTK submits that, if Mr. Li supplied an interest in real property to Mr. Jiang, then, because Mr. Li was a non-resident of Canada, paragraphs 221(2)(a) and 228(4)(b) of the ETA apply to make Mr. Jiang liable to remit the GST in respect of the Assignment Contract as the recipient of a taxable supply of real property made by a non-resident.
+[47] HMTK further submits that, if the interest acquired by Mr. Jiang pursuant to the Assignment Contract was not an interest in real property but rather personal property, the supply was nevertheless taxable under section 165 of the ETA.
+[48] According to HMTK, if there was a taxable supply, then Mr. Jiang’s only recourse would be to show that the supply was an exempt supply under one of the exceptions found in Schedule V. The exception that could apply is the exception for supplies of residential complexes made by a person who is not a builder.
+[49] However, the initial step in the Court’s analysis should be to determine whether there was a taxable supply. If there was no taxable supply, then it is unnecessary to consider whether the supply was exempt.
+[50] To begin the Court’s analysis, the Court will consider whether Mr. Jiang was properly reassessed under paragraphs 221(2)(a) and 228(4)(b) of the ETA.
+A. Was Mr. Jiang properly reassessed pursuant to paragraphs 221(2)(a) and 228(4)(b) of the ETA? [51] Pursuant to subsection 165(1) of the ETA, every recipient of a taxable supply made in Canada shall pay GST in respect of the supply. Subsection 165(1) reads as follows:
+165 (1) Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.
+[52] Pursuant to subsection 221(1) of the ETA, the general rule is that the supplier of a taxable supply is responsible for collecting the GST payable by the recipient. However, under paragraph 221(2)(a) of the ETA, if the supplier is a non‑resident of Canada and has made a taxable supply of real property by way of sale, the supplier is not required to collect the GST. The relevant portions of section 221 read as follows:
+(1) Every person who makes a taxable supply shall, as agent of Her Majesty in right of Canada, collect the tax under Division II payable by the recipient in respect of the supply.
+(2) A supplier (other than a prescribed supplier) who makes a taxable supply of real property by way of sale is not required to collect tax under Division II payable by the recipient in respect of the supply where
+(a) the supplier is a non-resident person or is resident in Canada by reason only of subsection 132(2);
+…
+[Emphasis added.]
+[53] Pursuant to paragraph 228(4)(b) of the ETA, where GST is payable by a person in respect of a supply of real property and the supplier is neither required nor deemed to collect that tax, the person is required to pay the tax directly to the Receiver General. Subsection 228(4) reads as follows:
+If tax under Division II is payable by a person in respect of a supply of property that is real property or an emission allowance and the supplier is not required to collect the tax and is not deemed to have collected the tax,
+(a) where the person is a registrant and acquired the property for use or supply primarily in the course of commercial activities of the person, the person shall, on or before the day on or before which the person’s return for the reporting period in which the tax became payable is required to be filed, pay the tax to the Receiver General and report the tax in that return; and
+(b) in any other case, the person shall, on or before the last day of the month following the calendar month in which the tax became payable, pay the tax to the Receiver General and file with the Minister in prescribed manner a return in respect of the tax in prescribed form containing prescribed information.
+[Emphasis added.]
+[54] Consequently, pursuant to paragraphs 221(2)(a) and 228(4)(b), Mr. Jiang was required to remit GST if the following conditions were satisfied:
+1-Mr. Li made a supply to Mr. Jiang;
+2-Mr. Li was a non-resident of Canada at the time he made the supply to Mr. Jiang;
+3-The property supplied was real property;
+4-The supply was a taxable supply; and
+5-The supply was made by way of sale.
+1. Did Mr. Li make a supply to Mr. Jiang? [55] The definition of “supply” is found at subsection 123(1) of the ETA. The definition reads as follows:
+supply means, subject to sections 133 and 134, the provision of property or a service in any manner, including sale, transfer, barter, exchange, licence, rental, lease, gift or disposition; (fourniture)
+[Emphasis added.]
+[56] The definition of “supply” includes the provision of property in any manner. Mr. Jiang has admitted that he entered into the Assignment Contract with Mr. Li, and the clear terms of the Assignment Contract show that certain contractual rights were transferred to Mr. Jiang. Specifically, pursuant to the Assignment Contract, Mr. Li assigned to Mr. Jiang all his right and title in and to the Purchase Contract.
+[57] The definition of “property” is also found at subsection 123(1) of the ETA. The definition reads as follows:
+property means any property, whether real or personal, movable or immovable, tangible or intangible, corporeal or incorporeal, and includes a right or interest of any kind, a share and a chose in action, but does not include money; (bien)
+[58] Based on this definition, a right or interest of any kind is “property”. Mr. Li assigned to Mr. Jiang all his rights under the Purchase Contract. Accordingly, the first condition is satisfied.
+2. Was Mr. Li a non-resident of Canada at the time the supply was made? [59] Mr. Jiang admitted at trial that Mr. Li was a non-resident of Canada when the Assignment Contract was entered into. Accordingly, the second condition is satisfied.
+3. Was real property supplied? [60] Under the Assignment Contract, Mr. Li assigned to Mr. Jiang the rights and interests he had acquired under the Purchase Contract. The analysis must therefore focus on the property acquired by Mr. Li under the Purchase Contract and whether it was “real property” for the purposes of the ETA.
+[61] The definition of the term “real property” is found at subsection 123(1) of the ETA. The definition reads as follows:
+real property includes
+(a) in respect of property in the Province of Quebec, immovable property and every lease thereof,
+(b) in respect of property in any other place in Canada, messuages, lands and tenements of every nature and description and every estate or interest in real property, whether legal or equitable, and
+(c) a mobile home, a floating home and any leasehold or proprietary interest therein; (immeuble)
+[Emphasis added.]
+[62] In this appeal, only paragraph (b) of this definition is relevant as the Property was not located in Quebec and was not an interest in a mobile home or a floating home. However, because the definition uses the word “includes”, it is not exhaustive and can include other property that would qualify as real property.[18]
+[63] Pursuant to paragraph (b) of the definition of “real property”, “real property” includes: (i) messuages, lands or tenements of every nature and description; and (ii) an estate or interest in real property, whether legal or equitable.
+[64] The term “real property”, together with the terms included in its definition, namely “messuages”, “tenements” and “estate”, are legal terms used in the law of property in the common law provinces. By contrast, the term “lands” is less precise, as it carries both an ordinary meaning and a distinct legal meaning.
+[65] In Will-Kare Paving & Contracting Ltd v Canada,[19] the Supreme Court of Canada confirmed that, where a taxation statute employs a legal term without defining it, the term must be interpreted in accordance with its established and accepted legal meaning.[20]
+[66] This principle was reaffirmed by the Supreme Court of Canada in Canada (Attorney General) v British Columbia Investment Management Corp,[21] where the Court stated:
+The second question under the ETA is whether the Portfolios fall within the meaning of “a trust” in ss. 123(1) and 267.1(5). During oral arguments, counsel for Canada argued that even though the Portfolios do not appear to have all the qualities of a private law trust, they nonetheless are captured by the ETA. Counsel emphasized that because the PSPPA and the Regulation state that the Portfolio assets are “held in trust,” the Portfolios must be treated as a trust for the purposes of the ETA.
+I disagree. The term “trust” is not defined in the ETA. Absent express direction to the contrary, undefined terms in a taxation statute must be interpreted according to their established and accepted legal meaning: Will-Kare Paving & Contracting Ltd. v. Canada, 2000 SCC 36, [2000] 1 S.C.R. 915, at paras. 29-33; see also Backman v. Canada, 2001 SCC 10, [2001] 1 S.C.R. 367, at para. 17; R. v. D.L.W., 2016 SCC 22, [2016] 1 S.C.R. 402, at para. 20. In the case of a federal statute like the ETA, s. 8.1 of the Interpretation Act provides that, “unless otherwise provided by law, if in interpreting an enactment it is necessary to refer to a province’s rules, principles or concepts forming part of the law of property and civil rights, reference must be made to the rules, principles and concepts in force in the province at the time the enactment is being applied”. Since the ETA does not define the term “trust” and the concept of a trust undoubtedly forms part of the law of property and civil rights, reference must be made to the concept as its [sic] exists in British Columbia law. On this basis, unless the Portfolios would be considered a trust at private law, they cannot be a “person” within the meaning of s. 123(1).[22]
+[Emphasis added.]
+[67] Additionally, as stated by the Supreme Court in the above excerpt, pursuant to section 8.1 of the Interpretation Act,[23] if it is necessary to refer to the law of property and civil rights when interpreting a statute, reference must be made to the rules, principles and concepts that apply in the particular province where the taxable event took place. Therefore, to determine if the Property was “real property”, reference must be made to the meaning of the relevant legal terms in the common law, and in particular, the common law as it applied in British Columbia at the time the Purchase Contract and the Assignment Contract were entered into.
+a) Did Mr. Li supply Mr. Jiang “messuages”, “lands”, “tenements” or an “estate in real property”? (1) Messuages [68] A search of British Columbia case law shows that no British Columbia court has recently considered the meaning of the term “messuage”. Therefore, it is necessary to look at decisions from the other common law provinces to see if they have considered the term’s meaning. The most instructive definition appears in Milliken v Young,[24] where the Saskatchewan Court of King’s Bench, relying on an English legal dictionary, stated:
+Messuage is a house. As a word of conveyance, “messuage” includes not only the buildings but also the curtilage, orchard and garden belonging thereto. A “capital messuage” is the chief mansion house of an estate. (Etymology.)—Norman‑French, messuage a house.[25]
+[69] Black’s Law Dictionary similarly defines a “messuage” as a “dwelling house together with the curtilage, including any outbuildings, courtyards, and gardens”.[26]
+[70] Accordingly, the term “messuage” refers to a house together with the land and appurtenances immediately associated with it. A house, in turn, is a building intended or capable of being used for human habitation.[27] As the Property remained under construction at the time the Assignment Contract was entered into, it was not yet capable of being occupied as a residence. It therefore could not be characterized as a house and, consequently, did not constitute a messuage.
+(2) Lands [71] The term “lands” is a term that has both a settled legal meaning and an ordinary meaning. Generally, the ordinary meaning refers to a portion of the earth’s crust. For example, the Canadian Oxford Dictionary defines “land” as:
+1.a The solid part of the earth’s surface, as opposed to large bodies of water or air;
+…
+2.a an expanse of country; ground; soil;
+…
+3. a country, nation, or state (our home and native land);
+4.a. landed property. b. (in pl.) estates
+…[28]
+[72] However, in the legal context, “land” can refer to any interest in land and can be used as a synonym for real property. The British Columbia Interpretation Act[29] defines “land” as including “any interest in land, including any right, title or estate in it of any tenure, with all buildings and houses, unless there are words to exclude buildings and houses, or to restrict the meaning”.[30] Barron’s Canadian Law Dictionary defines “land” and “real property” as follows:
+LAND
+1. Broadly, any ground, soil, earth, or terrain. 2. More specifically, real estate or real property, including the soil and anything permanently affixed thereto. See Reid’s Heritage Homes Ltd. v. Canada, [2002] T.C.J. No. 643. See fixtures.
+…
+REAL PROPERTY
+Lands, tenements, and hereditaments; in other words, land and buildings erected upon it. Generally, all interests in land are real property, except for leaseholds for a term of years, which are personalty or chattels…[31]
+[Emphasis added.]
+[73] Therefore, in British Columbia, the term “land” includes any interest in land. Whether the Property was an interest in land will be discussed below.
+(3) Tenements [74] In Ryan v XL Logging Co,[32] the British Columbia Supreme Court provided the following definition of “tenement”: “‘Tenements’ signifies everything that may be holden, that is, which can be the subject of tenure, and includes not only land but rent, commons and some other rights and interests issuing out of or concerning land”.[33]
+[75] Barron’s Canadian Law Dictionary defines a “tenement” as:
+1. A technical word applicable to all real estate, including offices and dignities that concern land and profits issuing out of land. 2. Strictly, property of a permanent and fixed nature including both corporeal and incorporeal real property. 3. In modern usage, any house, building, or structure attached to land, and also any kind of human habitation or dwelling inhabited by a tenant.
+A servient tenement is the estate or land over which an easement or some other service exists in favour of the dominant tenement.[34]
+[76] Based on the definitions provided in XL Logging Co and Barron’s, in its broadest sense “tenement” means an interest in land. As discussed earlier, the Court will consider whether the Property was an interest in land in the next section.
+(4) Estate [77] The second part of paragraph (b) of the definition of “real property” refers to an estate in real property. The doctrine of estates is a peculiar area of Anglo‑Canadian common law. It emerges from the principle that all land is ultimately owned by the Crown, and a person “who owns” land only holds that land for a period of time rather than having absolute ownership. An estate defines the duration of the holder’s right to possess and use the land.[35]
+[78] Under the common law, there are two types of estates: freehold and leasehold.[36] A leasehold estate is what is granted under a lease, namely the right to use the property for a fixed duration of time.[37] A freehold estate differs as it grants the right to use the property for an indeterminate duration.[38]
+[79] In modern times, the only two relevant freehold estates in British Columbia are the estate of fee simple and the life estate.[39] A life estate endures for the lifetime of a specified person, after which the estate reverts to the grantor or passes to the person entitled to the remainder interest.[40]
+[80] For the purposes of this appeal, the only relevant estate is an estate in fee simple, as there is no evidence that Mr. Li was to hold the Property as a life tenant or as a lessee.
+[81] In common law provinces, when a person says that they own land, they are generally referring to an estate in fee simple. A fee simple estate is of indefinite duration and may be freely transferred during the holder’s lifetime or transmitted to the holder’s heirs upon death.[41]
+[82] As stated in Anger and Honsberger Law of Real Property, the “estate in fee simple is the largest estate or interest known in law and is the most absolute in terms of the rights which it confers. It permits the owner to exercise every conceivable act of ownership upon it or with respect to it, including the right to commit waste”.[42]
+[83] In the present case, Mr. Li did not acquire an estate in real property when he entered into the Purchase Contract. He did not have the right to exercise any of the acts of ownership provided by fee-simple ownership in respect of the Property at the time of the Assignment Contract. He did not have the right to occupy it or make use of it. The only right Mr. Li held in relation to land was the right to purchase a strata lot once it came into existence. At the time of the Assignment Contract, Mr. Li held no rights to use or occupy land that would approach the absolute ownership enjoyed under fee-simple ownership.
+(5) Conclusion [84] In British Columbia, the term “land” includes any interest in land and under the ETA “real property” includes any interest in real property. Therefore, the remaining question for this issue is whether the right to purchase a strata lot that is to be created in the future constitutes a legal or equitable interest in land or real property.
+b) Did Mr. Li supply Mr. Jiang a legal or equitable interest in land or real property? [85] A person’s interest in property, whether real or personal, may be either legal or equitable.[43] The distinction between legal and equitable interests is a result of the historical development of English law.[44]
+[86] A legal interest is an interest that would have been recognized by the courts of law, and an equitable interest is an interest that would have been recognized by the courts of equity.[45]
+[87] As discussed in the paragraphs that follow, under British Columbia law, a person cannot acquire a legal interest in a strata lot that does not yet exist. The jurisprudence does recognize that a person can acquire an equitable interest in such a strata lot in certain circumstances, such as where a purchaser has shown that they are entitled to the remedy of specific performance. However, there is no evidence to suggest that these circumstances existed at the time of the Assignment Contract, and therefore the Court concludes that Mr. Li did not have a legal or equitable interest in land or real property to transfer to Mr. Jiang at the time of the Assignment Contract.
+(1) Legal interest in land or real property [88] In Nesrallah v Pagonis,[46] the British Columbia Supreme Court considered whether a lease of an unsubdivided portion of a parcel of land created a legal interest in land. The Court concluded that a long-term lease of an unsubdivided portion of a parcel of land does not create an interest in land but instead gives rise only to personal rights enforceable against the lessor. The Court stated:
+The conclusion at which I have at last arrived — and which seems now to me unavoidable — is that the common law right in this province to create leasehold interests in portions of parcels of registered land has itself been qualified or restricted by the Act. Subject to stated exceptions — such as those in favour of leases of portions of buildings and leases for less than three years — the right to create such leasehold interests arises only when a duly approved subdivision plan has been registered. A long-term lease of an unsubdivided part of a registered parcel — if it does not fall under Lord Mansfield’s dictum — may create rights as between the parties. But until a proper subdivision plan is registered it can create no interest in land.
+The rights created by such an unregistrable lease, even if they were to include a licence, could only be personal rights.
+…
+I answer the special case by saying that the leasehold interests claimed are not enforceable interests, and that the documents in question are incapable of creating any interest in land, legal or equitable, and, in particular, incapable of creating a charge against the subject property.[47]
+[Emphasis added.]
+[89] The reasoning in Nesrallah was applied in bcIMC Construction Fund Corporation v Chandler Homer Street Ventures Ltd[48] in the context of pre-sale contracts for strata lots. In that case, the British Columbia Supreme Court considered whether purchasers under pre-sale contracts held interests in land that would prevent a receiver from disclaiming those contracts. The Court concluded that the purchasers did not hold interests in land and stated:
+Regarding the Contracts of Ms. Chao-Dietrich (Strata Lot 46) and Salim Jiwa and Farouk Ratansi (Strata Lot 12) relating to the Vancouver Project, construction is not complete and stratification has not occurred. A purchaser is not entitled to specific performance until the time for the completion of the contract has arrived and all conditions precedent have been met. For the Vancouver Project, this would include a filing in the Land Title Office to subdivide the existing property into the Strata Lots which will constitute the Strata Plan.
+Until a proper subdivision plan is registered, no interest in land is created: Nesrallah v. Pagonis (1982), 1982 CanLII 777 (BC SC), 38 B.C.L.R. 112 (B.C.S.C.) where Taylor J. concluded that the right to create a leasehold interest arose only when a duly approved subdivision plan had been registered and that no interest in land was created prior to such a registration (at para. 14). Similarly, a contingent option granted prior to a strata corporation coming into existence was found to be unenforceable: Strata Plan VIS2968 v. K.R.C. Enterprises Inc. (2007), 2007 BCSC 774 (CanLII), 74 B.C.L.R. (4th) 89 (B.C.S.C.).
+…
+Because construction is not complete and because stratification has not taken place, Ms. Chao-Dietrich (Strata Lot 46) and Messrs. Jiwa and Ratansi (Strata Lot 12) have no equitable interest in the Vancouver Project. There is considerable construction to be undertaken by the Receiver and Manager to complete the Vancouver Project even before the preparation and filing of the documents which will be required before the subdivision plan and the Strata Plan can be registered in the Land Title Office. The property which is the subject matter of the Contracts does not yet exist. In order for it to exist, further funds must be borrowed by the Receiver and Manager, and those funds must be expended.…[49]
+[Emphasis added.]
+[90] Mr. Jiang referred the Court to Yi Teng BCSC and to excerpts from an unreported decision in the same matter that were reproduced in Yi Teng BCSC. In that case, a purchaser under a pre-sale contract for a strata lot commenced an action against the vendor alleging breach of contract. When the pre-sale contract was executed, subdivision approval had not yet been obtained, and no subdivision plan had been registered in the British Columbia Land Title Office. Referring to the unreported decision, the Court observed:
+It is apparent Baker J. presumed the nature of the alleged interest in land was equitable. In her reasons, she said:
+[24] This court has considered whether an equitable interest in land can be created prior to stratification or subdivision. In bcIMC Construction Fund Corporation v. Chandler Homer Street Ventures Ltd., 2008 BCSC 897 [bcIMC], the court considered whether presale owners of a condo development had an equitable interest in the land prior to completion of construction and stratification. At para. 78, the court concluded that they did not.
+[25] The court in bcIMC relied on CareVest Capital Inc. v. CB Development 2000 Ltd., 2007 BCSC 1146 [CareVest], wherein Mr. Justice Pitfield stated, at paragraph 13, “I have concluded that the presale purchaser’s agreements are not capable of specific performance. My conclusion result [sic] from the fact that the property which is the subject of [the] purchase and sale in the presale contracts does not yet exist.”
+[26] I find that, like the agreements in bcIMC and CareVest, the agreements at issue before me cannot create an equitable interest in the land. Yi Teng has not pleaded that the Custom Space has been legally created. As such, the pleadings do not allege facts which, if proven, are sufficient to conclude that the property which is the subject of the agreement at issue exists.[50]
+[Emphasis added.]
+[91] The unreported decision discussed in Yi Teng BCSC was affirmed by the British Columbia Court of Appeal. In its reasons, the Court of Appeal discussed the unreported decision and reproduced the following passage:
+[28] The Custom Space, as pleaded, does not have a legal personality. It is not legally described and it is not alleged to be registered in the land title system. There is no provision at law for the sale of land outside the land title system. As the pleadings before me do not describe the subdivision of the Commercial Property which would create the Custom Space in accordance with s. 73 of the Land Title Act, and do not allege that title for the Custom Space has been registered in the land title system, I find the claim does not allege facts which, if proven, would create a registerable interest in land. As such, I find the pleadings filed by the plaintiff in support of the CPL do not establish an interest in land sufficient to support the filing of the CPL under s. 215 of the Land Title Act.[51]
+[Emphasis added.]
+[92] The British Columbia Court of Appeal reached the same conclusion, holding that no interest in land existed as the strata lot had not been created at the time of the purchase contract. In particular, the Court noted that, pursuant to section 73 of the British Columbia Land Title Act,[52] no legal interest in land that would have the effect of subdividing land may be granted without the approvals required under the Land Title Act, such as the filing of a survey plan or strata plan.[53]
+[93] Consequently, under British Columbia property law, a purchaser under a pre-sale contract for a strata lot that has not yet been created through subdivision does not acquire a legal interest in the lot because: (a) the lot does not yet exist as a separate legal parcel; and (b) section 73 of the British Columbia Land Title Act prohibits the creation of a legal interest that would have the effect of subdividing land in the absence of the required statutory approvals.
+[94] A strata lot itself would qualify as “real property” under the ETA. As stated by the British Columbia Supreme Court in Korisanszky v Richardson,[54] the filing of a strata plan creates new tenements and new titles in land for each of the strata lots created by the plan.[55] However, in this case, the evidence shows that the strata lot Mr. Jiang would eventually acquire did not exist at the time of the Purchase Contract or the Assignment Contract.
+[95] Under the terms of the Purchase Contract, Mr. Li purchased a strata lot to be constructed. The Purchase Contract described the Property as “Proposed Strata Lot IP7”, (Unit No. 3108) in the development known as “Vancouver House”, to be constructed on the lands with a present civic address of 1480 Howe Street, Vancouver, British Columbia, and presently legally described as PID: 029‑349‑362, Lot Block 122 District Lot 541 Group 1 New Westminster District Plan EPP40230.
+[96] The legal description of the property being sold in the Purchase Contract contains an EPP number, and this is also true of the legal description in the Assignment Contract. The fact that an EPP number was assigned is relevant as, according to the Land Title and Survey Authority of British Columbia, “[a]ll electronic plans in all land title districts begin with the prefix EPP for land title plans and EPS for strata plans”.[56] Therefore, based on the legal description contained in the Assignment Contract, the strata lot had not been created through the filing of a strata plan at the time of the Assignment Contract.
+[97] However, the description of the Property in the Buyer’s Statement of Adjustments differs from the description used in the Purchase Contract and the Assignment Contract. The description contained in the Buyer’s Statement of Adjustments clearly shows that the strata lot had been created by deposit of a strata plan at that point in time. The Buyer’s Statement of Adjustments (i) includes a legal description denoting that it is in respect of a strata lot, (ii) has an EPS number instead of an EPP number, and (iii) has a different parcel identification number.[57] Consequently, it can be concluded that, at some point between the execution of the Assignment Contract on February 12, 2019, and March 5, 2020, a strata plan was registered, resulting in the creation of strata lots.
+[98] Based on the aforementioned British Columbia case law, because the evidence suggests that the strata lot had not been created at the time of the Assignment Contract, Mr. Li did not have an interest in the strata lot to transfer to Mr. Jiang under the Assignment Contract. Therefore, there was no transfer of a legal interest in land or real property under the Assignment Contract.
+(2) Equitable interest in land or real property [99] Although British Columbia courts have stated that a person cannot acquire a legal interest in a strata lot that does not yet exist, the jurisprudence does recognize that a person can acquire an equitable interest in such a strata lot in certain circumstances.
+[100] For example, in Dhaliwal v Jaswal,[58] the defendants argued that the plaintiffs held no interest in land because their interest related only to a portion of an unsubdivided parcel and was therefore incapable of registration. The Court rejected that argument, holding that the plaintiffs had an interest in land because they were entitled to the remedy of specific performance.[59]
+[101] The remedy of specific performance is an equitable remedy that obliges a party that breaches a contract to perform their obligations under that contract.[60] The remedy of specific performance is an exception from the general rule that the remedy for breach of contract is monetary damages.[61] A court will only order specific performance if an award of damages would be inadequate to compensate the wronged party.[62] As well, an order for specific performance is generally not available where it would require continuing work from the defendant.[63]
+[102] The principle that an entitlement to specific performance may give rise to an equitable interest in real property was recently reaffirmed by the British Columbia Court of Appeal in St Alcuin College for the Liberal Arts Society v Montaigne Group Ltd.[64] St Alcuin involved the construction of a new school building for a private school. The school had entered into an agreement with the contractor pursuant to which a portion of the contractor’s remuneration would consist of ownership of the fourth floor of the building once complete. The parties contemplated that the building would be stratified so that the fourth floor could be held under separate ownership. However, the relationship between the parties deteriorated because of cost overruns, and litigation ensued. The contractor subsequently registered a certificate of pending litigation (“CPL”) against the property. Pursuant to section 215 of the Land Title Act, a person “claiming an estate or interest in land” may register a CPL against the land.[65] The school applied to have the CPL cancelled, but the application judge dismissed the application.
+[103] On appeal, the British Columbia Court of Appeal held that the contractor was entitled to maintain a CPL notwithstanding the fact that the strata lot had not yet come into existence, on the basis that the developer may have a contingent equitable interest in the property. The Court stated:
+A purchaser who is entitled to specific performance obtains an immediate equitable interest in the property, entitling it to a certificate of pending litigation: John McGhee, ed, Snell’s Equity, 31st ed (London: Sweet & Maxwell, 2005) at 22-02, 22-03. In the context of a simple contract for the purchase and sale of land, the purchaser’s entitlement to specific performance is the only way an equitable interest may arise...
+…
+In contexts other than a simple contract of purchase and sale, equitable interests may arise by virtue of a promise contained in a contract or otherwise through the doctrine of promissory estoppel: Cowper-Smith v. Morgan, 2017 SCC 61 at paras. 1-3. Equitable interests may arise also through the imposition of a constructive trust imposed to remedy a breach of fiduciary duty (Soulos v. Korkontzilas, [1997] 2 S.C.R. 217 at para. 36, 1997 CanLII 346) or unjust enrichment (Kerr v. Baranow, 2011 SCC 10 at para. 50).[66]
+[Emphasis added.]
+[104] Therefore, in the context of a simple contract for the purchase and sale of land, a purchaser’s entitlement to specific performance is the only way an equitable interest may arise.
+[105] In CareVest Capital Inc v CB Development 2000 Ltd,[67] the British Columbia Supreme Court considered whether specific performance was available in relation to pre-sale contracts for an uncompleted strata property project. The Court confirmed that, as a general rule, specific performance is not available in relation to a contract that requires the performance of work and services or in circumstances where ongoing judicial supervision would be necessary.[68]
+[106] Consequently, in British Columbia, the purchaser of a strata lot that has not yet been created may acquire an equitable interest in land or real property. In the context of a simple agreement for the purchase and sale of land, such an interest will generally arise only where the purchaser is entitled to the remedy of specific performance.
+[107] The remedy of specific performance is discretionary and will generally not be granted in respect of a contract requiring the performance or provision of work and services or where enforcement of the contract would necessitate ongoing supervision by a court.
+(3) Conclusion regarding whether a legal or equitable interest in land or real property was supplied [108] The parties agree that the Property was not complete at the time of the assignment.[69] Specific performance is generally unavailable where a contract requires substantial work or services to be performed. Because the strata lot was incomplete at the time the Assignment Contract was executed, specific performance was not available, as any order for specific performance would necessarily have required the developer to undertake further construction of the strata lot. In any event, no party argued that specific performance would have been available to Mr. Li at the time of the Assignment Contract.
+[109] Accordingly, because Mr. Li was not entitled to specific performance at the time of the execution of the Assignment Contract, the Assignment Contract did not convey an equitable interest in land or real property to Mr. Jiang.
+c) Conclusion regarding whether real property was supplied [110] The Court has concluded that Mr. Li did not acquire an interest in land or real property, whether legal or equitable, under the Purchase Contract. The Court has also concluded that the Property was not a messuage, land, tenement or an estate in real property. Consequently, Mr. Li did not supply real property to Mr. Jiang under the Assignment Contract.
+d) The authorities cited by the Crown for the proposition that the rights under the Purchase Contract are interests in real property are unconvincing [111] HMTK cited the following case law for the proposition that the rights under the Purchase Contract were interests in land and therefore “real property”: Cheema,[70] Great Land,[71] Casa Blanca Homes,[72] and Malik.[73] Malik, Cheema and Casa Blanca Homes are all distinguishable on the basis that they all involved properties that were in existence at the time the relevant agreements were entered into. It has been recognized by the Tax Court of Canada, along with other courts, that entering into a valid contract of purchase and sale can result in the transfer of a beneficial interest in the property to the purchaser, despite legal title remaining with the vendor.[74] Additionally, Malik and Cheema addressed taxpayers’ entitlement to the new housing rebate and not liability for GST. Therefore, they dealt with different statutory provisions than the ones at issue in this appeal. Casa Blanca Homes addressed only the issue of whether GST should be charged on reimbursements of deposit amounts when an assignment occurs. It did not directly address the question of whether an assignment of a pre-sale contract for an uncompleted strata lot is a transfer of an interest in real property.
+[112] The distinguishing feature of this case is that the strata lot contemplated by the Purchase Contract had not yet come into legal existence when the Assignment Contract was executed. As discussed above, British Columbia courts have recognized that a person cannot hold a legal interest in a strata lot that has not yet been created and can only acquire an equitable interest in limited circumstances. Pursuant to section 8.1 of the federal Interpretation Act, British Columbia property law must be considered in determining whether the Assignment Contract effected a transfer of an interest in real property.
+[113] Great Land is the authority most directly applicable to the present case. In that case, the Court held that pre-sale contracts entered into before a development had been subdivided constituted supplies of real property for the purposes of the ETA. The central issue of the case was whether a taxable supply of condominium units had occurred before January 1, 2008. The timing of the supply was significant because the federal GST rate had been reduced from six percent to five percent effective January 1, 2008.
+[114] The Court concluded that the pre-sale contracts gave rise to a taxable supply of real property. In reaching that conclusion, the Court stated:
+Because of the broad definitions of supply, property and service, the provision of anything in any manner will constitute a supply.
+The Appellant provided something when it entered into the Pre-November Agreements of Purchase and Sale with each of the Buyers. That something was the right given to each Buyer to acquire the Condo Unit specified in the agreement for the specified price. A Buyer's acquisition of the specific Condo Unit may have been conditional on the conditions set out in the Pre-November Agreement of Purchase and Sale being satisfied, but if the conditions were satisfied, the Appellant agreed to build and sell to the Buyer, and the Buyer agreed to purchase, the Condo Unit. In other words, the Buyer acquired the right to purchase the specific Condo Unit specified in the Pre-November Agreement of Purchase and Sale once the conditions were satisfied.
+In my view, this was a supply that was made at the time the Appellant entered into the Pre-November Agreements of Purchase and Sale with the Buyer. The Appellant provided the Buyer with the sole right to acquire the specified Condo Unit if the conditions were satisfied and the Mona Lisa was built and registered as a condominium. This was the provision of something and thus constituted a supply.
+This something was, for the purposes of the GST Act, the provision of property by way of sale. As noted previously, property is defined to include a right or interest of any kind whatever. Once the Buyer signed the agreement of purchase and sale, it acquired the right just discussed with respect to the Condo Unit specified in the Pre-November Agreement of Purchase and Sale.
+Clause 18.03 of the Pre-November Agreements of Purchase and Sale is further evidence that a supply was made at the time the agreement was entered into by the parties. It provides that the agreement, once accepted by both parties, constitutes a binding contract of purchase and sale. In other words, the Buyer acquired a right at the time the parties entered into the agreement to purchase the specific Condo Unit.
+In addition, the agreement of purchase and sale provides that the Buyer may assign its interest in the specified Condo Unit to a family member without the consent of the Appellant and to a third party with the consent of the Appellant. The evidence before me is that, for certain Buyers, the Appellant consented to the assignment of the right to third parties. The fact that the agreement provides for an assignment of a right is further evidence that a right was provided at the time the agreement was entered into.
+Further, under the GST Act the supply was a supply of real property. Real property is defined in subsection 123(1) to include, in respect of real property outside of Quebec, every interest in real property. Since the Appellant supplied an interest in the specified Condo Unit, it made a supply of real property. As a question of fact, this supply was made at the time the Appellant and the Buyer entered into the Pre-November Agreement of Purchase and Sale.[75]
+[Emphasis added.]
+[115] Great Land would seem to stand for the proposition that the interest acquired under a pre-sale contract is a real property interest, even if the particular condominium units conveyed by the pre-sale contract are yet to be created through subdivision.
+[116] However, Great Land can be distinguished from the present case in several important respects. First, there was no dispute in Great Land that the condominium units at issue constituted residential complexes. The only issue was when the supply took place. Second, the Court relied, in the alternative, on section 133 of the ETA to conclude that a supply had occurred upon the execution of the pre-sale agreements. Section 133 deems the entry into an agreement to provide property or a service to be a supply of that property or service. In Great Land, the Court was considering agreements between purchasers and a developer under which the purchasers were entitled to receive completed condominium units once construction was finished. Accordingly, section 133 operated to deem the supply of the condominium units to have occurred when the purchase agreements were entered into. The present case is materially different. The relevant agreement for GST purposes is the Assignment Contract. Under its terms, the property transferred was not the strata lot itself, but rather Mr. Li’s contractual rights under the Purchase Contract. Finally, Great Land concerned property situated in Ontario, whereas the property at issue in this case is in British Columbia, engaging a different body of provincial property law.
+[117] Therefore, the Court has concluded that the Property transferred under the Assignment Contract was not real property. Consequently, paragraphs 221(2)(a) and 228(4)(b) of the ETA are not applicable. However, the Court will now consider HMTK’s alternative position that Mr. Jiang remains liable for GST under subsection 165(1).
+B. Was Mr. Jiang properly reassessed pursuant to subsection 165(1) of the ETA? [118] Pursuant to subsection 165(1) of the ETA, every recipient of a taxable supply made in Canada shall pay GST in respect of the supply. Subsection 165(1) reads as follows:
+Imposition of goods and services tax
+165 (1) Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.
+[Emphasis added.]
+[119] Subsection 123(1) defines “taxable supply” as follows:
+taxable supply means a supply that is made in the course of a commercial activity; (fourniture taxable)
+[120] As stated above, under subsection 123(1), a “supply” includes the provision of property, whether real or personal, in any manner. The Court has already determined that Mr. Li did not supply real property to Mr. Jiang.
+[121] At the time of the Purchase Contract and the Assignment Contract, the strata lot that Mr. Li had agreed to purchase did not legally exist. Because the strata lot did not exist, Mr. Li acquired only a contractual right to purchase a strata lot that was to be created in the future. The terms of the Assignment Contract make it clear that Mr. Li transferred his rights and interests under the Purchase Contract to Mr. Jiang. The Assignment Contract states:
+The Assignor hereby assigns to the Assignee as of the Effective Date (as defined in Clause 5.7), all of the Assignor’s right, title and interest in and to the Contract [defined in the Assignment Contract as the Purchase Contract], on the following terms and subject to the following conditions:
+[122] Under the definition of “personal property” in the ETA, any property that is not real property is personal property. Subsection 123(1) of the ETA defines “personal property” as follows:
+personal property means property that is not real property; (bien meuble)
+[123] Pursuant to this definition and because the Court has concluded that the interest transferred was not real property, the Property transferred was personal property.
+[124] Contractual rights are property for the purposes of the ETA.[76] Accordingly, Mr. Li’s rights and interests under the Purchase Contract constituted personal property.
+[125] Pursuant to subsections 123(1) and 165(1) of the ETA, for GST to be payable on the supply made by Mr. Li, the supply must have been made in Canada and “in the course of a commercial activity”.
+1. Was the supply made in Canada? a) Subsections 142(1) and 143(1) [126] Subsection 142(1) of the ETA sets out the circumstances in which a supply is deemed to be made in Canada. Subsection 142(1) reads as follows:
+General rule — in Canada
+142(1) For the purposes of this Part, subject to sections 143, 144 and 179, a supply shall be deemed to be made in Canada if
+(a) in the case of a supply by way of sale of tangible personal property, the property is, or is to be, delivered or made available in Canada to the recipient of the supply;
+(b) in the case of a supply of tangible personal property otherwise than by way of sale, possession or use of the property is given or made available in Canada to the recipient of the supply;
+(c) in the case of a supply of intangible personal property,
+(i) the property may be used in whole or in part in Canada, or
+(ii) the property relates to real property situated in Canada, to tangible personal property ordinarily situated in Canada or to a service to be performed in Canada;
+(d) in the case of a supply of real property or of a service in relation to real property, the real property is situated in Canada;
+(e) [Repealed, 1997, c. 10, s. 6]
+(f) the supply is a supply of a prescribed service; or
+(g) in the case of a supply of any other service, the service is, or is to be, performed in whole or in part in Canada.
+[Emphasis added.]
+[127] The Court has determined that the Property was personal property, and, because the Property related to real property situated in Canada and was a contractual right that could be exercised in Canada, the supply of the Property would fall under paragraph 142(1)(c) and consequently be deemed to be made in Canada.
+[128] However, subsection 142(1) is subject to subsection 143(1) of the ETA, which applies to supplies made by non-resident persons. Pursuant to subsection 143(1), in certain circumstances, supplies of personal property made by non-residents are deemed to have been made outside Canada, notwithstanding subsection 142(1). Subsection 143(1) reads as follows:
+Supply by non-resident
+143 (1) For the purposes of this Part, a supply of personal property or a service made in Canada by a non-resident person shall be deemed to be made outside Canada, unless
+(a) the supply is made in the course of a business carried on in Canada;
+(b) at the time the supply is made, the person is registered under Subdivision D of Division V;
+(b.1) the supply is a qualifying tangible personal property supply (as defined in subsection 211.1(1)) and the person is required under section 211.22 to be registered under Subdivision D of Division V at the time the supply is made; or
+(c) the supply is the supply of an admission in respect of a place of amusement, a seminar, an activity or an event where the non-resident person did not acquire the admission from another person.
+[Emphasis added.]
+[129] The evidence establishes that Mr. Li was a non-resident of Canada at the time the supply was made, and the Court has determined that the Property supplied was personal property. Accordingly, subsection 143(1) applies in this case, and the supply of the Property will be deemed to be made outside Canada, unless one of paragraphs 143(1)(a), (b), (b.1), or (c) applies.
+[130] None of paragraphs (b), (b.1), or (c) would appear to apply. Paragraph (b) applies where a non-resident is registered for GST purposes, and there is no indication that Mr. Li was ever registered for GST purposes.
+[131] Paragraph (b.1) does not apply as section 211.22 applies only in respect of periods after July 2021.
+[132] As for paragraph (c), it does not apply because the supply was not of “an admission in respect of a place of amusement, a seminar, an activity or an event”.
+[133] Paragraph (a) requires that the supply be made “in the course of a business carried on in Canada”. The ETA does not define the expression “in the course of a business carried on in Canada”. However, subsection 123(1) of the ETA defines “business” as follows:
+business includes a profession, calling, trade, manufacture or undertaking of any kind whatever, whether the activity or undertaking is engaged in for profit, and any activity engaged in on a regular or continuous basis that involves the supply of property by way of lease, licence or similar arrangement, but does not include an office or employment; (entreprise)
+[134] Notably, the definition of “business” in the ETA differs from the definition found in the Income Tax Act[77] in that it does not include the expression “adventure or concern in the nature of trade”.[78]
+[135] Paragraph 143(1)(a) applies specifically to supplies made by non-resident persons. Under paragraph 143(1)(a), a supply of personal property by a non‑resident will be deemed to be made outside Canada unless the supply is made in the course of a business carried on in Canada. Importantly, the business must be carried on in Canada. If the business is carried on outside Canada, paragraph 143(1)(a) will not apply.
+[136] Therefore, the question this Court must answer is whether the Assignment Contract was made in the course of a business carried on in Canada.
+(1) Was the supply made “in the course of a business carried on in Canada”? [137] In Aviva Canada Inc v R,[79] this Court adopted the following definition of “carrying on business” for the purposes of the ETA, which was first articulated by the Federal Court of Appeal in the context of the ITA:
+I do not agree. The meaning of “business” in the ETA appears to be imported from the Income Tax Act, with some modification. Although the respondent refers to the phrase “undertaking of any kind” in the ETA, the same phrase is used in the definition of “business” in the Income Tax Act and accordingly this is not a basis to distinguish the two statutes.
+In an income tax context, the phrase “carrying on business” is considered to require more activity than a single isolated transaction. In Timmins v. R., [1999] 2 C.T.C. 133 (Fed. C.A.), Noël J.A. stated:
+The expressions “carry on business,” “carrying on business” or “carried on business,” while undefined must, when regard is had to the ordinary meaning of the words refer to the ongoing conduct or carriage of a business. It would seem to follow that where one “carries on” a business in the ordinary sense or by pursuing one or more of the included activities under ss. 248(1) over time, one is “carrying on business” under the Act.
+…
+I see no reason to depart from this reasoning for purposes of the ETA. The relevant phrase in the definition of “commercial activity” is “a business carried on.” I also note that this appears to have been the policy of the Canada Revenue Agency as set out in P-059, above.
+I conclude, therefore, that the sale of the trademarks by NN Life to the appellant does not, by itself, constitute a business.[80]
+[Emphasis added.]
+[138] Therefore, for Mr. Li to have been carrying on a business in Canada, he must have engaged in more than one transaction. Two difficulties arise in this regard. First, there is no evidence that Mr. Li engaged in more than a single transaction in Canada. Second, based on the assumptions of fact pleaded in the Reply to the Notice of Appeal, discussed below, the Minister did not put that issue in dispute.
+[139] Although the Reply to the Notice of Appeal cites section 165 as a provision relied upon, nothing in the Reply indicates that HMTK intended to argue that personal property was supplied to Mr. Jiang. As a result, Mr. Jiang was taken by surprise by this argument, as was the Court. At trial, in his oral submissions, HMTK referred to section 165 and suggested that GST would be payable on the transfer effected by the Assignment Contract even if the interest transferred was characterized as a contractual interest. HMTK, however, did not elaboration on this point. It is only in his written submissions that HMTK expressly stated that the right to purchase the strata lot could be characterized as a contractual interest.
+[140] Based on the Reply to the Notice of Appeal, it appears that the Minister's reassessment proceeded on the basis that the supply in question was real property. On that premise, there was no apparent issue concerning whether the property supplied was personal property or whether the supply was made in Canada. While HMTK could have pleaded, in the alternative, that the supply was personal property, he did not do so. No such alternative position appears in the Reply.
+[141] This conclusion is supported by the allegations contained in the Reply, which state that the Minister assumed Mr. Li had acquired the Property with the intention of selling it in the course of a business or as an adventure or concern in the nature of trade. Notably absent is any assumption that the supply was made in the course of a business carried on in Canada. Furthermore, the question of whether the supply was made in Canada was not canvassed at the hearing.
+[142] The taxpayer bears the burden of proving the facts that they need to receive the tax treatment they are seeking.[81] However, HMTK is required to adequately plead the basis upon which a taxpayer has been reassessed so that the taxpayer knows the basis of the assessment and can properly prepare for trial.[82] The purpose of this requirement is not merely procedural; it is fundamental to the fairness of the litigation process. A taxpayer cannot reasonably be expected to challenge assumptions whose factual content or legal relevance has not been clearly identified.
+(2) Conclusion [143] As the issue of whether Mr. Li was carrying on a business in Canada was not discussed in the Reply to the Notice of Appeal or in HMTK’s submissions, it would be inappropriate for me to make a finding of fact on this issue. First, it would be unfair to Mr. Jiang, who has not had the chance to properly respond to HMTK’s arguments due to HMTK’s failure to adequately plead the basis upon which subsection 165(1) would apply.
+[144] Additionally, it is not open to me, as the trial judge, to make a finding of fact on a point not raised in the pleadings and where no evidence had been particularly directed to it.[83]
+[145] Considering the foregoing, because HMTK did not adequately plead the basis upon which he now argues the reassessment should be upheld, the Court will not determine the outcome of this appeal on that basis. To permit reliance on that argument, which was not pleaded, would be unfair to Mr. Jiang, who had no notice prior to trial that the issue would be raised.
+b) Subsections 221(1) and 296(1) [146] An additional issue that was not addressed by HMTK was the basis for Mr. Jiang’s liability for GST if the property supplied was personal property.
+[147] Under subsection 221(1), the general rule for GST is that the supplier is responsible for remitting GST. Subsection 221(1) reads as follows:
+Every person who makes a taxable supply shall, as agent of Her Majesty in right of Canada, collect the tax under Division II payable by the recipient in respect of the supply.
+[148] Despite subsection 221(1), it is clear that HMTK is permitted to assess a recipient directly for GST under paragraph 296(1)(b) of the ETA.[84] Subsection 296(1) reads as follows:
+The Minister may assess
+(a) the net tax of a person under Division V for a reporting period of the person,
+(b) any tax payable by a person under Division II, IV or IV.1,
+(c) any penalty or interest payable by a person under this Part,
+(d) any amount payable by a person under any of paragraphs 228(2.1)(b) and (2.3)(d), section 230.1 and paragraphs 232.01(5)(c) and 232.02(4)(c), and
+(e) any amount which a person is liable to pay or remit under subsection 177(1.1) or Subdivision A or B.1 of Division VII,
+and may reassess or make an additional assessment of tax, net tax, penalty, interest or an amount referred to in paragraph (d) or (e).
+[149] However, paragraph 296(1)(b) was not the basis for HMTK’s reassessment and was not a provision relied upon by HMTK in the Reply to the Notice of Appeal.
+[150] As the Federal Court of Appeal held in Aeronautic Development Corporation v Canada,[85] it is a breach of procedural fairness for a judge of the Tax Court of Canada, in upholding an assessment, to rely on statutory provisions that were not pleaded by the Minister and did not form part of the Minister’s theory of the case:
+The rules governing the nature of pleadings required by the Minister in his or her Reply in income tax cases are premised on the need for fairness to ensure that a taxpayer is not unfairly taken by surprize [sic]. This has been highlighted by this Court in those cases where it found the raising of new issues by a Tax Court judge to be improper. For example, this Court has found it is a breach of procedural fairness for a Tax Court judge, in upholding an assessment of the Minister, to rely on provisions of the Act that had not been pleaded by the Crown and that did not form part of the theory of the case: see, for example, Heron Bay Investments Ltd. v. R., 2010 FCA 203 at para. 39, (2010), 405 N.R. 73 (F.C.A.); Pedwell v. R., [2000] 4 F.C. 616 (Fed. C.A.) at paras. 16-17, (2000), 257 N.R. 148 (Fed. C.A.) [86]
+[Emphasis added.]
+[151] Further support for this principle is found in the Informal Procedure Rules applicable to GST appeals.[87] Subsection 6(1) of the Rules reads as follows:
+Every reply to a notice of appeal shall contain a statement of
+(a) the facts that are admitted,
+(b) the facts that are denied,
+(c) the facts of which the respondent has no knowledge and puts in issue,
+(d) the findings or assumptions of fact made by the Minister when making the assessment,
+(e) any other material facts,
+(f) the issues to be decided,
+(g) the statutory provisions relied on,
+(h) the reasons the respondent intends to rely on, and
+(i) the relief sought.
+[Emphasis added.]
+[152] Therefore, HMTK is required to plead the statutory provisions he intends to rely on, the assumptions of fact used to come to the assessment, and any other material facts.
+[153] Accordingly, it would be inappropriate for the Court to uphold a reassessment relying on paragraph 296(1)(b) as it was not referenced by HMTK in the Reply to the Notice of Appeal and did not form part of the theory of the case.
+C. Whether the assignment of the Property to Mr. Jiang is a taxable supply of real property pursuant to section 133 of the ETA [154] In his submissions, HMTK referred to the deeming provision in section 133 of the ETA, which provides that the entering into of an agreement to provide property or services is deemed to be a supply of that property or those services. Section 133 reads as follows:
+For the purposes of this Part, where an agreement is entered into to provide property or a service,
+(a) the entering into of the agreement shall be deemed to be a supply of the property or service made at the time the agreement is entered into; and
+(b) the provision, if any, of property or a service under the agreement shall be deemed to be part of the supply referred to in paragraph (a) and not a separate supply.
+[155] HMTK submits that section 133 deems the entering into of an agreement to provide property to be a supply of that property made at the time the agreement is entered into. Accordingly, for the purposes of the ETA, the entering into of an agreement to provide a strata lot is deemed to constitute a supply of that strata lot, notwithstanding that the strata lot does not yet exist at the time the agreement is entered into.
+[156] In this case, the Assignment Contract is explicit that Mr. Li rights under the Purchase Contract are what is being transferred. While the Assignment Contract discusses the underlying strata lot, the property being transferred under the Assignment Contract is Mr. Li’s contractual rights. Additionally, beyond his contractual rights against the developer, Mr. Li had no ability to provide the strata lot to Mr. Jiang as he was not involved in its construction and did not own the underlying land the strata lot would be created out of. The Assignment Contract is best understood as an agreement to provide contractual rights, not to provide a strata lot.
+[157] Furthermore, and most importantly, in the Reply to the Notice of Appeal, section 133 was not identified as a statutory provision relied on by HMTK. As previously stated, it is a breach of procedural fairness for a judge of the Tax Court, in upholding an assessment, to rely on statutory provisions that were not pleaded by HMTK and did not form part of HMTK’s theory of the case.
+[158] HMTK did make reference to section 133 in the written submissions that were provided the day before the hearing. However, the reference is contained within a quotation of a case, and the provision itself is not referenced outside that quotation. HMTK also made reference to it in his oral arguments and in his supplemental written submissions, provided after the hearing. However, in the circumstances of this case, raising a statutory provision for the first time on the day of trial did not provide the taxpayer sufficient notice to adequately respond.
+[159] Because section 133 was not pleaded in the Reply to the Notice of Appeal as a statutory provision relied upon by HMTK, and in light of the Federal Court of Appeal’s decision in Aeronautic Development,[88] it would be unfair to Mr. Jiang to permit HMTK to advance submissions regarding the application of section 133 in this case and for the Court to consider them.
+[160] Accordingly, even if section 133 were to apply to deem that the Assignment Contract created a supply of real property, it would not be procedurally fair for the Court to rely on it to uphold the reassessment.
+VII. CONCLUSION [161] The Court concludes that Mr. Jiang was not properly reassessed for GST in respect of the acquisition of the Property based on the following conclusions:
+-Mr. Li supplied personal property to Mr. Jiang.
+-Paragraphs 221(2)(a) and 228(4)(b) do not apply to the supply of personal property.
+-While subsection 165(1) was a statutory provision relied upon by HMTK, HMTK did not adequately plead the basis upon which the reassessment should be upheld pursuant to that provision. Consequently, it would be unfair to Mr. Jiang for the Court to make the necessary findings of fact required for subsection 165(1) to apply.
+-Section 133 was not a statutory provision relied upon by HMTK in the Reply to the Notice of Appeal. Consequently, it would be unfair to Mr. Jiang for the Court to consider its application.
+-As the Court has concluded that it cannot find that a taxable supply has occurred, it is unnecessary to consider whether the supply was exempt under Schedule V.
+[162] Mr. Jiang sought costs. However, pursuant to section 18.3009 of the Tax Court of Canada Act,[89] costs cannot be awarded in this appeal as it is under the informal procedure and the amount in dispute exceeds $7,000.[90]
+[163] For all these reasons, the appeal is allowed, without costs.
+Signed at Ottawa, Canada, this 4th day of November 2026.
+“Sylvain Ouimet”
+Ouimet J.
+CITATION:
+2026 TCC 188
+COURT FILE NO.:
+2022-590(GST)I
+STYLE OF CAUSE:
+LING JIANG AND HIS MAJESTY THE KING
+PLACE OF HEARING:
+Vancouver, British Columbia
+DATE OF HEARING:
+June 10, 2025
+REASONS FOR JUDGMENT BY:
+The Honourable Justice Sylvain Ouimet
+DATE OF JUDGMENT:
+November 4, 2026
+APPEARANCES:
+For the Appellant:
+The Appellant himself
+Counsel for the Respondent:
+Jessica Ko
+COUNSEL OF RECORD:
+For the Appellant:
+Name:
+N/A
+Firm:
+N/A
+For the Respondent:
+Marie-Josée Hogue
+Deputy Attorney General of Canada
+Ottawa, Canada
+[1] Yi Teng Investment Inc v Keltic (Brighouse) Development Ltd, 2019 BCSC 2197 [“Yi Teng BCSC”].
+[2] Canada Revenue Agency, GST/HST Memorandum 19.1, “Real Property and the GST/HST” (January 16, 2002).
+[3] Constitution Act, 1867, 30 & 31 Vict, c 3 (UK).
+[4] Casa Blanca Homes Ltd v The Queen, 2013 TCC 338 [“Casa Blanca Homes”].
+[5] Canada v. Cheema, 2018 FCA 45 [“Cheema”].
+[6] Canada v Polygon Southampton Development Ltd, 2003 FCA 193.
+[7] 703008 BC Ltd v The Queen, 2015 TCC 208.
+[8] Friesen v Canada, 1995 CanLII 62 (SCC).
+[9] McMillan v Canada, 2012 FCA 126.
+[10] Happy Valley Farms Ltd v The Queen, 1986 CanLII 7434 (FCTTD).
+[11] Ibid at 263.
+[12] Martinuzzi v The Queen, 1999 CanLII 302 (TCC) at para 46.
+[13] Cheema, supra note 5 at para 101.
+[14] Great Land (Olive) Inc v The Queen, 2022 TCC 56 [“Great Land”].
+[15] Malik v The Queen, 2015 TCC 83 [“Malik”].
+[16] Casa Blanca Homes, supra note 4.
+[17] Cheema, supra note 5.
+[18] Storrow v The Queen, 1978 CanLII 3625 (FCTTD) at 598.
+[19] Will-Kare Paving & Contracting Ltd v Canada, 2000 SCC 36.
+[20] Ibid at paras 31–33.
+[21] Canada (Attorney General) v British Columbia Investment Management Corp, 2019 SCC 63.
+[22] Ibid at paras 56–57.
+[23] Interpretation Act, RSC 1985, c I-21, s 8.1.
+[24] Milliken v Young, 1928 CanLII 233 (SK KB), rev’d in part 1928 CanLII 183 (SK CA).
+[25] Ibid at para 6.
+[26] Bryan A Garner, ed, Black’s Law Dictionary, 12th ed (St. Paul, Minn: Thomson Reuters, 2024) sub verbo “messuage”.
+[27] See Badger v Streight and Majcunich, Jr, 1961 CanLII 362 (BC CA) at 543–44.
+[28] Katherine Barber, ed, The Canadian Oxford Dictionary, 2nd Ed (Don Mills, ON: Oxford University Press Canada, 2004) sub verbo “land”.
+[29] Interpretation Act, RSBC 1996, c 238.
+[30] Ibid, s 29.
+[31] Steve Coughlan, ed, Barron’s Canadian Law Dictionary, 7th Ed (Hauppauge, NY: Barron’s, 2013) [“Barron’s”] sub verbo “land”, “real property”.
+[32] Ryan v XL Logging Co, 1924 CarswellBC 128, 33 B.C.R. 410 (BCSC) [“XL Logging Co”].
+[33] Ibid at para 5.
+[34] Barron’s, supra note 31 sub verbo “tenement”.
+[35] Anne Warner La Forest, Anger and Honsberger Law of Real Property, 3rd ed (Toronto: Thomson Reuters, 2025) (loose-leaf updated December 2025) [“Anger and Honsberger”] at 2-15.
+[36] Ibid at 2-16.
+[37] Halsbury’s Laws of Canada, Real Property at HRP-12 “Doctrine of Estates” (2025 Reissue).
+[38] Ibid.
+[39] The estate in fee tail has been abolished in British Columbia: see Property Law Act, RSBC 1996, c 377, s 10.
+[40] Anger and Honsberger, supra note 35 at 6-2.
+[41] Ibid at 4-2.
+[42] Ibid.
+[43] Anger and Honsberger, supra note 35 at 1-11.
+[44] Before the enactment of the Judicature Act 1873 (UK), several courts of original jurisdiction exercised overlapping authority in England, including the Court of Common Pleas, the Court of King’s Bench, the Court of Exchequer, and the Court of Chancery. The Courts of Common Pleas and King’s Bench were courts of law that applied the common law. By contrast, the Court of Chancery was a court of equity that applied equitable principles and doctrines. The Judicature Act 1873 merged these courts into the High Court of Justice. This new court exercised jurisdiction over both legal and equitable matters. Similar legislation was enacted throughout common law Canada, and the superior courts of the provinces became courts of both law and equity. However, although these courts were empowered to administer both legal and equitable rules, the rules themselves were not merged. Consequently, the distinction between law and equity survived the procedural fusion of the courts: Ibid.
+[45] Ibid.
+[46] Nesrallah v Pagonis, 1982 CanLII 777 (BC SC) [“Nesrallah”].
+[47] Ibid at paras 14–15, 17.
+[48] bcIMC Construction Fund Corporation v Chandler Homer Street Ventures Ltd, 2008 BCSC 897 [“bcIMC”].
+[49] Ibid at paras 75–76, 78.
+[50] Yi Teng BCSC, supra note 1 at para 33.
+[51] Yi Teng Investment Inc v Keltic (Brighouse) Development Ltd, 2019 BCCA 357 [“Yi Teng BCCA”] at para 20.
+[52] Land Title Act, RSBC 1996, c 250 [“Land Title Act”].
+[53] Yi Teng BCCA, supra note 51 at para 40.
+[54] Korisanszky v Richardson, 2008 BCSC 1480.
+[55] Ibid at para 21.
+[56] Land Title and Survey Authority of British Columbia, “Plan Prefix Codes” (last modified 15 April 2025), online: <help.ltsa.ca/ltsa-enterprise/plan-prefix-codes>.
+[57] In British Columbia, the Registrar of Land Titles issues each specific parcel of land a nine-digit number identifying it. This number is referred to as the parcel identification number: see Land Title Practice Manual, 3rd ed (Vancouver: Continuing Legal Education Society of British Columbia, 2025) (loose-leaf updated October 2025) at §7.3; Land Title Act, supra note 52, ss 58(3)–(4).
+[58] Dhaliwal v Jaswal, 1986 CanLII 981 (BC SC).
+[59] Ibid at para 12.
+[60] Bruce MacDougall, Introduction to Contracts, 5th ed (Toronto: LexisNexis Canada Inc., 2022) at 405.
+[61] Ibid at 406.
+[62] Ibid at 407.
+[63] Ibid at 411.
+[64] St Alcuin College for the Liberal Arts Society v Montaigne Group Ltd, 2025 BCCA 370 [“St Alcuin”].
+[65] Land Title Act, supra note 52, s 215.
+[66] St Alcuin, supra note 64 at paras 56, 58.
+[67] CareVest Capital Inc v CB Development 2000 Ltd, 2007 BCSC 1146.
+[68] Ibid at para 14. See also St Alcuin, supra note 64 at paras 51–54.
+[69] The fact that the Property was not complete at the time of the assignment was listed at paragraph 6 of the Notice of Appeal in the Statement of Facts, and HMTK admitted this fact at paragraph 3(a) of the Reply.
+[70] Cheema, supra note 5.
+[71] Great Land, supra note 14.
+[72] Casa Blanca Homes, supra note 4.
+[73] Malik, supra note 15.
+[74] See e.g. 277287 Alberta Ltd v R, 1997 CarswellNat 750, (sub nom 277287 Alberta Ltd v Canada) [1997] GSTC 44 (TCC).
+[75] Great Land, supra note 14 at paras 43–49.
+[76] Costco Wholesale Canada Ltd v The Queen, 2010 TCC 609 at paras 15–16.
+[77] Income Tax Act, RSC 1985, c 1 (5th Supp).
+[78] Ibid, s 248(1).
+[79] Aviva Canada Inc v R, 2006 TCC 57.
+[80] Ibid at paras 39–42.
+[81] Akhavan v The King, 2026 TCC 135 at para 11.
+[82] R v E Littler Sr, 1973 CanLII 2405 (FCTAD) at 240; Bibby v R, 2009 TCC 588 at paras 22–24.
+[83] Watts v The King, 2023 TCC 11 at para 37; Santoro v R, 2004 TCC 764 at para 44.
+[84] See Carlson & Associates Advertising Ltd v R, 1997 CarswellNat 589, (sub nom Carlson & Associates Advertising Ltd v Canada) [1997] GSTC 32 (TCC), aff’d 1998 CarswellNat 405 (FCA).
+[85] Aeronautic Development Corporation v Canada, 2018 FCA 67, leave to appeal to SCC refused, 2019 CanLII 16460 [“Aeronautic Development”].
+[86] Ibid at para 55.
+[87] Tax Court of Canada Rules of Procedure Respecting the Excise Tax Act (Informal Procedure), SOR/92-42 (the “Rules”).
+[88] Aeronautic Development, supra note 85.
+[89] Tax Court of Canada Act, RSC 1985, c T-2.
+[90] Canada v Diflorio, 2015 FCA 11 at para 9.

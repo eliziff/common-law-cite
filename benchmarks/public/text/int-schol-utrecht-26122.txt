@@ -1,0 +1,273 @@
+Copyright Denied for Generative AI: Remarks on
+
+Thaler v Perlmutter
+
+SALEH AL-SHARIEH
+
+ABSTRACT
+
+In Thaler v Perlmutter, the United States District Court for the District of Columbia had to decide whether an artwork allegedly produced autonomously by an artificial intelligence (‘AI’) system was copyright subject matter. The Court held that a work must be a result of human authorship to receive copyright protection and therefore upheld the decision of the United States Copyright Office denying the registration of copyright for a piece of AI-generated visual art. The Court reached this conclusion considering the meaning of ‘author’ in the Copyright Act of 1976, the Copyright Clause in the United States Constitution, and prior judicial decisions dealing with non-human authorship.
+
+The Court’s constitutional analysis of the issue implies that the Copyright Act cannot be interpreted to protect AI-generated works and may suggest that Congress is constitutionally precluded from amending it to protect such works. This outcome would be inconsistent with the power of Congress under the Copyright Clause in the United States Constitution. Furthermore, despite the strong role of the economic incentive theory in United States copyright law, its use by the Court against the protection of AI-generated works overlooks the fact that the connection between this theory and human authorship is not exclusive.
+
+CASE NOTE CORRESPONDING AUTHOR:
+
+Saleh Al-Sharieh
+
+United Arab Emirates University, United Arab Emirates saleh.al-sharieh@uaeu.ac.ae KEYWORDS:
+
+Generative AI; human authorship; copyright law; Copyright Clause; incentive theory TO CITE THIS ARTICLE:
+
+Saleh Al-Sharieh, ‘Copyright Denied for Generative AI: Remarks on Thaler v Perlmutter’ (2025) 40(1) Utrecht Journal of International and European Law pp. 48–54. DOI: https://doi.org/10.5334/ujiel.644
+
+I. INTRODUCTION
+
+The ability of generative artificial intelligence (‘AI’) to produce human-like expressions has significantly increased in recent years. Today, generative AI produces a wide variety of creative expressions including literary works, music, paintings, and computer programs. This has already impacted some aspects of our lives in the information society and is expected to have further effect in the future. For example, there are concerns associated with the widespread use of generative AI on the employment of knowledge workers. From a legal perspective, the use of generative AI raises many legal issues that vary from one legal context to another, such as the admissibility of AI evidence in court proceedings and the protection of personal data. In the realm of copyright law particularly, generative AI presents many questions relating to the copyrightability of AI-generated works, the ownership of the rights in AI-generated works if found copyrightable, the possible liability associated with training generative AI on copyright-protected works, and the infringement of copyright by AI outputs.
+
+In Thaler v Perlmutter, the United States District Court for the District of Columbia had to decide specifically on whether AI-generated artistic works are copyright subject matter. The Plaintiff Stephen Thaler applied to the United States Copyright Office (‘Copyright Office’) to obtain copyright registration for a piece of visual art, titled ‘A Recent Entrance to Paradise’ (‘work’). Although the Plaintiff alleged that the work was authored autonomously by an AI computer system (‘Creativity Machine’), he claimed copyright in the work as a work-for-hire because of his ownership of the Creativity Machine. The Copyright Office, and later the Copyright Office Review Board, rejected the application since the author of the work was not a human being.
+
+The Plaintiff sought a judicial review of the decision on the grounds that it violated the Administrative Procedure Act for being ‘“arbitrary, capricious, an abuse of discretion and not in accordance with the law, unsupported by substantial evidence, and in excess of Defendants’ authority’”.
+
+The Copyright Office and Shira Perlmutter, in her capacity as the Register of Copyrights and Director of the Copyright Office, (‘Defendants’) filed a cross-motion for summary judgment emphasizing the centrality of human authorship to copyright protection and accordingly denying the registrability of the work allegedly produced by a computer system autonomously.
+
+United States District Judge Beryl A. Howell found that the Defendants were right in rejecting the copyright registration of a work produced without any human contribution.
+
+II. HUMAN AUTHORSHIP AS A REQUIREMENT FOR COPYRIGHT PROTECTION
+
+Under the United States Copyright Act of 1976, a work must be produced by an author to qualify for copyright protection. This is established by the statutory requirement of fixation of the work in a tangible form ‘by or under the authority of the author’ to be eligible for copyright. The requirement for a work to have an author also originates from the Copyright Clause of the United States Constitution, which grants Congress the power ‘[t]o promote the progress of science and useful arts, by securing for limited times to authors and inventors the exclusive right to their respective writings and discoveries’. The Supreme Court of the United States (‘Supreme Court’) held that the beneficiaries of this clause were ‘authors and inventors’. Nonetheless, the Copyright Act does not define the word ‘author’. Therefore, in Thaler, the only issue before the Court was whether a work generated by a computer system autonomously without any contribution from a human author was eligible for copyright protection.
+
+Judge Howell held that human authorship was the ‘bedrock requirement of copyright’ and, accordingly, the work was not copyright subject matter. To reach this conclusion, the Judge considered the dictionary meaning of ‘author’, the legislative intent in the Copyright Act, the constitutional basis of copyright protection in the United States, and prior case law confirming human authorship as a requirement for copyright protection.
+
+Considering the dictionary meaning of ‘author’ as a ‘source’ or ‘creator’ of intellectual works, Judge Howell presumed that such a creator needed to be a human to claim copyright protection, arguing that this presumption results from a long-standing understanding of the notion of authorship in copyright law in the United States. For Judge Howell, protecting copyright in the Constitution as a form of property was meant to create an incentive for authors to produce and disseminate works in order to serve the public interest. The Judge’s reasoning continued that incentivization was inapplicable to non-human actors and, thus, they were excluded by design from the scope of copyright law.
+
+Furthermore, Judge Howell explained that an overlap between ‘authorship’ and ‘human creation’ existed in the 1909 Copyright Act, the predecessor of the Copyright Act of 1976, as it provided that only a ‘person’ can receive copyright protection for ‘his work’. The Judge held that this legislative intent of limiting copyright to works of human authorship was meant to remain unchanged in the Copyright Act, as evidenced by a congressional report, although the explicitly human-focused words from the 1909 Copyright Act were not maintained.
+
+Although agreeing with the Plaintiff on the ability of the Copyright Act to cope with technological developments and survive the passage of time, Judge Howell emphasized that human authorship continued to be the cornerstone of copyrightability even as technology progressed to shape the means for the creation and dissemination of works. In support, the Judge cited the Supreme Court decision in Sarony, which upheld the copyrightability of photographs due to the intellectual and controlling role of the human photographer in their creation despite the use of a camera. The Judge also cited other cases where courts had denied an animal the statutory standing to sue under the Copyright Act, excluded a cultivated garden shaped by the power of nature from copyright protection, and recognized copyright in a work claimed to be the product of a celestial being only when the work contained enough expressions of human creativity supporting a finding of human authorship.
+
+III. REFLECTIONS ON THE COURT’S RATIONALE
+
+Although not stated explicitly by Judge Howell, by holding that the copyright incentive articulated in the Copyright Clause was not meant to be applicable to non-human actors, the Judge’s constitutional analysis of the issue implies that human authorship is one of the limitations in the Copyright Clause in the United States Constitution. Accordingly, the Copyright Act cannot be interpreted to protect AI-generated works and Congress is constitutionally precluded from amending it to protect such works. However, the drafters of the Copyright Clause did not codify a natural right of copyright for authors but laid the foundation for a mechanism to be created by Congress as an incentive for authors to engage in intellectual creation. In McClurg v Kingsland, the Supreme Court explained that ‘the powers of Congress to legislate upon the subject of patents is plenary by the terms of the Constitution ….’ Congress has the same legislative power over copyright. Hence, it has in principle the power to amend the Copyright Act to include new copyright subject matter. Nonetheless, an amendment of the Copyright Act to cover AI-generated works would raise the constitutional question of whether the copyright protection of AI-generated works would be consistent with, or instead defeat, the purpose of the Copyright Clause, for ‘[t]he congressional power to grant monopolies for “Writings and Discoveries” is […] limited to that which accomplishes the stated purpose of promoting “the Progress of Science and useful Arts”’. A definite answer to this inquiry requires sufficient empirical evidence, which is currently not available.
+
+Furthermore, Judge Howell emphasized that AI systems as non-human actors cannot be incentivized and, hence, they were not meant to fall within the scope of the Copyright Act. The economic incentive theory is the predominant justification for copyright in the United States. However, it is not necessarily a valid argument against the copyright protection of AI-generated works because its connection with human authorship is not exclusive. As a justification for copyright, the economic incentive theory is utilitarian in that its ultimate purpose is to encourage the production and dissemination of intellectual works for the benefit of society. The Supreme Court explained that ‘[w]hen technological change has rendered [the Copyright Act’s] literal terms ambiguous, [the Act] must be construed in light of this basic purpose’. Human authors are indeed one actor targeted by the economic incentive of copyright, but copyright owners and intermediaries are equally important stakeholders in the copyright system, and stimulating their participation in it is essential for its sustainability. An act of authorship is often enabled by the availability of someone willing to financially invest in the creation of a work in exchange for copyright. Given the significant role of non-human legal persons in the production and dissemination of works, insisting on human authorship in this context seems to be an issue of form rather than substance, unless protecting AI-generated works by copyright is found to undermine the incentive for human authors to produce works or proven to stifle the achievement of the constitutional purpose of advancing science and arts. Admittedly, some concerns exist in this regard. For example, there are concerns that generative AI may threaten the profession of composers and lyricists and that recognizing a legal personality for AI systems would have a chilling effect on incentivizing human authors.
+
+The essential role of non-human legal persons in the production and dissemination of works is best addressed in the Copyright Act under the work-for-hire doctrine whereby they can be deemed ‘authors’ and ‘owners’ of a copyrighted work if the statutory conditions of the work-for-hire doctrine are met. For example, a corporation can be the first author and owner of the copyright in the works produced by its employees in the course of their employment. It is true that the first creator of such a work is a human, but human authorship here serves no function but to pave the way for a person other than the actual author, possibly a non-human legal person, to reap the economic benefits of copyright, especially since the human author does not have moral rights. Through this lens, the Plaintiff’s argument that he was entitled to register the work as the owner of the copyright, which was transferred to him from the computer system by virtue of the Copyright Act’s work-for-hire doctrine or common law property principles, appears relevant and not necessarily an approach that ‘put the cart before the horse’, as Judge Howell described it.
+
+Notably, efficiency is an important rationale for the work-for-hire doctrine, but whether the protection of AI-generated works under United States copyright law would achieve or decrease efficiency is a question that requires an empirical investigation. The answer will certainly enrich the debate regarding the copyright protection of AI-generated works given the normative effect of efficiency in the United States copyright system.
+
+IV. SIGNIFICANCE AND IMPLICATIONS
+
+The outcome of this case may have significant implications for the AI industry and the future development of copyright law in the United States. First, as Judge Howell held that copyright would not extend to cover works generated by any technology ‘absent any guiding human hand’, firms using autonomous AI systems to produce intellectual works will have to search for means of protection other than copyright, such as secrecy, to protect AI-generated works in the United States. In economic terms, this may increase the transaction costs of the United States innovation system as AI becomes ubiquitous in firms’ business processes, products, and services. Also, AI firms would be inclined to adopt innovation strategies based on closed innovation models rather than open innovation paradigms given the difficulty of the internal and external sourcing of AI-generated innovations in the absence of copyright and other formal types of intellectual property protection.
+
+Second, despite the certainty that this decision brings to the scope of the Copyright Act’s subject matter in the AI era, if the approach adopted in Thaler is to persist, a foreign jurisdiction protecting AI-generated works could have a legal competitive advantage over United States law in attracting AI investments. For instance, the United Kingdom (UK) Copyright, Designs and Patents Act defines a ‘computer-generated work’ as the work ‘generated by computer in circumstances such that there is no human author of the work.’ It considers an author of this type of work ‘the person by whom the arrangements necessary for the creation of the work are undertaken’ and, hence, this person is the first owner of the copyright in the work. The UK Intellectual Property Office has confirmed the copyright protection of AI-generated works in UK copyright law but concluded in a study that the intellectual property system is not a major factor in AI-related investment decisions. Canada is another example of a jurisdiction where copyright registration can be obtained for AI-generated outputs at the moment. In 2021, the Canadian Intellectual Property Office accepted the copyright registration of an AI-generated image titled ‘SURYAST’. However, this registration is being challenged before the Federal Court of Canada. Indeed, when considering the copyright protection of AI-generated works as a regulatory competitive advantage, it is worth noting that there are other jurisdictions besides the United States similarly deny AI-generated outputs copyright protection. For instance, in the Czech Republic, the Municipal Court of Prague refused to recognize copyright in an image produced by an AI-image creator because it was not ‘a unique result of the creative activity of a natural person’. Also, the South Korean Ministry of Culture, Sports and Tourism along with the South Korean Copyright Commission issued a guide explaining that AI outputs without a human contribution are not eligible for copyright protection in South Korea. Furthermore, in China, the Beijing Internet Court found a picture of a woman produced using a generative AI model to be a work protected by Chinese copyright law. However, the Beijing Internet Court reached this conclusion upon finding the work to reflect an original intellectual achievement that could be attributed to a natural person, in addition to being expressed in a certain form of art. Particularly, the Court explained that during the use of the generative AI model to produce the picture, the Plaintiff exercised personal and nonmechanical ‘intellectual investment’ including ‘designing the presentation of the character, selecting the prompt words, arranging the order of the prompt words, setting parameters, and selecting the picture that he wanted.’ Therefore, the Court found the picture to embody the Plaintiff’s ‘personalized expression’, which qualified him as the author of the picture and owner of copyright.
+
+Third, owners of autonomous AI systems that produce intellectual works may describe them as AI-assisted works to increase the chances of securing copyright registration and protection. Judge Howell refused to rule on the copyrightability of the work ‘A Recent Entrance to Paradise’ as an AI-assisted work. The Judge noted that the Plaintiff’s assertion that he had directed and controlled the actions of the computer system that produced the work contradicted his initial claim before the Copyright Office that the work had been produced autonomously by the computer system. Nonetheless, Judge Howell, in dicta, highlighted some of the legal questions relating to the assessment of the copyrightability of AI-assisted works including the standard for assessing human authorship and originality in this context. Answers to some of those questions have already emerged. For example, the Review Board of the Copyright Office has affirmed the refusal of the application to register an artwork titled ‘Théâtre D’opéra Spatial’ on the grounds that it included ‘more than a de minimis amount’ of content generated by an AI application that the applicant refused to disclaim in the copyright registration application.
+
+V. CONCLUSION
+
+At a time when the ability of generative AI applications to enrich culture with high quality intellectual works rapidly improves, the Court’s decision in Thaler stands as the most explicit and recent judicial confirmation of the centrality of the human author to copyright law in the United States. It is a clear reminder of the extent to which the issues relating to the copyright protection of AI-generated (or assisted) works are intertwined with the proper interpretation of the scope of the Copyright Clause in the United States Constitution. It is also an illustration of the difficulty of adjudicating AI issues under the umbrella of copyright law without disturbing the coherence of its theoretical underpinnings. As legislators and courts in the United States and around the world embark on tackling the uncertainties generative AI raises for copyright law, it is certain that copyright law is on the verge of a new stage in its evolution.
+
+NOTES
+
+ca/uploads/Notice_of_Application_CIPPIC_v_Sahni_Fed_Ct_No_T_1717_24_e3c1d14b95.PDF> accessed 23 August 2024.
+
+COMPETING INTERESTS
+
+The author has no competing interests to declare.
+
+AUTHOR AFFILIATIONS
+
+Saleh Al-Sharieh orcid.org/0000-0001-9728-2056
+
+United Arab Emirates University, United Arab Emirates
+
+REFERENCES
+
+TO CITE THIS ARTICLE:
+
+Saleh Al-Sharieh, ‘Copyright Denied for Generative AI: Remarks on Thaler v Perlmutter’ (2025) 40(1) Utrecht Journal of International and European Law pp. 48–54. DOI: https://doi.org/10.5334/ujiel.644
+
+Submitted: 11 June 2024 Accepted: 24 June 2025 Published: 21 August 2025 COPYRIGHT: © 2025 The Author(s). This is an open-access article distributed under the terms of the Creative Commons Attribution 4.0 International License (CC-BY 4.0), which permits unrestricted use, distribution, and reproduction in any medium, provided the original author and source are credited. See http://creativecommons.org/licenses/by/4.0/.
+
+Utrecht Journal of International and European Law is a peer-reviewed open access journal published by Ubiquity Press.
+
+Derclaye E, ‘Eudemonic Intellectual Property: Patents and Related Rights as Engines of Happiness, Peace and Sustainability’ (2012) 14 Vand J Ent & Tech L 495. Eisenberg R S, ‘Patent Costs and Unlicensed Use of Patented
+
+Inventions’ (2011) 78 U Chi L Rev 53. Fisk C L, ‘Authors at Work: The Origins of the Work-for-Hire
+
+Doctrine’ (2003) 15 Yale JL & H 1. Frana P L and Klein M J, ‘Introduction’, Encyclopedia of Artificial
+
+Intelligence: The Past, Present, and Future of AI (2021). DOI: https://doi.org/10.5040/9798400614842 Ginsburg J C and others, ‘The Constitutionality of Copyright
+
+Term Extension: How Long is Too Long’ (2000) 18 Cardozo
+
+Arts & Ent LJ 651.
+
+— — and Budiardjo L A, ‘Authors and Machines’ (2019) 34 BTLJ
+
+343. Greer G G, ‘Artificial Intelligence and Trade Secret Law’ (2022)
+
+21 UIC Rev Intell Prop L 252. Grimm P W, Grossman M R and Cormack G V, ‘Artificial
+
+Intelligence as Evidence’ (2021)19 NW J Tech & Intell
+
+Prop 9. Hatch O G and Lee T R, ‘“To Promote the Progress of Science”:
+
+The Copyright Clause and Congress’s Power to Extend
+
+Copyrights’ (2002) 16 JOLT 1. Hickey K J, ‘Copyright Paternalism’ (2017) 19 Vand J Ent & Tech
+
+L 415. Hristov K, ‘Artificial Intelligence and the Copyright Dilemma’
+
+(2017) 57 IDEA 431. Hugenholtz P B and Quintais J P, ‘Copyright and Artificial
+
+Creation: Does EU Copyright Law Protect AI-Assisted
+
+Output?’ (2021) 52 IIC 1190. DOI: https://doi.org/10.1007/s40319-021-01115-0 Jaszi P, ‘Toward a Theory of Copyright: The Metamorphoses of “Authorship”’ [1991] Duke LJ 455. DOI: https://doi.org/10.2307/1372734 Jovanovic M and Campbell M, ‘Generative Artificial Intelligence:
+
+Trends and Prospects’ (2022) 55 Computer 107. DOI: https://doi.org/10.1109/MC.2022.3192720 Landes W M and Posner R A, ‘An Economic Analysis of Copyright Law’ (1989) 18 J Leg Stud 325. DOI: https://doi.org/10.1086/468150 Lemley M A, ‘How Generative AI Turns Copyright Upside Down’
+
+(2024) 25 STLR 190, 190. DOI: https://doi.org/10.52214/stlr.v25i2.12761 Nimmer D, Brown E and Frischling G N, ‘The Metamorphosis of Contract into Expand’ (1999) 87 Cal L Rev 17. DOI: https://doi.org/10.2307/3481003 Samuelson P, ‘Allocating Ownership Rights in Computer-Generated Works’ (1986) 47 U Pitt L Rev 1185.
+
+— — ‘Generative AI Meets Copyright: Ongoing Lawsuits Could
+
+Affect Everyone Who Uses Generative AI’ (2023) 381 Science 158. DOI: https://doi.org/10.1126/science.adi0656 Sobel B L W, ‘Artificial Intelligence’s Fair Use Crisis’ (2017) 41
+
+Colum JL & Arts 45. Yanisky-Ravid S, ‘Generating Rembrandt: Artificial Intelligence,
+
+Copyright, and Accountability in the 3 A Era — The Human-Like Authors are Already Here — A New Model’ (2017) Mich St L Rev 659. DOI: https://doi.org/10.2139/ssrn.2957722
+
+1 Mlađan Jovanovic and Mark Campbell, ‘Generative Artificial Intelligence: Trends and Prospects’ (2022) 55 Computer 107, 107–08.
+
+2 eg ‘ChatGPT’ (conversational AI) <https://openai.com/chatgpt> accessed 22 November 2023; ‘AlphaCode’ (AI computer program creator) <https://deepmind.google/discover/blog/competitive-programming-with-alphacode/> accessed 22 November 2023; ‘DALL-E 2’ (AI image generator) <https://openai.com/dall-e-2> accessed 22 November 2023; ‘Soundraw’ (AI music composer) <https://soundraw.io/> accessed 22 November 2023; ‘Synthesia’ (AI video generator) <https://www.synthesia.io/homepage> accessed 22 November 2023.
+
+3 Philip L Frana and Michael J Klein, ‘Introduction’, Encyclopedia of Artificial Intelligence: The Past, Present, and Future of AI (2021) xiv.
+
+4 Organisation for Economic Co-operation and Development (OECD), ‘Artificial Intelligence and Employment: New Cross-Country Evidence’ (2021) OECD Social, Employment and Migration Working Paper No. 265, 8 <https://one.oecd.org/document/DELSA/ELSA/WD/SEM(2021)12/en/pdf> accessed 22 November 2023; Paweł Gmyrek, Janine Berg and David Bescond, ‘Generative AI and Jobs: A Global Analysis of Potential Effects on Job Quantity and Quality’ (2023) International Labour Organization working paper 96, 43 <https://researchrepository.ilo.org/esploro/outputs/encyclopediaEntry/Generative-AI-and-jobs-a-global/995326516102676> accessed 19 August 2024.
+
+5 Paul W Grimm, Maura R Grossman and Gordon V Cormack, ‘Artificial Intelligence as Evidence’ (2021)19 NW J Tech & Intell Prop 9, 84–105; Kristen E. Busch, ‘Generative Artificial Intelligence and Data Privacy’ (2023) Congressional Research Service (CRS) Report No. 47569, 3–4 <https://sgp.fas.org/crs/misc/R47569.pdf> accessed 22 November 2023.
+
+6 Pamela Samuelson, ‘Allocating Ownership Rights in Computer-Generated Works’ (1986) 47 U Pitt L Rev 1185, 1186–87; Benjamin L W Sobel, ‘Artificial Intelligence’s Fair Use Crisis’ (2017) 41 Colum JL & Arts 45, 45–46; Shlomit Yanisky-Ravid, ‘Generating Rembrandt: Artificial Intelligence, Copyright, and Accountability in the 3A Era — The Human-Like Authors are Already Here — A New Model’ (2017) Mich St L Rev 659, 660; Nina I Brown, ‘Artificial Authors: A Case for Copyright in Computer-Generated Works’ (2018) 20 Colum Sci & Tech L Rev 1, 20–38; Jane C Ginsburg and Luke A Budiardjo, ‘Authors and Machines’ (2019) 34 BTLJ 343, 343; P Bernt Hugenholtz and João Pedro Quintais, ‘Copyright and Artificial Creation: Does EU Copyright Law Protect AI-Assisted Output?’ (2021) 52 IIC 1190, 1190; Pamela Samuelson, ‘Generative AI Meets Copyright: Ongoing Lawsuits Could Affect Everyone Who Uses Generative AI’ (2023) 381 Science 158, 158; Mark A Lemley, ‘How Generative AI Turns Copyright Upside Down’ (2024) 25 STLR 190, 190.
+
+7 Thaler v Perlmutter, 687 F Supp 3d 140 (DDC 2023), (appeal filed, No 23–5233 (DC Cir October 18, 2023).
+
+8 ibid 142.
+
+9 ibid.
+
+10 ibid 142–43.
+
+11 ibid 143–44.
+
+12 ibid 144.
+
+13 ibid 142.
+
+14 ibid 150.
+
+15 Copyright Act of 1976, 17 USC § 101 et seq (2018) (Copyright Act).
+
+16 Thaler (n 7) 147.
+
+17 ibid 146–47, citing Copyright Act, §102(a) (identifying copyright subject matter) and § 101 (defining the requirement of fixation).
+
+18 US CONST art I, 8, cl 8.
+
+19 Burrow-Giles Lithographic Co v Sarony, 111 US 53, 56 (1884).
+
+20 Thaler (n 7) 142.
+
+21 ibid 146.
+
+22 ibid 147.
+
+23 ibid.
+
+24 ibid.
+
+25 ibid.
+
+26 ibid 147–48.
+
+27 ibid 146.
+
+28 ibid, citing Sarony (n 19) 59–60.
+
+29 Thaler (n 7) 148–49, citing Naruto v Slater, 888 F3d 418, 420 (9th Cir 2018); Kelley v Chicago Park District, 635 F3d 290, 304–06 (7th Cir 2011); Urantia Found v Kristen Maaherra, 114 F3d 955, 958–59 (9th Cir 1997).
+
+30 Wheaton v Peters, 33 US 591, 661 (1834); Eldred v Ashcroft, 537 US 186, 236 (2003) (Justice Stevens, dissenting).
+
+31 McClurg v Kingsland, 42 US 202 (1843).
+
+32 ibid 206. See also (n 34).
+
+33 Fox Film Corp v Doyal, 286 US 123, 131 (1932).
+
+34 Lee v Runge, 404 US 887, 890 (1971). See also Michael H Davis, ‘Extending Copyright and the Constitution: “Have I Stayed Too Long?”’ (2000) 52 Fla L Rev 989, 1008–19 (discussing the constitutional limits in the Copyright Clause); Senator Orrin G Hatch and Thomas R Lee, ‘“To Promote the Progress of Science”: The Copyright Clause and Congress’s Power to Extend Copyrights’ (2002) 16 JOLT 1, 7 (challenging the view that the words to ‘promote the progress of science’ as used in the Copyright Clause ‘are an empty preamble that lacks substantive content’).
+
+35 Estelle Derclaye, ‘Eudemonic Intellectual Property: Patents and Related Rights as Engines of Happiness, Peace and Sustainability’ (2012) 14 Vand J Ent & Tech L 495, 495. Nonetheless, some paternalistic rules in the Copyright Act seem inconsistent with the economic theory of copyright, which views authors as rational economic actors that can respond to the incentive of copyright. Kevin J Hickey, ‘Copyright Paternalism’ (2017) 19 Vand J Ent & Tech L 415, 415.
+
+36 Mazer v Stein, 347 US 201, 219 (1954). See also Jane C Ginsburg and others, ‘The Constitutionality of Copyright Term Extension: How Long is Too Long’ (2000) 18 Cardozo Arts & Ent LJ 651, 676 (arguing that the ‘Constitution’s Copyright and Patent Clause is instrumentalist in wording’).
+
+37 Twentieth Century Music Corp v Aiken, 422 US 151, 156 (1975).
+
+38 Samuelson, ‘Allocating Ownership Rights in Computer-Generated Works’ (n 6) 1227; David Nimmer, Elliot Brown and Gary N Frischling, ‘The Metamorphosis of Contract into Expand’ (1999) 87 Cal L Rev 17, 77.
+
+39 Samuelson, ‘Allocating Ownership Rights in Computer-Generated Works’ (n 6) 1227.
+
+40 It has been argued that ‘when one digs deeper into copyright’s specific doctrines, their understanding of authorship is seen to be ephemeral’. Shyamkrishna Balganesh, ‘The Folklore and Symbolism of Authorship in American Copyright Law’ (2016) 54 Hous L Rev 403, 410.
+
+41 Artificial Intelligence and Intellectual Property: Part I— Interoperability of AI and Copyright Law: Hearing Before the Subcommittee on Courts, Intellectual Property, and the Internet of the Committee on the Judiciary, 118 Cong. 51 (2023) 51 (statement of Ashley Irwin, President of the Society of Composers and Lyricists); European Parliament resolution of 20 October 2020 on intellectual property rights for the development of artificial intelligence technologies [2021] OJ C404/129, para 13.
+
+42 Copyright Act, §101 (defining the ‘work for hire’) and § 201(b) (allocating the deemed authorship and ownership rights in works made for hire).
+
+43 Copyright Act, § 101(1) (listing works produced by employees in the course of their employment as works made for hire).
+
+44 Peter Jaszi, ‘Toward a Theory of Copyright: The Metamorphoses of “Authorship”’ [1991] Duke LJ 455, 490–91. See also Catherine L Fisk, ‘Authors at Work: The Origins of the Work-for-Hire Doctrine’ (2003) 15 Yale JL & H 1, 1–5 (arguing that the work-for-hire doctrine is a form of legal fiction that has the effect of making the actual author of the work disappear); Kimberlee Weatherall, ‘The Author as Decision-Maker: An Economic and Legal Analysis of How Copyright is Allocated, and Why’ (SERCI Annual Congress 2003) 2 (arguing that authorship has more than one role in copyright law for it signals the source of creativity in works and serves the economic function of allocating the ownership rights in them) <www.serci.org/congress_documents.php> accessed 26 November 2023.
+
+45 Thaler (n 7) 145.
+
+46 Fisk (n 44) 4.
+
+47 See William M Landes and Richard A Posner, ‘An Economic Analysis of Copyright Law’ (1989) 18 J Leg Stud 325, 333 (describing efficiency as a purpose of some copyright law doctrines).
+
+48 Thaler (n 7) 146.
+
+49 Gregory Gerard Greer, ‘Artificial Intelligence and Trade Secret Law’ (2022) 21 UIC Rev Intell Prop L 252, 263; Saleh Al-Sharieh, ‘Competitive Advantage in the International Market of Laws: The Case of Copyright Law’ (2024) 33 Information & Communications Technology Law 115, 135.
+
+50 Al-Sharieh, ‘Competitive Advantage in the International Market of Laws’ (n 49) 135. See also Rebecca S Eisenberg, ‘Patent Costs and Unlicensed Use of Patented Inventions’ (2011) 78 U Chi L Rev 53, 66–67 (discussing the impact of formal protection of intellectual property on decreasing transaction costs).
+
+51 Saleh Al-Sharieh and Anne-Laure Mention, ‘The Law and Management of Intellectual Property in Open Innovation Ecosystems’ in Anne-Laure Mention and others (eds), Innovation Education Reloaded: Nurturing Skills for the Future: The Open Innovation Handbook (LUT Scientific and Expertise Publications 2016) 256–57. See also Henry Chesbrough, ‘Open Innovation: A New Paradigm for Understanding Industrial Innovation’ in Henry William Chesbrough, Wim Vanhaverbeke and Joel West (eds), Open Innovation: Researching a New Paradigm (OUP 2006) 2–3 (discussing the differences between the open innovation paradigm and the closed innovation model).
+
+52 Brown (n 6) 22; Kalin Hristov, ‘Artificial Intelligence and the Copyright Dilemma’ (2017) 57 IDEA 431, 438. See also Al-Sharieh, ‘Competitive Advantage in the International Market of Laws’ (n 49) 129–35 (discussing certainty and agility as competitive advantages in copyright law).
+
+53 Copyright, Designs and Patents Act 1988 (UK).
+
+54 ibid s 178.
+
+55 ibid s 9(3).
+
+56 ibid s 11.
+
+57 UK Intellectual Property Office, ‘Artificial Intelligence and Intellectual Property: Copyright and Patents: Government Response to Consultation’ (28 June 2022) para 19 <www.gov.uk/government/consultations/artificial-intelligence-and-ip-copyright-and-patents/outcome/artificial-intelligence-and-intellectual-property-copyright-and-patents-government-response-to-consultation> accessed 26 November 2023; UK Intellectual Property Office, ‘Intellectual Property and Investment in Artificial Intelligence’ (4 July 2022) <www.gov.uk/government/publications/intellectual-property-and-investment-in-artificial-intelligence/intellectual-property-and-investment-in-artificial-intelligence> accessed 26 November 2023.
+
+58 Copyright Registration Number 1188619, Canadian Copyright Database (registered 1 December 2021) <https://www.ic.gc.ca/app/opic-cipo/cpyrghts/dtls.do?fileNum=1188619&type=1&lang=eng> accessed 23 August 2024.
+
+59 Samuelson-Glushko Canadian Internet Policy and Public Interest Clinic (CIPPIC) v Sahni, (Notice of Application, 8 July 2024, Court File No T-1717–24-ID 1), Federal Court, <https://cms.cippic.
+
+60 Judgment No 10 C 13/2023 of 11 October 2023, para 12 <https://mediareport.nl/wp-content/uploads/2024/04/praag-en.pdf> accessed 20 August 2024.
+
+61 Ministry of Culture, Sports and Tourism and Korean Copyright Commission ‘A Guide on Generative AI and Copyright’ (2023) 40 <https://www.korea.net/Government/Briefing-Room/Press-Releases/view?articleId=391&insttCode=A260123&type=N> accessed 20 August 2024.
+
+62 Li v Liu, Beijing Internet Court Civil Judgment (2023) Jing 0491 Min Chu No. 11279, 13 <https://english.bjinternetcourt.gov.cn/pdf/BeijingInternetCourtCivilJudgment112792023.pdf> accessed 20 August 2024.
+
+63 ibid 10–11.
+
+64 ibid 11–12.
+
+65 ibid 15.
+
+66 Thaler (n 7) 149.
+
+67 ibid 149.
+
+68 Letter from the United States Copyright Review Board to Tamara Pester, Esq. (5 September 2023) 1 <https://www.copyright.gov/rulings-filings/review-board/docs/Theatre-Dopera-Spatial.pdf> accessed 21 August 2024. Al-Sharieh S, ‘Competitive Advantage in the International Market of Laws: The Case of Copyright Law’ (2024) 33 Information & Communications Technology Law 115. DOI: https://doi.org/10.1080/13600834.2023.2261345 — — and Mention A L, ‘The Law and Management of Intellectual Property in Open Innovation Ecosystems’ in Anne-Laure Mention and others (eds), Innovation Education Reloaded: Nurturing Skills for the Future: The Open Innovation Handbook (LUT Scientific and Expertise Publications 2016). Balganesh S, ‘The Folklore and Symbolism of Authorship in American Copyright Law’ (2016) 54 Hous L Rev 403. Brown N I, ‘Artificial Authors: A Case for Copyright in Computer-Generated Works’ (2018) 20 Colum Sci & Tech L Rev 1. Chesbrough H, ‘Open Innovation: A New Paradigm for Understanding Industrial Innovation’ in Henry William Chesbrough, Wim Vanhaverbeke and Joel West (eds), Open Innovation: Researching a New Paradigm (OUP 2006). DOI: https://doi.org/10.1093/oso/9780199290727.001.0001 Davis M H, ‘Extending Copyright and the Constitution: “Have I Stayed Too Long?”’ (2000) 52 Fla L Rev 989. DOI: https://doi.org/10.2139/ssrn.240014

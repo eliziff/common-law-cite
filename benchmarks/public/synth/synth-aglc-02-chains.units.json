@@ -1,0 +1,43 @@
+{
+  "doc": "synth-aglc-02-chains",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Proportionality and statutory arbitration interact closely. Recent articles trace the divergence.",
+      "footnoteRefs": [
+        [
+          1,
+          59
+        ],
+        [
+          2,
+          97
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Tesseract International Pty Ltd v Pascale Construction Pty Ltd [2024] HCA 24 ('Tesseract'), at [12]; William Partlett, 'Australian Popular Political Constitutionalism' (2024) 52(2) Federal Law Review 180.",
+      "footnoteRefs": []
+    },
+    {
+      "id": "footnote:2",
+      "kind": "footnote",
+      "ordinal": 2,
+      "footnoteId": 2,
+      "noteNumber": 2,
+      "restartSequence": 0,
+      "text": "Partlett (above n 1) 185–186; Ibid., 190.",
+      "footnoteRefs": []
+    }
+  ]
+}

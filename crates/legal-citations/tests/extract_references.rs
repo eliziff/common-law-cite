@@ -390,6 +390,7 @@ The Court at para 12 noted US, s 5 and Justice Brown at para 7 agreed.";
         text,
         &Options {
             resolve: true,
+            split_tier: legal_citations::SplitTier::Moderate,
             ..Options::default()
         },
     );
@@ -442,4 +443,59 @@ The Court at para 12 noted US, s 5 and Justice Brown at para 7 agreed.";
     assert!(!found.iter().any(|c| c.span.text.contains("Justice")));
     assert!(!found.iter().any(|c| c.span.text == "US"));
 }
+
+#[test]
+fn access_dates_and_forward_cross_refs_are_not_citations() {
+    let url_only = extract(
+        "Available at: http://www.achpr.org/communications/ (Accessed: 17 October 2022).",
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
+    assert_eq!(url_only.len(), 1);
+    assert_eq!(url_only[0].authority, legal_citations::Authority::Webpage);
+    assert!(url_only[0].span.text.contains("achpr.org"));
+
+    assert!(cite("(Accessed: 17 October 2022).").is_empty());
+
+    let forward_only = cite("See discussion, infra. See also note 12 infra. Compare below n 9.");
+    assert!(!forward_only.iter().any(|c| c.form == Form::Supra));
+
+    let back_variants = cite("Jordan (n 2 above) [5]. As above. For reasons as above, this differs. As above noted, this differs. Smith, note 12 above. Idem.");
+    assert!(
+        back_variants
+            .iter()
+            .any(|c| c.form == Form::Supra && c.fields.note == Some(2)),
+        "expected `(n 2 above)` as Supra note 2 in {back_variants:#?}"
+    );
+    assert!(
+        back_variants
+            .iter()
+            .any(|c| c.form == Form::Supra && c.fields.note == Some(12)),
+        "expected `note 12 above` as Supra note 12 in {back_variants:#?}"
+    );
+    let ibids: Vec<&str> = back_variants
+        .iter()
+        .filter(|c| c.form == Form::Ibid)
+        .map(|c| c.span.text.as_str())
+        .collect();
+    assert_eq!(ibids, vec!["As above", "Idem."], "got {back_variants:#?}");
+
+    assert!(
+        cite("Appellants’ Case (24 May 2022) at para 5; Respondents’ Case (6 July 2022).").is_empty(),
+        "plural possessive filings must not match news_grammar"
+    );
+
+    let jr_and_dash = cite("In R (Hamid) v Secretary of State for the Home Department, and Civil Procedure Regulation - clauses 9(1) and 10(1).");
+    assert!(
+        jr_and_dash.iter().any(|c| c.span.text == "R (Hamid) v Secretary of State for the Home Department"),
+        "expected R (Applicant) v Respondent in {jr_and_dash:#?}"
+    );
+    assert!(
+        jr_and_dash.iter().any(|c| c.span.text == "Civil Procedure Regulation - clauses 9(1) and 10(1)"),
+        "expected dash-separated legislation pinpoint in {jr_and_dash:#?}"
+    );
+}
+
 

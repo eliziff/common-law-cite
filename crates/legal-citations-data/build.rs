@@ -87,11 +87,14 @@ fn compiled_grammar() -> Vec<u8> {
 
     for (table_idx, (_name, table)) in corpus["tables"].as_object().unwrap().iter().enumerate() {
         let defs_start = (def_rows.len() / 2) as u32;
+        let mut current_defs = HashMap::new();
         if let Some(defs) = table.get("defs").and_then(|v| v.as_object()) {
             let mut sorted: Vec<(&String, &serde_json::Value)> = defs.iter().collect();
             sorted.sort_by_key(|(k, _)| *k);
             for (k, v) in sorted {
-                def_rows.extend([strings.id(k), strings.id(v.as_str().unwrap())]);
+                let value = v.as_str().unwrap();
+                current_defs.insert(k.clone(), value.to_owned());
+                def_rows.extend([strings.id(k), strings.id(value)]);
             }
         }
         let defs_len = (def_rows.len() / 2) as u32 - defs_start;
@@ -99,9 +102,11 @@ fn compiled_grammar() -> Vec<u8> {
 
         if let Some(entries) = table.get("entries").and_then(|v| v.as_array()) {
             for entry in entries {
+                let pat_str = entry["pattern"].as_str().unwrap();
+                let flags_str = entry.get("flags").and_then(|v| v.as_str()).unwrap_or("");
                 let id = strings.id(entry["id"].as_str().unwrap());
-                let pattern = strings.id(entry["pattern"].as_str().unwrap());
-                let flags = strings.id(entry.get("flags").and_then(|v| v.as_str()).unwrap_or(""));
+                let pattern = strings.id(pat_str);
+                let flags = strings.id(flags_str);
                 let rust = u32::from(entry.get("rust").and_then(|v| v.as_bool()).unwrap_or(false));
 
                 let (has_source, authority, reason, guides_start, guides_len, linear) =
@@ -113,13 +118,25 @@ fn compiled_grammar() -> Vec<u8> {
                             }
                         }
                         let len = str_pool.len() as u32 - start;
+                        let is_linear = u32::from(match source.get("linear").and_then(|v| v.as_bool()) {
+                            Some(explicit) => explicit,
+                            None => legal_grammar::can_compile_linear(pat_str, flags_str, &current_defs),
+                        });
+                        let is_relaxed = u32::from(source.get("relaxed").and_then(|v| v.as_bool()).unwrap_or(false));
+                        let prefix_bits = match source.get("prefix").and_then(|v| v.as_str()) {
+                            Some("authored") => 1u32,
+                            Some("quoted") => 2u32,
+                            Some("work") => 3u32,
+                            Some(other) => panic!("unknown source.prefix {other:?} on {}", entry["id"]),
+                            None => 0u32,
+                        };
                         (
                             1u32,
                             strings.id(source["authority"].as_str().unwrap()),
                             strings.id(source["reason"].as_str().unwrap()),
                             start,
                             len,
-                            u32::from(source.get("linear").and_then(|v| v.as_bool()).unwrap_or(false)),
+                            is_linear | (is_relaxed << 1) | (prefix_bits << 2),
                         )
                     } else {
                         (0u32, strings.id(""), strings.id(""), 0, 0, 0)

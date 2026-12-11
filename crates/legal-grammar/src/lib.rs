@@ -119,15 +119,28 @@ pub struct GrammarEntry {
     pub source: Option<SourceForm>,
 }
 
+/// Prefix requirement enforced before a secondary form anchor is kept.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PrefixGuard {
+    #[default]
+    None,
+    Authored,
+    Quoted,
+    Work,
+}
+
 /// A secondary citation form: the authority it cites (`journal`, `parliamentary_paper`, ...), the reason the finder
-/// gives for it, the citation guides that prescribe it (every guide's form where it names none), and whether it is read
-/// in the linear dialect rather than the backtracking one.
+/// gives for it, the citation guides that prescribe it (every guide's form where it names none), whether it is read
+/// in the linear dialect rather than the backtracking one, whether it belongs to the relaxed manuscript schema, and
+/// any required preceding work prefix.
 #[derive(Debug, Clone, Default)]
 pub struct SourceForm {
     pub authority: String,
     pub reason: String,
     pub guides: Vec<String>,
     pub linear: bool,
+    pub relaxed: bool,
+    pub prefix: PrefixGuard,
 }
 
 /// An entry of no table, compiled from its pattern alone.
@@ -179,6 +192,7 @@ fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, Str
         let flags = strings.get(entry_rows.get(row, 3)).to_owned();
         let rust = entry_rows.get(row, 4) != 0;
         let has_source = entry_rows.get(row, 5) != 0;
+        let source_flags = entry_rows.get(row, 10);
         let source = has_source.then(|| SourceForm {
             authority: strings.get(entry_rows.get(row, 6)).to_owned(),
             reason: strings.get(entry_rows.get(row, 7)).to_owned(),
@@ -186,7 +200,14 @@ fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, Str
                 .run(entry_rows.get(row, 8), entry_rows.get(row, 9))
                 .map(|sid| strings.get(sid).to_owned())
                 .collect(),
-            linear: entry_rows.get(row, 10) != 0,
+            linear: (source_flags & 1) != 0,
+            relaxed: (source_flags & 2) != 0,
+            prefix: match (source_flags >> 2) & 3 {
+                1 => PrefixGuard::Authored,
+                2 => PrefixGuard::Quoted,
+                3 => PrefixGuard::Work,
+                _ => PrefixGuard::None,
+            },
         });
         let lowercase = str_pool
             .run(entry_rows.get(row, 11), entry_rows.get(row, 12))
@@ -856,6 +877,11 @@ pub fn compile_ecmascript_pattern(id: &str, pattern: &str, flags: &str) -> Resul
     compile_ecmascript_entry_with(&bare_entry(id, pattern, flags), &HashMap::new(), None, false)
 }
 
+/// Whether `pattern` (expanded with `defs`) compiles as an O(n) linear ECMAScript grammar.
+pub fn can_compile_linear(pattern: &str, flags: &str, defs: &HashMap<String, String>) -> bool {
+    compile_ecmascript_entry_with(&bare_entry("probe", pattern, flags), defs, None, false).is_ok()
+}
+
 pub fn compile_ecmascript_backtracking_pattern(id: &str, pattern: &str, flags: &str) -> Result<FancyRegex> {
     compile_backtracking_entry(&bare_entry(id, pattern, flags), &HashMap::new(), true)
 }
@@ -1364,6 +1390,140 @@ mod tests {
                     !entry.entry.pattern.trim_end().ends_with(r"[\w.]+"),
                     "{id} ends in greedy `[\\w.]+` which can swallow trailing sentence periods"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn grammar_discipline_and_anti_bloat_lints() {
+        use serde::Deserialize;
+        use serde_json::Value;
+
+        #[derive(Deserialize)]
+        struct LintVector { groups: Value }
+        #[derive(Deserialize)]
+        struct LintSource {
+            #[serde(default)]
+            linear: Option<bool>,
+        }
+        #[derive(Deserialize)]
+        struct LintEntry {
+            id: String,
+            pattern: String,
+            #[serde(default)]
+            flags: String,
+            #[serde(default)]
+            source: Option<LintSource>,
+            #[serde(default)]
+            vectors: Vec<LintVector>,
+        }
+        #[derive(Deserialize)]
+        struct LintTable { #[serde(default)] entries: Vec<LintEntry> }
+
+        // Frozen cap on existing large regexes: any change may shrink them, never grow them, and no new giant may enter.
+        const LEGACY_RATCHET: &[(&str, usize, usize)] = &[
+            ("cite.provider-routing", 721, 23),
+            ("cite.reporter.splitter", 536, 41),
+            ("cite.secondary.dated", 573, 41),
+            ("cite.parliamentary.record", 719, 27),
+            ("cite.secondary.periodical", 643, 38),
+            ("cite.secondary.intellectual-property", 570, 39),
+            ("cite.case.international", 925, 47),
+            ("cite.foreign.titled-statute", 626, 62),
+            ("cite.foreign.us-code", 722, 33),
+            ("cite.foreign.us-legislative", 1083, 71),
+            ("cite.foreign.civil-court", 643, 47),
+            ("cite.foreign.french-instrument", 631, 42),
+            ("cite.foreign.commonwealth-parliament", 1182, 81),
+            ("cite.statute.title-year", 354, 35),
+            ("cite.us.code-section", 940, 60),
+            ("cite.us.court-rule", 817, 64),
+            ("cite.secondary.law-reform", 1179, 69),
+            ("cite.foreign.french-parliament", 827, 34),
+            ("cite.secondary.report", 1119, 70),
+            ("cite.ca.statute.first", 2507, 95),
+            ("cite.statute.titled", 681, 39),
+            ("cite.journal.article", 1882, 40),
+            ("cite.book.imprint", 1152, 44),
+            ("cite.parliamentary.paper", 1600, 73),
+            ("cite.reporter.parts", 574, 35),
+            ("cite.database", 857, 59),
+            ("cite.parliamentary.commonwealth", 918, 35),
+            ("cite.journal.title-cue", 313, 42),
+            ("cue.citation", 332, 42),
+            ("cue.signal.folded", 865, 42),
+            ("cue.counter-noun", 253, 31),
+            ("cite.ca.court-file", 1233, 42),
+            ("cite.case.unreported", 1166, 40),
+            ("pinpoint.locator", 1361, 87),
+            ("signal.aggressive", 442, 32),
+            ("ref.history", 781, 52),
+            ("format.party.abbreviation", 169, 37),
+            ("source.pure-reference-clause", 821, 30),
+            ("parenthetical.court", 592, 36),
+            ("style.trailing-date", 415, 31),
+            ("title.instrument-kind", 993, 47),
+            ("ref.registry.reading-signal", 410, 39),
+            ("ref.provision.bare-act", 548, 38),
+            ("style.case-single-party", 1282, 70),
+            ("style.statute-title", 1012, 83),
+            ("style.government-author", 461, 34),
+            ("parenthetical.us.post-full", 1217, 82),
+        ];
+
+        let corpus = load_tables().unwrap();
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/tables");
+        let mut paths: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| {
+            let p = e.ok()?.path();
+            (p.extension().and_then(|s| s.to_str()) == Some("json")).then_some(p)
+        }).collect();
+        paths.sort();
+
+        for path in paths {
+            let is_relaxed = path.file_stem().and_then(|s| s.to_str()) == Some("relaxed");
+            let table: LintTable = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            for entry in table.entries {
+                let compiled = corpus.get(entry.id.as_str())
+                    .unwrap_or_else(|| panic!("{}: missing from grammar-corpus.bin", entry.id));
+                let pat = &entry.pattern;
+                let char_len = pat.chars().count();
+                let alts = pat.matches('|').count();
+
+                // 1. Pattern bloat ratchet: linear rules compile in O(n) so only cap total length for readability;
+                //    backtracking rules keep both length and alternation limits.
+                let is_linear = can_compile_linear(&compiled.entry.pattern, &entry.flags, &compiled.defs);
+                if let Some(&(_, max_len, max_alts)) = LEGACY_RATCHET.iter().find(|(id, _, _)| *id == entry.id) {
+                    assert!(char_len <= max_len && alts <= max_alts,
+                        "{} grew past legacy ratchet: len {} (max {max_len}), alts {alts} (max {max_alts})", entry.id, char_len);
+                } else if is_linear {
+                    assert!(char_len <= 1_600,
+                        "{} exceeds linear pattern length budget (len={char_len}; limit len<=1600)", entry.id);
+                } else {
+                    assert!(char_len <= 1_200 && alts <= 50,
+                        "{} exceeds backtracking bloat budget (len={char_len}, alts={alts}; limit len<=1200, alts<=50)", entry.id);
+                }
+
+                // 2. Physical schema separation + vector/linearity discipline on relaxed.json
+                if is_relaxed {
+                    let src = compiled.entry.source.as_ref()
+                        .unwrap_or_else(|| panic!("relaxed entry {} missing source", entry.id));
+                    assert!(src.relaxed, "relaxed entry {} must have source.relaxed = true", entry.id);
+                    assert!(src.linear, "relaxed entry {} must compile linearly", entry.id);
+                    assert_ne!(src.prefix, PrefixGuard::None, "relaxed entry {} must require a work/quote prefix", entry.id);
+                    assert!(!["(?=", "(?!", "(?<=", "(?<!"].iter().any(|tok| pat.contains(tok)),
+                        "relaxed entry {} must not use lookarounds", entry.id);
+                    assert!(entry.vectors.iter().any(|v| v.groups.is_object()),
+                        "relaxed entry {} must have at least one positive vector", entry.id);
+                    assert!(entry.vectors.iter().any(|v| v.groups.is_null()),
+                        "relaxed entry {} must have at least one negative vector", entry.id);
+                } else if let Some(src) = &compiled.entry.source {
+                    assert!(!src.relaxed, "non-relaxed table {} entry {} cannot set relaxed = true", path.display(), entry.id);
+                    if entry.source.as_ref().and_then(|s| s.linear) != Some(false)
+                        && can_compile_linear(&compiled.entry.pattern, &entry.flags, &compiled.defs)
+                    {
+                        assert!(src.linear, "lookaround-free source entry {} should be compiled linearly", entry.id);
+                    }
+                }
             }
         }
     }

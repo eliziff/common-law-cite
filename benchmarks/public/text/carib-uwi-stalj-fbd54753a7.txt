@@ -1,0 +1,367 @@
+Absolute Data Absolutely Violates Human Rights
+
+Alexandra Ghany
+
+Abstract:   Data is a prominent feature of daily modern life. Yet in Trinidad and Tobago, processing of personal data goes largely unregulated. Data protection legislation around the world has become increasingly relevant following the European Union enacting the General Data Protection Regulation (GDPR). Regarded as the toughest data protection law in the world and therefore the gold standard, many countries have adopted legislation which encapsulates the seven core principles of the GDPR. Some countries, such as Brazil and Chile, have even gone so far as to amend their Constitutions to include a new fundamental right to data protection. As far as Trinidad and Tobago is concerned, though its Data Protection Act is mostly aligned with the GDPR, it is only partially proclaimed, rendering it wholly ineffective. Though bound by the Act to uphold the fundamental principles of data protection, there are no means to enforce the Act upon companies, or the government, who wish to collect and store the personal data of citizens for nefarious reasons, such as predatory targeted marketing, discrimination or election tampering. This necessarily violates several human rights, including the rights to privacy, liberty, and non-discrimination. Given these concerning circumstances, Trinidad and Tobago desperately needs to adjust the law, as necessary, if it wishes to adapt to the increasingly digitised society into which the world has evolved.
+
+Keywords:  Data Protection, Human Rights, Constitutional Law
+
+In recent months, various government, finance and manufacturing institutions have all been victims of cyber-attacks. Parliament’s response to this has been to enact a Cyber Crime Bill, but this is more of a reactionary measure than a preventative measure. The purpose of the Cyber Crime Bill is to create punishable offences related to cyber-crimes. While there is a legitimate and obvious need for this, focus should first be placed on the way in which data is stored and processed prior to dealing with breaches by third parties. To do so, the relationship between the data controller and the data subject must be closely examined.
+
+Many companies have some form of a database where they store information, typically demographical, about their customers, such as age, race, nationality, etc. However, traditional database techniques cannot indicate basic things such as trends among customers, and information such as this, and user trends, user preferences, etc. have proven to be very useful to companies. In fact, studies indicate that the use of structured data gives businesses a competitive advantage thus providing a very lucrative incentive for businesses to collect as much data as possible. As such, social media companies have evolved to become an effective tool through which massive amounts of data can be accumulated. When a person likes certain content, such preferences are recorded in order to build a data profile of the user. This allows for platforms to be able to identify and push certain types of content towards a user that they are more likely to engage with based on their data profile with a near perfect accuracy. Commonly referred to as ‘Social Media Big Data’, collectively, this data can be analysed to reveal issues, trends, and other kinds of information. Further to this, information identified as ‘metadata’, which includes personal information on individuals, their location and online activities, and logs and related about the e-mails and messages they send or receive are also stored and accessible by these platforms. This data is not only useful to businesses, but for governments, NGOs, and political parties as well. Social media analytics can examine factors which influence political participation, helping governments and political parties to develop useful strategies for election periods.
+
+Typically, data subjects do not own their data. This is because when people create an account with social media platforms or any website, they agree to the terms and conditions of the platform, which include consenting to the collection, storage and processing of their data. However, these processes can be regulated to protect individual citizens against unjustified collection, storage, usage and dissemination of their personal details. One of the leading pieces of legislation pertaining to data protection is the General Data Protection Regulation (GDPR) enacted by the Council of the European Union. It sets out how data can be accessed and limits the ways in which it can be processed, and largely influences most data protection legislation. In
+
+Trinidad & Tobago, the Data Protection Act was enacted in 2011. However, it was only partially proclaimed, as only the sections which outline the general principles and establish the office of the Information Commissioner and some of his powers are proclaimed, leaving the protection provided by the Act extremely limited.
+
+The misuse of one’s personal data by the government especially can constitute a potential violation of several human rights, both in the domestic and international sphere. On the domestic level, such misuse can affect our constitutional rights to non-discrimination, freedom of thought and expression and privacy. Meanwhile on an international level, as it currently stands, there is no international treaty on data regulation. However, there is a long-recognised right to self-determination in international law, and it is enshrined in both the International Covenant on Civil and Political Rights (ICCPR) as well as the International Covenant on Economic, Social and Cultural Rights (ICESCR). The ICCPR, to which Trinidad & Tobago is a party, articulates the right to self-determination as the right to freely determine one’s own political status and to freely pursue his/her economic, social and cultural development. The ICESCR carries a verbatim definition of the right to self-determination. In examining international case law, it appears that this right has further been expanded in various jurisdictions and has evolved as a right to informational self-determination, that is increasingly becoming accepted in these jurisdictions. Developed by German case law in 1983, the right to informational self-determination, is based on the concepts of dignity and self-determination in the German Constitution. It is articulated as the authority of the individual to decide himself, on the basis of the idea of self-determination, when and within what limits information about his private life should be communicated to others. Italy then also recognized a right to informational self-determination, stating that consent can be considered free only if it appears as a manifestation of the right to informational self-determination, therefore shielded from any pressure, and if it is not conditional upon accepting clauses that bring about any significant imbalance relating to the rights and obligations arising from the contract.
+
+Notwithstanding, each right has limited applicability that may not be expansive enough to encapsulate the nature of a data breach. Moreover, the applicability of these rights varies across jurisdictions whereas data protection rights tend to be similarly applied across the world as most regulations encompass the same core concepts from the GDPR. When it comes to data protection rights especially, the issue is not whether one’s personal data can be processed, as data subjects typically freely give their consent to this, but rather, one’s autonomy over how their personal data is processed. For example, a person from Trinidad and Tobago may be perfectly content with providing his/her phone number to Instagram. However, he/she may not wish that his/her phone number, along with the types of content he/she likes, be shared with a Trinidadian business so that the business may pay Instagram to feature advertisements of their products on the person’s feed.
+
+Thus, it is the foremost objective of this research paper to discern whether a data protection right is worth being created in Trinidad & Tobago. Second, because Trinidad and Tobago’s legislation is not adequately enforced to regulate the ways in which a person’s data can be used by various entities, it will be suggested that there be further legislation implemented, both between the individual and the State by a constitutional amendment, and between companies and the individual by way of amending and fully proclaiming the Data Protection Act. This will be done through an examination of both international and domestic case precedent and legislation.
+
+The Evolution of Rights
+
+The Right to Privacy
+
+In assessing data protection laws, it is often contended that any such data right is merely an extension of the right to privacy. While the veracity of such a statement remains widely debated and somewhat inconclusive, it is worth exploring the right to privacy and its scope to determine whether it is, in fact, applicable to data protection.
+
+In 1890, theorists, Warren & Brandeis, postulated the revolutionary concept of a right to privacy. They described it as the right of each individual to determine, ordinarily, to what extent his thoughts, sentiments, and emotions shall be communicated to others. The theorists however, posited that this right already existed in the common law, as nothing in the law, except where on the witness stand, can compel a man to express his thoughts and opinions. This would later be accepted in Puttaswamy v Union of India, wherein the court ruled unanimously that privacy is a constitutionally protected right in India despite there being no explicit right to privacy in their Constitution. Yet, in American courts, the right was not recognized until 1965.
+
+In 1976, Trinidad & Tobago enacted the Constitution as we know it today, which enshrined the fundamental rights and freedoms of its citizens. Among these rights was the right to privacy. In fact, most Commonwealth Caribbean Constitutions contain the right to privacy. It is worth noting as well though, that in the Commonwealth Caribbean especially, the Constitution is sui generis, in that it is treated as a living instrument whose scope and applicability can evolve to suit the times in which it exists.
+
+As such, when theorists such as Hildebrandt contend that privacy is not merely about the exchange of or access to personal information, but also identity-building and identification, this evolution of the right to privacy can be accepted into law even though the right may not have carried such connotations at the time of its creation.
+
+Hildebrandt essentially posits that the core of privacy is to be found in the idea of identity, in that particular information can be used to identify individuals, constituting a violation of the right. As such, the right to privacy concerns the freedom from unreasonable constraints that creates the freedom to reconstruct one's identity. It is on such a basis that the courts may expand the right of privacy to include a right to data protection.
+
+In so saying, it is worth exploring what the current application of the right to privacy is in Trinbagonian courts.
+
+Keeping in mind that Trinidad & Tobago’s Bill of Rights is modeled after the Canadian Bill of Rights, Canadian case law is relevant in interpreting the scope of the right to privacy as it is stated in the Constitution. Thus, it is worth noting that in the Canadian case R v Dyment the Court accepts that privacy is at the heart of liberty in a modern state as it is grounded in man's physical and moral autonomy and is essential for the well-being of the individual. In the more recent local case of Jason Jones v AG, Justice Rampersad posited that in terms of the right to privacy, human dignity is a basic and inalienable right recognized worldwide in all democratic societies. Attached to that right is the concept of autonomy and the right of an individual to make decisions for herself/himself without any unreasonable intervention by the State. The leading case on privacy in Trinidad & Tobago, however, is Felix v AG wherein the Court recognized the right to privacy as a feature of a democratic society, however further stated that it can at times be curtailed by Parliament where public interest overrides the incentive to uphold such a right. Moreover, the Court echoed the sentiments of the House of Representatives in the Hansard report that if there must be a constitutional invasion, vis a vis a violation of privacy, in order to solve the problem of crime, then such a violation is justifiable. The Court in this case ultimately found s 50(2) of the Police Service Act which allowed photographs of accused or detained persons to be retained even where they are discharged or acquitted to be a violation of the right to privacy. Though, they did not find the retention of the fingerprints of such persons to be a violation on the basis of the margin of appreciation afforded to the State. In so saying, the applicability of the right to privacy in Trinidad & Tobago is often limited due to its substantive nature. Nevertheless, the limited amount of litigation pertaining to privacy within Trinidad & Tobago, let alone the wider Caribbean region, leaves it difficult to discern definitively, the true scope of the right to privacy.
+
+Thus, in order to ascertain the full scope of this right, one can assess how it has been treated by other Commonwealth jurisdictions.
+
+Generally, in the Commonwealth, there are several variances in terms of the applicability of the right to privacy. Firstly there are the traditional ‘broad’ privacy rights, which are expressed to protect individuals from interference with his or her private or family life, and well as the privacy of the home and correspondence. Secondly, there are ‘search and entry’ provisions which, in their expression, are directed towards protections concerning search of the person and privacy of/search of/entry unto property, and may include an expression of privacy of communications. Thirdly, there are jurisdictions where there is no express provision relating to privacy at all, such as in India.
+
+Aside from constitutional protection though, as previously mentioned, Trinidad & Tobago is also a party to the International Covenant on Civil and Political Rights, which includes a right to privacy, thereby compelling them to uphold this right as a matter of international obligation. As such, looking at the international interpretation of the right to privacy can be helpful to discern how it is to be applied in contracting State parties, including Trinidad & Tobago. According to the UN Human Rights Committee’s (UNHRC) General Comment No. 16, the protection of privacy is relative, but nevertheless, information relating to an individual’s private life should only ever be accessed by the State where it is essential in the interests of society as understood under the Covenant.
+
+In other words, the general effect of this Comment is to establish that the right to privacy includes protection against the collection of personal information by the State without one’s consent. The UNHRC General Comment also points out that Article 17 of the ICCPR provides for the right of every person to be protected against arbitrary or unlawful interference with his privacy, family, home or correspondence as well as against unlawful attacks on his honour and reputation. In reference to the Article, the Committee observes that while an inference with privacy can be provided for by law, the interference must still not be arbitrary in any way. According to the general comment, arbitrary interference can extend to interference provided by law, and this will constitute a breach of Article 17. Moreover, the UNHRC posits that State parties have not given enough consideration to this. This is quite apparent when one observes that there was virtually no discussion in Felix v Attorney General on whether the alleged interference was arbitrary, only whether it was permissible by law. This is to say, there appears to be a lacuna in the law when it comes to the domestic and international interpretations of the right to privacy.
+
+As it pertains to data protection, this gap in the law can be therefore exploited by the government to cause citizens to divulge their data even where it may not be necessary so long as it is permissible by law. For example, the recent COVID-19 pandemic has exposed an opportunity for the creation of conditions where personal information such as medical records can be collected by governments. For instance, one Canadian province enacted legislation that compelled health care workers to report individuals who were tested and diagnosed with COVID-19 to the local public health authority. Though in that instance the legislation was legally justifiable and not arbitrary, if another pandemic were to occur, and the right Government of Trinidad and Tobago decided to enact legislation which similarly compelled the disclosure of medical records, based on the domestic case law, it cannot be guaranteed that the arbitrariness of such a disclosure would be questioned. Notwithstanding, there would not be a functional framework of data regulation in the country to guide such disclosure since the Data Protection Act is not fully proclaimed and is barely functional.
+
+Data Protection Rights
+
+In 1973, Germany enacted the world’s first data protection law, but it was not until the European Union Council’s General Data Protection Regulation (GDPR) was published in 2016 that such stringent data protection regulations around the world became popularized. The GDPR outlines 7 core principles: (i) Lawfulness, fairness and transparency; (ii) Purpose limitation; (iii) Data minimization; (iv) Accuracy; (v) Storage limitation; (vi) Integrity and confidentiality (security); and (vii) Accountability. Somewhat contrastingly though, its predecessor, the Data Protection Directive (DPD) identifies 7 core principles with some semantic differences. These are (i) Notice; (ii) Purpose; (iii) Consent; (iv) Security; (v) Disclosure; (vi) Access; and (vii) Accountability. One of the key aspects of both pieces of legislation though, is the data minimization requirement, which means that “companies are prohibited from collecting, using and retaining data unless they obtain consent or have another compelling reason to process the data.” This is the consent principle in the DPD. The cost of this, however, is that as a result, European countries do not lead in information-driven sectors such as e-commerce, cloud computing, Software as a Service (SaaS) and social networks. This is to say, there is an economic incentive in limiting the protection afforded by data protection legislation.
+
+According to the DPD, personal data includes a person’s name, photo, email address, phone, address, or any personal identification number (social security, bank account, etc.), whereas according to the GDPR, IP addresses, mobile device identifiers, geo-location, and biometric data (fingerprints, retina scans, etc.) all constitute personal data.
+
+Currently, 137 of 194 countries have put in place legislation to secure data protection and privacy. Of all 194 countries, 71% have legislation, 9% with draft legislation, and only 15%have no legislation whatsoever. In Trinidad & Tobago, legislation pertaining to data protection was enacted in 2011. The Data Protection Act was heavily influenced by UK law, but remains ineffective as it is only partially proclaimed.
+
+The Separation of Data Rights and Privacy Rights
+
+Internationally, the right to privacy is regarded as a civil and political human right, as it is featured in the International Covenant on Civil and Political Rights. As
+
+Trinidad and Tobago is a signatory to this treaty, they are obligated to ensure that this right is upheld. However, in Trinidad & Tobago, the right to privacy is also a constitutional right, as it is enshrined in section 4(c) of the Constitution. On the other hand, the right to data protection may also be viewed as a civil and political human right since it is perceived as having stemmed from the right to privacy. Though, in previous international case law, the two rights appeared to be conjoined. In Digital Rights Ireland for example, the CJEU observed the important role protection of personal data plays in upholding the right to respect for private life. However, in the Schrems case, the CJEU retrospectively interpreted the EU Data Protection Directive as implementing the right to data protection as guaranteed under Article 8 of the Charter of Fundamental Rights of the European Union.
+
+However, this may be because had the data protection right not been read into the right to privacy, there would have been no avenue of recourse in these instances. In so saying, the connection between the right to privacy and the right to data protection is merely expedient in that it exists only to account for the lacuna in the law. This solution though, lacks longevity in its applicability. This is because the right to privacy can be subjectively interpreted varying on jurisdiction, whereas the right to data protection is objectively interpreted. This right must be interpreted objectively because of the subject matter of its applicability. Inherently, data protection is a global issue as the data controller is typically a company with a global userbase. This is not to infer that governments cannot also be subject to data protection laws, however the potential for data breaches by companies are substantially more significant as they have a commercial interest at stake.
+
+Furthermore, as previously stated, the right to privacy on an international level is different from the right to data protection in that it is much more substantive whereas data protection is procedural in nature. In fact, in Bavarian Lager, the Court of First Instance postulated that ‘not all personal data are by their nature capable of undermining the private life of the person concerned’. They evidenced this by pointing to the fact that in the Data Protection Directive, reference is made to data which are capable by their nature of infringing fundamental freedoms of privacy, and which should not be processed unless the data subject gives his explicit consent. In so saying, data protection is not simply just about informational privacy, but also informational autonomy.
+
+The effect of data regulation and the nature of the right to privacy must also be taken into account.   Data regulation may drive innovation forward in terms of security practices by both the State and the private sector.
+
+Where they may now have a responsibility to ensure the protection of specifically the data in their possession, they would be encouraged to take extra measures to ensure compliance with such a responsibility. Further to this, according to the Charter of Fundamental Rights of the European Union, the right to protection of personal data is regarded as a fundamental right. This right exists in the Charter alongside the right to privacy. In short, the European Union clearly regards the two rights as separate.
+
+Why Data Rights Are Human Rights
+
+In order to justify data protection rights as human rights, it must first be determined what constitutes a human right. Human rights are generally regarded as inherent and inalienable. Many academics fall under the ‘essentialist’ camp, contending that human rights arise from some essential feature of the human being or morality. For example, theorist David Little postulated that there are universal, and even ‘objective,’ moral standards that are associated with existing human rights norms, which is to say, human rights can exist independently of our acknowledgement because they are rooted in the undeniable naturalness of morality. Though this can serve to be a pernicious doctrine, since racial discrimination was not perceived as wrong or a violation of human rights for centuries. In fact, enslavement was at one point contended to be morally righteous, as the former colonizers claimed that they were giving the enslaved people salvation. This is to say, moral intuitions may provide a strong sense of how to live and which actions to condemn, but they cannot be the ground for human rights.
+
+As such, some academics of the 20th century and forward tend to adopt a contrasting, non-essentialist view. For example, political philosopher Hannah Arendt, in attempting to understand how totalitarianism could possibly come about, posits that human rights are only enforceable where they are conferred unto individuals by the State and can be enjoyed within the State. However, she goes on to further state that the State alone is not responsible for the creation of human rights, as more often than not, the enforcement of human rights is contrary to the State’s interests. To truly be cemented as a human right, a collective will of the people is required. As Arendt postulates: we become equal as members of a group on the strength of our decision to guarantee ourselves mutually equal rights. Our political life rests on the assumption that we can produce equality through organization.
+
+Though Arendt's theory is formed against the backdrop of the Holocaust, it holds value to the discussion on data rights being human rights because in essence, she seeks to posit that the enforceability of human rights is reflective of society. She postulates that the Nazis were able to achieve systemic deprivation of human rights through making people stateless, as it is impossible to protect human rights once an individual had lost her place in a political community. Moreover, Arendt contends that human rights are not given by nature or granted by the state but created through human decision and determination. Philosopher Beth Singer, takes a similar view to Arendt, as she rejects the notion that human rights are self-evident and not dependent upon membership in a community. She further argues that the basis of human rights is the nature of community or in the requirements of social interaction. In other words, human rights are based on the social norms necessary to organize behavior, to understand what to expect of others, to have a common purpose, goals and an understanding of these. In so saying, because we now live in an increasingly digital world, where data forms part of daily life for hundreds of millions of people, if not billions, protection of such data must now become a human right. Especially considering that many entities, both the government and private sector included, can now use persons’ data to their benefit, data has become a part of modern communities and political systems.
+
+Around the globe as well, many countries are beginning to recognize this fact. For instance, the European Union regards the right to data protection as a fundamental right, enshrining it in Article 8 of the EU Charter of Fundamental Rights. Brazil has also very recently amended its Constitution to include a right to data protection. One Brazilian Senator stated that:
+
+Personal data belongs rightfully to the individual and the individual alone. It is up for the individual, and only to the individual, to choose to whom these data can be revealed and in what circumstances, except in very well outlined legal settings, as is the case of criminal investigations under due process.
+
+The Impact of Evolved Communication
+
+Technology on Data Protection
+
+To reiterate, personal data is very lucrative for businesses especially. Customer data can typically be collected in three ways: by directly asking customers, by indirectly tracking customers, and by appending other sources of customer data to your own. For the purposes of this paper, the indirect methods are most interesting. At first instance, data is collected directly, for example when a DNA sample is sent to a genomics company to figure out one’s ancestry. However, this data from the DNA sample may then be sold to pharmaceutical firms. In addition to this, many apps ask users for location permissions so that they may be shown custom advertisements.
+
+Yet, users may be unaware that this location data may be sold to firms to analyze which retail stores they frequent. In both cases, the consumer accepts the services provided by the companies in exchange for the companies monetizing their data. This is the business model of many companies such as Meta (formerly known as Facebook) and Google. Their core products, including Instagram, WhatsApp, Messenger, Gmail, and Google Maps, are free for persons to use as the data they provide to the companies is almost invaluable. For example, in the UK alone, with 42 million Facebook users, Meta (Facebook’s parent company) makes US$37 billion on average every year. Thus, in Google v CNIL, the court clarified that the information provided to users must enable them to determine the scope and consequences of the processing operation in advance in order to avoid being caught off guard as to the way that their personal data is to be used.
+
+Under European law, data ‘processing’ has a broad definition that: includes collection, recording, organization, structuring, storage, adaptation or alteration, retrieval, consultation, use, disclosure, transmission, dissemination, making available, alignment, combination, restriction, erasure or destruction, manually or by automated means, of data. Even where companies redact or delete personal data, under European laws, this constitutes processing, and the general prohibitions and data minimization requirements are invoked. According to the GDPR specifically, processing data is where the seven core principles become relevant. First, data must be processed lawfully, fairly and in a transparent manner in relation to the data subject. Second, data must be collected for specified, explicit and legitimate purposes, including but not limited to public interest, scientific or historical research, or statistical purposes. This is the purpose limitation requirement. Third, the data must be adequate, relevant, and necessary in relation to the purpose of its collection, this being the data minimization requirement. Fourth, the data must be accurate, with every reasonable step taken to ensure that inaccurate information is rectified. Fifth, the data must be kept in a form which permits identification of data subjects for no longer than is necessary for the purposes for which the personal data are processed. Though, personal information can be stored for longer periods so far as it conforms with the purpose limitation requirement. Sixth, data must be processed in conformity with the integrity and confidentiality principle, in a manner that ensures appropriate security of the personal data, including protection against unauthorized or unlawful processing and against accidental loss, destruction or damage. Lastly, the responsibility of compliance with these requirements in processing the data is imposed on the data controller.
+
+As aforementioned, many companies sell the data they collect to third parties. Coined by former Harvard Business School professor Shoshana Zuboff, ‘surveillance capitalism’ is an economic ‘logic of accumulation’ that involves extracting personal data in often-unrecognizable ways, creating ‘new markets for behavioral prediction, modification, and control’ that exploit this data as its primary resource. In short, by users providing a constant stream of photos, likes, and other useful data, companies such as Google and Facebook can use this to map relationships, measure emotional responses, and effectively deliver targeted ads. As a result, underdeveloped and developing countries without proper privacy laws or data protection laws are especially susceptible to the excessive and invasive collection, processing and storage of citizens’ data, sometimes even without their knowledge or consent. This is so because since data is so useful in predicting the behaviours of users, it is extremely lucrative for companies to go to countries where the data laws are not as stringent as the GDPR so that they may collect the maximum amount of data possible.
+
+Why Data Regulation Matters
+
+In 2018, British consulting firm Cambridge Analytica was implicated in a massive data breach as it related to the U.S. 2016 Presidential Election. The firm had improperly obtained the personal data of millions of Facebook users in order to create manipulative and biased marketing techniques to influence the U.S. elections all without the knowledge of the Facebook users. Not long after this scandal broke, it was revealed that the same had occurred with respect to the 2015 Trinidad and Tobago general elections. Cambridge Analytica, using the Facebook data acquired, worked under the United National Congress (UNC) to create the ‘Do So’ campaign, designed to suppress Afro-Trinidadian voters under the guise of a grassroots protest movement by specifically featuring the campaign on their Facebook feeds. Though the investigation into the matter remained inconclusive and was closed, this would have constituted a violation of section 4(i) of the Constitution, which guarantees the right to freedom of thought and expression, as persons would not have been able to have the freedom to hold opinions and ideas without interference by public authority considering that their views were unconsciously altered as they were continuously subjected to targeted propaganda unbeknownst to them. This may seem like a rash observation, however, according to research, the psychological effect of targeted advertisements is quite strong, and can even change how users feel about themselves, let alone their behaviour. Hence, it is not a far stretch to say that if Cambridge Analytica really was hired by the UNC to create a targeted campaign, then it is entirely possible that such a campaign effectively altered citizens’ opinions. Thereby, they would have interfered with the right to freedom of thought and expression. But what is the threshold for such interference to constitute a violation of the right? Though Trinidad and Tobago has limited precedent on this right, one can be guided by the interpretation of the right by regional courts. In the Guyanese case, McEwan et al v Attorney General of Guyana, the Court affirms the principle in National Legal Services Authority v Union of India and Ors that freedom of expression includes the expression of one’s identity through words, dress, action or behaviour. It then follows that a person’s support for a political party, or rather their abstinence from voting, is a behaviour which is an expression of their identity for the purposes of the right to freedom of expression. Moreover, this purposive approach should be taken in interpreting the right as Minister of Home Affairs v Fisher dictates that the austerity of tabulated legalism should be avoided in order to give full measure of the fundamental rights and freedoms conferred by the constitution which is to be treated as a living instrument. In short, the right to freedom of thought and expression must be generally interpreted, especially since this method of interpretation was accepted by Trinbagonian courts in Suratt v Attorney General. Thus, when data is not heavily protected, it can result in serious violations of human rights.
+
+As it concerns the GDPR, where data controllers contravene certain provisions of the legislation, including the seven core principles, they can be fined up to 4% of their global annual turnover from the preceding year or €20,000,000, whichever is larger. While 4% or €20 million may seem like a mere slap on the wrist, this is not the case, as just last year, Amazon was fined a whopping €746 million for its violation of the GDPR. While Amazon contended that they did not disclose the personal data of their users to a third party therefore there was no data breach, this was an almost irrelevant submission. In reality, their violation was encapsulated by their failure to ensure transparency in the processing of their users’ data. Whilst one of the core functions of the GDPR is to ensure data security, ensuring that data is processed fairly is another core function of the GDPR. To that end, consent alone is not sufficient to illustrate fairness. Data subjects must be able to understand what they are consenting to. As such, the GDPR imposes an obligation on data controllers to use clear, plain language in explaining how the data is going to be used, why and by whom. Amazon in this case failed to do so, and as such this large fine was imposed on them. Moreover, Amazon is not the only company to incur such a significantly large fine. As a matter of fact, WhatsApp, Facebook, Google, etc. have all incurred fines of €50 million and exceedingly well over thereof.
+
+Domestic Legislation
+
+Coming into force in 2012, the Data Protection Act is the sole legislation in Trinidad and Tobago that deals with data protection. However, as it currently stands, it is only partially proclaimed. Specifically, sections 1 to 6 (Part I), sections 7 to 18, 22, 23, 25(1), 26 and 28 (of Part II), and section 42(a) and (b) (of Part III) are proclaimed.
+
+Section 1 is the short title and commences the act, section 2 carries the definitions of the Act, section 3 binds the State, and section 4 outlines the objective of the act. Section 5 defines the instances in which the applicability of the act is limited, and section 6 outlines the general privacy principles, which are very similar to those enshrined in the GDPR. Sections 7 to 18 establish the offices of the Information Commissioner and his functions, the Deputy Information Commissioner, and the staff. This portion of the Act also establishes the removal process, among other more minor things. Though funnily enough section 19, which confers unto officers appointed by the Commissioner to inspect and conduct enquiries on his behalf, as well as sections 20 and 21 which confers upon the commissioner the power to conduct enquiries and investigations of public and private bodies respectively are all not proclaimed. Section 22 of the act deals with how expenses incurred by the expenses and accounts of the office of the Information Commissioner are to be treated and section 23 declares what kind of statements made to the Commissioner are not admissible in court. Yet, section 24, which asserts what is privileged information, is not proclaimed. Additionally, the proclaimed section 25(1) precludes the Information Commissioner from disclosing information obtained in performing their duties, powers and functions under this Act, but section 25(2) which authorizes the Commissioner to disclose such information in certain specified circumstances is not proclaimed.
+
+Though, the Commissioner enjoys protection from the courts by virtue of section 26, which is proclaimed. The Commissioner is also directed to publish a list of countries which have comparable safeguards for personal information as provided by this Act by section 28. In observance of the proclaimed provisions and being especially cognizant of the substance of the provisions which remain unproclaimed, one can easily surmise that the Act in its current state does not seek to confer unto the Commissioner any authority with which they can meaningfully ensure adherence to the obligations of the act. Lastly, section 42(a) and (b) govern two instances whereby personal information can be disclosed, being where that information was collected or compiled by the public body or for a use consistent with such a purpose or where it is in accordance with any law which allows any such disclosure.
+
+As it regards penalties, persons committing offences under the Act are liable, at maximum, to a fine of up to TTD $100,000 or to imprisonment for a term of not more than five years. Body corporates are, at maximum, liable to a fine of TTD $500,000. Alternatively, where a corporation contravenes any of the provisions of the Act, the Court may impose a fine of up to 10% of the annual turnover of the enterprise. However, the penalties portion of the Act is not proclaimed, thus technically, these penalties are rendered unenforceable.
+
+From a structural standpoint, the appointment process of the Information Commissioner is a matter of concern. In the earlier drafted version of the legislation, the Information Commissioner, then called the ‘data commissioner’ was supposed to be appointed by the President in consultation with the Prime Minister and the Leader of the Opposition. However, the Act now only provides that the Commissioner be appointed by the President. Though on paper, this would be a move that appears to exclude politics entirely from the appointment of the Information Commissioner, as the President acts in an independent capacity, some members of parliament did not agree with this. In fact, these fears were expressed in a parliamentary sitting where the Bill was discussed, as one minister posited that if that commissioner is appointed by the President, in effect, he is appointed by the Prime Minister since the President acts on the instructions effectively of the Prime Minster. Considering that the Act binds the State, the Information Commissioner is an inherently political office. The President even appoints the Chief Justice in the advice of the Prime Minister and Opposition Leader. To reiterate as well, alongside this, the act precludes the Information Commissioner from being subject to the courts for anything done, reported or said in good faith in the exercise or performance or the intended exercise or performance of their duties, powers or functions despite the act having been passed and partially proclaimed in 2011. Thus the power conferred on the Information Commissioner is nearly unchecked, if not entirely so. The act is therefore almost completely useless, as there is no one to oversee and monitor compliance with the act since a Commissioner has not been appointed, notwithstanding the fact that breaches would not be punishable since the penalties portion of the Act is not proclaimed and therefore unenforceable.
+
+In contrast, according to the GDPR, any company which processes data of citizens within the European Union is subject to its provisions. This means that even where the company processing data is not actually established in the EU, so long as its services are offered and used there, companies must confirm with the principles of the GDPR. In so saying, the GDPR has an effect on most major companies globally. In comparison, this is not the case domestically. The Data Protection Act provides that personal information collected in Trinidad & Tobago should only be stored and accessed in Trinidad & Tobago unless the data controller has obtained consent from the data subject or the information is stored in or accessed from a jurisdiction that has comparable safeguards as provided by the Act. The Act is however silent on what constitutes comparable safeguards and instead leaves it to the discretion of the Information Commissioner, who must publish a list of countries which have comparable safeguards for personal information as provided by the Act in the Gazette and at least two other daily newspapers. However, the Act does not specify how often or when this list must be published. Nevertheless, to date, no such list has ever been published yet despite this part of the Act being proclaimed.
+
+Recommendations
+
+Trinidad and Tobago has been regarded as an economic powerhouse in the Caribbean region for quite some time now. However, in order to maintain that status, it must evolve and adapt to new changes in society. Data has now become a large part of modern societies and as such, Trinidad and Tobago must employ proper legislation in order to guide the development of how data is used in our society going forward. In doing so, not only will individual rights be guaranteed, but cross-border data flows and trade, which will enable an environment for egovernment and data sharing at the national and regional levels. The COVID-19 pandemic especially, has illuminated the need for better access to e-government services and digital tools for citizens as a means of managing the health crisis by sharing health data, and even by using mobile tools such as contact tracing apps. However, if the government intends to pursue these technological advancements for a better functioning society, citizens’ rights must first be adequately safeguarded. As such, Trinidad and Tobago can take note from Brazil, and amend the Constitution to include a right to the protection of personal data, if only to further reinforce legal certainty on the subject matter. Although, an added benefit of creating a constitutional right to data protection is that where the government unlawfully or arbitrarily accesses a citizen’s data, the courts are able to exercise jurisdiction over the matter. According to the current Data Protection Act, where a public body is suspected of violating the provisions of the act, rather than submitting a claim to the court, the affected party is instead directed to make a complaint to the Information Commissioner. Instead of the court, the Commissioner possesses the authority to dismiss or investigate any matters relating to infringing the provisions of the act and may make quasi-judicial decisions to remedy the situation. An aggrieved person may only have access to the court where it is a matter of judicial review of the Commissioner’s decision. Thus, by creating a constitutional right to data protection, persons are enabled access to the court where the government misuses their data, or accesses it in an unlawful or arbitrary manner.
+
+That being said, the Data Protection Act still holds value as it can regulate the relationship between data subjects and private companies, both local and international. Though, there are amendments that should be made to improve the legislation and its effectiveness. For instance, because there is wide authority and power conferred on the Information Commissioner, a certain level of impartiality must be guaranteed. As such, the President should be compelled to appoint the Commissioner on the advice of both the Prime Minister and the Leader of the Opposition. Alternatively, a private body can perform the role of monitoring compliance, similar to in England. Additionally, rather than allowing the home country of companies which have comparable safeguards to regulate their data processing, international companies should be subject to the laws of Trinidad and Tobago so long as the data subjects reside in its territory. After these amendments are made, the Data Protection Act should then be fully proclaimed, and an Information Commissioner be appointed so that the act may become functional.
+
+One final recommendation for better data protection in not only Trinidad and Tobago, but the wider Caribbean region is the creation of a regional multilateral treaty on data protection regulation. This will serve the purpose of creating harmonized data protection standards in the region with potential for cross-border enforcement. Moreover, it solidifies the region as a unified stronghold for data regulation, dissuading companies from coming to the region and engaging in unlawful data practices. As it currently stands, the data regulation standards are not homogenous across the region. In fact, in one study, several Caribbean countries were examined, using the GDPR as the benchmark. This study found that the legislation of some countries, such as Jamaica and Barbados, were more aligned with the GDPR, thus possessing adequate safeguards, where the legislation of other countries, such as Belize, Antigua and Barbuda and the Bahamas were barely aligned with the GDPR. By collectively aligning our data protection laws in the region, and having those laws be on par with the protection afforded by the EU framework, the Caribbean can gain a competitive advantage in the global market. This is because an aligned framework can help public and private sectors facilitate data flows with EU countries and other trading partners such as the United States. They achieve this by building trust in the general public that their data will be protected even when it is collected by a company outside of one’s own country. For instance, if a Trinbagonian is aware that their data when purchasing a product online is protected because the company that they are purchasing from is subject to the region’s strict laws surrounding data protection, then they will be more inclined to engage in such international e-commerce. However, the region must be unified in this approach for it to be effective so that the jurisprudence surrounding data protection can be properly developed. For example, the data protection framework established should be regularly reviewed and scrutinised. As such, sharing the challenges of legislative gaps or deficiencies, or barriers to implementation or enforcement, can enrich the work of policymakers from all Caribbean countries.
+
+Conclusion
+
+Though data breaches can constitute a violation of several human rights, including the right to privacy, the right to non-discrimination, freedom of thought and expression, etc., a right to protection of data should nevertheless be created in Trinidad and Tobago because it is a procedural right in nature whereas the other aforementioned rights can have varying applicability. In cases where such substantive rights are concerned, the State is often afforded a larger margin of appreciation as seen in Felix v AG, but if a procedural right is introduced, the State may find more difficulty in attempting to justifiably curtailing this right. A lesson that Trinidad and Tobago can learn as well from Europe in regards to data protection regulation is the value of a multilateral treaty. One of the reasons the GDPR has been so effective is due to the fact that multiple countries have a standardized set of regulations. As a result, these countries can hold each other accountable in their adherence to the regulations. Additionally, having several countries present a united front on what is accepted practice in processing data further compels international companies to engage in more ethical practices.
+
+On the matter of the relationship between businesses and the average consumer, the use of personal data by businesses is not inherently problematic. As a matter of fact, some persons may actually prefer the services they use to be customised to their likes and demographic. However, where consumers are unaware of what data is being collected, how their data will be used, and where their data is not anonymised, the problem is presented. To reiterate, the issue in this dynamic is not whether data should be collected, processed and stored, but how data controllers go about doing so. The current Data Protection Act meant to dictate such is by no means weak, rather, it is a strong framework that can potentially help to usher in a new era of technological innovation in Trinidad and Tobago. However, because it is not fully proclaimed, it cannot be expected to be of any meaningful use, as it remains essentially inoperative. Although, even where it is proclaimed, the act may still be deficient as it fails to adequately deal with jurisdiction. Once more, a lesson can be learnt from the framework set out by the GDPR, which stipulates that its regulations are subject to any body which collects data from persons within the European Union. Similarly, where an entity wishes to collect data from nationals of Trinidad and Tobago, such entities should be subject to the laws of Trinidad and Tobago.
+
+Further, the act is silent as to the protocol for when an entity is from a jurisdiction which does not have comparable safeguards.
+
+In closing, through implementing the aforementioned recommendations, Trinidad & Tobago can successfully acclimatize to a digital society.
+
+1 Denyse Renne, ‘Held to Ransom by Cyber Attacks’ Daily Express (Port of Spain, 1 May 2022) <https://trinidadexpress.com/news/local/held-to-ransom-by-cyber-attacks/article_625204e6-c8f4-11ec-a2c2-735c29515c62.html> accessed 7 May 2022.
+
+2 ibid.
+
+3 ibid.
+
+4 William Ribersky, Derek Xiaoyu Wang and Wenwen Dou, ‘Social Media Analytics for Competitive Advantage’ (2014) 38 Computers & Graphics 328.
+
+5 ibid.
+
+6 Stefan Stieglitz and others, ‘Social Media Analytics – Challenges to Topic Discovery, Data Collection, and Data Preparation’ (2018) 39 International Journal of Information Management 156.
+
+7 ibid.
+
+8 ibid.
+
+9 Paul De Hert and Serge Gutwirth, ‘Data Protection in the Case Law of Strasbourg and Luxembourg: Constitutionalisation in Action’ in Serge Gutwirth and others (eds.), Reinventing Data Protection (Springer 2009).
+
+10 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1.
+
+11 Chap 22:04.
+
+12 Constitution of the Republic of Trinidad and Tobago, s 4.
+
+13 International Covenant on Civil and Political Rights (adopted 16 December 1966, entered into force 23 March 1976) 999 UNTS 171 (ICCPR), art 1.
+
+14 International Covenant on Economic, Social and Cultural Rights (adopted 16 December 1966, entered into force 3 January 1976) 993 UNTS 3 (ICESCR), art 1.
+
+15 Judgment of 15 December 1983, 1 BvR 209/83, BVerfGE 65.
+
+16 Judgment of 15 December 1983, 1 BvR 209/83, BVerfGE 65.
+
+17 The Italian Data Protection ruling of 28 May 1997, Bollettino 'Cittadini e Society dell'Informazione', Anno I -May/July 1997 - Il Foro italiano, 3 (1997).
+
+18 The Italian Data Protection ruling of 28 May 1997, Bollettino 'Cittadini e Society dell'Informazione', Anno I – May/July 1997 - Il Foro italiano, 3 (1997).
+
+19 Maya Tzanou, ‘Data Protection as a Fundamental Right  v Next to Privacy? “Reconstructing” a Not So New Right’ (2013) 3 International Data Privacy Law 88.
+
+20 Samuel D. Warren and Louis D. Brandeis, ‘The Right to Privacy’ (1890) 4 Harvard Law Review 193.
+
+21 ibid.
+
+22 Justice KS Puttaswamy (Retd.) and Another v Union of India and Others (2019) 1 SCC 1.
+
+23 Griswold v Connecticut 381 US 479.
+
+24 Constitution of the Republic of Trinidad and Tobago, s 4(c).
+
+25 Mireille Hildebrandt, ‘Privacy and Identity’ in Erik Claes, Antony Duff and Serge Gutwirth (eds), Privacy and the Criminal Law (Intersentia 2006).
+
+26 ibid.
+
+27 SC 1960, c 44.
+
+28 [1988] 2 SCR 417.
+
+29 Jason Jones v The Attorney General of Trinidad and Tobago HC No 720 of 2017, CV2017-00720.
+
+30 Keston Felix v Attorney General of Trinidad & Tobago HC No 858 of 2020, CV2020-00858.
+
+31 ibid para 55.
+
+32 André Sheckleford, ‘Biometric Identification Systems in the Commonwealth and the Right to Privacy’ (2019) 9 International Data Privacy Law 95.
+
+33 ibid.
+
+34 ibid.
+
+35 International Covenant on Civil and Political Rights (adopted 16 December 1966, entered into force 23 March 1976) 999 UNTS 171 (ICCPR), art 1.
+
+36 ibid art 17.
+
+37 OHCHR ‘CCPR General Comment No. 16: Article 17 (Right to Privacy) The Right to Respect of Privacy, Family, Home and Correspondence, and Protection of Honour and Reputation’ (8 April 1988) HRI/GEN/1/Rev.9 (Vol. I).
+
+38 Keston Felix v Attorney General of Trinidad & Tobago HC No 858 of 2020, CV2020-00858.
+
+39 Freedom of Information and Protection of Privacy Act, RSA 2000, c F-25.
+
+40 Chap 22:04.
+
+41 Data Protection Act 1998 (Germany).
+
+42 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1.
+
+43 European Parliament and Council Directive 95/46/EC of 24 October 1995 on the protection of individuals with regard to the processing of personal data and on the free movement of such data [1995] OJ L281/31.
+
+44 Lothar Determann, Determann’s Field Guide to Data Privacy Law: International Corporate Compliance (5th edn, Edward Elgar Publishing 2022) xvii.
+
+45 ibid.
+
+46 United Nations Conference on Trade and Development, ‘Data Protection and Privacy Legislation Worldwide’ (UNCTAD, 14 December 2021) <https://unctad.org/page/data-protection-and-privacy-legislation-worldwide> accessed 22 March 2022.
+
+47 ibid.
+
+48 HOR Deb (Hansard Reports) 18 February 2009, 10th Sitting, 2nd Session, 9th Republican Parliament, 852 (TT).
+
+49 International Covenant on Civil and Political Rights (adopted 16 December 1966, entered into force 23 March 1976) 999 UNTS 171 (ICCPR), art 1.
+
+50 Maria Tzanou, The Fundamental Right to Data Protection: Normative Value in the Context of Counter-Terrorism Surveillance (Hart Publishing 2017).
+
+51 Joined Cases C‑293/12 and C‑594/12 Digital Rights Ireland Ltd v Minister for Communications, Marine and Natural Resources and Others and Kärntner Landesregierung and Others [2014] ECR I-238.
+
+52 Maximillian Schrems v Data Protection Commissioner (Case C-362/14) ECLI:EU:C:2015:650.
+
+53 European Parliament and Council Directive 95/46/EC of 24 October 1995 on the protection of individuals with regard to the processing of personal data and on the free movement of such data [1995] OJ L281/31.
+
+54 Charter of Fundamental Rights of the European Union [2010] OJ C 83/389.
+
+55 The Bavarian Lager Co. Ltd v Commission of the European Communities (Case T-194/04) ECLI:EU:T:2007:334.
+
+56 European Parliament and Council Directive 95/46/EC of 24 October 1995 on the protection of individuals with regard to the processing of personal data and on the free movement of such data [1995] OJ L281/31.
+
+57 Charter of Fundamental Rights of the European Union [2010] OJ C 83/389.
+
+58 ibid art 8(1).
+
+59 ibid art 7.
+
+60 Serena Parekh, ‘Resisting “Dull and Torpid” Assent: Returning to the Debate Over the Foundations of Human Rights’ (2007) 29 Human Rights Quarterly 754.
+
+61 David Little, ‘The Nature and Basis of Human Rights’ in Gene Outka and John P Reeder (eds), Prospects for a Common Morality (Princeton UP 1993).
+
+62 Nigel Pleasants, ‘Moral Argument Is Not Enough: The Persistence of Slavery and the Emergence of Abolition’ (2010) 38(1) Philosophical Topics 159.
+
+63 Serena Parekh, ‘Resisting “Dull and Torpid” Assent: Returning to the Debate Over the Foundations of Human Rights’ (2007) 29 Human Rights Quarterly 754.
+
+64 Hannah Arendt, the origins of totalitarianism,, supra note 4, at 301.
+
+65 Serena Parekh, ‘Resisting “Dull and Torpid” Assent: Returning to the Debate Over the Foundations of Human Rights’ (2007) 29 Human Rights Quarterly 754.
+
+66 Hannah Arendt, The Origins of Totalitarianism, supra note 4, at 301.
+
+67 Beth J Singer, Pragmatism, Rights, and Democracy (Fordham UP 1999) xii.
+
+68 Beth J Singer, Pragmatism, Rights, and Democracy (Fordham UP 1999) xii.
+
+69 Charter of Fundamental Rights of the European Union (2007) OJ C 303/1.
+
+70 Constitution of the Federative Republic of Brazil, art 5(LXXIX).
+
+71 Marcelo Brandão, ‘Personal Data Protection Now a Right Under Brazil Constitution’ (Agência Brasil, 11 February 2022) <https://agenciabrasil.ebc.com.br/en/politica/noticia/2022-02/protection-personal-data-becomes-constitutional-right> accessed 22 March 2022.
+
+72 Max Freedman, ‘How Businesses Are Collecting Data (And What They're Doing With It)’(Business News Daily, 3 December 2021) <https://www.businessnewsdaily.com/10625-businesses-collecting-data.html> accessed 20 March 2022.
+
+73 Megan Molteni, ‘23andMe's Pharma Deals Have Been the Plan All Along’ (WIRED, 3 August 2018) <https://www.wired.com/story/23andme-glaxosmithkline-pharma-deal/> accessed 20 March 2022.
+
+74 Jennifer Valentino-DeVries and others, ‘Your Apps Know Where You Were Last Night, and They’re Not Keeping It Secret’ The New York Times (New York, 10 December 2018) <https://www.nytimes.com/interactive/2018/12/10/business/location-data-privacy-apps.html> accessed 20 March 2022.
+
+75 Louise Matsakis, ‘The WIRED Guide to Your Personal Data (and Who Is Using It)’ (WIRED, 15 February 2019) <https://www.wired.com/story/wired-guide-personal-data-collection> accessed 20 March 2022.
+
+76 Jim Martin, ‘This Is How Much Money Facebook Earns From Your Data Each Year’ (Tech Advisor, 28 January 2022) <https://www.techadvisor.com/news/security/how-much-facebook-earns-from-your-data-3812849> accessed 20 March 2022.
+
+77 Decision N° 430810, ECLI:FR:CECHR:2020:430810 .20200619.
+
+78 Lothar Determann, Determann’s Field Guide to Data Privacy Law: International Corporate Compliance (5th edn, Edward Elgar Publishing 2022), xxiv.
+
+79 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1, art 5(1)(a).
+
+80 ibid art 5(1)(b).
+
+81 ibid art 5(1)(c).
+
+82 ibid art 5(1)(d).
+
+83 ibid art 5(1)(e).
+
+84 ibid.
+
+85 ibid art 5(1)(f).
+
+86 ibid art 5(2).
+
+87 Shoshana Zuboff, The Age of Surveillance Capitalism: The Fight for a Human Future at the New Frontier of Power (Profile Books 2019).
+
+88 Nicholas Confessore, ‘Cambridge Analytica and Facebook: The Scandal and the Fallout So Far’ The New York Times (New York, 4 April 2018) <https://www.nytimes.com/2018/04/04/us/politics/cambridge-analytica-scandal-fallout.html> accessed 25 March 2022.
+
+89 Jada Steuart, ‘Netflix's ‘The Great Hack’ Highlights Cambridge Analytica's Role in Trinidad & Tobago Elections’ (Global Voices Advox, 6 August 2019) <https://advox.globalvoices.org/2019/08/06/netflixs-the-great-hack-highlights-cambridge-analyticas-role-in-trinidad-tobago-elections/> accessed 25 March 2022.
+
+90 ibid.
+
+91 Loop News, ‘TTPS Closes Investigation into Cambridge Analytica Allegations’ (Loop News, 6 May 2020) <https://tt.loopnews.com/content/ttps-closes-investigation-cambridge-analytica-scandal> accessed 25 March 2022.
+
+92 Christopher A Summers, Robert W Smith and Rebecca Walker Reczek, ‘An Audience of One: Behaviorally Targeted Ads as Implied Social Labels’ (2016) 43 Journal of Consumer Research 156.
+
+93 [2018] CCJ 30 (AJ).
+
+94 [2014] 4 LRC 629.
+
+95 (1979) 44 WIR 107.
+
+96 Suratt and Others v Attorney General of Trinidad and Tobago (2007) 71 WIR 391 [45].
+
+97 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1, art 83(4).
+
+98 ‘Luxembourg DPA Issues €746  Million GDPR Fine to Amazon’ (Data Privacy Manager, 30 July 2021) <https://dataprivacymanager.net/luxembourg-dpa-issues-e746-million-gdpr-fine-to-amazon/> accessed 23 March 2022.
+
+99 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1, art 7(2).
+
+100 ‘25 Biggest GDPR Fines So Far (2019, 2020, 2021, 2022)’ (Tessian, 27 January 2022) <https://www.tessian.com/blog/biggest-gdpr-fines-2020/> accessed 22 March 2022.
+
+101 Legal Notice No 2 of 2012 (TT).
+
+102 Legal Notice No. 220 of 2021 (TT).
+
+103 HOR Deb (Hansard Reports) 18 February 2009, 10th Sitting, 2nd Session, 9th Republican Parliament, 851 (TT).
+
+104 HOR Deb (Hansard Reports) 18 February 2009, 10th Sitting, 2nd Session, 9th Republican Parliament, 852 (TT).
+
+105 Constitution of the Republic of Trinidad and Tobago, s 102.
+
+106 Data Protection Act, 2011, s 26 (TT).
+
+107 European Parliament and Council Regulation (EU) 2016/679 of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC (General Data Protection Regulation) [2016] OJ L119/1, art 3(2).
+
+108 Data Protection Act, 2011, s 36 (TT).
+
+109 ibid s 36(a).
+
+110 ibid s 36(b).
+
+111 ibid s 28.
+
+112 United Nations Economic Commission for Latin America and the Caribbean, ‘Data Protection in the Caribbean’ [2020] January-March (1) FOCUS: ECLAC in the Caribbean.
+
+113 Data Protection Act, 2011, s 60 (TT).
+
+114 ibid s 61-65.
+
+115 ibid s 64.
+
+116 United Nations Economic Commission for Latin America and the Caribbean, ‘Data Protection in the Caribbean’ [2020] January-March (1) FOCUS: ECLAC in the Caribbean.
+
+117 ibid.

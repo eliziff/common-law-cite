@@ -1,0 +1,43 @@
+{
+  "doc": "synth-bluebook-02-chains",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Law review footnotes combine statutory citations, Id. chains, and supra references.",
+      "footnoteRefs": [
+        [
+          1,
+          49
+        ],
+        [
+          2,
+          53
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Brett Frischmann & Nathan Schneider, Blockchains as Infrastructure and Semicommons, 64 Wm. & Mary L. Rev. 1097, 1102–1104 (2023); 42 U.S.C. § 1983.",
+      "footnoteRefs": []
+    },
+    {
+      "id": "footnote:2",
+      "kind": "footnote",
+      "ordinal": 2,
+      "footnoteId": 2,
+      "noteNumber": 2,
+      "restartSequence": 0,
+      "text": "Frischmann & Schneider note 1, at 1110; Id. at 1112; Supra Frischmann note 1, at 1115.",
+      "footnoteRefs": []
+    }
+  ]
+}

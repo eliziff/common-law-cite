@@ -1,0 +1,29 @@
+{
+  "doc": "synth-nzlsg-01-punct",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Tikanga Māori and declarations of inconsistency occupy central roles in public law.",
+      "footnoteRefs": [
+        [
+          1,
+          83
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Make It 16 Incorporated v. Attorney-General [2022] N.Z.S.C. 134, [2022] 1 NZLR 683 (NZLII) at [33]-[34]; and Ellis v R [2022] NZSC 114 at [98].",
+      "footnoteRefs": []
+    }
+  ]
+}

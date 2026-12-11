@@ -1,11 +1,23 @@
-use super::types::{CharText, CorpusDocJson, LoadedDoc};
-use legal_citations::model::{Form, NoteRange};
+use super::types::{CharText, LoadedDoc};
+use legal_citations::model::NoteRange;
+use legal_citations::{UnitKind, UnitRange};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::env;
+use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(digest.len() * 2);
+    for b in digest {
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
 
 pub(crate) fn read_jsonl<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Vec<T>, String> {
     let file = File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
@@ -76,6 +88,11 @@ pub(crate) fn resolve_corpus_path(
 }
 
 #[derive(Deserialize)]
+struct CorpusDocJson {
+    text: String,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RawUnit {
     #[serde(default)]
@@ -96,25 +113,6 @@ struct RawUnit {
 struct UnitsFileJson {
     #[serde(default)]
     units: Option<Vec<RawUnit>>,
-}
-
-pub(crate) fn load_doc_text(
-    rel_path: &str,
-    corpus_root: Option<&Path>,
-    hint_path: &Path,
-) -> Result<CharText, String> {
-    let path = resolve_corpus_path(rel_path, corpus_root, hint_path)?;
-    let raw = fs::read_to_string(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    if path
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
-    {
-        return Ok(CharText::new(raw));
-    }
-    let parsed: CorpusDocJson =
-        serde_json::from_str(&raw).map_err(|e| format!("parse {}: {e}", path.display()))?;
-    Ok(CharText::new(parsed.text))
 }
 
 pub(crate) fn load_doc(
@@ -141,11 +139,11 @@ pub(crate) fn load_doc(
 
                 let mut concat = String::new();
                 let mut char_offset = 0usize;
-                let mut unit_spans = Vec::with_capacity(units.len());
                 let mut pending_notes: Vec<PendingNote> = Vec::new();
+                let mut parsed_units: Vec<UnitRange> = Vec::new();
                 let mut body_anchors: HashMap<i64, usize> = HashMap::new();
 
-                for (idx, u) in units.iter().enumerate() {
+                for u in &units {
                     let u_text = u.text.as_deref().unwrap_or("").trim();
                     if u_text.is_empty() {
                         continue;
@@ -156,6 +154,21 @@ pub(crate) fn load_doc(
                     concat.push_str("\n\n");
                     char_offset = end + 2;
 
+                    let unit_kind = match u.kind.as_str() {
+                        "heading" => UnitKind::Heading,
+                        "footnote" => UnitKind::Footnote,
+                        "caption" => UnitKind::Caption,
+                        "toc" => UnitKind::Toc,
+                        "authorityList" | "authority_list" => UnitKind::AuthorityList,
+                        "index" => UnitKind::Index,
+                        _ => UnitKind::Body,
+                    };
+                    parsed_units.push(UnitRange {
+                        kind: unit_kind,
+                        start,
+                        end,
+                    });
+
                     if let Some(refs) = &u.footnote_refs {
                         for pair in refs {
                             if pair.len() >= 2 {
@@ -165,7 +178,6 @@ pub(crate) fn load_doc(
                             }
                         }
                     }
-                    unit_spans.push((start, end, idx));
                     if u.kind == "footnote" {
                         if let Some(fn_id) = u.footnote_id {
                             pending_notes.push(PendingNote {
@@ -194,20 +206,42 @@ pub(crate) fn load_doc(
                     })
                     .collect();
 
+                let sha256 = sha256_hex(concat.as_bytes());
                 return Ok(LoadedDoc {
                     text: CharText::new(concat),
                     notes,
-                    unit_spans,
+                    units: parsed_units,
+                    sha256,
                 });
             }
         }
     }
 
-    let text = load_doc_text(corpus_path, corpus_root, hint_path)?;
+    let path = resolve_corpus_path(corpus_path, corpus_root, hint_path)?;
+    let bytes = fs::read(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    if path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
+    {
+        let sha256 = sha256_hex(&bytes);
+        let raw =
+            String::from_utf8(bytes).map_err(|e| format!("utf8 {}: {e}", path.display()))?;
+        return Ok(LoadedDoc {
+            text: CharText::new(raw),
+            notes: Vec::new(),
+            units: Vec::new(),
+            sha256,
+        });
+    }
+    let parsed: CorpusDocJson =
+        serde_json::from_slice(&bytes).map_err(|e| format!("parse {}: {e}", path.display()))?;
+    let sha256 = sha256_hex(parsed.text.as_bytes());
     Ok(LoadedDoc {
-        text,
+        text: CharText::new(parsed.text),
         notes: Vec::new(),
-        unit_spans: Vec::new(),
+        units: Vec::new(),
+        sha256,
     })
 }
 
@@ -225,39 +259,4 @@ pub(crate) fn parse_csv_set(csv: Option<&str>) -> Option<HashSet<String>> {
             .map(str::to_owned)
             .collect()
     })
-}
-
-pub(crate) fn fnv1a_hash(s: &str) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in s.as_bytes() {
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    h
-}
-
-pub(crate) fn collapse_ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-pub(crate) fn citation_form_name(form: Form) -> &'static str {
-    match form {
-        Form::Full => "full",
-        Form::Short => "short",
-        Form::Supra => "supra",
-        Form::Ibid => "ibid",
-        Form::Reference => "reference",
-        Form::Unknown => "unknown",
-    }
-}
-
-/// Shared rubric hygiene check for span text used by both `validate` and `audit`.
-pub(crate) fn check_span_hygiene(text: &str) -> Option<&'static str> {
-    if text != text.trim() {
-        return Some("leading/trailing whitespace");
-    }
-    if text.contains("[Tab ") || text.contains(".....") {
-        return Some("dirty span artifact");
-    }
-    None
 }

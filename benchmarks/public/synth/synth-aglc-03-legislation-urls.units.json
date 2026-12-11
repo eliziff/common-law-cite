@@ -1,0 +1,29 @@
+{
+  "doc": "synth-aglc-03-legislation-urls",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Federal legislation governs competition and migration administration.",
+      "footnoteRefs": [
+        [
+          1,
+          69
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Migration Act 1958 (Cth) S. 198; commentary Zambrano, Guillaume, “Case Law as Data” (2024) 6(3) Law, Technology and Humans 12, <https://lthj.qut.edu.au/article/view/3623>.",
+      "footnoteRefs": []
+    }
+  ]
+}

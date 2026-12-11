@@ -1,0 +1,14 @@
+{
+  "doc": "synth-bluebook-01-punct",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "In Starbucks Corp. v. McKinney, 602 U.S. 339, 345-346 (2024), the Supreme Court aligned preliminary injunction standards under Section 10(j). Compare 602 US at 348. See also Punchbowl, Inc. v. AJ Press, LLC, 90 F4th 1022 (9th Cir. 2024).",
+      "footnoteRefs": []
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "description": "Relaxed manuscript citation schemas (strictly separated from proper guide tables; enabled via Options.relaxed).",
+  "defs": {
+    "journal_word": "[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’\\-]*:?",
+    "journal_title": "{{journal_word}}(?:(?:,?\\s+|\\s*/\\s*)(?:{{journal_word}}|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’])){0,25}",
+    "article_page": "(?:[A-Za-z]{1,6}(?:\\.[a-z0-9]{1,8})*\\.\\d{1,10}|[A-Za-z]{1,6}\\d{1,10}|\\d{1,16})"
+  },
+  "entries": [
+    {
+      "id": "cite.relaxed.article",
+      "source": {
+        "authority": "journal",
+        "reason": "relaxed_article_grammar",
+        "linear": true,
+        "relaxed": true,
+        "prefix": "quoted"
+      },
+      "pattern": "\\((?<year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?<volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}(?:[/.–\\-][0-9A-Za-z]{1,8})*\\)?)?,?\\s+(?<journal>[A-Za-z\\u00c0-\\u024f][A-Za-z\\u00c0-\\u024f&.'’-]{1,24}(?:\\s+[A-Za-z\\u00c0-\\u024f&.'’-]+){0,12})\\s+(?<page>{{article_page}})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Relaxed case-agnostic paged journal form framed by a closing quote before the core and a trailing page ID.",
+      "vectors": [
+        {
+          "input": "Jeremy Waldron, “The Core” (2006) 115:6 Yale law journal 1346 at 1357.",
+          "groups": {
+            "year": "2006",
+            "volume": "115",
+            "journal": "Yale law journal",
+            "page": "1346"
+          }
+        },
+        {
+          "input": "Hortense J. Spillers, “Mama’s Baby” (1987) 17:2 diacritics 65.",
+          "groups": {
+            "year": "1987",
+            "volume": "17",
+            "journal": "diacritics",
+            "page": "65"
+          }
+        },
+        {
+          "input": "ordinary prose (2020) 67 cases",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "cite.relaxed.unpaged-article",
+      "source": {
+        "authority": "journal",
+        "reason": "relaxed_unpaged_article_grammar",
+        "linear": true,
+        "relaxed": true,
+        "prefix": "work"
+      },
+      "pattern": "\\((?<year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?<volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}(?:[/.–\\-][0-9A-Za-z]{1,8})*\\)?)?,?\\s+(?<journal>{{journal_title}})",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Relaxed unpaged journal citation carrying a trailing pinpoint (guarded in secondary.rs).",
+      "vectors": [
+        {
+          "input": "Danielle Julien et al, “Ouch”, (2020) 67(5) Zoonoses and Public Health, at 554-565",
+          "groups": {
+            "year": "2020",
+            "volume": "67",
+            "journal": "Zoonoses and Public Health"
+          }
+        },
+        {
+          "input": "ordinary prose (2020) 67 cases at 5",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "cite.relaxed.dated",
+      "source": {
+        "authority": "journal",
+        "reason": "relaxed_dated_grammar",
+        "linear": true,
+        "relaxed": true,
+        "prefix": "quoted"
+      },
+      "pattern": "\\((?:1[6-9]|20)\\d{2}\\)",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Relaxed bare year citation after a quoted title and before a pinpoint (guarded by O(1) quote + pinpoint checks in secondary.rs).",
+      "vectors": [
+        {
+          "input": "Jane Roe, “Draft Paper” (2021) at 14.",
+          "groups": {}
+        },
+        {
+          "input": "ordinary prose 2021 at 14",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "cite.relaxed.imprint",
+      "source": {
+        "authority": "book",
+        "reason": "relaxed_book_grammar",
+        "linear": true,
+        "relaxed": true,
+        "prefix": "work"
+      },
+      "pattern": "[A-Z][^,;\\n()]{2,80}\\s+(?:Press|Publishing|Publishers|Books|Law|Editions|Éditions)\\s*\\((?:1[6-9]|20)\\d{2}\\)|Volume\\s+\\d{1,4},\\s+(?:1[6-9]|20)\\d{2}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Relaxed unparenthesized publisher or comma-separated volume/year imprint after a comma-terminated work prefix.",
+      "vectors": [
+        {
+          "input": "John Borrows, Canada’s Indigenous Constitution, University of Toronto Press (2010), at 60",
+          "groups": {}
+        },
+        {
+          "input": "Cong Dong, Offshore Wind, Energy, Volume 236, 2021.",
+          "groups": {}
+        },
+        {
+          "input": "from 1957 to 1967",
+          "groups": null
+        }
+      ]
+    }
+  ]
+}

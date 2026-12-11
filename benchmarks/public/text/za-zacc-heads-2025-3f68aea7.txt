@@ -1,0 +1,837 @@
+IN THE CONSTITUTIONAL COURT OF SOUTH AFRICA
+
+(HELD AT BRAAMFONTEIN)
+
+Case no.  CCT320/23 In the matter between:
+
+LUEVEN METALS (PTY) LTD Appellant and
+
+COMMISSIONER FOR THE SOUTH AFRICAN
+
+Respondent
+
+REVENUE SERVICE
+
+APPELLANT’S WRITTEN SUBMISSIONS PURSUANT TO THE DIRECTIONS DATED 17 APRIL 2025
+
+PA SWANEPOEL SC
+
+FB PELSER CA BOONZAAIER MN DAVIDS
+
+COUNSEL FOR APPELLANT Chambers 16 May 2025
+
+TABLE OF CONTENTS
+
+Text of section 11(1)(f) of the Value-Added Tax Act ii
+
+[A] OVERVIEW OF APPELLANT’S ARGUMENT 1
+
+[B] ISSUES FOR DETERMINATION 9
+
+[C] FACTUAL AND PROCEDURAL OVERVIEW 10
+
+[D] MERITS:  SECTION 11(1)(f) OF THE VALUE-ADDED TAX ACT  16
+
+(1) Principles governing statutory interpretation 19
+
+(2) The text to be interpreted 22
+
+(3) The contended exclusionary phrase 24
+
+(4) Context:  Explanatory memorandum 29
+
+(5) Context:  Scheme of VAT and the treatment of zero-rated supplies 30
+
+(6) Context:  The three recipients of the gold 32
+
+(7) SARS’ previous interpretation and requirements for zero-rating under section 11(1)(f) of the VAT Act 35
+
+(8) Absurd result of SARS’ interpretation 37
+
+[E] THE QUESTION POSED BY THIS COURT 41
+
+[F] CONCLUSION 48
+
+Text of section 11(1)(f) of the VAT Act
+
+“11. Zero rating.—
+
+(1) Where, but for this section, a supply of goods would be charged with tax at the rate referred to in section 7(1), such supply of goods shall, subject to compliance with subsection (3) of this section, be charged with tax at the rate of zero per cent where— …
+
+(f) the supply is to the South African Reserve Bank, the South African Mint Company (Proprietary) Limited or any bank registered under the Banks Act, 1990 (Act No. 94 of 1990), of gold in the form of bars, blank coins, ingots, buttons, wire, plate or granules or in solution, which has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution”
+
+[emphasis and highlighting added]
+
+Key:
+
+“supply of goods” = “supply … of gold” “shall” = zero-rating is mandatory “which” = separates the first clause (“the supply … solution”) and the second clause (“has not undergone … solution”) “any manufacturing process” = “refining” + “manufacture or production of such bars … solution” “or” = the two manufacturing processes mentioned (i.e. “refining” and “manufacture or production of such bars … solution”) are disjunctive “thereof” = “of gold” “such”* = “supply is to the South African Reserve Bank, the South African
+
+Mint Company (Proprietary) Limited or any bank registered under the Banks Act, 1990 (Act No. 94 of 1990), of gold”
+
+Ergo: gold + [supplied to s.11(1)(f) beneficiary] + [in s.11(1)(f) form] = 0%notwithstanding “any” [refining of gold] or [manufacturing or production of gold supplied to a s.11(1)(f) beneficiary in a s.11(1)(f) form]
+
+_____________________
+
+* The word “such” is contained in section 11(1)(f) itself, and also in section 11(1). The key refers to the word “such” as used in section 11(1)(f) itself.
+
+[A] OVERVIEW OF APPELLANT’S ARGUMENT
+
+1. This case concerns the “supply of goods” (gold) to the South African Reserve Bank (“SARB”) and other entities identified in section 11(1)(f) of the Value-Added Tax Act (“the VAT Act”).
+
+2. The word “supply” is the operative concept contained in the general provision (section 11(1)), and also in the particular paragraph (section 11(1)(f)), in issue.  In essence, if the goods in question are supplied to one of the three identified entities (collectively “SARB”) as contemplated, then the transaction is zero-rated.  Zero-rating is peremptory.  Section 11(1) provides that a supply that qualifies “shall” be “zero per cent”.
+
+3. Parliament patently contemplated that gold be capable of being supplied to SARB in a manner which qualifies for zero-rating under section 11(1)(f).  The text, context, purpose and constitutional compulsion unitarily conduce to such construction, as we shall show.  Otherwise the provision suffers an interpretative repeal (one which construes the provision as a dead letter) – a conclusion to which courts cannot come without abrogating Parliament’s enactment, and encroaching upon the separation of powers.
+
+4. Tellingly the exponent of the Executive tasked with the application of this provision, the Commissioner for the South African Revenue Service (“SARS”), had historically interpreted and implemented the text without abrogating it.  SARS gave effect to Parliament’s purpose: zero-rating the supply of gold to SARB. SARS did so consistently and formally for multiple years.  It construed and applied the text in exactly the manner for which the appellant (“Lueven”) contends.  SARS had formalised its interpretation by recording it in consecutive binding class rulings.
+
+5. Astoundingly, SARS has subsequently repudiated its own interpretation recorded in its own binding class rulings.  SARS’ new interpretation now negates the operation of Parliament’s provision.  SARS currently contends for a literalist interpretation inconsistent with this Court’s caselaw.  As this Court reiterated most recently, the well-established principles and precedents on legal interpretation “require that the exercise be approached ‘holistically: simultaneously considering the text, context and purpose’”.  SARS’ atomistic textualism is not only inprinciple problematic, it also produces purposelessness, absurd results, and redundancy in practice.
+
+6. On SARS’ new interpretation, no gold can qualify under section 11(1)(f).  This is the terminus of SARS’ new attempt now to interpret section 11(1)(f) as disqualifying refined recycled gold.  Not only is this attempt untenable even on a purely textual level.  It is also unworkable, and unbusinesslike.  Importantly, it is also constitutionally unsustainable.  Gold is a finite natural resource.  All legislation must, the Constitution compels, be construed to maximise ecologically sustainable development and the use of natural resources to promote justifiable economic and social development.
+
+7. The text of section 11(1)(f) in its own terms does not render an ecologically, economically and constitutionally unsustainable result.  It reads in clear disjunctive terms: “any manufacturing process other than the refining thereof or the manufacture or production of such bars [etc]”.
+
+8. Therein lies the answer, we respectfully submit, to the question for this Court’s determination in this matter.  To this end, the Court directed the parties to answer a specific question in written submissions to be filed in substitution of their original written argument.  It is pursuant to that direction that these written submissions are filed.
+
+9. Having granted Lueven leave to appeal (in its judgment delivered in United Manganese of Kalahari (Pty) Limited v Commissioner of the South African Revenue Service and four other cases), the Court directed the current parties to answer the following question:
+
+“Excluding manufacture that occurred at some previous time in the gold’s history, that is, before the refining thereof and its manufacture into one of the eight forms, what disqualifying manufacturing process does the section envisage, bearing in mind that the exemption in any event applies only to refined gold in one of the eight forms?”
+
+10. This question casts the inquiry effectively as follows:
+
+(a) If one thinks away (i.e. “exclud[es]”) recycled gold (being by definition gold with a history, having been manufactured at a previous time); then
+
+(b) what would remain as a potential manufacturing process which –
+
+(i) qualifies under section 11(1)(f) for zero-rating; but which is also simultaneously
+
+(ii) disqualified by section 11(1)(f) from zero-rating?
+
+11. This question serves to interrogate whether SARS’ new construction, upheld by the High Court in the judgment under appeal, is correct.  The interpretation and approach adopted by the High Court presuppose that the first part and the latter part of section 11(1)(f) effectively duplicate each other. This Court’s question probes whether this is a proper interpretation, and exposes SARS’ inability in its pleadings before the High Court to meet (or even deny) that “value-added products” beyond ordinary bars exist in a variety of versions.  This is not, as SARS was driven to retort, “not relevant”.  It bears on a critical issue identified in this Court’s directive: does the text of section 11(1)(f) contain impermissible repetition, which words like “such” and “thereof” (both deployed, for good measure, in this provision) intend to prevent – albeit by often obfuscating the correct construction of the text?
+
+12. In our submission, the answer is No.  Consistent with the ordinary principle (confirmed by this Court) that every word and phrase in a statutory enactment must be construed to carry meaning, the second clause of the section is not redundant.  It serves not merely to disqualify anything other than what the preceding text serves to qualify (in which case the text would be redundant). Instead, it serves to introduce what the preceding text does not contain: the key concept “refining”.
+
+13. Refining necessarily eradicates the previous form in which gold had existed, or been extracted, manufactured or produced.  This is because the refining process per se melts gold down, rendering it formless.  Refining and the specified forms are therefore fundamentally different concepts.  The former reverses (or neutralises) the latter, commencing a new cycle in the gold’s existence.  This is consistent with the multi-stage nature of VAT.  It inherently involves that the relevant supply to which section 11(1)(f) refers is not some “historic” transaction by Lueven’s predecessors, but the supply by Lueven to a section 11(1)(f) beneficiary like SARB.
+
+14. Except for this important distinction, section 11(1)(f) reads in virtual mirror image in its first and second clauses.  This fundamental distinguishing feature is a key component of the explicit text.  It is crucial to the correct construction of the entire provision.  It serves to give statutory recognition to the refining process which gold supplied to SARB must necessarily undergo.  So seen, it indeed operationalises section 11(1)(f).
+
+15. For this reason refining is a distinct manufacturing process, which Parliament disjunctively juxtaposed (using the word “or”) with another (namely “the manufacture or production of such bars [etc]”).  Refining renders gold recyclable under section 11(1)(f), and is essential also to render the provision operational. This is because absent refining in a refinery, this provision is, as we shall show, rendered inoperative in practice.
+
+16. Coupled with the word “thereof” (which connotes gold), this distinct manufacturing process (i.e. refining) allows gold to be supplied to SARB in one of the eight forms also if the gold was previously manufactured/produced in a form other than the same eight forms to which the rest of the second clause of section 11(1)(f) refers.  Therefore, provided the refined gold is supplied to the designated institution in the stipulated form, historical manufacturing and production processes do not disqualify the supply.
+
+17. But what, then, is (to answer this Court’s question) a disqualifying manufacturing process contemplated by section 11(1)(f)?  It is, we submit, “any” which produces gold for supply to SARB in a form which is not included in section 11(1)(f).  An example of such disqualified process would be the production of investment coins (gold bullion coins) like Krugerrands.  The VAT treatment of the latter category of coin is governed by section 11(1)(k), and does not qualify as “blank coins”.  Only blank coins are included in the closed list contained in section 11(1)(f) for purposes
+
+Executive Council, Western Cape v Minister of Provincial Affairs and Constitutional Development 2000 (1) SA 661 (CC) at para 52 and Saidi v Minister of Home Affairs 2018 (4) SA 333 (CC) at para 77, which show that a change in wording indicates a different meaning.  Furthermore, in section 11(1)(f), “thereof” (which is coupled with “refining”) cannot have the same meaning as “such” (which is coupled with the eight forms), because the grammatical structure of the provision does not permit this.  This is therefore an a fortiori case in which the “observations … so redolent of common sense” contained in caselaw on the interpretation of provisions containing the word “such” (and its counterpart: “thereof”), and the Legislature’s attempt to avoid unnecessary repetition but without reproducing “all the precise qualities of the adjectival phrase”, applies (Nissan v Commissioner for Inland Revenue supra at 870B, citing with approval H Jones and Company (Pty) Ltd and Others v The Warden, Councillors and Electors of the Municipality of Kingborough (1950) 82 CLR 282 (HC of A) at 317-319).  In H Jones and Company (Pty) Ltd and Others v The Warden, Councillors and Electors of the Municipality of Kingborough the High Court of Australia held that courts have recognised that the resort to words like “such” “are to be met by a readiness on the part of the courts to mould the application of that not inflexible word so as not to defeat the intention gathered from the context”.  Accordingly courts are required to recognise that not an entire adjectival phrase is paraphrased and parachuted-in purely when Parliament applies a word like “such” – or, especially, we submit, “thereof”.  Thus courts are required in such circumstances to interpret “such” (and a fortiori “thereof”) to refer “not to all the characteristics contained in the previous description of the antecedent, but to the more general characteristics to which the context appears properly to attract it” (Eastern Countries Railway Co v Marriage (1860) 9 HLC 31 at 73-74).  What this means is that the use of “such” and “thereof” in section 11(1)(f) cannot be construed as reproducing by reference (and rendering redundant) the entire first clause.
+
+of qualifying for zero-rating under the latter provision.
+
+18. This, then, is the complete answer to the entire case: To avoid redundancy, inoperability and impracticality, and to give effect to the text and constitutional imperative of sustainable ecological and socio-economic development, a construction is required which recognises the “readiness on the part of the courts to mould the application of that not inflexible word [‘such’, and a fortiori ‘thereof’] so as not to defeat the intention gathered from the context”.  This presupposes an interpretation which does not transpose “the entire adjectival phrase” from the first clause into the subsequent sub-clause comprising the distinct manufacturing process constituting “refining”.  Instead, only “the more general characteristic” of the supplied goods contained in the antecedent description is to be imported via the word “thereof”.
+
+19. The “general characteristic” of the goods in question is clear.  It is gold.  When the manufacturing process comprises refining “thereof” (i.e. of gold), and when the supply “thereof” (i.e. of the gold) to SARB is in the form contemplated in the first clause (i.e. in any of the eight stipulated forms), then nothing in the second clause disqualifies zero-rating under section 11(1)(f).
+
+20. In amplification of the above, we structure these written submissions as set out in the above table of contents.  In doing so, we shall amplify our submissions in response to the Court’s question after first conducting an analysis of the provision’s text, context and purpose, and constitutional considerations.
+
+[B] THE ISSUE FOR DETERMINATION AT THIS JUNCTURE
+
+21. As mentioned, in UMK v SARS the Court held that the Supreme Court of Appeal’s approach to section 105 of the Tax Administration Act (“TAA”) was incorrect, and that its failure to determine the merits was also wrong.  The Court accordingly granted leave to appeal.  Thus this Court had already disposed of all issues except the main merits.
+
+22. Consequently the sole question for determination concerns the correct interpretation of section 11(1)(f) of the VAT Act.  It is important not only to approach it in a unitary interpretative exercise, but also imperative to do so and in the light of the constitutional compulsion to use natural resources sustainably while promoting justifiable economic and social development.  Ultimately the question is whether section 11(1)(f) is to be interpreted, in the light of its text, context and purpose, to mean the zero-rating of the supply of gold (in specified form) to the three recipients listed in the subsection?  Or is the correct interpretation that the subsection operates to exclude secondary (i.e. recycled) gold from the zero-rating provision?
+
+23. The High Court concluded that the latter construction is to be preferred.  In doing so, it embraced SARS’ new interpretation of section 11(1)(f) over the interpretation consistent with SARS’ previous binding class rulings.  Lueven contends for an interpretation consistent with SARS’ binding class rulings, which had been extant for over a decade.
+
+24. As mentioned, and further addressed in the procedural summary which follows, the Supreme Court of Appeal did not determine this issue.  Instead, it vacated the High Court’s judgment, and left the critical question concerning the correct construction of the disputed provision in legal limbo.
+
+[C] FACTUAL AND PROCEDURAL OVERVIEW
+
+25. The facts material to this matter are all common cause, and the procedural history is uncontroversial.  They can accordingly be summarised concisely for the Court’s convenience, and specific regard may also be had to the Court’s own objective overview provided in UMK v SARS.
+
+26. As this Court noted in UMK v SARS, Lueven is a supplier of recycled gold.  For many years it had been supplying a major financial institution under section 11(1)(f) of the VAT Act with gold bars.  These supplies have consistently been zero-rated as contemplated by section 11(1)(f) of the VAT Act.  This accords with industry practice, is congruent with SARS’ own binding class rulings, and occurred with SARS’ full knowledge of all material facts and transactions.  Lueven was fully compliant with its tax obligations.
+
+27. SARS’ binding class rulings record the material facts.  Class members like Lueven deposit recycled gold to Rand Refinery, the same refinery to which other class members deposit mined gold.  This includes refined secondary (recycled) gold by gold refiners, and newly-mined gold in the form of mine doré bars by gold producers (i.e. gold mines).  Thus both recycled gold and mined gold are deposited by class members to Rand Refinery.
+
+28. Rand Refinery has refined gold since its establishment in 1920.  It provides gold compliant with the needs of inter alia the SARB, Mintco and registered banks (the specific recipients listed in section 11(1)(f) of the VAT Act).
+
+29. For purposes of Rand Refinery’s refining processes, large quantities of gold are required.  No single depositor can contribute sufficient gold to operate such refinery effectively.  Accordingly, all depositors’ contributions of gold – whether recycled or freshly mined – are co-mingled (i.e. mixed).
+
+30. Mixing all contributions of gold received from all depositors (many of which contribute exclusively recycled gold) means that gold supplied to a recipient listed in section  11(1)(f) necessarily contains both “newly mined” and recycled gold. The gold supplied cannot be identified as originating from a particular supplier.  It is therefore impossible to satisfy any suggested requirement that gold supplied to any entity identified in section  11(1)(f) must comprise exclusively gold which had never before been subjected to any manufacturing process other than the virgin bar (or other form) produced and supplied to a section 11(1)(f) entity.  This is inherent in the nature of the supply (i.e. transaction) in question.
+
+31. It is therefore crucial that SARS’ binding class rulings specifically record that “the nature of the transactions … will always qualify for zero rating … in terms of … section 11(1)(f) of the VAT Act”.  By its very nature, it is to be noted, the transactions contemplated in this provision will either always or never qualify for zero-rating.  Hence the significance of SARS specifically stating in its binding class rulings that “[a]ll gold sales by Rand Refinery on behalf of the depositors are ultimately subject to VAT at the zero-rate”. On this basis SARS’ binding class rulings explicitly recorded that the depositors included in the class could “continue to account for VAT at the zero rate as contemplated in … s 11(1)(f)”.
+
+32. Prior to the dispute precipitating the High Court proceedings, SARS has never interpreted or applied section 11(1)(f) as disqualifying recycled gold from zero-rating.  Yet, pursuant to this dispute, SARS has now for over five years unilaterally withheld VAT refunds to which Lueven is entitled.  Lueven is dependent on these refunds to conduct its business.  Its business involves what is essentially the recycling of scrap gold.  Very small profit margins are afforded scrap recyclers like Lueven.  The refusal by SARS of Lueven’s VAT refunds increased Lueven’s costs of trade beyond sustainable levels.
+
+33. Lueven’s ability to continue trading as a gold recycler is threatened by SARS’ new interpretation, and it had regrettably already required retrenching employees. SARS’ new interpretation results in refusing VAT refunds on which Lueven’s purchase-cycle requirements and thus its business depend.  Therefore Lueven’s right to trade is prejudiced; its business is indeed incapacitated by SARS’ new construction of section 11(1)(f) of the VAT Act.
+
+34. SARS’ new construction is purportedly rationalised by resorting to an extraneous expedient: SARS’ allegations regarding the illicit smelting of Krugerrands. However, SARS specifically (and correctly) did not attribute to Lueven the mischief which SARS now says underlies its diametrically different new interpretation of section 11(1)(f).  Lueven indeed does not involve itself in any such activity.  Moreover, smelting activities are in any event governed by other law – not the VAT Act.  Section 11(1)(f) of the VAT Act is not a penal provision; Lueven is innocent and not even accused of any such criminal activity; and Lueven’s VAT refunds accordingly cannot be withheld pursuant to a new interpretation of this provision by SARS to counter criminality not attributable to Lueven.
+
+35. To protect its right to trade against SARS’ inconsistent and extraneous crimeprevention reconstruction of section 11(1)(f) by SARS, Lueven initiated High Court litigation to confirm the correct interpretation of this provision.
+
+36. Lueven’s High Court application was lodged in June 2021, and heard already on 24 November 2021.  On 19 May 2022, some six months later, the High Court upheld SARS’ argument, dismissing Lueven’s application.  The judgment is analysed in Lueven’s founding affidavit filed in this Court.
+
+37. As that affidavit shows, the High Court’s judgment failed, with respect, to apply the unitary approach to statutory interpretation as required by this Court’s caselaw.  It did not give effect to the Legislature’s purpose, as is also required by this Court’s caselaw.  And its approach to the VAT Act contradicts this Court’s key judgment on the correct approach to interpreting the same statute: Metcash v
+
+SARS. Moreover, the High Court also contradicted this Court’s key judgment on the appropriate weight to be afforded to SARS’ previous and current constructions of tax legislation: Marshall v SARS.
+
+38. The High Court recited the organ of State’s bald assertions as regards “policy” and Parliament’s purpose.  This despite such assertions being unsubstantiated and clearly incorrect; not supported by any explanatory memoranda or other recognised travaux préparatoires; and inconsistent with evidence in the form of binding class rulings preceding the litigation (which reflect an impartial and objective recordal of a prevailing practice, recognised pervasively).  The High Court’s resulting interpretation impedes VAT benefits afforded inter alia to the SARB for purposes of acquitting itself of its constitutional mandate; impacts directly on SARS’ application of the VAT Act; and frustrates (instead of fosters) recycling of finite natural resources as contemplated by section 24 of the Constitution.
+
+[D] MERITS:  SECTION 11(1)(f) OF THE VALUE-ADDED TAX ACT
+
+39. Lueven contends that the subsection zero rates the supply of gold, in any of eight stipulated forms, to any of the three identified recipients (namely the South African Reserve Bank, the South African Mint Company (Pty) Ltd, or any registered bank).
+
+40. Lueven’s interpretation is, as we shall show, supported by well-established principles governing statutory interpretation.  Lueven’s interpretation also accords with the Explanatory Memorandum which accompanied the Value-Added Tax Bill, 1991 (later the Value-Added Tax Act).
+
+41. SARS however now contends, contrary to its previous interpretation recorded consistently in its successive binding class rulings, that the subsection should be interpreted to exclude “secondary” gold (i.e. gold refined or manufactured or produced from previously refined or manufactured gold-containing goods or material) from being zero-rated.  SARS alleges that only newly-mined gold qualifies to be zero-rated in terms of the subsection.
+
+42. The absurdity resulting from SARS’ new interpretation is striking.  On SARS’ approach, for which no textual or contextual support exists, the provision is purposeless – indeed inoperative.
+
+43. This is, firstly, because the three entities identified in section 11(1)(f) will be deprived of the benefit of zero-rating.  Moreover, even mines will not benefit from this provision.  SARS contends (and the High Court so held) that section 11(1)(f) was not enacted for the benefit of the three entities identified in this provision.
+
+Instead, it was enacted, so SARS asserts, for the benefit of mines.  But this attempt to explain away the incongruity for which SARS contends (i.e. the section 11(1)(f) entities being bereft of the benefit of zero-rating) fails.  Mines are not the beneficiaries of section 11(1)(f).  They are not mentioned in section 11(1)(f) at all. Mining is, however, mentioned throughout the VAT Act – in different provisions, when mining is contemplated.  Significantly, in close proximity to section 11(1)(f), section 11(1)(d) specifically deals with zero-rating in respect of inter alia a mining concern.  Thus the Legislature mentioned mining explicitly when referring to this sector.
+
+44. Secondly, and crucially, even if SARS’ assertion (i.e. that mines are the beneficiaries of the zero-rating contemplated in section 11(1)(f), instead of the entities explicitly mentioned in this provision) is accepted, then this is self-destructive.  This is because even “newly mined” gold requires refining and manufacturing for purposes of deposit with Rand Refinery, and only Rand Refinery can produce gold fit for the identified entities’ purpose.  Thus not even the mining industry can satisfy the interpretation for which SARS now contends.
+
+(1) Principles governing statutory interpretation
+
+45. This Court’s caselaw explaining the correct approach to statutory interpretation is well-established.  It therefore suffices simply to collect for the Court’s convenience some of the most pertinent principles and precedents.
+
+46. Firstly, consideration must be given to the language used in the light of the ordinary rules of grammar and syntax; the context in which the provision appears; the apparent purpose to which it is directed and the material known to those responsible for its production.
+
+47. Secondly, the triad text, context and purpose are considered at once, with none having greater significance than the other.
+
+48. Thirdly, a sensible meaning is to be preferred to one that leads to insensible or unbusinesslike results or undermines the apparent purpose of the document.
+
+49. Fourthly, a fundamental tenet of statutory interpretation is that the words in a statute must be given their ordinary grammatical meaning, unless to do so would result in an absurdity, subject thereto that (a) statutory provisions should always be interpreted purposively; (b) the relevant statutory provision must be properly contextualised; and (c) all statutes must be construed consistently with the Constitution, and in a manner maximising constitutional rights’ fulfilment.
+
+50. Fifthly, contextual interpretation requires that regard be had to the setting of the word or provision to be interpreted with particular reference to all the words, phrases or expressions accompanying the word or words sought to be interpreted. The exercise also requires that consideration be given to other subsections, sections or the chapter in which the word, provision or expression to be interpreted is contained.
+
+51. Sixthly, statutes also have extra-textual context that may be highly relevant to their interpretation.  There is, importantly, the fundamental constitutional context. Section 39(2) of the Constitution compels that statutes must be interpreted in accordance with the spirit, purport and objects of the Bill of Rights.  Statutes also have historical context.  Where legislation results from a commission of inquiry, or the establishment of a specialised drafting committee, reference to their reports is permissible and may provide helpful context.  The legislative history itself may also provide useful background in resolving interpretational uncertainty. Furthermore, the general factual background to the statute, such as the nature of its concerns, the social purpose to which it is directed and, in the case of statutes dealing with specific areas of public life or the economy, the nature of the areas to which the statute relates, provides additional context serving as a useful tool in interpreting the legislation.
+
+52. Finally, it is constitutionally offensive to embrace simply the Executive’s say-so on the correct interpretation of a statutory provision, or Parliament’s purpose or “intention”.  In determining whether there is adequate justification for concluding that the “real intention” of the Legislature is properly evidenced, the dividing line between impermissible speculation as to the purpose of legislation and permissible reliance upon factors dehors the language under consideration to discover it is fine, but conceptually clear. This line must be respected.  In doing so, it is important to interpret and apply words like “such” and “thereof” in a manner “not to defeat the intention gathered from the context”.
+
+53. Instead of complying with the above principles, SARS and the High Court (in embracing SARS’ interpretation and its entire approach) had attributed to Parliament an intention entirely absent (indeed contradicted by) the context. Simultaneously, SARS’ new interpretation – derived from this wrong approach – produces a result rendering the provision inoperative even in the hands of other entities (i.e. not the only three to which section 11(1)(f) refers) which SARS says Parliament intended to favour exclusively.
+
+(2) The text to be interpreted
+
+54. The text of section 11(1)(f) has been reproduced at the commencement of this document for ease of reference.  We shall in due course discuss the key contained on page ii.
+
+55. For present purpose the full text of section 11(1)(f) and subsection (3), to which section 11(1) cross-refers, are reproduced to reflect what the text of the provision contains, and – importantly – what it does not contain.
+
+“11.
+
+Zero rating.—
+
+(1)   Where, but for this section, a supply of goods would be charged with tax at the rate referred to in section 7(1), such supply of goods shall, subject to compliance with subsection (3) of this section, be charged with tax at the rate of zero per cent where— ...
+
+(f) the supply is to the South African Reserve Bank, the South African Mint Company (Proprietary) Limited or any bank registered under the Banks Act, 1990 (Act No. 94 of 1990), of gold in the form of bars, blank coins, ingots, buttons, wire, plate or granules or in solution, which has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution;
+
+...
+
+(3) Where a rate of zero per cent has been applied by any vendor under the provisions of this section, the vendor shall obtain and retain such documentary proof substantiating the vendor’s entitlement to apply the said rate under those provisions as is acceptable to the Commissioner.”
+
+56. It follows that these are the requirements for a supply to be zero rated:
+
+56.1. The supply must be to the SARB, Mintco or a bank;
+
+56.2. The supply must be of gold.
+
+56.3. The gold being supplied must be in one of eight forms.
+
+57. This is the extent of the subsection.  The subsection does not impose any further requirement for gold being supplied to the recipients to be zero-rated.  In particular:
+
+57.1. The subsection does not require the gold to be supplied by a particular supplier, e.g. a primary gold producer / mining company;
+
+57.2. The subsection does not require that the gold must be supplied for the first time as newly-mined gold.
+
+58. We first consider the text and the phrase contended by SARS to exclude “secondary” gold from the ambit of the subsection, whereafter we consider the context and purpose of the subsection.
+
+(3) The contended exclusionary phrase
+
+59. SARS contends for an exclusionary meaning.  It invokes the second clause in section 11(1)(f) in support of this contention.
+
+60. SARS argues that the phrase
+
+“... which has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution” should be construed to exclude gold from being zero-rated if the gold in question was previously (i.e. historically) subjected to any refining or manufacturing process.
+
+61. This phrase is, however, not an exclusionary provision.  It is, firstly, in its own terms disjunctive, as we have shown.  Secondly, it is in any event a provision which explicitly governs the form in which gold is supplied to the three identified recipients.  This is clear from the phrase when read – as it must be – within the subsection as a whole, and with reference to permissible context to determine its meaning and effect.
+
+62. Thus the fuller phrase in section 11(1)(f) of the VAT Act should be considered in its entirety: “... of gold in the form of bars, blank coins, ingots, buttons, wire, plate or granules or in solution, which has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution;”
+
+63. Seven forms of gold were originally identified in the text of section 11(1)(f): bars, ingots, buttons, wire, plate or granules or in solution.  The form “blank coins” did not appear in the original text of section 11(1)(f) when the VAT Act came into effect on 30 September 1991, and was only included pursuant to an amendment in 1992.
+
+64. The forms of gold listed in section 11(1)(f) resemble similar lists contained in related legislation.  The Legislature variously refers to such forms as “unwrought” (or “unmanufactured”) in legislation like the Mining Rights Act and the Precious Metals Act:
+
+64.1. In the Precious Metals Act “precious metal” is defined to mean the metal gold... and the ores of such metals; and “unwrought precious metal” is defined to mean a (a) precious metal that— (i) is unrefined (including concentrate and matte), or has been refined to a purity less than 99,9% and has not undergone any manufacturing process other than being refined or formed into a bar (but not a minted bar), an ingot, a button, plate, sponge, powder, granules (excluding granules made from precious metal that has been refined to or beyond 99,9% purity, and carat gold alloys), solution.
+
+64.2. In the Mining Rights Act “precious metal” was defined to mean the metals gold... and the ores of such metals; and “unwrought precious metal” was defined to mean any unmanufactured precious metal (i.e. gold) in the form of bars, ingots, buttons, wire, plate, granules or in solution or in any other form whatsoever, or any article or substance containing such precious metal or any article consisting of or containing precious metal which although manufactured is not as such an article of commerce or a work of art or an article of archaeological interest.
+
+65. This Court has held that where different statutes deal with similar subject-matter they should be construed together and harmoniously.  Statutes dealing with similar subject matter should be interpreted in a manner so as to be consonant and inter-dependent, and the contents of the one may shed light on the other.  Statutes should be interpreted as one system, and as re-enforcing each other, provided they do not offend each other.
+
+66. Crucially, this Court held in Metcash that the VAT Act is “interlarded with many terms of art”, and establishes a sophisticated system comprising complex provisions. Even those terms which are not defined in the VAT Act “bear a special meaning in their context”.  Therefore the High Court’s a priori premise for its finding that a “simple reading” sufficed – expressly relying on the supposedly “straight-forward meaning” of the words to be interpreted and on the assertion that the words in the subsection “do not comprise of technical terms” – was, with respect, wrong.  The High Court’s findings were premised on an exclusively textual approach.  Compounding this, the High Court adopted a constitutionally agnostic approach, asserting simply that its interpretation is constitutionally inconsequential (“no constitutional principle is offended”).  This is, with respect, not so as we shall show.
+
+67. For present purposes it suffices to revert to the Mining Rights Act and the Precious Metals Act.  They, too, just like the VAT Act, draw no distinction between (i) “newly-mined” gold in unwrought form, and (ii) gold that has historically been subjected to a manufacturing or refining process but again in unwrought form. Thus neither the statutory text nor legislative context supports such reading.  It is not, with respect, a “simple” reading.  It is one which reads in.  Inconsistent with the requirements, confirmed yet again most recently by this Court (in UMK v SARS itself), for reading-in.
+
+68. Such reading-in, moreover, contradicts the VAT Act’s specific treatment of gold in its definition section.  Gold is explicitly excluded from the VAT Act’s definition of “second-hand goods”.  Thus the VAT Act does not differentiate between new and used gold.  The VAT Act also enacts, as this Court confirmed, a regime which rates tax on the value of a transaction at each successive step (i.e. stage, or “supply”). This yet further defeats SARS’ attempt to read in a Janus-faced quality into section 11(1)(f) which looks back at a historical stage through the introduction of a “newly-mined” notion operating to disqualify “second-hand” gold.  Such approach is also inconsistent with caselaw concerning exchange control regulations governing gold.
+
+69. The supposedly exclusionary phrase in section 11(1)(f) which SARS invokes does not contain the text which SARS purports to interpose to disqualify gold that was previously in semi-manufactured or manufactured form.  Nor does it have the effect that only “newly-mined” gold would qualify to be zero-rated.  Instead, the effect of SARS’ construction would be that even “newly-mined” gold is disqualified.
+
+70. The section cannot be read to have this self-negating effect.  Least of all by reading-in a word not found in the provision and not consistent with the VAT Act.  Instead, the words which are used by the Legislature must be given their specific, technical meaning – as this Court confirmed befits VAT legislation.
+
+(4) Context:  Explanatory Memorandum
+
+71. The Explanatory Memorandum for the Value-Added Tax Bill, 1991 states the following in paragraph 5.9.6 in relation to section 11(1)(f):
+
+“The supply of gold in certain forms to the Reserve Bank, the South African Mint or a registered deposit-taking institution is zero rated under clause 11(1)(f).”
+
+72. This accords with Lueven’s interpretation. Lueven’s interpretation is that section 11(1)(f) qualifies gold for zero-rating irrespective of the source (whether the gold is newly-mined or not), provided only that it is supplied in one of the eight forms to one of the three entities.  The Explanatory Memorandum similarly simply refers to the supply of gold to such entity in such form.  Not to newly-mined gold.  Nor to the mining industry.
+
+73. SARS’ unsubstantiated assertion as regards the Legislature’s sole intention and purpose with section 11(1)(f), namely to afford exclusively the mining industry with a favourable tax regime, is incongruent with the Explanatory
+
+Memorandum.  It is, this Court confirmed, explanatory memoranda to which one turns in interpreting text to establish the Legislature’s purpose. SARS’ unsubstantiated ipse dixit cannot constitutionally competently complement or substitute the intention of Parliament.
+
+(5) Context:  Scheme of VAT and the treatment of zero-rated supplies
+
+74. Value-added tax is a generic term associated with a multi-stage “indirect” tax that is levied on the value added by each person (or vendor) at every stage of production and distribution of goods and services.  It is calculated on the value at the time of each step.
+
+75. Although VAT is a multi-stage tax, in that it is payable at each stage in the supply chain, it is not cumulative, and does not give rise to tax on tax.  To avoid the tax-cascading that would result should a registered vendor be required to pay input tax on goods or services acquired for consumption, use or supply in the course of making taxable supplies (on which output tax is levied), the recipient vendor is entitled to deduct the amounts of input tax incurred from the output tax levied by itself.
+
+76. The net effect of the deduction of input tax on purchases from the output tax levied on taxable supplies (of goods or services) is that the vendor does not in fact bear any VAT; rather, the total burden of VAT is borne by the true final consumer. Zero-rated supplies are taxable, but subject to VAT at zero percent.
+
+77. Zero-rating is the most beneficial form of VAT treatment.  It allows a purchaser to acquire goods or services VAT free (albeit at a rate of 0%).  It does not preclude the supplying vendor from claiming an input tax credit on goods and services acquired to make the (zero-rated) taxable supply.
+
+78. Zero-rating is only afforded to a limited type of transactions and to achieve specific objectives acknowledged by the government as being more important than the collection of additional amounts of VAT.
+
+79. Most zero-rated supplies concern the exportation of either goods or services or both, aimed at promoting exports and enhancing competitiveness in the international marketplace.  Were these supplies to be taxed at the standard rate, South African commodities would become uncompetitive.
+
+80. Zero-rating also applies to certain non-export transactions, which for socio-economic or political considerations should not bear VAT, but for which an exemption would be inappropriate (primarily because exemption would lead to partial or total denial of input credits).  Zero-rating is primarily aimed at benefiting the recipient purchaser.
+
+81. The VAT Act does not regulate the zero-rating of one supply of goods with reference to the form or condition of other goods previously supplied in the chain of supply.  VAT is imposed on a current (taxable) supply of goods or services, and the VAT treatment of a particular transaction depends on the nature or type of goods or services being supplied.  When determining the VAT rate (e.g. standard rate or zero rate) applicable to a taxable supply in terms of the VAT Act, the previous nature of any goods or services acquired to make that supply is never considered.
+
+(6) Purpose of section 11(1)(f) of the VAT Act
+
+82. Each of the three recipients to which section 11(1)(f) refers requires gold to ensure liquidity and to trade as investment and currency assets.
+
+83. The SARB requires gold (i.e. gold bullion) for investment and as a special reserve instrument, in execution of its statutory mandate to protect the value of the currency of the Republic in the interest of balanced and sustainable economic growth in the Republic.  The SARB is responsible for protecting and maintaining financial stability. Given gold’s high liquidity, its diversification benefits and its role as a form of currency, it is used by the SARB as insurance against adverse economic outcomes.
+
+84. Mintco is a wholly owned subsidiary of the SARB and produces high quality currency and commemorative coins (monetary exchange products).  Mintco manufactures Proof Krugerrands and jointly manufactures the Bullion Krugerrand with Rand Refinery, and Krugerrands are available in various weights of fine gold. Gold (at the required purity for durability) is supplied to Mintco mainly for the manufacture of Krugerrands as currency.
+
+85. A registered bank is obliged to hold level one high-quality liquid assets (i.e. cash, gold coin and gold bullion, central bank reserves or marketable securities).  Such assets must be held to a value not exceeding 20 percent of such different categories of its liabilities as may be specified by regulation with reference to the time when such liabilities fall due or with reference to any other aspect pertaining to such liabilities”. Regulation 27(3)(b) of the “South African Reserve Bank Regulations relating to banks” provides that “no foreign-currency assets, except gold coin and bullion... shall qualify as liquid assets”.  Gold is used by banks for investment inter alia as liquid assets in compliance with section 72 of the Banks
+
+Act.
+
+86. The purpose of section 11(1)(f) of the VAT Act is:
+
+86.1. To enable the SARB, Mintco, and a bank to obtain gold in the stipulated form at a zero rate of VAT.  The importance of gold (in the required state and condition) to the functions and mandates of the recipients in relation to investment, liquidity and currency is manifest and undisputed; and
+
+86.2. To ensure the availability, sustainability, continuity and longevity of gold supply to the SARB, Mintco, and a bank.  This is done by placing VAT vendors supplying such gold to the three recipients at a zero rate on a footing equal to any other suppliers of gold (making domestic or export sales) insofar as the suppliers’ input tax credits on expenses are concerned.
+
+87. Lueven’s interpretation of the subsection accords with this purpose.  Conversely, on SARS’ new interpretation the purpose is frustrated: finite newly-mined gold must necessarily eventually be depleted; the beneficiaries are not the identified section 11(1)(f) entities; even those supposedly benefitting from zero-rating (i.e. mines) cannot qualify for zero-rating (because they, too, require refining and manufacturing for purposes of providing newly-mined gold to Rand Refinery); and what should constitutionally be incentivised (recycling) is precluded by this provision.
+
+(7) SARS’ previous interpretation and requirements for zero-rating under section 11(1)(f) of the VAT Act
+
+88. SARS has consistently, for at least the past decade, interpreted and applied the zero-rating as contended for by Lueven.
+
+89. This is demonstrated by SARS’ binding class rulings that applied during the period October 2011 to October 2021.  Lueven was a class member to the binding advance rulings.
+
+90. SARS may issue a binding class ruling in respect of a class of VAT vendors regarding the interpretation and application by SARS of the VAT Act.  Where an advance ruling applies to a taxpayer (such as Lueven), SARS is obliged to interpret and apply the relevant provisions in accordance with the ruling.
+
+91. The binding class rulings set out the facts pertaining to the manner in which gold deposits are received, processed and the resultant products delivered by Rand Refinery (acting as agent or otherwise) for and on behalf of various gold depositors, including mines and second-hand gold refineries such as Lueven.
+
+92. The facts contained in the binding class rulings were fully disclosed to SARS by Rand Refinery, and these facts have been accepted (and remain undisputed) by SARS since at least 2011.
+
+93. SARS, fully appraised of the facts, for at least the past decade accepted that it would be impossible for any depositor (mines and registered gold traders alike) to substantiate a zero-rating of gold with reference to the source of the gold, due to the manner in which Rand Refinery refined the gold before the supply (due to inter alia the co-mingling of gold), and SARS accepted that supplies to the SARB, Mintco and banks would always be zero-rated.
+
+94. The depositor simply had to obtain and be in possession of the documentary proof acceptable to SARS: a “tax invoice” reflecting the zero-rating.  Despite SARS’ current contention that the historic state of manufacture is determinative of entitlement to zero-rating, it is undisputed that SARS never required any documents pertaining to the historic treatment of gold (be it with reference to the source of gold, historic refining, or historic manufacturing), either in terms of Interpretation Note 31 or in terms of the VAT binding class rulings, to substantiate the zero-rating of gold supplied in terms of section 11(1)(f) of the VAT Act.
+
+95. SARS has impermissibly (and in contravention of section 82(1) of the TAA) changed its interpretation and application of section 11(1)(f) of the VAT Act in circumstances where a binding class ruling applied, where Lueven was a class member, and where the zero-rating of a supply of gold to the three recipients was a practice generally prevailing.
+
+96. SARS was (and remains) obliged to interpret and apply the subsection to Lueven (and other class members) in accordance with the advance ruling.  It evidences, in the words of this Court, “an impartial application of a custom recognised by all concerned”.
+
+(8) Absurd result of SARS’ interpretation
+
+97. SARS’ interpretation of the subsection is exclusively textual (albeit by purporting impermissibly to import text into the provision), and disregards the Explanatory Memorandum and all context to and purpose of the subsection.  Closely associated, as this Court held, with the latter defect is SARS’ failure to have any regard for constitutional considerations.  The purposelessness resulting from SARS’ interpretation transcends into absurdity.
+
+98. SARS’ interpretation leads to absurd and unbusinesslike results for all the recipients, and for the gold refining industry at large – not only for gold recyclers like Lueven.  The absurdity is manifold.
+
+99. Firstly, it would be impossible and impractical for suppliers to investigate and verify the historic manufacturing and refining processes that the gold-containing material (deposited with the accredited refiners for refining and supplying to the section 11(1)(f) recipients) may have been subjected to.  Due to co-mingling, no gold deposited by VAT vendors (including mines or other primary gold suppliers) with Rand Refinery and thereafter supplied to the recipients would ever be capable of being zero-rated, as the suppliers would be unable to state that the source of the gold is newly-mined gold.  The SARB, Mintco and banks would no longer be able to obtain any gold at a zero rate (including from one another).
+
+100. Neither the text nor the scheme of the VAT Act, or the VAT regime generally, requires an investigation into the origins or constituent components of the goods being supplied to determine whether any part thereof was ever in some other condition.  It is therefore not a precondition that the goods be so investigated before they can qualify for zero-rating.  The goods’ previous condition and state of manufacture is irrelevant.  It is the form in which the supply is made to the section 11(1)(f) beneficiaries which is what matters.  Refining perforce reforms previous forms.  Refining is explicitly permitted by the second clause in section 11(1)(f).  Refining erases historical forms.  Thus, just as the VAT stage resets at each new supply, so does the gold reform and renew when refined.
+
+101. Secondly, as mentioned, even “newly-mined” gold undergo “previous” manufacturing and refining processes prior to deposition with Rand Refinery. Gold mines typically cast gold into doré bars before deposition with Rand Refinery. Therefore, such gold would also be excluded on SARS’ current interpretation of section 11(1)(f).  For SARS explicitly argues that the second clause in section 11(1)(f) must be interpreted to read “which has not undergone prior to it [the gold] being deposited with Rand Refinery any manufacturing process…”.
+
+102. Thirdly, as mentioned, the three section 11(1)(f) recipients use gold for purposes of liquidity, investment, and currency; and the SARB is mandated to hold and trade in gold for the profit or loss of the Government.  Banks and the SARB trading gold on the London Bullion Market would rather buy gold offshore (to avoid paying VAT on the local supply of secondary gold) and sell gold offshore to zero rate their own sales (to be more competitive). Similarly, secondary refiners would be incentivised to export their gold instead of providing it to section 11(1)(f) entities.
+
+103. The SARB, Mintco and banks would lose the benefit and ability to acquire gold previously mined, recycled, and available to them in the market.  Gold is a finite and fungible product.  It could never have been the Legislature’s intention to limit the gold capable of being obtained by the SARB, Mintco and banks at a zero rate to only “newly-mined gold”, and such intention is not evident from the subsection or from the Explanatory Memorandum.
+
+104. The aim of a policy consideration relevant to the enactment of the subsection could only be to enhance the neutrality principle of the South African VAT system, namely that indirect taxes (such as VAT) should be neutral as regards the choice of production and distribution channels.  Contrary to SARS’ argument, mines would be indifferent whether to export their produce or sell their produce (gold-bearing ore that must still be manufactured into one or more of the eight unwrought forms) to the recipients.  This underscores the importance of the recipients and the purpose for which they acquire and retain the particular gold.  Section 11(1)(f) of the VAT Act enables such recipients to acquire gold VAT free and places them on the same footing as their international counterparts.
+
+105. Instead of maintaining stability, which is the function of gold in the financial sector, the opposite could result.  This is because financial services are exempt from VAT.  There would be a cascading effect in respect of VAT if the SARB, Mintco and banks are unable to claim their input VAT in full.
+
+106. It follows that SARS’ new interpretation is in multiple respects unsustainable.  It impermissibly introduces a new regime radically departing from SARS’ previous interpretation and the nature of VAT as recognised by this Court.  It is the constitutional competence of Parliament to enact any such far-reaching new regime, if Parliament indeed considers this prudent, appropriate, and in the public interest – and particularly the interests of an efficient financial and fiscal sector, and sustainable use of finite natural resources to promote economic and social development.
+
+[E] THE QUESTION POSED BY THIS COURT
+
+107. Against the above background we return to address more fully the question posed by this Court in its directive of 17 April 2025.  The Court directed the parties to address the following question:
+
+“The zero-rating of gold in terms of section 11(1)(f) of the Value-Added Tax Act 89 of 1991 applies where the gold is supplied to a specified institution ‘in the form of bars, blank coins, ingots, buttons, wire, plate or granules or in solution, which has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution’.  Excluding manufacture that occurred at some previous time in the gold’s history, that is, before the refining thereof and its manufacture into one of the eight forms, what disqualifying manufacturing process does the section envisage, bearing in mind that the exemption [i.e. the zero rating] in any event applies only to refined gold in one of the eight forms?” [emphasis added]
+
+108. As we have submitted above, section 11(1)(f) zero rates gold supplied to the three recipients if supplied in one of the eight forms.  The eight forms were specifically stipulated by the Legislature, and if gold in those forms is supplied to the specified recipients, then the supply must be zero rated.  Nothing more, nothing less.
+
+109. This is indeed what the first sentence of the above quotation of the Court’s question correctly, with respect, recognises.  Zero rating – and the subsection itself – only applies to gold supplied in one of the eight forms to one of the three entities.
+
+110. The second sentence of the above quotation from the Court’s directive probes, as we understand it, whether the second clause in section 11(1)(f) is redundant in that it re-enacts the qualification contained in the first clause in negative terms to constitute a disqualification if the converse applies.  If –
+
+(a) there can conceivably be no manufacturing process other than that which is “in any event” (as the Court’s directive puts it) encompassed in the first clause (which applies, as the directive puts it, “only to refined gold in one of the eight forms”), then perhaps
+
+(b) the only process contemplated by the second clause of section 11(1)(f) could conceivably be “manufacture that occurred at some previous time in the gold’s history, that is, before the refining thereof and its manufacture into one of the eight forms” (as the directive postulates).
+
+111. And aliter: if the converse applies, then the opposite conclusion follows.
+
+112. In other words, if there are manufacturing processes beyond the forms stipulated in section 11(1)(f), then such value-addition is what the Value-Added Tax Act does not envisage.  In other words, if further value is added, then zero-rating is disqualified by section 11(1)(f).
+
+113. The factual answer to the Court’s question is contained in Lueven’s founding affidavit filed in the High Court, and it is common cause: “After refining, gold can be cast in bars or so-called ‘value-added products’, depending on a client’s requirements.  There exists a variety of value-added products, including cast bars (of different weights), minted bars or coins, coin blanks, etc.”
+
+114. Consequent to the Court’s directive, we have obtained further instructions in this regard.  We have been briefed, in response, with a document published in 2014 by Grendon International Research Pty Ltd.  This document reflects that even the first form alone (bars) “can be grouped into 46 categories”.  As the document explains, a gold bar is considered an “investment bar” when produced by “a recognised bar manufacturer or issuer at a low premium above the prevailing value of its fine gold content.”  Thus this type of bar (which is what is used in the financial sector) does not include value-addition above its inherent value (i.e. above the value of the fine gold comprising the bar).  But a wide range of value-added bars exists.  Some of the latter “are issued at a relatively high premium” above the value of their gold content.  They therefore do not “have the capacity to act as investment bars.”  There are also other bars which cannot “fulfil an investment role”.  These include “melted scrap bars” and “newly-mined doré bars”.
+
+115. The document further explains what “newly-mined doré bars” are:
+
+“Most major mines process their gold-bearing ore at the site of the mine, producing low purity ‘doré’ gold bars.  The cast bars have variable weights, sometimes weighing as much as 25 kg, and have few or no markings.  They are normally sent to gold refineries for further refining into bars of high purity (99.5% or more).”
+
+116. On SARS’ new interpretation, the casting of even newly-mined doré bars disqualifies otherwise qualifying supplies of gold from being zero-rated.  This when the very purpose of section 11(1)(f) is demonstrably simply to exclude zero-rating of gold bars (and other forms) which had undergone value-addition beyond the prevailing value of fine gold.
+
+117. Purpose apart, SARS’ interpretation is wrong even on a purely textual level too, as Nissan v Commissioner for Inland Revenue reflects.  Applying it (and its recognition of the correct approach to adopt when construing particularly tax statutes which deploy words like “such”) to the text of section 11(1)(f), the correct sequential steps are, we respectfully submit, as follows:
+
+(1) Section 11(1) requires the zero-rating of goods.  It does so in mandatory terms.  The specific goods to which section 11(1)(f) applies are gold.  Hence section 11(1)(f) deals with the supply “of gold”.
+
+(2) When does section 11(1)(f) apply?  It applies when the supply of gold is, in principle, to any of the three entities identified in section 11(1)(f) in any of the eight forms listed in section 11(1)(f).
+
+(3) The crucial qualification is that the gold must “not [have] undergone any manufacturing process”.  Except, importantly, for two such permitted processes: (a) “refining”; (b) “manufacture or production”.
+
+(4) This begs the question: refining of what, and manufacture/production of what?  To this question the text gives the explicit answer: refining “thereof”, and manufacture/production of “such” bars, blank coins, ingots, buttons, wire, plate, granules or solution.
+
+(5) The textual leg of the interpretative exercise is resolved by connecting the correct adjectival phrase (i.e. the antecedent text) to the applicable pronoun (“thereof” and “such”).
+
+(6) The pronoun “thereof” refers to the words “of gold” in the first clause of section 11(1)(f).  Thus the refining contemplated in this provision is refining “of gold”.
+
+(7) The pronoun “such” (a different word) refers to a different part of the text, namely the phrase “supply to the South African Reserve Bank, the South African Mint Company, or any other bank registered under Act 94 of 1990”. Thus the manufacturing/production contemplated is that which yields bars etc supplied to SARB, MintCo or inter alia Absa.  Not bars etc supplied to Rand Refinery.
+
+(8) But then even newly-mined doré gold bars are disqualified.  Unless the disjunctive manufacturing process “refining” is allowed to serve a role.  It does indeed serve a crucial role, and it must be interpreted to carry a separate meaning and have its own effect.  Its function is to render the provision operational.  Parliament did insert this specific manufacturing process. Parliament did require its provision to operate.  Parliament did not legislate in terms which disqualify even gold miners (the most obvious supplier) from supplying gold to SARB in a manner which renders section 11(1)(f) futile.
+
+(9) Similarly, Parliament’s reproduction of the eight forms in the second clause also serves a purpose.  This is because in order to supply gold in those forms
+
+(as the first clause contemplates), it would have had to be put in those forms. If it is impossible to put gold which is refined (as part of a separate, disjunctive process contemplated in the second clause) in any of those forms without being disqualified (precisely for engaging in this subsequent manufacture/production process), then refining would be meaningless for purpose of the provision’s operation.  This is because gold could not be cast in one of the eight forms which qualify for zero-rating.
+
+(10) What this shows is that the two manufacturing processes disjunctively included in the second clause of section 11(1)(f) are each integral to the provision’s operation.  If, for instance, Parliament placed a full stop after “refining” (and deleted the rest), then absurdity would result: a manufacturing process which is required to create the required form is effectively precluded.
+
+(11) And herein lies the importance, with respect, of the Court’s question, and the recognition that the provision “in any event applies only to refined gold in one of the eight forms”.  That the gold be refined is indeed, with respect, required.  The function of “refining” is introduced exclusively in the second clause.  No repetition results by giving the second clause effect, and by reading it as not redundant.  It is, instead, essential.
+
+(12) By giving effect to Parliament’s text, the provision is not only operationalised, it is also rendered constitutionally constructive by permitting recycling.  Since the refining process pertains explicitly to “gold”, the provision cannot be construed as applying only to a confined category, namely newly-mined gold.  Gold is not “second-hand” goods under the VAT Act, and no distinction is drawn between new or old or recycled gold.  The provision cannot constitutionally-competently be interpreted to introduce a restriction not found in the text, and which impedes instead of promotes section 24 of the Constitution.
+
+[F] CONCLUSION
+
+118. SARS’ new interpretation is intended to serve an ulterior purpose incompatible with the provision in question.  It is inconsistent with the text, context, and purpose of the provision, and also constitutionally apathetic and fails to comply with the constitutional compulsion to prefer an interpretation furthering constitutional rights. In each of these respects SARS’ repudiation of its previous, formally-adopted position is inconsistent with this Court’s caselaw.
+
+119. The High Court’s judgment upholding SARS’ new view is demonstrably, with respect, incorrect.  In summary, the High Court incorrectly:
+
+• resorted to an explicitly literalist (“the section simply conveys”) interpretation.  This when this Court’s caselaw requires a unitary interpretative approach.  Instead, the High Court erroneously, with respect, permitted what it termed “simple” text to predominate, failing to give equal effect to the provision’s context, purpose and constitutional considerations;
+
+• held that section 11(1)(f) of the VAT Act contains no technical terms, and that accordingly a “simple reading” sufficed.  This when this Court concluded the contrary in Metcash. Yet the High Court’s judgment repeatedly describes its own approach as “simple”, despite this Court describing the legislation in question as “complex”;
+
+• invoked the doctrine of separation of power in purported support of the proposition that “[p]olicy considerations form part of the exercise of executive power and … are not justiciable by a court”. This when this Court’s judgment in Marshall is inconsistent with any such suggestion;
+
+• adopted SARS’ assertions as regards the “intention” underlying the provision, and considered SARS’ assertion “not justiciable”, treating it as establishing
+
+Parliament’s purpose: supposedly providing the mining industry, and it alone, with favourable VAT treatment.  This when no mention is made in the provision in question or its explanatory memorandum to the mining industry. Yet the High Court deprived inter alia the South African Reserve Bank (to which the provision explicitly refers) of the benefit to which it is entitled for purposes of acquitting itself of its mandate conferred by ss 223 to 225 of the Constitution;
+
+• adhered to inapplicable “policy considerations” (applicable to different provisions of the tax regime relevant to the mining industry) as relevant “context”, thus precluding the true purpose of the provision from informing its interpretation and frustrating the provision’s operation.  On the High Court’s approach, such “volume of gold … would not qualify to be zero-rated.”  Thus on this interpretation section 11(1)(f) would never find application.
+
+120. To correct the High Court’s and SARS’ incorrect interpretation, we respectfully submit that the appeal should be upheld.  The SCA’s and High Court’s orders should be substituted with the relief set out in the notice of motion, and the ordinary order as regards costs in constitutional cases should follow.
+
+PA SWANEPOEL SC FB PELSER CA BOONZAAIER
+
+MN DAVIDS Counsel for the appellant
+
+Chambers, 16 May 2025
+
+1 Act 89 of 1991 (as amended).
+
+2 Section 11(1)(f) contemplates eight forms, and refers further to two manufacturing process which are exempted from the second clause of the provision (commencing with the word “which”), precluding undergoing any manufacturing process.
+
+3 Commissioner, South African Revenue Service v Medtronic International Trading SARL 2025 (2) SA 337 (CC) at para 31, dealing with s 39(1)(a)(ii) of the VAT Act.  The Court held that the provision is “couched in peremptory terms; the word ‘shall’ is used.”  Therefore the provision imposed a peremptory requirement, this Court concluded.
+
+4 Section 11(1) is in its entirety “subject to compliance with subsection (3)”.  We address this separately below.  As we shall show, subsection 3 pertains to obtaining and retaining documentary proof.  Such proof is impossible to provide, as we shall show, on the construction of section 11(1)(f) for which SARS now contends.
+
+5 Huntrex 277 (Pty) Ltd v Berzack and Others [2025] ZACC 6 at para 56, citing University of Johannesburg v Auckland Park Theological Seminary 2021 (6) SA 1 (CC) at para 65.
+
+6 Section 39(2) of the Constitution; United Manganese of Kalahari (Pty) Limited v Commissioner of the South African Revenue Service and four other cases [2025] ZACC 2 at para 76 (“UMK v SARS”).
+
+7 Section 24(b)(iii) of the Constitution; Cape Town City v South African National Roads Agency Ltd 2015 (6) SA 535 (WCC) at para 52.
+
+8 Steenkamp v Edcon Ltd 2016 (3) SA 251 (CC) at para 152; South African National Parks v MTO Forestry (Pty) Ltd 2018 (5) SA 177 (SCA) at para 50, per Rogers AJA (as he then was) dissenting.
+
+9 UMK v SARS supra at paras 379 and 386.2.
+
+10 Emphasis added.
+
+11 In what follows we shall refer to the “first clause” and “second clause” to indicate the respective parts of section 11(1)(f) straddling the word “which”.  The “first clause” reads: “the supply is to the South African Reserve Bank, the South African Mint Company (Proprietary) Limited or any bank registered under the Banks Act, 1990 (Act No. 94 of 1990), of gold in the form of bars, blank coins, ingots, buttons, wire, plate or granules or in solution,” The “second clause” reads: “has not undergone any manufacturing process other than the refining thereof or the manufacture or production of such bars, blank coins, ingots, buttons, wire, plate, granules or solution” (emphasis added).
+
+12 As SARS’ VAT Binding Class Ruling issued in 2013 already recorded: “In certain instances the Bullion Bank may request further refining of purchased gold into specified value-added products in which case RR [Rand Refinery] will provide these refining services to the Bullion Bank” (Record vol 1 p 50 para 1.8).
+
+13 Record vol 1 pp 28-29 para 59.4; not denied at Record vol 2 p 187 paras 60-63.
+
+14 Record vol 2 p 187 para 63.
+
+15 Greenberg (ed) Craies on Legislation 8th ed (Sweet & Maxwell, London 2004) at 312 para 8.1.11: “Legislation is forbidden this tool”, namely repetition.
+
+16 Nissan SA (Pty) Ltd v Commissioner for Inland Revenue 1998 (4) SA 860 (SCA) at 869Cff.
+
+17 Cool Ideas 1186 CC v Hubbard 2014 (4) SA 474 (CC) at para 28.
+
+18 Record vol 1 p 21 para 43; Record vol 1 p 25 para 52.
+
+19 As mentioned, we use the shorthand “first clause” and “second clause” to refer to the respective parts of section 11(1)(f) straddling the word “which”.
+
+20 In contradistinction with the different word subsequently used: “such”, which is shorthand for “gold supplied to SARB”.  It is well-established that the use of different words in the same section signifies a difference in meaning (Chairman, Board on Tariffs and Trade v Volkswagen of South Africa (Pty) Ltd 2001 (2) SA 372 (SCA) at para 13).  This Court’s caselaw confirms the same principle.  See e.g.
+
+21 H Jones and Company (Pty) Ltd and Others v The Warden, Councillors and Electors of the Municipality of Kingborough (1950) 82 CLR 282 (HC of A) at 317-319.
+
+22 Ibid.
+
+23 Eastern Countries Railway Co v Marriage (1860) 9 HLC 31 at 73-74.
+
+24 Act 28 of 2011.
+
+25 The forms listed in section 11(1)(f) are “bars, blank coins, ingots, buttons, wire, plate or granules or in solution”.  These forms fall within a category of rudimentary manufacturing which the Legislature at times describe as “unwrought” in related legislation.
+
+26 The entities listed in section 11(1)(f) are the South African Reserve Bank (“the SARB”), the South African Mint Company (Pty) Ltd (“Mintco”), and registered banks (e.g. Absa, to which Lueven supplies gold).
+
+27 Record 1 p 27 para 58.2:  Freshly-mined gold is manufactured and refined into a doré bar, before it is deposited with Rand Refinery (Pty) Ltd (“Rand Refinery”) for further refining into a pure gold bar. During such further manufacture and refining processes, (newly) mined gold is mixed with recycled gold (also deposited with Rand Refinery) for refinery efficiency.  Co-mingling occurs, and the gold loses its character of being either mined gold or recycled gold.  Thus the absurd result of SARS’ new interpretation is evident: s 11(1)(f) will be rendered redundant, because on SARS’ construction the provision will always disqualify its own operation in practice.
+
+28 Record vol 5 p 361 para 59.
+
+29 Indeed, as SARS’ answering affidavit filed before the High Court correctly states, “[i]t is common cause that the relief sought in the notice of motion is dependent on the correct interpretation of s 11(1)(f)” (Record vol 2 p 177 para 17); “the dispute between the parties revolves around the correct statutory interpretation of section 11(1)(f) of the VAT Act” (Record vol 2 p 166 para 5); most of the material facts are common cause (Record vol 2 p 179 para 25), admitted or merely “noted” by SARS (Record vol 2 p 179 para 26; Record vol 2 p 180 para 33; Record vol 2 p 196 para 106); and SARS “accepts that the declarator relates to a legal issue only namely the interpretation of s 11(1)(f)” (Record vol 2 p 182 para 42).  SARS specifically disputed Lueven’s interpretation (Record vol 2 p 191 para 78), and stated that therefore the High Court was “required to determine the proper interpretation of the section [being s 11(1)(f)]” (Record vol 2 p 190 para 77).  The correct interpretation of this provision is, SARS accepts, “dispositive of the dispute between the parties” (Record vol 2 p 191 para 79).  As SARS correctly contended, “[t]he crux of the dispute is the correct and proper interpretation of section 11(1)(f)” (Record vol 2 p 197 para 108).
+
+30 UMK v SARS supra at para 333.
+
+31 UMK v SARS supra at paras 331-338 (factual and procedural background), paras 339-348 (High Court litigation history), paras 349-355 (SCA litigation history), paras 356-365 (Constitutional Court litigation history), paras 366-377 (this Court’s analysis), and paras 378-381 (this Court’s conclusion).
+
+32 Record vol 1 p 9 para 9; Record vol 1 p 19 para 38; Record vol 5 p 350 para 39.
+
+33 Record vol 5 p 350 para 39; Record vol 1 p 9 para 8; Record vol 1 p 19 para 40, referring specifically to Absa Bank Limited (“Absa”) as Lueven’s major client.
+
+34 Record vol 5 p 350 para 39; Record vol 1 p 9 para 8; Record vol 1 p 32 para 63.
+
+35 Record vol 3 p 236 para 10.
+
+36 Record vol 3 p 244 para 27.2.
+
+37 Record vol 5 p 350 para 40; Record vol 1 p 32 para 63; Record vol 3 p 238 para 15.2; Record vol 1 p 247 para 34.3.3.
+
+38 Record vol 1 p 13 para 21.
+
+39 Record vol 5 p 351 para 40; Record vol 1 p 25 paras 55-56.
+
+40 Record vol 5 p 351 para 40.1.
+
+41 Record vol 5 p 351 para 40.2.
+
+42 Record vol 5 p 351 para 40.2.
+
+43 Record vol 1 p 24 para 51; Record vol 5 p 351 para 40.3.
+
+44 Record vol 5 p 351 para 40.3.
+
+45 Record vol 1 p 25 para 52; Record vol 5 p 351 para 40.3.
+
+46 Record vol 5 p 352 para 40.4; Record vol 1 p 28 paras 59.1 and 59.2, read with Record vol 1 p 30 para 60.5.
+
+47 Record vol 1 pp 69-75, Annexure “LM.14”:  SARS’ 2019 Binding Class Ruling paras 1.4, 1.14, 1.15, 1.24 and 1.36 (second bullet point).
+
+48 Record vol 5 p 352 para 40.5; Record col 1 p 74, Annexure “LM.14”: SARS’ 2019 Binding Class Ruling para 1.31.
+
+49 Record vol 5 p 352 para 40.5; Record vol 1 p 74, Annexure “LM.14”: SARS’ 2019 Binding Class Ruling para 1.35.
+
+50 Record vol 5 p 352 para 40.5; Record vol 1, p 80, Annexure “LM.14”: SARS’ 2019 Binding Class Ruling para 5.1.
+
+51 Record vol 5 p 353 para 40.6.
+
+52 Record vol 5 p 354 para 42.
+
+53 Record  vol 1 p 17 paras 32-33; Record vol 1 p 17 para 33.3; Record vol 5 p 354 para 42.
+
+54 Record vol 5 p 354 para 42.
+
+55 Record vol 1 p 17 para 32; Record vol 5 p 354 para 42.
+
+56 Record vol 1 p17 paras 32-33; Record vol 5 p 422 para 68.
+
+57 Record vol 1 p 18 para 33.5.
+
+58 Record vol 1 p 17 para 32; Record vol 1 p 18 para 33.5; Record vol 5 p 354 para 43.
+
+59 Record vol 1 p 12 para 17; Record vol 5 p 354 para 43.
+
+60 Record vol 2 pp 167-168 para 8; Record vol 5 pp 354-355 paras 44-46.
+
+61 Record vol 5 p 354 para 44;  Record vol 5 p 356 para 47.
+
+62 Record vol 5 p 355 para 45.
+
+63 See the Precious Metals Act 37 of 2005, which was enacted (as its long title records) “to provide for the acquisition, possession, smelting, refining, beneficiation, use and disposal of precious metals; and to provide for matters connected therewith”. Moreover, s 34(1)(k) of the South African Reserve Bank Act 90 of 1989 criminalises the smelting of Krugerrands (being legal tender issued in terms of s 14 read with Schedule 2 of that Act).
+
+64 Record vol 5 p 356 para 47.
+
+65 Record vol 5 p 355 para 46.
+
+66 Record vol 5 p 355 para 46.
+
+67 Record vol 1 p 18 para 35; Record vol 5 pp 362-363 para 62.
+
+68 Record vol 1 p 1.
+
+69 Record vol 3 p 276fin.
+
+70 Record vol 3 p 276fin.
+
+71 Record vol 5 pp 356-361 paras 48-59.
+
+72 For convenience, some of the central defects in the High Court’s judgment are summarised in the conclusion below.
+
+73 Chisuse v Director-General, Department of Home Affairs 2020 (6) SA 14 (CC) at para 52; Airports Company South Africa v Big Five Duty Free (Pty) Ltd 2019 (5) SA 1 (CC) at para 29.
+
+74 Dengetenge Holdings (Pty) Ltd v Southern Sphere Mining and Development Co Ltd 2014 (3) BCLR 265 (CC) at paras 84-86; Cool Ideas 1186 CC v Hubbard 2014 (4) SA 474 (CC) at para 28.
+
+75 Metcash Trading Ltd v Commissioner for the South African Revenue Service 2001 (1) SA 1109 (CC).
+
+76 Marshall NO v Commissioner, South African Revenue Service 2019 (6) SA 246 (CC) at para 10.
+
+77 Record vol 3 pp 264-265 at paras 6.4, 6.5, 6.7 and 6.8.
+
+78 Marshall NO v Commissioner, South African Revenue Service supra at para 10  See, too, Capitec Bank Limited v Commissioner for the South African Revenue Service 2024 (4) SA 361 (CC) at para 64, as regards the position under the TAA concerning a “practice generally prevailing” (citing sections 5 and 99(1) of the TAA).
+
+79 Sections 223 to 225 of the Constitution.
+
+80 Record vol 5 p 378 para 88(b).
+
+81 “SARB”, “Mintco”, and “a bank” registered under the Banks Act, 94 of 1980 (as amended).
+
+82 SARS contends that the gold supplied by Lueven to Absa Bank Limited (“Absa”) were previously “subjected to manufacturing processes”, as the gold sourced (and thereafter smelted and refined) by Lueven was in the form of (mostly) previously smelted and manufactured gold bars (of a lesser purity gold), jewellery and scrap gold.  SARS interprets s 11(1)(f) of the VAT Act to exclude a supply of gold at any purity level and in any form, that has previously been subjected to any manufacturing or refining process.
+
+83 Record vol 2 p 167 para 7 (SARS’ High Court answering affidavit); Record vol 5 p 417 para 55 (SARS’ Constitutional Court answering affidavit).
+
+84 See e.g. section 1(1) s.v. “enterprise” and s.v. “second-hand goods”.
+
+85 See UMK v SARS supra at para 72, in which this Court rejected a similar argument by SARS.  The Court held that words not used in section 105 of the TAA – but used in close proximity in the same statute – could not be read into a provision in which Parliament presumably intentionally did not use text which it deployed in different provisions.
+
+86 Record vol 5 p 353 para 40.6.
+
+87 Record vol 1 pp 20-25 paras 43-55.
+
+88 Airports Company South Africa v Big Five Duty Free (Pty) Ltd 2019 (5) SA 1 (CC) at para 29.
+
+89 Van Zyl NO v Road Accident Fund 2022 (3) SA 45 (CC) at para 130.
+
+90 Natal Joint Municipal Pension Fund v Endumeni Municipality 2012 (4) SA 593 (SCA) at para 18.
+
+91 Cool Ideas 1186 CC v Hubbard 2014 (4) SA 474 (CC) at para 28.
+
+92 Afriforum v University of the Free State 2018 (2) SA 185 (CC) at para 43.
+
+93 Competition Commission of South Africa v Pickfords Removals SA (Pty) Ltd 2021 (3) SA 1 (CC) at paras 34-37 and 47; Makate v Vodacom (Pty) Ltd 2016 (4) SA 121 (CC) at para 87; Cool Ideas 1186 CC v Hubbard 2014 (4) SA 474 (CC) at para 28; and Wary Holdings (Pty) Ltd v Stalwo (Pty) Ltd 2009 (1) SA 337 (CC) at paras 46-47.
+
+94 Chisuse v Director-General, Department of Home Affairs 2020 (6) SA 14 (CC) at para 35.
+
+95 Minister of Health v New Clicks South Africa (Pty) Ltd 2006 (2) SA 311 (CC) at paras 200-201; S v Makwanyane 1995 (3) SA 391 (CC) at para 19.
+
+96 Thistle Trust v Commissioner, South African Revenue Service 2025 (1) SA 70 (CC) at paras 64-68, dealing specifically with the use of explanatory memoranda in interpreting tax texts.
+
+97 Commissioner for the South African Revenue Service v United Manganese of Kalahari (Pty) Ltd 2020 (4) SA 428 (SCA) at para 17.
+
+98 Marshall v SARS supra at para 10.
+
+99 Nissan SA (Pty) Ltd v Commissioner for Inland Revenue 1998 (4) SA 860 (SCA) at 870B-C.
+
+100 Ibid, quoting and approving H Jones and Company (Pty) Ltd and Others v The Warden, Councillors and Electors of the Municipality of Kingborough (1950) 82 CLR 282 (HC of A) at 317-319.
+
+101 See, again, Record vol 2 p 167 para 7 and Record vol 5 p 417 para 55.
+
+102 Emphases added.  As stated, the “first clause” mentioned above precedes the word “which”, and the “second clause” follows the word “which”.
+
+103 The significance of the closed list of recipients should be considered with reference inter alia to the recipients’ nature and purpose, their requirements, and their reason for the acquisition and use of gold.
+
+104 The word “gold” is defined by the Oxford Advanced Learner’s Dictionary (10th ed) to mean “(symb. Au) a chemical element ... a yellow precious metal used for making coins, jewellery, beautiful objects, etc”. The scheme of the VAT Act differentiates between goods consisting solely of (pure) gold, and goods containing (lower purity) gold.  See the definition of “second-hand goods” in s 1(1) of the VAT Act, para (ii)(aa) to (cc).  See also SARS’ Binding General Ruling 43 of 12 September 2017.  See, too, De Koker & Badenhorst VAT in South Africa (LexisNexis, Durban 2022) SI 33) para 5.10, considering s 11(1)(f) of the VAT Act and concluding (with reference to the scheme of the VAT Act and international law) that “it would appear that goods containing less than 99.5% gold but which also contains other metals, is not ‘gold’ as ordinarily defined and as envisaged in s 11(1)(f) of the Act”.
+
+105 These forms fall, as mentioned, within a category which is variously described as unwrought gold in related legislation.
+
+106 See e.g. SARS’ CC written submissions (dated 9 May 2024) para 39.2, which capture this part of SARS’ case accurately, and purport to derive support for SARS’ construction by asserting that “section 11(1)(f) is in the past tense”.
+
+107 The original s 11(1)(f) was substituted by s 17(b) of Act 136 of 1992; and thereafter again amended by s 13(b) of Act 20 of 1994.  This is significant.  As demonstrated below, the original seven forms were inserted to refer to unwrought forms of gold.  However, the form “blank coins” was plainly inserted thereafter to expressly provide for the supply of blank coins to Mintco.
+
+108 Mining Rights Act 20 of 1967 (repealed by the advent of the Precious Metals Act 37 of 2005).
+
+109 Precious Metals Act 37 of 2005 (as amended).
+
+110 Swanepoel NO v Profmed Medical Scheme 2025 (1) SA 33 (CC) at para 91.
+
+111 Petz Products (Pty) Ltd v Commercial Electrical Contractors 1990 (4) SA 196 (C) at 204H-I.
+
+112 Arse v Minister of Home Affairs 2012 (4) SA 544 (SCA) at para 19.
+
+113 Metcash supra at para 11.
+
+114 Ibid.
+
+115 Record vol 3 p 262 para 5.1.
+
+116 Record vol 3 p 263 para 5.4.
+
+117 Record vol 3 p 275 para 8.16.
+
+118 Section 4(1) and (3), read with s 20(1)(a) of the Precious Metals Act criminalises inter alia possession of unwrought precious metals.  See similarly section 143 of the former Mining Rights Act 20 of 1967.
+
+119 UMK v SARS supra at para 71, holding: “Words cannot be read into a statute by implication unless the implication is ‘a necessary one in the sense that without it effect cannot be given to the statute as it stands’ or is ‘necessary in order to realise the ostensible legislative intention or to make the [statute] workable’”.
+
+120 Section 1(1) of the VAT Act s.v. “second-hand goods”.
+
+121 Metcash v SARS supra at para 12.
+
+122 In R v Rathanji 1950 (4) SA 170 (N) at 172 the Court considered Exchange Control Regulations prohibiting dealing in unwrought gold, promulgated to regulate aspects of currency and exchange.  The Court held that it is the state or condition of the gold at the time, and not its state or condition at some previous time, which is decisive in determining whether the gold was wrought or unwrought.
+
+123 This is because Rand Refinery requires material to be delivered in bar form for further refining and processing.  Gold-bearing ore from a mine would not be accepted.  Necessarily, such newly mined gold (containing various deleterious elements) would first need to be refined and processed into bar form (doré bars), delivered to Rand Refinery and thereafter melted, further refined and again manufactured into a bar form.  Such “newly-mined” gold would therefore also have been subjected to a “historic manufacturing and refining process” and would not be capable of being zero-rated.  This is relevant to Rand Refinery’s requirements for the material delivered in terms of its Local Secondary Depositor Bullion Refining Contract.  See in this regard inter alia Record vol 1 p 21 para 45.1-2; Record vol 1 p 22 para 47; Record vol 1 p 23 para 49; Record vol 1 pp 24-25 paras 51-53; Record vol 1 p 41 para 82.6; Record vol 1 p 128 paras 10.3-10.6; Record vol 2 p 122 para 8.3.4.3; Record vol 5 p 352 para 40.6.
+
+124 The bill was signed into law as the Value-Added Tax Act 89 of 1991.
+
+125 There is, of course, also the subsection (3) requirement.  It serves to reinforce Lueven’s interpretation yet further.  This is because on SARS’ new construction subsection (3), like section 11(1)(f) itself, can never be satisfied.  See Record vol 1 p 41 para 82.6.  Hence the significance of SARS’ Binding Class Rulings, which recognise that tax invoices suffice for purposes of providing the necessary proof, and that the source of gold (i.e. whether “newly mined” or recycled) is indeed irrelevant.  For over a decade tax invoices sufficed as proof “acceptable to the Commissioner”, as contemplated in subsection (3).
+
+126 See Record vol 2 p 167 para 7.  No basis for any asserted personal knowledge by the deponent regarding the allegation, no particulars, no proof of any policy document, and not a single committee report or legislative drafting document was provided in support and as proof of such suggestion.  It is entirely bald and unsubstantiated.  Moreover, SARS’ allegation also ignores the fact that Lueven (and other taxpayer suppliers) can supply the gold to export recipients at the zero rate.  Thus the favourable tax regime is clearly to be understood to be intended for the identified closed list of recipients.  These listed entities can purchase the specified gold at the zero rate even though the supply is a local supply.
+
+127 The manifest purpose of the zero rating is to benefit the three recipients, while ensuring longevity of supply of gold to such recipients for purposes of investment, liquidity and currency.
+
+128 Thistle Trust v Commissioner, South African Revenue Service 2025 (1) SA 70 (CC) at paras 66-68.
+
+129 Marshall v CSARS 2019 (6) SA 246 (CC) at para 10.
+
+130 See the discussion in De Koker op cit at paras 2.1 and 5.1.
+
+131 Metcash Trading Limited v Commissioner for the South African Revenue Service supra at para 12.
+
+132 Metcash supra at paras 15-16.
+
+133 De Koker op cit at para 2.1.
+
+134 De Koker op cit at para 5.1.
+
+135 Ibid.
+
+136 Recommendations on Zero Ratings in the Value-Added Tax System to the Minister of Finance by the Independent Panel of Experts for the Review of Zero Rating in South Africa (6 August 2018) at 4.2.6.
+
+137 SARS has raised no dispute regarding the requirements of the recipients (i.e. the SARB, Mintco and banks).  Instead, SARS argues that the recipients’ requirements and use of gold is “irrelevant”.
+
+138 As the-then Governor of SARB, Mr TT Mboweni, explained in a keynote address to the LBMA Precious Metals Conference, Johannesburg (14 November 2005): “Gold is, obviously, an internationally acceptable reserve asset. The Bank is very comfortable holding these gold reserves because of the metal’s war-chest qualities, because gold is no-one’s liability, and because it allows prudent diversification in the Bank’s total reserves.”
+
+139 Section 3(1) of the South African Reserve Bank Act 90 of 1989 (as amended).
+
+140 As envisaged in the Financial Sector Regulation Act 9 of 2017; see s 3(2) of the SARB Act.
+
+141 Record vol 2 p 151, Annexure “LM.31” SARB Investment a, para 4.2.6 and 4.2.8.  Record vol 2 p 150, Annexure “LM.31” SARB Investment Policy, para 4.2.1: The SARB aims to maintain an adequate level of reserves at all times. This is the amount of reserves a country needs to hold in liquid assets in order to cover known and likely trade and debt obligations.
+
+142 Record vol 1 p 45 para 88.2.
+
+143 The form “blank coins” was inserted in the 1992 amendment to the VAT Act, ostensibly to provide for the zero-rating of blank coins for Mintco’s activities.
+
+144 See the full definition of “level one high-quality liquid assets” in s 1 of the Banks Act 94 of 1990 (as amended) (“the Banks Act”).
+
+145 Section 72 of the Banks Act.
+
+146 GNR. 1033 of 15 December 2011 (GG No. 34838).
+
+147 Notably, the Legislature has consistently ensured that the supply of currency does not give rise to VAT.  See, for example, the zero-rating of gold coins issued by the SARB (s 11(1)(k)), and the supply of cryptocurrencies being exempt from VAT (s 90 of the Taxation Laws Amendment Act, 2018; s 12(a) read with para (o) of “financial services” in s 2(1) of the VAT Act).
+
+148 The subsection does not limit the operation of the subsection to primary producers of gold (i.e. gold mines), and evidences no intention to benefit the mining industry.
+
+149 Issued on 20 October 2011 and 21 October 2016, each valid for five years.  Record vol 1 p 49: Annexure “LM.13” SARS’ VAT Binding Class Ruling, November 2013.  Record vol 1 p 69:  Annexure “LM.14” SARS’ VAT Binding Class Ruling April 2019.
+
+150 This is undisputed, as confirmed in annexure “LM.35” (omitted from the record).
+
+151 Section 78 of the TAA, read with s 41B (and s 72) of the VAT Act.
+
+152 Section 82(1) of the TAA.
+
+153 Record vol 1 pp 22-23 paras 47-47.3.  Rand Refinery is accredited to refine the gold-containing material to meet the Good Delivery Standards of the London Bullion Market Association (“LBMA”) required by Absa, and is also accredited as an LBMA Referee (Record vol 1 p 22 para 47).  To be accepted onto the Good Delivery List refiners must undergo stringent checks on their history in the market, financial standing, ability to produce bars that meet the LBMA’s exacting standards, and minimum levels of production. A refiner must implement LBMA’s Responsible Gold Guidance.  Once accepted into a London vault as Good Delivery, bars are then traded freely between institutions within the market.  Rand Refinery’s certificate issued by the LBMA for the period 1 September 2019 to 31 August 2020 was included as annexure “LM.8” to the founding affidavit in the High Court, but omitted from the record in this Court.
+
+154 Record vol 1 pp 74-75:  Annexure “LM.14”, para 1.31 and 1.36 (third bullet point).  Record vol 1 p 79:  Annexure “LM.14”, para 4.11.  Record vol 1 p 80:  Annexure “LM.14”, paras 5.1 and 5.3.  It is inter alia stated that “[t]he depositors may continue to account for VAT at the zero rate as contemplated in ... section 11(1)(f) ... based on the ‘Sale of Gold Certificate’ issued to them by Rand Refinery”.
+
+155 Record vol 3 p 212:  Annexure “SARS1” Interpretation Note 31:  Item H of table A.
+
+156 Record vol 1 p 79:  Annexure “LM14”, para 4.6 (third bullet point).
+
+157 SARS’ binding class rulings (valid from 20 October 2011 to 21 October 2021) apply to Lueven’s 2018-2020 tax periods, which are subject to SARS’ audit and findings. See Record vol 1 p 7 para 3; Record vol 1 p 32 paras 64-66.
+
+158 As contemplated in s 5 of the TAA.
+
+159 Marshall v CSARS 2019 (6) SA 246 (CC) at para 10:  “Why should a unilateral practice of one part of the executive arm of government play a role in the determination of the reasonable meaning to be given to a statutory provision?  It might conceivably be justified where the practice is evidence of an impartial application of a custom recognised by all concerned, but not where the practice is unilaterally established by one of the litigating parties” (emphasis added).
+
+160 Cool Ideas 1186 CC v Hubbard supra at para 28(c).
+
+161 Record vol 1 p 41 para 82.6.
+
+162 Record vol 1 p 41 para 82.6.
+
+163 See, again, Record vol 1 p 21 para 45.1-2; Record vol 1 p 22 para 47; Record vol 1 p 23 para 49; Record vol 1 pp 24-25 paras 51-53; Record vol 1 p 41 para 82.6; Record vol 1 p 128 paras 10.3-10.6; Record vol 2 p 122 para 8.3.4.3; Record vol 5 p 352 para 40.6.
+
+164 Record vol 5 p 352 para 40.6.
+
+165 SARS’ CC written submissions (dated 9 May 2024) para 46.
+
+166 Record vol 1 p 45 para 88.1.
+
+167 For example, all scrap gold generated by Mintco in the process of manufacturing Krugerrands or medallions would be incapable of being recycled and refined again with other gold for supply under s 11(1)(f) of the VAT Act.
+
+168 The recently promulgated domestic reverse charge regulations do not apply to supplies falling under s 11(1)(f) due to a specific exclusion.  If “secondary” gold does not fall under s 11(1)(f), the specific exclusion will be superfluous. This will render the recipients subject to the Regulations notwithstanding that the Regulations are not aimed at gold supplied to these recipients.  See the Domestic Reverse Charge Regulations on Valuable Metal (published in Government Gazette No. 46512 of 8 June 2022) (“the Regulations”); and see Explanatory Memorandum on the DRC Regulations, at section 2 s.v. “Reasons for change”.
+
+169 Section 12(a) read with s 2(1) of the VAT Act.
+
+170 VAT cascading arises in consequence of the fact that a financial institution making exempt supplies of financial services is denied input tax relief in respect of VAT borne by it on the acquisition of goods and services from third parties. To the extent that the relevant financial services are supplied to businesses that themselves would have been entitled to input tax relief had the financial institution on-charged the VAT paid by the financial institution, the VAT paid by the financial institution in effect becomes a cost. See the Report of the Davis Tax Committee on VAT for the Minister of Finance (March 2018) p 30.
+
+171 After all, as this Court held in Metcash supra at para 12, “VAT is, as its name signifies, a tax on added value” and it is value-addition which is what it is all about.
+
+172 See Lueven’s High Court founding affidavit in this regard, referring to s 11(1)(f) as disincentivising further manufacturing processes being applied to gold after being refined to the required grade of purity for supply in one of the eight unwrought forms to the SARB, Mintco or a Bank (Record vol 1 p 44 para 87.3).
+
+173 Record vol 1 pp 28-29 para 59.4 (emphasis added); not denied at Record vol 2 p 187 paras 60-63 (in which SARS simply says that this is “not relevant”).  This has at all relevant times been common cause, as already SARS’ VAT Binding Class Rulings reflect.  See e.g. Record vol 1 p 70 para 1.10 (comprising SARS’ 2019 VAT Binding Class Ruling), which records the uncontroversial fact that “gold can be cast in various bars or so-called ‘value added products’.”
+
+174 The document is titled “Diverse Range of Gold Investment Bars”, and is available at https://goldbarsworldwide.com/PDF/BI_10_InvestmentGoldBars.pdf (last visited on 12 May 2025).
+
+175 See, again, SARS’ CC written submissions (dated 9 May 2024) para 46.
+
+176 This feature of the statutory scheme has consistently been invoked as integral to Lueven’s interpretation.  See, for instance, Lueven’s response letter to SARS, which already adopted the stance that s 11(1)(f) of the VAT Act must be interpreted “within the context of a VAT system” which imposes “tax on ‘value added’” in the form of “a multi-stage tax levied on the net value added at each stage in the supply chain” (Record vol 2 p 129 para 11.1, emphasis in the original).  See similarly Lueven’s High Court founding affidavit, which specifically refers to s 11(1)(f)’s function of disincentivising further manufacturing processes beyond the forms in which gold is supplied to the three identified entities (Record vol 1 p 44 paras 87.3-4).  See, too, Record vol 1 p 50 para 1.8, comprising SARS’ 2013 VAT Binding Class Ruling, which refers to the bullion banks’ practice of requesting further refining of purchased gold into specified value-added products.
+
+177 See, again, s 39(2) of the Constitution, read with s 24 of the Constitution. The latter entrenches environmental rights and requires legislative measures to secure ecologically sustainable use of natural resources.
+
+178 Bernstein v Bester NO 1996 (2) SA 751 (CC) at para 46 and In re: National Education Policy Bill No 83 of 1995 1996 (3) SA 289 (CC) at para 33, referring approvingly to the principle articulated in Van Eck NO and Van Rensburg NO v Etna Stores 1947(2) SA 984 (A) at 996fin-997sup: “when a public body is given a power for a particular purpose, that power ‘cannot be used for obtaining any other object, however laudable’”, and “powers given to a public body for one purpose cannot be used for ulterior purposes which were not contemplated at the time when the powers were conferred”.
+
+179 Record vol 3 p 268 para 8.3.
+
+180 Amabhungane Centre for Investigative Journalism NPC v President of the Republic of South Africa 2023 (2) SA 1 (CC) at para 36; Chisuse v Director-General, Department of Home Affairs 2020 (6) SA 14 (CC) at para 52.
+
+181 University of Johannesburg v Auckland Park Theological Seminary 2021 (6) SA 1 (CC) at para 65.
+
+182 Record vol 3 p 273 para 8.14.  See, too, Record vol 3 p 268 para 8.3, which refers twice to “simply”.
+
+183 Record vol 3 p 262 para 5.1.
+
+184 Metcash Trading Ltd v Commissioner for the South African Revenue Service supra at para 11.
+
+185 Record vol 3 p 273 para 8.14.  See, too, Record vol 3 p 268 para 8.3.
+
+186 Metcash supra at para 11.
+
+187 High Court judgment para 5.
+
+188 Marshall NO v Commissioner, South African Revenue Service 2019 (6) SA 246 (CC) at para 10.
+
+189 Record vol 3 p 264 para 6.6.
+
+190 Record vol 3 p 265 para 6.8.
+
+191 Record vol 3 p 268 para 8.3.
+
+192 Record vol 5 p 334a.
+
+193 The general rule governing costs in constitutional litigation applies (Biowatch Trust v Registrar, Genetic Resources 2009 (6) SA 232 (CC) at para 43).  There is respectfully no basis for departing from the rule.

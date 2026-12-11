@@ -19,8 +19,12 @@ static REGISTRY: LazyLock<AhoCorasick> = LazyLock::new(|| {
 });
 
 fn names<'a>(names: impl IntoIterator<Item = &'a str>) -> AhoCorasick {
-    AhoCorasick::builder().match_kind(MatchKind::LeftmostLongest).ascii_case_insensitive(true)
-        .build(names).expect("reference names")
+    AhoCorasick::builder()
+        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+        .match_kind(MatchKind::LeftmostLongest)
+        .ascii_case_insensitive(true)
+        .build(names)
+        .expect("reference names")
 }
 
 /// The citations of a text as its one reading reads them, short forms unresolved: what [`cited_names`] and a citator's
@@ -44,12 +48,12 @@ pub fn cited_names(citations: &[Citation]) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn registry_title_matches(text: &str) -> Vec<(usize, usize)> {
-    REGISTRY
-        .find_iter(text)
-        .filter(|found| crate::text::whole_words(text, found.start(), found.end()))
-        .map(|found| (found.start(), found.end()))
-        .collect()
+pub(crate) fn for_each_registry_title(text: &str, mut f: impl FnMut(usize, usize)) {
+    for found in REGISTRY.find_iter(text) {
+        if crate::text::whole_words(text, found.start(), found.end()) {
+            f(found.start(), found.end());
+        }
+    }
 }
 
 /// Byte offsets in `text` where the name of a legal reference ends, each a whole name's end, sorted: a registry's

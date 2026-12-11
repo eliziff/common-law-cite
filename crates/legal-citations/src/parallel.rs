@@ -92,11 +92,35 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
     let Some(gap) = text.get(end..start) else {
         return false;
     };
-    let only_commas = gap
-        .chars()
-        .all(|character| character == ',' || character.is_whitespace());
-    let comma = gap.contains(',') || previous.full_span.text.trim_end().ends_with(',');
-    if !only_commas || !comma {
+    let gap_ok = if gap.chars().all(|character| character == ',' || character.is_whitespace()) {
+        // Comma-separated parallel (`2015 SCC 5, [2015] 1 SCR 331`) or same-line space-separated
+        // parallel (`[2003] FCAFC 272 (2003) 135 FCR 273`, `Case C-299/95 EU:C:1997:254`).
+        gap.contains(',')
+            || previous.full_span.text.trim_end().ends_with(',')
+            || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
+    } else if !gap.contains('\n')
+        && gap.chars().all(|character| character == ';' || character.is_whitespace())
+        && (previous.style.is_some() || previous.parallel_group.is_some())
+    {
+        // Commonwealth/AGLC semicolon parallel (`Wilson v Alexander [2003] FCAFC 272; (2003) 135 FCR 273`).
+        true
+    } else if !gap.contains('\n')
+        && gap.chars().all(|character| character == '/' || character.is_whitespace())
+    {
+        // Slash-separated parallel (`[2003] 1 SLR(R) 1 / [2003] SGCA 1`).
+        true
+    } else if !gap.contains('\n')
+        && gap.trim() == "("
+        && text
+            .get(current.full_span.end..)
+            .is_some_and(|after| after.trim_start().starts_with(')'))
+    {
+        // Parenthesized parallel (`(2005) 145 FCR 176 ([2005] FCAFC 114)`).
+        true
+    } else {
+        false
+    };
+    if !gap_ok {
         return false;
     }
     !distinct(previous, current)

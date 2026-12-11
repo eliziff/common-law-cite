@@ -1,0 +1,29 @@
+{
+  "doc": "synth-bluebook-03-urls-statutes",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Securities disclosure disputes implicate federal appellate precedent.",
+      "footnoteRefs": [
+        [
+          1,
+          69
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Macquarie Infrastructure Corp. v. Moab Partners, L.P., 601 U.S. 257 (2024), online: https://www.supremecourt.gov/opinions/23pdf/22-201_b97c.pdf; 601 U.S., at 261; 17 C.F.R. § 240.10b-5.",
+      "footnoteRefs": []
+    }
+  ]
+}

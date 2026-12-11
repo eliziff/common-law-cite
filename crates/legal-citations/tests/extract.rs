@@ -407,14 +407,18 @@ fn mcgill_journal_articles() {
 
 #[test]
 fn books_and_book_chapters() {
-    let book = one("Peter Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 121.");
+    let mod_opts = Options {
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Options::default()
+    };
+    let book = extract("Peter Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 121.", &mod_opts).pop().unwrap();
     assert_eq!(book.authority, Authority::Book);
     assert_eq!(book.fields.edition.as_deref(), Some("5th"));
     assert_eq!(book.fields.place.as_deref(), Some("Toronto"));
     assert_eq!(book.fields.publisher.as_deref(), Some("Carswell"));
     assert_eq!(book.fields.year.as_deref(), Some("2007"));
     assert_eq!(pins(&book), [pin(PinpointKind::Page, "121")]);
-    let chapter = one("Jane Doe, \"Killing\" in John Roe, ed, The Ethics of Killing (New York: Oxford University Press, 2015) 45 at 50.");
+    let chapter = extract("Jane Doe, \"Killing\" in John Roe, ed, The Ethics of Killing (New York: Oxford University Press, 2015) 45 at 50.", &mod_opts).pop().unwrap();
     assert_eq!(chapter.authority, Authority::BookChapter);
     assert_eq!(chapter.fields.page.as_deref(), Some("45"));
     assert_eq!(pins(&chapter), [pin(PinpointKind::Page, "50")]);
@@ -422,7 +426,13 @@ fn books_and_book_chapters() {
 
 #[test]
 fn webpages() {
-    let citation = cite("Supreme Court Act, online: <https://laws-lois.justice.gc.ca/eng/acts/S-26/>.").pop().unwrap();
+    let citation = extract(
+        "Supreme Court Act, online: <https://laws-lois.justice.gc.ca/eng/acts/S-26/>.",
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    ).pop().unwrap();
     // A link whose title names an enactment cites that enactment.
     assert_eq!(citation.authority, Authority::Statute);
     assert_eq!(citation.format, Some(Format::Url));
@@ -745,7 +755,14 @@ fn commonwealth_international_and_us_general_fixes() {
         ISSN 2164-7984; 2014 ISSN 2164.\n\
         Brown v. Board, 347 U.S. 483 (1954). Later, 347 U.S. 483, 490.\n\
         Main v. Opponent, 455 U.S. 1 (1982), cert. denied, 471 U.S. 1137, 105 S.Ct. 3489 (1985). Id. at 10.";
-    let cites = extract(text, &Options { resolve: true, ..Options::default() });
+    let cites = extract(
+        text,
+        &Options {
+            resolve: true,
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
     let has = |needle: &str| cites.iter().any(|c| c.span.text == needle);
 
     // Non-regression on Canadian SCC / SCR
@@ -806,7 +823,13 @@ fn commonwealth_international_and_us_general_fixes() {
     let fp_guards = "Body text. Act No. 1 of 2020. No. 77 of 2012. \
         As cited above, see Smith, cited above, § 4.\n\
         https://www.legislation.gov.uk/ukpga/1998/42.";
-    let guarded = extract(fp_guards, &Options::default());
+    let guarded = extract(
+        fp_guards,
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
     assert!(guarded.iter().any(|c| c.span.text == "Act No. 1 of 2020"));
     assert!(!guarded.iter().any(|c| c.span.text == "No. 77 of 2012"));
     assert!(guarded.iter().any(|c| c.span.text == "https://www.legislation.gov.uk/ukpga/1998/42"));
@@ -828,7 +851,13 @@ fn commonwealth_international_and_us_general_fixes() {
         "https:\u{200b}//example.org/doc; John Smith, Example Book (Toronto, Irwin Law, 2020). ",
         "Not a book: Smith, 2020, at 5."
     );
-    let p2 = extract(phase2_additions, &Options::default());
+    let p2 = extract(
+        phase2_additions,
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
     for expected in [
         "[1999-2000] 2 C.N.L.R. 14",
         "ICSID Case No. ARB/05/10",
@@ -888,3 +917,288 @@ fn longhand_pinpoints() {
     assert_eq!(pins(&para_cites[2]), [pin(PinpointKind::Paragraph, "5")]);
     assert_eq!(pins(&para_cites[3]), [pin(PinpointKind::Paragraph, "5"), pin(PinpointKind::Paragraph, "6")]);
 }
+
+#[test]
+fn secondary_sources_proper_and_relaxed_tiers() {
+    let moore = "Stephanie Moore, “Fentanyl Sentencing in an Opioid Crisis—When the Client is Also a Victim” (2018) 30th Annual Crim L Conference 12E;";
+    let moore_cite = one(moore);
+    assert!(!moore_cite.relaxed);
+    assert_eq!(moore_cite.authority, Authority::Journal);
+    assert_eq!(moore_cite.span.text, "(2018) 30th Annual Crim L Conference 12E");
+    assert_eq!(moore_cite.fields.year.as_deref(), Some("2018"));
+    assert_eq!(moore_cite.fields.volume.as_deref(), Some("30th"));
+    assert_eq!(moore_cite.fields.reporter.as_deref(), Some("Annual Crim L Conference"));
+    assert_eq!(moore_cite.fields.page.as_deref(), Some("12E"));
+    assert_eq!(
+        moore_cite.style.as_ref().map(|s| s.text.as_str()),
+        Some("Stephanie Moore, “Fentanyl Sentencing in an Opioid Crisis—When the Client is Also a Victim”")
+    );
+
+    let comment = "Sarah Runyon & Caitlin Shane, “A Missed Opportunity: How the British Columbia Court of Appeal Could Have Helped Reform Sentencing in the Opioid Crisis”, Case Comment on R v Ellis (2024) 61:3 Alta Law Rev 721 at 721.";
+    let comment_cite = one(comment);
+    assert!(!comment_cite.relaxed);
+    assert_eq!(comment_cite.authority, Authority::Journal);
+    assert_eq!(comment_cite.span.text, "(2024) 61:3 Alta Law Rev 721");
+    assert_eq!(
+        comment_cite.style.as_ref().map(|s| s.text.as_str()),
+        Some("Sarah Runyon & Caitlin Shane, “A Missed Opportunity: How the British Columbia Court of Appeal Could Have Helped Reform Sentencing in the Opioid Crisis”, Case Comment on R v Ellis")
+    );
+    assert_eq!(pins(&comment_cite), [pin(PinpointKind::Page, "721")]);
+
+    // Proper cross-jurisdictional / McGill forms run with strict default options (`relaxed == false`).
+    for (sample, expected_authority, expected_span) in [
+        (
+            "Jane Doe, “NAFTA” (1994) 20 Canadian-United States Law Journal 45.",
+            Authority::Journal,
+            "(1994) 20 Canadian-United States Law Journal 45",
+        ),
+        (
+            "Fred Moten & Stefano Harney, “The University” (2004) 84–85:3–4 Social Text 121.",
+            Authority::Journal,
+            "(2004) 84–85:3–4 Social Text 121",
+        ),
+        (
+            "Alice Smith, “Global Health” (2021) 6:1 BMJ Global Health trgh.2021.0079.",
+            Authority::Journal,
+            "(2021) 6:1 BMJ Global Health trgh.2021.0079",
+        ),
+        (
+            "Bob Jones, “CMAJ Note” (2020) 192 CMAJ e20153223.",
+            Authority::Journal,
+            "(2020) 192 CMAJ e20153223",
+        ),
+        (
+            "E Coleman et al, “Standards of Care” (2022) 23:S1 Int J Transgender Health S1–S259 at S68.",
+            Authority::Journal,
+            "(2022) 23:S1 Int J Transgender Health S1",
+        ),
+        (
+            "Tanvi N Shah et al, “A Qualitative Exploration” (2022) J Adolesc Res 074355842211231.",
+            Authority::Journal,
+            "(2022) J Adolesc Res 074355842211231",
+        ),
+        (
+            "Courtney Hughes et al, “Grizzly bear conservation”, Cancer Biol Med. 2020; 2:e176.",
+            Authority::Journal,
+            "Cancer Biol Med. 2020; 2:e176",
+        ),
+        (
+            "Alisdair Cochrane “Life” in Tatjana Višak & Robert Garner eds The Ethics of Killing Animals (New York, 2015; online edn.) at 208.",
+            Authority::BookChapter,
+            "(New York, 2015; online edn.)",
+        ),
+        (
+            "Colton Fehr, Rethinking Homicide: The Constitutional Case for Reform (Montreal-Kingston: McGill-Queen’s University Press, forthcoming) at Chapter 7.",
+            Authority::Book,
+            "(Montreal-Kingston: McGill-Queen’s University Press, forthcoming)",
+        ),
+        (
+            "UBC Centre for Housing Research, Housing Brief (Vancouver, BC: University of British Columbia Centre for Housing Research and Urban Policy Studies, 2021; online edn.).",
+            Authority::Book,
+            "(Vancouver, BC: University of British Columbia Centre for Housing Research and Urban Policy Studies, 2021; online edn.)",
+        ),
+        (
+            "Carol Lee, “Fiscal Federalism” (2022) NBER Working Paper 30123 at 4.",
+            Authority::Journal,
+            "(2022) NBER Working Paper 30123",
+        ),
+        (
+            "Law Commission of Canada, “Access to Justice” (12 March 2023), online: Law Commission of Canada.",
+            Authority::Webpage,
+            "online: Law Commission of Canada",
+        ),
+    ] {
+        let found = extract(
+            sample,
+            &Options {
+                split_tier: legal_citations::SplitTier::Moderate,
+                ..Options::default()
+            },
+        ).pop().unwrap();
+        assert!(!found.relaxed, "{sample}");
+        assert_eq!(found.authority, expected_authority, "{sample}");
+        assert_eq!(found.span.text, expected_span, "{sample}");
+    }
+
+    // Relaxed forms stay off by default (strict Eyecite parity) and activate under `Options { relaxed: true }`.
+    let relaxed_opts = Options { relaxed: true, ..Options::default() };
+    for (sample, expected_authority, expected_span) in [
+        (
+            "Alex Roe, “Epidemiology” (2020) 67(5) Zoonoses and Public Health, at 554-565.",
+            Authority::Journal,
+            "(2020) 67(5) Zoonoses and Public Health",
+        ),
+        (
+            "Hortense J. Spillers, “Mama’s Baby” (1987) 17:2 diacritics 65.",
+            Authority::Journal,
+            "(1987) 17:2 diacritics 65",
+        ),
+        (
+            "Jeremy Waldron, “The Core of the Case against Judicial Review” (2006) 115:6 Yale law journal 1346 at 1357.",
+            Authority::Journal,
+            "(2006) 115:6 Yale law journal 1346",
+        ),
+        (
+            "Greta R Bauer et al, “Suicidality among trans people” (2013) 59:1 Service social 35–62.",
+            Authority::Journal,
+            "(2013) 59:1 Service social 35",
+        ),
+        (
+            "Jane Roe, “Draft Paper” (2021) at 14.",
+            Authority::Journal,
+            "(2021)",
+        ),
+        (
+            "Joseph Raz, “The Authority of Law” (1979) at XXX.",
+            Authority::Journal,
+            "(1979)",
+        ),
+        (
+            "John Borrows, Canada’s Indigenous Constitution, University of Toronto Press (2010), at 60.",
+            Authority::Book,
+            "University of Toronto Press (2010)",
+        ),
+    ] {
+        assert!(cite(sample).is_empty(), "strict default matched relaxed sample `{sample}`");
+        let found = extract(sample, &relaxed_opts);
+        assert_eq!(found.len(), 1, "relaxed sample `{sample}`: {found:#?}");
+        assert!(found[0].relaxed, "{sample}");
+        assert_eq!(found[0].authority, expected_authority, "{sample}");
+        assert_eq!(found[0].span.text, expected_span, "{sample}");
+    }
+
+    // Works with a trailing `online: <URL>` emit only the URL citation (no duplicate relaxed year hit).
+    let online_doc = extract(
+        "Rathbones, \"Voting Policy 2024\" (2024) at 39, online (pdf): <example.org/doc.pdf>.",
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..relaxed_opts.clone()
+        },
+    );
+    assert_eq!(online_doc.len(), 1, "unexpected duplicate on online work: {online_doc:#?}");
+    assert!(!online_doc[0].relaxed);
+    assert_eq!(online_doc[0].authority, Authority::Webpage);
+
+    for prose in [
+        "Lipsky, 1980; see (Lipsky, 1980) for details.",
+        "This happened from 1957 to 1967 in Canada.",
+        "He expects his JD 2026 degree soon.",
+        "The meeting took place in 2018 on the 4th floor.",
+        "ordinary prose (2020) 67 cases at 5.",
+    ] {
+        let found = extract(prose, &relaxed_opts);
+        assert!(found.is_empty(), "unexpected citation in prose `{prose}`: {found:#?}");
+    }
+}
+
+#[test]
+fn international_eu_carib_and_south_african_formal_citations() {
+    let text = concat!(
+        "See Case T-411/07R; Case COMP/M.6663; C-270/16, EU:C:2017:788. ",
+        "Published at OJ 2000 L 303, p. 16 and OJ L202/1 (2024). ",
+        "United Nations Treaty Series, Vol. 2515, p. 3. ",
+        "See R.S.C., 1985 (3rd Supp.), c. 30. ",
+        "See (2018) LPELR-49233 (CA); [2024] LPELR-62589(SC). ",
+        "Compare Judgment No. 2011-UNAT-164 and Judgment No. UNDT/2019/187. ",
+        "In ITLOS Reports 2013, p. 4 and I.C.J. Reports 1962, p. 328. ",
+        "See ECHR (GC) 25579/05; ECHR 6339/05; I-ACtHR Judgment of 8 September 2005. ",
+        "Compare [1941] 10 MLJ (F.M.S.R) 166; [1987] LRC (Const) 567; [1923] 39 T.L.R pg 294. ",
+        "Published in Government Gazette 27388 and Notification No. S.O.425(E) and WP(C)/25/2020. ",
+        "Also Joined Cases 2/69 and 3/69; case C-62/00; C-260/89. ",
+        "In [1987] 1 NWLR (PT 52) 579; (2007) All FWLR (Pt. 368) 1016; 3 HKTC 29; 84 SATC 153; 58 LGRA 366. ",
+        "See Application No. 11921/86; OJ C 96; HC/SUM 2488/2018; DCCJ 3602/2023; SC.5/2015; WAI 2959. ",
+        "Under AIR 1977 Rajasthan 46; 2022 SCC Online SC 392; 1974 SCC (Cri) 727; PU(A) 325/2000; Cap E 14 LFN 2004; UNGA Res 57/187. ",
+        "US codes & agency: 725 ILCS 5/115-10.1; NRS 698.360; AS 16.05.870; 11 AAC 02.060; Rev. Rul. 79-423; 44 FMSHRC Page 410; [1990] F.S.R. 181; 10 BPR 19. ",
+        "WTO/ECHR/IN/PH: ECHR 2002-V; WT/DS1141/AB/R; 2009 (1) SCC 768; 2011 (3) PLJR 547; AIR 2006 Supreme Court 2432; B.P. No. 454; 4 VLD 25. ",
+        "Compare Communication No. 60/91 and Communication Nos. 147/95 and 149/96. ",
+        "Under Chap 82:01 and Proclamation 103 of 1994. ",
+        "In (2000) (2) SA 314 (Tk) and 1985(4) SA 211 (SWA). ",
+        "Journal of Legal Education 71, no 3 (2023): 387–400; Minnesota Law Review 109 (2023): 147–218. ",
+        "Under s 682(1)(d) of the Fair Work Act 2009 (Cth)."
+    );
+    let found = extract(
+        text,
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
+    for expected in [
+        "Case T-411/07R",
+        "Case COMP/M.6663",
+        "C-270/16, EU:C:2017:788",
+        "OJ 2000 L 303, p. 16",
+        "OJ L202/1 (2024)",
+        "United Nations Treaty Series, Vol. 2515, p. 3",
+        "R.S.C., 1985 (3rd Supp.), c. 30",
+        "(2018) LPELR-49233 (CA)",
+        "[2024] LPELR-62589(SC)",
+        "Judgment No. 2011-UNAT-164",
+        "Judgment No. UNDT/2019/187",
+        "ITLOS Reports 2013, p. 4",
+        "I.C.J. Reports 1962, p. 328",
+        "ECHR (GC) 25579/05",
+        "ECHR 6339/05",
+        "I-ACtHR Judgment of 8 September 2005",
+        "[1941] 10 MLJ (F.M.S.R) 166",
+        "[1987] LRC (Const) 567",
+        "[1923] 39 T.L.R pg 294",
+        "Government Gazette 27388",
+        "Notification No. S.O.425(E)",
+        "WP(C)/25/2020",
+        "Joined Cases 2/69 and 3/69",
+        "case C-62/00",
+        "C-260/89",
+        "[1987] 1 NWLR (PT 52) 579",
+        "(2007) All FWLR (Pt. 368) 1016",
+        "3 HKTC 29",
+        "84 SATC 153",
+        "58 LGRA 366",
+        "Application No. 11921/86",
+        "OJ C 96",
+        "HC/SUM 2488/2018",
+        "DCCJ 3602/2023",
+        "SC.5/2015",
+        "WAI 2959",
+        "AIR 1977 Rajasthan 46",
+        "2022 SCC Online SC 392",
+        "1974 SCC (Cri) 727",
+        "PU(A) 325/2000",
+        "Cap E 14 LFN 2004",
+        "UNGA Res 57/187",
+        "725 ILCS 5/115-10.1",
+        "NRS 698.360",
+        "AS 16.05.870",
+        "11 AAC 02.060",
+        "Rev. Rul. 79-423",
+        "44 FMSHRC Page 410",
+        "[1990] F.S.R. 181",
+        "10 BPR 19",
+        "ECHR 2002-V",
+        "WT/DS1141/AB/R",
+        "2009 (1) SCC 768",
+        "2011 (3) PLJR 547",
+        "AIR 2006 Supreme Court 2432",
+        "B.P. No. 454",
+        "4 VLD 25",
+        "Communication No. 60/91",
+        "Communication Nos. 147/95 and 149/96",
+        "Chap 82:01",
+        "Proclamation 103 of 1994",
+        "(2000) (2) SA 314",
+        "1985(4) SA 211",
+        "Journal of Legal Education 71, no 3 (2023): 387–400",
+        "Minnesota Law Review 109 (2023): 147–218",
+        "Fair Work Act 2009 (Cth)",
+    ] {
+        assert!(
+            found.iter().any(|c| c.span.text == expected),
+            "missing `{expected}` in {found:#?}"
+        );
+    }
+    assert!(
+        !found.iter().any(|c| c.span.text.starts_with("of the Fair Work Act")),
+        "statute span swallowed leading prepositions: {found:#?}"
+    );
+}
+

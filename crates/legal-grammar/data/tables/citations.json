@@ -5,6 +5,10 @@
     "reporter_words": "[A-Z][A-Za-z&.'’-]{1,16}(?:\\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}",
     "uk_divisions": "Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile",
     "us_page": "(?:\\d+|c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv)|_+)",
+    "month_name": "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?",
+    "journal_word": "[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’\\-]*:?",
+    "journal_title": "{{journal_word}}(?:(?:,?\\s+|\\s*/\\s*)(?:{{journal_word}}|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’]|del|della|di|der|für|und|y|e|zur)){0,30}",
+    "article_page": "(?:[A-Za-z]{1,6}(?:\\.[a-z0-9]{1,8})*\\.\\d{1,10}|[A-Za-z]{1,6}\\d{1,10}|\\d{1,16})",
     "inventory_reporters": "(?!)"
   },
   "entries": [
@@ -109,7 +113,7 @@
     },
     {
       "id": "cite.reporter.month",
-      "pattern": "^[\\[(]?\\d{1,4}[\\])]?,?\\s+(?<month>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?)\\s+\\d",
+      "pattern": "^[\\[(]?\\d{1,4}[\\])]?,?\\s+(?<month>{{month_name}})\\s+\\d",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. A cite.in-text hit whose reporter is a month name is a date (12 Feb 2030, [2030] May 5), never an unregistered reporter: find.rs drops it unless the month is written exactly as a registered reporter (APR, the Atlantic Provinces Reports). Generalizes the full-month-name filter find.rs carried in code to abbreviated and capitalized months.",
@@ -832,12 +836,67 @@
       "id": "cite.secondary.paper",
       "source": {
         "authority": "journal",
-        "reason": "paper_grammar"
+        "reason": "paper_grammar",
+        "linear": true
       },
-      "pattern": "\\((?:[Pp]aper|[Aa]ddress|[Pp]resentation|[Ll]ecture|[Rr]emarks|[Kk]eynote(?:\\s+[Aa]ddress)?|[Ss]peech|[Pp]anel)\\s+(?:delivered|presented|given|prepared)\\s+(?:at|to|for|before)\\s+[^()\\n]{3,200}?(?:1[6-9]|20)\\d{2}\\)",
+      "pattern": "\\((?:[Pp]aper|[Aa]ddress|[Pp]resentation|[Ll]ecture|[Rr]emarks|[Kk]eynote(?:\\s+[Aa]ddress)?|[Ss]peech|[Pp]anel)\\s+(?:delivered|presented|given|prepared)\\s+(?:at|to|for|before)\\s+[^()\\n]{3,200}?(?:1[6-9]|20)\\d{2}\\)|\\b(?:Working|Research|Discussion|Occasional)\\s+[Pp]aper(?:\\s+[Ss]eries)?(?:(?:,\\s*|\\s+)(?:No\\.?\\s*|N[°º]\\s*|#)?[A-Za-z0-9/-]{1,20})?(?:\\s*\\([^()\\n]{0,40}(?:1[6-9]|20)\\d{2}\\))?|\\b(?:Issues|Policy)\\s+[Bb]rief\\s*\\((?:1[6-9]|20)\\d{2}\\)\\s+[A-Z][^;\\n()]{2,80}|\\bStaff\\s+Study\\s+\\d+\\s*\\([^()\\n]{2,80}(?:1[6-9]|20)\\d{2}\\)",
       "flags": "",
       "canonical": {},
-      "provenance": "Authored from the McGill Guide's secondary-source forms (unpublished manuscripts, theses, papers delivered, news and dated online works, international documents, encyclopedias and dictionaries). A paper, address or lecture delivered at a conference or to a body, with its occasion, place and date."
+      "provenance": "Authored from the McGill Guide's secondary-source forms (papers delivered, working/research/discussion papers, policy briefs, staff studies)."
+    },
+    {
+      "id": "cite.secondary.conference",
+      "source": {
+        "authority": "journal",
+        "reason": "conference_grammar",
+        "linear": true,
+        "prefix": "work"
+      },
+      "pattern": "\\((?<year>(?:1[6-9]|20)\\d{2})\\)\\s+(?<volume>\\d{1,4}(?:st|nd|rd|th))\\s+(?<journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][^\\n;()]{2,90}?(?:[Cc]onference|[Cc]onf\\.?|[Ss]ymposium|[Cc]olloquium|[Ww]orkshop|[Pp]roceedings|[Pp]rocs\\.?|[Mm]eeting|[Cc]ongress|[Ss]eminar|[Ff]orum|[Ss]ummit|[Cc]onvention|[Ww]ebinar)[^\\n;()]{0,40})\\s+(?<page>(?:\\d{1,5}[A-Z]{0,3}|[A-Z]\\d{1,4}|[a-z]{1,4}\\d{1,5}))\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Conference proceedings and annual CLE citations: '(YYYY) Nth <Conference/Symposium/Proceedings> <Page>'.",
+      "vectors": [
+        {
+          "input": "Stephanie Moore, “Fentanyl Sentencing” (2018) 30th Annual Crim L Conference 12E;",
+          "groups": {
+            "year": "2018",
+            "volume": "30th",
+            "journal": "Annual Crim L Conference",
+            "page": "12E"
+          }
+        },
+        {
+          "input": "ordinary prose (2018) on the 4th floor",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "cite.secondary.online-named",
+      "source": {
+        "authority": "webpage",
+        "reason": "webpage",
+        "guides": [
+          "mcgill"
+        ],
+        "linear": true,
+        "prefix": "work"
+      },
+      "pattern": "\\bonline(?:\\s*\\([^()\\n]{1,30}\\))?:\\s+(?:<[^<>\\n]{2,180}>|[A-Z](?:[^.;,(\\[<>\\n]|\\.[A-Za-z]){1,120})",
+      "flags": "",
+      "canonical": {},
+      "provenance": "McGill online publisher/source label without a URL: 'online: <Publisher>' or 'online (blog): <Publisher>'.",
+      "vectors": [
+        {
+          "input": "Law Commission of Canada, “Access” (12 March 2023), online: Law Commission of Canada.",
+          "groups": {}
+        },
+        {
+          "input": "ordinary online discussion",
+          "groups": null
+        }
+      ]
     },
     {
       "id": "cite.secondary.dated",
@@ -845,7 +904,7 @@
         "authority": "journal",
         "reason": "dated_work_grammar"
       },
-      "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], )|(?<=[\\\"”]))\\((?:(?:(?:last\\s+(?:modified|updated|revised|visited)|accessed|updated|posted)\\s+)?(?:\\d{1,2}\\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?!\\s*,?\\s*online\\b)(?:,?\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))?|(?:1[6-9]|20)\\d{2}\\)\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))",
+      "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], )|(?<=[\\\"”]))\\((?:(?:(?:last\\s+(?:modified|updated|revised|visited)|accessed|updated|posted)\\s+)?(?:\\d{1,2}\\s+)?{{month_name}}\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?!\\s*,?\\s*online\\b)(?:,?\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))?|(?:1[6-9]|20)\\d{2}\\)\\s+(?:[Tt]he\\s+)?[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*(?:\\s+(?:[A-Z](?:[\\w&'’-]|\\.(?=[\\w&'’-]))*|of|and|&|the|de|du|la|le|des|for|on)){0,6}(?=\\s*(?:[,.;:(\\[]|$)))",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide's secondary-source forms (unpublished manuscripts, theses, papers delivered, news and dated online works, international documents, encyclopedias and dictionaries). A dated work after its quoted title: a news release, post or other online or unpublished document with its date. A link that follows makes the citation instead. Authored: the publication an author names after the date belongs to the work (“Title” (3 May 2017) City News; “Title”, (12 Feb 2020) Daily Courier, online: <...>), and a periodical cited by year alone names its publication after the year (“Title” (2017) Trade Gazette)."
@@ -856,7 +915,7 @@
         "authority": "journal",
         "reason": "news_grammar"
       },
-      "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], ))(?:[Tt]he\\s+)?[A-Z][\\w&.'’-]*(?:\\s+(?:[A-Z][\\w&.'’-]*|of|and|&|the|de|du|la|le|des)){0,6}\\s+\\((?:\\d{1,2}\\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?:\\s+[A-Z]?\\d{1,4}\\b)?",
+      "pattern": "(?:(?<=[\\\"”] )|(?<=[\\\"”], ))(?:[Tt]he\\s+)?[A-Z][\\w&.'’-]*(?:\\s+(?:[A-Z][\\w&.'’-]*|of|and|&|the|de|du|la|le|des)){0,6}\\s+\\((?:\\d{1,2}\\s+)?{{month_name}}\\s+(?:\\d{1,2},?\\s+)?(?:1[6-9]|20)\\d{2}\\)(?:\\s+[A-Z]?\\d{1,4}\\b)?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide's secondary-source forms (unpublished manuscripts, theses, papers delivered, news and dated online works, international documents, encyclopedias and dictionaries). A newspaper or periodical article: the publication's name and date after the quoted title, and its page."
@@ -1110,7 +1169,7 @@
           "mcgill"
         ]
       },
-      "pattern": "\\b(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)(?:\\s+(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)){0,14}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\\s+\\[HL\\])?(?:\\s+(?:\\(No\\s+\\d+\\)\\s+)?(?:1[6-9]|20)\\d{2})?\\s*\\((?:UK|U\\.K\\.|NI|N\\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\\s+South\\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\\s+Australia|SA|Western\\s+Australia|WA|Tasmania|Tas|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\\)(?:\\s*,\\s*(?:(?:1[6-9]|20)\\d{2}\\s*,\\s*)?c\\.?\\s*(?<chapter>\\d{1,4}))?",
+      "pattern": "\\b(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\))(?:\\s+(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)){0,14}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\\s+\\[HL\\])?(?:\\s+(?:\\(No\\s+\\d+\\)\\s+)?(?:1[6-9]|20)\\d{2})?\\s*\\((?:UK|U\\.K\\.|NI|N\\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\\s+South\\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\\s+Australia|SA|Western\\s+Australia|WA|Tasmania|Tas|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\\)(?:\\s*,\\s*(?:(?:1[6-9]|20)\\d{2}\\s*,\\s*)?c\\.?\\s*(?<chapter>\\d{1,4}))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). A statute, measure, order or bill of another common law jurisdiction by its title, year and jurisdiction ('Northern Ireland Act 1998 (UK)'). Authored from the McGill Guide (10th ed), 7.1.3: a United Kingdom statute's chapter follows its jurisdiction ('Human Rights Act 1998 (UK), c 42'), after the regnal or calendar year that numbers it where the citation writes that year ('Canada Act 1982 (UK), 1982, c 11'), and is part of the citation.",
@@ -1287,7 +1346,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\b(?:Regulation|Directive|Decision)\\s+(?:\\((?:EU|EC|EEC|Euratom)\\)\\s+)?(?:No\\s+)?\\d{1,4}/\\d{1,4}(?:/(?:EU|EC|EEC|CFSP))?\\b|\\[(?:1[6-9]|20)\\d{2}\\]\\s+OJ,?\\s+(?:[LC]\\s*\\d+/\\d+|Annex\\s+[\\d/-]+)|\\b(?:19|20)\\d{2}\\s+[LC]\\s+\\d{1,4},\\s*p\\.?\\s*\\d{1,4}\\b",
+      "pattern": "\\b(?:Regulation|Directive|Decision)\\s+(?:\\((?:EU|EC|EEC|Euratom)\\)\\s+)?(?:No\\s+)?\\d{1,4}/\\d{1,4}(?:/(?:EU|EC|EEC|CFSP))?\\b|\\[(?:1[6-9]|20)\\d{2}\\]\\s+OJ,?\\s+(?:[LC]\\s*\\d+/\\d+|Annex\\s+[\\d/-]+)|\\b(?:OJ\\s+)?(?:19|20)\\d{2}\\s+[LC]\\s+\\d{1,4},\\s*p\\.?\\s*\\d{1,4}\\b|\\bOJ,?\\s+[LC]\\s*\\d{1,4}/\\d{1,4}(?:\\s*\\((?:1[6-9]|20)\\d{2}\\))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European Union legislation and Official Journal references."
@@ -1302,7 +1361,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\bCase\\s+[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s+P)?\\b|\\b[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s+P)?,\\s*\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR])?|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6})\\b|\\b[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR])?,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European courts' case numbers with their report, ECR pages and ECLI identifiers. A case number counts only as 'Case C-26/99' or with its ECR report, so a court file number such as 'T-1340/70' is not one."
@@ -1344,7 +1403,7 @@
         "reason": "cap_statute_grammar",
         "linear": true
       },
-      "pattern": "\\bCap\\.?\\s*(?<chapter>\\d{1,4}(?:\\.\\d{1,3})?[A-Z]?)(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+Rev\\.?\\s*Ed\\.?)?\\b",
+      "pattern": "\\b(?:Cap\\.?\\s*(?<chapter>\\d{1,4}(?:\\.\\d{1,3})?[A-Z]?)(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+Rev\\.?\\s*Ed\\.?)?|Chap\\.?\\s*(?<chap_col>\\d{1,4}:\\d{1,3}[A-Z]?))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from Hong Kong and Singapore statute citation practice ('Cap 32', 'Cap. 622', 'Cap 50, 2006 Rev Ed', 'Cap 43, 2020 Rev Ed').",
@@ -2002,7 +2061,7 @@
         "authority": "journal",
         "reason": "article_grammar"
       },
-      "pattern": "\\((?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+)?(?<year>(?:1[6-9]|20)\\d{2}(?:\\s*[-–]\\s*(?:1[6-9]|20)?\\d{2})?)\\)\\s*[,.]?\\s*(?:(?<volume>\\d{1,4}(?:/\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}(?:[/.–\\-][0-9A-Za-z]{1,8})*\\)?)?(?:\\s*\\([0-9A-Za-z–\\-]{1,8}\\))?,?\\s+)?(?<journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’]|générale|generale|juridique|canadienne|québécoise|quebecoise|droit|notariat|barreau|travail|études|etudes|cahiers|sciences|sociales|économiques|economiques|constitutionnel|fr|sociol|politique|administratif|international|public|privé|comparé|européen|del|della|di|der|für|und|y|e|zur)){0,30}(?:\\s*\\((?:\\d[a-z]{0,2}|[A-Za-z]{1,20})\\))?)\\s*,?\\s+(?:pp?\\.?\\s*)?(?<page>(?:[a-z]{1,6}\\d{1,7}|\\d{1,7}))\\b|\\((?<unpaged_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?:(?<unpaged_volume>\\d{1,4}(?:/\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}\\)?)?,?\\s+)?(?<unpaged_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with|de|du|des|la|le|et|générale|juridique|canadienne|québécoise|droit|notariat|constitutionnel|fr|sociol|politique|administratif|international|public|privé|comparé|européen)){0,30})\\)?(?=\\s*(?:at\\s+\\d|\\[[Ff]orthcoming|\\[[\"“A-Z]|\\(no\\s+page))|\\((?<open_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?<open_volume>\\d{1,4}(?:/\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}\\)?)?,?\\s+(?<open_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with|de|du|des|la|le|et|générale|juridique|canadienne|québécoise|droit|notariat|constitutionnel|fr|sociol|politique|administratif|international|public|privé|comparé|européen)){0,30})(?<!\\.)(?=\\s*(?:[.;)\\[]|,\\s*(?:online|available)\\b|\\(|$))|(?<=[”\"»]\\s|[”\"»],\\s)(?<bare_volume>\\d{1,4}):\\s*(?<bare_issue>[0-9A-Za-z]{1,8})\\s+(?<bare_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with)){0,30})\\s+(?<bare_page>(?:[a-z]{1,6}\\d{1,7}|\\d{1,7}))\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<late_volume>\\d{1,4}):\\s*[0-9A-Za-z]{1,8}\\s+(?<late_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with)){0,30})\\s+\\((?<late_year>(?:1[6-9]|20)\\d{2})\\)\\s+(?<late_page>(?:[a-z]{1,6}\\d{1,7}|\\d{1,7}))\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<hybrid_volume>\\d{1,4}(?:/\\d{1,4})?)(?:\\s*:\\s*[0-9A-Za-z]{1,8})?\\s+(?<hybrid_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?(?:(?:,?\\s+|\\s*/\\s*)(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*:?|&|of|the|and|in|for|on|to|with|de|du|des|la|le|et|générale|juridique|canadienne|québécoise|droit|constitutionnel|fr|sociol|politique|administratif|international|public|privé|comparé|européen)){0,30})\\s+(?:pp?\\.?\\s*)?(?<hybrid_page>(?:[a-z]{1,6}\\d{1,7}|\\d{1,7}))\\s*\\((?<hybrid_year>(?:1[6-9]|20)\\d{2})\\)|\\b(?<vancouver_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f.&-]{1,20}(?:\\s+[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f.&-]{1,20}){1,5})\\.\\s+(?<vancouver_year>(?:19|20)\\d{2})(?:\\s+[A-Z][a-z]{2,8}(?:\\s+\\d{1,2})?)?;\\s*(?<vancouver_vol>\\d{1,4})(?:\\(\\d+\\))?:(?<vancouver_page>\\d{1,6})\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<postyear_vol>\\d{1,4})\\s+(?<postyear_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*(?:\\s+(?:[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f&.'’]*|&|of|the|and|in|for|on|to|de|du|des|la|le|et)){1,12})\\s+(?<postyear_page>\\d{1,7})\\b",
+      "pattern": "\\((?:{{month_name}}\\s+)?(?<year>(?:1[6-9]|20)\\d{2}(?:\\s*[-–]\\s*(?:1[6-9]|20)?\\d{2})?)\\)\\s*[,.]?\\s*(?:(?<volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}(?:[/.–\\-][0-9A-Za-z]{1,8})*\\)?)?(?:\\s*\\([0-9A-Za-z–\\-]{1,8}\\))?,?\\s+)?(?<journal>{{journal_title}}(?:\\s*\\((?:\\d[a-z]{0,2}|[A-Za-z]{1,20})\\))?)\\s*,?\\s+(?:pp?\\.?\\s*)?(?<page>{{article_page}})\\b|\\((?<unpaged_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?:(?<unpaged_volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}\\)?)?,?\\s+)?(?<unpaged_journal>{{journal_title}})\\)?(?=\\s*(?:at\\s+\\d|\\[[Ff]orthcoming|\\[[\"“A-Z]|\\(no\\s+page))|\\((?<open_year>(?:1[6-9]|20)\\d{2})\\)\\s*[,.]?\\s*(?<open_volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*[:(.-]\\s*[0-9A-Za-z]{1,8}\\)?)?,?\\s+(?<open_journal>{{journal_title}})(?<!\\.)(?=\\s*(?:[.;)\\[]|,\\s*(?:online|available)\\b|\\(|$))|(?<=[”\"»]\\s|[”\"»],\\s)(?<bare_volume>\\d{1,4}):\\s*(?<bare_issue>[0-9A-Za-z]{1,8})\\s+(?<bare_journal>{{journal_title}})\\s+(?<bare_page>{{article_page}})\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<late_volume>\\d{1,4}):\\s*[0-9A-Za-z]{1,8}\\s+(?<late_journal>{{journal_title}})\\s+\\((?<late_year>(?:1[6-9]|20)\\d{2})\\)\\s+(?<late_page>{{article_page}})\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<hybrid_volume>\\d{1,4}(?:[/–-]\\d{1,4})?)(?:\\s*:\\s*[0-9A-Za-z]{1,8})?\\s+(?<hybrid_journal>{{journal_title}})\\s+(?:pp?\\.?\\s*)?(?<hybrid_page>{{article_page}})\\s*\\((?<hybrid_year>(?:1[6-9]|20)\\d{2})\\)|\\b(?<vancouver_journal>[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f.&-]{1,20}(?:\\s+[A-Z\\u00c0-\\u00d6\\u00d8-\\u00de][A-Za-z\\u00c0-\\u024f.&-]{1,20}){1,5})\\.\\s+(?<vancouver_year>(?:19|20)\\d{2})(?:\\s+[A-Z][a-z]{2,8}(?:\\s+\\d{1,2})?)?;\\s*(?<vancouver_vol>\\d{1,4})(?:\\(\\d+\\))?:(?<vancouver_page>{{article_page}})\\b|(?<=[”\"»]\\s|[”\"»],\\s)(?<postyear_vol>\\d{1,4})\\s+(?<postyear_journal>{{journal_word}}(?:\\s+(?:{{journal_word}}|&|of|the|and|in|for|on|to|de|du|des|la|le|et)){1,12})\\s+(?<postyear_page>{{article_page}})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored first-reference grammar for the periodical family: the (year) volume(:issue) journal first-page block that follows an author and a quoted article title in McGill footnote style. Sibling of cite.journal.toa, which is the classifier dialect (recall-first, used only to label a span the citation grammar already anchored); this entry adds the separators the corpus actually shows - '(2015). 52:1', '(1986-1987) 29', '(2020) 67(5)', '(1997) 23:1/2', ampersands and commas inside the journal name, lettered first pages (e482) - and a second branch for the unpaginated article, where the lookahead leaves 'at 1' to the pinpoint grammar instead of eating it. A first page may be a six- or seven-digit article number (108772). A third branch reads a block with a volume and no first page that the citation itself ends: a sentence period, a semicolon, an explanatory parenthetical, a closing bracket, the link it is read online at, or the end of the text ('(2031) 88 Q J Fen Pol’y (surveying ...)'), so a journal the registry lacks is read whole instead of being cut to its first word. Foreign titles keep their lowercase connecting words ('Sociologia del diritto'). Authored: a journal's title may hold a colon ('SCLR: Osgoode's Annual Constitutional Cases Conference'). Authored: two branches read a block written straight after the article's quoted title without its year before the volume - volume:issue, journal and first page ('… Dusk” 48:1 Can J Marsh Nursing 64'), or with the year after the journal ('… Signals” 6:3 Can J Fen Studies (2031) 13'). The closing quotation mark and the issue number are required, so a ratio or a time after a quoted word is not read as a volume.",
@@ -2160,7 +2219,7 @@
         "reason": "book_grammar",
         "linear": true
       },
-      "pattern": "(?:\\b(?<edition>\\d{1,2}(?:st|nd|rd|th)|rev(?:ised)?|2d|3d|new)\\s+[Ee]d\\b\\.?,?\\s*\\((?<edition_imprint>[^()\\n]{0,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,90})\\)|\\b(?<bare_ed>\\d{1,2}(?:st|nd|rd|th)|first|second|third|rev(?:ised)?|2d|3d|new)\\s+[Ee]d(?:ition)?\\.?,?\\s+(?<bare_ed_imprint>[A-Z][^;\\n()]{2,80},\\s*(?:1[6-9]|20)\\d{2})\\b|\\((?<place>[A-Z][^()\\n:]{0,60}):\\s*(?<imprint>[^()\\n]{0,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,90})\\)|\\((?<publisher_imprint>[A-Z][^()\\n,;:]{1,90},\\s*(?:1[6-9]|20)\\d{2})\\)|\\((?<city_comma_imprint>[A-Z][A-Za-z.'’\\- ]{1,35},\\s+[A-Z][^()\\n;:]{2,80},\\s*(?:1[6-9]|20)\\d{2})\\)|\\((?<bb_book_imprint>[A-Z][^()\\n]{2,120}\\sed\\.,[^()\\n]{2,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,20})\\)|\\((?<year_press_imprint>(?:1[6-9]|20)\\d{2}\\s+[A-Z][^()\\n]{3,80}Press)\\)|\\((?<oscola_imprint>(?:\\d{1,2}(?:st|nd|rd|th)\\s+edn,\\s*)?[A-Z][^()\\n,;:]{1,80}\\s(?:1[6-9]|20)\\d{2})\\)|\\((?<aglc_imprint>[A-Z][^()\\n;:]{1,80},\\s*\\d{1,2}(?:st|nd|rd|th)\\s+ed,\\s*(?:1[6-9]|20)\\d{2})\\)|\\bin\\s+[A-Z][^()\\n]{2,90}(?:,\\s*eds?\\.?|\\(eds?\\.?\\))[^()\\n]{2,90}\\s*\\((?<collection_year>(?:1[6-9]|20)\\d{2})\\))(?:\\s+(?<first_page>\\d{1,6})\\b)?",
+      "pattern": "(?:\\b(?<edition>\\d{1,2}(?:st|nd|rd|th)|rev(?:ised)?|2d|3d|new)\\s+[Ee]d\\b\\.?,?\\s*\\((?<edition_imprint>[^()\\n]{0,180}(?:1[6-9]|20)\\d{2}[^()\\n]{0,90})\\)|\\b(?<bare_ed>\\d{1,2}(?:st|nd|rd|th)|first|second|third|rev(?:ised)?|2d|3d|new)\\s+[Ee]d(?:ition)?\\.?,?\\s+(?<bare_ed_imprint>[A-Z][^;\\n()]{2,80},\\s*(?:1[6-9]|20)\\d{2})\\b|\\((?<place>[A-Z][^()\\n:]{0,60}):\\s*(?<imprint>[^()\\n]{0,180}(?:(?:1[6-9]|20)\\d{2}|[Ff]orthcoming)[^()\\n]{0,90})\\)|\\((?<publisher_imprint>[A-Z][^()\\n,;:]{1,90},\\s*(?:1[6-9]|20)\\d{2}(?:;\\s*[^()\\n]{1,40})?)\\)|\\((?<city_comma_imprint>[A-Z][A-Za-z.'’\\- ]{1,35},\\s+[A-Z][^()\\n;:]{2,80},\\s*(?:1[6-9]|20)\\d{2}(?:;\\s*[^()\\n]{1,40})?)\\)|\\((?<bb_book_imprint>[A-Z][^()\\n]{2,120}\\sed\\.,[^()\\n]{2,90}(?:1[6-9]|20)\\d{2}[^()\\n]{0,20})\\)|\\((?<year_press_imprint>(?:1[6-9]|20)\\d{2}\\s+[A-Z][^()\\n]{3,80}Press)\\)|\\((?<oscola_imprint>(?:\\d{1,2}(?:st|nd|rd|th)\\s+edn,\\s*)?[A-Z][^()\\n,;:]{1,80}\\s(?:1[6-9]|20)\\d{2})\\)|\\((?<aglc_imprint>[A-Z][^()\\n;:]{1,80},\\s*\\d{1,2}(?:st|nd|rd|th)\\s+ed,\\s*(?:1[6-9]|20)\\d{2})\\))(?:\\s+(?<first_page>\\d{1,6})\\b)?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: the publication frame of a monograph or an edited collection - '(Place: Publisher, Year)', or an edition marker followed by a bare year parenthetical. Supersedes frame.book (splitter dialect, place class limited to [A-Za-z .,'-] and the year forced to sit last inside the parentheses) by admitting the forms the corpus shows: a trailing note inside the frame ('; online edn'), a publisher-first French frame ('(Themis: 2023, Montreal)'), and the edition-only frame ('2nd ed (2022)'). One entry serves both the book and the essay-collection families, which share the frame and differ only in the 'in Editor, ed,' lead-in. Restored verbatim from frozen LSP 29c3f8d1b66f43a288fb921c6f72048ea327cbf1. McGill publication-frame extension: a publisher and year without a place or edition; discovery requires the existing authored-work prefix. Newly authored vectors are independently invented. Retain the starting page of a chapter after its imprint, separately from the pinpoint that follows. Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). The OSCOLA imprint '(2nd edn, Clarendon Press 1994)' and the AGLC imprint '(Lawbook, 2nd ed, 2006)'.",
@@ -2726,7 +2785,7 @@
     },
     {
       "id": "section.authority-list",
-      "pattern": "^[ \\t]*(?:[ivxlcdm]+[ \\t]+|tab[ \\t]+\\d+[ \\t]*[-–—:.]?[ \\t]*|part(?:ie)?[ \\t]+(?:[ivx]+|\\d+)[ \\t]*[-–—:.]?[ \\t]*|schedule[ \\t]+[\\\"“]?[a-z][\\\"”]?[ \\t]*[-–—:.]?[ \\t]*)?(?:(?:table|list|index)[ \\t]+of[ \\t]+auth?orities(?:[ \\t]+(?:page\\(?s\\)?|cases|statutes|federal|state|other|constitutional|legislation)\\b[^\\n]*)?|(?:(?:list|table|index)[ \\t]+of[ \\t]+auth?orities|authorities[ \\t]+cited|book[ \\t]+of[ \\t]+authorities|(?:cases|legislation|statutes|treaties(?:[ \\t]+and[ \\t]+international[ \\t]+(?:materials|sources))?|other[ \\t]+sources)[ \\t]+(?:referred[ \\t]+to|cited):?|(?:liste|table)[ \\t]+des[ \\t]+(?:autorit[éÉ]s|sources)|cahier[ \\t]+des[ \\t]+sources|autorit[éÉ]s[ \\t]+cit[éÉ]es)[ \\t]*(?:\\.{3,}[^\\n]{0,12}|\\(cont[’']?d\\))?)$",
+      "pattern": "^[ \\t]*(?:[ivxlcdm]+[ \\t]+|tab[ \\t]+\\d+[ \\t]*[-–—:.]?[ \\t]*|part(?:ie)?[ \\t]+(?:[ivx]+|\\d+)[ \\t]*[-–—:.]?[ \\t]*|schedule[ \\t]+[\\\"“]?[a-z][\\\"”]?[ \\t]*[-–—:.]?[ \\t]*)?(?:(?:table|list|index)[ \\t]+of[ \\t]+auth?orities(?:[ \\t]+(?:page\\(?s\\)?|cases|statutes|federal|state|other|constitutional|legislation)\\b[^\\n]*)?|(?:cases|legislation|statutes|acts|authorities)[ \\t]+(?:cited|referred[ \\t]+to|considered)[ \\t]*:[ \\t]*[^\\n]*|(?:legislation|cases)[ \\t]*:[ \\t]{2,}[^\\n]+|(?:(?:list|table|index)[ \\t]+of[ \\t]+auth?orities|authorities[ \\t]+cited|book[ \\t]+of[ \\t]+authorities|(?:cases|legislation|statutes|treaties(?:[ \\t]+and[ \\t]+international[ \\t]+(?:materials|sources))?|other[ \\t]+sources)[ \\t]+(?:referred[ \\t]+to|cited):?|(?:liste|table)[ \\t]+des[ \\t]+(?:autorit[éÉ]s|sources)|cahier[ \\t]+des[ \\t]+sources|autorit[éÉ]s[ \\t]+cit[éÉ]es)[ \\t]*(?:\\.{3,}[^\\n]{0,12}|\\(cont[’']?d\\))?)$",
       "flags": "im",
       "canonical": {},
       "provenance": "Authored from filed Canadian, US, and Commonwealth briefs/judgments: the heading of a brief's or judgment headnote's list or table of authorities ('TABLE OF AUTHORITIES', 'Cases referred to:', 'Legislation referred to:', 'TABLE DES AUTORITÉS'), optionally with a TOC page number or same-line 'Page(s) Cases...' column header.",
@@ -2763,7 +2822,7 @@
     },
     {
       "id": "section.authority-list.end",
-      "pattern": "^[ \\t]*(?:PART(?:IE)?[ \\t]+(?:[IVX]+|\\d+|ONE|TWO|THREE)\\b|[IVX]+\\.[ \\t]+[A-Z]|(?:INTRODUCTION|OVERVIEW|APERÇU|SUMMARY(?:[ \\t]+OF(?:[ \\t]+THE)?[ \\t]+ARGUMENT)?|FACTS|STATEMENT[ \\t]+OF[ \\t]+(?:FACTS|JURISDICTION|RELATED[ \\t]+CASES|(?:THE[ \\t]+)?ISSUES?|(?:THE[ \\t]+)?CASE)|JURISDICTIONAL[ \\t]+STATEMENT|QUESTIONS[ \\t]+(?:PRESENTED|EN[ \\t]+LITIGE)|EXPOSÉ[ \\t]+DES[ \\t]+FAITS|OPINIONS[ \\t]+BELOW|PRELIMINARY[ \\t]+STATEMENT|FACTUAL[ \\t]+(?:AND[ \\t]+PROCEDURAL[ \\t]+)?BACKGROUND|(?:CONCISE[ \\t]+)?STATEMENT[ \\t]+OF[ \\t]+INTEREST\\b|MEMORANDUM[ \\t]+OF[ \\t]+POINTS[ \\t]+AND[ \\t]+AUTHORITIES|NOTICE[ \\t]+OF[ \\t]+MOTION|CONSTITUTIONAL[ \\t]+AND[ \\t]+STATUTORY[ \\t]+PROVISIONS|STATUTORY[ \\t]+PROVISIONS|STANDARD[ \\t]+OF[ \\t]+REVIEW|ISSUES?|LAW[ \\t]+AND[ \\t]+ARGUMENT|ARGUMENT(?:ATION)?|ANALYSIS|SUBMISSIONS|RELIEF[ \\t]+SOUGHT|ORDER[ \\t]+SOUGHT|REMEDY|CONCLUSION|JUDGMENT|REASONS[ \\t]+FOR[ \\t]+JUDGMENT|CERTIFICATE[ \\t]+OF[ \\t]+)\\b[^\\n]{0,80}$|SCHEDULE[ \\t]+[\\\"“]?[B-Z][\\\"”]?\\b)",
+      "pattern": "^[ \\t]*(?:PART(?:IE)?[ \\t]+(?:[IVX]+|\\d+|ONE|TWO|THREE)\\b|[IVX]+\\.[ \\t]+[A-Z]|(?:INTRODUCTION|OVERVIEW|APERÇU|SUMMARY(?:[ \\t]+OF(?:[ \\t]+THE)?[ \\t]+ARGUMENT)?|FACTS|STATEMENT[ \\t]+OF[ \\t]+(?:FACTS|JURISDICTION|RELATED[ \\t]+CASES|(?:THE[ \\t]+)?ISSUES?|(?:THE[ \\t]+)?CASE)|JURISDICTIONAL[ \\t]+STATEMENT|QUESTIONS[ \\t]+(?:PRESENTED|EN[ \\t]+LITIGE)|EXPOSÉ[ \\t]+DES[ \\t]+FAITS|OPINIONS[ \\t]+BELOW|PRELIMINARY[ \\t]+STATEMENT|FACTUAL[ \\t]+(?:AND[ \\t]+PROCEDURAL[ \\t]+)?BACKGROUND|(?:CONCISE[ \\t]+)?STATEMENT[ \\t]+OF[ \\t]+INTEREST\\b|MEMORANDUM[ \\t]+OF[ \\t]+POINTS[ \\t]+AND[ \\t]+AUTHORITIES|NOTICE[ \\t]+OF[ \\t]+MOTION|CONSTITUTIONAL[ \\t]+AND[ \\t]+STATUTORY[ \\t]+PROVISIONS|STATUTORY[ \\t]+PROVISIONS|STANDARD[ \\t]+OF[ \\t]+REVIEW|ISSUES?|LAW[ \\t]+AND[ \\t]+ARGUMENT|ARGUMENT(?:ATION)?|ANALYSIS|SUBMISSIONS|RELIEF[ \\t]+SOUGHT|ORDER[ \\t]+SOUGHT|REMEDY|CONCLUSION|ORDERS?|JUDGMENT|REASONS[ \\t]+FOR[ \\t]+JUDGMENT|CERTIFICATE[ \\t]+OF[ \\t]+)\\b[^\\n]{0,80}$|(?:Dates?[ \\t]+of[ \\t]+hearing|Counsel|Solicitors?|Appearances?)[ \\t]*:|SCHEDULE[ \\t]+[\\\"“]?[B-Z][\\\"”]?\\b)",
       "flags": "m",
       "canonical": {},
       "provenance": "Authored from filed Canadian and US briefs: a heading of a brief's body, or the schedule after its list of authorities, which ends that list ('PART I – FACTS', 'I. INTRODUCTION', 'STATEMENT OF JURISDICTION', 'PRELIMINARY STATEMENT', 'SCHEDULE \"B\"'). A list's own group headings (CASES, LEGISLATION, SECONDARY SOURCES) do not end it.",
@@ -3612,8 +3671,14 @@
       "canonical": {},
       "provenance": "Authored: UN document symbols (A/CN.4/532, A/RES/70/1, E/1988/39/Add.1).",
       "vectors": [
-        { "input": "document A/CN.4/532", "groups": {} },
-        { "input": "E/1988/39/Add.1", "groups": {} }
+        {
+          "input": "document A/CN.4/532",
+          "groups": {}
+        },
+        {
+          "input": "E/1988/39/Add.1",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3628,10 +3693,22 @@
       "canonical": {},
       "provenance": "Authored: Philippine Republic Acts, Executive Orders, Presidential Decrees, and Revised Penal Code.",
       "vectors": [
-        { "input": "R.A. No. 7610", "groups": {} },
-        { "input": "Executive Order No. 264", "groups": {} },
-        { "input": "PD 442", "groups": {} },
-        { "input": "Revised Penal Code", "groups": {} }
+        {
+          "input": "R.A. No. 7610",
+          "groups": {}
+        },
+        {
+          "input": "Executive Order No. 264",
+          "groups": {}
+        },
+        {
+          "input": "PD 442",
+          "groups": {}
+        },
+        {
+          "input": "Revised Penal Code",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3646,7 +3723,10 @@
       "canonical": {},
       "provenance": "Authored: Philippine Supreme Court Administrative Matters (A.M. No. 01-8-10-SC).",
       "vectors": [
-        { "input": "A.M. No. 01-8-10-SC", "groups": {} }
+        {
+          "input": "A.M. No. 01-8-10-SC",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3661,9 +3741,18 @@
       "canonical": {},
       "provenance": "Authored: UK Practice Directions (PD51U, Practice Direction 27B) and CrimPR/CPR/FPR.",
       "vectors": [
-        { "input": "Practice Direction 27B", "groups": {} },
-        { "input": "PD51U", "groups": {} },
-        { "input": "CrimPR Part 45", "groups": {} }
+        {
+          "input": "Practice Direction 27B",
+          "groups": {}
+        },
+        {
+          "input": "PD51U",
+          "groups": {}
+        },
+        {
+          "input": "CrimPR Part 45",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3678,8 +3767,14 @@
       "canonical": {},
       "provenance": "Authored: Kenyan parenthesized (YYYY) eKLR and Criminal/Civil Appeal dockets.",
       "vectors": [
-        { "input": "(2016) eKLR", "groups": {} },
-        { "input": "Criminal Appeal No. 93 of 2014", "groups": {} }
+        {
+          "input": "(2016) eKLR",
+          "groups": {}
+        },
+        {
+          "input": "Criminal Appeal No. 93 of 2014",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3694,7 +3789,10 @@
       "canonical": {},
       "provenance": "Authored: Constitutional Court of South Africa dockets (CCT 363/25).",
       "vectors": [
-        { "input": "CCT 363/25", "groups": {} }
+        {
+          "input": "CCT 363/25",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3709,8 +3807,14 @@
       "canonical": {},
       "provenance": "Authored: Hong Kong court dockets (FACV 21/2015, CACC 318/2013).",
       "vectors": [
-        { "input": "FACV 21/2015", "groups": {} },
-        { "input": "CACC 318/2013", "groups": {} }
+        {
+          "input": "FACV 21/2015",
+          "groups": {}
+        },
+        {
+          "input": "CACC 318/2013",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3725,7 +3829,10 @@
       "canonical": {},
       "provenance": "Authored: Spelled-out US Federal Rules of Civil/Criminal/Appellate/Bankruptcy Procedure.",
       "vectors": [
-        { "input": "Federal Rule of Civil Procedure 56(c)", "groups": {} }
+        {
+          "input": "Federal Rule of Civil Procedure 56(c)",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3740,10 +3847,22 @@
       "canonical": {},
       "provenance": "Authored: Commonwealth Law Commission reports (NZLC SP24, 2023; VLRC R24, 2012; LRC CP 36-2005; ALRC Report No 27 (1985)).",
       "vectors": [
-        { "input": "(NZLC SP24, 2023)", "groups": {} },
-        { "input": "(VLRC R24, 2012)", "groups": {} },
-        { "input": "LRC CP 36-2005", "groups": {} },
-        { "input": "Report No 27 (1985)", "groups": {} }
+        {
+          "input": "(NZLC SP24, 2023)",
+          "groups": {}
+        },
+        {
+          "input": "(VLRC R24, 2012)",
+          "groups": {}
+        },
+        {
+          "input": "LRC CP 36-2005",
+          "groups": {}
+        },
+        {
+          "input": "Report No 27 (1985)",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3758,8 +3877,14 @@
       "canonical": {},
       "provenance": "Authored: Compact Indian Supreme Court Cases variants ('2001(4) SCC 667', '(2015) 5SCC 01').",
       "vectors": [
-        { "input": "2001(4) SCC 667", "groups": {} },
-        { "input": "(2015) 5SCC 01", "groups": {} }
+        {
+          "input": "2001(4) SCC 667",
+          "groups": {}
+        },
+        {
+          "input": "(2015) 5SCC 01",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3774,8 +3899,14 @@
       "canonical": {},
       "provenance": "Authored: All England Direct Law Reports digest citations ('[2017] All ER (D) 81 (Nov)').",
       "vectors": [
-        { "input": "[2017] All ER (D) 81 (Nov)", "groups": {} },
-        { "input": "[2023] All ER (D) 125 (Dec)", "groups": {} }
+        {
+          "input": "[2017] All ER (D) 81 (Nov)",
+          "groups": {}
+        },
+        {
+          "input": "[2023] All ER (D) 125 (Dec)",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3790,10 +3921,22 @@
       "canonical": {},
       "provenance": "Authored: Malaysian state Enactments, Rules of Court (MY/SG), and Malay Akta citations.",
       "vectors": [
-        { "input": "Islamic Family Law (State of Selangor) Enactment 2003", "groups": {} },
-        { "input": "Rules of Court 2012", "groups": {} },
-        { "input": "Akta Keterangan 1950", "groups": {} },
-        { "input": "Akta 758", "groups": {} }
+        {
+          "input": "Islamic Family Law (State of Selangor) Enactment 2003",
+          "groups": {}
+        },
+        {
+          "input": "Rules of Court 2012",
+          "groups": {}
+        },
+        {
+          "input": "Akta Keterangan 1950",
+          "groups": {}
+        },
+        {
+          "input": "Akta 758",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3808,8 +3951,14 @@
       "canonical": {},
       "provenance": "Authored: CARILAW neutral-style case citations ('BB 2016 CA 6 (CARILAW)', 'JM 1964 CA 73 (CARILAW)').",
       "vectors": [
-        { "input": "BB 2016 CA 6 (CARILAW)", "groups": {} },
-        { "input": "JM 1964 CA 73 (CARILAW)", "groups": {} }
+        {
+          "input": "BB 2016 CA 6 (CARILAW)",
+          "groups": {}
+        },
+        {
+          "input": "JM 1964 CA 73 (CARILAW)",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3824,11 +3973,26 @@
       "canonical": {},
       "provenance": "Authored: Historical English nominate reporters ('6 Mod. 100', '9 Co. 56', '3 Ad. & E. N. S. 741', '5 De G. and Sm. 562', '27 Lib. Ass. 12').",
       "vectors": [
-        { "input": "6 Mod. 100", "groups": {} },
-        { "input": "9 Co. 56", "groups": {} },
-        { "input": "3 Ad. & E. N. S. 741", "groups": {} },
-        { "input": "5 De G. and Sm. 562", "groups": {} },
-        { "input": "27 Lib. Ass. 12", "groups": {} }
+        {
+          "input": "6 Mod. 100",
+          "groups": {}
+        },
+        {
+          "input": "9 Co. 56",
+          "groups": {}
+        },
+        {
+          "input": "3 Ad. & E. N. S. 741",
+          "groups": {}
+        },
+        {
+          "input": "5 De G. and Sm. 562",
+          "groups": {}
+        },
+        {
+          "input": "27 Lib. Ass. 12",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3843,9 +4007,18 @@
       "canonical": {},
       "provenance": "Authored: Historical UK regnal-year statutes ('6 George IV, C. 129', '5 Eliz., C. 4', 'St. 7 Hen. V').",
       "vectors": [
-        { "input": "6 George IV, C. 129", "groups": {} },
-        { "input": "5 Eliz., C. 4", "groups": {} },
-        { "input": "St. 7 Hen. V", "groups": {} }
+        {
+          "input": "6 George IV, C. 129",
+          "groups": {}
+        },
+        {
+          "input": "5 Eliz., C. 4",
+          "groups": {}
+        },
+        {
+          "input": "St. 7 Hen. V",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3860,10 +4033,22 @@
       "canonical": {},
       "provenance": "Authored: Irish collective Acts ('Companies Acts 1963 to 2005'), Irish Statutory Instruments ('S.I. 518 of 2006'), and Bunreacht na hÉireann.",
       "vectors": [
-        { "input": "Companies Acts 1963 to 2005", "groups": {} },
-        { "input": "Charities Acts 1961 and 1973", "groups": {} },
-        { "input": "S.I. 518 of 2006", "groups": {} },
-        { "input": "Bunreacht na hÉireann", "groups": {} }
+        {
+          "input": "Companies Acts 1963 to 2005",
+          "groups": {}
+        },
+        {
+          "input": "Charities Acts 1961 and 1973",
+          "groups": {}
+        },
+        {
+          "input": "S.I. 518 of 2006",
+          "groups": {}
+        },
+        {
+          "input": "Bunreacht na hÉireann",
+          "groups": {}
+        }
       ]
     },
     {
@@ -3878,7 +4063,736 @@
       "canonical": {},
       "provenance": "Authored: Irish unreported judgment parenthetical ('(Unreported, High Court, (20 February 2001))').",
       "vectors": [
-        { "input": "(Unreported, High Court, (20 February 2001))", "groups": {} }
+        {
+          "input": "(Unreported, High Court, (20 February 2001))",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.za.reports-compact",
+      "source": {
+        "authority": "case",
+        "reason": "za_reports_grammar",
+        "linear": true
+      },
+      "pattern": "(?:\\((?:1[89]|20)\\d{2}\\)\\s*\\(\\d{1,2}\\)|\\b(?:1[89]|20)\\d{2}\\(\\d{1,2}\\))\\s*(?:All\\s+SA|SA(?:LR|CR)?|BCLR)\\s+\\d{1,4}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Compact South African law reports ('1985(4) SA 211', '(2000) (2) SA 314').",
+      "vectors": [
+        {
+          "input": "1985(4) SA 211 (SWA)",
+          "groups": {}
+        },
+        {
+          "input": "(2000) (2) SA 314 (Tk)",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.za.proclamation",
+      "source": {
+        "authority": "regulation",
+        "reason": "za_statute_grammar",
+        "linear": true
+      },
+      "pattern": "\\bProclamation\\s+(?:No\\.?\\s+)?\\d{1,4}\\s+of\\s+(?:19|20)\\d{2}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: South African and Commonwealth numbered Proclamations ('Proclamation 103 of 1994').",
+      "vectors": [
+        {
+          "input": "Proclamation 103 of 1994",
+          "groups": {}
+        },
+        {
+          "input": "Proclamation No. 103 of 1994",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.international.communication",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\bCommunication\\s+(?:Nos?\\.?\\s+)?\\d{1,4}/\\d{2,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4}/\\d{2,4})*\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: African Commission (ACHPR) and treaty-body case communications ('Communication No. 60/91', 'Communication Nos. 147/95 and 149/96').",
+      "vectors": [
+        {
+          "input": "Communication No. 60/91",
+          "groups": {}
+        },
+        {
+          "input": "Communication Nos. 147/95 and 149/96",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.treaty.spelled",
+      "source": {
+        "authority": "treaty",
+        "reason": "treaty_spelled_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:United\\s+Nations\\s+Treaty\\s+Series|U\\.N\\.T\\.S\\.),?\\s+Vol\\.?\\s+\\d{1,5},\\s*pp?\\.?\\s*\\d{1,5}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Spelled-out United Nations Treaty Series ('United Nations Treaty Series, Vol. 2515, p. 3').",
+      "vectors": [
+        {
+          "input": "United Nations Treaty Series, Vol. 2515, p. 3",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.journal.colon-page",
+      "source": {
+        "authority": "journal",
+        "reason": "colon_journal_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:[A-Z][A-Za-z'’&-]+(?:\\s+(?:of|the|and|&|in|for|[A-Z][A-Za-z'’&-]+)){0,6}\\s+(?:Journal|Law\\s+Review|Review|Quarterly|Yearbook|Bulletin|Forum)|(?:Journal|Law\\s+Review|Quarterly|Yearbook)(?:\\s+(?:of|and|&|in|for|[A-Z][A-Za-z'’&-]+)){1,5})\\s+\\d{1,4}(?:,\\s*no\\.?\\s*\\d{1,4})?\\s*\\((?:19|20)\\d{2}\\)\\s*:\\s*\\d{1,6}(?:[–-]\\d{1,6})?\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: AGLC/Chicago colon-page journal citations ('Journal of Legal Education 71, no 3 (2023): 387-400', 'Minnesota Law Review 109 (2023): 147-218').",
+      "vectors": [
+        {
+          "input": "Journal of Legal Education 71, no 3 (2023): 387–400",
+          "groups": {}
+        },
+        {
+          "input": "Minnesota Law Review 109 (2023): 147–218",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.ca.statute-supp",
+      "source": {
+        "authority": "statute",
+        "reason": "ca_statute_supp_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?<series>{{ca_statute_series}}|R\\.?C\\.?S\\.?),?\\s+\\(?(?<year>(?:19|20)\\d{2})\\)?\\s+\\(\\d{1,2}(?:st|nd|rd|d|th)\\s+Supp\\.?\\)\\s*,?\\s+[cC]h?\\.?\\s*(?<chapter>[A-Za-z0-9.-]+)\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Canadian Revised Statutes with ordinal supplement parenthetical ('R.S.C., 1985 (3rd Supp.), c. 30').",
+      "vectors": [
+        {
+          "input": "R.S.C., 1985 (3rd Supp.), c. 30",
+          "groups": {
+            "series": "R.S.C.",
+            "year": "1985",
+            "chapter": "30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cite.ng.lpelr",
+      "source": {
+        "authority": "case",
+        "reason": "ng_lpelr_grammar",
+        "linear": true
+      },
+      "pattern": "(?:\\(\\s*(?:19|20)\\d{2}\\s*\\)|\\[\\s*(?:19|20)\\d{2}\\s*\\])\\s*LPELR-\\d{4,6}(?:\\s*\\([A-Z]{2,6}\\))?",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Nigerian Law Pavilion Electronic Law Reports ('(2018) LPELR-49233 (CA)', '[2024] LPELR-62589(SC)').",
+      "vectors": [
+        {
+          "input": "(2018) LPELR-49233 (CA)",
+          "groups": {}
+        },
+        {
+          "input": "[2024] LPELR-62589(SC)",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.int.un-tribunal",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:Judgment\\s+(?:No\\.?\\s+)?)?(?:(?:19|20)\\d{2}-UNAT-\\d{1,4}(?:bis|ter)?|UNDT/(?:[A-Z]{2,5}/)?(?:19|20)\\d{2}/\\d{1,4})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: UN Appeals Tribunal and Dispute Tribunal judgments ('Judgment No. 2011-UNAT-164', 'Judgment No. UNDT/2019/187', 'UNDT/NBI/2021/005').",
+      "vectors": [
+        {
+          "input": "Judgment No. 2011-UNAT-164",
+          "groups": {}
+        },
+        {
+          "input": "Judgment No. UNDT/2019/187",
+          "groups": {}
+        },
+        {
+          "input": "UNDT/NBI/2021/005",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.int.reports",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:I\\.?C\\.?J\\.?|ITLOS)\\s+Reports\\s+(?:19|20)\\d{2}(?:\\s*\\([^)\\n]{1,12}\\))?,\\s*pp?\\.?\\s*\\d{1,5}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: ICJ and ITLOS published report citations ('ITLOS Reports 2013, p. 4', 'I.C.J. Reports 1962, p. 328').",
+      "vectors": [
+        {
+          "input": "ITLOS Reports 2013, p. 4",
+          "groups": {}
+        },
+        {
+          "input": "I.C.J. Reports 1962, p. 328",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.int.echr",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:(?:ECHR|ECtHR)(?:\\s*\\([A-Z]{2,4}\\))?\\s+(?:\\d{3,6}/\\d{2}|(?:19|20)\\d{2}-[IVX]{1,4})|I-ACtHR\\s+Judgment\\s+of\\s+\\d{1,2}\\s+{{month_name}}\\s+(?:19|20)\\d{2})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: European Court of Human Rights and Inter-American Court of Human Rights application/report/judgment citations ('ECHR (GC) 25579/05', 'ECHR 6339/05', 'ECHR 2002-V', 'I-ACtHR Judgment of 8 September 2005').",
+      "vectors": [
+        {
+          "input": "ECHR (GC) 25579/05",
+          "groups": {}
+        },
+        {
+          "input": "ECHR 6339/05",
+          "groups": {}
+        },
+        {
+          "input": "ECHR 2002-V",
+          "groups": {}
+        },
+        {
+          "input": "I-ACtHR Judgment of 8 September 2005",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.commonwealth.subseries",
+      "source": {
+        "authority": "case",
+        "reason": "commonwealth_subseries_grammar",
+        "linear": true
+      },
+      "pattern": "\\[(?:1[89]|20)\\d{2}\\]\\s+(?:\\d{1,3}\\s+)?(?:MLJ\\s*\\([A-Za-z.]{2,12}\\)|LRC\\s*\\((?:Const|Crim|Comm|Civ|Admin)\\.?\\)|T\\.?L\\.?R\\.?\\s+pg?\\.?\\s*)\\s*\\d{1,5}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Commonwealth sub-series law reports ('[1941] 10 MLJ (F.M.S.R) 166', '[1987] LRC (Const) 567', '[1923] 39 T.L.R pg 294').",
+      "vectors": [
+        {
+          "input": "[1941] 10 MLJ (F.M.S.R) 166",
+          "groups": {}
+        },
+        {
+          "input": "[1987] LRC (Const) 567",
+          "groups": {}
+        },
+        {
+          "input": "[1923] 39 T.L.R pg 294",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.za.gazette",
+      "source": {
+        "authority": "government_document",
+        "reason": "za_gazette_grammar",
+        "linear": true
+      },
+      "pattern": "\\bGovernment\\s+Gazette\\s+(?:No\\.?\\s*)?\\d{3,6}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: South African and Commonwealth numbered Government Gazette citations ('Government Gazette 27388', 'Government Gazette No. 27388').",
+      "vectors": [
+        {
+          "input": "Government Gazette 27388",
+          "groups": {}
+        },
+        {
+          "input": "Government Gazette No. 27388",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.in.writ",
+      "source": {
+        "authority": "case",
+        "reason": "in_writ_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)(?:/|\\s+(?:No\\.?\\s*)?)\\d{1,6}/(?:19|20)\\d{2}\\b|Notification\\s+No\\.?\\s*[A-Z]\\.?[A-Z]\\.?\\s*\\d{1,5}\\([A-Z]\\))",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Indian writ petition and gazette notification citations ('WP(C)/25/2020', 'Notification No. S.O.425(E)').",
+      "vectors": [
+        {
+          "input": "WP(C)/25/2020",
+          "groups": {}
+        },
+        {
+          "input": "Notification No. S.O.425(E)",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.foreign.eu-case-extra",
+      "source": {
+        "authority": "case",
+        "reason": "eu_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+\\d{1,4}/\\d{2}(?:\\s*(?:,|and|&)\\s*\\d{1,4}/\\d{2})*|case\\s+[CTF]-\\d{1,4}/\\d{2}(?:\\s*[PR])?|C-\\d{1,4}/\\d{2}(?:\\s*(?:&|and)\\s*C-\\d{1,4}/\\d{2})*)\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",
+      "vectors": [
+        {
+          "input": "Joined Cases 2/69 and 3/69",
+          "groups": {}
+        },
+        {
+          "input": "case C-62/00",
+          "groups": {}
+        },
+        {
+          "input": "C-260/89",
+          "groups": {}
+        },
+        {
+          "input": "C-411/10 & C-493/10",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.ng.part-reports",
+      "source": {
+        "authority": "case",
+        "reason": "ng_part_reports_grammar",
+        "linear": true
+      },
+      "pattern": "(?:\\((?:19|20)\\d{2}\\)|\\[(?:19|20)\\d{2}\\])\\s*(?:\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?\\s+)?(?:(?:All|ALL)\\s+FWLR|FWLR|NWLR|N\\.?L\\.?L\\.?R\\.?|S\\.?C\\.?N\\.?J\\.?|All\\s+NLR|MJSC|S\\.?C\\.?)\\s*\\((?:[Pp][Tt]\\.?|[Pp]art)\\s*(?:\\d{1,4}|[IVX]{1,4})\\)\\s*(?:(?:[Pp]g?|[Pp]age)\\.?\\s*)?\\d{1,5}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Nigerian law reports with Part parentheticals and optional page markers ('[1987] 1 NWLR (PT 52) 579', '(2007) All FWLR (Pt. 368) 1016', '(2014) 47 NLLR (PT. 153) 346', '(2011) 1 - 2 SC (Pt. II) 219', '(2009) 16 NWLR (Pt. 1167) Pg. 356').",
+      "vectors": [
+        {
+          "input": "[1987] 1 NWLR (PT 52) 579",
+          "groups": {}
+        },
+        {
+          "input": "(2007) All FWLR (Pt. 368) 1016",
+          "groups": {}
+        },
+        {
+          "input": "(2014) 47 NLLR (PT. 153) 346",
+          "groups": {}
+        },
+        {
+          "input": "(2011) 1 - 2 SC (Pt. II) 219",
+          "groups": {}
+        },
+        {
+          "input": "(2009) 16 NWLR (Pt. 1167) Pg. 356",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.int.echr-app",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\b[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?\\d{3,6}/\\d{2}(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: ECHR and international court Application Numbers ('Application No. 11921/86', 'Application Nos. 147/95 and 149/96').",
+      "vectors": [
+        {
+          "input": "Application No. 11921/86",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.eu.oj-short",
+      "source": {
+        "authority": "statute",
+        "reason": "eu_oj_grammar",
+        "linear": true
+      },
+      "pattern": "\\bOJ\\s+[CL]\\s+\\d{1,4}(?:/\\d{1,4})?\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Short EU Official Journal citations ('OJ C 96', 'OJ L 119/1').",
+      "vectors": [
+        {
+          "input": "OJ C 96",
+          "groups": {}
+        },
+        {
+          "input": "OJ L 119/1",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.docket.ng-sg-hk",
+      "source": {
+        "authority": "case",
+        "reason": "commonwealth_docket_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:SC\\.\\d{1,5}/(?:19|20)\\d{2}|CA/[A-Z]{1,4}/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|CACV|CACC|FAMV|FACV|FACC)\\s+\\d{1,5}/(?:19|20)\\d{2})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Nigerian, Singapore, and Hong Kong court docket/suit numbers ('SC.5/2015', 'CA/L/123/2018', 'HC/SUM 2488/2018', 'DCCJ 3602/2023').",
+      "vectors": [
+        {
+          "input": "SC.5/2015",
+          "groups": {}
+        },
+        {
+          "input": "CA/L/123/2018",
+          "groups": {}
+        },
+        {
+          "input": "HC/SUM 2488/2018",
+          "groups": {}
+        },
+        {
+          "input": "DCCJ 3602/2023",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.docket.nz-in-za",
+      "source": {
+        "authority": "case",
+        "reason": "commonwealth_docket_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:EMPC\\s+\\d{1,5}/(?:19|20)\\d{2}|WAI\\s+\\d{1,5}|(?:Case\\s+)?CCT\\s+\\d{1,4}/\\d{2,4}|SLP\\s*\\((?:Civil|Crl\\.?)\\)\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2}|Crl\\.?\\s*M\\.?C\\.?\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: NZ Employment Court/Waitangi Tribunal, South African Constitutional Court, and Indian SLP/Crl.M.C. dockets ('EMPC 161/2015', 'WAI 2959', 'Case CCT 52/04', 'SLP (Civil) No. 11967 of 2016').",
+      "vectors": [
+        {
+          "input": "EMPC 161/2015",
+          "groups": {}
+        },
+        {
+          "input": "WAI 2959",
+          "groups": {}
+        },
+        {
+          "input": "Case CCT 52/04",
+          "groups": {}
+        },
+        {
+          "input": "SLP (Civil) No. 11967 of 2016",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.in.reports-extended",
+      "source": {
+        "authority": "case",
+        "reason": "in_reports_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:A\\.?I\\.?R\\.?\\s+(?:19|20)\\d{2}\\s+(?:Supreme\\s+Court|SC|S\\.C\\.|SCW|Rajasthan|Madras|Patna|Calcutta|Bombay|Delhi|Kerala|Karnataka|Gujarat|Allahabad|Punjab|Haryana|Orissa|Andhra|Gauhati|Mad\\.?|Bom\\.?|Cal\\.?|Ker\\.?|All\\.?|Del\\.?|Pat\\.?|Raj\\.?|Kar\\.?|Guj\\.?|Ori\\.?)\\s+(?:[Pp]age\\s+)?\\d{1,5}|(?:19|20)\\d{2}\\s+(?:\\(\\d{1,2}\\)\\s+(?:SCC|P\\.?L\\.?J\\.?R\\.?|BLJR)|AIR\\s+SCW?|SCC\\s+Online\\s+[A-Z]{2,6}|SCC\\s*\\((?:Cri|Civ|L&S|Tax)\\)|Supp\\s+SCC|LiveLaw\\s*\\([A-Z]{2,6}\\)|Crl\\.?\\s*L\\.?J\\.?)\\s+\\d{1,5}|JT\\s+(?:19|20)\\d{2}\\s*\\(\\d{1,2}\\)\\s*SC\\s+\\d{1,5})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Extended Indian reporters ('AIR 1977 Rajasthan 46', 'AIR 2006 Supreme Court 2432', 'AIR 2002 SC page 3652', '2009 (1) SCC 768', '2011 (3) PLJR 547', '2022 SCC Online SC 392', '1974 SCC (Cri) 727', '2023 LiveLaw (SC) 604', 'JT 2013 (3) SC 444').",
+      "vectors": [
+        {
+          "input": "AIR 1977 Rajasthan 46",
+          "groups": {}
+        },
+        {
+          "input": "AIR 2006 Supreme Court 2432",
+          "groups": {}
+        },
+        {
+          "input": "AIR 2002 SC page 3652",
+          "groups": {}
+        },
+        {
+          "input": "2009 (1) SCC 768",
+          "groups": {}
+        },
+        {
+          "input": "2011 (3) PLJR 547",
+          "groups": {}
+        },
+        {
+          "input": "A.I.R. 1957 Mad. 24",
+          "groups": {}
+        },
+        {
+          "input": "2022 SCC Online SC 392",
+          "groups": {}
+        },
+        {
+          "input": "1974 SCC (Cri) 727",
+          "groups": {}
+        },
+        {
+          "input": "2023 LiveLaw (SC) 604",
+          "groups": {}
+        },
+        {
+          "input": "JT 2013 (3) SC 444",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.subsidiary.commonwealth",
+      "source": {
+        "authority": "regulation",
+        "reason": "commonwealth_subsidiary_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:P\\.?U\\.?\\([AB]\\)\\s*\\d{1,5}/(?:19|20)\\d{2}|G\\.?N\\.?\\s*(?:No\\.?\\s*)?\\d{1,5}(?:\\s+of\\s+|/)(?:19|20)\\d{2}|S\\.?R\\.?O\\.?\\s*(?:No\\.?\\s*)?\\d{1,5}\\s+of\\s+(?:19|20)\\d{2}|L\\.?N\\.?\\s*\\d{1,5}/(?:19|20)\\d{2}|Cap\\.?\\s*[A-Z]?\\s*\\d{1,4}\\s+LFN\\s+(?:19|20)\\d{2}|(?:UNGA|G\\.?A\\.?)\\s+Res\\.?\\s*\\d{1,3}/\\d{1,4}|\\d{1,2}\\s+C\\.?F\\.?R\\.?(?:\\s+(?:Part|Pt\\.?|pt\\.?)\\s+\\d{1,4}|\\s+§\\s*\\d{1,4}(?:\\.\\d+)*))\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Commonwealth subsidiary legislation, LFN caps, UNGA resolutions, and US CFR Parts ('PU(A) 325/2000', 'G.N. 3038 of 1996', 'G.N. 1683/1955', 'S.R.O. No. 4 of 2015', 'LN 154/1970', 'Cap E 14 LFN 2004', 'UNGA Res 57/187', '16 C.F.R. Part 310', '17 C.F.R. Pt. 205').",
+      "vectors": [
+        {
+          "input": "PU(A) 325/2000",
+          "groups": {}
+        },
+        {
+          "input": "G.N. 3038 of 1996",
+          "groups": {}
+        },
+        {
+          "input": "G.N. 1683/1955",
+          "groups": {}
+        },
+        {
+          "input": "S.R.O. No. 4 of 2015",
+          "groups": {}
+        },
+        {
+          "input": "LN 154/1970",
+          "groups": {}
+        },
+        {
+          "input": "Cap E 14 LFN 2004",
+          "groups": {}
+        },
+        {
+          "input": "UNGA Res 57/187",
+          "groups": {}
+        },
+        {
+          "input": "16 C.F.R. Part 310",
+          "groups": {}
+        },
+        {
+          "input": "17 C.F.R. Pt. 205",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.us.state-codes",
+      "source": {
+        "authority": "statute",
+        "reason": "us_state_code_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:\\d{1,3}\\s+ILCS\\s+\\d{1,4}/[0-9A-Za-z.-]+|(?:NRS|ORS|RCW|KRS|MCL|WAC|OAR|OAC|CPLR)\\s+\\d{1,4}(?:[.:-]\\d[0-9A-Za-z.-]*)+|(?:K\\.S\\.A\\.|N\\.J\\.S\\.A\\.|N\\.J\\.A\\.C\\.|T\\.C\\.A\\.)\\s*(?:sec\\.?\\s*)?\\d{1,4}(?:[:-]\\d[0-9A-Za-z.-]*)+|AS\\s+\\d{2}\\.\\d{2}\\.\\d{3,4}|\\d{1,2}\\s+(?:AAC|VAC)\\s+\\d{1,3}(?:[.:-]\\d[0-9A-Za-z.-]*)+|\\d{1,2}\\s+L\\.P\\.R\\.A\\.\\s*(?:sec\\.?|§)\\s*\\d{1,5}[a-z]?|La\\.\\s*C\\.(?:E\\.|Cr\\.P\\.|C\\.P\\.)\\s*art\\.?\\s*\\d{1,4}(?:\\.\\d+)?)\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Bare US state statutory and administrative codes ('725 ILCS 5/115-10.1', 'NRS 698.360', 'ORS 475.992', 'AS 16.05.870', 'K.S.A. 8-1001', 'RCW 19.86.020', 'N.J.S.A. 39:12-2', '11 AAC 02.060', 'MCL 750.157a', 'WAC 173-201A-020', 'CPLR 3031-3037', 'La. C.E. art. 803').",
+      "vectors": [
+        {
+          "input": "725 ILCS 5/115-10.1",
+          "groups": {}
+        },
+        {
+          "input": "NRS 698.360",
+          "groups": {}
+        },
+        {
+          "input": "ORS 475.992",
+          "groups": {}
+        },
+        {
+          "input": "AS 16.05.870",
+          "groups": {}
+        },
+        {
+          "input": "K.S.A. 8-1001",
+          "groups": {}
+        },
+        {
+          "input": "RCW 19.86.020",
+          "groups": {}
+        },
+        {
+          "input": "N.J.S.A. 39:12-2",
+          "groups": {}
+        },
+        {
+          "input": "11 AAC 02.060",
+          "groups": {}
+        },
+        {
+          "input": "MCL 750.157a",
+          "groups": {}
+        },
+        {
+          "input": "CPLR 3031-3037",
+          "groups": {}
+        },
+        {
+          "input": "La. C.E. art. 803",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.us.agency-guidance",
+      "source": {
+        "authority": "government_document",
+        "reason": "us_agency_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:Rev\\.\\s*(?:Rul|Proc)\\.\\s*(?:\\d{2}|(?:19|20)\\d{2})-\\d{1,4}|VAOPGCPREC\\s+\\d{1,3}-\\d{2,4}|Treasury\\s+Department\\s+Circular\\s+No\\.\\s*\\d{1,4}|\\d{1,3}\\s+FMSHRC\\s+Page\\s+\\d{1,5}|\\d{1,3}\\s+Nev\\.\\s+Adv\\.\\s+Opn\\.\\s+No\\.\\s*\\d{1,4}|\\d{1,2}\\s+U\\.S\\.C\\.\\s*(?:App\\.|Chapter)\\s*§?\\s*\\d{1,5}|\\d{1,4}\\s+F\\.3rd\\s+\\d{1,5}|FED\\.\\s+R\\.\\s+(?:EVID|CIV\\.\\s+P|CRIM\\.\\s+P|APP\\.\\s+P)\\.\\s*\\d{1,4}(?:\\([a-z0-9]+\\))*)\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: US federal agency rulings, FMSHRC/Nev. Adv. Opn., U.S.C. App./Chapter, F.3rd, and all-caps Federal Rules ('Rev. Rul. 79-423', 'Rev. Proc. 2021-48', 'VAOPGCPREC 11-95', '44 FMSHRC Page 410', '137 Nev. Adv. Opn. No. 66', '5 U.S.C. App. 11', '230 F.3rd 1330', 'FED. R. EVID. 401').",
+      "vectors": [
+        {
+          "input": "Rev. Rul. 79-423",
+          "groups": {}
+        },
+        {
+          "input": "Rev. Proc. 2021-48",
+          "groups": {}
+        },
+        {
+          "input": "VAOPGCPREC 11-95",
+          "groups": {}
+        },
+        {
+          "input": "44 FMSHRC Page 410",
+          "groups": {}
+        },
+        {
+          "input": "137 Nev. Adv. Opn. No. 66",
+          "groups": {}
+        },
+        {
+          "input": "5 U.S.C. App. 11",
+          "groups": {}
+        },
+        {
+          "input": "230 F.3rd 1330",
+          "groups": {}
+        },
+        {
+          "input": "FED. R. EVID. 401",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.int.wto",
+      "source": {
+        "authority": "case",
+        "reason": "international_case_grammar",
+        "linear": true
+      },
+      "pattern": "\\bWT/DS\\d{1,4}/(?:AB/)?(?:R|RW|ARB(?:/[A-Z]{2,4})?|\\d{1,3})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: WTO Dispute Settlement Panel, Appellate Body, Compliance, and Arbitration reports ('WT/DS1412/R', 'WT/DS1141/AB/R', 'WT/DS436/RW', 'WT/DS27/ARB/ECU', 'WT/DS464/17').",
+      "vectors": [
+        {
+          "input": "WT/DS1412/R",
+          "groups": {}
+        },
+        {
+          "input": "WT/DS1141/AB/R",
+          "groups": {}
+        },
+        {
+          "input": "WT/DS436/RW",
+          "groups": {}
+        },
+        {
+          "input": "WT/DS27/ARB/ECU",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.ph.laws",
+      "source": {
+        "authority": "statute",
+        "reason": "ph_statute_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:B\\.P\\.\\s*(?:Blg\\.\\s*)?No\\.\\s*\\d{1,5}|C\\.A\\.\\s*No\\.\\s*\\d{1,5}|\\d{1,3}\\s+VLD\\s+\\d{1,5})\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Philippine Batas Pambansa, Commonwealth Acts, and Vital Legal Documents ('B.P. No. 454', 'C.A. No. 650', '4 VLD 25').",
+      "vectors": [
+        {
+          "input": "B.P. No. 454",
+          "groups": {}
+        },
+        {
+          "input": "C.A. No. 650",
+          "groups": {}
+        },
+        {
+          "input": "4 VLD 25",
+          "groups": {}
+        }
       ]
     }
   ]

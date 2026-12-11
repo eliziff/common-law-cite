@@ -88,7 +88,7 @@ fn ibid_after_a_parallel_group_names_the_group() {
 
 #[test]
 fn supra_without_notes_matches_by_name() {
-    let citations = vec![jordan(0, 10), oakes(1, 40), supra(2, Some("Oakes"), Some(4), 100)];
+    let citations = vec![jordan(0, 10), oakes(1, 40), supra(2, Some("Oakes"), None, 100)];
     let resolutions = resolve_with_reasons(&citations);
     assert_eq!(find(&resolutions, 2), (Some(1), "name_only"));
 }
@@ -140,6 +140,7 @@ fn name_matching_ignores_case_accents_and_punctuation() {
     let first = case(0, "2019 QCCA 1", 10)
         .neutral("2019", "QCCA", "1")
         .style("Québec (Procureur général) c. Éditions Écosociété Inc.")
+        .explicit("Éditions Écosociété")
         .build();
     let citations = vec![first, reference(1, "editions ecosociete", 100)];
     let resolutions = resolve_with_reasons(&citations);
@@ -319,7 +320,11 @@ fn table_of_authorities_is_excluded_from_resolution() {
         "Doe v. Roe, 600 U.S. 2 (2000). Id. at 5.\n",
         "500 U.S. at 3.\n",
     );
-    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
     let out = legal_citations::extract(text, &opts);
     let id_cite = out.iter().find(|c| c.form == Form::Ibid).expect("Id. cite");
     let doe = out.iter().find(|c| c.span.text == "600 U.S. 2").expect("Doe full");
@@ -364,7 +369,11 @@ fn unclosed_paren_and_cert_denied_handle_subsequent_ibid() {
         "Gamma v. Delta, 300 F.3d 3 (2001). Id. at 4.\n",
         "Primary v. Party, 400 F.3d 4 (10th Cir. 2000), cert. denied, 534 U.S. 1083 (2001). Id. at 5.\n",
     );
-    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
     let out = legal_citations::extract(text, &opts);
     let ibids: Vec<_> = out.iter().filter(|c| c.form == Form::Ibid).collect();
     let gamma = out.iter().find(|c| c.span.text == "300 F.3d 3").expect("Gamma");
@@ -376,7 +385,11 @@ fn unclosed_paren_and_cert_denied_handle_subsequent_ibid() {
 #[test]
 fn ditto_reporter_id_does_not_misresolve_as_ibid() {
     let text = "Vrooman v. Turner, 69 N. Y. 280. Later, Dingeldine v. Third Ave., 37 N. Y. 575; Vrooman v. Turner, 69 id. 280.";
-    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
     let out = legal_citations::extract(text, &opts);
     assert!(out.iter().all(|c| c.form != Form::Ibid), "69 id. 280 must not emit Form::Ibid: {out:?}");
     let vrooman_full = out.iter().find(|c| c.form == Form::Full && c.fields.volume.as_deref() == Some("69")).expect("69 N. Y. 280");
@@ -391,8 +404,143 @@ fn court_date_tails_are_not_books() {
         "604 N. W. 2d 128, 130 (Minn. App. 2000). 324 F. 3d 635, 636 (CA8 2003) (en banc).\n\n",
         "See Example, online: <https://example.org/post>.\n",
     );
-    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
     let out = legal_citations::extract(text, &opts);
     assert!(out.iter().all(|c| c.authority != Authority::Book), "unexpected Book in {out:?}");
     assert!(out.iter().any(|c| c.span.text.contains("example.org/post")));
 }
+
+#[test]
+fn bare_legislation_references_respect_instrument_noun() {
+    let text = concat!(
+        "See Sexual Offences Act 2003, s. 1. Compare Article 7 of the Convention.\n\n",
+        "Fundamental Rights Enforcement Procedure Rules 2009 governs procedure. ",
+        "Section 302 of the Constitution applies, and s. 2 of the Act differs.\n\n",
+        "Criminal Code, RSC 1985, c C-46. Under s. 718 of the Code.\n",
+    );
+    let opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
+    let out = legal_citations::extract(text, &opts);
+    let convention = out.iter().find(|c| c.span.text == "Article 7 of the Convention").expect("Convention ref");
+    let constitution = out.iter().find(|c| c.span.text == "Section 302 of the Constitution").expect("Constitution ref");
+    let act_ref = out.iter().find(|c| c.span.text == "s. 2 of the Act").expect("Act ref");
+    let code_ref = out.iter().find(|c| c.span.text == "s. 718 of the Code").expect("Code ref");
+    let sexual_offences = out.iter().find(|c| c.full_span.text.contains("Sexual Offences Act 2003")).expect("Sexual Offences Act");
+    let criminal_code = out.iter().find(|c| c.span.text.contains("RSC 1985, c C-46")).expect("Criminal Code");
+
+    assert_eq!(convention.antecedent, None);
+    assert_eq!(constitution.antecedent, None);
+    assert_eq!(act_ref.antecedent, Some(sexual_offences.index));
+    assert_eq!(code_ref.antecedent, Some(criminal_code.index));
+
+    let mod_opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
+    let mod_text = concat!(
+        "Convention on the Rights of the Child, 20 November 1989, 1577 UNTS 3. ",
+        "Under Sexual Offences Act 2003, s. 1. Article 7 applies, and Rule 4 does not.\n",
+    );
+    let mod_out = legal_citations::extract(mod_text, &mod_opts);
+    let crc = mod_out.iter().find(|c| c.span.text.contains("1577 UNTS 3")).expect("CRC");
+    let art_ref = mod_out.iter().find(|c| c.span.text == "Article 7").expect("Article 7");
+    let rule_ref = mod_out.iter().find(|c| c.span.text == "Rule 4").expect("Rule 4");
+    assert_eq!(art_ref.antecedent, Some(crc.index));
+    assert_eq!(rule_ref.antecedent, None);
+}
+
+#[test]
+fn keyless_legislation_titles_cluster_across_leading_article() {
+    let text = concat!(
+        "Under s 8 of the Strata Schemes Management Act 1996. ",
+        "Later, The Strata Schemes Management Act 1996, s 51.",
+    );
+    let opts = legal_citations::Options {
+        resolve: true,
+        ..Default::default()
+    };
+    let out = legal_citations::extract(text, &opts);
+    let clusters = authorities(&out);
+    assert_eq!(clusters.len(), 1, "expected 1 cluster for {out:#?}, got {clusters:?}");
+    assert_eq!(clusters[0].len(), 2, "got {clusters:?}");
+}
+
+#[test]
+fn bare_legislation_and_body_ibid_abstain_across_distant_ambiguous_gaps() {
+    let filler = "The parties made extensive submissions on the factual record. ".repeat(45);
+    let text = format!(
+        "Under Crimes Act 1914 (Cth) and Judiciary Act 1903 (Cth). {filler} Under s 13 of the Act, relief is sought. Ibid."
+    );
+    let opts = legal_citations::Options {
+        resolve: true,
+        ..Default::default()
+    };
+    let out = legal_citations::extract(&text, &opts);
+    let act_ref = out.iter().find(|c| c.span.text == "s 13 of the Act").expect("bare act ref");
+    assert_eq!(act_ref.antecedent, None, "distant ambiguous bare act must abstain: {out:#?}");
+    let ibid = out.iter().find(|c| c.form == Form::Ibid).expect("ibid");
+    assert_eq!(ibid.antecedent, None, "distant body ibid after >2000 chars must abstain: {out:#?}");
+
+    // When a resolved reference to Crimes Act is locally proximate, a bare provision resolves to Crimes Act
+    // rather than jumping past it to Judiciary Act 1903 (Cth).
+    let local_text = format!(
+        "See Crimes Act 1914 (Cth). Later, Judiciary Act 1903 (Cth). {filler} As noted under the Crimes Act, liability is strict. Under section 13, the penalty applies."
+    );
+    let mod_opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
+    let local_out = legal_citations::extract(&local_text, &mod_opts);
+    let crimes = local_out.iter().find(|c| c.span.text.contains("Crimes Act 1914")).expect("Crimes Act 1914");
+    let sec13 = local_out.iter().find(|c| c.span.text == "section 13").expect("section 13");
+    assert_eq!(sec13.antecedent, Some(crimes.index), "got {local_out:#?}");
+}
+
+#[test]
+fn ibid_enforces_locator_and_instrument_invariants_across_jurisdictions() {
+    let opts = legal_citations::Options {
+        resolve: true,
+        ..Default::default()
+    };
+    // Section pinpoint on Ibid cannot resolve to a Case.
+    let case_then_sec = legal_citations::extract("See R v Jordan, [2016] 1 SCR 631. Ibid., s 14.", &opts);
+    let ibid_sec = case_then_sec.iter().find(|c| c.form == Form::Ibid).expect("ibid");
+    assert_eq!(ibid_sec.antecedent, None, "Ibid., s 14 must not resolve to a case: {case_then_sec:#?}");
+
+    // Article pinpoint on Ibid cannot resolve to a common-law Act.
+    let act_then_art = legal_citations::extract("See Sexual Offences Act 2003, s 1. Ibid., Article 7.", &opts);
+    let ibid_art = act_then_art.iter().find(|c| c.form == Form::Ibid).expect("ibid");
+    assert_eq!(ibid_art.antecedent, None, "Ibid., Article 7 must not resolve to a common-law Act: {act_then_art:#?}");
+
+    // Valid paragraph pinpoint on Ibid after a Case still resolves cleanly.
+    let case_then_para = legal_citations::extract("See R v Jordan, [2016] 1 SCR 631. Ibid., para 42.", &opts);
+    let jordan = case_then_para.iter().find(|c| c.form == Form::Full).expect("Jordan");
+    let ibid_para = case_then_para.iter().find(|c| c.form == Form::Ibid).expect("ibid");
+    assert_eq!(ibid_para.antecedent, Some(jordan.index), "got {case_then_para:#?}");
+
+    // Document-scoped provision-root affinity: Judiciary Act cited with s 68, then Crimes Act cited with s 13;
+    // later bare `section 68(1)` resolves to Judiciary Act (matching root 68) even though Crimes Act was more recent.
+    let filler = "The court reviewed extensive procedural background and factual evidence. ".repeat(15);
+    let aff_text = format!(
+        "See Judiciary Act 1903 (Cth), ss 68, 69. Also Crimes Act 1914 (Cth), s 13. {filler} Under section 68(1), jurisdiction applies."
+    );
+    let mod_opts = legal_citations::Options {
+        resolve: true,
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Default::default()
+    };
+    let aff_out = legal_citations::extract(&aff_text, &mod_opts);
+    let judiciary = aff_out.iter().find(|c| c.span.text.contains("Judiciary Act 1903")).expect("Judiciary Act");
+    let sec68 = aff_out.iter().find(|c| c.span.text.starts_with("section 68")).expect("section 68");
+    assert_eq!(sec68.antecedent, Some(judiciary.index), "expected provision-root affinity to Judiciary Act: {aff_out:#?}");
+}
+

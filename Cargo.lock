@@ -614,8 +614,10 @@ dependencies = [
  "clap",
  "legal-citations",
  "legal-citations-data",
+ "regex",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

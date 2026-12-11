@@ -1,0 +1,125 @@
+INTERNATIONAL JOURNAL OF LEGAL SCIENCE AND INNOVATION
+
+[ISSN 2581-9453] Volume 8 | Issue 6 2026 © 2026 International Journal of Legal Science and Innovation
+
+Under the aegis of VidhiAagaz – Inking Your Brain (https://www.vidhiaagaz.com/)
+
+Recalibrating Party Autonomy and Judicial Restraint: Recent Developments in Domestic Arbitration Under the Arbitration and Conciliation Act, 1996
+
+DR. SATYABRATA MISHRA
+
+ABSTRACT
+
+Since the Arbitration and Conciliation Act, 1996 came into force, domestic arbitration in India has been reshaped less by Parliament than by the courts, and the pace of that reshaping has quickened recently. This article looks at the Draft Arbitration and Conciliation (Amendment) Bill, 2024, which would give statutory footing to emergency arbitrators, create an opt-in appellate arbitral tribunal and impose firm procedural timelines, and reads it against a run of Supreme Court decisions that have both widened and narrowed party autonomy and judicial intervention. Three decisions receive most of the attention: the Constitution Bench ruling in Cox and Kings Ltd. v. SAP India Pvt. Ltd. on the group of companies doctrine; In re Interplay Between Arbitration Agreements and the Stamp Act, on unstamped arbitration agreements; and the five-judge Bench decision in Gayatri Balasamy v. ISG Novasoft Technologies Ltd., which settled a long-running dispute over whether courts may modify awards under Section 34. The article argues that these cases show the judiciary trying to square the finality that arbitration promises with the injustices that rigid non-interference sometimes produces. The 2024 reforms, as drafted, speak to that tension only in part.
+
+Keywords: Arbitration and Conciliation Act 1996, Domestic Arbitration, Group of Companies Doctrine, Arbitral Award Modification, Unstamped Arbitration Agreements, Arbitration and Conciliation (Amendment) Bill 2024, India
+
+I. INTRODUCTION
+
+The Arbitration and Conciliation Act, 1996 is modelled largely on the UNCITRAL Model Law on International Commercial Arbitration and is still the main statute for commercial arbitration seated in India, whether domestic or international. It has been amended in 2015, 2019 and 2021. Each round answered a gap the courts had identified, or a worry that judicial intervention was eroding the speed and finality that make arbitration attractive in the first place. A further round is now under consideration in the form of the Draft Arbitration and Conciliation (Amendment) Bill, 2024. In the meantime the Supreme Court has been unusually busy, deciding several Constitution Bench and Division Bench cases on questions close to the Act’s foundations: who can be bound by an arbitration agreement, whether an unstamped agreement can be enforced, and whether a court hearing a Section 34 challenge may ever modify an award instead of simply setting it aside.
+
+The article has four more parts. Part II covers the legislative side, tracing where the Draft Arbitration and Conciliation (Amendment) Bill, 2024 came from and what it contains. Part III works through the main recent judgments one by one. Part IV steps back to ask what direction they point in, and where the tension between finality and justice still shows. Part V concludes.
+
+II. LEGISLATIVE DEVELOPMENTS: THE DRAFT ARBITRATION AND CONCILIATION (AMENDMENT) BILL, 2024
+
+A. Genesis: the Viswanathan Committee
+
+The Draft Bill grew out of an expert committee chaired by Dr. T.K. Viswanathan. The Department of Legal Affairs set it up in June 2023 to test how well the 1996 Act was working and to suggest changes that would bring it closer to international practice and to what the courts had learned in the meantime; the Committee reported in February 2024. Building on the Committee’s recommendations, the Department put the Draft Bill out for public consultation on October 18, 2024. It invited comments from stakeholders and said its goals were to encourage institutional arbitration, cut down court intervention and see arbitral proceedings finished on time.
+
+B. Key proposed reforms
+
+The most consequential proposal in the Draft Bill is a new Section 9A that would give statutory recognition to the emergency arbitrator. The Supreme Court had already endorsed the practice in Amazon.com NV Investment Holdings LLC v. Future Retail Ltd., holding that an emergency arbitrator’s order under institutional rules is an order under Section 17(1) of the Act, so the section largely writes existing law into the Act. Orders of an emergency arbitrator would be enforced the way orders of an arbitral tribunal under Section 17(2) are. Until now the mechanism has depended wholly on judicial interpretation, with no express provision in the Act to support it.
+
+Section 34A is just as significant and far more contested. It would let arbitral institutions provide for an appellate arbitral tribunal to hear applications under Section 34 to set aside an award. Where the parties have agreed to use such a tribunal, no setting-aside application would lie before the court, and an appeal under Section 37 would then lie against the appellate tribunal’s order. Critics worry that this turns arbitration, which is supposed to be a quick alternative to litigation, into a tiered process that mirrors the court hierarchy it was meant to avoid. Supporters reply that an appellate panel of arbitration specialists could fix manifest errors faster, and with more subject-matter expertise, than a generalist court hearing a Section 34 application.
+
+The Draft Bill would also replace the current definition of “court” in Section 2(1)(e) with a reference to a new Section 2A. Under it, where the seat has been agreed by the parties or determined by the tribunal, an international commercial arbitration would go to the High Court having territorial jurisdiction over the seat, and any other arbitration to the court having pecuniary and territorial jurisdiction over the seat. Delay in the early stages of a dispute is a chronic problem, and the Draft Bill takes it on directly by setting strict timelines. A court would have to dispose of an application under Section 8 to refer parties to arbitration within sixty days of its filing, and an arbitral tribunal would have to decide a jurisdictional plea under Section 16 as a preliminary issue within thirty days, unless it records in writing its reasons for deciding the plea later.
+
+C. Current status
+
+As of this writing the Draft Bill is still only a draft. It has not been introduced in either House of Parliament or referred to a Parliamentary Standing Committee, and it has not received Presidential assent. The pause has left the work of adapting Indian arbitration law to current commercial needs mostly to the judiciary, a point the Supreme Court has itself acknowledged openly in recent decisions.
+
+III. RECENT JUDICIAL DEVELOPMENTS: A CASE ANALYSIS
+
+A. Non-signatories and the group of companies doctrine: Cox and Kings
+
+In Cox and Kings Ltd. v. SAP India Pvt. Ltd., a five-judge Constitution Bench headed by then Chief Justice D.Y. Chandrachud finally settled whether the “group of companies” doctrine belongs in Indian arbitration law. Under that doctrine a non-signatory affiliate of a signatory company can, in certain circumstances, be bound by an arbitration agreement or invoke it. In its judgment of December 6, 2023, the Bench held that the doctrine survives, but not as a device for piercing the corporate veil. It is a principle based on consent: a non-signatory can be bound only where the circumstances taken as a whole show that all the parties, signatories and non-signatory alike, mutually intended it to be bound. The Court added that the words “persons claiming through or under” a party in Sections 8 and 45 do not themselves codify the doctrine, and held that tracing it to that phrase had been an error. It treated the doctrine as a principle of law with an independent existence, stemming from a harmonious reading of the definition of “party” in Section 2(1)(h) with Section 7.
+
+B. Stamping and arbitrability
+
+A second Constitution Bench decision, delivered a week later, dealt with a question of real practical weight: is an arbitration agreement void and unenforceable when the commercial contract containing it has not been duly stamped under the Indian Stamp Act, 1899? In In re Interplay Between Arbitration Agreements and the Stamp Act, a seven-judge Bench held that failure to pay stamp duty makes the underlying contract inadmissible in evidence but does not make it, or the arbitration agreement inside it, void or unenforceable; the defect is curable, and objections about stamping are for the arbitral tribunal, not for the court at the Section 8 or Section 11 stage. The ruling overturned a position taken by a smaller Bench only months before and restored the separability of the main contract from the arbitration clause.
+
+The Court built on that reasoning in SBI General Insurance Co. Ltd. v. Krish Spinning. Relying on In re Interplay, it held that a court hearing an application under Section 11 is confined to a prima facie examination of whether an arbitration agreement exists, and that a plea that the contract has been discharged by “accord and satisfaction” does not touch the existence of the arbitration agreement and is for the arbitral tribunal to decide, if need be as a preliminary issue.
+
+That gives fuller effect to the doctrine of kompetenz-kompetenz and further narrows the room for judicial interference before arbitration begins.
+
+C. The limits of judicial interference
+
+In S.V. Samudram v. State of Karnataka, the Supreme Court restated the settled rule that a court acting under Sections 34 and 37 may not reappreciate evidence or put its own view of the merits in place of the tribunal’s where the tribunal’s view is a plausible one. The Court also restated the recognised grounds, such as patent illegality or perversity, on which an award may be interfered with, and found that none had been made out, either for the Civil Judge’s modification of the award or for the High Court’s confirmation of it; a court under Section 37, it said, could only confirm the award, set aside the award as modified under Section 34, or reject the applications. It set aside their judgments and restored the award. The decision is another example of the judiciary trying to mark a workable line between respecting arbitral fact-finding and preventing patently perverse awards.
+
+D. The modification conundrum: Gayatri Balasamy
+
+Gayatri Balasamy v. ISG Novasoft Technologies Ltd., decided by a five-judge Constitution Bench on April 30, 2025, is without doubt the most consequential recent decision under the Act. The reference came out of a long line of authority starting with Project Director, National Highways Authority of India v. M. Hakeem, where the Court held flatly that Section 34 gives a court no power to modify an award; it can only set the award aside, wholly or in part. That rule caused practical trouble. Clerical errors, severable invalid portions and post-award interest calculations often needed only an adjustment, yet the rule forced courts either to leave the defect alone or to annul the entire award and send the parties back to begin arbitration again.
+
+A 4:1 majority, with then Chief Justice Sanjiv Khanna writing, held in Gayatri Balasamy that courts have a limited power to modify an arbitral award under Sections 34 and 37. The power is confined to four situations. The first is where the invalid part of an award can be separated from the valid part, so that it can be cut out without annulling the whole. The second is where clerical, computational or typographical errors are apparent on the face of the record. The third is the adjustment of post-award interest in suitable cases. The fourth is the Supreme Court’s own discretionary power under article 142 of the Constitution, to be used sparingly and within constitutional limits. Justice K.V. Viswanathan dissented. In his view Section 34 contains no express grant of a power to modify, reading one in amounts to judicial legislation, and a court under Section 34 lacks the appellate powers of a court under the Code of Civil Procedure and so cannot vary an award the way an appellate decree might be varied.
+
+E. Reinforcing post-award discipline
+
+Two further decisions, one shortly before Gayatri Balasamy and one shortly after it, round out the picture. In S. Jayalakshmi v. Special District Revenue Officer, decided on January 7, 2025, before the Constitution Bench ruled, a two-judge Bench followed M. Hakeem: courts acting under Sections 34 and 37 cannot modify an arbitral award, and the High Court had been right to set aside a District Judge’s order that had modified the award and enhanced the compensation. To give the appellant parity with similarly placed landowners, however, the Court then used its own power under article 142 of the Constitution to direct that she be paid the compensation the District Judge had fixed. In ASF Buildtech Pvt. Ltd. v. Shapoorji Pallonji and Company Pvt. Ltd., decided on May 2, 2025, a Bench of Justices J.B. Pardiwala and R. Mahadevan held that an arbitral tribunal may implead a non-signatory to the arbitration agreement. It then observed that the 2024 Bill still says nothing on that power and urged the Department of Legal Affairs, Ministry of Law and Justice, “to take a serious look at the arbitration regime that is prevailing in India and bring about necessary changes while the Arbitration and Conciliation Bill, 2024 is still being considered”. It is an unusually direct appeal from the Court to the executive, and it reflects the Court’s own frustration with how slowly statutory reform is moving.
+
+IV. ANALYSIS: TRAJECTORY AND TENSIONS
+
+A. Finality versus practical justice
+
+Taken together, the decisions discussed in Part III show a judiciary working through a careful and at times uneasy balance between two commitments. One is the finality that parties bargain for when they choose arbitration over litigation. The other is the practical injustice that insisting on finality at all costs can sometimes cause. Cox and Kings and the stamping decisions widen the reach of arbitration agreements and make them easier to enforce, so that genuine disputes are not defeated by technical or corporate-structuring objections. Gayatri Balasamy goes the other way, and it is a rare and carefully bounded retreat from the near-absolute rule against modification. The Court recognised that making parties restart arbitration merely to fix a clerical error or an easily severable defect helps nobody, and least of all the efficient dispute resolution that arbitration is supposed to deliver.
+
+B. The legislative-judicial interplay
+
+What stands out in this period is how far judge-made doctrine has moved ahead of the pending legislative agenda and, in places, shaped it directly. The Draft Bill’s recognition of the emergency arbitrator simply codifies what the Court had already established in Amazon. Its proposed timelines for Section 8 applications and Section 16 pleas respond to delays that recent judgments have criticised, sometimes openly and sometimes by implication. And the Bench in ASF Buildtech has now publicly urged the Government to use the pending Bill to close a gap, the joinder of non-signatories, that the Court’s own recent case law has had to fill. Courts filling legislative gaps and then asking the legislature to catch up is not new in Indian arbitration law, but it has been especially pronounced between 2023 and 2025. It also shows the limits of what judges can do alone. Institutional capacity-building and less reliance on ad hoc arbitration, two things the arbitration ecosystem still needs, call for systemic reform that case law cannot supply.
+
+C. Implications for India as an arbitration-friendly jurisdiction
+
+On balance, these developments should improve, at the margins, India’s standing as a seat for domestic and India-related commercial arbitration. Two long-standing sources of preliminary and dilatory litigation, the enforceability of unstamped arbitration agreements and the binding effect of arbitration clauses on group affiliates, now have greater certainty. The narrow modification power recognised in Gayatri Balasamy, if applied with the discipline the majority itself prescribed, should also reduce the number of otherwise sound awards that are set aside entirely over minor, severable defects, which is itself a cause of delay and re-litigation cost. Even so, more than eighteen months have passed since the Draft Bill was first circulated for comment without an enacted amendment. Institutional arbitration, timelines for court applications and the appellate tribunal question therefore remain open, and arbitration users and counsel must keep working them out by inference from case law, not from settled statutory text.
+
+V. CONCLUSION
+
+Domestic arbitration under the Arbitration and Conciliation Act, 1996 is at an unusually active turning point. In roughly eighteen months the Supreme Court has settled the group of companies doctrine, resolved the stamping controversy and, most significantly, carved out a narrow but consequential power for courts to modify arbitral awards in defined circumstances. It has also publicly urged the Government to take a serious look at the arbitration regime while a legislative reform that has remained a consultation draft since October 2024 is still under consideration. What emerges is a judiciary doing the incremental reform work that the legislature has, for now, left undone. It corrects practical injustices where the statute is silent, yet stays firmly deferential to the principle that arbitral awards are not ordinarily open to review on the merits.
+
+If India is to be seen as a genuinely arbitration-friendly jurisdiction, the Draft Arbitration and Conciliation (Amendment) Bill, 2024 must move from a consultation draft to enacted law. Only then will the certainty courts have built on emergency relief, timelines and institutional arbitration become durable legislative text. Until that happens, the considerable progress made through recent case law, welcome as it is, stays exposed to the unpredictability inherent in developing the law case by case. The dissent in Gayatri Balasamy and the Bench in ASF Buildtech have each signalled that such questions are better settled by Parliament than from the Bench.
+
+*****
+
+* Author is an Assistant Professor of Law at National University of Study and Research in Law, Ranchi, Jharkhand, India.
+
+1 The Arbitration and Conciliation Act, No. 26 of 1996, INDIA CODE (1996).
+
+2 DEP’T OF LEGAL AFFAIRS, MINISTRY OF LAW & JUSTICE, GOV’T OF INDIA, Report of the Expert Committee to Examine the Working of the Arbitration Law and Recommend Reforms in the Arbitration and Conciliation Act 1996 to Make It Alternative in the Letter and Spirit (Feb. 7, 2024) (Dr. T.K. Viswanathan, Chairman).
+
+3 Amazon.com NV Inv. Holdings LLC v. Future Retail Ltd., AIR 2021 SC 3723, ¶¶ 41, 76 (India).
+
+4 Draft Arbitration and Conciliation (Amendment) Bill, 2024, cl. 11 (proposed § 9A), Dep’t of Legal Affairs, Ministry of Law & Justice (India) (Oct. 18, 2024) (draft for public consultation).
+
+5 Draft Bill, supra note 4, cls. 25-27 (proposed §§ 34(1), 34A, 37(1)).
+
+6 Draft Bill, supra note 4, cls. 5-6 (proposed §§ 2(1)(e), 2A).
+
+7 Draft Bill, supra note 4, cls. 9, 14 (proposed §§ 8(4), 16(5)).
+
+8 Gurleenpal, Arbitration and Conciliation (Amendment) Bill, 2024: Status, Key Proposals and What Would Change, IPLEADERS BLOG (June 19, 2026), https://blog.ipleaders .in /arbitration -conciliation -amendment -bill -2024 /.
+
+9 Cox & Kings Ltd. v. SAP India Pvt. Ltd., (2024) 4 SCC 1, ¶ 165 (India).
+
+10 In re Interplay Between Arbitration Agreements under the Arbitration & Conciliation Act, 1996 & the Indian Stamp Act, 1899, 2023 SCC OnLine SC 1666, ¶ 224 (India).
+
+11 SBI Gen. Ins. Co. Ltd. v. Krish Spinning, 2024 INSC 532, ¶¶ 110-115, 135 (India).
+
+12 S.V. Samudram v. State of Karnataka, (2024) 3 SCC 623, 2024 INSC 17, ¶¶ 26-33, 40-42, 47 (India).
+
+13 Project Dir., Nat’l Highways Auth. of India v. M. Hakeem, (2021) 9 SCC 1 (India).
+
+14 Gayatri Balasamy v. ISG Novasoft Techs. Ltd., 2025 INSC 605, ¶ 85 (India); id. ¶¶ 86-90 (Viswanathan, J., dissenting).
+
+15 S. Jayalakshmi v. Special Dist. Revenue Officer, 2025 LiveLaw (SC) 98, ¶¶ 8-11 (India).
+
+16 ASF Buildtech Pvt. Ltd. v. Shapoorji Pallonji & Co. Pvt. Ltd., 2025 INSC 616, ¶ 170 (India).
+
+17 Gayatri Balasamy, supra note 14, ¶¶ 90, 94, 96 (Viswanathan, J., dissenting); ASF Buildtech, supra note 16, ¶ 170.

@@ -10,6 +10,13 @@ pub fn __legal_citations_extract_unresolved(text: &str) -> Vec<Citation> {
 #[no_mangle]
 pub fn __legal_citations_find_occurrences(text: &str) -> Vec<Citation> { crate::find::find_occurrences(text, &Options::default()) }
 #[no_mangle]
+pub fn __legal_citations_find_occurrence_spans(text: &str) -> Vec<(Range<usize>, Range<usize>)> {
+    crate::find::find_occurrences(text, &Options::default())
+        .into_iter()
+        .map(|citation| (citation.full_span.start..citation.full_span.end, citation.span.start..citation.span.end))
+        .collect()
+}
+#[no_mangle]
 pub fn __legal_citations_find_references(text: &str) -> Vec<Citation> { crate::find::find_references(text) }
 #[no_mangle]
 pub fn __legal_citations_canadian_report_start(text: &str) -> Option<u32> { crate::cues::canadian_report_start(text) }

@@ -53,8 +53,8 @@ pub(super) static COMMONWEALTH_PARLIAMENTARY: LazyLock<CompiledEcmascriptGrammar
     LazyLock::new(|| linear("cite.parliamentary.commonwealth"));
 pub(super) static FRENCH_REPORTER: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("reporter.language.fr"));
-pub(super) static INSTRUMENT_KIND: LazyLock<CompiledGrammar> =
-    LazyLock::new(|| backtracking("title.instrument-kind"));
+pub(super) static INSTRUMENT_KIND: LazyLock<CompiledEcmascriptGrammar> =
+    LazyLock::new(|| linear("title.instrument-kind"));
 static BOOK_CHAPTER: LazyLock<CompiledGrammar> =
     LazyLock::new(|| backtracking("title.book-chapter"));
 /// The French series names of the shared series defs (`LRC`, `LC`, `RLRQ`, `DORS`, `TR`).
@@ -74,6 +74,7 @@ pub(super) struct Reading {
     pub(super) language: Option<&'static str>,
     pub(super) jurisdiction: Option<String>,
     pub(super) reason: &'static str,
+    pub(super) relaxed: bool,
     /// Other families parsed from the same core during discovery.
     pub(super) alternatives: Vec<Reading>,
 }
@@ -412,6 +413,7 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
     if !citation.reasons.iter().any(|reason| reason == reading.reason) {
         citation.reasons.push(reading.reason.to_owned());
     }
+    citation.relaxed = reading.relaxed;
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

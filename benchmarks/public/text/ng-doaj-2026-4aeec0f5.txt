@@ -1,0 +1,707 @@
+Interrogating the Practice of Lawful Interception of
+
+Abstract
+
+Section 37 of the Constitution of the Federal Republic of Nigeria, 1999 (CFRN 1999) guarantees the right to privacy. This right is recognised by international legal frameworks like the International Covenant on Civil and Political Rights, 1966 and, by expansive interpretation, the African Charter on Human and Peoples' Rights, 1981. However, section 45 of the CFRN 1999 empowers the legislature to make laws that derogate from specific rights under Chapter IV thereof, and section 37 is one of the derogable rights. Consequently the Nigerian Communications Act, 2003 (NCA 2003), which established the Nigerian Communications Commission (NCC) with powers to make regulations, was enacted. Pursuant to the NCA 2003 the NCC made the Lawful Interception of Communications Regulations, 2019 (LICR 2019), permitting security agencies to intercept communications in furtherance of national security, crime prevention/investigation, safeguarding the economic well-being of Nigerians, etc. As in Nigeria, the right to privacy is guaranteed in South Africa, but the Regulation of Interception of Communications and Provision of Communication-Related Information Act 70 of 2002 (RICA 2002) permits the interception of communication, with reasonable guardrails provided. The issues arising from this practice are the following. Is the interception of communication under the LICR 2019 and RICA 2002 a necessity or an intrusion into the right of privacy? How can the right to privacy be safeguarded against this practice? And what lessons can Nigeria learn from the South African experience on the interception of communication? This article adopts a comparative method, relying on primary and secondary data in interrogating these issues, gleaning from the practice in South Africa. It finds that the implementation of the LICR 2019 is susceptible to abuse by the implementers, unlike the RICA 2002, which contains guardrails; that the sanctions prescribed for violation by implementers are incapable of instilling deterrence, and that there is a need to create a symbiotic coexistence between the right to privacy and the LICR 2019. It recommends the amendment of the LICR 2019 by the imposition of stiffer sanctions for breach, and the public enlightenment of security agencies towards lawful implementation.
+
+Keywords
+
+Freedom; human rights; lawful interception of communications; Nigeria; right to privacy, South Africa.
+
+.
+
+……………………………………………………….
+
+Communications and the Right to Privacy in Nigeria and South Africa
+
+DT Eyongndi, GU Oyibodoro, O Ucheagwu-Okoye, AO Ojekunle, CS Nwakoby and H Nwaechefu
+
+Online ISSN 1727-3781
+
+Pioneer in peer-reviewed, open access online law publications
+
+Authors
+
+David T Eyongndi Garvin U Oyibodoro Onyinye Ucheagwu-Okoye Ademola O Ojekunle Chidimma S Nwakoby Hilary Nwaechefu
+
+Affiliation
+
+Bowen University, Delta State University, Ajayi Crowther University, Chukwuemeka Odumegwu Ojukwu University, Nigeria, Kampala International University, Uganda.
+
+Date Submitted
+
+16 June 2025 Date Revised
+
+01 July 2026 Date Accepted
+
+01 July 2026 Date Published
+
+27 August 2026 Editor Prof Germarié Viljoen Journal Editor Prof Wian Erlank How to cite this contribution Eyongndi DT, Oyibodoro GU, Ucheagwu-Okoye O, Ojekunle AO, Nwakoby CS, Nwaechefu H "Interrogating the Practice of Lawful Interception of Communications and the Right to Privacy in Nigeria and South Africa" PER/PELJ 2026(29) - DOI http://dx.doi.org/10.17159/1727-3781/2026/v29i0a22705 Copyright
+
+DOI 3781/2026/v29i0a22705
+
+1 Introduction
+
+Section 37 of the Constitution of the Federal Republic of Nigeria, 1999 (hereinafter simply referred to as CFRN 1999) guarantees the right to privacy of all citizens of Nigeria. Contingent on this right, the homes, correspondence, telephone conversations and telegraphic communications of all Nigerian citizens are protected. Aside from the CFRN 1999, the right to privacy is recognised and protected in Nigeria by both domestic and international legal frameworks including but not limited to the Nigerian Communications Act 2003, the African Charter on Human and Peoples' Rights (Ratification and Enforcement) Act 1988, the National Information Technology Development Agency Act 2007, the Nigeria Data Protection Act 2023, the Universal Declaration of Human Rights 1948 (UDHR), and the International Covenant on Civil and Political Rights 1966 (ICCPR).
+
+However, section 45 of the CFRN 1999 empowers the legislature to make laws that permit derogation from some rights contained in Chapter IV thereof, including the right to privacy, under section 37. The laws to be made which will derogate from Chapter IV must be reasonably justifiable in a democratic society. This justification could be the fact that such a law(s) is made in the interest of defence, public safety, public order, public morality or health, or for the purpose of protecting the rights and freedoms of other members of society. Thus, for any law to legitimately derogate from the rights under Chapter IV of the CFRN 1999, it must satisfy at least one of these aforementioned conditions.
+
+Based on the foregoing, laws such as the Cybercrimes Act, 2015 and the Mutual Assistance in Criminal Matters Act, 2019 have been enacted to legally permit the interception of private communications in Nigeria. Sections 4, 70 and 71 of the Nigerian Communications Act, 2003 (NCA 2003) empower the Nigerian Communications Commission (NCC), established under section 3 of the NCA 2003, to make regulations pertaining to data privacy and protection and communication sharing. Pursuant to these enabling sections of the NCA 2003, the NCC issued the Lawful Interception of Communications Regulations, 2019 (hereinafter referred to as LICR 2019), which provide a legal and regulatory framework for the lawful interception of communications, the collection and the disclosure of intercepted communications in Nigeria. Aside from providing a legal and regulatory framework, the LICR 2019 specifies the nature and types of communications that are subject to interception and prescribes penalties for non-compliance with the provisions of the NCA 2003 and the LICR 2019. It also lays down the procedure through which notification is made to the NCC pertaining to all warrants issued, renewed or cancelled under the LICR 2019; and ensures that the right to privacy of Nigerian citizens guaranteed under the CFRN 1999 is preserved. The Regulations oblige communication service providers to ensure that all platforms managed by them meant for the transmission of communications have the capacity to be monitored and intercepted by authorised government agencies in the realisation of its aim and objectives.
+
+Just as in Nigeria, section 14 of the Constitution of the Republic of South Africa, 1996 guarantees the right to privacy. There are other laws relating to the right to privacy, such as the Protection of Personal Information Act 4 of 2013 and the Electronic Communications and Transactions Act 25 of 2002. Notwithstanding the recognition and existence of privacy right protection laws, the lawful interception of communication by security agencies/personnel has been provided for by the enactment of the Regulation of Interception of Communications and Provision of Communication-Related Information Act 70 of 2002 (hereinafter simply referred to as RICA 2002), which came into force in 2005. To ensure the safe effectuation of the Act, several guardrails have been put in place to guard against infringement of the right to privacy of everyone in the country by security agencies and personnel. Furthermore, the South African courts have been proactive in adjudicating privacy infringement claims geared towards enhanced protection. This does not mean that the situation in South Africa in terms of the right to privacy protection is foolproof, although Nigeria could glean lessons from the position of the law in South Africa as well as the stance of the courts on privacy right infringement adjudication.
+
+The LICR 2019 as well as RICA 2002 raise several issues such as how their objectives can be achieved without compromising citizens' right to privacy. What criteria are to be used to determine a communication that is appropriate for interception? What remedy is available under the LICR 2019 and RICA 2002 to citizens whose right to privacy is breached by any of the authorised government agencies through the interception of their communications?
+
+Is the practice of the lawful interception of communications a desirable intrusion into citizens' right to privacy or an unnecessary intrusion? Are there lessons that can be gleaned by Nigeria from the practices in South Africa? These issues form the crux of this paper.
+
+The article adopts a comparative method relying on primary data such as the CFRN 1999, the LICR 2019, the NCA 2003, the Constitution of the Republic of South Africa, 1996, the Personal Information Act 4 of 2013, RICA 2002, case law and secondary data such as the UDHR and the ICCPR, articles in learned journals, textbooks, and internet sources. These data were subjected to rigorous jurisprudential analysis through which findings are made and recommendations proffered.
+
+In regard to its structure, the article is divided into seven sections. Section one contains the introduction. Section two examines the nuances of the right to privacy and family life under Nigeria's constitutional law. Section three analyses the legitimacy of the interception of LICR 2019 by highlighting its salient provisions vis-à-vis the right to privacy under the CFRN 1999. Section four underscores the desirability of the LICR 2019 vis-à-vis the right to privacy in Nigeria. Section five discusses the practice in relation to the right to privacy and the lawful interception of communication under South African law, drawing lessons for Nigeria. Section six contains the conclusion, while section seven contains the recommendations.
+
+2 The province of the right to privacy under Nigerian law
+
+At this juncture, it is apposite to state that this article is limited to interrogating the LICR 2019 and RICA 2002 against the backdrop of the right to privacy, with a view to creating a balance in the implementation of the former while observing or protecting the latter. The quest to create a symbiotic relationship in the implementation of the LICR 2019 in particular and ensuring the observance of the right to privacy and other human rights concerns during the implementation is the main focus of this article. Thus, other related and equally important matters, such as data protection, do not fall within the scope of this paper, and as such, may enjoy only passive mention without intensive interrogation, since it is outside the purview of study.
+
+It should be noted that privacy is a right that is recognised by domestic and international legal instruments. For instance, section 37 of the CFRN 1999 guarantees the right to privacy of Nigerian citizens. By this, the homes, correspondence, telephone conversations and telegraphic communications of all Nigerian citizens are constitutionally recognised and guaranteed. Also, the Child Rights Act 2003 (CRA 2003), which is a federal legislation applicable only in the Federal Capital Territory but has been replicated by the majority of the federating States, contains provisions guaranteeing the right to privacy of children. Thus, section 3 of Part II of the CRA 2003 integrates by reference the provisions of Chapter IV of the CFRN 1999, which deals with the fundamental rights of citizens. Section 8 provides that "every child is entitled to his privacy, family life, home, correspondence, telephone conversation and telegraphic communications, except as provided in subsection (3) of this section." Section 14 of the Freedom of Information Act prohibits the publication of information except under the limited permissible circumstances specified under the Act in recognition of the right to privacy. Also, section 21 of the Cybercrimes (Prohibition, Prevention, etc.) Act 2015 countenances the right to privacy by prohibiting the unlawful disclosure of citizens' data while obliging government agencies to ensure the privacy of such data in their custody.
+
+Article 12 of the UDHR recognises the right to privacy of all humans, and Article 17 of the ICCPR guarantees the right to privacy. While the African Charter on Human and Peoples' Rights (1981) (the African Charter) does not contain an express provision on the right to privacy, Singh and Power have argued that the right can and should be read into the provisions dealing with the right to life, dignity, and security of the human person, as was done in Social & Economic Rights Action Centre v Nigeria.
+
+Noteworthy is the fact that the Nigerian domestic legal framework, in recognising the right to privacy, limits its entitlement to Nigerian citizens, but the international legal framework accords the right to everyone or every human. In the same vein, section 14 of the Constitution of the Republic of South Africa, 1996, unlike section 37 of the CFRN 1999, guarantees the right to privacy of "everyone" and not only South African citizens.
+
+Without a cursory introspection, it is distressing to imagine that a person who is lawfully resident in Nigeria but not a citizen would not be heard to complain of infringement of his/her privacy upon the occurrence of situations entitling a citizen. Again, one may be tempted to wonder whether the draftsmen did not fail to countenance the fact that, aside Nigerian citizens, other legal and lawful residents of Nigeria, are predisposed to privacy infringement This is so because they (non-citizens) ought to have been grafted into the provision of section 37 by the use of similar or the same operational words as those used in sections such as section 33, 34, 35, 38 or 39 of the CFRN 1999, which applies to every person (meaning citizens and non-citizens alike).
+
+A non-contextual understanding, or literal interpretation and application of section 37 of the CFRN 1999, as to the category of persons entitled or protected thereunder by an observer or commentator would be shadowboxing the issue and too simplistic. The reason is that, aside from the fact that no nation ever guarantees fundamental rights without reservation and restriction on citizens and non-citizens (underscoring the non-absoluteness of fundamental rights), there are other media for remedy other than an action for the enforcement of fundamental rights provided by the CFRN 1999. Also, self-preservation through the protection of the territorial integrity of a nation is of the utmost concern, bearing in mind the security implications if fundamental rights are conferred without reservations on citizens and non-citizens alike. These legitimate justifications have motivated and justified the restrictions placed on the accessibility of fundamental rights to non-citizens especially.
+
+Also, there is no single country in the world without such necessary and justified restrictions on the enjoyment of fundamental rights. The only difference is in the rights that such restrictions may be placed on, which vary from one country to another, depending on which right is considered deserving. While in Nigeria rights such as property and privacy have such restrictions, in South Africa and other nations the rights to political participation and arguably social welfare are restricted to citizens. Arguably, the restriction in section 37 of the CFRN 1999 is to enable the sanctioning of other laws (somewhat saving provisions) which seek to protect Nigeria and Nigerians while limiting the right of non-citizens regarding the enjoyment of the restricted rights. If section 37 was not formulated in the manner it is, the specific provisions of such laws would be ultra vires the Constitution and therefore null and void to the extent of their inconsistency with the Constitution.
+
+Despite the restriction of the right to privacy of Nigerian citizens under section 37 of the CFRN 1999, it is argued that the violation of the privacy right of legal and lawful non-Nigerian citizens would not be without remedy. This is based on the principle of ubi jus, ibi remedium. Thus, such a violation can be remedied through liability in tort against the violator but probably not through the enforcement of fundamental rights.
+
+Nigeria is the hub of the socio-economic activities of the African continent and is rightly regarded as the giant of Africa, being the most populated black country in the world. It is pivotal to the political and socio-economic development of the African continent, particularly the West African sub-region. It is a major recipient of migrants from other African countries, particularly members of the sub-regional Economic Community of West African States (ECOWAS), and the protection accorded to Nigerians should be equally and equitably extended to migrants under appropriate circumstances, even if this is not anchored on a constitutional footing. This notwithstanding, it could be safely argued that the non-extension of the right to privacy to non-citizens seeks to serve the purpose of national security. This would enable the Nigerian government to monitor the communication of aliens on a spy mission without necessarily violating their fundamental right to privacy. This does not mean that a non-citizen might not be entitled to non-derogable rights in Nigeria; the prohibition from torture under the Nigerian Anti-Torture Act, 2017, which is a reinforcement of section 34(1)(a) of the CFRN 1999, is one of the non-derogable rights available to citizens and non-citizens in Nigeria alike. Besides, there is no nation where citizens and non-citizens are entitled to equal rights, and fundamental rights are generally not absolute but amenable to permissible exceptions.
+
+Privacy as a human right is not simplistic. Solove explains the right to privacy to encompass:
+
+The right to be left alone; limited access to the self, the ability to shield oneself from unwanted access by others; secrecy, the concealment of certain matters from others; control over personal information, the ability to exercise control over information about oneself; personhood, the protection of ones' personality, individuality and dignity and; and intimacy, control over or limited access to ones' intimate relationships or aspects of life.
+
+According to Gerety, privacy involves an individual's right to be free from all forms of intrusions into their personal lives and those of their families, by whatever means of publication to the public. It simply means let me remain private with the details of my life and that of my family that I have not voluntarily made public, even if already known to anyone by whatever means. Gross opines that privacy encapsulates two strands. One is "the protection or non-disclosure of a person's personal/private information/communication while the other is the right of an individual to make certain decisions pertaining to him/herself without State interferences." Considering the foregoing, Rengel argues that "the concept of privacy involves a definition of what it entails as well as how it is valued, while the right to privacy refers to the recognition that privacy should be legally protected." This article is concerned with the first strand. Neethling describes privacy as an individual condition of life characterised by seclusion from the public and publicity. This condition embraces all those personal facts that the person has determined to be excluded from the knowledge of outsiders and that he wishes to be kept private. This perspective of privacy aligns with the decisions of the South African court in National Media Ltd v Jooste. Despite the vague and evanescent nature of privacy, which, like an unruly horse, may shy away from attempts at clarity or precision in presentation, Neethling opines that the law and, by necessary implication, the court should not shrink from conceptual clarity about this personality interest. The decision in Bernstein v Bester demonstrates a commendable judicial attempt at conceptualising privacy by the South African Court, foregrounding its Afrocentric perspective.
+
+Hence, Parent has argued that there are at least two philosophical underpinnings for the recognition and protection of the right to privacy. One is that the dignity of every human being is worthy of being protected, irrespective of any distinguishing feature, including his/her personality. The other is the autonomy of the human person and the need to recognise and protect that autonomy from interference. Despite the collectivist culture/nature of Africans, which has created the assumption that Africans do not value privacy, Makulilo has opined, and rightly so in our view, that privacy is taken seriously in Africa, as surveys taken in some African countries show that Africans regard and value privacy highly, despite their collectivist mien. In fact, the existence of laws recognising and guaranteeing citizens' and non-citizens' privacy rights in African countries gives credence to the importance placed on privacy by Africans.
+
+Robert advances the argument that an individual should be allowed to live his/her life without interference or diminution of or attack on their self-worth or reputation. Within the Nigerian context, the right to privacy, as clearly demonstrated by section 37 of the CFRN 1999, relates to citizens' homes, telephone conversations, correspondence and telegraphic communications, which fall under the first strand of the umbrella right of privacy. It is the right to be left alone. Privacy as a concept recognises that we all have a right to a sphere of private intimacy and autonomy, which allows us to establish and nurture human relationships without unauthorised interference from the outside community.
+
+Thus, where a Nigerian chooses to own a mobile telephone line, the mobile telephone service provider has a duty to keep the telephone conversation(s) and the number of the subscriber private. The service provider is prohibited from obliging or aiding unauthorised third parties or itself in sending or causing to be sent unsolicited text messages or calls (other than the regular, usually expected phone calls for which the subscriber subscribed to the services). Where this obligation is breached, this amounts to a violation of the subscriber's right to privacy. The foregoing has been given judicial fortification and approval by the Federal High Court of Nigeria in Godfrey Nya Eneye v MTN Nigeria Communication Ltd and Ezugwu Emmanuel Anene v Airtel Nigeria Ltd. The rationale for these decisions is that, in the ordinary course of telephoning, no subscriber would expect that his/her phone number would become the centre of attraction for unsolicited calls or messages from person(s) or organisation(s) he has no relationship with. Subscribers should be spared the inconvenience and annoyance of unsolicited calls/messages.
+
+A person's private telephone line is not a public emergency contact to be used by all and sundry, such as 911 or its equivalent. The High Court of Ogun State, Coram Akinyemi J presiding, in Incorporated Trustees of Digital Rights Lawyer Initiative v National Identity Management Commission, held that the right to privacy principally pertains to the protection of the personal spaces and personal information of citizens from unwarranted intrusion by individuals, corporate organisations or even government agencies/agents except where authorised. In fact, the annoying and reprehensible attitude of Nigerian licensed communication (telephone) operators in sending unsolicited messages advertising products and services to phone numbers of subscribers is a breach of the privacy of subscribers.
+
+The Constitution provides and protects the right to privacy; postage and telegraph matters in Nigeria. Thus, tampering with them by anybody after their postage amounts to the commission of various offences created under sections 160 to 165 of the Criminal Code Act. When a person posts a letter or sends an electronic mail through any media, the expectation of the sender is that it would be received only by the intended recipient(s). The receipt of such communication or interception or deliberate eavesdropping on a conversation by a person not intended to receive it by the sender is a deliberate undermining of the privacy of the victim as it amounts to intrusion on his/her personal space. Thus, where a person's home is broken into, whether it is ransacked or not, the person's privacy is already violated as the mere act of unlawful entry, without more, causes the infraction and a sense of being violated to concretise. In fact, such privacy violation infringes on the victim's right to dignity, and as such, the victim is left with a sense of being violated unless the intrusion is authorised by an order of a court via an Anton Piller injunction.
+
+An Anton Piller injunction is an order of the court made ex parte requiring a defendant or respondent to allow certain persons to enter his premises to search for such documents and movable articles as are specified in the court order, and to permit such documents or articles to be taken away. This order is usually, but not restrictedly, sought by a copyright owner whose right has been infringed upon, in order to enter the premises of the infringer(s) to search and recover the infringed products to be used as evidence in the trial. The order is sought and made ex parte because doing so on notice would give the infringer(s) the opportunity to get rid of the infringing product(s) and thereby frustrate the copyright owner's case. The Copyright Act 2004 permits the holder of a copyright to apply to the court ex parte for such an order to be granted, where it is proven to be necessary. It is an order of the court that lawfully detracts from the privacy of the homes of Nigerians. Being aware of the inhibiting nature of an Anton Piller injunction to privacy, the courts are reluctant to grant the order unless it can be shown that the financial loss that would be sustained far exceeds the need to protect the privacy involved. From the phraseology of section 37 of the CFRN 1999, the nature of the privacy contemplated and protected thereunder can be argued to be prima facie predominantly informational privacy. This is apparent as the section relates to citizens' homes, correspondence, telephone communications and telegraphic communications, although the inclusion of the individual’s home in the matters covered could be argued to have extended the right beyond information to an individual's autonomy.
+
+3 Analysing the legitimacy of the Lawful Interception of Communications Regulations, 2019
+
+It is pertinent to note that before any discussion on the desirability of the LICR 2019 vis-à-vis the right to privacy in Nigeria is undertaken, a catalogue of the salient provisions of the Regulations should be made. Also, an investigation into the necessity of the Regulations should be undertaken. It is worth noting that the LICR 2019 aligns with the provision of section 45 of the CFRN 1999, which permits the derogation of fundamental rights under Chapter IV of the Constitution.
+
+The Regulations is divided into six parts containing twenty-four sections. Part 1, which deals with the scope, objectives and application of the Regulations, comprises sections 1 to 3 and is applicable in the Federal Republic of Nigeria. Part 2 makes provision for the interception of communications based on the provisions of sections 4 to 8. Section 4 makes it lawful for any Authorised Agency (AA) listed in section 12(1) to intercept communications pursuant to the Regulations or any other law enforceable in Nigeria at the time where the communication appertains to the use of a communications service provided by a licensee to persons in or outside Nigeria. Interception of communications occur in strict compliance with the Regulations or any other law enforced in Nigeria at the time.
+
+Regulation 2 thereof deals with the objectives of the Regulations, which include providing a legal framework for the lawful interception of communications in Nigeria, thereby effectuating the provisions of sections 146 and 147 of the NCA 2003; prescribing penalties for non-compliance by stakeholders with the provisions of the NCA 2003 and the Regulations; and to delineate the types of communications that can be lawfully intercepted by the AA. Further purposes are to protect the privacy of subscribers' communication guaranteed under section 37 of the CFRN 1999; and to provide modalities for notifying the NCC of all warrants issued, amended or cancelled pursuant to the Regulations.
+
+Regulation 4 of the LICR 2019 empowers an AA to intercept communications through a communication service provided by a licensee to a person(s) either inside or outside Nigeria, and indemnifies the licensee against both civil and criminal liability for any act/omission done in good faith.
+
+It is lawful for an AA to intercept a communication where the interception relates to the communication services provided by a licensee to a person resident within or outside Nigeria. Thus, the AA can intercept communication whether the person to whom the communication pertains is resident in Nigeria or outside, provided the provider of the communication facility is a licensee of the NCC, given the fact that persons whose communications are intercepted with the cooperation of a licensee may proceed against the former. Hence, licensees are immune to civil or criminal liability owing to any act or omission made by them in good faith which led to the interception of any communication by an AA. Communications that are intercepted by an AA under the Regulations shall be kept only for the period of investigation or used in a competent court of law. Thereafter they shall be destroyed immediately. Such intercepted communications shall be treated with the utmost confidentiality during the period they are being used before their final destruction. Where it is expedient to preserve an intercepted communication, ideally it shall be preserved for not more than three years, after which it will be destroyed. Where non-relevant information is intercepted, it shall be destroyed after the extraction of the relevant part of the communication to guard against arbitrariness, bearing in mind that the practice of the lawful interception of communications impinges on the right to privacy.
+
+Regulation 7 makes the interception of communications in certain instances possible only with a warrant issued by a competent court of law, and also defines the conditions under which a warrant would be issued. A judge before whom a motion for the issuance of a warrant to compel a licensee to intercept communication for an AA, a foreign authority pursuant to an international mutual assistance agreement or disclosed intercepted communications, shall issue the same only if the court is satisfied that the information to be gotten by the interception can be acquired only through interception and by no other means, that the interception is in the interest of national security, that it pertains to public safety or an emergency; that it is necessary in the prevention or investigation of a crime; or that it has to do with the protection of the economic well-being of Nigerians.
+
+By virtue of Regulation 7, the interception of communications in the above instances shall be with a warrant; but communications could be lawfully intercepted without a warrant where one of the parties to the communications has consented to the interception and there is incontrovertible proof of this, or the party reasonably believes that there is a threat to life and safety, or in the usual course of business. In those circumstances it is accepted practice to monitor or record such communications, and a warrant is not needed. Where an intercepted communication is protected through encryption, the licensee is duty-bound to provide an AA with the key, code or access upon request. Where the key, code or access is in the custody of a person other than the licensee, the AA is empowered to request the decryption of the communication. Where the encryption is done by a person outside Nigeria, Regulation 9 empowers an AA to seek foreign assistance through an international mutual agreement for its decryption. This is to ensure that where a communication is encrypted outside Nigeria but falls within the category of communications that can be lawfully intercepted, the essence of the interception is not frustrated by reason of the encryption having been made outside Nigeria. Through international mutual agreement, an AA in Nigeria can seek assistance from any foreign ally to decrypt the communication by making the code available, breaking the key or permitting access in order to effectuate the purpose for which the communication was intercepted. To take the benefit inherent in this provision of the LICR 2019, Nigeria must ensure that it has thriving international relations with other countries through a reciprocal arrangement on such matters; otherwise, foreign countries may be unwilling to grant such foreign cooperation owing to the sensitive nature of their security.
+
+Pursuant to section 148(1)(c) of the NCA 2003 and regulation 12(1) of the LICR 2019, the Office of the National Security Adviser, represented by a nominee, can apply to a judge for the issuance of a warrant. Usually, in the event that, pursuant to an international mutual assistance agreement, a warrant is required, it is the Attorney General of the Federation, whose office is not only constitutional but is the Chief Law Officer of the Federation, that makes the application to a judge for its issuance. An application for a warrant shall be in writing, disclosing the full facts that necessitate why the warrant is sought by the AA, shall be predicated on one or more of the grounds in Regulation 7(3); and shall be supported by an affidavit to the effect that the interception of the communication is the only means through which the needed communication can be obtained. The effect of the foregoing requirements is that, where the information could be obtained without a warrant, the same shall not be granted, and this is not to mean that the interception shall be done arbitrarily. We have already established that the interception of private communication is an inhibition on the right to privacy, which is constitutionally guaranteed in Nigeria. The procedure for seeking and obtaining a warrant provided for under regulation 7 of the LICR 2019 is in furtherance of the need to ensure that derogation from the right to privacy pursuant to the LICR 2019 is assessed by a judge, and that approval is given only upon the establishment of satisfactory ground by the AA. Thus, a warrant sought under regulation 7 of the LICR 2019 is not granted as of right but on cause. It is discretionary, and the judge is expected to exercise his discretion judicially and judiciously, ensuring that there is a balance between the protection of the right to privacy and public interest, with the latter preponderating on the judicial pendulum.
+
+Notwithstanding the requirement to obtain a warrant before intercepting any communication, an AA could lawfully intercept any communication without a warrant in the event of immediate danger of death or serious harm/injury to any person, or the communication relating to activities that threaten national security or to activities having the characteristics of organised crime. It is pertinent to note that in these permissible situations where interception could be done without the prior grant of a warrant, the intercepting agency shall ensure that an application is made to a judge within forty-eight hours after the interception has occurred or begun to occur, and where the application is not made or is denied within forty-eight hours, the interception shall abate forthwith. Its continuance shall be treated as illegal and unlawful. The implication of this is that, while under certain circumstances a warrant must first and foremost be obtained, in others an AA may proceed to commence or complete the interception of communication, but this must be ratified within forty-eight hours by seeking and obtaining a warrant from a judge. Thus, no communication can be legally intercepted without a warrant either before or after the interception. Where communication is intercepted without a warrant, where the same is permitted, but a subsequent application for a warrant to legitimise the interception is denied, it is logical to argue that the intercepting agency shall not only be bound to desist from further interception, but that the intercepted communication must be destroyed immediately, as retaining such is illegal, thereby exposing the agency to liability for breach of privacy. While the requirement and, consequently the obligation to seek and obtain a warrant within forty-eight hours where interception is done without a warrant or an AA is mandated to cease and desist further interception after an application for a warrant is denied sounds logical, it is worrisome. Based on the overzealousness and political interference by government officials with the acts and processes of AA in Nigeria, permitting interception without a warrant and requiring it to be sought and obtained within forty-eight hours thereafter can lead to undesirable outcomes. The possibility of exploiting this provision by overzealous security agencies through politically motivated interception and its attendant breach of the right to privacy of Nigerians, especially people perceived as political opponents, cannot be overlooked.
+
+This situation is aggravated by the fact that where the application for a warrant is denied, even where the interception has breached the right of the victim, an action may not be maintainable as the law empowers the AA to do so. This provision can be exploited to breach the privacy of Nigerians. The seeking of a warrant is a safeguard that ought not to have been relaxed based on the idiosyncracies that typify Nigeria.
+
+Regulation 13(2) of the LICR 2019 provides that for a warrant to be effective, it shall contain the identity (if known) of the subject of the interception; the ground(s) upon which the application is made; a detailed description of the communication sought to be intercepted; the identity of the AA seeking the interception of the communication; the duration of the warrant; the name and signature of the judge granting the warrant; and the date of issuance. It should be noted that these requirements are mutually inclusive. Thus, the absence of one renders a warrant invalid, and the requirements are to guarantee the authenticity of a warrant aimed at ensuring that the right to privacy is derogated only justifiably. A warrant validly granted may authorise an AA to enter into premises, board a vessel, aircraft or any other confinement for the purposes of enforcing the warrant, intercept or take possession of any communications, or install, monitor, remove or maintain a device with which communication can be intercepted so as to effectuate the Regulations.
+
+Granting an application for a warrant by an AA under the Regulations is not as of right but of cause. This is because it is discretionary. The court must therefore exercise its discretion judiciously and judicially. A judge shall adjudge the desirability of granting an application by being guided by the considerations that the facts deposed to in support of the application, are not only reasonable but persuasive enough to create a belief in a reasonable man that the conditions prescribed in regulation 7(3) have occurred, are occurring or are about to occur, and that  interception of such communication is the only means of obtaining the required information for which the warrant is being sought. Thus, only when an application by a credible and cogent averment proves that the grounds specifically mentioned for the granting of a warrant exist shall the same be granted. Otherwise the judge is duty-bound to deny the application. The application for the issuance of a warrant shall be made ex parte. The justification for this is not far to seek. Putting on notice the party against whom the warrant is sought will alert him to take steps that may be prejudicial to the intended interception. Hence the need to do so without notice.
+
+Where the Judge considers an application for a warrant meritorious (which can be only where the ground(s) provided for granting the same under the LICR 2019 have been met), it shall be granted for an initial period of three months or such lesser period as the court may impose, based on the circumstances of the case. It would appear that the reason for granting a warrant in the interim or an initial period is so that if within that period the person against whom the warrant is granted is aggrieved, he/she can take positive steps to get it discharged before it is extended. This provision creates a balance between the need to protect citizens' right to privacy and the general interest of the public. At the expiration of the time frame, the warrant shall cease to have effect unless renewed.
+
+Pursuant to regulation 14 of the LICR 2019, during the lifespan of the warrant, it can be amended pursuant to an application by a AA to the judge stating the reasons for the amendment. The application for amendment shall be in the same manner as the initial application for the warrant. The renewal shall be for three months or a lesser period as determined by the judge. Where a warrant granted is no longer needed as the ground on which it was granted no longer subsists, the AA that secured it shall apply to the judge for its cancellation, and once cancelled, shall put the licensee on notice, who shall, within forty-eight hours of the receipt of the cancellation notice, inform the NCC.
+
+The execution of a warrant shall be carried out by either the Nigeria Police Force, the State Security Service or the Office of the National Security Adviser. The execution which is required by the executioner may take place in the presence of the licensee or a person who manages the facilities on which the warrant is to be executed, and the licensee shall give periodic written notices to the NCC of warrants executed at its facilities by a AA.
+
+To guarantee its effectuation the Regulations create obligations for a licensee. Every licensee shall comply with directives from NCC on the implementation of the Regulations issued periodically, particularly the installation of communication intercepting devices in its operations. These operations must comply with safety standards, regulations and guidelines issued by the NCC pursuant to the NCA 2003, pertaining to the installation and operation of intercepting equipment. The operations of a licensee shall be tailored in such a manner that updates and upgrades do not adversely impact the implementation of the Regulations. Where a licensee fails to or neglects to comply with its obligation under the Regulations, the NCC is empowered to seek specific performance through an injunction from a court of competent jurisdiction. Every licensee is prohibited from providing communication services that do not have the capacity to be monitored and intercepted where the need arises.
+
+To ensure monitoring and interception, every licensee shall, within the time frame specified by the NCC, acquire and install monitoring and intercepting devices at its operational bases, and the investment, technical, operational and maintenance costs of the installed monitoring and intercepting devices shall be borne by the licensee. The compliance obligation of the licensee with the Regulations is subject to force majeure. However, the Regulations fail to recognise the fact that force majeure is a vague term in itself unless parties to a contract expressly enumerate conditions in which their occurrence will amount to force majeure. The court cannot infer or regard any situation as force majeure except as provided by the parties. The Regulations ought to have enumerated situations the occurrence of which would amount to force majeure.
+
+To ensure that stakeholders cooperate towards the implementation of the LICR 2019, regulation 16 imposes penalties for contravention. Thus, any person, licensee or official that fails to comply with any provision of the Regulations, upon conviction shall be liable to a fine of N 5, 000, 000, 00 (Five Million Naira) only. Where the contravention persists, the contravener shall be liable to a daily default fee of N 500, 000, 00 (Five Hundred Thousand Naira) only. Alternatively, or additionally, the NCC may revoke the licence of a licensee in accordance with section 45 of the NCA 2003 for failure to comply with the Regulations, or it may institute an action against the contravener seeking an injunction for specific performance as a means of compelling compliance with the LICR 2019. However, the penalties created seem to be against licensees and persons other than an AA or its servants/agents. The obligation to comply with the LICR 2019 is applicable to all categories of persons, including the enforcers of the Regulations (the Authorised Agencies). Where any of the agencies act in breach of the LICR 2019, sanctions ought to have been created. It would seem that breach by them can be remedied only through civil action in court by an aggrieved person. The applicability of sanctions under the LICR 2019 is currently lopsided.
+
+Any information obtained by the enforcement of the Regulations can be used in any legal proceedings only with the consent of the presiding judge, which shall be sought via an application that the evidence obtained be tendered by the party seeking to tender it. Recognising the need for confidentiality in handling information obtained in the course of effectuating the Regulations, it is required that no person involved in the performance of any function under the Regulations shall thereafter disclose any information obtained in the performance of such a function. This duty of confidentiality extends to officials of a AA as well as employees/agents of a licensee. All AAs shall keep logbooks of all interceptions carried out by them, and the contents of such logbooks shall be kept confidential, while annual reports of interceptions shall be prepared. Any person or licensee who is aggrieved by any interception activity shall, in writing, notify the NCC and may make a formal application to the Federal High Court for judicial review. The NCC is empowered to modify the Regulations periodically pursuant to section 72 of the NCA 2003 or to make additional rules, directions or guidelines on any aspect of the Regulations, either of a general or a specific application to any aspect of the Regulations.
+
+In recent times Nigeria has been buffeted by a series of security challenges from various quarters, including but not limited to the dreaded Boko Haram terrorist group, Fulani herdsmen, the Eastern Security Network (ESN), the Indigenous People of Biafra (IPOB) and Yoruba Nation Agitators (YNA). The presence of these groups, particularly the Boko Haram insurgents, has culminated in serious security threats resulting in the killing and maiming of several Nigerians, and other forms of criminality, including kidnapping for ransom. These criminal groups carry out their nefarious activities under a highly coordinated network of communication which, if properly monitored, could lead to counterattacks and dislodgement by the government security forces. Judging from the aim and objectives of the LICR 2019, it could be safely argued that the security challenges in Nigeria, owing to the activities of these criminal groups, are a major rationale for making the Regulations, in response to the challenges posed by their activities.
+
+It must be noted that the LICR 2019 is subsidiary legislation made pursuant to the NCA, 2003, and the provisions of the LICR 2019 are consistent with the principal Act. This is particularly seen when gauged against the background that the NCA 2003 was meant to give the NCC and other regulatory bodies regulatory oversight over licensees and operators within the critical telecommunication industry. In particular, subjecting interception under the LICR 2019 to the supervisory jurisdiction of the court in granting or refusing a warrant serves as a guardrail against arbitrariness. While the principal legislation and the subsidiary legislation duly recognised the need to protect the privacy of Nigerians, it is the actual implementation and the expected fidelity of the operators of both laws, especially the AAs, in relation to the LICR 2019, that will determine the outcome. Despite the existence of legitimate and well-grounded apprehension as to the fidelity and transparency of security agencies in relation to the LICR 2019 due to their being subject to undue political influences, the good intention of the LICR 2019 itself cannot be mistaken.
+
+4 The desirability of the LICR 2019 vis-a-vis the right to privacy in Nigeria
+
+It has been established in the preceding section that the right to privacy is germane, as its fundamentality cannot be overemphasised. It is a constitutionally guaranteed right, although it is not absolute. Its application under Nigeria's domestic law as well as international legal instruments is expansive, as it covers a wide range of communications and correspondence such as telephonic, telegraphic, electronic and even encrypted conversations. The injury that violation can occasion transcends the realm of privacy, extending to that of the dignity of the human person of the victim. Its infringement is capable of exposing the victim to opprobrium, and the extent of the damage associated with such could be incalculable.
+
+Looking at the security climate of Nigeria, one may cautiously argue that the issuance of the LICR 2019 was due to necessity. The increasing rate of insecurity in Nigeria exemplified by the nefarious activities of terrorist groups like the dreaded Boko Haram, which has taken responsibility for several violent attacks and kidnappings, including but not limited to the kidnapping of the Chibok girls, demonstrates the necessity. This group carries out its brutal criminal activities predominantly in the North Eastern part of Nigeria. There is also the menace of Fulani herdsmen and unknown gunmen engaging in kidnapping for ransom, just as the IPOB and their affiliate, ESN, unleash mayhem predominantly in the South Eastern part of Nigeria. Aside from the fact that these terror groups engage in wanton killings and carnage, the collection of ransom from victims before their release is done mainly through telephone communication with the victim's family, as seen in several instances. Of course, intercepting such communication is vital to combatting the menace. The activities of these criminal groups have flourished with the aid of internal and external collaborators, as some of them, like Boko Haram, have been linked to international terrorist organisations such as al Qaeda and al-Shabaab.
+
+It would seem that the two provisions (i.e., the protection of the right to privacy and the implementation of the LICR 2019) are somewhat strange bedfellows whose harmonious coexistence is necessary for the protection of society. The issue, however, is how this much-needed symbiotic relationship could be achieved. It is imperative that the implementation of the LICR 2019 is carried out cautiously with due regard to citizens' right to privacy. One of the legitimate fears members of society justifiably entertain is of the overzealousness and somewhat recklessness of security agencies and communication service providers, which are empowered under the Regulations to intercept communication for the purposes provided under it. Instances where these agencies have unprofessionally and unlawfully intercepted communications are not uncommon. After the February 25th 2023 Presidential election in Nigeria, in the month of April, the nation woke to a leaked purported telephone conversation between the Presidential aspirant of the Labour Party, Mr Peter Gregory Obi, and the clergyman, Bishop David Oyedepo, of the Living Faith Church World Wide, wherein the former was alleged to have solicited political support from the latter. Neither Mr Obi nor Bishop Oyedepo has admitted recording and leaking their private conversation, and although no government agency has taken responsibility for the allegedly leaked private telephone conversation, either any of the agencies specified in the Regulations or a licensee. This action does not come within the lawful ambit of the Regulations.
+
+Aside from this, the penalty provided under the LICR 2019 for its breach by the operators of the Regulations is not stringent enough to achieve deterrence or to ensure that the Regulations are not abused. Regulation 16 of the LICR 2019 imposes a penalty of N 5, 000, 000, 00 (Five Million Naira) and a daily default fee of 500,000 (Five Hundred Thousand Naira) only or revocation of the licensee's license as a penalty for failure to comply with the LICR 2019. One would have expected that given the propensity of security agencies to abuse their powers, the punishment provided for such abuse would be enormous so as to make anyone charged with the duty of implementing such a law extremely careful and cautious to avoid abuse and its attendant consequences. It would seem that the penalty imposed on service providers who fail to comply with the provisions of the Regulations is huge and capable of deterring them from running foul of them. The same should have been applicable to the various security agencies tasked with the delicate yet onerous duty of enforcing the Regulations.
+
+Moreover, the LICR 2019 is couched in seemingly loose and ambiguous words in most respects. For instance, the provision that permits interception on the suspicion of the commission or likelihood of the commission of a crime is vague and could be easily abused. Regulation 12(4) of the LICR 2019, which permits interception based on suspicion, should have clearly specified the type of crime for which the suspicion of commission would necessitate the interception of private communication. Giving a blanket cover is undesirable; permitting security agencies to interfere with the constitutional right of citizens through the use of ambiguous words. Thus, there is a need for the LICR 2019 to be amended and the crimes pursuant to which suspicion of their commission would warrant the interception of communication by an AA to be specifically enumerated to forestall arbitrariness.
+
+It is clear from a reading of the aims and objectives of the LICR 2019 that it is desirable legislation aimed at protecting the general interest of the public. In fact, the Regulations lays down procedural guidelines for the enforcement of principal legislation, such as the NCA 2003, amidst legitimate concerns. If the operators of the Regulations demonstrate fidelity of character, remain completely committed to achieving its aim and objectives and refrain from engaging in brazen impunity, which is characteristic of them, then in that case, the Regulations is a well-thought-out and welcome development. It can symbiotically co-exist with the right to privacy. Although the Regulations did not create a watchdog to watch over the conduct of its administrators, this is not without remedy, as the courts can rise to the occasion by balancing the seemingly contending interests. This the court can do by ensuring that where a citizen's right to privacy is likely to be or has been infringed in the course of effectuating the LICR 2019, appropriate remedy is granted. In fact, where the AA arbitrarily infringes on the right of a victim, aggravated damages should be awarded to ensure deterrence. Even though damages may not also be a sufficient remedy, they can achieve deterrence, thereby preventing a future or further occurrence. Also, when warrants are being applied for or their renewal is sought by an AA, the court should be mindful of the fact that the granting or renewal of an existing warrant is a derogation from the privacy right of the person to whom it relates; hence, it must cautiously exercise its discretion judicially and judiciously. Conversely, where the protection of a citizen's right will jeopardise the safety of the public at large, the private right should be bypassed without grievous harm to the individual, to protect the public. It is imperative to continuously sensitise the operators of the Regulations in regard to their obligation thereunder, as well as licensees. This sensitisation could be carried out by the government or non-governmental organisations, particularly those with a core interest in human rights promotion and protection.
+
+5 The practice in the Republic of South Africa
+
+The right to privacy is recognised under South African domestic law as well as under international legal instruments to which she is a signatory. Section 39(1)(b) of the Constitution of the Republic of South Africa, 1996 provides that when a court is interpreting the Bill of Rights, it must recognise international law, while section 233 requires that, when any legislation is being interpreted by the court, the court must prefer any reasonable interpretation of the legislation that is consistent with international law over any alternative interpretation that is inconsistent with international law. In Nigeria the Fundamental Rights (Enforcement Procedure) Rules, 2009, made pursuant to section 46 of the CFRN 1999, enjoin Nigerian courts to have due regard to international human rights instruments when dealing with the enforcement of fundamental rights. While sections 39(1)(b) and 233 of the Constitution of the Republic of South Africa, 1996 do not specify the nature of the international law to be applied by the court in interpreting the Bill of Rights, the Constitutional Court held in S v Makwanyane that this constitutional prescription requires the court to consider both binding and non-binding international laws as appropriate under the circumstances.
+
+Thus, section 7(2) of the Constitution of the Republic of South Africa, 1996 obliges the state to protect and promote the rights contained in the Bill of Rights. The right to privacy is one of the rights entrenched in the Bill of Rights. Section 14 of the said Constitution guarantees the privacy of everyone in South Africa. The courts in South Africa have adopted a progressive and activist approach towards the promotion and protection of fundamental rights and have steadily demonstrated their willingness to progressively espouse and even expand the law towards protection. Interestingly, unlike its counterpart under the CFRN 1999, which guarantees the privacy of every citizen, its guarantee is to everyone who is a citizen and every legal resident in South Africa. South Africa has ratified two international treaties that address the right to privacy. The African Charter on the Rights and Welfare of the Child was domesticated on 3 October 1994, and the ICCPR was domesticated on 7 January 2000. Articles 10 and 17 of these Conventions recognise and safeguard the right to privacy.
+
+Section 36(1) of the Constitution of the Republic of South Africa, 1996 allows for the non-absoluteness of the Bill of Rights, of which section 14 is a part. There are other laws in the Republic of South Africa that recognise the right to privacy of everyone, such as the Electronic Communications and Transactions Act 25 of 2002 and the Protection of Personal Information Act 4 of 2013. The RICA 2002 was enacted on the basis of the derogable nature of the privacy right. It came into force in 2005. It deals with the interception of communications in the Republic of South Africa.
+
+Section 2 of the RICA 2002 prohibits the interception of communication except in accordance with the provisions of the Act. Communication could be lawfully intercepted by a party to the conversation, with the consent of the other party, or by an order of the court. Section 7 permits a law enforcement agent to intercept communication where he reasonably believes that a party to the communication risks serious bodily harm based on the communication. Under section 16 an applicant may apply to a judge for the issuance of a warrant to intercept communications, which will be granted if there are reasonable grounds to believe that a serious criminal offence has been, is being, or probably will be committed. Section 19 specifies the grounds upon which an application would be granted, which are similar to those under Nigeria's LICR 2019. Section 30(1)(b) of the RICA 2002 requires telecommunication companies to store data of communication for up to 5 (five) years for interception. This is so whether or not there is suspicion of criminal activities being perpetrated. While the constitutionality of the length of time under section 30(1)(b) of the RICA 2002 is yet to be determined by the court, it is contended that the same is unnecessarily long, difficult to justify and probably unconstitutional. In Digital Rights Ireland v Minister for Communications the Court of Justice of the European Union (CJEU) came to the conclusion that the 2006 Data Retention Directive, under which communications service providers were empowered to preserve customer data for a maximum period of two years for crime detection and prevention purposes, violates privacy and data protection rights. The CJEU held that the duration of the data retention involves an intrusion into the fundamental rights of the populace of the Union.
+
+To ensure that a warrant is not abused by the Applicant/Warrant Executioner, section 26 of the RICA 2002 requires that the judge who granted the warrant, during its subsistence, would be periodically updated on the progress of the warrant. This will assist in enabling the judge to decide whether to cancel the warrant or allow it to run its course. This protection is lacking under Nigeria's LICR 2019. Sections 49 and 50 of the RICA 2002 criminalise the unlawful interception of communication and the release of encrypted/archived communications. They impose a fine of R2 000,00 (Two Thousand Rand) or imprisonment for a term not exceeding ten years. It is worth noting that, in comparison with Nigeria, the punishment imposed for infringing RICA 2002 is not significantly different in terms of quantum. Both are unlikely to achieve deterrence and reduce the abuse of the law. There is therefore a need for an upward review of the imposed penalty for the breach of these laws, especially where, from the totality of the facts, the breach was accentuated by malice and arbitrariness. Thus, the interception of communication is not peculiar to Nigeria; however, under South African law there are adequate safeguards which are lacking in Nigeria, making the probability of abuse high and worrisome.
+
+While RICA 2002 provides that the interception of communication can be made only upon a warrant granted by a judge, in Nigeria, the LICR 2019, while making the grant of a warrant discretionary, allows security agencies to intercept communication without a warrant, but requires them to ratify their interception by seeking the grant of a warrant within forty-eight hours. Thus, this peculiar situation under Nigerian law is worrisome and must be treated with extra caution. Statutorily, the doctrine of separation of powers is enshrined under the Constitutions of both jurisdictions and therefore emphasises the independence of the judiciary; however, in practice the independence of the judiciary/judge who is appointed by the Executive is not totally free from suspicion, particularly in Nigeria. Additionally, where a person is under surveillance, the RICA 2002 does not require the security agency conducting the surveillance to inform the person being tracked. The RICA 2002 lacks any form of adversarial process or other mechanism to ensure that the intended subject of surveillance is protected in the ex parte application process (ex parte issue). Additionally, the law does not provide adequate protection for individuals under surveillance who are practising lawyers or journalists, whose activities may be against the law, and therefore, the government is seeking to clamp down on their activities. These shortcomings seriously undermine the efficiency and comprehensiveness of the RICA 2002. These identified shortcomings of the RICA 2002 require an urgent review to address them, aimed at ensuring that this category of vulnerable persons is better protected by the maximal protection of their privacy rights and professions. The importance of protecting the free press in a democracy cannot be over emphasised.
+
+Thus, in AmaBhungane Centre for Investigative Journalism NPC v Minister of Justice and Correctional Services; Minister of Police v AmaBhungane Centre for Investigative Journalism NPC, the Constitutional Court of the Republic of South Africa upheld the decision of the High Court of South Africa, Gauteng Division, Pretoria (High Court) that the RICA 2002 is unconstitutional insofar as sections 16, 17, 18, 19, 20 and 22 thereof fail to provide satisfactory safety measure to protect the right to privacy, as bolstered by the rights to access to courts, freedom of expression and the media, and legal privilege.
+
+In this case the applicant (a journalist) approached the court seeking the declaration that the  RICA 2002 is unconstitutional on some grounds, including but not limited to the fact that the RICA 2002 makes no provision for a subject of surveillance to be notified irrespective of who he/she is. There are no guardrails for data management. Further, the RICA 2002 fails to make provision to ensure safety where a person under surveillance is a journalist or even a lawyer. They are the conscience of society and are often targets of state attack owing to their activities. The Rica 2002 lacks a courtconnected preventive process which guarantees that a proposed subject of surveillance is protected in the event of an ex parte application, etc. The High Court accordingly declared the RICA 2002 unconstitutional to the degree of these identified lapses. The Respondent appealed the decision to the Constitutional Court, which, in its majority judgment, recognised the importance of the right to privacy, which is akin to dignity, and the need to jealously protect it. The court then held that the surveilling of an individual's communications under the RICA 2002 is a gross violation of privacy which infringes upon section 14 of the Constitution.
+
+The court accordingly considered whether this limitation is reasonable and justifiable under section 36(1) of the Constitution. It is noteworthy that the failure of the RICA 2002 to oblige security agencies to notify a person who is under surveillance denies the person an opportunity to approach the court to determine whether the surveillance is just and reasonable in the circumstances, and could lead to breach of his/her right to privacy and the dignity of a human person.
+
+Based on the decision above, one may be tempted to reason that the interception of personal communication laws must allow citizens to seek protection to prevent the breach of their right and not to seek remedy upon its breach, as monetary compensation may not be adequate in all instances of violation. The failure to impose a duty to notify a person who is under surveillance renders illusory the rights guaranteed by sections 34 and 38 of the Constitution to approach a court to seek appropriate relief for the infringement of the right to privacy, and promotes impunity.
+
+The findings of the Constitutional Court with regard to the RICA 2002’s failing to make provisions for preventive measures to be taken by persons whose right to privacy is under threat of breach or being breached through surveillance are the same as those under Nigeria's LICR 2019. The Nigerian law also does not contain any provision compelling implementers of the LICR 2019 to notify any person who is under surveillance. It is safe to argue that the possible justification for the failure is that, where the surveillance is in the long run adjudged unwarranted by the court, thereby amounting to a breach of the right to privacy, the injured person can always sue for a remedy. This assumption fails to take into account the fact that the payment of damages, aside from not being adequate in all circumstances, sometimes requires strict proof. Prevention is always preferred to cure.
+
+As plausible as the foregoing is, it is necessary to consider what will unfold when a person under surveillance is actually given notice of the same by the security agency. Doing so will be counterproductive and risk undermining the purpose the surveillance was intended for. Thus, for the sake of the general good of the citizenry and the public, it is not advisable to impose a blanket obligation on security agencies/personnel to give notice of the surveillance. However, where the court comes to a conclusion that a particular instance of surveillance was unwarranted or was undertaken in bad faith, punitive damages should be granted.
+
+6 Conclusion
+
+The above analyses suggest that it is trite that section 37 of the CFRN 1999 and several international legal instruments recognise and protect the right to privacy in Nigeria. This right seeks to and actually protects the integrity of communications of Nigerians as well as their personal dignity. When persons choose to communicate, they do so under the belief and desire that the communication is received solely by the intended recipient(s). This overarching rule on privacy is important because without it, non-face-to-face conversations either inside or outside the home would not be protected. Important as this right is, it is not absolute. It is derogable by virtue of section 45 of the same Constitution; hence the NCC, pursuant to its powers under the NCA 2003, issued the LICR 2019, which is subsidiary legislation permitting limited authorised government agencies to intercept communications for certain purposes specified under the LICR 2019. Of course, the utilitarian value of the LICR 2019 cannot be overstated as it is aimed at safeguarding the public from activities capable of compromising public safety, security, economic well-being, and peaceful international relations between Nigeria and other nations. Thus, the legality as well as the desirability of the LICR 2019 is indisputable. However, the legitimate and justified apprehension of abuse of the LICR 2019 by authorised agencies, an attitude characteristic of Nigeria's security agencies and personnel, has to be allayed.
+
+The practice of the interception of communication is not restricted to Nigeria, as it is also practised in South Africa. However, while the South African court has rendered the practice unconstitutional to an extent, the same matter is yet to receive judicial attention in Nigeria. The South African legal framework better protects citizens than the Nigerian, but under both systems the meaning of the crime for which interception may be undertaken is vague. This state of things therefore requires a review to ensure specificity in order to avoid abuse.
+
+7 Recommendations
+
+To control the propensity of abuse in the implementation of the LICR 2019, there is a need to review the Regulations with a view to including some deterrent provisions against the abuse of the Regulations in the form of personal punitive sanctions, particularly in the form of personal liability to pay damages in the event of flagrant or arbitrary breach of the LICR 2019 by security agencies. Such provisions would serve as a deterrent of abuse.
+
+Furthermore, human rights stakeholders such as the Nigerian Bar Association and other non-governmental organisations should engage in rigorous sensitisation of the security agencies that are charged with the obligation of implementing the Regulations, to ensure their implementation is in accordance with the law.
+
+While the trend in surveillance is moving towards greater transparency via pre- and post-surveillance notification, considering the infrastructure deficit and rising insecurity in Nigeria, this trend may not be advisable. Alternatively, it is recommended that where the court finds that security agencies have carried out surveillance under circumstances that made it unwarranted, punitive damages should be awarded by the court to ensure that flagrant abuse of the right to privacy in both jurisdictions is not encouraged. This should be done instead of obliging security agencies/agents to put on notice a person under surveillance, especially pre-surveillance notification, which is capable of defeating the exercise.
+
+Moreover, the National Human Rights Commission, as a government agency charged with the duty of investigating and reporting human rights breaches, should undertake supervisory duties over government agencies charged with the duty of implementing the LICR 2019 with a view to serving as a watchdog.
+
+Pro bono legal services should be made available by human rights promotion and protection organisations to indigent persons whose rights may be threatened or breached in the course of approved security agencies effectuating the LICR 2019. This is to ensure that their impecuniosity/lack of financial wherewithal does not deprive them of the right to seek legal remedy for actionable wrongs.
+
+Bibliography
+
+Literature
+
+Adelaja and George 2019 Land Use Policy Adelaja A and George J "Terrorism and Land Use in Agriculture: The Case of Boko Haram in Nigeria" 2019 Land Use Policy 1-11 https://doi.org/10.1016/j.landusepol.2019.104116
+
+Aduaka 2018 IJILPS Aduaka CE "Judicial Discretion and its Application Under the Nigerian Legal System" 2018 IJILPS 34-49
+
+Afeikhena 2015 PRISM Afeikhena J "Lessons from Colombia for Curtailing the Boko Haram Insurgency in Nigeria" 2015 PRISM 94-106
+
+Ayalew 2022 IDPL Ayalew YE "Untrodden Paths Towards the Right to Privacy in the Digital Era Under African Human Rights Law" 2022 IDPL 16-32 https://doi.org/10.1093/idpl/ipab027
+
+Chigbo and Ibekwe 2022 UNIZIK Journal of Public and Private Law Chigbo CC and Ibekwe GRC "Issues on National Security, Human Rights and National Development in Nigeria" 2022 UNIZIK Journal of Public and Private Law 120-128
+
+Egwu et al 2025 IJLPHR
+
+Egwu NK et al "Nigeria Socio-economic Situation and Challenges of Governance: The Way Forward" 2025 IJLPHR 152-170
+
+Ekwueme and Attah 2019 SFJESGS Ekwueme CS, Attah CD and Mokwenye EM "The Impact of Boko Haram Terrorism on National Development" 2019 SFJESGS 1-9
+
+Eze 2020 Nnamdi Azikiwe University Journal of International Law and Jurisprudence Eze TC "Re-appraising the Right of Foreign Nationals Under the Nigerian Land Use Act" 2020 Nnamdi Azikiwe University Journal of International Law and Jurisprudence 1-11
+
+Gerety 1977 Harv CR-CLL Rev
+
+Gerety T "Redefining Privacy" 1977 Harv CR-CLL Rev 231-271
+
+Gross 1967 NYULR Gross H "The Concept of Privacy" 1967 NYULR 59-67
+
+Humble 2021 IJHR Humble KP "International Law, Surveillance and the Protection of Privacy" 2021 IJHR 1-25 https://doi.org/10.1080/13642987.2020.1763315
+
+Ikezue and Ezeah 2015 Mgbakoigba: Journal of African Studies Ikezue CE and Ezeah PC "Boko Haram Insurgency in Nigeria: A Public Perception Approach" 2015 Mgbakoigba: Journal of African Studies 1-16
+
+Ikpeze and Aniekwe 2023 UNIZIK Law Journal Ikpeze OVC and Aniekwe CA "Appraising the Institutional Frameworks for Protection of Rights to Privacy in Nigeria vis-a-vis Unauthorized Wiretapping of Telephone Communications" 2023 UNIZIK Law Journal 1-16
+
+Joyce 2015 MJIL Joyce D "Privacy in the Digital Era: Human Rights Online?" 2015 MJIL 1-16
+
+Makulilo AB "A Person is a Person Through Other Persons: A Critical Analysis of Privacy and Culture in Africa" 2016 Beijing Law Review 192-204
+
+Neethling 2004 SALJ Neethling J "The Protection of the Right to Privacy Against Fixation of Private Facts: Notes" 2004 SALJ 519-528
+
+Neethling 2005 SALJ Neethling J "The Concept of Privacy in South African Law: Notes" 2005 SALJ 18-28
+
+Odikpo Enforcement of Fundamental Rights in Nigeria
+
+Odikpo E Enforcement of Fundamental Rights in Nigeria (Princeton & Associates Lagos 2020)
+
+Okwuosa 2013 Mgbakoigba: Journal of African Studies
+
+Okwuosa T "Issues of Security and Insecurity in Boko Haram Era: A Contextualization of Moyo Okediji's Explosive Images" 2013 Mgbakoigba:
+
+Journal of African Studies 105-117 Parent 1983 Philosophy & Public Affairs
+
+Parent WA "Privacy, Morality, and the Law" 1983 Philosophy & Public Affairs 269-288
+
+Rengel 2014 Groningen Journal of International Law
+
+Rengel A "Privacy as an International Human Right and the Right to Obscurity in Cyberspace" 2014 Groningen Journal of International Law 33-54 https://doi.org/10.21827/5a86a81e79532
+
+Robert 2001 Geo LJ Robert CP "Three Concepts of Privacy" 2001 Geo LJ 2087-2098
+
+Shehu, Kangiwa and Sani 2022 Journal of Engineering Science Shehu A, Kangiwa HA and Sani A "Remote Surveillance: A Means of Intelligence Gathering for Minimizing Security Challenges in Nigeria" 2022 Journal of Engineering Science 59-71 https://doi.org/10.52326/jes.utm.2022.29(4).15
+
+Singh and Power 2019 African Human Rights Yearbook
+
+Singh A and Power M "The Privacy Awakening: The Urgent Need to Harmonise the Right to Privacy in Africa" 2019 African Human Rights Yearbook 202-220 https://doi.org/10.29053/2523-1367/2019/v3a10
+
+Solove Understanding Privacy
+
+Solove DJ Understanding Privacy (Harvard University Press Cambridge 2009)
+
+Yilma 2015 IDPL Yilma KM "Data Privacy Law and Practice in Ethiopia" 2015 IDPL 177-189 https://doi.org/10.1093/idpl/ipv008
+
+Yilma and Birhanu 2013 J Ethiop L Yilma KM and Birhanu A "Safeguards of Right to Privacy in Ethiopia: A Critique of Laws and Practices" 2013 J Ethiop L 94-152
+
+Yusuf 2019 Global Media Journal
+
+Yusuf IU "Countering Boko Haram Insurgency and Terrorism: Assessment of Media Campaigns" 2019 Global Media Journal 1-11
+
+Case law
+
+European Union
+
+Digital Rights Ireland v Minister for Communications 2014 (Cases C-293/12 and C-594/12) Judgment of the Court (Grand Chamber) of 8 April 2014
+
+Nigeria
+
+Adetona v Igele General Enterprises Ltd [2011] All FWLR (Pt 569) 1025
+
+Akuma Industrial Limited v Ayman Enterprises Limited [1999] 13 NWLR (Pt 633) 68
+
+Chijuka v Maduewesi [2011] 11 NWLR (Pt 586) 517
+
+Dingyadi v INEC (2010) LPELR-40142 (SC) Ezugwu Emmanuel Anene v Airtel Nigeria Ltd (unreported) suit no FCT/HC/CV/545/2015 of 2 November 2016 Ferodo Bros v West Germany and Nigeria Trading Co Ltd [1980] FHCLR 116
+
+Ferodo Limited v Unibros Stores (1980) FSR 489
+
+Godfrey Nya Eneye v MTN Nigeria Communication Ltd (Court of Appeal, Abuja) (unreported) appeal no CA/A/689/2013 of 12 May 2017 Incorporated Trustees of Digital Rights Lawyer Initiative v National Identity Management Commission (High Court of Ogun State) (unreported) suit no AB/83/2020 of 15 July 2020 Lagos State Government v Beneficial Endowment Ltd (2018) LPELR-45779 (CA) Metal Construction (WA) Ltd v Milliore [1990] 1 NWLR (Pt 126) 299 Njikonye v MTN Nig Telecommunications Ltd [2008] 9 NWLR (Pt 1092) 339 Oluwanishola Development Co v Guinness Insurance Co Limited (1980-1986) Vol 2 Nigerian Shipping cases 275 Oyeyemi v Irewole Local Government [1993] 7 NWLR (Pt 270) 462 Peter Nwali v Ebonyi State Independent Electoral Commission (2014) JELR 41089 (CA) Social & Economic Rights Action Centre v Nigeria (2001) AHRLR 60 (ACHPR 2001) Ugwu v State (2020) LPELR-49375 (SC)
+
+South Africa
+
+AmaBhungane Centre for Investigative Journalism NPC v Minister of Justice and Correctional Services; Minister of Police v AmaBhungane Centre for Investigative Journalism NPC 2021 3 SA 246 (CC)
+
+Bernstein v Bester 1996 2 SA 751 (CC) Bool Smuts v Herman Botha 2022 2 SA 425 (SCA)
+
+Discovery Ltd v Liberty Group Ltd 2020 2 All SA 819 (GJ)
+
+National Media Ltd v Jooste 1996 3 SA 262 (A)
+
+S v Makwanyane 1995 3 SA 391 (CC)
+
+United Kingdom
+
+Anton Piller KG v Manufacturing Process Ltd (1976) Ch 55
+
+United States of America
+
+Olmstead v United States (1928) 277 US 438
+
+Legislation
+
+Nigeria
+
+African Charter on Human and Peoples' Rights (Ratification and Enforcement) Act (Cap A9) LFN 2004
+
+Child Rights Act, 2003
+
+Constitution of the Federal Republic of Nigeria, 1999 (Cap C23) LFN 2004 Copyright Act (Cap C28) LFN 2004
+
+Criminal Code Act, 1916 Cyber Crime (Prohibition, Prevention, etc.) Act, 2015 Freedom of Information Act, 2011
+
+Fundamental Rights (Enforcement Procedure) Rules, 2009
+
+Land Use Act, 1987
+
+Lawful Interception of Communication Regulation, 2019
+
+Mutual Assistance in Criminal Matters Act, 2019
+
+National Information Technology Development Agency Act, 2007
+
+Nigeria Data Protection Act, 2023 Nigerian Anti-Torture Act, 2017
+
+Nigerian Communications Act, 2003 (Cap N97) LFN 2004
+
+South Africa
+
+Constitution of the Republic of South Africa, 1996
+
+Electronic Communications and Transactions Act 25 of 2002
+
+Protection of Personal Information Act 4 of 2013
+
+Regulation of Interception of Communications and Provision of Communication-Related Information Act 70 of 2002
+
+International instruments
+
+African Charter on Human and Peoples' Rights (1981)
+
+African Charter on the Rights and Welfare of the Child (1990)
+
+International Covenant on Civil and Political Rights (1966)
+
+Universal Declaration of Human Rights (1948)
+
+Internet sources
+
+Abubakar 2022 https://legalideasforum.com/the-frustrating-irritating-and-unsolicited-messages-the-right-to-sue-our-network-providers.html Abubakar M 2022 The Frustrating, Irritating and, Unsolicited Messages, the Right to Sue our Network Providers https://legalideasforum.com/the-frustrating-irritating-and-unsolicited-messages-the-right-to-sue-our-network-providers.html accessed 22 December 2024
+
+Adeyemi 2023 https://www.premiumtimesng.com/features-and-interviews/591397-full-text-what-peter-obi-oyedepo-said-in-leaked-religious-war-phone-call.html Adeyemi I 2023 What Peter Obi, Oyedepo Said in Leaked "Religious War"
+
+Phone Call https://www.premiumtimesng.com/features-and-interviews/591397-full-text-what-peter-obi-oyedepo-said-in-leaked-religious-war-phone-call.html accessed 20 March 2025
+
+Akintayo 2022 https://thenigerialawyer.com/nigerian-courts-jurisprudence-on-privacy-and-data-protection-and-its-implications-for-freedom-and-autonomy-lessons-from-comparative-foreign-jurisprudence/ Akintayo EA 2022 Nigerian Courts' Jurisprudence on Privacy and Data Protection and Its Implications for Freedom and Autonomy: Lessons from Comparative Foreign Jurisprudence https://thenigerialawyer.com/nigerian-courts-jurisprudence-on-privacy-and-data-protection-and-its-implications-for-freedom-and-autonomy-lessons-from-comparative-foreign-jurisprudence/ accessed 26 December 2024
+
+Babalola 2023 https://olumidebabalolalp.com/privacy-challenges-nigeria/Babalola O 2023 Data Protection and Privacy Challenges in Nigeria https://olumidebabalolalp.com/privacy-challenges-nigeria/accessed 30 December 2024
+
+Burger-Smidt and Adams 2024 https://www.werksmans.com/legal-updates-and-opinions/the-paradox-between-the-right-to-privacy-and-the-right-to-freedom-of-expression/ Burger-Smidt A and Adams D 2024 The Paradox Between the Right to Privacy and the Right to Freedom of
+
+Expression
+
+https://www.werksmans.com/legal-updates-and-opinions/the-paradox- between-the-right-to-privacy-and-the-right-to-freedom-of-expression/ accessed 20 March 2025
+
+Folorunsho-Francis 2023 https://punchng.com/yes-daddy-obi-admits-phoning-oyedepo-denies-religious-war-allegation/ Folorunsho-Francis A 2023 Yes Daddy: Obi Admits Phoning Oyedepo, Denies "Religious War" Allegation https://punchng.com/yes-daddy-obi-admits-phoning-oyedepo-denies-religious-war-allegation/ accessed 20 March 2025
+
+Jimoh 2020 https://thenigerialawyer.com/judicial-discretion-an-enviable-tool-for-societal-reformation/ Jimoh AA 2020 Judicial Discretion: An Enviable Tool for Societal Reformation https://thenigerialawyer.com/judicial-discretion-an-enviable-tool-for-societal-reformation/ accessed 26 December 2024
+
+Nanfuka 2022 https://cipesa.org/2022/01/data-privacy-still-a-neglected-digital-right-in-africa/ Nanfuka J 2022 Data Privacy Still a Neglected Digital Right in Africa https://cipesa.org/2022/01/data-privacy-still-a-neglected-digital-right-in-africa/ accessed 30 December 2024
+
+Obi 2020 https://www.mondaq.com/nigeria/privacy-protection/1183140/data-privacy-and-data-protection-law-in-nigeria Obi UV 2020 Data Privacy and Data Protection Law in Nigeria https://www.mondaq.com/nigeria/privacy-protection/1183140/data-privacy-and-data-protection-law-in-nigeria accessed 30 December 2024
+
+Ogunkeye 2002 https://www.mondaq.com/nigeria/intellectual-property/15346/anton-piller-order-class-actions-and-injunctions-in-nigeria Ogunkeye O 2002 Anton Piller Order, Class Actions and Injunctions in Nigeria https://www.mondaq.com/nigeria/intellectual-property/15346/anton-piller-order-class-actions-and-injunctions-in-nigeria accessed 9 April 2024
+
+Oregbemhe date unknown https://spaajibade.com/consumers-protection-in-advertised-promotion-and-unsolicited-commercial-calls-and-text-messages-in-nigeria/ Oregbemhe B date unknown Consumers Protection in Advertised Promotion and Unsolicited Commercial Calls and Text Messages in Nigeria https://spaajibade.com/consumers-protection-in-advertised-promotion-and-unsolicited-commercial-calls-and-text-messages-in-nigeria/ accessed 30 December 2024
+
+Sesan 2017 https://webfoundation.org/2017/10/right-to-privacy-nigeria-needs-a-data-protection-law/ Sesan G 2017 Right to Privacy? Nigeria Needs a Data Protection Law https://webfoundation.org/2017/10/right-to-privacy-nigeria-needs-a-data-protection-law/ accessed 30 December 2024
+
+Shvyryda 2022 https://www.gorstra.com/africa-desk/public-surveillance-in-nigeria Shvyryda T 2022 Public Surveillance in Nigeria: Violations of the Human Right to Privacy https://www.gorstra.com/africa-desk/public-surveillance-in-nigeria accessed 20 March 2025
+
+Titus and Atoyebi 2024 https://omaplex.com.ng/understanding-data-privacy-and-its-correlation-to-human-rights/ Titus J and Atoyebi OM 2024 Understanding Data Privacy and Its Correlation to Human Rights https://omaplex.com.ng/understanding-data-privacy-and-its-correlation-to-human-rights/ accessed 20 March 2025.
+
+List of Abbreviations
+
+AA
+
+Authorised Agency
+
+CFRN
+
+Constitution of the Federal Republic of Nigeria
+
+CRA
+
+Child Rights Act
+
+CJEU
+
+Court of Justice of the European Union
+
+ESN
+
+Eastern Security Network
+
+Geo LJ
+
+Georgetown Law Journal
+
+Harv CR-CLL Rev
+
+Harvard Civil Rights – Civil Liberties Law Review
+
+ICCPR
+
+International Covenant on Civil and Political Rights
+
+IDPL
+
+International Data Privacy Law
+
+IJILPS
+
+International Journal of Innovative Legal & Political Studies
+
+IJHR
+
+International Journal of Human Rights
+
+IJLPHR
+
+International Journal of Law, Politics and Humanities Research
+
+IPOB
+
+Indigenous People of Biafra
+
+J Ethiop L
+
+Journal of Ethiopian Law
+
+LICR
+
+Lawful Interception of Communications Regulations
+
+MJIL
+
+Melbourne Journal of International Law
+
+NCA
+
+Nigerian Communications Act
+
+NCC
+
+Nigeria Communications Commission
+
+NYULR
+
+RICA
+
+Regulation of Interception of Communications and Provision of Communication-Related Information Act
+
+SALJ
+
+South African Law Journal
+
+SFJESGS
+
+Sapientia Foundation Journal of Education, Sciences and Gender Studies
+
+UDHR
+
+Universal Declaration of Human Rights
+
+YNA
+
+Yoruba Nation Agitators
+
+* David Tarh-Akong Eyongndi. LLB, LLM, PhD, BL. Associate Professor, College of Law, Bowen University, Iwo, Osun State, Nigeria. Email: david.eyongndi@bowen.edu.ng or eyongndi18@gmail.com. ORCID: https://orcid.org/0000-0003-0072-1812.
+
+** Garvin Ufuoma Oyibodoro. LLB, LLM, PhD, BL. Lecturer, Faculty of Law, Delta State University, Nigeria. Email: garvinesquire@gmail.com. ORCID: https://orcid.org/0009-0000-4132-9046.
+
+*** Onyinye Ucheagwu-Okoye. LLB, LLM, PhD, BL. Lecturer, Department of Public and Private Law, Faculty of Law, Ajayi Crowther University, Oyo, Nigeria. Email: om.ucheagwu-okoye@coou.edu.ng. ORCID: https://orcid.org/0009-0002-2538-1148.
+
+**** Ademola Ojeyemi Ojekunle. LLB, LLM, PhD, BL. Judge of the Customary Court of Appeal, Oyo State and formerly, Professor of Law, Ajayi Crowther University, Oyo, Nigeria. Email: demolaojekunle@gmail.com.
+
+***** Chidimma Stella Nwakoby. LLB, LLM, PhD, BL. Lecturer, Department of Commercial and Property Law, Faculty of Law, Chukwuemeka Odumegwu Ojukwu University, Igbariam, Nigeria. Email: cs.nwakoby@coou.edu.ng. ORCID: https://orcid.org/0009-0001-0100-0577.
+
+******  Hilary Nwaechefu. LLB, LLM, PhD, BL. Professor, School of Law, Kampala International University, Uganda. Email: Hilary.nwaechefu@kiu.ac.ug. ORCID: https://orcid.org/0000-0003-4669-7280.
+
+1 Constitution of the Federal Republic of Nigeria, 1999 (Cap C23) LFN 2004 (CFRN 1999).
+
+2 Peter Nwali v Ebonyi State Independent Electoral Commission (2014) JELR 41089 (CA).
+
+3 Odikpo Enforcement of Fundamental Rights in Nigeria 40-44.
+
+4 Nigerian Communication Act (Cap N97) LFN 2004.
+
+5 African Charter on Human and Peoples' Rights (Ratification and Enforcement) Act (Cap A9) LFN 2004.
+
+6 National Information Technology Development Agency Act, 2007.
+
+7 Ayalew 2022 IDPL 18.
+
+8 Chijuka v Maduewesi [2011] 11 NWLR (Pt 586) 517; Adetona v Igele General Enterprises Ltd. [2011] All FWLR (Pt 569) 1025.
+
+9 Section 1 of the Lawful Interception of Communications Regulations, 2019 (LICR 2019).
+
+10 LICR 2019 s 2.
+
+11 LICR 2019 s 11(1).
+
+12 Discovery Ltd v Liberty Group Ltd 2020 2 All SA 819 (GJ); Bool Smuts v Herman Botha 2022 2 SA 425 (SCA).
+
+13 Nanfuka 2022 https://cipesa.org/2022/01/data-privacy-still-a-neglected-digital-right-in-africa/.
+
+14 Okwuosa 2013 Mgbakoigba: Journal of African Studies 113.
+
+15 Obi 2020 https://www.mondaq.com/nigeria/privacy-protection/1183140/data-privacy-and-data-protection-law-in-nigeria.
+
+16 Singh and Power 2019 African Human Rights Yearbook 203.
+
+17 See, for example, Arts 4, 5 and 6 of the African Charter on Human and Peoples' Rights (1981).
+
+18 Social & Economic Rights Action Centre v Nigeria (2001) AHRLR 60 (ACHPR 2001).
+
+19 Humble 2021 IJHR 1-25.
+
+20 Section 33 guarantees the right to life, s 34 guarantees the right to the dignity of the human person, s 35 guarantees the right to personal liberty, s 38 guarantees the right to freedom of thought, conscience and religion, and s 39 guarantees the right to freedom of expression.
+
+21 See s 46(1) of the CFRN 1999.
+
+22 Eze 2020 Nnamdi Azikiwe University Journal of International Law and Jurisprudence 1-11.
+
+23 Section 19 of the Constitution of the Republic of South Africa, 1996.
+
+24 See s 28 of the Land Use Act, 1987.
+
+25 Dingyadi v INEC (2010) LPELR-40142 (SC).
+
+26 Ubi jus ibi remedium is a Latin phrase that means the law will not suffer a legal wrong to be without a remedy.
+
+27 Egwu et al 2025 IJLPHR 156.
+
+28 Chigbo and Ibekwe 2022 UNIZIK Journal of Public and Private Law 120-128.
+
+29 Yilma and Birhanu 2013 J Ethiop L 106.
+
+30 Solove Understanding Privacy 13.
+
+31 Yilma 2015 IDPL 185.
+
+32 Gerety 1977 Harv CR-CLL Rev 236.
+
+33 Gross 1967 NYULR 59-67.
+
+34 Joyce 2015 MJIL 16.
+
+35 Rengel 2014 Groningen Journal of International Law 38.
+
+36 Neethling 2004 SALJ 519-528.
+
+37 National Media Ltd v Jooste 1996 3 SA 262 (A) 271B-272A.
+
+38 Neethling 2005 SALJ 18-28.
+
+39 Bernstein v Bester 1996 2 SA 751 (CC) 787-788.
+
+40 Parent 1983 Philosophy & Public Affairs 272.
+
+41 Makulilo 2016 Beijing Law Review 197.
+
+42 Robert 2001 Geo LJ 2089.
+
+43 Olmstead v United States (1928) 277 US 438.
+
+44 Babalola 2023 https://olumidebabalolalp.com/privacy-challenges-nigeria/.
+
+45 Njikonye v MTN Nig Telecommunications Ltd [2008] 9 NWLR (Pt 1092) 339; Oregbemhe date unknown https://spaajibade.com/consumers-protection-in-advertised-promotion-and-unsolicited-commercial-calls-and-text-messages-in- nigeria/; Abubakar 2022 https://legalideasforum.com/the-frustrating-irritating-and-unsolicited-messages-the-right-to-sue-our-network-providers.html.
+
+46 Godfrey Nya Eneye v MTN Nigeria Communication Ltd (Court of Appeal, Abuja) (unreported) appeal no CA/A/689/2013 of 12 May 2017.
+
+47 Ezugwu Emmanuel Anene v Airtel Nigeria Ltd (unreported) suit no FCT/HC/CV/545/2015 of 2 November 2016.
+
+48 Akintayo 2022 https://thenigerialawyer.com/nigerian-courts-jurisprudence-on-privacy-and-data-protection-and-its-implications-for-freedom-and-autonomy-lessons-from-comparative-foreign-jurisprudence/.
+
+49 Incorporated Trustees of Digital Rights Lawyer Initiative v National Identity Management Commission (High Court of Ogun State) (unreported) suit no AB/83/2020 of 15 July 2020.
+
+50 Anton Piller KG v Manufacturing Process Ltd (1976) Ch 55.
+
+51 Ex parte means when a court makes an order without giving the party against whom it is sought an opportunity to state its defence against the order being sought against it, even if the party is in court when the order is being sought. The law allows this under justifiable circumstances, and it does not breach the right to a fair hearing.
+
+52 Ogunkeye 2002 https://www.mondaq.com/nigeria/intellectual-property/15346/anton-piller-order-class-actions-and-injunctions-in-nigeria.
+
+53 Oluwanishola Development Co v Guinness Insurance Co Limited (1980-1986) Vol 2 Nigerian Shipping cases 275.
+
+54 Akuma Industrial Limited v Ayman Enterprises Limited [1999] 13 NWLR (Pt 633) 68.
+
+55 Section 25 of the Copyright Act (Cap C28) LFN 2004.
+
+56 Anyaegbunam (Chief Judge) in Ferodo Limited v Unibros Stores (1980) FSR 489.
+
+57 The case of Ferodo Limited v Unibros Stores (1980) FSR 489; Ferodo Bros v West Germany and Nigeria Trading Co Ltd [1980] FHCLR 116.
+
+58 Sesan 2017 https://webfoundation.org/2017/10/right-to-privacy-nigeria-needs-a-data-protection-law/.
+
+59 They are offices of the National Security Adviser represented by the National Security Adviser or his designee not below the rank of Assistant Commissioner of Police, the State Security Service, and the Attorney General of the Federation or his designee.
+
+60 LICR 2019 reg 5.
+
+61 LICR 2019 proviso to reg 4(b).
+
+62 LICR 2019 reg 6.
+
+63 LICR 2019 reg 6(4).
+
+64 LICR 2019 reg (3)a-e.
+
+65 LICR 2019 reg 9.
+
+66 LICR 2019 reg 12(1), (2), (3).
+
+67 LICR 2019 reg 12(4).
+
+68 LICR 2019 proviso to reg 12(4).
+
+69 See s 34 of the CFRN 1999.
+
+70 LICR 2019 reg 13(1).
+
+71 Lagos State Government v Beneficial Endowment Ltd (2018) LPELR-45779 (CA); Ugwu v State (2020) LPELR-49375 (SC); Metal Construction (WA) Ltd v Milliore [1990] 1 NWLR (Pt 126) 299; Oyeyemi v Irewole Local Government [1993] 7 NWLR (Pt 270) 462; Aduaka 2018 IJILPS 38-49; Jimoh 2020 https://thenigerialawyer.com/judicial-discretion-an-enviable-tool-for-societal-reformation/.
+
+72 LICR 2019 reg 13(3).
+
+73 LICR 2019 reg 13(4).
+
+74 LICR 2019 reg 14(1).
+
+75 LICR 2019 regs 14(2) and (3).
+
+76 LICR 2019 reg 15.
+
+77 LICR 2019 regs 10(2)a, b, c and (3).
+
+78 LICR 2019 reg 10(4).
+
+79 LICR 2019 reg 11.
+
+80 LICR 2019 reg 16(1), (2), (3).
+
+81 LICR 2019 reg 17.
+
+82 LICR 2019 reg 18(1).
+
+83 LICR 2019 reg 19.
+
+84 LICR 2019 reg 20(1).
+
+85 LICR 2019 regs 21 and 22.
+
+86 Okwuosa 2013 Mgbakoigba: Journal of African Studies 105-117.
+
+87 Afeikhena 2015 PRISM 95-105.
+
+88 Ekwueme and Attah 2019 SFJESGS 1-9.
+
+89 Shehu, Kangiwa and Sani 2022 Journal of Engineering Science 59-71
+
+90 Titus and Atoyebi 2024 https://omaplex.com.ng/understanding-data-privacy-and-its-correlation-to-human-rights/.
+
+91 Yusuf 2019 Global Media Journal 1-11.
+
+92 Ikpeze and Aniekwe 2023 UNIZIK Law Journal 1-16.
+
+93 Ikezue and Ezeah 2015 Mgbakoigba: Journal of African Studies 1-16.
+
+94 Shvyryda 2022 https://www.gorstra.com/africa-desk/public-surveillance-in-nigeria.
+
+95 Adelaja and George 2019 Land Use Policy 1-11.
+
+96 Folorunsho-Francis 2023 https://punchng.com/yes-daddy-obi-admits-phoning-oyedepo-denies-religious-war-allegation/; Adeyemi 2023 https://www.premiumtimesng.com/features-and-interviews/591397-full-text-what-peter-obi-oyedepo-said-in-leaked-religious-war-phone-call.html.
+
+97 S v Makwanyane 1995 3 SA 391 (CC) para 35.
+
+98 Burger-Smidt and Adams 2024 https://www.werksmans.com/legal-updates-and-opinions/the-paradox-between-the-right-to-privacy-and-the-right-to-freedom-of-expression/.
+
+99 Digital Rights Ireland v Minister for Communications 2014 (Cases C-293/12 and C-594/12) Judgment of the Court (Grand Chamber) of 8 April 2014.
+
+100 AmaBhungane Centre for Investigative Journalism NPC v Minister of Justice and Correctional Services; Minister of Police v AmaBhungane Centre for Investigative Journalism NPC 2021 3 SA 246 (CC).

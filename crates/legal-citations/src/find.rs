@@ -35,7 +35,7 @@ use references::case_name_references;
 use anchors::{citation_anchors, Anchor};
 pub(crate) use anchors::citation_hits;
 use secondary::{contact_line, link_end_with_closer, link_lead_start, online_extent};
-pub(crate) use secondary::linear_form;
+pub(crate) use secondary::{linear_form, secondary_form};
 use style::{
     antecedent_name, case_style_start, case_style_start_above, matched_style_above, scope_floor,
     signal, statute_style_start, statute_style_start_above, style_span_start, treaty_style_start,
@@ -45,7 +45,7 @@ pub(crate) use style::{span, styled_floor, top_level};
 
 pub(crate) type Hit = Range<usize>;
 
-use crate::prefilter::{backtracking, linear};
+use crate::prefilter::linear;
 
 crate::prefilter::grammars! {
     pub(super) built CROWN: CompiledEcmascriptGrammar = linear("party.crown");
@@ -72,7 +72,7 @@ crate::prefilter::grammars! {
     // Complete existing cores. The permissive splitter does not discover anchors.
     pub(crate) screened REPORTER_PATTERN: Screened<CompiledGrammar> = Screened::backtracking("cite.reporter.splitter");
     pub(super) screened JOURNAL_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.journal.toa");
-    pub(crate) built REPORTER_PARTS: CompiledGrammar = backtracking("cite.reporter.parts");
+    pub(crate) built REPORTER_PARTS: CompiledEcmascriptGrammar = linear("cite.reporter.parts");
     pub(crate) built JOURNAL_CUE: CompiledEcmascriptGrammar = linear("cite.journal.title-cue");
     pub(super) screened LAW_SUBDIVISION: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.us.law.subdivision");
     // Article without a first page ("… (2020) The Journal of Value Inquiry at 1")
@@ -85,16 +85,16 @@ crate::prefilter::grammars! {
     pub(super) screened CHARTER: Screened<CompiledGrammar> = Screened::backtracking("cite.ca.charter");
     pub(super) screened CASE_FLOOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.case-floor");
     // A document's own list or table of authorities: its heading, and the heading that ends it.
-    screened AUTHORITY_LIST: Screened<CompiledGrammar> = Screened::backtracking("section.authority-list");
-    screened AUTHORITY_LIST_END: Screened<CompiledGrammar> = Screened::backtracking("section.authority-list.end");
+    screened AUTHORITY_LIST: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list");
+    screened AUTHORITY_LIST_END: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list.end");
     // "In the Matter of ...": a proceeding a court file names when no style of cause does.
     screened MATTER_STYLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.matter");
     // ", Order of Madam Justice Ash": which order of which judge the matter before it names.
     screened ORDER_OF: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.order-lead");
-    screened ACCESS_DATE: Screened<CompiledGrammar> = Screened::backtracking("attach.access-date");
+    screened ACCESS_DATE: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.access-date");
     pub(super) screened SUPRA_AFTER: Screened<Regex> = Screened::linear("ref.supra-follows");
-    screened GOVERNMENT_AUTHOR: Screened<CompiledGrammar> = Screened::backtracking("style.government-author");
-    screened LEGISLATIVE_TITLE: Screened<CompiledGrammar> = Screened::backtracking("style.legislative-title");
+    screened GOVERNMENT_AUTHOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.government-author");
+    screened LEGISLATIVE_TITLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.legislative-title");
     // The parties' own versus grammar (metadata splits a style on it): "v", "v.", "c.", "vs." and "versus".
     pub(crate) screened CASE_VERSUS: Screened<Regex> = Screened::linear("party.versus");
     // A balanced, uppercase-first parenthetical ("Quebec (Attorney General)")
@@ -140,16 +140,48 @@ crate::prefilter::grammars! {
     screened REPRINT: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint");
     screened REPRINT_LOCATION: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint.location");
     // The words that introduce a work's link: "(June 2006), online: <".
-    screened LINK_LEAD: Screened<CompiledGrammar> = Screened::backtracking("attach.link");
+    screened LINK_LEAD: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.link");
 }
-pub(crate) fn reporter_parts(core: &str) -> Option<legal_grammar::GrammarCaptures<'_>> {
-    REPORTER_PARTS.captures(core).ok().flatten()
+pub(crate) fn reporter_parts(core: &str) -> Option<regex::Captures<'_>> {
+    REPORTER_PARTS.captures(core)
 }
 
-/// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general.
+/// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general,
+/// a geographic/country name, or a court/government institution.
 pub(crate) fn generic_party(name: &str) -> bool {
     let folded = legal_text::folded_words(name).join(" ");
-    crown(name) || GENERIC_PARTY.is_match(&folded) || is_geographic_party(&folded)
+    crown(name)
+        || GENERIC_PARTY.is_match(&folded)
+        || is_geographic_party(&folded)
+        || is_institutional_party(&folded)
+}
+
+fn is_institutional_party(folded: &str) -> bool {
+    matches!(
+        folded,
+        "hksar" | "united kingdom" | "great britain" | "northern ireland" | "european union"
+            | "european commission" | "european parliament" | "republic of south africa"
+            | "republic of kenya" | "republic of singapore" | "republic of the philippines"
+            | "federal republic of nigeria" | "government of malaysia" | "union of india"
+            | "state of" | "public prosecutor" | "director of public prosecutions"
+            | "office of the ombudsman" | "ombudsman" | "solicitor general" | "advocate general"
+            | "prosecutor general" | "registrar of" | "court of justice" | "court of appeal"
+            | "court of appeals" | "supreme court" | "high court" | "federal court"
+            | "district court" | "circuit court" | "constitutional court" | "sandiganbayan"
+            | "privy council" | "house of lords" | "commissioner of" | "secretary of state"
+            | "minister of" | "ministry of" | "department of" | "internal revenue"
+            | "securities and exchange commission" | "federal trade commission"
+    ) || folded.starts_with("office of the ")
+        || folded.starts_with("court of ")
+        || folded.ends_with(" court")
+        || folded.ends_with(" tribunal")
+        || folded.starts_with("ministry of ")
+        || folded.starts_with("department of ")
+        || folded.starts_with("director of ")
+        || folded.starts_with("commissioner of ")
+        || folded.starts_with("secretary of ")
+        || folded.starts_with("minister of ")
+        || folded.starts_with("minister for ")
 }
 
 fn is_geographic_party(folded: &str) -> bool {
@@ -310,13 +342,24 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
         {
             return None;
         }
+        if captures.name("ibid").is_some()
+            && whole.as_str().to_ascii_lowercase().starts_with("as above")
+        {
+            let before = text[..whole.start()].trim_end();
+            let boundary_ok = before.is_empty()
+                || before.ends_with(['.', ';', '\n', '(', '['])
+                || before.bytes().last().is_some_and(|b| b.is_ascii_digit());
+            if !whole.as_str().starts_with('A') || !boundary_ok {
+                return None;
+            }
+        }
         if captures.name("cited_above").is_some()
             && !text[..whole.start()].trim_end().ends_with([',', '('])
         {
             return None;
         }
         let range = open_range(whole.start(), whole.end(), taken)?;
-        let note = ["supra_note", "above_note", "infra_note", "oscola_note", "etal_note", "precite_note", "opcit_note"]
+        let note = ["supra_note", "above_note", "note_above", "oscola_note", "etal_note", "precite_note", "opcit_note"]
             .iter()
             .find_map(|name| captures.name(name))
             .and_then(|value| value.as_str().parse().ok());
@@ -379,15 +422,22 @@ fn full_citation(
     let journal_named = anchor.reading.as_ref().and_then(|reading| reading.fields.reporter.as_deref()).is_some_and(|surface|
         registry.any_journal_by_surface(surface, |journal| journal.verified()) && !registry.has_reporter_surface(surface));
     let reported = (kind == Authority::Journal && !journal_named).then(|| case_style_start(text, core.start, previous_end))
-        .filter(|start| *start < core.start && CASE_VERSUS.is_match_screened(&text[*start..core.start])
-            && !text[*start..core.start].contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}']));
+        .filter(|start| {
+            let cs_start = previous_end.max(crate::text::window_start(text, *start, 48));
+            *start < core.start
+                && CASE_VERSUS.is_match_screened(&text[*start..core.start])
+                && !text[*start..core.start].contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}'])
+                && COMMENTED_SUBJECT.find_screened(&text[cs_start..*start]).is_none()
+        });
     let kind = if reported.is_some() { Authority::Case } else { kind };
     let has_section = anchor.reading.as_ref().is_some_and(crate::classify::Reading::has_section);
     // Parentheses inside a section identifier (1.401(a)-1) are not a
     // subdivision: the section's suffix is part of its core and its section.
     // A next citation that begins before this one's core ends leaves nothing to read after it.
-    let section_suffix = if has_section {
-        LAW_SUBDIVISION.captures_screened(text.get(source_core.end..limit).unwrap_or_default())
+    let section_suffix = if has_section && source_core.end < limit {
+        let mut cap = limit.min(source_core.end + 64);
+        while cap < limit && !text.is_char_boundary(cap) { cap += 1; }
+        LAW_SUBDIVISION.captures_screened(text.get(source_core.end..cap).unwrap_or_default())
             .and_then(|captures| captures.name("section_suffix"))
             .map(|suffix| source_core.end..source_core.end + suffix.end())
     } else { None };
@@ -396,8 +446,12 @@ fn full_citation(
     }
     // Read actual subdivisions here so `(a)` is never a parenthetical.
     let subdivision_start = section_suffix.as_ref().map_or(source_core.end, |suffix| suffix.end);
-    let subdivision = has_section
-        .then(|| LAW_SUBDIVISION.find_screened(text.get(subdivision_start..limit).unwrap_or_default()))
+    let subdivision = (has_section && subdivision_start < limit)
+        .then(|| {
+            let mut cap = limit.min(subdivision_start + 64);
+            while cap < limit && !text.is_char_boundary(cap) { cap += 1; }
+            LAW_SUBDIVISION.find_screened(text.get(subdivision_start..cap).unwrap_or_default())
+        })
         .flatten()
         .map(|matched| subdivision_start..subdivision_start + matched.end());
     let core_text = &text[core.clone()];
@@ -433,13 +487,24 @@ fn full_citation(
                 style_span_start(text, floor + blank, core.start)
                     .filter(|start| MATTER_STYLE.is_match_screened(&text[*start..core.start]))
             }).unwrap_or(core.start),
-        Authority::Case => case_style_start(text, core.start, previous_end),
+        Authority::Case => match anchor.claimed_style {
+            Some((cached_floor, cached_start))
+                if cached_floor == previous_end
+                    || (cached_floor <= previous_end
+                        && previous_end <= cached_start
+                        && cached_start <= core.start) =>
+            {
+                cached_start
+            }
+            _ => case_style_start(text, core.start, previous_end),
+        },
         Authority::Statute => statute_style_start(text, core.start, previous_end),
         Authority::Treaty => treaty_style_start(text, core.start, previous_end),
         // A dictionary or encyclopedia entry opens with its own title.
         _ if matches!(kind_reason, "dictionary_grammar" | "encyclopedia_grammar") => core.start,
         Authority::Journal | Authority::Book | Authority::ParliamentaryPaper | Authority::GovernmentDocument =>
             work_style_start(text, core.start, previous_end),
+        Authority::Webpage if kind_reason == "webpage" => work_style_start(text, core.start, previous_end),
         _ if matches!(kind_reason, "correspondence_grammar" | "archival_grammar") => work_style_start(text, core.start, previous_end),
         // An online-only source is styled with the publisher and title in
         // front of the link; every other unclassified span carries no
@@ -522,7 +587,9 @@ fn full_citation(
     let style_end = trim_style_end(text, styled_start, name_end);
     // A report left blank for a later volume, and the year before it, close a case's style ("Bean v. State, — Nev. —,
     // 398 P.2d 251"); the year is the decision's.
-    let blank = (kind == Authority::Case).then(|| BLANK_REPORT.captures_screened(&text[styled_start..style_end])).flatten();
+    let blank = (kind == Authority::Case && styled_start < style_end)
+        .then(|| BLANK_REPORT.captures_screened(&text[styled_start..style_end]))
+        .flatten();
     let blank_year = blank.as_ref().and_then(|captures| captures.name("year")).map(|year| year.as_str().to_owned());
     let style_end = blank.map_or(style_end, |captures| trim_style_end(text, styled_start, styled_start + captures.get(0).unwrap().start()));
     let observed_name = text[styled_start..style_end].trim_matches(|character: char| {
@@ -604,10 +671,10 @@ fn full_citation(
         // names an enactment or a treaty cites that enactment or treaty.
         let style = citation.style.as_ref().map_or("", |style| style.text.as_str());
         citation.authority = match citation.authority {
-            Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style).unwrap_or(false) =>
+            Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style) =>
                 Authority::GovernmentDocument,
             Authority::Journal if reported.is_some() => Authority::Case,
-            Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style).unwrap_or(false) =>
+            Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style) =>
                 if ["Treaty", "Agreement", "Convention", "Accord", "Covenant", "Protocol"].iter().any(|word| style.contains(word)) {
                     Authority::Treaty
                 } else { Authority::Statute },
@@ -622,6 +689,20 @@ fn full_citation(
     // Occurrence-only reading stops at the native occurrence fields.
     // Registry identity and source metadata belong to the full citation API.
     if options.is_none() { return citation; }
+    if citation.form == Form::Full && citation.authority.is_legislation() {
+        if let Some((loc_start, mut pins)) =
+            references::pre_of_locator(text, previous_end, citation.full_span.start)
+        {
+            citation.full_span = span(text, loc_start..citation.full_span.end);
+            if !pins.is_empty() {
+                pins.append(&mut citation.pinpoints);
+                citation.pinpoints = pins;
+                if !citation.reasons.iter().any(|r| r == "pinpoint_grammar") {
+                    citation.reasons.push("pinpoint_grammar".to_owned());
+                }
+            }
+        }
+    }
     citation.fields.extra = tail.extra;
     citation.fields.publisher = citation.fields.publisher.or(tail.publisher);
     citation.parties = citation.style.as_ref().filter(|_| citation.authority == Authority::Case)
@@ -795,7 +876,8 @@ fn cores_in(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Ve
     let mut cores = citation_anchors(text, options, scopes, enrich).into_iter().map(|anchor| Core::Full(Box::new(anchor))).collect::<Vec<_>>();
     if !enrich { return cores; }
     let taken = CitationRanges::new(cores.iter().map(|core| core.span().clone()));
-    cores.extend(back_reference_cores(text, &taken));
+    let back = crate::prof::measure(&crate::prof::BACK_REFS_NS, || back_reference_cores(text, &taken));
+    cores.extend(back);
     cores.sort_by_key(|core| core.span().start);
     let unknown = unknown_cores(text, &cores);
     cores.extend(unknown);
@@ -826,7 +908,24 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
         .flat_map(|note| [note.start, note.end]).collect::<Vec<_>>();
     scopes.sort_unstable();
     let mut cores = cores(text, options, &scopes, enrich);
-    if cores.is_empty() { return Vec::new(); }
+    if cores.is_empty() {
+        if !enrich {
+            return Vec::new();
+        }
+        let mut refs = case_name_references(
+            text,
+            &[],
+            options.early_references,
+            options.units.as_deref(),
+            options.split_tier,
+        );
+        refs.sort_by_key(|citation| citation.span.start);
+        postprocess::trim_outer_whitespace(text, &mut refs);
+        for (index, citation) in refs.iter_mut().enumerate() {
+            citation.index = index;
+        }
+        return refs;
+    }
     // A parenthetical short-form definition immediately after a core ("CPR Pt 35.6 (“CPR PD 35”)")
     // belongs to that citation rather than spawning a duplicate nested full citation.
     let mut keep = vec![true; cores.len()];
@@ -873,6 +972,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
     let gaps: Vec<std::cell::OnceCell<bool>> = (1..cores.len()).map(|_| std::cell::OnceCell::new()).collect();
     let gap = |at: usize| *gaps[at].get_or_init(|| metadata::parallel_gap(text,
         cores[at].span().end.min(cores[at + 1].span().start), cores[at + 1].span().start));
+    crate::prof::measure(&crate::prof::DISCOVER_LOOP_NS, || {
     for (index, core) in cores.iter().enumerate() {
         let core_span = core.span();
         let scope_end = if options.notes.is_some() {
@@ -891,7 +991,55 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
             .map_or(paragraph_end, |at| cores[at + 1].span().start.min(paragraph_end));
         let mut citation = match core {
             Core::Full(anchor) => full_citation(text, anchor, floor, limit, reach, enrich.then_some(options)),
-            Core::Back(span, back) => back_citation(text, span, back, floor, limit),
+            Core::Back(span, back) => {
+                // Never match hyphenated compound words like "supra-national" or "supra-constitutional".
+                if back.form == Form::Supra
+                    && text[span.end..].starts_with(['-', '\u{2013}', '\u{2014}'])
+                {
+                    continue;
+                }
+                let c = back_citation(text, span, back, floor, limit);
+                // Bare prose `"supra"` with no authority name, no note number, no pinpoint,
+                // no inline reference, and no enclosing parenthesis (e.g. "as discussed supra")
+                // is an internal prose cross-reference rather than an authority citation.
+                if c.form == Form::Supra {
+                    if c.style.is_none()
+                        && c.fields.note.is_none()
+                        && c.pinpoints.is_empty()
+                        && c.fields.inline_reference.is_none()
+                        && !back.oscola
+                        && !text[..span.start].ends_with('(')
+                    {
+                        continue;
+                    }
+                    // Internal prose cross-references ("See supra note 57 and accompanying text",
+                    // "(supra, at para. 94 of these reasons)") point to this document, not an authority.
+                    let after_end = (c.full_span.end + 48).min(text.len());
+                    let mut after_end = after_end;
+                    while after_end < text.len() && !text.is_char_boundary(after_end) {
+                        after_end += 1;
+                    }
+                    let tail_after = text[c.span.end..after_end]
+                        .split('\n')
+                        .next()
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
+                    if [
+                        "and accompanying text",
+                        "text accompanying",
+                        "of these reasons",
+                        "of this judgment",
+                        "of this opinion",
+                        "of this decision",
+                    ]
+                    .iter()
+                    .any(|p| tail_after.contains(p))
+                    {
+                        continue;
+                    }
+                }
+                c
+            }
             Core::Unknown(span, section) => {
                 let mut citation = blank_citation(text, Form::Unknown, Authority::Unknown, span.clone(), "section_symbol");
                 citation.fields.section = Some(section.clone());
@@ -925,16 +1073,19 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
         citations.push(citation);
         floors.push(floor);
     }
+    });
     let mut citations = join_links(text, join_legislation(text, citations));
     citations = postprocess::expand_ditto_reporter_id(text, citations);
     if enrich {
-        let references = case_name_references(
-            text,
-            &citations,
-            options.early_references,
-            options.units.as_deref(),
-            options.split_tier,
-        );
+        let references = crate::prof::measure(&crate::prof::CASE_NAME_REFS_NS, || {
+            case_name_references(
+                text,
+                &citations,
+                options.early_references,
+                options.units.as_deref(),
+                options.split_tier,
+            )
+        });
         citations.extend(references);
     }
     citations.sort_by_key(|citation| citation.span.start);

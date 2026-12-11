@@ -1,0 +1,1663 @@
+Justices and Political Loyalties: An Empirical Investigation of the Supreme Court of the Philippines, 1987–2020 Björn Dressel, Tomoo Inoue and Cristina Regina Bonoan
+
+The Philippine Supreme Court is considered one of Asia’s most activist courts. During the regime of President Rodrigo Duterte (2016–22), however, concerns grew about its independence. This article investigates determinants of the Court’s behavior since the country’s return to democracy in 1987, with particular attention to “loyalty effects”— the likelihood that justices will vote for the government more often when the president who appointed them is in ofﬁce. Drawing on a data set of seventy major political cases and sociobiographic proﬁles of the eighty-six justices who voted in them, we test for variables, including freshman effects and strategic defection toward the end of a presidential term. We ﬁnd that early years on the bench are closely associated with a vote for the appointer’s administration, and the end of a presidential term is weakly associated with a vote against. Under the Duterte administration, voting preferences have been more aligned with the appointer, and factional alliances of justices appointed by different presidential administrations mirror political alignments. These results have practical implications for the fragile constitutional democracy in the Philippines and contribute to understanding of loyalty dynamics in less institutionalized judicial settings.
+
+INTRODUCTION
+
+As countries in Asia have democratized over the last twenty-ﬁve years, claims have arisen that politics in the region has become more judicialized (Dressel 2012)—a trend well documented in other parts of the world (Tate and Vallinder 1995; Sieder, Schjolden, and Angell 2005). The increasing political engagement of courts has thus raised questions about their independence. There are perceptions that appointments to the high court may create a sense of obligation, with consequences for judicial decision making, particularly in high-proﬁle political cases. The “loyalty effects” discussed in the US context by Epstein and Posner (2016) are a growing concern for Asia’s young
+
+The authors would like to express their thanks to two extremely thoughtful anonymous reviewers for their comments, which greatly helped improve this article. Special thanks go to Dante B. Gatmaytan, Raul Sanchez-Urribarri, and Alexander Stroh for sharing their views and continuous support throughout the project.
+
+Volume 49, Issue 2, 955–979, May 2024 org/licenses/by/4.0/), which permits unrestricted re-use, distribution, and reproduction in any medium, provided the original work is properly cited.
+
+Law&
+
+Inquiry democracies, where populist leadership and executive assertiveness are increasingly testing constitutional checks and balances (Kenny 2018; Bünte and Thompson 2018; Croissant and Haynes 2021).
+
+The Supreme Court of the Philippines (SC) illustrates many of these concerns. A central institution in Asia’s oldest democracy, the SC was equipped with far-reaching review powers after democratic institutions were restored in 1986. It has since been called upon regularly to resolve high-proﬁle political cases in such diverse areas as economic policy, human rights, separation of powers, and executive prerogatives (Pangalangan 2014). Combined with its regular engagement in contested electoral matters, the SC is considered unusually activist for the region (Tate 1994; Dressel 2017).
+
+Although such high-level engagement makes it more politically vulnerable, as was the constitutional court in Thailand, the Philippine SC remains a respected institution, traditionally enjoying positive trust ratings in public polls. Nevertheless, scandals and controversial decisions have also caused ﬂuctuations over time in public approval (Deinla 2014). There is a perception that its justices are susceptible to partisanship due to a sense of loyalty born out of gratitude for their appointment to the Court (Agabin 2012,21–22). Meanwhile, the 2012 impeachment of Chief Justice (CJ) Renato Corona and the 2018 removal of CJ Sereno via a quo warranto writ are reminders that the SC is vulnerable to executive pressures (Dressel and Inoue 2018).
+
+Concerns over the erosion of judicial independence have reached new heights under President Duterte (2016–22). Emboldened by high public approval ratings, Duterte has undermined the post-Marcos liberal constitutional order through both legal and extralegal means (Dressel and Bonoan 2019). This heightened scrutiny of the SC’s willingness to defend the constitutional order after the declaration of martial law in Mindanao (2017–20), widespread human rights violations during the “war on drugs,” and a spike in killings of lawyers and judges. Combined with an unprecedented number of presidential appointees to the SC and a string of high-proﬁle decisions that appear to favor the Duterte administration, it is not surprising that public concerns about the SC’s independence have been mounting (Gatmaytan 2018; Ibarra 2020; Fonbuena, Gajet Buenafe, and Teodoro 2021).
+
+In light of these concerns, we asked the following questions: Other than the law, what factors might inﬂuence the decisions of judges in high-proﬁle cases? Do loyalty effects play a role in these cases? Also, does the length of time serving as a justice affect these loyalty dynamics? These questions are particularly relevant given the erosion of other democratic institutions. Moreover, by the time Duterte’s term ended in 2022, he had appointed all but two of the members of the SC.
+
+Compared to its peers in the region, the Philippine SC has been relatively well studied but conclusions about what inﬂuences judicial behavior have been far from clear. Empirical studies have drawn attention to the sociobiographic backgrounds of judges (Tate 1970; Gatmaytan and Magno 2011); tested for the impact of regime variables on court performance (Tate and Haynie 1993, 1994); and provided measures of ideological points for justices (Pellegrina, Escresa, and Garoupa 2014). Attitudinal and principal-agent-based models have suggested support for alignment of the performance between individual justices and the interests of the presidents who appointed them (Escresa and Garoupa 2012, 2013; Desierto 2015).
+
+On the other hand, qualitative studies have offered rich narratives of the transformation of the SC and the dynamics underpinning how it functions from political-institutional (Agabin 2012), historical-legal (Cruz and Cruz-Datu 2000), and investigative (Vitug 2010, 2012) perspectives. Most of these accounts explicitly acknowledge the importance of informal dynamics, such as presidential inﬂuence on nominations and court stacking; the personal characteristics that shape judicial leadership; or patterns of obligation, friendship, and loyalty to political actors that inﬂuence how justices decide cases. Nevertheless, evidence to support these dynamics has been largely anecdotal (although see Dressel and Inoue 2018).
+
+Here we draw on broader comparative judicial politics studies of loyalty effects in the judiciary (Epstein and Posner 2016; Leslie, Robinson, and Smyth 2021) and the pioneering empirical work of Escresa and Garoupa on the SC (Escresa and Garoupa 2012, 2013). As highlighted by numerous studies in the ﬁelds of economics, political science, and psychology, the dynamics of gratitude, obligation, and reciprocity that are born out of personal or professional ties can all result in relational ties that can override professional or ideological considerations (Finan and Schechter 2012; Baldwin 2013; Cruz, Labonne, and Querubín 2017; Leslie, Robinson, and Smyth 2021). It has been suggested that in the United States, justices may be willing to vote for the appointer out of a “sense of personal obligation” or gratitude (Scigliano 1971, 132; Epstein and Posner 2016, 408). Not surprisingly, such dynamics are even more intense within judicial systems dominated by patronage rather than merit-based appointments (Sanchez Urribarri 2010; Hausegger, Riddell, and Hennigar 2013; Epstein and Posner 2016).
+
+Extending such debates to the Philippines has much to offer not only for studies of the Philippine SC but also for broader comparative judicial politics scholarship. We hypothesize that executive inﬂuence and loyalty affect judicial decision making in highly political cases, given that ideological preferences can be hard to discern in the ﬂuid political context of the Philippines. Moreover, the unique single presidential term in the Philippines also offers new dynamics of interest to the comparative judicial behavior literature. Our study suggests that loyalty effects are mitigated by strategic considerations, as expressed at the end of the presidential term, but that it may be possible for presidential loyalties to extend beyond the term of the appointer when incoming presidents form alliances with their predecessors, as is suggested in factional voting behavior observed on the bench.
+
+To test for these assumptions, we use an original data set based on a three-step methodology for identifying megapolitical cases from 1987 through 2020. Following
+
+Ran Hirschl, we deﬁne megapolitical cases as those that go beyond issues of procedural justice and political salience to include “core political controversies that deﬁne (and often divide) whole polities” (Hirschl 2006, 725). As we outline in detail below, we identiﬁed seventy cases from 1987 to 2020 and constructed sociobiographic proﬁles of the eighty-six SC justices who served during this period. We then tested patterns of judicial alignment and dissent in the seventy cases to explore the extent to which members of the Court have taken a counter-majoritarian role in the political system.
+
+First, our analysis of descriptive data and the results of the regression analyses for our high-proﬁle cases for our sampling period (1987–2020) lend support to beliefs that appointees of a sitting administration are more likely to vote for that administration. Second, justices are more likely to vote for the administration in the ﬁrst year of their appointment. Finally, a closer look at the cases decided under the Duterte administration also reveals patterns not previously considered in the literature. Among them, votes in favor of the government have increased and loyalties illustrated in the data set have become more pronounced under Duterte. Equally interesting, the voting patterns of cohorts of presidential appointees demonstrate broader factional alignments among SC justices. For instance, not only are Duterte appointees regularly voting together but, particularly early in his presidency, their votes seem to be aligned with the votes of justices appointed by President Gloria Macapagal Arroyo (2001–10). The alignment votes thus regularly left in the minority the appointees of President Aquino III (2010–16). This apparent alignment explains high dissent rates but also suggests a pattern of factional alliances among justices based on presidential administrations. Rather than ideological afﬁnities, these alignments raise the question of how deeply the SC itself might be embedded in the political dynamics of the Philippines.
+
+To illustrate the argument, the article is structured as follows: First we address the SC’s institutional background and historical performance with particular attention to the nomination process. We then brieﬂy summarize the theories of judicial behavior and the guiding hypothesis of the study. After the data set is described, we discuss the empirical results, with particular attention to the Duterte period, and then articulate our conclusions.
+
+SUPREME COURT: ESTABLISHMENT, POWERS, AND PERFORMANCE
+
+The Philippine SC has been central to the country’s political system since it was established in 1901. Modeled after the US judicial system, it became part of the Commonwealth of the Philippines in 1935. It became the top court when independence in 1946 abolished the appellate functions of the US Supreme Court. Although its role is occasionally contested, the SC has been regularly called upon to review cases with policy consequences. During the authoritarian government of President Ferdinand Marcos (1965–86), it was generally viewed as having succumbed to the executive, which prompted President Corazon Aquino (1986–92) to repopulate the bench upon the return to democracy.
+
+Under the 1987 Constitution, the SC is at the apex of the Philippine court system with oversight of (1) the three levels of courts of criminal and civil jurisdiction; (2) the tax courts; (3) the special antigraft court; and (4) quasi-judicial agencies. The SC and lower courts are vested with the power of judicial review. The SC has both original and appellate jurisdiction and administrative supervision over all courts and court personnel.
+
+As a direct reaction to the Martial Law period (1972–81), the 1987 Constitution expanded SC review powers (article VIII, section 1). Safeguards for judicial independence have also been reinforced (article VIII, sections 2–6). Judges enjoy security of tenure (article VIII, sections 10–11). The salaries of judges may not be reduced; the judiciary was granted ﬁscal autonomy and the legislature may not reduce its budget below the appropriation for the previous year (article VIII, section 3). Nor may Congress deprive the SC of jurisdiction over cases enumerated in section 5 of article VIII. Furthermore, the SC supervises all lower courts, with the power to discipline all judges and lawyers (article VIII, section 6). It appoints all court ofﬁcials and employees in accordance with the Civil Service Law (article VIII, section 5(6)).
+
+The SC is composed of a Chief Justice (CJ) and fourteen Associate Justices, whom the president appoints from a shortlist of candidates provided by the independent Judicial and Bar Council (JBC). The JBC, established by the 1987 Constitution, was meant to establish a merit-based appointment system that insulates judicial appointments from traditional politics. Yet executive inﬂuence remains given that the president appoints some members of the JBC. This includes the secretary of justice, who is an ex ofﬁcio member, and the four regular members of the JBC (a law professor, a retired SC justice, a member of the Integrated Bar of the Philippines, and a representative of the private sector).
+
+Qualiﬁcations for the bench are stringent: SC justices must be at least forty years old and have at least ﬁfteen years of experience as a lower court judge or a practicing lawyer (article VIII, section 7). Most SC justices have been judges, although academic appointments are common (see the ﬁfth section, below). Unless they resign earlier or are impeached, justices must retire at age seventy.
+
+The SC may sit en banc or in groups of three, ﬁve, or seven justices (article VIII, section 4(1)). En banc cases are decided by a majority of the justices who took part in and voted based on the deliberations (article VIII, section 4(2)). Separate opinions are allowed, but the majority opinion that resolves the case is written by an assigned judge, the ponente.
+
+Compared to other high courts in Asia, the Philippine SC accepts a larger number and a wider range of cases. Although the caseload dropped from 11,810 in 2006 to 3,778 in 2020 (see Figure 1), de-clogging its docket remains a challenge, partly because the number of cases disposed of annually has dropped from 5,302 cases in 2006 to 3,605 in 2020. Thus, with 8,818 cases pending in 2020, the SC carries forward a backlog each year. Backlogs and undue delays exemplify the challenges confronting every court in the country—ranging from low functional efﬁciency to limited access to justice for the poor, despite decades of donor-supported judicial reform projects.
+
+Although SC decisions are still of high quality despite the demanding workload, scandals have jeopardized the Court’s reputation and stability. Justices have been threatened with impeachment, although only CJ Corona was successfully impeached. More recently, the majority of SC members voted via a quo warranto writ to remove CJ Sereno (2012–18). Some observers saw the move as not only legally problematic but possibly part of a Duterte agenda to remove one of his staunchest critics on the bench.
+
+Public concerns over executive inﬂuence have plagued the SC, particularly in highly political decisions (Gatmaytan 2015). These concerns have intensiﬁed under the Duterte administration (2016–22), given the high number of controversial cases decided in favor of the government as well as removal, early resignations, retirements, and short-term appointments of justices since he was elected (see Table 3, below).
+
+THEORY AND HYPOTHESIS
+
+The literature on judicial behavior has identiﬁed variables that enter into decision making by high courts (see overview by Baum 2006; Roux 2018). Personal attributes and attitudes matter (e.g., policy and outcome preferences). Interactions within the bench may also play a role (natural pressure for consensus; concern for court reputation; a common desire to empower the court over competing political and judicial actors).
+
+FIGURE 1.
+
+Supreme Court Caseload, 2006–20.
+
+Source: Judiciary Annual Reports.
+
+The Philippine Supreme Court Bench, 1987–2020
+
+President:
+
+Aquino I Ramos Estrada Arroyo
+
+Aquino III Duterte Total
+
+Number Appointed
+
+24
+
+14 6
+
+21
+
+6
+
+15 86
+
+Gender %
+
+Male
+
+83
+
+100 67
+
+81
+
+67
+
+80 83
+
+Female
+
+17
+
+0 33
+
+19
+
+33
+
+20 17
+
+University %
+
+University of Philippines
+
+71
+
+43 33
+
+38
+
+33
+
+7 42
+
+Ateneo de Manila
+
+13
+
+0 17
+
+24
+
+50
+
+27 19
+
+University
+
+University of Santo
+
+805050 78
+
+Tomas
+
+Far Eastern University
+
+0
+
+14 0
+
+0
+
+0
+
+0 2
+
+Manuel L. Quezon
+
+4
+
+14 0
+
+10
+
+0
+
+0 6
+
+University
+
+San Beda
+
+4
+
+14 0
+
+14
+
+17
+
+40 15
+
+Other
+
+0
+
+14 0
+
+10
+
+0
+
+20 8
+
+Prior Position
+
+Judiciary
+
+50
+
+71 83
+
+67
+
+33
+
+100 67
+
+%
+
+Academe
+
+17
+
+7 0
+
+5
+
+33
+
+0 9
+
+Executive
+
+0
+
+7 0
+
+14
+
+33
+
+0 7
+
+Private
+
+29
+
+14 0
+
+14
+
+0
+
+0 14
+
+Other
+
+4
+
+0 17
+
+0
+
+0
+
+0 2
+
+Region %
+
+Luzon
+
+75
+
+93 83
+
+81
+
+83
+
+67 79
+
+Visayas
+
+17
+
+7 17
+
+10
+
+17
+
+27 15
+
+Mindanao
+
+8
+
+0 0
+
+10
+
+0
+
+7 6
+
+Source: Data from SC records. Due to rounding, the totals may not add up to 100%. For universities, the Other category includes: Ateneo de Davao, Francisco Law School, Lyceum,
+
+Quezon, San Carlos, University of the East, and University of the Visayas. For prior position, the Other category includes the Commission on Elections (COMELEC) and the legislature (House of Representatives and Senate).
+
+TABLE 2.
+
+Reasons for Leaving the Bench, 1986–2020
+
+Reason
+
+Number
+
+Percentage (%)
+
+Retirement
+
+73
+
+85
+
+Resignation
+
+10
+
+12
+
+Removal
+
+2
+
+2
+
+Death in Ofﬁce
+
+1
+
+1
+
+Total
+
+86
+
+100
+
+Note: Up to three days earlier than the mandatory date of retirement is classiﬁed as a normal retirement. Resignation includes early retirement for unknown reasons (7), reappointments, and running for other ofﬁces (3).
+
+Party politics may have some inﬂuence, including loyalty to the appointer. Finally, these variables interact within speciﬁc constitutional and doctrinal contexts, some with more, some with less legal formalism.
+
+The theory a scholar follows affects the relative importance of these variables. For instance, the legal model assumes that judges decide in conformity with laws and pre-cedent (Bailey and Maltzman 2011). It supports an image of judges as neutral and apolitical, using technical interpretation to ascertain the law that best applies to a given case (Shapiro 1981). Attitudinal theorists argue, however, that ideological positions and policy preferences shape judicial decisions (Segal and Spaeth 1993, 2002). They down-play the inﬂuence of the letter of the law and see judges as focused on legal policy. The strategic model of judicial decision making, also guided by the notion of judicial policy preferences, acknowledges that judges take into account the views of other actors and the institutional context—and may even deviate from a preferred outcome to do so (Epstein and Knight 2013; Spiller and Gely 2010).
+
+A full discussion of these theories is beyond the scope of this article (see, for a comprehensive overview of the literature, Baum 1994; Whittington 2000). What is clear, though, is that while different models have increasingly incorporated ideas from each other and widened their scope, capturing dimensions such as loyalty effects has been difﬁcult because the loyalty is to a person (e.g., the appointer) rather than an organized group (e.g., parties) or an idea (e.g., ideology); nor is the propensity to make sacriﬁces to the beneﬁt of another person a purely rational, strategic undertaking.
+
+In fact, there is growing acknowledgment of potential loyalty effects—whether anchored in a quid pro quo between actors, a cultural sense of reciprocity, or a psychological notion of gratitude that compels the beneﬁciary to reciprocate (Epstein and Posner 2016, 408). These dynamics add a layer of constraints on judicial behavior that are not considered in traditional attitudinal or even strategic models used to explain the success of the executive in high-proﬁle political cases.
+
+If loyalty effects are at play in the US Supreme Court, what about in settings where institutions are weaker and judges remain embedded in personalized politics and strong informal networks?
+
+TABLE 3.
+
+Average Tenure of Justices by Administration
+
+Name of President
+
+Average Tenure
+
+Corazon C. Aquino
+
+7.39
+
+Fidel V. Ramos
+
+6.62
+
+Joseph Ejercito Estrada
+
+4.97
+
+Gloria Macapagal Arroyo
+
+7.91
+
+Benigno Aquino III
+
+10.56
+
+Rodrigo Duterte
+
+6.18
+
+Average time on the bench
+
+7.23
+
+Note: For incumbent justices, the numbers are calculated assuming that they would serve until mandatory retirement.
+
+Recent academic debates have raised concerns about how well certain models travel beyond the West (Roux 2015; Dressel, Sanchez Urribarri, and Stroh 2018). In many transitional economies, institutions are weaker and clientelistic, highly relational, and ideological faultlines are difﬁcult to determine—or irrelevant. Thus whether for emotional-psychological or sociocultural reasons, judges might be inﬂuenced by loyalty to a particular political patron or a network of relational alliances. While this does not preclude judges from strategic considerations, it raises the question of whether and to what extent loyalties to the appointer are maintained, changed, or refuted as judges navigate high-proﬁle cases.
+
+In response, we propose a model that has been loosely identiﬁed as strategic. Taking inspiration from the work of Epstein and Posner on the US Supreme Court (2016) and Escresa and Garoupa (2013, 2012) on the Philippine Supreme Court, we use the model to test some critiques of the behavior of judges—how executive appointments might have shaped voting in megapolitical cases, possible potential “loyalty effects,” and whether the length of time they have served on the bench has any effect.
+
+We test for three hypotheses that relate to a strategic understanding of how SC justices behave:H1. Judges deciding cases during the administration of the president who appointed them are more likely to vote for the government in high-proﬁle cases than those appointed by previous presidents. This seeks to capture the loyalty and strategic alignment to the appointer that many scholars have acknowledged (Epstein and Posner 2016), which in the context of the Philippines might be reinforced by a cultural sense of obligation and gratitude (utang na loob) and of group conformity (pakikisama) often described in the literature (Agabin 2012, 22).H2. Judges are more likely to vote for the administration in the ﬁrst year on the bench than later in their tenure. This captures the “freshman effect” described in studies of the US Supreme Court (Bowen and Scheb 1993; Hagle 1993). Reasons cited for this include bewilderment, disorientation, and peer pressure, but for the Philippines, we also posit more deference earlier in the term based on a cultural sense of gratitude (see H1).H3. There are distinct differences in behavior among presidential appointees. This tests claims by court observers and academics that the justices appointed by Duterte are more likely to vote for the administration than previous generations of appointees (Ibarra 2020; Gatmaytan 2020).
+
+Our ﬁrst step is to provide statistics to describe the SC bench over time. Then we look more closely at the voting behavior of individual justices, supported by inferential statistics on how personal traits may account for individual votes in the cases sampled.
+
+DATA SET
+
+We analyzed decisions promulgated by the Philippine SC from 1986 to 2020 (see Table A3) to identify cases that were megapolitical. Drawing on a case selection methodology developed by Kapiszewski (2011), we selected our cases in three steps based on (1) coverage on the ﬁrst two pages in two major news articles (e.g., in Philippines
+
+Case Outcome by President, 1986–2019
+
+Administration
+
+Against
+
+For
+
+Number of
+
+President
+
+Term of Ofﬁce
+
+(Percent)
+
+(Percent)
+
+Decisions
+
+Corazon C. Aquino
+
+1986/2/25–1992/6/30
+
+0
+
+100
+
+8
+
+Fidel V. Ramos
+
+1992/6/30–1998/6/30
+
+40
+
+60
+
+5
+
+Joseph Ejercito Estrada
+
+1998/6/30–2001/1/20
+
+0
+
+100
+
+2
+
+Gloria Macapagal Arroyo
+
+2001/1/20–2010/6/30
+
+50
+
+50
+
+20
+
+Benigno Aquino
+
+2010/6/30–2016/6/30
+
+50
+
+50
+
+16
+
+Rodrigo Duterte
+
+2016/6/30–2022/6/30
+
+11
+
+89
+
+19
+
+Total
+
+31
+
+69
+
+70
+
+FIGURE 2.
+
+Dynamics of Deciding Votes.
+
+Note: Dots in panel (a) represent the proportion of pro-administration to total votes of justices (progov_ratio), calculated for each decision; dots in panel (b) show the proportion of decisions with dissenting votes per year (dissent). A dot takes a value of 1 if all the decisions made in a given year involved at least one dissenting vote, 0 if all decisions were unanimous. The horizontal axis is the year the case was decided. The red line shows the three-year centered moving average values over time.
+
+TABLE 5.
+
+Number of Coinciding Votes and Their Percentages, Duterte Administration (2016–20)
+
+Note: The numbers in the left column and the ﬁrst row represent judges in order of appointment. Judges numbered 1 to 9 in the table were appointed by President Arroyo, 10 to 15 by President Aquino, and 16 and above by President Duterte. Numbers in the left-lower triangle of this table represent “coinciding votes/total votes” by a pair of justices. Numbers in the right-upper triangle report the percentages of coinciding votes. There were no votes observed for the gray areas.
+
+Inquirer, Philippines Star); (2) citations in articles about the SC in law publications (e.g., constitutional law commentary, academic books, law journals, and constitutional law syllabi); and (3) vetting by leading local constitutional law experts both in terms of initial identiﬁcation and conﬁrmation of ﬁnal case list. This three-stage triangulation process allowed us to (a) comprehensively capture the universe of cases, and (b) narrow them down to those megapolitical cases most aligned with the framework suggested by Hirschl (2008).
+
+While only a small fraction of cases decided by the Supreme Court, these cases are of special interest to us as we can reasonably expect that personal and political factors would matter more to decisions in megapolitical cases in part because of the political high stakes as well as the lack of long-standing legal doctrine for decisions on novel matters.
+
+The individual votes of each justice in the seventy cases constitute 940 observations. The outcome of interest, the dependent variable in the regression, is a vote against the incumbent administration. From the sociobiographic data on the eighty-six justices appointed between 1986 to 2020 who voted in these cases, we identify details such as time on the bench, university afﬁliation, gender, professional career, and previous workplace.
+
+FINDINGS
+
+We begin by using descriptive statistics to demonstrate the evolution of the bench over the sample period. We then analyze individual voting patterns by case types, Chief Justice tenure, and presidential term. Finally, we apply regression analyses.
+
+The Bench
+
+The sample period coincides with the administrations of Presidents Corazon Aquino (1986–92); Fidel V. Ramos (1992–98); Joseph Estrada (1998–2001); Gloria Macapagal Arroyo (2001–10); Benigno Aquino III (2010–16); and Rodrigo Duterte (2016–22). Of the eighty-six justices the majority were appointed after 1986 during Corazon Aquino’s renewal of the bench and Macapagal Arroyo’s extended term (Table 1).
+
+SC membership has not been diverse. For instance, while women were appointed to the bench early (unlike in peer courts in Asia) on the SC, there have been far fewer women than men. Similarly, although the Philippines has an estimated 105 law schools, alumni of only twelve schools have been appointed to the SC. The University of the Philippines and the Ateneo de Manila University account for about 61 percent (ﬁfty-two of eighty-six) of the justices who have served on the Supreme Court since 1986. Relative to population, justices from Luzon are overrepresented (79 percent) and those from Mindanao are severely underrepresented (6 percent)—an illustration of the traditional bias of elite socialization in the capital, Manila, and surrounding Luzon. Most justices have been appointed from within the judiciary (67 percent), followed by the private sector (14 percent), academe (9 percent), and the executive branch (7 percent).
+
+The backgrounds of appointees by administrations can vary considerably, which hints at how much each president’s preferences might inﬂuence appointments. There is a recent rise to the bench of San Beda law graduates from an average of 10 percent pre-Duterte to 40 percent during his presidency. Duterte graduated from San Beda. There is a similar increase of appointees from Mindanao and the Visayas—regions closely tied to his power base—from an average of 18 percent pre-Duterte to 33 percent currently. Moreover, all his appointees have been career judges, who dominate the SC bench, with the majority in the past being elevated from the Court of Appeals (79 percent) and the specialized Sandiganbayan Anti-Corruption Court (10 percent).
+
+Marginal Probabilities Calculated from Probit Regression Results
+
+Models
+
+Variable
+
+(1)
+
+(2)
+
+(3)
+
+(4)
+
+(5) appointer (H1)
+
+0.149***
+
+0.141***
+
+0.152 ***
+
+0.142***
+
+0.164***
+
+(0.051)
+
+(0.052)
+
+(0.057)
+
+(0.053)
+
+(0.047) ﬁrst-year appointee (H2)
+
+0.196***
+
+0.178***
+
+0.174***
+
+0.192***
+
+0.150**
+
+(0.061)
+
+(0.059)
+
+(0.062)
+
+(0.058)
+
+(0.060) female
+
+−0.047
+
+−0.071**
+
+−0.048
+
+−0.048
+
+−0.018
+
+(0.030)
+
+(0.036)
+
+(0.032)
+
+(0.031)
+
+(0.028) remaining years of justice
+
+−0.012**
+
+−0.010**
+
+−0.013**
+
+−0.012**
+
+−0.012**
+
+(0.005)
+
+(0.004)
+
+(0.005)
+
+(0.005)
+
+(0.005) remaining years of president
+
+0.012
+
+0.013
+
+0.015
+
+0.010
+
+0.017
+
+(0.022)
+
+(0.022)
+
+(0.021)
+
+(0.021)
+
+(0.021)
+
+Number of total votes
+
+940
+
+940
+
+921
+
+940
+
+940
+
+Number of cases (clusters)
+
+70
+
+70
+
+70
+
+70
+
+70
+
+McFadden’s R
+
+0.046
+
+0.052
+
+0.049
+
+0.053
+
+0.098
+
+Count R
+
+0.663
+
+0.640
+
+0.642
+
+0.666
+
+0.657
+
+Additional dummies none prior-job alma mater case type president
+
+Note: STATA17 is used for estimation. Additional dummy variables are included in Models (2) to
+
+(5). Since the votes on decisions by individual justices are likely to be dependent, cluster robust standard errors are reported in parentheses. ***, **, and * indicate the signiﬁcance at 1%, 5%, and 10%. Count R is the proportion of correctly classiﬁed predictions, by setting the threshold at 0.5.
+
+The composition of the bench raises questions about how successful the institutional arrangements are for both the nomination procedures of the Judicial and Bar Council (JBC) and the ﬁnal presidential appointment. The JBC was created by the 1987 Constitution to insulate judicial appointments from politics and ensure that appointees are of proven competence, probity, and independence; previously, justices were conﬁrmed by the congressional commission on appointments, which was seen as favoring judges who had a backer (padrino) in the commission. The JBC was also the result of concerns about the unrestrained presidential discretion of Marcos after Congress was abolished in 1973 (Vitug 2010, 108).
+
+However, considering how traditional informal channels may still inﬂuence judicial appointments, it is questionable whether the JBC has operated as ideally intended. For instance, not only does the executive still appoint most of the JBC members, but justices appear to be recruited from a shallow pool of candidates with often overlapping social circles and professional trajectories (Gatmaytan and Magno 2011). The result is politicized nomination and appointment processes that often lack transparency despite recent efforts by the JBC for greater transparency and public engagement.
+
+Pro-Government Votes by Newly Appointed Justices by Administration
+
+Models
+
+Administration
+
+(1)
+
+(2)
+
+(3)
+
+(4)
+
+(5)
+
+Fidel V. Ramos
+
+0.074
+
+-0.002
+
+0.049
+
+0.075
+
+0.074
+
+(0.099)
+
+(0.101)
+
+(0.091)
+
+(0.099)
+
+(0.099)
+
+Joseph Ejercito Estrada
+
+0.144
+
+0.134
+
+0.134
+
+0.144
+
+0.144
+
+(0.106)
+
+(0.101)
+
+(0.096)
+
+(0.101)
+
+(0.106)
+
+Gloria Macapagal Arroyo
+
+0.102
+
+0.100
+
+0.084
+
+0.101
+
+0.102
+
+(0.078)
+
+(0.076)
+
+(0.080)
+
+(0.071)
+
+(0.078)
+
+Benigno Aquino
+
+0.162
+
+0.197*
+
+0.161
+
+0.166
+
+0.162
+
+(0.107)
+
+(0.106)
+
+(0.116)
+
+(0.107)
+
+(0.107)
+
+Rodrigo Duterte
+
+0.264***
+
+0.237***
+
+0.240***
+
+0.265***
+
+0.264***
+
+(0.052)
+
+(0.052)
+
+(0.054)
+
+(0.055)
+
+(0.052)
+
+Number of total votes
+
+940
+
+940
+
+940
+
+940
+
+940
+
+Number of cases (clusters)
+
+70
+
+70
+
+70
+
+70
+
+70
+
+McFadden’s R
+
+0.1059
+
+0.1161
+
+0.1190
+
+0.1081
+
+0.1059
+
+Count R
+
+0.6543
+
+0.6787
+
+0.6521
+
+0.6479
+
+0.6543
+
+Additional dummies none prior-job alma mater case type president
+
+Note: Models in Table 6 are extended by including the interaction terms of the appointer and a set of president dummy variables. For the Corazon Aquino period (1987–92), the probabilities were not calculated since all the justices were newly appointed.
+
+Nevertheless, the bench has been relatively stable, with an average tenure of 7.23 years over the sample period. The overwhelming majority of justices retire at seventy, although there are rare resignations (e.g., for medical reasons) and dismissals (Table 2).
+
+There are substantial differences in judicial tenure by presidential administrations, and a slight tendency to appoint judges for longer terms toward the end of the presidential term. The trend is most evident under Duterte. Reinforced by a number of resignations, the estimated average term of a justice appointed by Duterte in the past two years was 6.39 years or almost double the 3.82-year average tenure of appointees in the ﬁrst two years of his administration.
+
+The appointments and turnovers might suggest that the president has some strategic considerations. Since the removal of Sereno in 2018, Duterte has appointed four CJs; his ﬁrst appointee served less than two months. This revolving door policy extends to appointments of Associate Justices, with Duterte appointing relatively older justices with short tenures especially in the ﬁrst two years of his presidency (Fonbuena, Gajet Buenafe, and Teodoro 2021). There have also been an unprecedented number of early retirements under Duterte, with one CJ and three Associate Justices retiring before the mandatory age of seventy, much to the bewilderment of observers. The fast turnover of SC membership since 2016 has resulted in a lack of continuity in leadership and likely contributed to inefﬁciencies and delays.
+
+Voting Patterns, 1986–2020
+
+The number of megapolitical cases has risen gradually over time to peak in 2019; these often involve disputes between branches of government, as reﬂected in the distribution of cases by category. Almost a third involved issues of separation of powers (31 percent), followed by executive prerogatives (23 percent) and the bill of rights (19 percent). The remaining 27 percent dealt with economic matters (11 percent), elections (10 percent), and corruption (6 percent). Although forty-three cases (61 percent) had at least one dissenter, the other twenty-seven were unanimous decisions (39 percent).
+
+Of the seventy cases, the Supreme Court decided almost 69 percent for and only 31 percent against the sitting government. Table A2 in the appendix summarizes case outcomes by type of case. The SC voted most often against the government in cases involving corruption (50 percent), elections (43 percent), and economic matters (38 percent). The majority of cases dealing with executive prerogatives (81 percent), bill of rights (69 percent), and separation of powers (68 percent) were decided for the government.
+
+The percentage of antigovernment votes spiked in 1997, 2006, and 2010. In both 2006 and 2010, Macapagal Arroyo was the president (Table 4). Since 2015, antigovernment votes have noticeably declined. The three-year centered moving average (red line, Figure 2) has since declined further, with the SC almost consistently ruling for the Duterte administration.
+
+Nevertheless, dissenting votes have remained high throughout the sample period, with peaks in 1995/1996 and 2011. Since 2015, despite a noticeable decline in antigovernment decisions, the dissent rate was still >0.6, indicating considerable disagreement among the SC justices (Figure 2).
+
+High levels of dissent indicate another important factor: the role of “factions” of justices appointed by the same president. The SC under Duterte illustrates this dynamic well (Figure 2): justices appointed by the politically aligned administrations of Macapagal Arroyo and Duterte tend to vote together, and those appointed by the opposing political camp (e.g., Aquino III) often join the dissenters (Table 5). The pattern was particularly evident as the Duterte administration began, when appointees from all three administrations were present. It became less pronounced as retiring justices were replaced. By 2020, eleven justices had been appointed by Duterte, three by Aquino III, and only one by Arroyo.
+
+Individual Voting and Regression Findings
+
+The voting records of individual justices reveal major differences in votes both for and against the government and in dissents. For instance, in our sample of eighty-six justices, four have not voted in megapolitical cases. Of the other eighty-two, forty-four have dissented from a majority opinion, and thirty-eight never dissented. That raises another question: do individual traits shape the voting patterns of SC justices? To ﬁnd out, we engaged in basic regression analysis:
+
+Our dependent variable (vote_for_government) is binary, with a value of one if the vote is for the administration, zero otherwise. Of the independent variables, those related to our hypotheses that relate to a strategic understanding of how justices might behave are:
+
+• appointer: a dummy variable that that indicates if the justice is appointed by the current administration (H1)
+
+• ﬁrst-year_appointee: a dummy variable that represents a newly appointed justice who votes in a decision within a year of his or her appointment to the bench (H2)
+
+We also added control variables that represent a justice’s characteristics and those possibly affecting a decision. Those include: gender, age, previous jobs, the law school from which the justice graduated, the type of cases, and under which presidential administration the case was decided. To capture the age effect, we constructed a variable (remaining_years_of_justice) that measures how much longer a justice was likely to serve before mandatory retirement when the decision was promulgated. Moreover, a variable (remaining_years_of_president) was added to control if decisions against the current administration are more likely toward the end of the single six-year presidential term, in line with possible strategic defection known from the literature (Helmke 2002).
+
+The distribution of the 940 votes by the eighty-two justices in the seventy cases identiﬁed is far from balanced. The number of votes of individual justices ranged from 1 to 46, with the average being 11.5 votes, the median 9, and the mode 7. Therefore, a pooled cross-section Probit model was used, and the parameters are estimated by maximum likelihood. To account for the possible lack of independence among individuals voting on a case, observations were clustered by cases and the cluster robust standard errors of the estimated parameters were calculated.
+
+Table 6 summarizes the marginal probabilities of important variables with various speciﬁcations. Model (1) is the benchmark model. In Models (2) to (5), dummy variables are added in order to control for various factors that may affect the decision. Since these control variables are dummy variables, rather than including everything at the same time, we added them to the benchmark model to see if the choice affects the results substantially. Although the reported marginal probability varies slightly by model, qualitative ﬁndings, as summarized below, are robust across models.
+
+Further, we investigate whether this voting behavior varies by presidential administration, giving special attention to variations of the appointer effect. We have extended the regression model so that the coefﬁcient of appointer varies by president. Table 7 reports the corresponding marginal probabilities, representing a probability of pro-government ruling by justices newly appointed over incumbent justices, by administration.
+
+While the sample is small and the results should be interpreted cautiously, the tendency is robust across different speciﬁcations with different control variables for the following main ﬁndings:
+
+1.
+
+The coefﬁcient of appointer is positive. This implies that if the justice was appointed by the current president, this signiﬁcantly increases the probability of a pro-government vote, as hypothesized in H1. The tendency is robust and about 15 percent higher.
+
+2.
+
+The coefﬁcient of ﬁrst-year_appointee is also positive and statistically signiﬁcant. The probability of pro-government votes is roughly 20 percent higher for freshmen, which is consistent with H2.
+
+3.
+
+Finally, Duterte-appointed justices appear to have a probability of voting in favor of his administration that is higher by about 25 percent than the probability of justices appointed by Duterte’s predecessors voting in favor of the presidents that appointed them.
+
+Combined, the results show that there are loyalty effects across administrations. These loyalty effects wax and wane depending on time on the bench, and they have been more pronounced under the Duterte administration.
+
+CONCLUSION
+
+The Supreme Court of the Philippines offers a fascinating but complex opportunity to study judicial behavior. One of the oldest courts in Asia, its powers and inﬂuence have waxed and waned throughout its 120-year history. During the Marcos dictatorship, it was widely perceived as having succumbed to the executive, but the return to democracy in 1987 saw an expansion of its powers. It has since emerged as one of the most recognized political institutions in the Philippines and one of the most activist courts in the region. And yet, as might be expected from an institution that has generally operated within a “low-quality” presidential democracy marked by elite dominance, institutional weakness, and widespread abuse of the highest ofﬁce (Hutchcroft and Rocamora 2003), the SC has also struggled to insulate itself against executive inﬂuence and elite inﬁghting. As a result, it has been accused of partisan behavior in high-proﬁle political cases—problems that have attracted renewed attention given the erosion of democracy since 2016.
+
+Taking these public and academic concerns as a starting point, this article offers an extension of empirical scholarship on the behavior of SC justices in high-proﬁle political cases, with particular attention to loyalty effects. Often legally ambiguous, megapolitical cases are particularly suited for investigation because it would be reasonable that strategic behavior, novelty of issues, as well as loyalty dynamics might come into play as they are being decided. While not a replacement for legal-interpretivist scholarship, our ﬁndings offer a nuanced and empirically grounded perspective on the SC track record over four decades and whether a new pattern of behavior has emerged under the populist-authoritarian rule of President Duterte.
+
+With particular attention to possible loyalty effects, our study offers support for some claims. As H1 postulated, justices voting on cases resolved during the incumbency of the president who appointed them are more likely than those appointed by previous presidents to vote for the government in high-proﬁle cases. The effect is statistically signiﬁcant across all model speciﬁcations.
+
+For H2, the “freshman effect,” we found that justices in the ﬁrst year of their appointment are more likely to vote for the appointing president; among possible reasons are bewilderment, disorientation, or peer pressure. What precise dynamic is at play is hard to discern, but in a context like the Philippines, these could be reinforced by a culture of gratitude (utang na loob) and a sense of group conformity (pakikisama) previously described in the literature (Torres 1985, 494; Agabin 2012).
+
+Finally, for H3, we found distinct differences in the behavior of justices in different administrations. In particular, ﬁndings in H1 are particularly pronounced under Duterte: the probability of Duterte appointees voting in favor of his administration is signiﬁcantly higher than justices voting for the administrations of his predecessors who appointed them. Given his already numerous appointments, this ﬁnding may have major practical implications.
+
+We note that under the Duterte administration, the SC continues to demonstrate judicial activism in high-proﬁle cases. The number of megapolitical cases decided peaked in 2019 with a high number of disputes between branches of government. And while votes against the administration have been notably in decline under Duterte, dissents by SC justices have remained high. These suggest not only a degree of independence but also possible factional dynamics aligned with loyalties to appointing administrations.
+
+There is much room to speculate why these patterns, both expected and unexpected, occur. What is clear is that traditional models of judicial behavior travel with difﬁculty to the Philippines: ideological afﬁnities on the bench seem almost nonexistent and policy views are difﬁcult to discern. Political parties and presidential elections are largely guided by personality preferences rather than programmatic policies.
+
+Instead, our ﬁndings show that the Philippine SC draws attention to some less understood informal dynamics of presidential loyalties and related factional networks on the bench. Formed as part of small educational and professional pathways and reinforced by a culture or a debt of gratitude (utang na loob) and sense of group conformity (pakikisama), informal dynamics may shape judicial behavior in ways that strategic models do not account for. For instance, as suggested by our ﬁndings in high-proﬁle cases, social network dynamics reinforce votes for the appointer and voting coalitions, and dissents mirror alliances between presidential administrations.
+
+This is not to imply that the SC and its justices do not have agency. The Supreme Court of the Philippines is still an insulated institution with strong internal norms. As a strategic actor, it can protect its interests, especially when political actors have attempted to undermine it. And while the CJ has considerable internal power, individual justices have always appeared free to express themselves both on and off the bench. Nevertheless, despite greater public scrutiny and transparency over judicial nominations by the JBC, executive and third-party inﬂuence remain prevalent, as shown in the last decade by a number of scandals and the removal of two CJs.
+
+The Duterte presidency is a good illustration of these dynamics and their consequences. Unlike most predecessors, he has appointed all but two members of the SC bench. Interesting new dynamics have emerged. A disproportionate number of new justices graduated from Duterte’s alma mater, San Beda Law School. Many of his appointments in the ﬁrst three years were closer to retirement age, allowing him to appoint more justices to open slots at short intervals. By contrast, his appointees since 2019 have been younger, which extends his inﬂuence over the SC well beyond his presidential term.
+
+The situation of the Philippine SC speaks to scholarly debates on the role of justices in fragile or ﬂedgling democracies in Southeast Asia. Undoubtedly, many judges in the region struggle to deal with the tension between expectations derived from the law itself and persistent informal cultural demands and loyalties. This difﬁculty may well explain the unevenness sometimes exhibited in high-proﬁle cases of international interest.
+
+This study sheds light on the how loyalty effects may operate in less institutionalized settings than the US Supreme Court. It is particularly interesting to note that these dynamics are set in the unique context of a hyperpresidential system with a limited single six-year term. In the process, we hope that it will not only offer new comparative avenues, but also encourage a deeper contextualization of judicial politics in one of Asia’s oldest democracies.
+
+REFERENCES
+
+Agabin, Paciﬁco A. The Political Supreme Court. Quezon City: The University of the Philippines Press, 2012.
+
+Bailey, Michael A., and Forrest Maltzman. The Constrained Court: Law, Politics and the Decisions Justices Make. Princeton, NJ: Princeton University Press, 2011.
+
+Baldwin, Kate. “Why Vote with the Chief? Political Connections and Public Goods Provision in Zambia.” American Journal of Political Science 57, no. 4 (2013): 794–809.
+
+Baum, Lawrence. “What Judges Want: Judges’ Goals and Judicial Behavior.” Political Research Quarterly 47, no. 3 (1994): 749–68. ——. Judges and their Audiences: A Perspective on Judicial Behavior. Princeton, NJ: Princeton University Press, 2006.
+
+Bowen, Terry, and John M. Scheb. “Reassessing the ‘Freshman Effect’: The Voting Bloc Alignment of New Justices on the United States Supreme Court, 1921–90.” Political Behavior 15, no. 1 (1993):
+
+1–14. doi: 10.1007/BF00993413.
+
+Bünte, Marco, and Mark R. Thompson. “Perilous Presidentialism in Southeast Asia?” Contemporary Politics 24, no. 3 (2018): 251–65. doi: 10.1080/13569775.2017.1413501.
+
+Croissant, Aurel, and Jeffrey Haynes. “Democratic Regression in Asia: Introduction.” Democratization 28, no. 1 (2021): 1–21. doi: 10.1080/13510347.2020.1851203.
+
+Cruz, Cesi, Julien Labonne, and Pablo Querubín. “Politician Family Networks and Electoral Outcomes: Evidence from the Philippines.” American Economic Review 107, no. 10 (2017):
+
+3006–37.
+
+Cruz, Isagani A., and Cynthia Cruz-Datu. Res Gestae. Manila: Rex Book Store, 2000. Deinla, Imelda. “Public Support and Judicial Empowerment of the Philippine Supreme Court.”
+
+Contemporary Southeast Asia: A Journal of International and Strategic Affairs 36, no. 1 (2014):
+
+128–58.
+
+Desierto, Desiree A. “Judicial Independence: Evidence from the Philippine Supreme Court (1970-2003).” In The Political Economy of Governance, edited by Norman Schoﬁeld and Gonzalo Caballero, 41–57. Cham: Springer International Publishing, 2015.
+
+Dressel, Björn, ed. The Judicialization of Politics in Asia. Abingdon and New York: Routledge, 2012. ——. “Courts and Constitutional Politics in Southeast Asia.” In Politics and Constitutions in Southeast Asia, edited by Marco Bünte and Björn Dressel, 251–71. New York: Routledge, 2017. Dressel, Björn, and Cristina Bonoan. “Duterte versus the Rule of Law.” Journal of Democracy 30, no. 4 (2019): 134–47.
+
+Dressel, Björn, and Tomoo Inoue. “Informal Networks and Judicial Decisions: Insights from the Philippines Supreme Court, 1986-2015.” International Political Science Review 39, no. 5 (2018):
+
+616–33.
+
+Dressel, Björn, Raul Sanchez Urribarri, and Alexander Stroh. “Courts and Informal Networks:
+
+Towards a Relational Perspective on Judicial Politics beyond Western Democracies.”
+
+International Political Science Review 39, no. 5 (2018).
+
+Epstein, Lee, and Jack Knight. “Reconsidering Judicial Preferences.” Annual Review of Political Science 16, no. 1 (2013): 11–31. doi: 10.1146/annurev-polisci-032211-214229.
+
+Epstein, Lee, and Eric A. Posner. “Supreme Court Justices’ Loyalty to the President.” The Journal of Legal Studies 45, no. 2 (2016): 401–36. doi: 10.1086/688395.
+
+Escresa, Laarni, and Nuno Garoupa. “Judicial Politics in Unstable Democracies: The Case of the Philippine Supreme Court, An Empirical Analysis 1986-2010.” Asian Journal of Law and Economics 3, no. 1 (2012): 1–37. ——. “Testing the Logic of Strategic Defection: The Case of the Philippine Supreme Court, 1986-2010.” Asian Journal of Political Science 21, no. 2 (2013): 189–211.
+
+Finan, Federico, and Laura Schechter. “Vote-Buying and Reciprocity.” Econometrica 80, no. 2 (2012):
+
+863–81.
+
+Fonbuena, Carmela, Stanley Gajet Buenafe, and Martha Teodoro. “The Shrinking Gods of Padre Faura.” Philippine Center for Investigative Journalism, April 30, 2021.
+
+Gatmaytan, Dante B. “Checking Judicial Review: The President’s Totalitarian Temptation.”
+
+Philippines Law Journal 89, no. 1 (2015): 31–51. —— “Duterte, Judicial Deference, and Democratic Decay in the Philippines.” Zeitschrift für Politikwissenschaft 28, no. 4 (2018): 553–63. doi: 10.1007/s41358-018-0149-9. —— “Judicial Review and Emergencies in Post-Marcos Philippines.” Constitutionalism under Extreme Conditions: Law, Emergency, Exception 82 (2020): 41–62. doi: 10.1007/978-3-030-49000-3_4. Gatmaytan, Dante B., and Cielo Magno. “Averting Diversity: A Review of Nominations and Appointments to the Philippine Supreme Court (1988-2008).” Asian Journal of Comparative Law 6 (2011): 61–74.
+
+Hagle, Timothy M. “‘Freshman Effects’ for Supreme Court Justices.” American Journal of Political Science 37, no. 4 (1993): 1142–57. doi: 10.2307/2111547.
+
+Hausegger, Lori, Troy Riddell, and Matthew Hennigar. “Does Patronage Matter? Connecting
+
+Inﬂuences on Judicial Appointments with Judicial Decision Making.” Canadian Journal of Political Science/Revue canadienne de science politique 46, no. 3 (2013): 665–90. Helmke, Gretchen. “The Logic of Strategic Defection: Court-Executive Relations in Argentina under Dictatorship and Democracy.” American Political Science Review 96, no. 2 (2002): 291–303. Hirschl, Ran. “The New Constitutionalism and the Judicialization of Pure Politics Worldwide.”
+
+Fordham Law Review 75 (2006): 721–54. ——. “The Judicialization of Mega-Politics and the Rise of Political Courts.” Annual Review of Political Science 11 (2008): 93–118.
+
+Hutchcroft, Paul D., and Joel Rocamora. “Strong Demands and Weak Institutions: The Origins and Evolution of the Democratic Deﬁcit in the Philippines.” Journal of East Asian Studies 3 (2003):
+
+259–92.
+
+Ibarra, Edcel John A. “The Philippine Supreme Court under Duterte: Reshaped, Unwilling to Annul, and Unable to Restrain.” In Items: Insights from the Social Sciences. New York: Social Science Research Council, 2020.
+
+Kapiszewski, Diana. “Tactical Balancing: High Court Decision Making on Politically Crucial Cases.”
+
+Law and Society Review 45, no. 2 (2011): 471–506.
+
+Kenny, Paul D. Populism in Southeast Asia. Cambridge, UK: Cambridge University Press, 2018. https://www.cambridge.org/core/elements/populism-in-southeast-asia/6D77085CC2C9D47A0E3696C3E191D422. Leslie, Patrick, Zoe Robinson, and Russell Smyth. “Personal or Political Patronage? Judicial
+
+Appointments and Justice Loyalty in the High Court of Australia.” Australian Journal of Political Science 56, no. 4 (2021): 445–63.
+
+Pangalangan, Raul C. “Philippine Constitutional Law: Majoritarian Courts and Elite Politics.” In Constitutionalism in Asia in the Early Twenty-First Century, edited by Albert H.Y. Chen, 295– 321. Cambridge, UK: Cambridge University Press, 2014.
+
+Pellegrina, Lucia Dalla, Laarni Escresa, and Nuno Garoupa. “Measuring Judicial Ideal Points in New Democracies: The Case of the Philippines.” Asian Journal of Law and Society 1, no. 1 (2014): 125–64.
+
+Roux, Theunis. “American Ideas Abroad: Comparative Implications of US Supreme Court Decision-Making Models.” I Con 13, no. 1 (2015): 90–118. ——. The Politico-Legal Dynamics of Judicial Review: A Comparative Analysis, Comparative Constitutional Law and Policy. Cambridge, UK: Cambridge University Press, 2018.
+
+Sanchez Urribarri, Raul. “Judges and Their Loyalties: A Comparative Study Focused on the Venezuelan Supreme Court.” PhD diss., University of South Carolina, 2010.
+
+Scigliano, Robert G. The Supreme Court and the Presidency. New York: Free Press, 1971. Segal, Jeffrey A., and Harold J. Spaeth. The Supreme Court and the Attitudinal Model. New York:
+
+Cambridge University Press, 1993. ——. The Supreme Court and the Attitudinal Model Revisited. Cambridge, UK: Cambridge University Press, 2002.
+
+Shapiro, Martin. Courts: A Comparative and Political Analysis. Chicago: University of Chicago Press, 1981.
+
+Sieder, Rachel, Line Schjolden, and Alan Angell, eds. The Judicialization of Politics in Latin America.
+
+New York and Houndsmills: Palgrave Macmillan, 2005.
+
+Spiller, Pablo, and Rafael Gely. “Strategic Judicial Decision-Making.” In The Oxford Handbook of Law and Politics, edited by Keith E. Whittington, Daniel R. Kelemen, and Gregory A.
+
+Caldeira, 35–43. Oxford: Oxford University Press, 2010.
+
+Tate, Neal C. “The Social Background, Political Recruitment, and Decision-Making of the Philippine Supreme Court Justices, 1901-1968.” PhD diss., Tulane University, 1970. —— “The Judicialization of Politics in the Philippines and Southeast Asia.” International Political Science Review/Revue internationale de science politique 15, no. 2 (1994): 187–97.
+
+Tate, Neal C., and Stacia L. Haynie. “Authoritarianism and the Functions of Courts: A Time Series
+
+Analysis of the Philippine Supreme Court, 1961-1987.” Law and Society Review 27, no. 4 (1993):
+
+707–40. ——. “The Philippine Supreme Court under Authoritarian and Democratic Rule: The Perception of Justices.” Asian Proﬁle 22, no. 3 (1994): 209–26. Tate, Neal C., and Torbjörn Vallinder, eds. The Global Expansion of Judicial Power. New York: New York University Press, 1995. Torres, Amaryllis T. “Kinship and Social Relations in Filipino Culture.” In Sikolohiyang Pilipino: Isyu, pananaw at kaalaman, edited by Allen Aganon and Maria Assumpta David, 487–509. Manila:
+
+NBS, 1985.
+
+Vitug, Martites Danguilan. Shadow of Doubt: Probing the Supreme Court. Quezon City: Public Trust Media Group, 2010. ——. Hour before Dawn: The Fall and Uncertain Rise of the Philippine Supreme Court. Quezon City:
+
+Cleverheads Publishing, 2012. Whittington, Keith E. “Once More Unto the Breach: PostBehavioralist Approaches to Judicial Politics.” Law & Social Inquiry 25, no. 3 (2000): 601–34.
+
+APPENDIX
+
+TABLE A1.
+
+Descriptive Statistics of Core Variables
+
+Name of Variables Description vote_for_government Takes a value of 1 if the vote is for the current administration, 0 otherwise. appointer Takes a value of 1 if the justice is appointed by the sitting government, 0 otherwise. ﬁrst-year_appointee Takes a value of 1 if the decision was written within a year of a justice’s appointment. remaining_years_of__justice Measures the years remaining in this justice’s term before mandatory retirement when the decision was handed down. remaining_years_of__president Measures the remaining years of a sitting president’s term when the decision was handed down.
+
+Std Obs Mean Dev Min Max
+
+940 0.643 0.480 0 1
+
+940 0.503 0.500 0 1
+
+940 0.149 0.356 0 1
+
+940 5.503 4.427 0.005 19.568
+
+940 3.394 1.998 0.151 9.328
+
+TABLE A2.
+
+Outcomes by Type of Case
+
+Percentages
+
+Type of Case
+
+Against
+
+Pro
+
+Number of cases
+
+(Ratio)
+
+1: Economic
+
+38
+
+63
+
+8
+
+11
+
+2: Election
+
+43
+
+57
+
+7
+
+10
+
+3: Bill of rights/Individual liberties
+
+31
+
+69
+
+13
+
+19
+
+4: Executive prerogatives
+
+19
+
+81
+
+16
+
+23
+
+5: Separation of powers
+
+32
+
+68
+
+22
+
+31
+
+6: Corruption
+
+50
+
+50
+
+4
+
+6
+
+Total
+
+31
+
+69
+
+70
+
+100
+
+Note: The numbers in the second and third columns are the percentages of votes against and votes for the current sitting administration. The number in the rightmost column indicates the percentage of each case type.
+
+TABLE A3. Case List
+
+MEGAPOLITICAL CASES
+
+DATE
+
+CASE
+
+1. Lawyers’ League for a Better Philippines v. Aquino, G.R. No.
+
+1986/05/22
+
+E
+
+73748
+
+2. Galman v. Sandiganbayan, G.R. No. 72670
+
+1986/09/12
+
+BR
+
+3. BASECO v. PCGG, G.R. No. 75885
+
+1987/05/27
+
+EP
+
+4. Abadilla v. Ramos, G.R. No. 79173
+
+1987/12/01
+
+BR
+
+5. Association of Small Landowners v. Secretary of Agrarian
+
+1989/07/14
+
+Econ
+
+Reform, G.R. No. 78742
+
+6. Marcos v. Raul Manglapus, G.R. No. 88211
+
+1989/09/15
+
+EP
+
+7. Valmonte v. De Villa, G.R. No. 83988
+
+1989/09/29
+
+EP
+
+8. Umil v. Ramos, G.R. No. 81567
+
+1991/10/03
+
+BR
+
+9. PHILCONSA v. Enriquez, G.R. No. 113105
+
+1994/08/19
+
+SP
+
+10. Tolentino v. Secretary of Finance, G.R. No. 115455
+
+1995/10/30
+
+Econ
+
+11. Defensor-Santiago vs. COMELEC (PIRMA I), G.R. No. 127325
+
+1997/03/19
+
+SP
+
+12. Tañada v. Angara, G.R. No. 118295
+
+1997/05/02
+
+Econ
+
+13. Tatad v. Secretary of the Department of Energy, G.R. No.
+
+1997/11/05
+
+Econ
+
+124360
+
+14. Executive Secretary v. Gordon, G.R. No. 134071
+
+1998/11/18
+
+EP
+
+15. BAYAN v. Executive Secretary, G.R. No. 138570
+
+2000/10/10
+
+SP
+
+16. Estrada v. Macapagal-Arroyo, G.R. No. 146710-15
+
+2001/03/02
+
+E
+
+17. Chavez v. PEA-AMARI, G.R. No. 133250
+
+2002/07/09
+
+Econ
+
+18. Francisco v. House of Representatives, G.R. No. 160261
+
+2003/11/10
+
+SP
+
+19. Information Technology Foundation of the Philippines v.
+
+2004/01/13
+
+Econ
+
+COMELEC, G.R. No. 159139
+
+20. Sanlakas v. Executive Secretary, G.R. No. 159085
+
+2004/02/03
+
+EP
+
+21. Tecson v. COMELEC, G.R. No. 161434
+
+2004/03/03
+
+E
+
+22. La Bugal-B’laan Tribal Association v. Ramos, G.R. No. 127882
+
+2004/12/01
+
+Econ
+
+23. ABAKADA Guro Party List v. Executive Secretary, G.R. No.
+
+2005/09/01
+
+Econ
+
+168056
+
+24. Senate of the Philippines v. Ermita, G.R. No. 169777
+
+2006/04/20
+
+BR
+
+25. Bayan v. Ermita, G.R. No. 169838
+
+2006/04/25
+
+SP
+
+26. David v. Macapagal-Arroyo, G.R. No. 171396
+
+2006/05/03
+
+EP
+
+27. Gudani v. Senga, G.R. No. 170165
+
+2006/08/15
+
+EP
+
+28. Lambino v. COMELEC, G.R. No. 174153
+
+2006/10/25
+
+SP
+
+29. Chavez v. Gonzales, G.R. No. 168338
+
+2008/02/15
+
+BR
+
+30. Neri v. Senate Committee, G.R. No. 180643
+
+2008/03/25
+
+SP
+
+31. Province of Cotabato v. Republic of the Philippines, G.R. No.
+
+2008/10/14
+
+EP
+
+183591
+
+32. Garcillano v. House of Representatives, G.R. No. 170338
+
+2008/12/23
+
+SP
+
+33. De Castro v. Judicial and Bar Council, G.R. No. 191002
+
+2010/03/17
+
+SP
+
+34. Aquino v. COMELEC, G.R. No. 189793
+
+2010/04/07
+
+E
+
+35. Liberal Party v. COMELEC, G.R. No. 191771
+
+2010/05/06
+
+E
+
+36. Biraogo v. Philippine Truth Commission, G.R. No. 192935
+
+2010/12/07
+
+EP
+
+37. Gutierrez v. House of Representatives Committee on Justice,
+
+2011/02/15
+
+SP
+
+TYPE OF
+
+G.R. No. 193459
+
+TABLE A3. Continued
+
+MEGAPOLITICAL CASES DATE
+
+TYPE OF CASE*
+
+38. In Re: Production of Court Records and Documents and the Attendance of Court ofﬁcials and employees as witnesses under the subpoenas of February 10, 2012 and the various letters for the Impeachment Prosecution Panel
+
+2012/02/14 SP
+
+39. Dulay v. Judicial and Bar Council, G.R. No. 202143
+
+2012/07/03
+
+SP
+
+40. Corona v. Senate of the Philippines sitting as an Impeachment
+
+2012/07/17
+
+SP
+
+Court, G.R. No. 200242
+
+41. Citizens Adaza v. Aquino, G.R. No. 202263
+
+2012/07/17
+
+SP
+
+42. Macapagal-Arroyo v. De Lima, G.R. No. 199034
+
+2012/11/11
+
+BR
+
+43. Belgica v. Executive Secretary, G.R. No. 208566
+
+2013/11/11
+
+SP
+
+44. Imbong v. Executive Secretary, G.R. No. 204819
+
+2014/04/08
+
+BR
+
+45. Araullo v. Aquino, G.R. No. 209287
+
+2014/07/01
+
+SP
+
+46. Jardeleza v. Judicial and Bar Council, G.R. No. 213181
+
+2014/08/19
+
+BR
+
+47. Estrada v. Ofﬁce of the Ombudsman, G.R. Nos. 212140-41
+
+2015/01/21
+
+C
+
+48. Enrile v. Sandiganbayan, G.R. No. 213847
+
+2015/08/18
+
+C
+
+49. Carpio-Morales v. CA, G.R. Nos. 217126-27
+
+2015/11/10
+
+C
+
+50. Saguisag v. Executive Secretary, G.R. No. 212426
+
+2016/01/12
+
+EP
+
+51. Poe-Llamanares v. COMELEC, G.R. No. 221697
+
+2016/03/08
+
+E
+
+52. Macapagal-Arroyo v. People of the Philippines, G.R. No. 220598
+
+2016/07/19
+
+C
+
+53. Ocampo v. Enriquez, G.R. No. 225973
+
+2016/11/08
+
+EP
+
+54. Lagman v. Medialdea, G.R. No. 231658
+
+2017/07/04
+
+EP
+
+55. Padilla v. Congress, G.R. No. 231671
+
+2017/07/25
+
+EP
+
+56. Baguilat v. Alvarez, G.R. No. 227757
+
+2017/07/25
+
+SP
+
+57. De Lima v. Guerrero, G.R. No. 229781
+
+2017/10/10
+
+BR
+
+58. Lagman v. Pimentel, G.R. No. 235935
+
+2018/02/06
+
+EP
+
+59. Almora v. Dela Rosa, G.R. No. 234359
+
+2018/04/03
+
+BR
+
+60. Republic v. Sereno, G.R. No. 237428
+
+2018/05/11
+
+SP
+
+61. Mandanas v. Ochoa, G.R. No. 199802
+
+2018/07/03
+
+SP
+
+62. Zabal v. Duterte, G.R. No. 238467
+
+2019/02/12
+
+SP
+
+63. Lagman v. Medialdea, G.R. No. 243522
+
+2019/02/19
+
+EP
+
+64. Falcis v. Civil Registrar, G.R. No. 217910
+
+2019/09/03
+
+BR
+
+65. de Lima v. Duterte, G.R. No. 227635
+
+2019/10/15
+
+EP
+
+66. Marcos v. Robredo, PET Case No. 005
+
+2019/10/15
+
+E
+
+67. De Leon v. Duterte, G.R. No. 252118
+
+2020/05/08
+
+BR
+
+68. In the Matter of Urgent Release of Prisoners on Humanitarian
+
+2020/06/30
+
+BR
+
+Ground in the Midst of COVID, G.R. No. 252117
+
+69. Constitutionality of the Bayanihan Law (as reported by the SC
+
+2020/07/28
+
+SP
+
+Public Information Ofﬁce. A copy of the Court’s resolution has not yet been made available.) https://www.gmanetwork.com/news/news/nation/745023/supreme-court-junks-petition-challenging-bayanihan-law/story/https://www.rappler.com/nation/supreme-court-junks-petition-questioning-duterte-bayanihan-law
+
+70. Taguiwalo v. Duque, G.R. No. 252556 2020/09/01 SP
+
+1. According to Social Weather Station (SWS) data, net satisfaction of the SC remained “good,” increasing from +19 (June 2018) to +49 (December 2019); see https://www.sws.org.ph/swsmain/artcldisppage/?artcsyscode=ART-20200303014335.Thesenumbersare,however,lowerthanthose for the Senate (+62) or the president (+72).
+
+2. UN Human Rights Council Report (2020), at https://www.ohchr.org/Documents/Countries/PH/Philippines-HRC44-AEV.pdf.
+
+3. The Free Legal Assistance Group, a group of prominent lawyers, estimates that at least sixty-one lawyers and ﬁve judges have been killed in the ﬁve years of Duterte’s presidency compared to just twenty-ﬁve lawyers and judges slain under the previous six presidents since 1972, when President Ferdinand Marcos placed the Philippines under martial law. See https://www.trtworld.com/magazine/they-are-now-killing-judges-in-the-philippines-26785 (accessed April 1, 2021). An estimated twenty-seven thousand people have died in the “war on drugs.”
+
+4. See Act No. 136 by the Philippines Commission, entitled “An Act Providing for the Organization of Courts in the Philippine Islands” (1901).
+
+5. See the Asian Development Bank’s December 2017 report on justice-sector reform, https://www.adb.org/documents/philippines-governance-justice-sector-reform-program.
+
+6. Cristina Regina Bonoan and Björn Dressel. “Dismantling a Liberal Constitution, One Institution at a Time.” New Mandala, May 24, 2018. https://www.newmandala.org/dismantling-liberal-constitution-one-institution-time/.
+
+7. E.g., the declaration and extension of martial law in Mindanao; the acquittal of former President Macapagal Arroyo of plundering; afﬁrmation of the arrest of Duterte critic Senator De Lima; burial of ousted president Ferdinand Marcos, Sr. in a cemetery for national heroes; the ouster of Sereno as chief justice; and dismissal of a petition to compel disclosure of Duterte’s health condition.
+
+8. The attitudinal model, which assumes that the behavior of justices is based on sincere ideological voting due to the combination of life tenure, no judicial superiors, docket control, and no career ambition, seems ill adapted to the SC bench given mandatory retirement age, limited docket control, and postjudicial career trajectories.
+
+9. For cases after 2012, we also checked for online coverage in banner stories in news outlets like Rappler, which had established dedicated “justice beat” teams.
+
+10. Books include the standard constitutional commentary by Bernas (The 1987 Constitution of the Republic of the Philippines: A Commentary, 2013), as well as Agabin’s The Political Supreme Court (2012) and Gatmaytan’s More Equal than Others (2017); for syllabi we draw on constitutional law classes taught at leading law schools. Law journals include the UP Law Journal as well as the Ateneo Law Journal.
+
+11. Expert vetting included consultation on the case list with leading constitutional law experts (three), as well as former Chief Justices and Associate Justices of the SC (four) and constitutional drafters (one); given the sensitive nature of this research, their names are kept conﬁdential.
+
+12. Corazon Aquino was uniquely positioned to reshape the bench after Marcos was ousted in 1986. In her six-year term she appointed twenty-four justices, of whom ﬁve—Herrera, Abad Santos, Teehankee, Alampay, and Gutierrez—were reappointments from the Marcos period: Gloria Macapagal Arroyo’s term went beyond six years because she stepped up from the vice presidency after the “impeachment” of Joseph Estrada in 2001 before winning her own six-year term—allowing her to appoint twenty-one justices over the nine years.
+
+13. Among justices with familial connections, though not necessarily serving at the same time, are one husband-wife, four father-son, and two uncle-nephew pairs. Cousins Carpio and Carpio-Morales were on the bench together until 2011.
+
+14. Artemio V. Panganiban. “Bewildering Early Retirements in SC.” Philippine Daily Inquirer, April 18, 2021. https://opinion.inquirer.net/139414/bewildering-early-retirements-in-sc.
+
+15. Table A1 in the Appendix summarizes the deﬁnitions and the descriptive statistics for a set of variables.
+
+16. To conﬁrm that the results of our analysis were not due to the inclusion in the sample of judges with extremely low vote counts, we also estimated models each time by sequentially excluding judges who had voted once, twice, and up to three times. Though the magnitude of coefﬁcients became slightly smaller, the signs and the statistical signiﬁcance of coefﬁcients remained the same.
+
+*Type of Case: BR=Bill of Rights; C=Corruption; Econ=Economic; E=Election; EP=Executive Prerogatives; SP=Separation of Powers.

@@ -1,0 +1,503 @@
+ARTICLE
+
+Anxious Scrutiny in Hong Kong Administrative Law: Origins, Adaptations, and Techniques
+
+Michael Ramsden
+
+(Received 6 July 2023; accepted 26 October 2023; first published online 30 April 2024)
+
+Abstract ‘Anxious scrutiny’ has become one of the most used terms within the lexicon of judicial review throughout the common law world, including Hong Kong, yet surprisingly remains understudied in the scholarly literature. In contrast to the considerable body of literature on substantive review of discretion in relation to proportionality and Wednesbury unreasonableness as rival standards of review, there is still much to explore in relation to the foundation, purpose, and techniques of anxious scrutiny review, including how the concept may have come to depart from its English roots in other common law jurisdictions. Using Hong Kong as a case study, this article examines how anxious scrutiny has been received in an Asian common law jurisdiction, considering both the scope of application and the techniques used by judges under this standard. Through a detailed examination of the case law, it traces the origins and evolution of the standard and its future role within the sliding scale of substantive review within Hong Kong’s system of public law.
+
+Introduction
+
+‘Anxious scrutiny’ has become one of the most used terms within the lexicon of judicial review throughout the common law world, including Hong Kong, yet surprisingly remains understudied in the scholarly literature.1 In contrast to the considerable body of literature on substantive review of discretion in relation to proportionality and Wednesbury unreasonableness as rival standards of review, there is still much to explore in relation to the foundation, purpose, and techniques of anxious scrutiny review, including how the concept may have come to depart from its English roots in other common law jurisdictions.
+
+In this respect, Hong Kong provides an interesting case study in the use of anxious scrutiny review. In 2004, Hong Kong’s Court of Final Appeal (CFA) first recognised the standard as applicable in refugee screening decisions.2 Since then, both the number of judicial reviews and those that apply anxious scrutiny have grown exponentially.3 Like its English counterpart, anxious scrutiny in Hong Kong has roamed beyond the sphere of refugee status determination review into other areas,
+
+1Paul Craig, ‘Judicial Review and Anxious Scrutiny: Foundations, Evolution and Application’ [2015] Public Law 60, 60. 2Secretary for Security v Prabakar (2004) 7 HKCFAR 187.
+
+3Before Prabakar, there were typically between 100 and 150 judicial reviews per year in Hong Kong. After Prabakar, and reflecting the steep increase in judicial reviews of refugee status decisions, there are now typically over 1,000. Similarly, since 2004, there have been 6,668 cases that appear to have applied the anxious scrutiny standard (as of 26 Mar 2024, from a keyword search for ‘anxious scrutiny’ on the Hong Kong Judiciary website: <https://legalref.judiciary.hk/lrs/common/ju/judgment.jsp>).
+
+Asian Journal of Comparative Law (2024), 19, 348–368 doi:10.1017/asjcl.2024.6 including the evaluation of restrictions on unincorporated human rights treaties, immigration decisions affecting families, and the protection of cultural assets such as Victoria Harbour.4 The volume of cases before the Hong Kong courts, coupled with their diversity, thus commands attention for a more detailed study of the application of anxious scrutiny in this jurisdiction.
+
+This article is structured in four parts, excluding this introduction. The first part begins with an overview of the origins of the concept in the English courts and its different spheres of application, followed by an analysis of its conceptual structure and the variety of techniques employed by reviewing judges. In turn, outlining the contours of English judicial practice on anxious scrutiny allows for comparative insights into the approaches adopted by the Hong Kong courts. Attention then shifts in the subsequent part to the applicability of anxious scrutiny review in the Hong Kong courts, including the various areas in which it has been applied. The present analysis shows the scope of application of anxious scrutiny review and the techniques used by Hong Kong judges. The following part then provides a general analysis of these developments and identifies areas where greater conceptual clarity is needed to improve the understanding and application of the concept in future cases. The final part concludes.
+
+English Origins and Typology
+
+The origins of ‘anxious scrutiny’ in the lexicon of the common law judge is traced to Lord Bridge’s dictum in Bugdaycay.5 One of the appellants (Musisi) had come to the United Kingdom (UK) from Kenya and sought asylum on the basis that he was a refugee from Uganda.6 Musisi argued that if he were returned to Kenya, the Kenyan authorities would not allow him to re-enter the country and would instead return him to Uganda, where Musisi believed he would be killed.7 While the Secretary of State proceeded on the assumption that Musisi was a refugee, they did not seek to ascertain the likelihood of Kenya returning Musisi to Uganda. Lord Bridge took the opportunity to articulate the standard of review when approaching a decision of such gravity:
+
+The limitations on the scope of that power are well known and need not be restated here. Within those limitations the court must, I think, be entitled to subject an administrative decision to the more rigorous examination, to ensure that it is in no way flawed, according to the gravity of the issue which the decision determines. The most fundamental of all human rights is the individual’s right to life and when an administrative decision under challenge is said to be one which may put the applicant’s life at risk, the basis of the decision must surely call for the most anxious scrutiny.8
+
+The House of Lords, for its part, was not convinced that the decision-maker had devoted sufficient attention to the issues that pertained to the decision. Rather, the Secretary of State’s decision was ‘taken on the basis of a confidence in Kenya’s performance of its obligations under the [Refugee Convention] which is now shown to have been, at least to some extent, misplaced.’9 As this decision was taken without consideration of evidence to the contrary, the Secretary’s decision was quashed.10
+
+As the outcome in Bugdaycay alludes to, and as later case law confirms, both the primary decision-maker and the court are under a duty to conduct an anxious scrutiny in applicable
+
+4See ‘Mapping Anxious Scrutiny Practice in Hong Kong’ below.
+
+5R v Home Secretary, ex p Bugdaycay [1987] 1 AC 514 (CA).
+
+6ibid. There were three other appellants, but it was Musisi’s claim that prompted Lord Bridge’s famous anxious scrutiny dictum.
+
+7ibid.
+
+8ibid 531.
+
+9ibid 534.
+
+10ibid.
+
+cases.11 As Buxton LJ noted in WM (DRC), the ‘consideration of all the decision-makers, the Secretary of State, the adjudicator and the court, must be informed by the anxious scrutiny of the material that is axiomatic in decisions that if made incorrectly may lead to the applicant’s exposure to persecution’.12 Anxious scrutiny is therefore not only a standard of review applied by judges (discussed below), but an orientation towards more conscientious and resourced decision-making given the gravity of the issues at stake. The implication is that the decision-maker must do more
+
+– practically speaking, by devoting more attention and resources – in order to have confidence in the soundness of the decision made. As Moses LJ noted in ML (Nigeria), the irreversible nature of the harm arising (in that case, from an adverse refugee status decision) means that the decision-maker must show that they are as ‘rigorous as possible’ and ‘carry out a careful investigation’ which must ‘remove all doubt, legitimate as it may be, as to the invalidity of a request for protection’.13
+
+Lord Bridge’s statement above was somewhat unclear about the scope of application of anxious scrutiny review. It referred to both the ‘gravity of the issue’ and the ‘most fundamental of all human rights’ as warranting anxious scrutiny review.14 These two concepts are distinct – a decision might gravely impact on a person even though no human rights are formally applicable – although they also overlap.15 Nonetheless, it is clear that the English case law has developed to apply anxious scrutiny in two main areas.16 The first is in relation to immigration and asylum decisions, where the relevant question is whether the decision-maker has made a decision consistent with the statutory and legal framework.17 Such decisions – exemplified in Bugdacay no less – are in substance concerned with redressing public law errors rather than with human rights as such.18 They involve questions such as whether the decision-maker had acted with a proper purpose, took into account relevant considerations, and acted rationally in evaluating the evidence.19 The second category, by contrast, has indeed been more directly concerned with the evaluation of interferences with human rights, the crucial context for most such cases at that time being that the European Convention on Human Rights had yet to be incorporated into English law.20 Anxious scrutiny in this respect was a means for the court to signal some sort of departure from the classic Wednesbury unreasonableness
+
+– which set the bar for judicial intervention at the extremely high threshold of manifest unreasonableness – in evaluating restrictions on human rights.21
+
+Such cases with a human rights dimension prompted further refinements of the Bugdaycay formulation. In Brind, for example, Lord Bridge noted that, when considering interferences with human rights, the court is ‘entitled to exercise a secondary judgment by asking whether a reasonable Secretary of State, on the material before him, could reasonably make that primary judgment’.22
+
+Then came the most famous formulation on the issue, adopted by Bingham MR in Smith, where the human rights context was deemed to be ‘important’ to the court’s standard of review.23 In
+
+11Craig (n 1) 62. 12WM (Democratic Republic of Congo) v Secretary of State [2006] EWCA Civ 1495 [7] (Buxton LJ) (emphasis added). 13ML (Nigeria) v Secretary of State for the Home Department [2013] EWCA Civ 844 [1] (Moses LJ). 14Bugdaycay (n 5) 531. 15Craig (n 1) 62. 16ibid 62–63. 17ibid 68.
+
+18ibid.
+
+19ibid.
+
+20These developments are recounted in Michael Ramsden, ‘International Influences on English Judicial Review and Implications for the Exportability of English Law’, in Swati Jhaveri & Michael Ramsden (eds), Judicial Review of Administrative Action Across the Common Law World: Origins and Adaptations (Cambridge University Press 2021) 62–65.
+
+21ibid 63–64; Associated Provincial Picture Houses Ltd v Wednesbury Corp [1948] 1 KB 223, 230 (Lord Greene MR referring to a decision being ‘so unreasonable that no reasonable authority could ever have come to it’).
+
+22R v Secretary of State for the Home Department, ex parte Brind [1991] 1 AC 696, 749 (Lord Bridge).
+
+23R v Ministry of Defence, ex parte Smith [1996] QB 517, 554 (Bingham MR) (quoting, with approval, the formulation of David Pannick KC).
+
+such cases, ‘[t]he more substantial the interference with human rights, the more the court will require by way of justification before it is satisfied that the decision is reasonable’.24
+
+Yet despite these refinements, jurists have also queried what exactly ‘anxious scrutiny’ means at a level of specificity. Lord Carnwath noted that the phrase is ‘uninformative’ and an ‘emotion based phrase’; read literally, ‘the words are descriptive not of a legal principle but of a state of mind’.25 Lord Sumption also identified the problem with anxious scrutiny – conjuring up images of ‘nailbiting anxiety’–as its lack of clarity, thereby acting as a ‘substitute for analysis’ and a front for ‘what the court is really doing and why’.26 To Lord Sumption, the court should come clean and admit that it is engaged in merits review, with the intensity of that review dependant on the width of the decision-maker’s discretionary area of judgment.27 With these criticisms in mind, it is beneficial to look beyond the phrase to consider more specifically the type of judicial technique that has been applied, where this can be deduced from the case law. This is done here according to four themes associated with Wednesbury unreasonableness as a ground of substantive review, and thus potential sites for modification using the concept of anxious scrutiny.
+
+The first understanding – referred to as Type 1 in this article – is that anxious scrutiny is concerned with ensuring that the authority’s decision is adequately reasoned.28 In this sense, anxious scrutiny is, in effect, analogous to the common law duty to give adequate reasons. This idea of anxious scrutiny allows the court to demand more from the authority in terms of justification, meaning that bland or general justifications will not so readily establish that the authority’s decision is rational.29 In turn, the need for more detailed reasoning means that the evidence will have to be scrutinised more closely, so that there is generally an evidentiary foundation for the decision.30 It also allows the court to focus on the adequacy of the reasons stated at the time of the decision, rather than ex post facto in the context of the judicial review proceedings.31 This is reflected to some extent in the Smith formula: ‘the more substantial the interference with human rights, the more the court will require by way of justification before it is satisfied that the decision is reasonable’ (this statement also lends support to the thicker versions of anxious scrutiny considered below).32
+
+This thinner understanding of anxious scrutiny (ie, the need for adequate reasons) would also fit within the conventional understanding of Wednesbury unreasonableness, specifically concerning the court’s deference to questions of weight and balance in a decision. The balance between competing considerations (such as human rights and public policy) is still largely a matter for the
+
+24ibid.
+
+25R (YH) v Secretary of State for the Home Department [2010] EWCA Civ 116 [24]; Lord Carnwath, ‘From Rationality to Proportionality in the Modern Law’ 44 Hong Kong Law Journal (2014) 447, 452. See also ML (Nigeria) (n 13) [1] (Moses LJ) (describing anxious scrutiny as a ‘hackneyed phrase’ within legal discourse).
+
+26Lord Sumption, ‘Anxious Scrutiny’ (Administrative Law Bar Association Annual Lecture, 4 Nov 2014) 4, 7 <https://www.supremecourt.uk/docs/speech-141104.pdf> accessed 26 Mar 2024.
+
+27ibid.
+
+28Craig (n 1) 73 (describing anxious scrutiny as capturing ‘a simple but important precept of accountable decision-making, viz that the reasoning of the primary decision-maker should be revealed in order that its cogency can be properly assessed for the purposes of review’).
+
+29Craig (n 1) 74.
+
+30Bugdaycay (n 5) 533–534 (Lord Templeman); Hasan Dindjer, ‘What Makes an Administrative Decision Unreasonable?’ (2021) 84 Modern Law Review 265, 292.
+
+31Craig (n 1) 74.
+
+32Smith (n 23) 554 (emphasis added).
+
+authority, unless such balance is so untenable as to be absurd.34 This is no better illustrated than in Smith itself, which concerned a ban on homosexuals serving in the army in order to uphold the putative aims of group cohesion and fighting effectiveness.35 The Court of Appeal did not overtly balance fundamental rights against these putative aims.36 Rather, Bingham LJ upheld the policy as rational as it had a reasoned justification, given that it was underpinned by parliamentary support and professional advice, while changes towards acceptance of homosexuals in armed forces in other jurisdictions were still in their infancy.37 On this understanding, therefore, anxious scrutiny is ultimately concerned with ensuring that a decision is adequately reasoned rather than appropriately balanced.
+
+A second understanding of anxious scrutiny – labelled Type 2 in this article – is that the courts are entitled to define, to a greater extent than under conventional Wednesbury, what considerations are relevant to a decision. The common law broadly recognises two types of considerations: those which are expressly or impliedly required by the statutory scheme (mandatory considerations), and those to which the decision-maker ‘may have regard if in his judgment and discretion he thinks it right to do so’ (discretionary considerations).38 In relation to the latter, there is ‘a margin of appreciation within which the decision-maker may decide just what considerations should play a part in his reasoning process’, subject to Wednesbury unreasonableness.39 Anxious scrutiny might narrow this margin of appreciation, enabling the court to insist that a particular norm or fact be considered before a decision is made. This seems to echo the oft-cited dictum of Lord Carnwath, who described anxious scrutiny as ‘the need for decisions to show by their reasoning that every factor which might tell in favour of an applicant has been properly taken into account’.41 Indeed, there have been numerous cases where the court has quashed a decision on the basis that the decision-maker had failed to give proper consideration to material evidence favourable to the persons concerned. Still, in the fundamental rights context, anxious scrutiny did not allow the Court of Appeal in Smith to pierce the dualist veil and oblige the decision-maker to take into account the then unincorporated ECHR.43 By contrast, the House of Lords in Launder, under the guise of an anxious scrutiny review, was able to consider whether the decision-maker had ‘correctly [taken] into account the scope and content’ of the ECHR where it had chosen to take that instrument into account in reaching its decision.44 The general point here is that this understanding of anxious
+
+34Mark Elliott, ‘The Human Rights Act 1998 and the Standard of Substantive Review’ (2001) 60 Cambridge Law Journal 301, 306; Smith (n 23) 540 (Brown LJ).
+
+35Smith (n 23).
+
+36Indeed, the ECtHR found the UK to have violated the European Convention for the Protection of Human Rights and Fundamental Freedoms (ECHR) and concluded that anxious scrutiny did not adequately protect rights under the Convention, see Smith and Grady v United Kingdom (2000) 29 EHRR 493 [138] (the Wednesbury threshold ‘was placed so high that it effectively excluded any consideration by the domestic courts of the question of whether the interference with the applicants’ rights answered a pressing social need or was proportionate to the national security and public order aims pursued’); European Convention for the Protection of Human Rights and Fundamental Freedoms (ECHR), as amended by Protocols Nos 11 and 14 (adopted 4 Nov 1950, entered into force 3 Sep 1953).
+
+37Smith (n 23) 558 (Bingham LJ); Elliott (n 34) 307 (noting that, for the Court of Appeal, it simply sufficed to identify a qualification to human rights – they did not proceed to balance that qualification against the importance of the right concerned).
+
+38R v Somerset County Council, ex p Fewings [1995] 1 WLR 1037, 1050.
+
+39ibid. See also CREEDNZ Inc v Governor-General [1981] 1 NZLR 172, 183 (Cooke J).
+
+41YH (n 25) [22]–[24] (Carnwath LJ).
+
+43Smith (n 23) 558 (Bingham MR) (‘the fact that a decision-maker failed to take account of Convention obligations when exercising an administrative discretion is not of itself a ground for impugning that exercise of discretion’).
+
+44R v Secretary of State for the Home Department, ex parte Launder [1997] 1 WLR 839, 867 (Lord Hope).
+
+scrutiny potentially, in the circumstances of a particular case, gives the court more power to determine what is relevant to a decision than under conventional Wednesbury review.
+
+A third perspective on anxious scrutiny – Type 3 here – allows the court to also make an assessment of the relative importance of considerations in a decision. Courts generally avoid such assessments. As Lord Keith noted in Tesco Stores, the weighing of considerations is ‘entirely for the decision maker’, and ‘the court will not interfere unless he has acted unreasonably in the Wednesbury sense’.45 By contrast, an enhanced approach to relevancy review might well entitle the court to specify the importance of considerations to a decision. For example, Lord Woolf MR in Saville, in applying the anxious scrutiny approach, observed that the relevant decision-maker had failed to attach ‘sufficient significance’ to the right to life when removing the anonymity of soldiers involved in the 1972 ‘Bloody Sunday’ massacre, given the possibility of reprisals against the soldiers.46 Lord Woolf underscored that ‘when a fundamental right such as the right to life is engaged, the options available to the reasonable decision-maker are curtailed’,47 as it is unreasonable to reach a decision that contravenes or could contravene human rights unless there are sufficiently ‘significant countervailing considerations’.48 Compared to earlier iterations of anxious scrutiny (Smith), this approach is being more explicit about the importance of fundamental rights and indeed the need for the decision-maker to give them substantial weight. It advances an approach that moves away from the agnostic stance towards the relative importance of relevant considerations typical under the classic understanding of Wednesbury unreasonableness.
+
+Finally, the thickest understanding of anxious scrutiny – labelled Type 4 in this article – is to treat the concept as lowering the threshold of Wednesbury unreasonableness, primarily by introducing a simple unreasonableness or proportionality test. A simple unreasonableness threshold is indeed alluded to by Lord Bridge in Brind (as above), in focusing on ‘whether a reasonable Secretary of State, on the material before him, could reasonably conclude that the interference with freedom of expression was justifiable’.50 On this understanding, it is not necessary to establish a decision to be ‘extremely’ unreasonable; mere unreasonableness will suffice. Unfortunately, the case law has not always been consistent or clear as to whether a lower threshold has been applied, this being a question of interpretation of the case law. Another point of debate in this regard is the extent to which anxious scrutiny has come to resemble proportionality review in cases involving human rights, particularly given that the test formulated in Smith and Saville (above) seems to suggest a role for the court in evaluating and balancing countervailing considerations. Some judges have, in turn, suggested that the division between Wednesbury unreasonableness and
+
+45Tesco Stores Ltd v Secretary of State for the Environment [1995] 1 WLR 759, 764 (Lord Keith). See also Mahmood (n 40) [16] (Laws LJ) (appearing to differentiate classic Wednesbury unreasonableness from anxious scrutiny, at least in part, on the power of the court to weigh considerations).
+
+46R v Lord Saville of Newdigate, ex parte A [2000] 1 WLR 1855, 1867.
+
+47ibid (emphasis added).
+
+48ibid (emphasis added).
+
+50Brind (n 22) 749.
+
+proportionality should not be exaggerated and in certain respects has been narrowed.53 Another – more extreme – construction of anxious scrutiny is that it allows, in certain cases, a review of whether the public authority has made the correct decision, rather than merely a decision within a spectrum of permissible decisions (so called ‘correctness’ review). More recently, Lord Sumption in Pham noted that how broad the range of permissible rational decisions is ultimately depends on the circumstances of a given case, taking into account the significance of the right inter-fered with, the degree of interference, and the court’s competence ‘to reassess the balance’.55 On this basis, it may be that the ‘range of rational decisions is so narrow as to determine the outcome’–as was indeed the case in Saville (above).56
+
+Mapping Anxious Scrutiny Practice in Hong Kong
+
+Before setting out the practice of anxious scrutiny in the Hong Kong courts, it is instructive to situate it in the wider context of the major standards applied by judges in reviewing executive action. Apart from anxious scrutiny, there are two other major standards of review: Wednesbury unreasonableness and the commonly formulated four-stage proportionality test. The Wednesbury unreasonableness test, mandating a judicial remedy to address a manifestly unreasonable decision, remains the default standard of review in Hong Kong common law, absent the applicability of a statutory or constitutional source to justify the use of a proportionality review.
+
+The limitations of review under classic Wednesbury unreasonableness have two main implications that are relevant to the proceeding analysis. The first concerns the ‘daunting task’ for the claimant of establishing that an executive decision is Wednesbury unreasonable, with the burden of justification on that claimant.59 The flip side is that the test is conventionally undemanding for decision-makers, who need only establish that their decision is not so unreasonable, irrational, outrageous, or perverse (all of which adjectives convey the same sentiment of an extremely wrong decision).60 The second relevant point here concerns the approach under classic Wednesbury unreasonableness to the review of what considerations are relevant to a decision and the weight to be given to them. As generally noted in the ‘English Origins and Typology’ section, and as recognised in Hong Kong, the court will not generally dictate or assign weight to a (discretionary) relevant consideration; rather, it is for the primary decision-maker to decide what is relevant to its discretion or the weight to be given to a consideration.61 It follows that, under the classic Wednesbury unreasonableness test, the decision-maker is not obliged to consider everything that the claimant considers
+
+53Doherty v Birmingham City Council [2008] UKHL 57 [133] (and citations there) (Lord Hope).
+
+55Pham (n 52) [108]. That said, it is noteworthy that UK’s final appellate court has never struck down an administrative act under anxious scrutiny review: Ip (n 51) 501.
+
+56ibid; Saville (n 46) [69] (Lord Woolf MR) (‘Examining the facts as a whole, therefore, we do not consider that any decision was possible other than to grant the anonymity to the soldiers’ (emphasis added)).
+
+59Rana Magar Binod Kumar v Director of Immigration [2005] HKEC 1830 [21] (Hartmann J); Pollard v Permanent Secretary for Security [2011] 3 HKLRD H1 [57] (A Cheung J); BI v Director of Immigration [2016] 2 HKLRD 520 [109] (The Court).
+
+60ibid.
+
+61Radio Television Hong Kong Programme Staff Union v Communications Authority [2021] 5 HKLRD 509 [67]–[73].
+
+relevant to support a decision in their favour, unless it would be manifestly unreasonable to disregard such considerations.62
+
+With this context in mind, this section examines the scope of application of anxious scrutiny review as well as the type employed by the Hong Kong courts. It identifies four main areas in which the test has been applied, with some variation in the types.63
+
+Refugees Status Decisions
+
+As with anxious scrutiny review in the English courts, the first substantive articulation of this standard in Hong Kong was in the context of the review of a refugee status decision.64 Since then, there have been several thousand cases in which anxious scrutiny has been applied to the review of refugee status decisions. In fact, given that judicial review applications have been dominated by asylum seekers challenging adverse decisions, anxious scrutiny has become (at least for the time being) the most commonly used standard of review in the Hong Kong courts – more so, that is, than classic Wednesbury unreasonableness and the proportionality test found in constitutional law.66 Space pre-cludes a detailed consideration of all anxious scrutiny cases, including the success rates of claimants in comparison with classic Wednesbury unreasonableness, so the focus here is instead on the principal contours of this standard as it has been substantively articulated and applied in the judicial review of refugee status decisions in Hong Kong.
+
+The first substantive consideration of the anxious scrutiny standard came in the CFA’s 2004 landmark decision of Prabakar.67 Prior to this case, the standard was barely mentioned in the case law.68 In 1994, the Court of Appeal rejected the use of anxious scrutiny in refugee screening cases, finding that in England the applicant had only a ‘one shot’ chance to persuade the authority that they feared persecution; it was therefore especially important for the court to engage in closer scrutiny, unlike in Hong Kong where applicants had the opportunity to appeal to an administrative tribunal.69 In 2000, further doubt was cast on the applicability of anxious scrutiny in Bahadur.70 In Hong Kong, both the Basic Law and the Hong Kong Bill of Rights Ordinance (Cap 383), the two constitutional instruments that entrench human rights in the territory, generally exclude those without the right to remain from exercising constitutional rights to challenge immigration decisions. Given that judges have associated anxious scrutiny to the protection of fundamental human rights (see Bugdacay and Smith above), the Court of Appeal accordingly expressed ‘serious doubts’ that this more intensive standard applied to judicial review of immigration decisions.72 But any such ambiguity as to its applicability in Hong Kong was dispelled by the CFA in Prabakar, where Chief Justice Andrew Li adopted a formulation redolent of Lord Bridge’sinBugdacay: ‘the courts
+
+62ibid.
+
+63It excludes cases where anxious scrutiny is used casually in areas outside the substantive review of administrative discretion, see, eg, AW v Director of Immigration [2016] 2 HKC [1]–[3] (anxious scrutiny as allowing the court to overlook delay in seeking judicial review); Shiu Wing Steel Ltd v Director of Environmental Protection (2006) 9 HKCFAR 478 (the discretion to refuse a remedy should be narrowly confined when the fundamental right to life is engaged, given that it calls for the most anxious scrutiny, per Bugdaycay).
+
+64Prabakar (n 2) [4] (Li CJ).
+
+66ibid.
+
+67Prabakar (n 2).
+
+68That being said, there have been so few refugee judicial reviews prior to Prabakar that there may not have been an occasion for a detailed explication of the standard of review.
+
+69Le Tu Phuong v Director of Immigration [1994] 2 HKLR 212, 224 (Litton JA); cf The Refugee Status Review Board v Bui Van Ao [1997] 3 HKC 641, 648G, per Godfrey JA.
+
+70Bahadur v Secretary for Security [2000] 2 HKLRD 113, 125C/D to J.
+
+72Bahadur (n 70) 125C/D-J.
+
+will on judicial review subject the Secretary’s determination to rigorous examination and anxious scrutiny to ensure that the required high standards of fairness have been met’.73 The context here was the power to deport, which in the relation to a torture non-refoulement claimant was of ‘momentous importance’ because the claimant’s ‘life and limb [were] in jeopardy’ and the ‘fundamental right not to be subjected to torture’ was at stake.74
+
+The decision-making process, which was itself subject to challenge in Prabakar, provides an insight into the particular meaning given to anxious scrutiny by the CFA. The Hong Kong Special Administrative Region (HKSAR) had been a party to the Convention Against Torture (CAT) since 1992 which, pursuant to its Article 3(1), prohibits the return of an individual to another State where there are substantial grounds for believing that they would be at risk of being subjected to torture.75 However, the Convention had not been incorporated into Hong Kong law, and the executive had also avoided involvement in the screening of torture claimants. Instead, the HKSAR would allow individuals to enter the territory to make a claim to the Hong Kong sub-office of the United Nations High Commissioner for Refugees (UNHCR).76 The UNHCR would then determine whether the applicant met the definition of a refugee; crucially, the Director of Immigration, having played no part in assessing the refugee claim, would exercise his discretion to deport the torture claimant solely on the basis of the UNHCR’s rejection decision (which, when conveyed to the Director, did not state the reasons for such rejection).77 The CFA in Prabakar set out four understandings of anxious scrutiny, developed further in subsequent jurisprudence, to establish that the process adopted by the Director of Immigration was flawed.
+
+First, as Chief Justice Li’s statement above makes clear, anxious scrutiny was not limited to substantive review, but also applied to review of the fairness of the decision-making procedure, encompassing factors such as the absence of oral hearings and legal representation. Indeed, a key purpose of the Prabakar litigation was to ensure greater procedural fairness for applicants, given the UNHCR’s inability to provide this effectively.78 The use of anxious scrutiny in conjunction with ensuring a ‘high standard of fairness’ led to both structural changes and individual successes in relation to the procedure used to screen asylum claims, creating a strong presumption in favour of procedural safeguards such as, as mentioned above, the provision of an oral hearing. At a structural level, the Court of First Instance (CFI) held in FB v Director of Immigration that asylum seekers should be provided with legal aid and legal representation before status determination officers; the denial of legal aid meant that the authority had effectively denied asylum claimants the right to legal representation where they could not afford such assistance.80 In FB, the CFI also formed a view on the lack of training provided to the Secretary; it required ‘appropriate’ training for the procedure to be considered fair.81 As Swati Jhaveri has noted, FB was a remarkable judgment for its intensive consideration of the organisational components of a fair procedure, venturing into areas not usually considered in procedural fairness reviews, including the adequacy of training of
+
+73Prabakar (n 2) [44].
+
+74ibid.
+
+75United Nations Convention Against Torture and Other Cruel, Inhuman or Degrading Treatment or Punishment (adopted 10 Dec 1984, entered into force 26 Jun 1987). For a history of the Prabakar proceedings, see Michael Ramsden, ‘Hong Kong’s ‘High Standard of Fairness’ and New Statutory Torture Screening Mechanism’ [2013] Public Law 232; Michael Ramsden, ‘Using International Law in Hong Kong Courts: An Examination of Non-Refoulement Litigation’ (2013) 42(4) Common Law World Review 351.
+
+76Prabakar (n 2) [30], [32], [46].
+
+77Ramsden, ‘High Standard of Fairness’ (n 75).
+
+78ibid.
+
+80FB v Director of Immigration [2009] 2 HKLRD 346 [161] (Saunders J).
+
+81ibid [70], [172]–[175], [180], [189]–[194], [230].
+
+decision-makers.82 The implication here is that anxious scrutiny provides a signal for more intensive, structural level fairness review.
+
+Second, another key principle expounded by the CFA in Prabakar and developed in subsequent cases was the Director of Immigration’s own duty to engage in anxious scrutiny (and not just that of the court).83 It is not sufficient for the Director to rely solely on the UNHCR’s unexplained rejections in exercising his discretion to remove the migrant; rather, the Director must independently assess the circumstances of the claim to satisfy himself that the rejection has been properly substantiated.84 The Director also has a duty, albeit not an absolute one, to proactively conduct an investigation and obtain relevant information on country conditions in relation to the circumstances arising in a case, and to make reasonable enquiries into a claimant’s answer or omission.85 In doing so, ‘it would not be appropriate for the Secretary to adopt an attitude of sitting back and putting the person concerned to strict proof of his claim’.86 Rather, it may be ‘appropriate for the Secretary to draw attention to matters that obviously require clarification or elaboration so that they can be addressed by the person concerned.’87
+
+Third, and relatedly, the CFA articulated a set of relevant considerations that the Director of Immigration is obliged to consider when deciding whether to remove a torture claimant, including, for example, the obligation to look for evidence of torture and to examine the country conditions (ie, Type 2 anxious scrutiny).88 Under the guise of anxious scrutiny, the nature of the CFA’s decision thus delved into ‘advisory opinion’ type reasoning, where the court set out matters to guide the future construction of a decision-making procedure that, strictly speaking, went beyond the issues to be decided in the appeal before it. Furthermore, in order to satisfy the court that all relevant matters had been considered, the decision-makers had to demonstrate this in their reasoning. On this basis, according to the Court of Appeal in a later case, the court will consider the substance of the reasoning rather than its format, so that where a particular case requires more, an assertion by the decision-makers that they have considered all the circumstances may not be enough (ie, Type 1 anxious scrutiny).89 It would therefore not be sufficient to provide a bland, general justification for a decision. In the context of refugee determination, the authority will have to explain how it has assessed the ‘level of risk’ to an asylum seeker’s life if they were returned.90 Indeed, this enhanced duty to provide reasons has been significant in practice, leading to refugee status decisions being quashed as unreasonable for lack of explanation.
+
+Fourth, the CFA in Prabakar also indicated the appropriate weight to be given by the Director of Immigration to certain considerations (ie, Type 3 anxious scrutiny). The court held that a favourable decision by the UNHCR on a claimant’s refugee status should be given ‘great weight’.92 By contrast, a negative decision of the UNHCR should only be given ‘appropriate weight’.93 This is because the UNHCR’s adverse determination may be based on certain assumptions (in relation to the Refugee Convention, which is the UNHCR’s remit) that are not relevant to the specific issues arising
+
+82Swati Jhaveri, ‘Transforming ‘Fairness’ as a Ground of Judicial Review in Hong Kong’ (2013) 11 International Journal of Constitutional Law 358, 367–369.
+
+83Prabakar (n 2) [54].
+
+84ibid [48].
+
+85ibid [53]–[55]. Factored into this investigation duty is the fact that, post-Prabakar, claimants are now legally represented and can reasonably be expected to carry out their own investigation: TK v Jenkins [2013] 1 HKC (CA) [22]–[25] (Cheung CJHC); AM v Director of Immigration [2014] 1 HKC [79]–[85] (McWalters J).
+
+86ibid [54].
+
+87ibid [54].
+
+88ibid [52]. 89Singh v Permanent Secretary for Security [2006] HKEC 1355 (CA) [31]. 90ibid.
+
+under the CAT non-refoulement principle.94 In any event, the UNHCR’s adverse determination should not be dispositive, given the Director’s duty ‘to come to an independent judgment’ on the refugee status case.95 This aspect of the Prabakar judgment is now partly obsolete, following the establishment of a unified screening mechanism by the Hong Kong executive, thereby removing the UNHCR’s role in status determination (although the Director will of course still have to give ‘great weight’ to the favourable decisions of his refugee status adjudication officers). Nevertheless, it illustrates that the court is prepared to dictate the weight of a consideration to a decision-maker, more so than it would be prepared to do under the classic Wednesbury unreasonableness test.
+
+Since Prabakar, as already noted, there have been many thousands of judgments in which the court has been involved in an assessment of the decision-maker’s exercise of substantive discretion. It is impossible to provide a comprehensive evaluation of all these cases here, although the general impression is that the overwhelming majority of these cases have led the reviewing judge to find no unreasonableness in the decision-maker’s assessment and weighing of the evidence.96 In this respect, it is perhaps ironic that, given that anxious scrutiny demands more justification, many such judgments often provide only highly formulaic and conclusory remarks as to how a decision has withstood anxious scrutiny.97 The majority of cases thus provide no specific insight into the extent to which anxious scrutiny is seen as a departure from the high threshold of classic Wednesbury unreasonableness. In fact, there is support for the view that anxious scrutiny has not lowered the Wednesbury unreasonableness threshold in the context of refugee status determination. A frequently cited formulation comes from AM, where Justice McWalters noted that the ‘enhanced Wednesbury test is simply an application of the Wednesbury test by means of a rigorous examination and anxious scrutiny of the decision-making process and the reasons by which the decision-maker reached his decision’.98 Justice Lam was perhaps more specific, stating that as long as the court is satisfied after anxious scrutiny that the process was fair and that the decision was ‘made after taking account of all relevant matters and supported by reasons (so that it is not Wednesbury unreasonable or irrational), the Court will not intervene.’99
+
+At the same time, there are occasional decisions which arguably did not confine themselves to redressing extremely wrong exercises of substantive discretion. A notable example of this type is Singh v Permanent Secretary.101 The applicant was facing a deportation order for committing a serious crime (rape) in Hong Kong; he argued that his life would be at risk if he were returned to India, at the hands of family members of his rape victim.102 The CFI held that the authority had failed to weigh the relevant factors with sufficient rigour in the light of the serious threats to the applicant if deported.103 Justice Reyes analysed each of the reasons given for deportation and found them to be ‘far from cogent or persuasive’.104 The judge delved into the evidence to undermine the authority’s evaluation, including questioning the assumption that the Indian authorities would provide the migrant with adequate security against vigilante attacks.105 The judge then formed the opinion
+
+94ibid [60].
+
+95ibid.
+
+96For a recent example, see Khatun Suma v Torture Claims Appeal Board [2023] HKCU 505 (CFI) [23]–[24].
+
+97ibid.
+
+98AM v Director of Immigration [2014] 1 HKC 416 (CFI) [34].
+
+99Hoang Van Sinh v Torture Claims Appeal Board [2020] HKCA 486 [27] (Lam VP).
+
+101Singh (CFI) (n 91).
+
+102ibid.
+
+103ibid.
+
+104ibid [49], [50]–[57].
+
+105ibid [55]–[56].
+
+that the applicant would be safer remaining in Hong Kong rather than returning to India.106 Most strikingly, the judge noted that if these factors were ‘rigorously weighed’, then the ‘only reasonable decision’ was to allow the migrant to remain in Hong Kong on compassionate grounds.107 The fact that a possible outcome of anxious scrutiny review is that there is an ‘only reasonable decision’ is, of course, far removed from the classic Wednesbury unreasonableness orthodoxy, which erects a significant zone of immunity for the decision.108 Nonetheless, it suggests that the review was approached on the basis of a lower threshold than the classic formulation of extreme unreasonableness, even though the judge concerned did not explicitly acknowledge that he was applying a lower threshold of unreasonableness.
+
+Refugee Work Authorisation Decisions
+
+The use of anxious scrutiny review has been extended to decisions concerning mandated refugees seeking permission to work in Hong Kong pending their resettlement to a safe third country. The Director of Immigration adopted a restrictive approach to work authorisation requests, requiring the mandated refugee to demonstrate ‘exceptional circumstances’.109 A group of mandated refugees sought to challenge this restrictive approach on the grounds that it does not adequately take into account their human rights and that it sets the threshold so high for permission that the policy is Wednesbury unreasonable.110 Yet, as they could not directly rely on domestic sources of human rights (as such instruments are generally excluded from immigration decisions), the refugees instead attempted to use unincorporated human rights treaties as a benchmark to test the rationality of the Director’s work authorisation policy and its implementation.111
+
+In MA v Director of Immigration, the CFI surveyed English case law on anxious scrutiny (see above) and endorsed Lord Bingham MR’s formulation in Smith that ‘the more substantial the interference with human rights, the more the court will require by justification before it is satisfied that the decision is reasonable’.112 Justice Cheung (now the Chief Justice) then noted some salient developments in the substantive review of administrative discretion. According to the judge, under anxious scrutiny the burden of argument shifts to the authority, with the court being less inclined to accept ex post facto justifications.113 Justice Cheung thus appeared to define anxious scrutiny in ostensibly minimal terms, as a test concerned with the justificatory burden, rather than one that empowers the court to play a more prescriptive and evaluative role in relation to the decision at issue as against an external standard (ie, unincorporated human rights).114 This understanding was further confirmed in Justice Cheung’s reasoning as to the context in which anxious scrutiny arose in England (as an attempt to give some effect to unincorporated human rights), meaning that the decision-maker is not required by law to act in accordance with the unincorporated right as such; nor can the court ‘require him to do so’.115 Accordingly, the anxious scrutiny approach did not entitle ‘the court to tell the Director that he must take into account humanitarian or similar considerations under any or any particular circumstances when exercising
+
+106ibid.
+
+107ibid [58] (emphasis added).
+
+108Interestingly, while the Court of Appeal disagreed with Justice Reyes’s ‘only reasonable decision’ conclusion in Singh,it did so not on the basis that this approach was conceptually forbidden, but rather that the evidence, properly considered, did not point so unequivocally to only one reasonable outcome: Singh (CA) (n 89) [28].
+
+109This policy and its background is discussed in Michael Ramsden & Luke Marsh, ‘The ‘Right to Work’ of Refugees in Hong Kong: MA v Director of Immigration’ (2013) 25 International Journal of Refugee Law 574.
+
+110MA v Director of Immigration [2011] 2 HKLRD F6.
+
+111ibid.
+
+112ibid [86] (Cheung J); Smith (n 23) 554. 113ibid [86]. 114ibid [93] 115ibid [92].
+
+his wide discretions’.116 Indeed, even under anxious scrutiny, ‘a court does not substitute its own decision for that of the decision-maker’.117 Anxious scrutiny was then considered in relation to two different aspects.
+
+The first was the Director’s policy of limiting work authorisation to ‘exceptional circumstances’. The applicants in MA argued that setting the threshold so high infringed upon their human rights as recognised under international law, for example by failing to give due regard to the right to work under the International Covenant on Economic, Social and Cultural Rights.118 However, Justice Cheung was not prepared to conclude that the policy was ‘unreasonable, even under the anxious scrutiny approach’.119 This was because (given Hong Kong’s dualist tradition) the Director was not obliged to devise his policy in accordance with unincorporated human rights.120 Unlike the emergence of anxious scrutiny in England (which arose, at least in part, to mitigate the absence of a statute incorporating the European Court of Human Rights), Hong Kong does have legislation incorporating human rights treaties; this legislation specifically excludes human rights protection in immigration decisions.121 It seems implicit in this reasoning that it would not be constitutionally appropriate for the court to use anxious scrutiny as a backdoor to subvert the legislature’s clear choice to exclude human rights in the immigration context. Furthermore, anxious scrutiny did not entitle the court to ignore the public interest justification for a stringent policy.122 On the contrary, the concept requires that ‘full regard to the context’ be taken in assessing rationality, which in this case meant assessing the need for strict immigration control as ‘an important, if not overwhelming, justification’ for the stringent policy.123 Anxious scrutiny, then, could not be used to give greater weight to unincorporated human rights than to the authority’s need to maintain strict immigration control.
+
+This leads to the second aspect, which concerns the application of the restrictive work authorisation policy in individual cases. Although anxious scrutiny did not empower the court to impugn the policy for its failure to comply with international human rights law, it did give it a greater role in ensuring that the authority implemented its policy correctly in individual cases (similar, in this respect, to the House of Lords’ finding in Launder above).124 The policy of considering whether to allow mandated refugees to work in ‘exceptional circumstances’ thus required the Director to apply this standard conscientiously and with sufficient regard to the individual humanitarian circumstances of the individuals concerned.125 An inference from any consideration of such exceptional circumstances, according to Justice Cheung, would require the Director to turn his attention to five relevant conditions: (1) that the mandated refugee is a vulnerable person in a foreign land; (2) that they are likely to have been stranded in Hong Kong for a substantial period of time; (3) that they may have little prospect of resettlement in the foreseeable future; (4) that they have no choice but to remain in Hong Kong until resettlement; (5) and that all this leads to a risk that enforced unemployment will be detrimental to mental health.126 The judge was therefore adding texture to the meaning
+
+116ibid [98]. 117ibid [107].
+
+118ibid [33].
+
+119ibid [98].
+
+120ibid. Hong Kong is a dualist jurisdiction and judges have been reluctant to use unincorporated international law in the construction and development of public law norms: Michael Ramsden, ‘Dualism in the Basic Law: The First 20 Years’ (2019) 49 Hong Kong Law Journal 239, 263–264.
+
+121See Hong Kong Bill of Rights Ordinance (Cap 383), s 11. This provision has withstood constitutional scrutiny: Ramsden, ‘Reviewing’ (n 71).
+
+122MA (n 110) [95].
+
+123ibid.
+
+124ibid [99] (‘[W]here, as here, it is part of the Director’s own policy that each case will be looked at on its individual merits … the court is entitled to hold the Director, with an appropriate degree of strictness that is commensurate with the importance or seriousness of the fundamental right at stake, to his own policy, so as to ensure due compliance thereof’).
+
+125ibid [114], [121].
+
+126ibid [121]–[126].
+
+of the Director’s ‘exceptional circumstances’ policy in the context of refugee work authorisation decisions. Thus, the judge was prepared to use anxious scrutiny to construct a closer supervision of such future decisions through the specific articulation of relevant considerations flowing from the Director’s policy, although a much stricter supervision that would have come through the imposition of considerations from international human rights law was rejected, as noted above.127
+
+The dual nature of anxious scrutiny – as a standard of review but also a set of duties on the authority – is also apparent in MA. Justice Cheung rejected the government’s contention that the above five considerations were only relevant where the refugee applicant specifically raises them when making a work authorisation request.128 This would be true ‘in a normal case’, rather than one concerned with acutely vulnerable individuals: their vulnerability must be recognised so that ‘proactive care be taken to avoid missing anything in their favour’.129 This proactive, conscientious approach requires the Director to look into the each applicant’s personal file to ascertain how long they had been ‘stranded’ in Hong Kong in order to see whether they are an exceptional case.130 A conscientious approach would also require the authority to furnish sufficiently detailed reasons (where an application is denied) as to why the individual circumstances of each applicant do not amount to such ‘exceptional circumstances’.131 On the court’s part, anxious scrutiny review will entitle it to ensure that the authority has proactively addressed the individual circumstances of each refugee. Accordingly, the court will ‘examine the record and evidence carefully to see whether the Director has really done so conscientiously’.132 Similarly, where reasons are inadequate, the anxious scrutiny approach would entitle the court to disregard ex post facto justifications arising during the judicial review proceedings and thus more readily find unreasonableness from the date of the decision.133
+
+In this regard, it is apparent that anxious scrutiny was of some assistance to the applicants in a manner that classic Wednesbury unreasonableness would not be. Although anxious scrutiny did not entitle the court to give greater prominence to unincorporated human rights, it did place additional obligations on the authority. Whereas the onus would conventionally be on the applicant to establish their humanitarian grounds for being able to work, under anxious scrutiny the authority shares with the applicant the burden of establishing whether there are exceptional circumstances for granting a work licence. Similarly, the court’s willingness to construct a set of relevant considerations as necessarily flowing from the Director’s policy also speaks to the value of anxious scrutiny requiring justification against a benchmark of considerations, even where, as here, the policy articulated (‘exceptional circumstances’) was very general and highly discretionary.134
+
+Immigration Decisions Affecting Family Unity
+
+Another area where there has been judicial consideration of the scope of anxious scrutiny (but with less success) has been in relation to decisions impacting upon family members. This has arisen specifically in the immigration context, where a decision has been made against an individual that will result in their separation from other family members resident in Hong Kong. Here, as above, constitutional rights do not apply in relation to immigration decisions, so litigants have used anxious scrutiny as a creative alternative to fill the constitutional void – with mixed results.
+
+127As to how international law would have made a difference, see Ramsden & Marsh (n 109) 594–595; Michael Ramsden & Luke Marsh, ‘Refugees in Hong Kong: Developing the Legal Framework for Socio-Economic Rights Protection’ (2014) 14 (2) Human Rights Law Review 267.
+
+128MA (n 110) [127].
+
+129ibid [127] (emphasis added).
+
+130ibid [117].
+
+131ibid [95], [122].
+
+132ibid [99].
+
+133ibid [120].
+
+134ibid [127].
+
+This issue arose in the Comilang and Pagtama cases.135 The Director of Immigration refused to grant the applicants (former foreign domestic helpers) an extension of stay even though they had children by local men with the right of abode in Hong Kong. Under Hong Kong law, a child born to a parent who has the right of abode also enjoys that right. The applicants therefore sought to remain on the basis that their children had the right of abode in Hong Kong and that their removal would therefore deprive them of their family life (mother and child) in the territory.136 The applicants argued that the Director’s decision should be subject to anxious scrutiny, which they argued required the Director to consider and give weight to their family life.137 However, two differently constituted CFIs gave slightly differing answers to the question of anxious scrutiny.
+
+In Comilang, the CFI rejected this invitation, distinguishing this context from that arising in refugee decision-making (see above).138 The key difference, according to Justice Lam, was that refugees were not seeking to remain lawfully in Hong Kong on a permanent basis (they were in the territory pending resettlement to a safe third country), unlike the applicant in Comilang.139 Thus, anxious scrutiny did not apply because the decision pertained to the Director of Immigration’s discretion to allow the applicant to remain in Hong Kong, an area which was considered to fall within the Director’s wide discretion to maintain immigration control.140 As a result, the CFI refused to impose a duty on the Director to consider the impact on family life as a relevant factor.141
+
+Somewhat in contrast (though not in outcome), Justice Au in Pagtama undertook a deeper analysis of the sliding scale of review that he said now prevails in Hong Kong common law.142 He identified two ends of the spectrum: conventional Wednesbury, where no rights are engaged, and proportionality, where they are.143 ‘In between’ these poles, the court will ‘review with increasing vigilance a subject decision which has increasingly grave and adverse impact on the affected person’s interests’.144 In doing so, the court will look at the reasons and all the matters taken into account ‘to see if there is Wednesbury unreasonableness in that decision, including for example, whether certain matters or factors should or should not be taken into account as a matter of relevance’.145 Although the applicant had not invoked a family right, Justice Au accorded a ‘more vigilant review’, which meant ensuring that the Director had factually considered the applicant’s family circumstances and potential hardship (which, on balance of the evidence, he had).146 Yet, while Justice Au appeared to apply elements of Types 1 and 2 anxious scrutiny (see above), the judge rejected the proposition that the Director had to proactively inquire into possible factors that might support granting the applicant permission to stay, such as the degree of hardship if she and the child had to leave Hong Kong.147 Thus, Justice Au adopted a much weaker variant of anxious scrutiny than, for example, in refugee status determination and work authorisation cases (see above), where the authority had to proactively inquire into various circumstances. Moreover, Justice Au still considered the high threshold of classic Wednesbury unreasonableness to be applicable
+
+135Comilang v Commissioner of Registration [2012] HKEC 869 (CFI); Comilang v Director of Immigration [2018] 2 HKLRD 534 (CA); Comilang v Director of Immigration (2019) 22 HKCFAR 59 (CFA); Pagtama v Director of Immigration [2016] HKEC 85 (CFI).
+
+136ibid.
+
+137ibid.
+
+138Comilang (CFI) (n 135) [81] (Lam J). 139ibid. 140ibid [82]. 141ibid [81]. 142Pagtama (CFI) (n 135). 143ibid [200] (Au J).
+
+144ibid.
+
+145ibid.
+
+146ibid [209]. See the same approach of Au J in Belandres Lilibeth Betalac v Director of Immigration [2018] HKCFI 559, [78]–[81].
+
+147Pagtama (CFI) (n 135) [212]–[217].
+
+(rather than a modified form of simple unreasonableness), thereby reducing the potency of this review even further.148
+
+Comilang and Pagtama were subsequently consolidated into a single appeal, during which justices in the Court of Appeal briefly presented divergent interpretations of the nature of anxious scrutiny review. The appellants’ complaint was that Justice Au had not actually applied anxious scrutiny (or a strong enough type of it for their liking).149 Justice Cheung (as he was at the time) took a narrow approach, stating that anxious scrutiny would only apply where ‘non-derogable and absolute rights’ were engaged.150 In turn, Justice Cheung cautioned that anxious scrutiny cannot be used to allow human rights to ‘overwhelm other considerations of the Director’ in split-family decisions.151 Perhaps more broadly, Justice Poon (albeit with some ambiguity) endorsed Justice Au’s approach, which he said ‘corresponded well with the degree or gravity on the impact on the individuals’.152 Accordingly, Justice Poon examined whether the Director had factually considered all family circumstances and conjured with Justice Au that he had.153 The difference between these judicial approaches in the Court of Appeal – premising anxious scrutiny on abso-lute/non-derogable rights versus a broader conception of individual impact – is discussed further in the section ‘Courts’ Role under Anxious Scrutiny’ below.
+
+The scope for a sliding scale of anxious scrutiny has also been tested in the area of dependent visa decisions, where a migrant has sought to enter or remain in Hong Kong as the dependent of a family member. Some of these cases have been concerned with an applicant’s failure to fully satisfy an element of the dependent visa policy, in particular the ‘no known record of detriment’ requirement.154 The claimants’ arguments in these cases have thus focused on the importance of their family unity on the one hand, and the correspondingly lesser importance of the criminal offence used to disqualify them from a dependent visa on the other. In turn, claimants have invoked anxious scrutiny to engage the court in a weighting of relevant considerations in a dependent visa decision. This approach also sought to reduce Wednesbury unreasonableness to simple unreasonableness.155 There have been isolated successes with this approach, such as when Justice Zervos in BI v Director of Immigration quashed a dependent visa decision on the basis that the criminal offence of working illegally in Hong Kong had been given too much weight against the importance of family unity.156 However, this position remains an outlier and was denounced on appeal by the Court of Appeal, finding that Justice Zervos had stepped into the decision-maker’s shoes to conduct a ‘balancing exercise’ and assigning too much prominence to family life.157 In general, courts have affirmed that it is for the authority ‘to decide how much weight should be given’ to matters such as criminal convictions.158 Unlike Prabakar, where possible torture was at issue, an adverse dependent visa decision has not been held to be of comparable gravity to warrant anxious scrutiny review.159
+
+148ibid [200] (Au J) (anxious scrutiny ‘but still and only in my view in the Wednesbury sense’). 149Comilang (CA) (n 135) [141]. 150ibid [32]. 151ibid [32]–[33]. 152ibid [141]
+
+153ibid [142].
+
+154See, eg, BI v Director of Immigration [2016] 2 HKLRD 520 (CA).
+
+155Bahadur (n 70) [2] (the court being tasked to review whether ‘the decision was one which a reasonable body administering Hong Kong’s immigration laws could, on the material before it, have reached’).
+
+156BI v Director of Immigration [2014] HKEC 2054 (CFI) [17], [65]–[66].
+
+157BI (CA) (n 154) [118] (The Court).
+
+158ibid; MI v Permanent Secretary for Security [2017] HKEC 914 (CFI), [53] (Chow J); LK v Director of Immigration [2016] HKEC 1730 [43] (Au J).
+
+159ibid [54]; Sabir Mohammed v Permanent Secretary for Security [2017] HKEC 154 [82] (Au J); Christian Bulao Palmis v Director of Immigration [2003] HKCU 172 [34] (Hartmann J).
+
+Planning Decisions
+
+Outside of the context of asylum and immigration, the courts have also considered the scope of anxious scrutiny in relation to the protection of Victoria Harbour from reclamation. The executive had decided that further reclamation was required by the public need for more land, thereby prompting a series of judicial reviews. Such a decision would conventionally fall within the province of classic Wednesbury unreasonableness as a planning decision.160 However, the legislation identified Victoria Harbour as a ‘special public asset’ and set a presumption against its reclamation.161 The ambiguity, however, was that the ordinance only stipulated that the relevant officers ‘shall have regard’ to the reclamation principle, leaving open for debate the extent to which Wednesbury unreasonableness should be modified in light of this enactment.162 The executive argued that the ordinance merely created a mandatory consideration for them to consider and weigh at their discretion; hence, as long as their decision was ‘rational and intelligible’, there was no grounds for judicial intervention.163
+
+In the first such case before the CFI, Justice Chu interpreted the presumption against reclamation as entailing three mandatory considerations: (i) there must be a compelling, overriding, and present public need which clearly outweighs the public need to protect the harbour; (ii) this need must be demonstrated on the basis of clear, cogent, and objective evidence; and (iii) any reclamation must be the minimum necessary (ie, proportionate).164 In turn, a decision that was not ‘properly considered or attempted viable alternatives’ would be irrational.165 Similarly, ‘a decision not based on an objectively demonstrated need but upon a subjective perception or a policy preference will be arbitrary and irrational’.166 In short, the judge was outlining the basis for Types 1 and 2 anxious scrutiny review by requiring a greater evidential justification and prescribing considerations that the authority must proactively take into account. In applying this test, the judge found deficiencies in the decision-making process in that the need for reclamation was not objectively demonstrated and was based solely on an assertion of public need.167 The CFA substantively agreed with this position (with some tweaks to the mandatory considerations) when considering the appeal.168 In addition, in agreeing with the CFI’s statutory interpretation of the presumption against reclamation, the CFA noted that the onus was on the authority to have ‘cogent and convincing’ material to rebut the presumption (ie, Type 1 anxious scrutiny).169 Conversely, it would not be sufficient for the authority simply to assert, without evidence, that there was an overriding public need for harbour reclamation, as the burden to establish this would be on them.170
+
+The authority then commissioned an engineering report to show that reclamation was needed to satisfy the three factors identified by Justice Chu (above). The second judicial review, in turn, tested the degree to which the court would extend Wednesbury even further to assess the weight of this evidence and balance it against the importance of Victoria Harbour as a special public asset (ie, Types 3 and 4 anxious scrutiny).171 The CFI shied away from this. In setting the level of scrutiny, Justice Hartmann indicated that an intermediate approach between classic Wednesbury and anxious scrutiny was required in fundamental rights cases: ‘something more rigorous than the standard
+
+160Chan Ka Lam v Chief Executive in Council [2017] HKEC 2527 [129] (Au J).
+
+161The Protection of the Harbour Ordinance (Cap 531).
+
+162Society for the Protection of the Harbour v Town Planning Board [2003] 2 HKLRD 787 (CFI) [48]. 163ibid.
+
+164ibid [60]–[61] (Chu J).
+
+165ibid [62] (Chu J).
+
+166ibid [81] (Chu J).
+
+167ibid [104]–[109].
+
+168Town Planning Board v Society for the Protection of the Harbour [2004] 1 HKLRD 396.
+
+169ibid [50]–[51] (Li CJ).
+
+170ibid [52] (Li CJ).
+
+171Society for the Protection of the Harbour v Chief Executive-in-Council (No 2) [2004] 2 HKLRD 902.
+
+Wednesbury test is required although, in my judgment, the level of anxious scrutiny that must be applied when there is a substantial interference with a fundamental human right would be to set the test too high’.172 This was in the context of the statement in Mahmood that classic Wednesbury was inappropriate in fundamental rights cases because it did not allow the court to judge the ‘relative weight’ of the factors taken into account.173 Justice Hartmann thus seemed to be implying that the court would not use Types 3 and 4 of anxious scrutiny review in assessing harbour reclamation decisions, as these tools are too intrusive into the executive’s decision-making in planning matters. Indeed, the judge’s reasoning tended to emphasise factors on the side of the authorities in favour of their autonomy and the public interest balancing they must undertake.174 Justice Hartmann also did not delve into the engineering report and the degree to which it established the need for reclamation.175 Ultimately, the result was that the mere presence of an engineering report that addressed the three tests set out by Justice Chu established that the reclamation decision was rational; it showed that the decision-maker had acted on expert recommendation on the need for reclamation.176
+
+Courts’ Role Under Anxious Scrutiny The above judicial practice reveals a limited use of the anxious scrutiny concept within Hong Kong courts, both in relation to its scope of application and the types of techniques employed under this concept.
+
+In relation to scope of application, two approaches have been referenced: one broader, the other narrow. A narrow approach – as applied in Prabakar and MA – was to apply anxious scrutiny to fundamental rights of ‘momentous importance’, which were subsequently defined in even narrower terms by Justice Cheung in Comilang to mean non-derogable and absolute rights.177 A broader approach – evident in Justice Au’s dictum in Pagtama – premises the applicability of anxious scrutiny on the existence of a decision of grave importance to an individual: ‘the court would review with increasing vigilance a subject decision which has increasingly grave and adverse impact on the affected person’s interests (but short of referable human rights) to see if that decision should be quashed’.178 Whether a broad or narrow approach should be adopted has yet to be answered authoritatively by the CFA or indeed the Court of Appeal; it remains an open question whether they would be prepared to extend the concept beyond the facts of Prabakar. The arguments in favour of this narrow approach would focus on the benefit of determinacy; confining anxious scrutiny to fundamental rights – or, better still, non-derogable/absolute rights – creates a bright-line and workable rule, avoiding the uncertainty and scope for misplaced judicial activism in situations where anxious scrutiny is based on a vaguer notion of the gravity of a decision on an individual. It also has the advantage of being tied to a body of human rights law that has become increasingly specific, both internationally and comparatively.
+
+Nevertheless, there are good reasons to support the broader application of anxious scrutiny. First, it aligns descriptively with judicial practice. As already noted, anxious scrutiny has been considered in the Hong Kong courts (as in the English courts) in relation to two types of unlawful acts: public law wrongs and human rights violations. Concerning the former, which primarily involves
+
+172ibid [79] (Hartmann J) (emphasis added). See also Stephen Thomson, Administrative Law in Hong Kong (Cambridge University Press 2018) 241.
+
+173ibid [75] (citing Mahmood (n 40)).
+
+174ibid [81]–[82].
+
+175ibid.
+
+176ibid. This judgment was criticised as being excessively deferential and not in keeping with anxious scrutiny review: Johannes Chan, ‘A Sliding Scale of Reasonableness in Judicial Review’ (2006) Acta Juridica 233.
+
+177Comilang (CA) (n 135) [32].
+
+178Pagtama (CFI) (n 135) [200] (emphasis added).
+
+reviewing the proper exercise of discretionary power, references to fundamental rights have been more of a rhetorical device to prioritise a claim where an administrative decision has a grave impact on an individual.179 In light of this, it seems a more honest form of reasoning to justify anxious scrutiny of public law wrongs, as Justice Au did, according to the gravity of the impact of a decision on an individual, without the need to use the mantra (and inherent limitations) of fundamental rights discourse.180 Second, tying anxious scrutiny to ‘fundamental rights’ in the Hong Kong context is confounding, given that this is the description given to constitutional rights in the Basic Law. Where such ‘fundamental rights’ are concerned, it is trite that the proportionality test is applied; a stricter standard of proportionality has in turn led the courts to apply ‘strict scrutiny’ and ‘reasonable necessity’ review, rather than using the phrase ‘anxious scrutiny’.182 It may be the case that the court’s references to ‘fundamental rights’ in the anxious scrutiny context pertain to common law rights (distinct from constitutional rights) or human rights from unincorporated treaties, but even then the court has generally failed to explain rigorously the origin of such rights.183 Third, it is also apparent that the use of ‘fundamental rights’ is under-inclusive in that it excludes those interests that cannot tenably be subsumed under human rights, including for example, the protection of Victoria Harbour as a community asset (see the section ‘Mapping Anxious Scrutiny Practice in Hong Kong’). To be sure, whether a standard of review is over- or under-inclusive is a value judgement and depends on underlying preferences about the scope of judicial review. The view taken here is that limiting anxious scrutiny to ‘fundamental rights’– and, at its most extreme, to non-derogable/absolute rights – unduly curtails judicial power and the potential for the development of a sliding scale of review in response to patterns of abuse of power and societal recognition of important interests falling short of fundamental rights.
+
+This leads to the next issue, which concerns the types of anxious scrutiny employed in the Hong Kong courts. Anxious scrutiny, as noted above, can be disaggregated into several interrelated duties of the public authority, namely to give adequate reasons, to inquire and investigate whether an individual’s claim should be approved, to consider and address those factors that are favourable to the individual, and to apply a high standard of fairness in procedural design. Much like in the English courts, anxious scrutiny has acquired a particular significance in the context of refugee decision-making, but has been seen as sufficiently adaptable to situations arising in Hong Kong, namely immigration decisions that split up families and the protection of Victoria Harbour. Anxious scrutiny has thus proved to be a versatile concept in Hong Kong public law, with the extent of the duties imposed on the authority being more or less intensive depending on the type of the decision in question. Thus, while anxious scrutiny required extensive procedural design in relation to refugee status determinations (see Prabakar and FB above), the duties under this concept were more modestly confined to obtaining a single expert report in the context of a harbour reclamation decision (see Harbour above). This variability in approach shows that anxious scrutiny is not defined by a singular feature, but involves judicial selection from a menu of possible duties to be imposed on a public authority. Greater openness about standard variability in the case law itself might have the advantage of providing a more specified and precise articulation of the different types of anxious scrutiny available and their appropriate triggers for application.
+
+The development of anxious scrutiny also raises the question of whether there is now a sliding scale of reasonableness review in the Hong Kong common law, between the points of manifest unreasonableness and simple unreasonableness. In its 2004 judgment in Harbour, the CFA left
+
+179Knight (n 54); Jason Varuhas, ‘The Reformation of English Administrative Law: Rights, Rhetoric and Reality’ (2013) 72 Cambridge Law Journal 369.
+
+180ibid.
+
+182Hysan (n 57) [62] (Ribeiro PJ (Ma CJ, Tang PJ, Fok PJ, and Lord Neuberger of Abbotsbury NPJ agreeing)).
+
+183Ramsden, ‘The Future of Wednesbury Unreasonableness’ (n 57) 55–56.
+
+this question open, noting that it was ‘an important question which has not been resolved in this jurisdiction’.184 Unfortunately, the voluminous case law applying anxious scrutiny after the CFA’s dictum has also not answered this question, with most cases rather blandly and superficially restating the Prabakar formulation (‘rigorous examination and anxious scrutiny’). While most of these cases have been conceptually ambiguous, where the courts have defined anxious scrutiny, as already noted, they have tended to treat this concept as part of the inquiry into whether a decision was manifestly unreasonable, rather than modifying the standard as such.186 On this basis, it could be said that any pressure for recognition of a sliding scale of reasonableness review will not come from the concept of anxious scrutiny as such.
+
+This empirical reality, of course, is distinct from the question of whether the courts ought to use anxious scrutiny to embrace simple unreasonableness review. On the one hand, one might be concerned that a recognition of simple unreasonableness would lead to an exponential increase in judicial review applications: indeed, cases such as Prabakar and FB have led to a steep rise in legal challenges to refugee status decisions before the courts. On the other hand, the central argument of this article has been that anxious scrutiny contains a menu of techniques open to a reviewing judge: it could conceivably support manifest unreasonableness review for certain types of decision and simple unreasonableness review for others (differing uses, as noted above, that can be seen in the English case law). Recognising that anxious scrutiny embraces different review techniques in turn allows for a more nuanced and tailored form of control beyond the bland and mundane slogans typically in use, such as ‘rigorous examination’.
+
+Still, as ever, there are inevitably difficult questions about where decisions fall on the spectrum of review. It is beyond the scope of this article to articulate a theory of review here, although such an exercise is not unfamiliar to the Hong Kong courts: in fact, constitutional law review has become decidedly more structured over the past decade since the CFA’s seminal Hysan decision in 2016.188 In Hysan, Justice Ribeiro, writing for the court, introduced a new test for determining the appropriate standard of review in constitutional cases, on a spectrum ranging from ‘manifestly without reasonable foundation’ to ‘reasonable necessity’, with the placement on this spectrum depending on a host of prescribed factors, including the significance and degree of interference with the constitutional right in question, the identity of the decision-maker, and the nature and features of the encroaching measure.189 Although arising in the different context of constitutional law review, these factors demonstrate the potential for a more nuanced consideration of the standards of unreasonableness review in the common law than has hereto been the case.
+
+Conclusion
+
+The purpose of this article was to provide an insight into the origins, evolution, and application of anxious scrutiny through the lens of Hong Kong judicial practice. It has shown that anxious scrutiny encompasses different techniques and spheres of application. At its core, anxious scrutiny denotes a requirement on the public authority to provide adequate reasoning and to ensure that it has considered all relevant factors that might militate in favour of the individual concerned
+
+184Harbour (CFA) (n 168) [67].
+
+186Hoang Van Sinh (n 99) [27].
+
+188Hysan (n 57) [62] (Ribeiro PJ). For a sophisticated account of the theory of deference in Hong Kong judicial review, see Cora Chan, ‘Deference and the Separation of Powers: An Assessment of the Court’s Constitutional and Institutional Competences’ (2011) 41 Hong Kong Law Journal 7.
+
+(Types 1 and 2). It requires the authority to be conscientious in its decision-making and, in turn, to devote more resources to ensuring that it makes the right decisions. Yet, unlike the more expansive approaches taken by some English authorities, the Hong Kong courts do not appear to have generally used anxious scrutiny to dictate the weight of considerations or to lower the unreasonableness threshold (Types 3 and 4). These observations are subject to the caveat that most such judgments contain only superficial reasoning as to what anxious scrutiny entails, opening up the possibility of a covert use of Types 3 and 4 in some cases. Nonetheless, the general impression from reading the case law is that the courts have applied the thinner version of anxious scrutiny identified here.
+
+Given this relatively conservative use of anxious scrutiny, the impact of this standard within Hong Kong administrative law should not be overstated. To be sure, the concept has stimulated wholesale change in the refugee screening mechanism, winning early structural victories for asylum seekers so that their claims are considered according to a high standard of fairness. The use of anxious scrutiny has also contributed to more accountable government through the articulation of a duty to give adequate reasons, regularly tested in judicial reviews. It has prompted the Hong Kong government to devote more resources to screening refugee claims and has placed a burden on the government to discharge its responsibilities more conscientiously and properly. The use of anxious scrutiny has also given more structure to the issues that are considered relevant to the assessment of work authorisation for mandated refugees. But it is also perhaps ironic that, despite the incantation of a ‘rigorous examination’, the largest category of cases rejected on judicial review in Hong Kong now involve the application of anxious scrutiny. In this respect, it could be said that anxious scrutiny has become a victim of its own (early) success; the sheer volume of cases since Prabakar has in turn led judges to seek to manage their jurisdiction more efficiently in relation to the review and appeal of refugee status decisions, including, for example, only quashing decisions of the reviewing judge on appeal where such decisions were ‘plainly wrong’.190
+
+Nonetheless, as this article has shown, anxious scrutiny is an adaptable concept and has a proper place in the review of decisions outside of the refugee context. It is unduly restrictive to confine anxious scrutiny to non-derogable/absolute rights (as some judges have sought to do); properly conceived, the standard is capable of being applied according to the gravity of the impact of a decision on an individual, with the various techniques explored in this article providing a means for the court to signal and adjust its supervision of public authority decisions more transparently.
+
+190Nupur Mst v Director of Immigration [2018] HKCA 524 [14]; Re Md Shohel Sheak [2018] HKCA 714 [13]; Re Limbu Birkhaman [2019] HKCA 50 [11].
+
+Cite this article: Ramsden M (2024). Anxious Scrutiny in Hong Kong Administrative Law: Origins, Adaptations, and
+
+*Professor of Law, The Chinese University of Hong Kong; Barrister Door Tenant, 25 Bedford Road, London.
+
+33See, eg, R (Daly) v Secretary of State for the Home Department [2001] UKHL 26 [27]–[28] (Lord Steyn) (noting that anxious scrutiny does not entitle the court to assess balance via the proportionality test applied by the European Court of Human Rights (ECtHR)). See also Jason Varuhas, ‘The Reformation of English Administrative Law: Rights, Rhetoric and Reality’ (2013) 72 Cambridge Law Journal 369 (noting that the threshold under anxious scrutiny remains manifest unreasonableness); Deirdre Moynihan, ‘Anxiously Awaiting Heightened Scrutiny: Recent Developments in Wednesbury Unreasonableness’ (2004) 4 University College Dublin Law Review 37, 50 (referring to the Irish context).
+
+40See, eg, R (Mahmood) v Secretary of State for the Home Department [2001] 1 WLR 840, 847 (noting that where a fundamental right is engaged, the court ‘will insist that that fact be respected by the decision maker’).
+
+42See eg, R (BG) v Secretary of State for the Home Department [2016] EWHC 786 [56]–[58] (Cranston J); Mendirez v Secretary of State for the Home Department [2018] CSIH 65 [35] (failure to take into account family and private life); AK v Secretary of State for the Home Department [2023] CSOH 23 [44] (failure to address medical evidence).
+
+49See, eg, Mahmood (n 40) [16] (Laws J outlining different possible forms of substantive review in the common law); cf R (Sarkisian) v Immigration Appeal Tribunal [2001] EWHC Admin 486 (anxious scrutiny does not mean that the court ‘should strive by tortuous mental gymnastics to find error in the decision under review when in truth there has been none’).
+
+51See, eg, Eric C Ip, ‘Taking a Hard Look at Irrationality: Substantive Review of Administrative Discretion in the US and UK Supreme Courts’ (2014) 34 Oxford Journal of Legal Studies 481, 500 (anxious scrutiny as lowering the threshold to simple unreasonableness); Michael Fordham, ‘What is “Anxious Scrutiny?”’ (1996) 1 Judicial Review 81, 82 (the epithet ‘perversity’ being less suited in fundamental rights cases); cf Moynihan (n 33) 51 (citing Irish case law doubting the proposition that anxious scrutiny lowered the unreasonableness threshold).
+
+52See Pham v Secretary of State for the Home Department [2015] UKSC 19 [105] (Lord Sumption) (‘The solution adopted, albeit sometimes without acknowledgment, was to expand the scope of rationality review so as to incorporate at common law significant elements of the principle of proportionality’); Kennedy v Charity Commission [2014] UKSC 20 [54] (Lord Mance) (reasonableness, like proportionality, is also concerned with ‘weight and balance, with the intensity of the scrutiny and the weight to be given to any primary decision maker’s view depending on the context’).
+
+54See Michael Taggart, ‘Administrative Law’ [2006] New Zealand Law Review 75, 88; Dean Knight, ‘A Murky Methodology: Standards of Review in Administrative Law’ (2008) 6 New Zealand Journal of Public and International Law 117, 140, 142 (on the relationship between ‘correctness review’ and anxious scrutiny).
+
+57See Hysan Development Co Ltd v Town Planning Board (2016) 19 HKCFAR 372 [52]–[53], [134]–[135] (Ribeiro PJ) (four part test of legitimate aim, rational connection, minimal impairment, and fair balance); Michael Ramsden, ‘The Future of Wednesbury Unreasonableness in the Substantive Review of Administrative Discretion: A Hong Kong Perspective’ 9 The Chinese Journal of Comparative Law (2021) 51, 55–56 (and citations there).
+
+58See, eg, C v Director of Immigration (2013) 16 HKCFAR 280 [18] (Tang PJ).
+
+65See n 3.
+
+71See an extensive discussion of this exclusionary clause in Michael Ramsden, ‘Reviewing the United Kingdom’s ICCPR Immigration Reservation in Hong Kong Courts’ (2014) 63 International and Comparative Law Quarterly 635.
+
+79See, eg, Shafqat v Secretary for Security [2014] 3 HKC [34].
+
+91See, eg, Singh v Permanent Secretary for Security [2005] HKEC 1431 (CFI) [46] (Reyes J). 92Prabakar (n 2) [57]. 93ibid [58].
+
+100See, eg, Idrees Faisal v Torture Claims Appeal Board [2018] HKCA 579 [17] (Lam VP noting that when ‘adopting anxious scrutiny’, the decision-maker ‘did not assess the evidence adequately’); MD Nazir Ahmed Sarjar v Torture Claims Appeal Board [2021] 5 HKC [66]–[67] (Lam VP).
+
+181See generally Michael Ramsden & Stuart Hargreaves, Hong Kong Basic Law Handbook (Sweet & Maxwell 2022), ch III (‘Fundamental Rights and Duties of the Residents’).
+
+185See, eg, Megi Triana v Torture Claims Appeal Board/Non Refoulement Claims Petition Office [2023] HKCFI 1696.
+
+187See n 3 above. For further insight into these developments, see Michael Ramsden, ‘Immigration Judicial Review in Hong Kong: The Developing Legal Framework’ (2019) 33(2) Journal of Immigration, Nationality & Asylum Law 177.

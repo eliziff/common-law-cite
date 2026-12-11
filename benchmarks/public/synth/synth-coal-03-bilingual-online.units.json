@@ -1,0 +1,29 @@
+{
+  "doc": "synth-coal-03-bilingual-online",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Open-access repositories preserve bilingual commentary.",
+      "footnoteRefs": [
+        [
+          1,
+          55
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Gagnon, Marc. “La norme de contrôle” (January 15, 2023), CanLII Connects, online: https://canliiconnects.org/fr/commentaires/1 at 2–3; & Wastech Services Ltd v Greater Vancouver Sewerage and Drainage District, 2021 SCC 7 at paras 109–110.",
+      "footnoteRefs": []
+    }
+  ]
+}

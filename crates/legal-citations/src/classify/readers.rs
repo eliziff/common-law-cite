@@ -5,7 +5,7 @@ use super::{
     NUMBERLESS, PARENTHESIZED, PARLIAMENTARY, ROUTING, STATUTE, STATUTE_TITLED, TRIBUNAL,
     UNREPORTED,
 };
-use crate::find::{linear_form, JOURNAL_CUE};
+use crate::find::{linear_form, secondary_form, JOURNAL_CUE};
 use crate::model::{Authority, Fields, Format};
 use crate::registry::registry;
 use legal_grammar::CompiledEcmascriptGrammar;
@@ -13,9 +13,10 @@ use legal_text::fold;
 use regex::Captures;
 
 fn whole<'t>(pattern: &CompiledEcmascriptGrammar, core: &'t str) -> Option<Captures<'t>> {
-    pattern
-        .captures(core)
-        .filter(|captures| captures.get(0).is_some_and(|matched| matched.start() == 0 && matched.end() == core.len()))
+    let matched = pattern.find(core)?;
+    (matched.start() == 0 && matched.end() == core.len())
+        .then(|| pattern.captures(core))
+        .flatten()
 }
 
 fn group(captures: &Captures<'_>, name: &str) -> Option<String> {
@@ -309,15 +310,15 @@ fn parliamentary(core: &str) -> Option<Reading> {
 
 /// `[2016] 1 SCR 631`, `(1992) 175 CLR 1`, `410 U.S. 113`, `123 F.3d at 456`,
 /// and the journals written the same way (`(2019) 97 Can Bar Rev 1`).
-fn reported_from_parts(captures: &legal_grammar::GrammarCaptures<'_>, journal: bool) -> Option<Reading> {
+fn reported_from_parts(captures: &Captures<'_>, journal: bool) -> Option<Reading> {
     let fields = Fields {
-        reporter: Some(fancy_group(captures, "reporter")?),
-        year: fancy_group(captures, "year"),
-        volume: fancy_group(captures, "volume"),
-        page: fancy_group(captures, "page"),
+        reporter: Some(group(captures, "reporter")?),
+        year: group(captures, "year"),
+        volume: group(captures, "volume"),
+        page: group(captures, "page"),
         ..Fields::default()
     };
-    Some(reported_fields(fields, journal, false, fancy_group(captures, "open"),
+    Some(reported_fields(fields, journal, false, group(captures, "open"),
         captures.name("at").map(|matched| matched.start())))
 }
 
@@ -579,7 +580,7 @@ fn legislation(core: &str) -> Option<Reading> {
 
 /// Constitution, court rules, treaty or regulation, as the title names it.
 pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
-    let Some(captures) = INSTRUMENT_KIND.captures(title.trim()).ok().flatten() else {
+    let Some(captures) = INSTRUMENT_KIND.captures(title.trim()) else {
         return;
     };
     let statute_volume = reading.format == Some(Format::StatuteVolume);
@@ -639,26 +640,6 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
             return Some(reading);
         }
     }
-    // The Guide forms the finder's own grammars name keep the family their grammar read.
-    const NAMED: [(&str, Authority); 28] = [
-        ("manuscript_grammar", Authority::Journal), ("paper_grammar", Authority::Journal),
-        ("dated_work_grammar", Authority::Journal), ("news_grammar", Authority::Journal),
-        ("foreign_doctrine_grammar", Authority::Journal), ("thesis_grammar", Authority::Book),
-        ("encyclopedia_grammar", Authority::Book), ("encyclopedia_fascicle_grammar", Authority::Book),
-        ("dictionary_grammar", Authority::Book), ("coursepack_grammar", Authority::Book), ("book_edition_grammar", Authority::Book),
-        ("religious_text_grammar", Authority::Book), ("international_grammar", Authority::GovernmentDocument),
-        ("intellectual_property_grammar", Authority::GovernmentDocument), ("report_grammar", Authority::GovernmentDocument),
-        ("international_case_grammar", Authority::Case), ("foreign_reporter_grammar", Authority::Case),
-        ("foreign_court_grammar", Authority::Case), ("code_grammar", Authority::Statute),
-        ("bylaw_grammar", Authority::Statute), ("foreign_statute_grammar", Authority::Statute),
-        ("title_year_statute_grammar", Authority::Statute), ("securities_grammar", Authority::Regulation),
-        ("court_rules_grammar", Authority::CourtRule), ("constitution_grammar", Authority::Constitution),
-        ("foreign_parliamentary_grammar", Authority::ParliamentaryPaper),
-        ("correspondence_grammar", Authority::Unknown), ("archival_grammar", Authority::Unknown),
-    ];
-    if let Some((name, authority)) = NAMED.iter().find(|(name, _)| *name == reason) {
-        return Some(Reading::new(*authority, None, name));
-    }
     match reason {
         "online_grammar" => {
             let mut reading = Reading::new(Authority::Webpage, Some(Format::Url), "online_grammar");
@@ -708,11 +689,43 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
             let captures = linear_form("cite.statute.cap").captures(core)?;
             let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "cap_statute_grammar");
             reading.fields.series = Some("Cap".to_owned());
-            reading.fields.chapter = group(&captures, "chapter");
+            reading.fields.chapter = group(&captures, "chapter").or_else(|| group(&captures, "chap_col"));
             reading.fields.year = group(&captures, "year");
             return Some(reading);
         }
+        "ca_statute_supp_grammar" => {
+            let captures = linear_form("cite.ca.statute-supp").captures(core)?;
+            let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "ca_statute_grammar");
+            reading.fields.series = group(&captures, "series");
+            reading.fields.year = group(&captures, "year");
+            reading.fields.chapter = group(&captures, "chapter");
+            reading.jurisdiction = Some("ca".to_owned());
+            return Some(reading);
+        }
         _ => {}
+    }
+    const PRIMARY_REASONS: [&str; 11] = [
+        "", "reporter_grammar", "journal_grammar", "neutral_grammar", "ca_statute_grammar",
+        "titled_statute_grammar", "parliamentary_grammar", "database_grammar", "treaty_grammar",
+        "constitution_name_grammar", "westminster_grammar",
+    ];
+    if !PRIMARY_REASONS.contains(&reason) {
+        if let Some((static_reason, authority, relaxed, linear_grammar)) = secondary_form(reason) {
+            let mut reading = Reading { relaxed, ..Reading::new(authority, None, static_reason) };
+            if matches!(reason, "conference_grammar" | "relaxed_article_grammar" | "relaxed_unpaged_article_grammar") {
+                if let Some(captures) = linear_grammar.and_then(|re| re.captures(core))
+                    .filter(|c| c.get(0).is_some_and(|m| m.start() == 0 && m.end() == core.len()))
+                {
+                    let get = |name: &str| captures.name(name).map(|m| m.as_str().to_owned());
+                    reading.format = Some(Format::Publication);
+                    reading.fields.year = get("year");
+                    reading.fields.volume = get("volume");
+                    reading.fields.reporter = get("journal");
+                    reading.fields.page = get("page");
+                }
+            }
+            return Some(reading);
+        }
     }
     if let Some(reading) = database(core) { return Some(reading); }
     if !verified {

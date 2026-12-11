@@ -1,0 +1,43 @@
+{
+  "doc": "synth-oscola-03-urls-statutes",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Maritime general average claims raised implied code questions. Subsequent paragraphs apply the holding.",
+      "footnoteRefs": [
+        [
+          1,
+          62
+        ],
+        [
+          2,
+          103
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Herculito Maritime Ltd v Gunvor International BV [2024] UKSC 2 [The Polar] at [42]; report available online: https://supremecourt.uk/cases/uksc-2022-0009 (January 17, 2024).",
+      "footnoteRefs": []
+    },
+    {
+      "id": "footnote:2",
+      "kind": "footnote",
+      "ordinal": 2,
+      "footnoteId": 2,
+      "noteNumber": 2,
+      "restartSequence": 0,
+      "text": "[2024] UKSC 2 [55].",
+      "footnoteRefs": []
+    }
+  ]
+}

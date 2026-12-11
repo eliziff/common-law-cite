@@ -1,0 +1,459 @@
+34 (2) 2026 IIUMLJ 11 - 44
+
+FROM BRUSSELS TO STRASBOURG: THE COUNCIL OF EUROPE AI CONVENTION AND THE LEGALISATION OF GLOBAL AI GOVERNANCE
+
+Syed Suliman Ali
+
+Nazli Ismail Nawang
+
+Mohd Badrol Awang
+
+ABSTRACT
+
+Artificial intelligence governance is characterised by proliferating ethical principles and persistent regulatory fragmentation, notwithstanding the transboundary nature of algorithmic risks. This article examines whether the Council of Europe’s Framework Convention on Artificial Intelligence functions as a ‘Brussels-to-Strasbourg’ legalisation bridge by translating EU governance rationalities into treaty obligations with broader international salience. The objectives are to map the limits of AI soft law, to explain the EU Artificial Intelligence Act’s standard-export dynamics, and to evaluate the Convention’s hardening capacity in terms of obligation, precision, and institutionalisation. The methodology combines doctrinal analysis of the Convention and EU instruments with comparative-institutional assessment of EU–CoE norm interaction and a normative legalisation test. The findings show strengthened obligation through mandatory domestic implementation and a rights-democracy-rule-of-law baseline, but limited precision and uneven compliance incentives due to framework drafting and implementation discretion. The article concludes that accountable convergence is most likely through layered legalisation, coupling soft norms, regional treaties, domestic regulation, and judicial and market internalisation to align innovation with enforceable safeguards across diverse legal systems globally.
+
+Keywords: Council of Europe AI Convention; Global AI Governance, EU Artificial Intelligence Act (AI Act), Brussels Effect, Human Rights and AI.
+
+DARI BRUSSELS KE STRASBOURG: KONVENSYEN MAJLIS EROPAH  MENGENAI KECERDASAN BUATAN DAN PEMBENTUKAN KERANGKA PERUNDANGAN BAGI
+
+TADBIR URUS KECERDASAN BUATAN GLOBAL
+
+ABSTRAK
+
+Tadbir urus kecerdasan buatan (AI) memperlihatkan percambahan prinsip etika dan ketidakseragaman kawal selia yang berterusan, walaupun risiko berkaitan dengan penggunaan algoritma bersifat rentas sempadan. Artikel ini meneliti sama ada Konvensyen Rangka Kerja Majlis Eropah mengenai Kecerdasan Buatan berperanan sebagai penghubung perundangan antara Brussels dan Strasbourg melalui penerapan pendekatan tadbir urus Kesatuan Eropah (EU) ke dalam kewajipan berasaskan triti yang mempunyai pengaruh luas di peringkat global. Objektif kajian ini adalah untuk mengenal pasti keterbatasan undang-undang ringan (soft law) dalam pengawalseliaan AI, menjelaskan dinamik penyebaran piawaian kawal selia yang ditetapkan oleh Akta Kecerdasan Buatan Kesatuan Eropah di peringkat antarabangsa, serta menilai sejauh mana Konvensyen itu berupaya memperkukuh sifat mengikat undang-undang berdasarkan aspek kewajipan perundangan, ketepatan peruntukan, dan pengukuhan institusi. Kajian ini menggunakan pendekatan analisis doktrinal terhadap Konvensyen tersebut dan instrumen perundangan EU, disokong oleh analisis perbandingan institusi untuk meneliti interaksi norma perundangan antara EU dan Majlis Eropah, serta penilaian normatif terhadap pembentukan undang-undang yang mengikat. Dapatan kajian menunjukkan bahawa Konvensyen itu memperkukuh kewajipan perundangan melalui kewajipan pelaksanaan di peringkat domestik yang berteraskan hak asasi manusia, demokrasi dan kedaulatan undang-undang. Namun, sifat umum peruntukan Konvensyen itu serta ruang budi bicara negara dalam pelaksanaannya mengehadkan ketepatan peruntukan dan menyebabkan ketidakseragaman insentif pematuhan. Artikel ini merumuskan bahawa penyelarasan tadbir urus AI yang berkesan dan menjamin kebertanggungjawaban dapat dicapai melalui pendekatan pembentukan kerangka perundangan berlapis yang menggabungkan prinsip undang-undang ringan, perjanjian serantau, perundangan domestik serta penerapan norma perundangan melalui institusi kehakiman dan mekanisme pasaran bagi memastikan pembangunan inovasi teknologi selaras dengan perlindungan undang-undang yang boleh dikuatkuasakan merentasi pelbagai sistem perundangan di peringkat global.
+
+Kata Kunci: Konvensyen AI Majlis Eropah, Tadbir Urus AI Global, Akta Kecerdasan Buatan Kesatuan Eropah (Akta AI), Kesan Brussels, Hak Asasi Manusia dan AI.
+
+INTRODUCTION
+
+Artificial intelligence has become a policy matter of transboundary governance and not a sectoral innovation. AI systems built, trained, deployed, and integrated across jurisdictions that allow the harm they cause (bias, privacy intrusions, disinformation amplification, and rights-impairing automated decisions) are leaving national legal responses far behind.1 UNESCO’s 2021 Recommendation on the Ethics of AI, which applies to its 194 Member States, reflects this duality by establishing, in a global way, principles around human rights, dignity, transparency, fairness, and human oversight, but it is a soft-law instrument.2 At the same time, the European Union has created a comprehensive statutory framework in the form of Regulation (EU) 2024/1689 (EU AI Act). It entered into force on 1 August 2024, and its application will be phased in based on the rules outlined in Article 113: general prohibitions on AI systems posing unacceptable risks will take effect from 2 February 2025; governance rules for GPAI will apply from 2 August 2025; standard high-risk obligations will come into effect from 2 August 2026; and the obligations for high-risk AI systems integrated into EU-regulated products will take effect from 2 August 2027. It is important to differentiate between entry in force and
+
+1Shahla Nasiri and Armin Hashemzadeh, “The Evolution of Disinformation from Fake News Propaganda to AI-Driven Narratives as
+
+Deepfake.” Journal of Cyberspace Studies 9, no. 1 (2025): 229-250. 2Morandín-Ahuerma, Fabio, “Ten UNESCO Recommendations on The Ethics of Artificial Intelligence.” OSF Preprints (2023). staggered implementation because compliance costs can only be materialised in a staggered way according to the institutional milestones.
+
+Even this ambitious framework does not address the very basis of the international problem: low levels of coordination across jurisdictional approaches, asymmetries in compliance, incentives for forum shopping, and asymmetric protection of rights from one side of a border to the other. The signature on 5 September 2024 of the Council of Europe’s Framework Convention on Artificial Intelligence as the first legally binding international treaty to be adopted in this area raises the question as to whether the European norms can be converted into a broader legal architecture.3 The central legal issue is, therefore, no longer about whether there is a need for AI regulation but how global governance can move further from proliferation towards effective binding, operational and enforceable legal structures with promising oversight, remedies and implementation pathways across states.
+
+Emerging research and policy writing increasingly recognise the Council of Europe (CoE) Framework Convention on Artificial Intelligence as a landmark development as being held up as the first legally binding international treaty for governing AI. However, much of the writing to date is still at the introductory, descriptive or implementation level: it expounds the scope of the Convention and its principles and likely compliance implications but rarely theorises the Convention as a legalisation prospect in global AI governance. This leaves a great analytical gap. Existing debates on AI governance tend to be divided between, on the one hand, investigations into soft-law proliferation (ethical principles, guidelines, declarations) and, on the other, jurisdiction-specific examinations of the EU AI Act and national ways of regulating the development of AI.4 What remains underdeveloped is a rigorous account of the process of migration of EU regulatory norms into treaty form and how this migration process may structure the broader process of international norm internalisation beyond the European Union. The article brings these analytical streams
+
+3Council of Europe. (2024). Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law (Council of Europe Treaty Series No. 225). https://rm.coe.int/1680afca3f.
+
+4Sean Musch, Michael Borrelli, and Charles Kerrigan, “The EU AI Act As Global Artificial Intelligence Regulation.” Available at SSRN 4549261 (2023). together by melding three theories: firstly, the theory of the “Brussels Effect” for de facto and de jure diffusion of market-driven regulation;5 secondly, the Transnational Legal Process model which conceptualises iterative cycles of interaction, interpretation and domestic internalisation;6 and thirdly, legalisation theory which dissects institutional hard law into obligation, precision and delegation.7
+
+It is necessary to qualify the notion that regulatory rationalities spread 'from Brussels to Strasbourg' with the institutional history. In 2019, the CoE Ad hoc Committee on Artificial Intelligence (CAHAI) started its work on normative mapping – even before the European Commission's (EC) draft AI Act proposal was published in April 2021. Furthermore, the final CETS No. 225 text was developed in the Committee on Artificial Intelligence (CAI) via intensive multilateral negotiations with key non-European countries (such as the United States, Japan, Canada and the United Kingdom) who opposed direct harmonisation with EU internal-market templates.
+
+Thus, ‘Brussels to Strasbourg’ does not refer to a one-way legal or institutional transfer. It refers to an iterative inter-institutional discussion about how to re-negotiate the common European heritage of rights-based approaches into an open multilateral treaty structure that can be accepted by wider international constituencies. This melding results in the "Brussels-to-Strasbourg" thesis: CETS No. 225 is not only a reflection of European regional policy, but a treaty-based institutional mechanism which interacts with international negotiating fora and promotes prospective norm internalisation in different legal systems.8
+
+5Anu Bradford, “The Brussels Effect,” Northwestern University Law Review
+
+107, no. 1 (2012): 1–67; Anu Bradford, The Brussels Effect: How the European Union Rules the World (New York: Oxford University Press, 2020). 6Harold Hongju Koh, “Transnational Legal Process.” In The Nature of International Law, pp. 311-338. Routledge, 2017. 7Kenneth W. Abbott, Robert O. Keohane, Andrew Moravcsik, Anne-Marie Slaughter, and Duncan Snidal, “The Concept of Legalisation.”
+
+International Organization 54, no. 3 (2000): 401-419. 8Vladislava Stoyanova, "Council of Europe Framework Convention on
+
+Artificial Intelligence: Context, Regulatory Approach and Scope of
+
+METHODOLOGY AND SCOPE
+
+Methodology
+
+This article follows a doctrinal, comparative-institutional, and normative legal methodology to review the question of whether there has been a legalisation pathway to EU-origin AI governance norms through the CoE Framework Convention on Artificial Intelligence. The doctrinal analysis of primary legal materials covers the EU AI Act (Regulation (EU) 2024/1689) and preparatory works, and the Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law (CETS No. 225), adopted by the Committee of Ministers on 17 May 2024 and opened for signature on 5 September 2024. CETS No. 225 is signed by the European Union, many European countries and non-European countries (such as the United States, the United Kingdom, Israel, and Andorra). The Convention has yet to enter into force, however, the European Union ratified the treaty on 15 May 2026, but four more ratifications (among them at least three by Council of Europe member states) are still needed for it to enter into effect according to Article 32.
+
+First, there is the doctrinal component of analysis of primary legal materials: the text of the CoE Convention (CETS No. 225), the EU AI Act (Regulation (EU) 2024/1689), relevant EU institutional measures related to the Convention, and materials of official implementation published by European institutions. The goal is to determine the content, structure and legal form of obligations, and not limited to a description of policy aspirations. The operative provisions of the Convention, notably those concerning human rights, transparency, oversight, accountability, and equality, are considered and understood in terms of treaty commitments, whereas the EU AI Act is considered in terms of the primary normative source within a rights-based, risk-sensitive regulatory model.
+
+Second, the article employs comparative-institutional analysis methods to conduct a study of normative interaction between Brussels (EU lawmaking and regulatory standard-setting) and Strasbourg (Council of Europe treaty-making). This is not a complete
+
+Obligations." European Journal of Risk Regulation 17, no. 2 (2026): 536-565.
+
+jurisdictional comparison with the United States, but rather an institutional comparison focused on legal transmission and adaptation. Third, this article analyses legal arrangements along three dimensions of structure (obligation, precision, and delegation) as developed by Abbott, Keohane, Moravcsik, Slaughter, and Snidal. For methodological clarity, the term ‘institutionalisation’ is used throughout this article to refer to systemic structural capacity, but the normative test employs only the classic tests:
+
+1. Obligation: Judged on the basis of whether the treaty provisions are legally binding commitments (pacta sunt servanda) or ‘voluntary’ aspirational standards.
+
+2. Precision: evaluated in terms of the unambiguity of the rules in defining the conduct to which they refer, the extent of domestic discretion and the presence of determinate rules.
+
+3. Delegation: Evaluated based on the delegation of the authority to third parties, such as courts, arbitral tribunals or monitoring bodies to interpret, implement, monitor and enforce compliance without direct state veto.
+
+Scope
+
+The article is targeted at the relationship between the EU AI Act and the CoE Framework Convention on AI, and the consequences of the relationship in terms of legalisation of international AI governance. It does not try to offer an extensive overview of all national AI regimes, nor does it offer an exhaustive account of all international initiatives of AI. Instead, it focuses on a narrower yet more analytically useful question, on how a European regulatory model may cross the gap from UN legislation to a treaty framework of more general transnational relevance. This focus is justified by the main objective of the present article, which aims at explaining the Brussels to Strasbourg route of norm migration and institutional legalisation. The United States tends only to be mentioned as background to the regulatory fragmentation that exists on a global scale, but not as an integral comparison point, and the same tendency recurs in the revised supervisory direction and in the article’s EU-centred contribution. The article also does not cover the technical debates on ethics in Artificial Intelligence, nor questions related to engineering design or sector-specific compliance detail unless those matters clearly lie at the heart of questions of treaty obligations, legal interpretation, institutional oversight, or enforceability.
+
+FROM SOFT NORMS TO TREATY FORM:
+
+THE
+
+INTERNATIONAL AI GOVERNANCE LANDSCAPE
+
+The Emergence of AI Soft Law and Its Limits
+
+International AI governance has started largely as a soft law as opposed to binding treaty. Among the most significant are the 2011 recommendation on the Ethics of Artificial Intelligence by the United Nations Educational, Scientific and Cultural Organization (UNESCO)9 and the 2019 Recommendation of the Council on Artificial Intelligence created by the Organisation for Economic Cooperation and Development (OECD).10 These efforts standardized a common terminology on transparency, fairness, human supervision, accountability and safety in domestic and international discussions. Soft law grew quickly because it provides institutional benefits to an area characterised by technological instability and political disagreement. It enables statements of shared principles to be affected by the states in a way that specifically avoids the delay and the cost of bargaining involved in treaty ratification. It also promotes iterations and revisions of governance: institutions can review definitions, recommendations, and implementation guidance to accommodate evolving technical capabilities and policy risks as reflected in updates regarding the applicable definitions and recommendations from the OCP as well as ongoing implementation efforts being made by UNESCO.11 Such features lend themselves to soft law’s limits. Soft law usually does not generate obligatory duties that are enforceable, any identifiable redress mechanisms, or any road to institutionalised accountability for non-compliance. The very flexibility it allows freedom of interpretive drift across jurisdictions, or overlapping of principles from a variety of fora, can lead to further fragmentation 9United Nations Educational, Scientific and Cultural Organization (UNESCO), Recommendation on the Ethics of Artificial Intelligence, adopted November 23, 2021, UNESCO Doc. SHS/BIO/PI/2021/1. 10Organisation for Economic Cooperation and Development (OECD), Recommendation of the Council on Artificial Intelligence,
+
+OECD/LEGAL/0449 (Paris: OECD, 2019, amended 2024).
+
+11United Nations Educational, Scientific and Cultural Organization (UNESCO), Recommendation on the Ethics of Artificial Intelligence, SHS/BIO/REC-AI/2021 (Paris: UNESCO, 2021). rather than convergence.12 In the case of AI governance, this generates a field permitted by low levels of coordinated legal obligation, and high levels of normative commitments, exactly where cross-border systems generate cross-border harms, and clarifications of compliance asymmetry for states, companies and the harmed.
+
+Why Do Binding Instruments Matter in AI Governance?
+
+Binding mechanisms are relevant to AI governance because the underlying risks are of a transnational nature, relational in nature (an interaction of public goods), cumulative in nature, and hard to contain through voluntary coordination.13 AI systems can be developed in one jurisdiction, trained using data from around the world, and deployed in another market, and integrated as part of services affecting people across several areas of law. And the harmful effects they generate, such as discrimination, privacy breaches, manipulation, and opaque automated decision-making, don’t neatly correspond with territorial regulatory enforcement boundaries. In such conditions, there is fragmented regulation, which leads to compliance arbitrage and externalisation of risks on weaker jurisdictions or under-protected communities.14
+
+A second reason is the legal certainty. Ethical principles and policy declarations may serve as an orientation for conduct, but it is unlikely that they will be reliable and define duties of prevention, documentation, oversight, impact assessment, remedy, or institutional responsibility. Binding norms can provide the foundation for establishing baseline obligations, apportioning tasks of responsibility and facilitating monitoring and review as well as domestic
+
+12Sijuola Atanda-Lawal, and Victor Chinonye Onuchukwu, “The Global
+
+Governance of AI: Between Soft Law and Binding Obligations in International Law.” Brawijaya Law Journal 11, no. 1 (2024): 45–68.
+
+Catherine Barnard and Steve Peers, eds. European Union Law. Oxford University Press; 2023. 13Esmat Zaidan and Imad Antoine Ibrahim, “AI Governance in A Complex and Rapidly Changing Regulatory Landscape: A Global Perspective.” Humanities and Social Sciences Communications 11, no. 1 (2024). 14Michael Veale, Kira Matus and Robert Gorwa, “AI and Global Governance: Modalities, Rationales, Tensions.” Annual Review of Law and Social Science 19, no. 1 (2023): 255-275. implementation processes.15 This is particularly significant in the field of AI governance, where the burden of evidence, the requirements relating to transparency and the mode of redress safeguarding are ex ante legal specifications rather than post hoc policy interpretation.
+
+Third, concerns at issue are not only technical or economic ones; they are constitutional in a public-law character. Contemporary AI governance directly implies human rights and democratic participation, equality and guarantees in the rule of law in the context of administrative, policing, labour and welfare and credit, and judicial contexts.16 The attention that the Council of Europe's AI Convention gives to the protection of human rights, democracy, and the rule of law as an explicit frame for AI governance demonstrates why the issue of legalisation is so central to questions of institutional legitimacy and is perhaps the best example of why legalisation questions are not optional refinements of regulatory measures.
+
+The Council of Europe as a Treaty-Making Venue
+
+The CoE is institutionally well-suited to bridge between the AI governance principles and law because it brings together three features which are rarely found together in emerging technological governance: it comprises both a deeply embedded normative tradition of rights-based law and institutional capacity to formally adopt treaties, and established practices of monitoring, dialogue and legal adaptation in different domestic systems. Unlike ad hoc coalitions and purely technical standard-setting bodies, the CoE acts in the constitutional wording of human rights, democracy and the rule of law, which are the same constellation of keywords that are placed at the centre of the Framework Convention on AI.17 The legal and institutional positioning of the Convention is also of importance. The CoE says that the
+
+15Frederik Schade and Mikkel Flyverbom, “Soft Law Governance in The Field of AI: A European Perspective.” In Research Handbook on Soft Law, pp. 423-437. Edward Elgar Publishing, 2023. 16Moussa Theodore Zidouemba, “Governance and Artificial Intelligence: The Use of Artificial Intelligence in Democracy and Its Impacts on The Rights to Participation.” Discover Artificial Intelligence 5, no. 1 (2025): 12. 17Costanza Nardocci, “Artificial Intelligence at The Crossroads Between the European Union & the Council of Europe: Who Safeguards What & How?” Italian J. Pub. L. 16 (2024): 165.
+
+Framework Convention is the first legally binding international treaty in this area and it was opened for signature on 5 September 2024 in Vilnius after its adoption by the Committee of Ministers. This is an opportune moment for Strasbourg: following the growth of global principles on AI, but before the consolidation of any universal architecture of AI treaties. It thus has a strategic intervening position between norm production through soft law and wider international legalisation.18
+
+Strasbourg’s relevance goes beyond Europe since the Convention is intended as a framework instrument which needs to be implemented in domestic law by means of legal or administrative measures, but with state discretion remaining in the institutional form. That design makes political accessibility possible without legal commitment.19 For a field such as AI that is evolving rapidly, this can make the CoE a plausible intermediary through which European experience with governance and especially rights-based regulatory logics associated with the type of EU law can be translated into internationally legible treaty obligations and processes in the context of implementation, with more general implications for emerging global AI governance architecture.
+
+BRUSSELS AS NORM SOURCE: EU AI GOVERNANCE AND THE EXPORT OF REGULATORY STANDARDS
+
+The EU’s Regulatory Philosophy and Legal DNA
+
+The EU’s philosophy of AI regulation is based on a constitutionalised order of the market with an innovative policy organised by human dignity, fundamental rights, and public-law accountability. This legal DNA is the reason why the Union does not consider AI governance only as a question of industrial policy but of legal architecture for trustworthy digital transformation. In official terms of the EU framing,
+
+18Vladislava Stoyanova, “Council of Europe Framework Convention on Artificial Intelligence: Context, Regulatory Approach and Scope of Obligations.” European Journal of Risk Regulation (2025): 1-30.
+
+19Mark D. Cole, “International∙ AI Regulation and Governance on a Global Scale: An Overview of International, Regional and National Instruments.” Journal of AI Law and Regulation 1, no. 1 (2024). the AI Act is a risk-based framework that aims to address the risks and rights harms while facilitating innovativeness to join the market integration with rights and regulatory certainty.20
+
+This model is normatively attractive for transnational adoption for three reasons. First, its rights-based orientation confers legitimacy to the regime beyond the EU: in legal systems and institutions that are already committed to human rights, equality and due process guarantees. Second, the risk-based approach provides scalable governance: unnecessarily identical controls are not applied to every use case of an AI, but rather the legal requirements are differentiated from one another depending on the degree and probability of harm. Third, the model has an element of accountability due to documentation, oversight, and institutional supervision that allows it to be adaptable to different administrative systems without requiring those systems to have the same institutions at the domestic level.21
+
+The EU AI Act as a Standard-Setting Instrument
+
+The EU AI Act acts as a standard-setting tool insofar as its structure ascribes the elements of legal clarity, functionality differentiation, and institutional enforceability to it in a way that is intelligible beyond the EU legal order. Regulation (EU) 2024/1689 lays down harmonised rules on artificial intelligence, and it establishes a structured framework for ensuring the correct placement on the market, putting to use on the Union territory of artificial intelligence systems, establishing associated links to the role of internal market regulation, rights protection and safeguarding of the public interest rights.22 This twin logic that combines market harmonisation and normative constraints helps to explain why the Act is likely to influence the design of law and
+
+20Kostina Prifti and Eduard Fosch-Villaronga, “Towards Experimental Standardization for AI Governance in the EU.” Computer Law & Security Review 52 (2024): 105959. 21Claire Li and David Peter Wallis Freeborn, “Exploring AI-powered Digital
+
+Innovations from A Transnational Governance Perspective: Implications for Market Acceptance and Digital Accountability.” arXiv preprint arXiv:2504.20215 (2025). 22Nathalie A. Smuha, “Regulation 2024/1689 of The Eur. Parl. & Council of June 13, 2024 (EU Artificial Intelligence Act).” International Legal Materials 64, no. 5 (2025): 1234-1381. regulation outside of the EU. In other words, the Act is not only a compliance instrument of regional character, but a portable governance model for jurisdictions and institutions which want to regulate AI by legally differentiated risk categories, ex ante obligations, but also via oversight mechanisms.23 Its first major feature of diffusion is the classification of risk. The Act organises regulations around differentiated categories of risk such as prohibited practices, high-risk systems and uses triggered by transparency (and wider minimal-risk space). This architecture has the advantage of travelling well as it provides policymakers and institutions a way of prioritising the intensity of regulation without an all-or-nothing approach. The framework is conceptually simple enough for it to be easily translated across jurisdictions, but legally sophisticated enough to allow for adaptation at a sectoral level.
+
+Second, the Act imposes obligations on high-risk systems of considerable relevance to the transnational diffusion: risk management, data requirements and data governance requirements, technical documentation, record keeping, human oversight and accuracy/robustness, post-market responsibilities. These obligations are standard-setting because they create a duplicable compliance template for regulators, auditors and firms operating across borders not only because of their substantive content.
+
+Third, transparency obligations in the Act, particularly those on selected AI interactivity and contextually manipulated AI-generated content, are the foundation of a governing logic of transparency, becoming more pertinent to public trust, information integrity and democratic resilience. Fourth, at the institutional level, the Act can be viewed as a combined approach of Union-level coordination (including the office for artificial intelligence) with national competent authorities and market surveillance mechanisms. This high level of governance architecture travels well as it is balanced between central coordination
+
+23Margot E. Kaminski, “Regulating the Risks of AI.” BUL Rev. 103 (2023): and domestic implementation discretion, which, as a design, can be translated into frameworks based on treaties and regions, even the Strasbourg-centred pathways to legalisation.
+
+1347.
+
+The Brussels Effect in AI Governance
+
+In the context of AI governance, the Brussels Effect works not so much as a one-off exercise of command when it comes to the legislation of countries around the world, but more as a confluence of combined leverage of market size, compliance incentives, and regulatory credibility. The EU is still one of the world's largest and most legally integrated markets. For firms looking to reach EU users but also to procure systems and have downstream business partners, developing AI systems to meet the specifications outlined in the EU can prove more cost-effective than maintaining different compliance architectures for multiple jurisdictions. This dynamic is reinforced by the phased implementation and coordination at the institutional level of compliance that the AI Act demands, making it more predictable for firms looking to make medium-term investments in compliance. The European Commission has put forward the AI Act as a harmonised framework, which aims to create trustworthy AI and provide legal certainty for actors in the Union, adding value to a reference regime for global actors.26
+
+This dynamic should not be confused with legislative extraterritoriality. As per Article 2(1)(c), the EU AI Act has a territorially limited extraterritorial scope and will only affect the use of foreign providers within the European Union when the output generated by an AI system is used in the EU. In addition to this territorial nexus, EU law has no formal influence on foreign activities. The Brussels Effect is a de facto and mostly market-driven convergence: it is not economically feasible to split technological architectures between EU-compliant and non-compliant markets, so it is in the interest of the multinationals that the technology should be done the same way.27
+
+26Ben Crum, “Brussels Effect or Experimentalism? The EU AI Act and Global Standard-Setting.” Internet Policy Review 14, no. 3 (2025): 1-21.
+
+27Pelin Sönmez, “Anu Bradford the Brussels Effect: How the European Union Rules the World.” Eskişehir Osmangazi Üniversitesi İktisadi Ve İdari Bilimler Dergisi 17, No. 2 (2022): 603-606.
+
+Limits of the Brussels Effect for Global AI Governance
+
+The Brussels Effect has significant limits in governing AI, especially when the goal is not to ensure firm-level compliance, but to achieve long-term global legalisation. First, uptake is uneven. Even where firms comply with selected practices in accordance with the EU requirements, the states may have different philosophies regarding regulations, priorities between sectors, or implementation schedules. Recent scholarship has highlighted that AI governance is unlikely to take a simple GDPR-type diffusion form and that uneven convergence, selective borrowing or experimental adaptation over legally induced exogenous change may be closer to how the technology was likely to play out than total legal transposition.28
+
+Second, there is political resistance and the issue of sovereignty that limits the transfer of norms. AI regulation is directly related to aspects of industrial strategy, national security, democratic control and technological competition. In this atmosphere, governments can defy the outside appearance of outside rule-setting despite borrowing certain compliance techniques. Market-driven convergence is possible along with constitutional and geopolitical contestation.29
+
+Third, asymmetrical enforcement and variations in implementation make the Brussels effect a weaker single rulebook governing mechanism. The EU AI Act itself is based on phases, guidance, national authorities, as well as developing compliance instruments, which is the reason that legal influence does not always mean that legal enforcement takes place uniformly even within the Union.30 These limits go some way towards explaining the necessity of
+
+28Chris T. Marsden and George Christou, "Artificially Intelligent Regulation:
+
+Global Norms, International Political Economy and the Brussels Effect."
+
+In International conference on AI and the digital economy (CADE 2024), vol. 2024, pp. 95-97. IET, 2024. 29Regine Paul, "The Politics of Regulating Artificial Intelligence
+
+Technologies: A Competition State Perspective." Handbook on Public Policy and Artificial Intelligence, edited by Regine Paul, Emma Carmel and Jennifer Cobbe (Cheltenham Spa: Edward Elgar)-Forthcoming in winter 24 (2023). 30Celal Hakan Kan, "Artificial Intelligence (AI) in The Age of Democracy and Human Rights: Normative Challenges and Regulatory Perspectives." International Journal of Eurasian Education and Culture 9, no. 25 (2024): 145-166. treaty pathways. A treaty framework like the Council of Europe AI Convention can play a supporting role in the diffusion of externalities due to markets, by making shared principles into interstate legal commitments, shared baselines and expectations of the implementation of the shared principles. In other words, Strasbourg is important because it affords a route from the de facto influence on regulation to a more explicit and collectively recognised architecture of the law for AI’s regulation.
+
+STRASBOURG AS LEGALISATION SITE: THE COUNCIL OF EUROPE AI CONVENTION
+
+Object, Purpose, and Normative Foundations of the Convention
+
+The CoE Framework Convention on Artificial Intelligence is normatively unique because it is built around a founding triad: human rights,  democracy, and the rule of law governing artificial intelligence. Article 1 says that the provisions of the Convention seek to ensure that activities throughout the lifecycle of AI systems are fully consistent with that triad (and are conducive to technological advancement and innovation).31 This is a legally and conceptually significant formulation. It insists on neither pure innovation-foothold nor pure ethics-only guidance as it seeks to integrate primarily regulation of AI by incorporating a rights-based framework of public law (institutional legitimacy, democratic integrity, accountability).  CETS No. 225 is a legally binding treaty under international law, but under international law, there is a difference between adoption, signature and entry into force.
+
+The Convention is an open multilateral framework, which was adopted by the Committee of Ministers on 17 May 2024 and opened for signature in Vilnius on 5 September 2024. Under Article 32, the Treaty will come into force on the date of receipt of the fifth ratification/acceptance/approval, at least three of which must be from the Council of Europe member states. The Convention has not yet entered into force, although it has secured a wide range of international
+
+31Council of Europe. (2024). Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law (Council of Europe Treaty Series No. 225), art 1. https://rm.coe.int/1680afca3f. signatures, with only one formal ratification (the European Union on 15 May 2026). Signature by states and the European Union is a political will and an interim duty which stems from the Vienna Convention on the Law of Treaties, Article 18, not to frustrate the object and purpose of the treaty.
+
+But, until it is legally ratified and enters into force, individual signatories are not legally obligated to abide by its operative provisions. Its hardening effect works therefore as an emerging standard of behaviour and not an in force or judicially enforceable regime.
+
+Structural Design of the Convention
+
+At a doctrinal level, the Convention adopts a structure which is a mixture of a framework character of broad binding obligations and the flexibility of implementation.  Under the Convention, there is a distinction between the duties imposed on public and private actors. The Convention has a strict and unconditional application to the activities of public authorities and private actors acting on their behalf, per Article 3(1)(a). But, in the case of purely private sector AI activities, Article 3(1)(b) provides for a differentiated dual-track approach: the possibility of directly applying the main obligations of the Convention to private sector actors, or alternatively, adopting legislative and/or administrative measures to address risks in a way that is consistent with the object and purpose of the Convention. If a Party elects the latter option, it must make a declaration at the time of signature or ratification indicating the approach chosen under Article 3(2).
+
+This structural flexibility was a key diplomatic compromise towards negotiating partners outside of Europe who did not want to have the standards of public law applied horizontally to private commerce, as required under the treaty. Structurally, the treaty is a combination of general obligations (including protection of human rights and democratic integrity) and a chapter of principles, such as human dignity, transparency and oversight, accountability and responsibility, equality and non-discrimination and privacy/data protection. It further deals with remedies, procedural safeguards and risk assessment-oriented governance expectations. As a framework convention, it places less emphasis on centralised adjudicatory enforcement mechanisms than on its mechanism of coordinated implementation, cooperation and follow-up mechanisms among Parties.32
+
+This choice balances out with a reduction in binding immediate coercive power, and an enhancement of political accessibility, enhancing and reinforcing the Convention as an intermediary practitioner of the wider legalisation process of AI governance. The logic of the implementation of the Convention entails a domestic obligation: Article 1(2) provides that each Party "shall adopt or maintain appropriate legislative, administrative or other measures to give effect to the provisions set out in this Convention". Moreover, Parties shall consider "the introduction of a graduated and differentiated approach to such measures, taking into account the potential and severity of the adverse impacts" which makes risk proportionality part of the text without adding the EU AI Act's specific annexes.
+
+The scope of the Convention represents a clear-cut compromise of its structure as provided in Table 1. It has an unconditional and strict scope in relation to public authorities and private actors acting on their behalf under Article 3(1)(a). The private sector actors have two options according to Article 3(1)(b): either to apply the primary disciplines of the Convention or to take alternative legislative or administrative measures that are consistent with the object and purpose of the Convention. Article 3(2) requires a declaration at the time of signature or ratification in cases where the parties have opted for an alternative measure to indicate their approach. National defence activities and research and development not yet made available for use are excluded under Articles 3(3) and 3(4) and, specifically, domestic remedies are preserved under Article 3(2).
+
+Substantively, Chapter II provides basic, underlying obligations: Article 4 obligates the Parties to take measures for the protection of human rights, and Article 5 obligates the Parties to take measures for the protection of democratic processes and the rule of law. The guiding principles of operation are expressed in Chapter III: human dignity and individual autonomy (Article 7); transparency and oversight (Article 8); accountability and responsibility (Article 9); equality and non-32Kasia Söderlund and Stefan Larsson. "Enforcement Design Patterns in EU Law: An Analysis of the AI Act." Digital Society 3, no. 2 (2024): 41.
+
+discrimination (Article 10); and privacy and personal data protection (Article 11) and reliability and safe innovation (Article 12). Procedurally, Articles 14 – 16 require open and easy to access domestic remedies, procedural safeguards (including notification of automated interaction and reviewability), and systemic risk and impact management. Lastly, Chapter VII provides for institutionalisation of oversight: Article 23–24, the Conference of the Parties, provide for review of implementation and cooperation; Article 26–27, state reporting and dispute settlement.
+
+Table 1: Comparative Regulatory Frameworks for AI Governance:
+
+The Council of Europe Convention and the EU AI Act
+
+Normative Area / Principle
+
+CoE Framework Convention (CETS No. 225)
+
+EU AI Act (Regulation (EU) 2024/1689)
+
+Foundational Scope
+
+Public bodies unconditionally (Art. 3(1)(a)); optional alternative measures for private actors (Art. 3(1)(b), 3(2)).
+
+Universal application to public and private providers and deployers placed on the market or used in the EU (Art. 2).
+
+Risk Governance
+
+Graduated, differentiated riskand-impact management (Arts 1(2), 16).
+
+Categorical pyramid: prohibited, high-risk, GPAI, and transparency-specific systems (Arts 5, 6, 50, 51).
+
+Human Rights & Democracy
+
+Explicit protection of human rights, democratic processes, and rule of law (Arts 4, 5).
+
+Fundamental Rights Impact Assessments (FRIA) for high-risk deployers (Art. 27); prohibitions on social scoring and manipulation (Art. 5).
+
+Normative Area / Principle
+
+CoE Framework Convention (CETS No. 225)
+
+EU AI Act (Regulation (EU) 2024/1689)
+
+Transparency & Oversight
+
+Obligation to identify AI use and ensure effective human oversight (Art. 8).
+
+Technical documentation, event logging, transparency marking, and human oversight measures (Arts 11, 12, 13, 14, 50).
+
+Remedies & Procedural Rights
+
+Accessible domestic remedies, judicial review, and notice requirements (Arts 14, 15).
+
+Right to explanation of individual decision-making, complaints to market authorities, judicial redress (Arts 85, 86).
+
+Supervision & Enforcement
+
+Conference of the Parties peer-review follow-up; no sanctioning power (Arts 23, 24).
+
+EU AI Office, European AI Board, National Competent Authorities, and heavy administrative fines (Arts 63–70, 99–101).
+
+Convergence with EU AI Norms
+
+The EU AI Act and CETS No. 225 are not directly related in terms of institutional subordination, or even norm cloning, but rather by a shared rights-based regulatory rationality. Both instruments resulted from independent institutional processes, different institutional mandates and different negotiation constituencies. The EU AI Act falls under the supranational logic of the internal market (Article 114 TFEU), which is a balancing of technical harmonisation and fundamental rights. By contrast, CETS No. 225 has developed through multilateral negotiations in the Council of Europe Committee on Artificial Intelligence, including some non-European states (including the USA, Japan and Canada) with radically different regulatory cultures.
+
+It is, therefore, a ‘Brussels to Strasbourg’ inter-institutional norm dialogue in which EU risk mitigation ideas fed into treaty negotiations, that is, rather than a mechanical transposition of EU secondary law into public international law. Accordingly, the Brussels to Strasbourg dynamic is best understood in terms of norm migration, rather than simple parallelism. Strasbourg is not just a replica of Brussels.33 Rather, it juridically re-articulates the EU-adjacent principles of internalised governance in treaty-form languages capable of a broader international interstate acceptance, thereby acting by transposing from any regional regulatory experience to internationalisation legalisation pathways of international legibility.
+
+Does the Convention Truly Toughen AI Governance?
+
+On an analysis of legalisation, AI governance is made partially but significantly harder by the CoE AI Convention. In terms of the obligation placed on parties, the Convention certainly goes further than soft law, in the sense that parties shall adopt or maintain legislative, administrative or other measures to give effect to its provisions, and the text is couched in the form of a binding treaty. This represents a formal and legal commitment at the interstate level and a real change from a voluntary principle to a treaty obligation. However, obligation is mediated by framework drafting and implementation discretion so that legal hardening is perceptible, but structurally qualified by domestic discretion.34
+
+Regarding precision, the Convention is a mixed bag. It is normatively clear about foundational goals, namely human rights, democracy, rule of law and the need for safeguards, accountability and risk-sensitive implementation. Yet a lot of operational decisions are left to domestic law. This makes uniformity less likely, whereas it may reduce immediate comparability across jurisdictions. Still, lower
+
+33Steven Feldstein, "Evaluating Europe's Push to Enact AI Regulations: How Will This Influence Global Norms?" Democratization 31, no. 5 (2024): 1049-1066.
+
+34Xuanyi Wang, "A Review of the Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law." J. Pol. & L. 18 (2025): 68. precision is not necessarily a defect in a framework convention; it may be part of the design to guarantee take-off of a convention in a politically contentious and changing area.35
+
+According to the dimension of delegation as tested in Abbott et al., there is only a small level of legal institutionalisation in CETS No.
+
+225. Chapter VII (Articles 23-25) doesn’t provide for any independent supervisory body or for adjudicatory powers within the European Court of Human Rights. It has communicative, consultative and monitoring competencies, including the ability to assess compliance reports, suggest corrective actions and to facilitate multi-stakeholder consultations. It, however, does not have binding dispute settlement, coercive investigatory or formal sanctioning powers. In keeping with the traditional model of framework, enforcement is not adversarial and depends mainly on peer review, moral suasion and transposition via domestic courts rather than delegation by supranational bodies.
+
+Internalisation Potential Beyond Europe
+
+The internalisation potential of the Convention outside of Europe has less to do with its formal geographical reach than with perceptions of its governance model as flexible, legitimising and institutionally possible. The-EU and non-CoE states are more likely to internalise where norms contained by a Convention fall within the same scope of terrorist detection as the following sets of norms align: First, a host of existing domestic legal regimes already contain normative commitments of rights protection, administrative legality, or due process; second, governments have an interest in agreeing on avertable relationships of AI governance among nations to allow for a more predictable trade, procurements, investment relationships or for regulatory credibility; third, implementation regimes can be rolled out via legislative programs, administrative rules and sectoral rule setting that do not entail wholesale institutional redesign all at once.36
+
+35Elżbieta Hanna Morawska, "Council of Europe Standards and Activities Related To AI: Towards A Framework Convention on AI and Human Rights?" In Artificial Intelligence and International Human Rights Law, pp. 25-44. Edward Elgar Publishing, 2024.
+
+36Paola Monaco and Silvia Venier, "The Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and
+
+In this respect, the structure of the Convention's design and the logic of graduated implementation can help to reduce some of the entry barriers to the uptake of the norms. Viewed through Koh's Transnational Legal Process framework, CETS No. 225 operates through three sequential phases:37
+
+1. Interaction: Transnational actors (states, the EU, international observers, and civil society) convened within CAHAI and CAI negotiating fora, precipitating inter-jurisdictional normative friction between rights-based and innovation-led governance models.
+
+2. Interpretation: The resulting treaty text settled contested norms into legal concepts—codifying human rights impact obligations, risk differentiation, and algorithmic transparency into legally defined treaty baselines (Articles 4–16).
+
+3. Internalisation: The treaty design facilitates social, political, and legal internalisation. Domestic adoption of implementing legislation under Article 1(2) prompts legal internalisation into national statutes, while administrative risk audits and judicial review (Articles 14–15) integrate these standards into domestic legal systems.
+
+Domestic implementation and capacity at the level of institutions is still decisive. Internalisation commands more than legal endorsement; there needs to be sound regulators, procedural safeguards, the ability to carry out impact assessment, judicial or quasi-judicial remedies and coordination between digital, justice and sectoral authorities. Capacity constraints could therefore exert control over sequencing and not the cancellation of uptake.38  In the Global South, domestic internalisation has a lot of structural differences. Countries that have more mature approaches to digital transformation (such as the the Rule of Law: An Introduction to the Special Issue." Italian Journal of Public Law 17, no. 4 (2025): 1215-1232. 37Harold Hongju Koh, "Transnational Legal Process," Nebraska Law Review
+
+75, no. 1 (1996): 181–207; Harold Hongju Koh, "Why Do Nations Obey International Law?," Yale Law Journal 106, no. 8 (1997): 2599–2659. 38Audrey Lebret, "The Council of Europe Convention on Artificial
+
+Intelligence and Human Rights: A Primarily Procedural Step Towards Safeguarding Health Rights in The Digital Age." Journal of Global Health Law 2, no. 1 (2025): 93-113.
+
+AI Bill being considered in Brazil, or the Digital Personal Data Protection Act framework in India) demonstrate the ability to selectively borrow norms, carefully weighing their application within the context of fundamental rights protection with some reference to industry development and leapfrogging.
+
+At the other end of the spectrum, low-income jurisdictions are grappling with critical infrastructural gaps, including both the capacity to undertake algorithmic auditing and the expertise of judges and other regulatory bodies to ensure independent oversight. As a result, formal ratification could become "paper compliance". Unless there is specific technological transfer, institutional funding and adaptation to the local public-sector automation context, CETS No. 225's standards are at risk of being rejected as unnecessary regulatory requirements which add to existing digital divides.
+
+FROM TREATY TO GLOBAL GOVERNANCE: IMPLICATIONS, CONSTRAINTS AND
+
+PATHWAYS FORWARD
+
+What Does the Convention Change in Global AI Governance?
+
+The Council of Europe AI Convention changes the world governing role of AI in at least three of these structurally significant ways. Firstly, it shifts the point of gravity from the ethical desire to the legal requirement. Earlier AI governance instruments, although normatively influential, were working mostly through the means of soft law techniques. By contrast, the Convention is declared as a binding treaty, which means that the states have a legal obligation to adopt legislative, administrative or other measures to implement the terms of the commitments made in the Convention. In effect, this approach is to translate fundamental issues of AI governance from the more localised domain of AI (i.e., in relation to the companies concerned with its use) to that of a global law (i.e., interstate). This does not take away the discretion that has been implemented, but it materially changes the legal nature of the debate.39
+
+39Mark Chinen, "International Governance of AI." In Handbook of Human-Centered Artificial Intelligence, pp. 1-37. Singapore: Springer Nature Singapore, 2025.
+
+Second, the Convention gives a starting point for further national and/or regional legislation. Unifying two frameworks within one document with its principle-based design and the key themes that bind to every single document that comprises the guiding principles of human rights, democracy, rule of law, safeguards, accountability and implementation measures on the whole within the framework offers a legal legible baseline of norm transference against which transmittable domestic institutional structures can be built. The fact that the European Commission is again presenting Strasbourg’s treaty framework as compatible with Union law and the EU AI Act reinforces this reference function by relating the Strasbourg treaty framework to an already influential regulatory model.40
+
+Third, it promotes the subject of convergence without the need for a universal treaty in the first place. In this political landscape shaken very much in terms of fragmentation, except for a framework convention, it can perform as an intermediate legalisation, as a sturdy way to establish common commitments, as a dynamic to differentiate implementation and to be open to shape the broader debates on governance, outside the institutional appearance of the Council of Europe, for example, states seeking interoperable rights-based AI governance.
+
+Constraints and Critiques
+
+The significance of the Convention should not be allowed to conceal its limitations. The most imminent limit is variable implementation. As it is a framework treaty, it relies on domestic legal translation through legislative, administrative and institutional measures. This design creates more ratification potential while it also allows considerable divergence in the definition of risk governance procedures, oversight, remedies and private sector obligations among states. Legal convergence at the treaty level may co-exist with divergence of solutions at the operational level, especially where there is uneven regulatory capacity.
+
+A second constraint is one related to enforcement and compliance incentives. The Convention establishes follow-up and 40Catherine Barnard and Steve Peers, eds. European Union Law. Oxford University Press; 2023. cooperation mechanisms; however, it does not establish a centralised supranational regulator of AI, which has direct sanctioning powers. This is characteristic of framework conventions but has the disadvantage of creating a limit on the coercive power immediately and possibly minimising the incentive for compliance where domestic political commitment is weak or the issue of AI governance is conflated with other industrial and security issues. Critics of emerging AI treaty frameworks have accordingly raised the concern that it will be insufficient for such a form to yield substantial accountability if absent rich domestic institutions of accountability, transparent practices and review pathways.
+
+Third, interoperability problems with national and regional regimes are still large. States might already have sectoral platforms on A.I. and data protection legislation, as well as constitutional protections, national models of innovation-led policies which might not be quite compatible with the Convention’s rights-based framework.41 This results, or threatens to result, in non-instant harmonisation, partial adoption, law layering, and uncertainty in compliance, not in instant harmonisation. These limits result in something that seems to be the core implementation risk, some risk of making a formal commitment and no material compliance. The impact of the Convention on the ground will depend upon whether the commitments of the treaty will be translated into concrete legal obligations, competent bodies of oversight, remedies and procedures of review.42 Its value, best viewed, is infrastructural, allowing for the building of a legal scaffold for convergence, rather than as a self-executing solution to address the problem of AI governance fragmentation across the world.
+
+A Proposed Model of Layered Legalisation for AI Governance
+
+It is proposed here that such a layered legalisation model can be an analytical approach to understanding the diffusion of governance rationalities in various complex and overlapping international domains. Importantly, there is no teleological ordering of these four levels, nor is there necessarily a progression from soft to binding domestic orders.
+
+41Matthijs M. Maas and Tobi Olasunkanmi, "Treaty-following AI." Institute for Law & AI Working Paper 1-2025 (2025).
+
+42Thomas F. McInerney, "The Emergence of Intelligent Treaty Systems and the Future of International Law." U. Ill. JL Tech. & Pol'y (2022): 259.
+
+Instead, norm development is a dialectical process which involves feedback loops, institutional friction and normative resistance.
+
+Upstream soft-law principles (Layer 1) can help shape open multilateral framework treaties (Layer 2) which can in turn guide domestic statutory transposition (Layer 3) and downstream judicial and market internalisation (Layer 4). But sometimes reverse causal flows and divergence can be a challenge to this trajectory: when Layer 4 is judged invalid by the courts, or when the market fails, this may force a legislative change at Layer 3, or the renegotiation of norms at Layer 1 soft-law fora. Additionally, legal hardening can be blocked completely at Layer 2 by a lack of domestic political will, such as a lack of sovereign resistance, or by geopolitical or industrial protectionism so that pledges at the framework level fail to materialise in domestic hard law.
+
+Layer 1: Soft law principles
+
+At the first layer, the instruments (the Recommendation of the UN's Educational, Scientific, Cultural and Communication Organisation on the Ethics of Artificial Intelligence, the AI Principles established by the Organisation of the OECD and the normative baselines (human rights, democratic values, transparency, fairness, accountability and human oversight) are generally shared, expressing a high enough level of generality that provides a likelihood of political widespread acceptance (they may likely be adopted politically widely). Their principal function is agenda-setting, vocabulary stabilisation and legitimacy generation in the framework of different regulatory jurisdictions and divergent regulatory preferences. This layer is a set of privileges for flexibility, speed and consensus but has little on its own enforceability.
+
+Layer 2: Open Multilateral Framework Treaties (Rights-Based Legalisation)
+
+The second layer may act on principles, converting them into interstate obligations as framework conventions. The Council of Europe AI Convention provides a good example of this step, which is to commit Parties to take measures that are compatible with human rights, democracy and the rule of law with a reservation of a margin of manoeuvre for its implementation. This layer may bring more obligations and institutionalised follow-up without uniformity in the ideology of domestic regulation.
+
+Layer 3: Domestic law/ regulatory authorities
+
+The third layer is the operationalisation of compatible norms through national legislation, administrative rules, etc. and competent supervision bodies. The EU AI Act gives some examples of how risk classification, compliance obligations and coordinated supervision can make some abstract principles concrete obligations. Domestic hard law is where legislation is made to act for a domestic purpose by the administration.
+
+Layer 4: Judicial interpretation, internalising the market
+
+The fourth layer is stabilising and diffusing norms, through the courts, tribunals, regulators, procurement systems and market incentives. Judicial interpretation aids in clarifications of duties, as well as remedies; it is through judicial interpretation that helps internalise standards within the mind of the market actors, where it is commercially rational to comply with one of the influential regimes.
+
+The model may achieve flexibility and enforceability by providing for the allocation of various governance functions to various layers of law. Flexibility left to upstream (principles, framework treaties); ensure downstream: enforceability (domestic law, surveillance, adjudicating, internalisation of markets). The consequence is not one global AI code but a path for sorting out circuitous advanced legality to be adapted and for being accountable to every function, among different legal orders.
+
+CONCLUSION
+
+This article argues that the Framework Convention on Artificial Intelligence (CETS No. 225) proposed by the Council of Europe should be understood as an open multilateral pathway between European standards and the global endeavour of international AI legalisation. The Convention does not mechanically copy the EU AI Act, but rather moves the rationalities of rights and risks from the regulatory context to an international, interstate, legible treaty.
+
+But the potential of the Convention as a means of realising effective global legalisation is very conditional. CETS No. 225 is tested under the four dimensions of obligation, precision, delegation and follow-up with a non-adversarial follow-up mechanism and a non-coercive approach to the implementation of private actors under a dual-track approach. Moreover, the substantive disciplines in it are still prospective until the necessary ratifications for its entry into force are made. This four-layer legalisation model was developed in this study, and it confirms that this global convergence will not happen following a linear path towards a unified one global code. Rather, it will be based on non-linear relationships between treaty obligations, transposition of the directives, administrative capacity and market compliance mechanisms.
+
+From this research, three agendas for future research can be suggested. First, studies of implementation are now very much needed. The Convention’s legal substance will depend upon the extent of implementation of framework commitments by states in terms of their domestic legal and institutional instruments and entitlements. Empirical-doctrinal work should follow national choices of implementation as well as interpretive guidance and institutional sequencing.
+
+Second is for scholars to investigate comparative reception outside the European context, particularly outside the EU and CoE contexts. The important question is not whether the rights of the European Conventions are copied by the external states, but which Convention-compatible norms are adapted, resisted and reinterpreted in the light of local constitutional structures, capacity constraints and development priorities.
+
+Third, there is a need for long-term work on the issue of treaty effectiveness and compliance tracking. This includes monitoring follow-up mechanisms, transparency practices, judicial use and what happens between the commitments made in the treaty and domestic AI statutes. Such research would go far in distinguishing symbolic ratification from the issue of functional internalisation and would be a better evidentiary basis for assessing the momentous issue of whether layered legalisation would provide a process of durable accountability in global AI governance over time across jurisdictions.
+
+REFERENCES
+
+Almada, Marco, and Anca Radu. “The Brussels Side-Effect: How the AI Act can Reduce the Global Reach of EU Policy.” German Law Journal 25, no. 4 (2024): 646-663.
+
+Atanda-Lawal, Sijuola, and Victor Chinonye Onuchukwu. “The Global Governance of AI: Between Soft Law and Binding Obligations in International Law.” Brawijaya Law Journal 11, no. 1 (2024): 45–68.
+
+Barnard, Catherine, and Steve Peers. eds. European Union Law.
+
+Oxford University Press; 2023.
+
+Cantero Gamito, Marta, and Christopher T. Marsden. “Artificial Intelligence Co-Regulation? The Role of Standards in the EU AI Act.” International journal of law and information technology 32, no. 1 (2024): eaae011.
+
+Chinen, Mark. “International Governance of AI.” In Handbook of Human-Centered Artificial Intelligence, pp. 1-37. Singapore: Springer Nature Singapore, 2025.
+
+Cole, Mark D. “International∙ AI Regulation and Governance on a Global Scale: An Overview of International, Regional and National Instruments.” Journal of AI Law and Regulation 1, no. 1 (2024).
+
+Council of Europe. Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law (Council of Europe Treaty Series No. 225), (2024). https://rm.coe.int/1680afca3f.
+
+Crum, Ben. “Brussels Effect or Experimentalism? The EU AI Act and Global Standard-Setting.” Internet Policy Review 14, no. 3 (2025): 1-21.
+
+Di Marco, Antonio. “The Ambiguous Complementarity of Twins: CoOperation Between the European Union and the Council of Europe.” Human Rights Law Review 26, no. 1 (2026): ngaf046.
+
+Feldstein, Steven. “Evaluating Europe's Push to Enact AI Regulations: How Will This Influence Global Norms?” Democratization 31, no. 5 (2024): 1049-1066.
+
+Floridi, Luciano, and Josh Cowls. “A Unified Framework of Five Principles for AI in Society.” Machine learning and the city: Applications in architecture and urban design (2022): 535-545.
+
+Hoch, Sina, and Daniel Mügge. EU Influence in Global AI Governance and Its Limits. RegulAite working paper 01, 2025.
+
+Hacker, Philipp, Andreas Engel, and Marco Mauer. “Regulating ChatGPT and Other Large Generative AI Models.” In Proceedings of the 2023 ACM conference on fairness, accountability, and transparency, pp. 1112-1123. 2023.
+
+Kaminski, Margot E. “Regulating the Risks of AI.” BUL Rev. 103 (2023): 1347.
+
+Kan, Celal Hakan. “Artificial Intelligence (AI) in The Age of Democracy and Human Rights: Normative Challenges and Regulatory Perspectives.” International Journal of Eurasian Education and Culture 9, no. 25 (2024): 145-166.
+
+Lebret, Audrey. “The Council of Europe Convention on Artificial Intelligence and Human Rights: A Primarily Procedural Step Towards Safeguarding Health Rights in The Digital Age.” Journal of Global Health Law 2, no. 1 (2025): 93-113.
+
+Li, Claire, and David Peter Wallis Freeborn. “Exploring AI-powered Digital Innovations from A Transnational Governance Perspective: Implications for Market Acceptance and Digital Accountability.” arXiv preprint arXiv:2504.20215 (2025).
+
+Maas, Matthijs M., and Tobi Olasunkanmi. “Treaty-following AI.” Institute for Law & AI Working Paper 1-2025 (2025).
+
+Marsden, Chris T., and George Christou. “Artificially Intelligent Regulation: Global Norms, International Political Economy and the Brussels effect.” In International conference on AI and the digital economy (CADE 2024), vol. 2024, pp. 95-97. IET, 2024.
+
+McInerney, Thomas F. “The Emergence of Intelligent Treaty Systems and the Future of International Law.” U. Ill. JL Tech. & Pol'y (2022): 259.
+
+Monaco, Paola, and Silvia Venier. “The Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law: An Introduction to the Special Issue.” ITALIAN JOURNAL OF PUBLIC LAW 17, no. 4 (2025): 1215-1232.
+
+Morandín-Ahuerma, Fabio. “Ten UNESCO Recommendations on The Ethics of Artificial Intelligence.” OSF Preprints (2023).
+
+Morawska, Elżbieta Hanna. “Council of Europe Standards and Activities Related to AI: Towards A Framework Convention on AI and Human Rights?.” In Artificial Intelligence and International Human Rights Law, pp. 25-44. Edward Elgar Publishing, 2024.
+
+Nardocci, Costanza. “Artificial Intelligence at the Crossroads Between the European Union & the Council of Europe: Who Safeguards What & How?” Italian J. Pub. L. 16 (2024): 165.
+
+Nasiri, Shahla, and Armin Hashemzadeh. “The Evolution of Disinformation from Fake News Propaganda to AI-Driven Narratives As Deepfake.” Journal of Cyberspace Studies 9, no. 1 (2025): 229-250.
+
+Novelli, Claudio, Mariarosaria Taddeo, and Luciano Floridi.
+
+“Accountability in Artificial Intelligence: What It Is and How It Works.” Ai & Society 39, no. 4 (2024): 1871-1882.
+
+Parisini, Emanuele, and Eduard Dervishaj. “Emerging Models Of National Competent Authorities under The EU AI Act.” In Conference on Digital Government Research, vol. 26. 2025.
+
+Paul, Regine. “The Politics of Regulating Artificial Intelligence Technologies: A Competition State Perspective.” Handbook on Public Policy and Artificial Intelligence, edited by Regine Paul, Emma Carmel and Jennifer Cobbe (Cheltenham Spa: Edward Elgar)-Forthcoming in winter 24 (2023).
+
+Prifti, Kostina, and Eduard Fosch-Villaronga. “Towards Experimental Standardization for AI Governance in the EU.” Computer Law & Security Review 52 (2024): 105959.
+
+Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 Laying Down Harmonised Rules on Artificial Intelligence (Artificial Intelligence Act). (2024). Official Journal of the European Union, L, 2024/1689. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689
+
+Sachoulidou, Athina, and Niovi Vavoula. “Artificial Intelligence and Surveillance.” In Handbook of European Union Governance, pp. 156-170. Edward Elgar Publishing, 2025.
+
+Schade, Frederik, and Mikkel Flyverbom. “Soft Law Governance in The Field of AI: A European Perspective.” In Research Handbook on Soft Law, pp. 423-437. Edward Elgar Publishing, 2023.
+
+Smuha, Nathalie A. “Regulation 2024/1689 of the Eur. Parl. & Council of June 13, 2024 (EU Artificial Intelligence Act).” International Legal Materials 64, no. 5 (2025): 1234-1381.
+
+Söderlund, Kasia, and Stefan Larsson. “Enforcement Design Patterns in EU Law: An Analysis of the AI Act.” Digital Society 3, no. 2 (2024): 41.
+
+Sönmez, Pelin. “Anu Bradford The Brussels Effect: How the European Union Rules the World.” Eskişehir Osmangazi Üniversitesi İktisadi Ve İdari Bilimler Dergisi 17, No. 2 (2022): 603-606.
+
+Stoyanova, Vladislava. “Council of Europe Framework Convention on Artificial Intelligence: Context, Regulatory Approach and Scope of Obligations.” European Journal of Risk Regulation 17, no. 2 (2026): 536–565.
+
+United Nations Educational, Scientific and Cultural Organization (UNESCO). Recommendation on the Ethics of Artificial Intelligence. Paris: UNESCO, 2022. Adopted November 23, 2021. SHS/BIO/PI/2021/1.
+
+Veale, Michael, Kira Matus, and Robert Gorwa. “AI and Global Governance: Modalities, Rationales, Tensions.” Annual Review of Law and Social Science 19, no. 1 (2023): 255-275.
+
+Wang, Xuanyi. “A Review of the Council of Europe Framework Convention on Artificial Intelligence and Human Rights, Democracy and the Rule of Law.” J. Pol. & L. 18 (2025): 68.
+
+Zaidan, Esmat, and Imad Antoine Ibrahim. “AI Governance in A Complex and Rapidly Changing Regulatory Landscape: A Global Perspective.” Humanities and Social Sciences Communications 11, no. 1 (2024).
+
+Zidouemba, Moussa Theodore.
+
+“Governance and Artificial Intelligence: The Use of Artificial Intelligence in Democracy and Its Impacts on The Rights to Participation.” Discover Artificial Intelligence 5, no. 1 (2025): 12.
+
+Zumbini, Angela Ferrari. “The Council of Europe Framework Convention on Artificial Intelligence: An Overview.” Italian Journal of Public Law 17, no. 4 (2025): 1233-1241.
+
+* PhD Candidate, Faculty of Law and International Relations, Universiti Sultan Zainal Abidin, 21300 Kuala Nerus, Kuala Terengganu, Malaysia. Email: sulimansyediiui@gmail.com (Corresponding Author)
+
+** Associate Professor, Faculty of Law and International Relations, Universiti Sultan Zainal Abidin, 21300 Kuala Nerus, Kuala Terengganu, Malaysia. Email: inazli@unisza.edu.my
+
+*** Associate Professor, Faculty of Law and International Relations, Universiti Sultan Zainal Abidin, 21300 Kuala Nerus, Kuala Terengganu, Malaysia. Email: badrolawang@unisza.edu.my [Received: 13 May 2026, Accepted: 29 October 2026, Published: 27 November 2026] The IIUM Law Journal is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License.
+
+24Athina Sachoulidou and Niovi Vavoula, “Artificial Intelligence and Surveillance.” In Handbook of European Union Governance, pp. 156-170. Edward Elgar Publishing, 2025.
+
+25Emanuele Parisini and Eduard Dervishaj, “Emerging Models of National Competent Authorities Under the EU AI Act.” In Conference on Digital Government Research, vol. 26. 2025.

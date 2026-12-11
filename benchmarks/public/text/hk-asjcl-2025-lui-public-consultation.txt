@@ -1,0 +1,519 @@
+Asian Journal of Comparative Law (2025), 20, 1–21 doi:10.1017/asjcl.2025.10007
+
+ARTICLE
+
+Why Consult? The Case of Public Consultation in Hong Kong Administrative Law
+
+Edward Lui
+
+(Received 16 September 2023; revised 14 December 2023; accepted 18 December 2023; first published online 21 November 2025)
+
+Abstract
+
+This article investigates the law of public consultation in Hong Kong administrative law. The Hong Kong cases in this area have consistently followed, without question, the corresponding English authorities, and seem to have simply assumed the appropriacy of this approach. But given that it seems open to academic argument whether the Hong Kong legal system shares the same liberal democratic political theory which the English legal system endorses – and given that the English law of public consultation is commonly regarded as, inter alia, pursuing a liberal democracy-based rationale – two questions arise: (i) what is, or what are, the underlying rationale(s) for the Hong Kong law of public consultation; and (ii) to what extent is it appropriate for the Hong Kong courts to adopt the English case law on public consultation? This article contends that even assuming the Hong Kong legal system is not underpinned by a liberal democratic political theory, (i) the Hong Kong law of public consultation is underpinned by the informational rationale and a specific strand of the respect rationale; and (ii) English case law on public consultation can be implemented into Hong Kong law, insofar as its reasoning can be completed without affirming a liberal democratic premise.
+
+Introduction
+
+This article examines the law of public consultation in Hong Kong administrative law, in particular in relation to its underlying rationale(s) and the Hong Kong courts’ reliance on English administrative law. From the perspective of English administrative law, there is a well-established body of case law on when the common law will regulate public consultations held by the government, and to what extent. The corresponding case law in Hong Kong is more limited in number;2 those cases have also tended to straightforwardly apply the English administrative law doctrine to the Hong Kong context.3 But this gives rise to an important question: is this appropriate? Although it is obvious that
+
+2Ho Cheuk-Yuet, ‘Judicial Review of Public Consultation in Hong Kong: The Case for Fixing an ‘Underdeveloped’ Jurisprudential Area’ (2019) 49 Hong Kong Law Journal 459.
+
+3ibid. See, eg, Lam Yuet Mei v Permanent Secretary for Education and Manpower [2004] HKCFI 634, [2004] 3 HKLRD 524; Tang Shuk Chun v Director of Food and Environmental Hygiene [2014] HKCFI 866 (Tang (2014)); Tang Shuk Chun v Director of Food and Environmental Hygiene [2015] HKCFI 2086 (Tang (2015)); Lui Yuet Tin v Commissioner for Transport [2018] HKCFI 934.
+
+permits unrestricted re-use, distribution and reproduction, provided the original article is properly cited.
+
+comparative law should not be drawn upon by the courts in disregard of the political-theoretical underpinnings of the legal systems involved,4 it seems at least open to academic argument that a significant divergence exists between the foundational political theories that underlie the English and Hong Kong legal systems respectively, particularly with respect to the extent to which the legal systems embrace a liberal democratic political theory. This issue becomes more obvious when coupled with the fact that (as we shall see) an important theoretical underpinning for the English law of public consultation – stressed in both the English case law and the wider (non-English law-specific) theorisations on public consultation in administrative law – is precisely this: that the law of public consultation bolsters such a liberal democratic political theory.6 Whilst (as we shall also see below) the liberal democratic-based rationale for the English law of public consultation is not the exhaustive rationale available, it is undoubtedly an important rationale: its importance to the English law of public consultation can be readily gleaned from the consistent weight placed upon it by academic commentators and English judges alike. Given this, it seems surprising that the Hong Kong courts have applied – without at all finding a need to hesitate – English case law on public consultation. This may in the end be unproblematic, after a detailed theoretical discussion, but there is an important theoretical gap that exists in the Hong Kong law of public consultation. Two related questions ought to be asked: if it does occur that the Hong Kong legal system does not share the liberal democratic political theory that the English legal system endorses, (i) what is, or what are, the underlying rationale(s) for the law of public consultation in Hong Kong; and (ii) to what extent is it appropriate for the Hong Kong courts to adopt the English case law on public consultation? The answer to (ii) will obviously be affected by the answer to (i).
+
+To illustrate that this theoretical gap does exist, I note here that there appears to be an important lapse in the academic literature examining the Hong Kong law of public consultation in detail. There does not appear to be any detailed and dedicated examination of this area,9 save for an article written by Ho.10 But Ho’s argument – for Hong Kong courts to embrace the English law position, so as to
+
+4Sir Anthony Mason, ‘The Place of Comparative Law in Developing the Jurisprudence on the Rule of Law and Human Rights in Hong Kong’ (2007) 37 Hong Kong Law Journal 299.
+
+Michael Ramsden, ‘English Administrative Law in Post-Handover Hong Kong’, in Swati Jhaveri & Michael Ramsden (eds), Judicial Review of Administrative Action Across the Common Law World: Origins and Adaptation(Cambridge University Press 2021); see also Eric C Ip & Po Jen Yap, ‘Substantive Review of Administrative Discretion in Hong Kong: Divergence between Judicial Rhetoric and Practice’ (2019) 7 Chinese Journal Comparative Law 190. This is notwithstanding the fact that Hong Kong’s unique constitutional structure has preserved some of its older political and constitutional traditions: see Ramsden (n
+
+6Geneviève Cartier, ‘Procedural Fairness in Legislative Functions: The End of Judicial Abstinence?’ (2003) 53 University of Toronto Law Journal 217; Moseley (n 1); Andrew Edgar, ‘Deliberative Processes for Administrative Regulations: Unenforceable Public Consultation Provisions and the Courts’ (2016) 27 Public Law Review 18; Mary Liston, ‘Expanding the Parameters of Participatory Public Law: A Democratic Right to Public Participation and the State’s Duty of Public Consultation’ (2017) 63 McGill Law Journal 375; Susan Rose-Ackerman, ‘Citizens and Technocrats: An Essay on Trust, Public Participation, and Government Legitimacy’, in Susan Rose-Ackerman, Peter L Lindseth & Blake Emerson (eds), Comparative Administrative Law (2nd edn, Edward Elgar 2017); Article 39 (n 1); Ho (n 2); Graciela Base, ‘Notice-and-Comment Rulemaking in Comparative Perspective: Some Conceptual and Practical Implications’ (2020) 15 Asian Journal of Comparative Law 95.
+
+9By this, I am not including occasional textbook references to the law of public consultation. But even the leading textbook on Hong Kong administrative law – Stephen Thomson, Administrative Law in Hong Kong (Cambridge University Press 2018) – does not appear to examine in detail the Hong Kong law of public consultation, save for some limited references to consultation in the chapter on the doctrine of legitimate expectations. See Thomson (n 9) ch 17; see also ch 19. Similar comments may be made of another leading practitioners’ text, Richard Gordon QC & Johnny Mok SC, Judicial Review in Hong Kong (2nd edn, LexisNexis 2014) ch 4.
+
+10Ho (n 2).
+
+provide an alternative foothold for developing democratic participation11 – seems to assume the questions at hand: if it cannot be clear whether the Hong Kong legal system does embrace a liberal democratic political theory (at least to the same extent that the English legal system does) – and in the lack of further theorisation about what should happen if it does not, which Ho does not provide
+
+– it seems at least too hasty (contra Ho) to commend the direct adoption of English law doctrine into the Hong Kong law of public consultation.
+
+This article hopes to provide a meaningful answer to address this theoretical gap. It will be contended that even if a liberal democratic political theory does not underpin the Hong Kong legal system, first, there are still alternative justifications that will be available to underpin the Hong Kong law on public consultation, based respectively on ‘informed decision-making’ (the informational rationale)13 and the expression of respect (the respect rationale),14 and second, the English case law can be applied to Hong Kong if the relevant English court’s reasoning can be completed without invoking a liberal democratic political theory as a premise. These propositions – now rather abstractly stated – will be given more content as the discussion unfolds. The overarching theme in this article is that Hong Kong administrative law justifiably retains a law of public consultation, and the corresponding English case law can be of (even great) help in this regard. However, the Hong Kong courts should be keenly aware that the direct implementation of English administrative law on public consultation into Hong Kong law is not necessarily appropriate.
+
+Before we proceed further, two caveats should be noted. First, this article does not address the fundamental question of the extent to which Hong Kong law does share the same liberal democratic political theory as that which underpins the English legal system. This question must be left out from this article – regardless of its importance to examining administrative law – since properly addressing this question will undoubtedly require at least another article dedicated to Hong Kong constitutional law. I remain silent on this question. Despite this, leaving the resolution of this issue out from this article does not deprive this investigation of meaning. For if it does occur that Hong Kong embraces a liberal democratic political theory (as that which underpins the English legal system), there seems to be little ground to resist the transplantation of the English law of public consultation to the Hong Kong context – a position that Ho suggested,15 and that the Hong Kong case law on this topic seemed to suggest as well.16 The issue is: what if the Hong Kong legal system does not embrace a liberal democratic political theory? It is on this premise that we have to ask the two abovementioned and important questions – what (then) underpins the Hong Kong law of public consultation; and should the Hong Kong law of public consultation still follow the English law doctrine? This article remains a potent answer to this ‘what if’ scenario, which the Hong Kong case law and literature on the law of public consultation have heretofore ignored. And providing such an answer does not only have theoretical, it also has practical significance. For to the extent that the Hong Kong law of public consultation is justified and can adopt the English case law on public consultation – even in this ‘what if’ scenario – it follows a fortiori that the Hong Kong courts can already (to that extent) justifiably apply the English case law, without any concerns that this will be inconsistent with the foundational political theory that underpins Hong Kong’s legal system (whether it turns out to be liberal democratic or not).17
+
+11ibid.
+
+13Edgar (n 7) 70; see also 59, 75, 78. See also Moseley (n 1); Article 39 (n 1).
+
+14Jeremy Waldron, ‘How Law Protects Dignity’ [2012] Cambridge Law Journal 200; R (Osborn) v Parole Board [2013] UKSC 61, [2014] AC 1115; Denise Meyerson, ‘The Moral Justification for the Right to Make Full Answer and Defence’ (2015) 35 Oxford Journal of Legal Studies 237; Conor Crummey, ‘Why Fair Procedures Always Make a Difference’ (2020) 83 Modern Law Review 1221. See also Moseley (n 1); Article 39 (n 1).
+
+15Ho (n 2).
+
+16Lam (n 3); Tang (2014) (n 3); Tang (2015) (n 3); Lui (n 3).
+
+17Mason (n 4).
+
+Second, this article only addresses the law of public consultation. It is generally observable that Hong Kong administrative law is by and large derived from English administrative law doctrine.18 For example, C19 – a leading case on Hong Kong administrative law from the Hong Kong Court of Final Appeal (the apex Court in Hong Kong) – contains a discussion on the theoretical basis and limitations for Hong Kong administrative law, as well as the available grounds of review therein.20 And much of the discussion is done by reference to English case law.21 For example: both Tang PJ and Sir Anthony Mason NPJ (writing the leading judgments in C) suggested that ‘the rule of law’ underpinned Hong Kong administrative law, drawing on the House of Lords’ decision in Alconbury.22 They further held that the requirements of procedural fairness applied generally to all decision-makers, drawing on the House of Lords’ decision in Doody.23 This highlights the general interconnectedness between Hong Kong and English administrative law.24 But if the two legal systems do share a different foundational political theory, the two questions raised earlier may potentially be asked of the other grounds of review as well25 (ie, the ‘what if’ scenario pointed out above may not only affect the law of public consultation, but also other aspects of Hong Kong administrative law). For instance, the general principles of procedural fairness26 have been theorised on the basis of precepts from a liberal democratic political theory (eg, implementing an expansive conception of human dignity,27 and facilitating democratic participation when statutory powers are exercised).28 But if these theoretical conceptions underpin the English law of procedural fairness – and if the Hong Kong legal system does not share the same liberal democratic political theory as that which underpins the English legal system – it may be that even the well-established principle in Doody cannot be straightforwardly applied to Hong Kong, contra the Hong Kong Court of Final Appeal’s approach in C.29 I do not preclude the room for further discussions along this line, but the immediate discussion will be limited to addressing this theme vis-à-vis the Hong Kong law of public consultation. This should not be read to undermine the potential impact of this analysis: for if the analysis in this article is valid, this caveat will in fact highlight that there is much potential for this analysis to be applied (albeit with necessary modifications, if any) to the treatment of other English administrative law doctrines – which may have heretofore been applied without question in Hong Kong administrative law.
+
+The positive law of public consultation in Hong Kong: the current state
+
+Since the focus of this article is on the Hong Kong law of public consultation, it seems the most sensible to begin by examining the status quo. In this regard, Ho has provided a comprehensive
+
+18Ramsden, ‘English Administrative Law’ (n 5). But there are some doctrinal differences between the two in how some commonly shared legal principles are formulated and applied. See, eg, Swati Jhaveri, ‘Transforming ‘Fairness’ as a Ground of Judicial Review in Hong Kong’ (2013) 11 International Journal of Constitutional Law 358; Ip & Yap (n 5).
+
+19C v Director of Immigration [2013] HKCFA 19, (2013) 16 HKCFAR 280.
+
+20ibid.
+
+21This observation about C has also been made by Ramsden, who also referred to the use of English case law in the judgments by Tang PJ and Sir Anthony Mason NPJ. See Ramsden, ‘English Administrative Law’ (n 5) 263.
+
+22C (n 19) [19]–[20], [77]–[78], citing R (Alconbury Developments Ltd) v Secretary of State for the Environment, Transport and the Regions [2001] UKHL 23, [2003] 2 AC 295 [73]. See also Ramsden (n 5).
+
+23C (n 19) [21], [79], citing R v Secretary of State for the Home Department, ex parte Doody [1994] 1 AC 531, 560.
+
+24This point has been observed and analysed by Ramsden, ‘English Administrative Law’ (n 5).
+
+25Mason (n 4).
+
+26Even though, as we shall see below, the law of consultation is typically regarded as a specific branch of the law of procedural fairness. See Lam (n 3); Tang (2014) (n 3); Moseley (n 1).
+
+27Devika Hovell, The Power of Process: The Value of Due Process in Security Council Sanctions Decision-Making (Oxford University Press 2016) ch 4.
+
+28Crummey (n 14). See also Hovell (n 27) ch 4.
+
+29C (n 19).
+
+analysis of the positive law in Hong Kong30 – I will accordingly limit myself to stating only the most pertinent points, although (for reasons explained below) I do not entirely agree with Ho’s assessment of the legal status quo. A common theme in the leading cases on public consultation in Hong Kong law is an unquestioning attitude towards adopting English case law. In Lam Yuet Mei, the Court of First Instance was concerned with a challenge to a decision by the decision-maker to exclude a school from being eligible to recruit primary one schoolchildren – with the very likely result that the school would have to terminate its operations in a few years.32 One ground of challenge was that ‘there was no or no proper consultation before the decision was made to exclude the School from the [said eligibility]’.33 In discussing the applicable legal principles, Chu J simply applied – without further explanation – the English leading case of Gunning:34
+
+For any consultation to be proper, it must be undertaken at a time when proposals are still at a formative stage; sufficient reasons for the proposal must be given to allow those consulted to give intelligent consideration and response; adequate time must be given for consideration and response; and the product of consultation must be conscientiously taken into account when the ultimate decision is taken: R v Brent London Borough Council, ex p Gunning (1985) 84 LGR 168, cited in R v North and East Devon Hospital Authority, ex p Coughlan [2001] QB 213 at p.258.35
+
+Applying these principles to the facts, she held that the consultation in question ‘hardly met the criteria formulated in … Gunning’.36 Although she considered that the decision was ultimately not made unfairly, this was due to steps taken by the decision-maker subsequent to the consultation.37 It is also interesting to note that Chu J regarded the applicant’s challenge based on public consultation as ‘fall[ing] within the broad ground of procedural impropriety’, which was built upon ‘[t]he underlying concept [of] the duty of a decision maker to act fairly when it has to make a decision that will affect the rights of individuals’.38 In pursuing this line of analysis, she cited two English classic authorities on procedural fairness, Lloyd and Doody.39 The applicability of these English administrative law cases to Hong Kong law (including most importantly for our current purposes, Gunning) had not been elaborated upon by Chu J, but seemed instead to have been directly assumed. One may plausibly suggest that Chu J simply equated – throughout her analysis – the legal position indicated by these English authorities with the applicable legal position in Hong Kong law.
+
+As Ho has helpfully pointed out: the requirements in Gunning – which Chu J have affirmed in Lam Yuet Mei – have been applied (similarly, without any question) in the cases which followed.40 In Lui Yuet Tin,41 the applicant challenged the decision-maker’s decision to amend a scheme on road use in Mong Kok, which is a typically busy part of Hong Kong. Part of the challenge was based on a claim that ‘the [c]onsultation’ – which informed the decision in question – had been ‘conducted improperly or unfairly’,42 since (as the applicant argued) the questions provided in the consultation were framed in a way that ‘resulted in misleading the consultees’.43 In his analysis, Au J simply cited (without
+
+30Ho (n 2).
+
+32Lam (n 3) [43]–[46].
+
+33ibid [40].
+
+34Gunning (n 1); Lam (n 3) [50]. Gunning has now been affirmed at the UK Supreme Court level; see Moseley (n 1). 35Lam (n 3) [50].
+
+36ibid [51].
+
+37ibid [52]–[60].
+
+38ibid [54].
+
+39ibid [54]–[55], citing Lloyd v McMahon [1987] 1 AC 625 and Doody (n 20).
+
+40Ho (n 2). See also Tang (2014) (n 3); Tang (2015) (n 3), which were also cited and discussed by Ho (n 2).
+
+41Lui (n 3).
+
+42ibid [21].
+
+43ibid [75]–[76].
+
+furtherdiscussion) the four principles from Gunning andalso Lam Yuet Mei.44 Heproceeded to apply the principles from Gunning, stating that ‘[w]hether the Gunning requirements are satisfied must be examined in proper context and the specific circumstances and purpose of the subject consultation exercise’.45 On the facts, Au J decided that the questions raised in the consultation had not been ‘misleading’; accordingly, he dismissed the public consultation-based part of the challenge.46 His reasoning has clearly assumed the direct applicability of the English administrative law on public consultation to Hong Kong law. Indeed, Au J (in the separate decision of Kwok Cheuk Kin) was happy to state that ‘[t]he legal principles governing fairness in the conduct of public consultation … are well established and not in any material controversy’.47 Whilst Kwok Cheuk Kin was rendered three years before Lui Yuet Tin, there is nothing to suggest that Au J did not have in mind those very same (English law-based) principles he later applied – which he regarded as simply uncontroversial in Hong Kong law.
+
+At this juncture, I should register my disagreement with a part of Ho’s analysis of the positive law in Hong Kong.48 Ho considers that: (a) ‘Hong Kong’s sparse consultation-related cases have given rise to mere rudimentary public consultation jurisprudence’;49 (b) it is problematic that there was an ‘apparent, uncharacteristic reluctance [by the Hong Kong courts] to engage the English authority’;50 and that (c) although ‘the Gunning principles have been applied, … albeit sparsely’,51 the more modern English cases – most importantly the UK Supreme Court decision in Moseley, which affirmed Gunning and expanded on its requirements52 – ‘have been largely ignored to date by the Hong Kong court’.53 Ho is no doubt correct that (numerically) there are few Hong Kong cases that concerned the law of public consultation, and that in those few judgments the Hong Kong courts have not undertaken a detailed discussion of the English law position. However, it does not follow that the Hong Kong law position on this matter is ‘rudimentary’.54 This conclusion seems to ignore that the Hong Kong courts have consistently adopted the English law position on public consultation without qualification, and there is very little (if any) from the cases to indicate the contrary. The Hong Kong courts’ omission to engage in a detailed discussion of the English law cases seems (indeed) to support this very stance. If they were minded to depart from the English law authorities (or even to qualify them), the courts would undoubtedly have to engage with the reasoning in the English law cases, when they have heretofore been applied to Hong Kong law without qualification. The better way to read the Hong Kong cases (I suggest) is to regard them as indicators that a ‘green light’ has been given for the direct travel of the English legal principles on public consultation to Hong Kong law.56
+
+It is in this light that we may consider what Ho says about the Hong Kong law’s treatment of Moseley, the leading case in the English law of public consultation. Ho is right to point out that
+
+44ibid [74].
+
+45ibid [78].
+
+46ibid [80]–[86].
+
+47Kwok Cheuk Kin v The Chief Executive of the Hong Kong Special Administrative Region [2015] HKCFI 1081, [2015] 6 HKC 22 [29]; as referenced and discussed in Ho (n 2).
+
+48Ho (n 2).
+
+49ibid 480.
+
+50ibid.
+
+51ibid 481.
+
+52Liston (n 6); see also Ho (n 2). For other modern statements of the English law principles post-Moseley, see R (Help Refugees Ltd) v Secretary of State for the Home Department [2018] EWCA Civ 2098, [2018] 4 WLR 168; Article 39 (n 1); R (A) v Secretary of State for the Home Department [2022] EWHC 360 (Admin), [2022] 4 All ER 615.
+
+53Ho (n 2) 481.
+
+54ibid 480.
+
+56This approach does not seem out of place, as it seems to reflect a general trend in the development of Hong Kong administrative law. See Ramsden, ‘English Administrative Law’ (n 5).
+
+Moseley has not received much mention in the Hong Kong cases: the three existing Hong Kong cases that have seen Moseley featured have given it no detailed treatment.57 But none of these cases has provided any indication to depart from – or even qualify – Moseley. Whilst the first case (Tang Shuk Chun) only featured Moseley as part of counsel’s submissions, in the two remaining cases Moseley was cited by the court to make a quick – and presumably in the court’s view, uncontroversial – point.58 This is entirely compatible with the suggestion above – that the Hong Kong courts have thus far signalled a ‘green light’ to the unqualified adoption of the English case law on public consultation – and the unelaborated application of Moseley is entirely in line with (and indeed constitutes evidence of) this. Given this analysis, it seems fair to submit that the Hong Kong administrative law on public consultation – at least insofar as the common law requirements (as opposed to statutory requirements) are concerned – is simply a copy of its English administrative law counterpart. And so at least insofar as the English law of public consultation is not (to use Ho’s wording) ‘rudimentary’59
+
+– and such a claim seems hardly plausible, given the volume of English case law on this topic60 – I would respectfully disagree with Ho’s assessment of the status quo in Hong Kong law.
+
+Why consult? Contrasting rationales for the law of public consultation
+
+This discussion now moves on to considering the first of the two questions raised at the outset: what is, or what are, the underlying rationale(s) for the law of public consultation in Hong Kong? The foregoing has explained that the Hong Kong cases have consistently adopted the English law position without qualification and without any detailed theoretical examination of its appropriacy.61 It will be contended in this section that although the most commonplace argument for the law of public consultation – the liberal democracy-based rationale – cannot be transposed to Hong Kong law (if the Hong Kong legal system is not underpinned by a liberal democratic political theory), two rationales also found applicable in English law will remain available to justify having the law of public consultation in Hong Kong: they are that of facilitating ‘informed decision-making’,62 and expressing respect to the citizens involved.63 These rationales – and I particularly stress, including the latter – can be properly endorsed by a legal system, even if it does not share the English legal system’s commitment to a liberal democratic political theory.
+
+The liberal democracy-based rationale
+
+The theoretical (and non-English law-specific) literature on the law of public consultation65 has provided us with a good liberal democracy-based rationale to support a duty for the decision-maker to undertake consultation before committing to major policy changes through administrative decision-making. This – as we shall see below – is not an exhaustive justification for the English law of public consultation, but is no doubt an important one relied upon by academic commentators and courts alike. Whilst liberal democratic political theories contain many intricacies that disagree with each other,67 there are some broad themes that are quite difficult to avoid for any political theory to be
+
+57Tang (2015) (n 3); Chan Ka Lam v The Country and Marine Parks Authority [2019] HKCA 1292; 陳基裘 對 香港政府發展局[Chan Kei Kau v Development Bureau of the Government of the Hong Kong SAR] [2020] HKCFI 3126.
+
+58Chan Ka Lam (n 57) [14]; Chan Kei Kau (n 57) [35].
+
+59Ho (n 2) 480.
+
+60For an overview, see Help Refugees (n 52); Article 39 (n 1); A (n 52). 61For concerns about the use of comparative law in Hong Kong, see Mason (n 4). 62Edgar (n 7) 70; see also 75, 78. See also Moseley (n 1); Article 39 (n 1). 63Waldron (n 14); Osborn (n 14); Meyerson (n 14); Crummey (n 14). See also Moseley (n 1); Article 39 (n 1).
+
+65This will be referenced and discussed in detail below.
+
+67Silje A Langvatn, ‘Taking Public Reason to Courts: Understanding References to Public Reason in Discussions about Courts and Adjudication’, in Silje A Langvatn, Mattias Kumm & Wojciech Sadurski (eds), Public Reason and Courts properly classified as liberal democratic. A liberal democratic political theory will find it axiomatic that all ‘citizens [are] free and equal persons’.69 A liberal democratic political theory also supports ‘the notion of the political sovereignty of the people’, whereby ‘[p]olitical power rests, in the last resort, with the electorate’;70 and it is as ‘the representatives of the people’ that the legislature ‘grants, recognises and sets limits to the powers of the executive government’.71 Therefore, Rawls writes:
+
+[P]olitical power is always coercive power backed by the government’s use of sanctions, for government alone has the authority to use force in upholding its laws. In a constitutional regime the special feature of the political relation is that political power is ultimately the power of the public, that is, the power of free and equal citizens as a collective body.72
+
+But adopting these premises – which are quite inevitable for any liberal democratic political theory – leads us to an intractable problem: if all citizens are regarded as equal, how can one justify the rather inevitable situation where some citizens will hold greater political power than others (consider, eg, that the Prime Minister will inevitably hold greater political power than an ordinary citizen who is not holding political office)?73 Many attempts have been made to answer this problem, but (with Raz being a notable exception)74 those attempts at justification will almost inevitably involve maintaining a connection between those exercising greater political power and the other (supposedly equal) citizens who do not hold a political office, in a way that reflects the equality of all citizens. The
+
+(Cambridge University Press 2020); Frank I Michelman, ‘The Question of Constitutional Fidelity: Rawls on the Reason of Constitutional Courts’, in Silje A Langvatn, Mattias Kumm & Wojciech Sadurski (eds), Public Reason and Courts (Cambridge University Press 2020). Consider, eg, the disagreement about Rawls’ liberal democratic theory in John Rawls, Political Liberalism(Cambridge University Press 2005): see, eg, Joseph Raz, ‘Disagreement in Politics’ (1998) 43 The American Journal of Jurisprudence 25; David Enoch, ‘Against Public Reason’, in David Sobel, Peter Vallentyne & Steven Wall (eds), Oxford Studies in Political Philosophy Volume 1(OxfordUniversity Press2015); DavidEnoch, ‘PoliticalPhilosophy and Epistemology: The Case of Public Reason’, in David Sobel, Peter Vallentyne & Steven Wall (eds), Oxford Studies in Political Philosophy Volume 3 (Oxford University Press 2017).
+
+69Rawls (n 67) 19; Mattias Kumm, “‘We Hold These Truths to Be Self-Evident”: Constitutionalism, Public Reason, and Legitimate Authority’, in Silje A Langvatn, Mattias Kumm & Wojciech Sadurski (eds), Public Reason and Courts (Cambridge University Press 2020). See, eg, Daniel Viehoff, ‘Democratic Equality and Political Authority’ (2014) 42 Philosophy and Public Affairs 337; Daniel Viehoff, ‘The Truth in Political Instrumentalism’ (2017) 117 Proceedings of the Aristotelian Society 273; Daniel Viehoff, ‘Legitimate Injustice and Acting for Others’ (2022) 50 Philosophy and Public Affairs 301.
+
+70TRS Allan, ‘Legislative Supremacy and the Rule of Law: Democracy and Constitutionalism’ [1985] Cambridge Law Journal 111, 129; see also Mark Elliott, ‘Parliamentary Sovereignty and the New Constitutional Order: Legislative Freedom, Political Reality and Convention’ (2002) 22 Legal Studies 340; Richard Ekins, ‘How to Be a Free People’ (2013) 58 The American Journal of Jurisprudence 163.
+
+71Allan (n 70) 129; see also Elliott (n 70); Ekins (n 70).
+
+72Rawls (n 67) 136; see also 68.
+
+73Allen Buchanan, ‘Political Legitimacy and Democracy’ (2002) 112 Ethics 689; Fabian Wendt, ‘On Realist Legitimacy’ (2016) 32 Social Philosophy and Policy 227. Alternatively, this problem may originate from differences in economic power between citizens, which lead to differences in their abilities to influence political decision-making within the political community – and thus, their political power: see Arthur Schopenhauer, Essays and Aphorisms (Penguin Books 2004), ‘On Law and Politics’; John Rawls, ‘Lecture 8’, in Rawls (n 67). This pervasive source of disparity has translated into problems in participation in modern public administration: see Wendy Wagner, ‘The Participation-Centered Model Meets Administrative Process’ [2013] Wisconsin Law Review 671; Jud Mathews, ‘Minimally Democratic Administrative Law’ (2016) 68 Administrative Law Review 605; Nicholas Bagley, ‘The Procedure Fetish’ (2019) 118 Michigan Law Review 345.
+
+74Joseph Raz, The Morality of Freedom (Clarendon Press 1986) chs 3–4; Joseph Raz, Between Authority and Interpretation: On the Theory of Law and Practical Reason (Oxford University Press 2009) ch 5. For an explanation of Raz’s argument, see Ezequiel Horacio Monti, ‘On Darwall’s Case against the Normal Justification Thesis’ (2018) 128 Ethics 432; Andreas Vassiliou, ‘The Normativity of Law: Has the Dispositional Model Solved our Problem?’ (2022) 42 Oxford Journal of Legal Studies 943.
+
+most classic response to the problem is to stress that although some citizens will wield greater polit ical power over others – by virtue of the fact that they hold political office – they only hold political office through being elected as representatives of the other citizens, in an election in which all equal citizens can participate on a fair basis: this way, all political decisions within the political commu nity will reflect (albeit indirectly) a conception of equality between all citizens.76 And this (I add) is why Waldron famously objects to judicial review: he considers that decision-making by courts
+
+(as opposed to decision-making by elected institutions) will weaken that connection between those exercising greater political power and the other (equal) citizens, and thus undermine this classic response.77
+
+But if this classic response is to have credibility, it must be realistic.78 One obvious problem this response confronts is that in modern public administration – with many thousands of administrative decisions made on a daily basis within the political community – it cannot realistically be expected that citizens can equally participate in the making of each of those administrative decisions.79 Indeed, it is realistic to expect that most citizens will not even be able and/or willing to become sufficiently informed of a significant proportion of administrative decisions being made within the political community.80 The fact that representatives have been elected by citizens to hold these administrative decision-makers accountable does not offer much to help mitigate this problem,81 notwithstanding the fact that such accountability may be regarded as a fundamental constitutional principle in the legal system (eg, in the UK).82 Due to limitations in time, incentives, and energy from other citizens and/or their elected representatives, the prime majority of these administrative decisions will realistically be left to be made by unelected administrative decision-makers with no or minimal scrutiny from citizens and elected legislators alike.83 In other words: in respect of these administrative decisions, there will be an evident amount of unequal political power where only some of the (equal) for not insisting on such a connection; see Scott Hershovitz, ‘Legitimacy, Democracy, and Razian Authority’ (2003) 9 Legal Theory 201; Kenneth Einar Himma, ‘Just ‘Cause You’re Smarter than Me Doesn’t Give You a Right to Tell Me What to Do: Legitimate Authority and the Normal Justification Thesis’ (2007) 27 Oxford Journal of Legal Studies 121. For defences against these attacks, see Daniel Viehoff, ‘Debate: Procedure and Outcome in the Justification of Authority’ (2011) 19 Journal of Political Philosophy 248; James A Grant, ‘Reason and Authority in Administrative Law’ [2017] Cambridge Law Journal 507. 76Waldron (1999) (n 75) chs 5, 11, 13; Buchanan (n 73); Waldron (2006) (n 75). See also Ekins (n 70); Timothy Endicott, ‘The Rule of Justice’ (2022) 20 International Journal of Constitutional Law 1851.
+
+77Waldron (1999) (n 75) chs 5, 11, 13; Waldron (2006) (n 75); Ekins (n 70).
+
+78Sandra Fredman,Comparative Human Rights Law (Oxford University Press 2018) ch 4. See, eg, the criticism of this classic response by Kavanagh – that even if there is de jure equal participation amongst citizens, this may not de facto be the case; see Aileen Kavanagh, ‘Participation and Judicial Review: A Reply to Jeremy Waldron’ (2003) 22 Law and Philosophy 451.
+
+79Mathews (n 73); David Ponet & Ehtan J Leib, ‘Deliberative Law’, in Andre Bächtiger, John S Dryzek, Jane Mansbridge & Mark Warren (eds), The Oxford Handbook of Deliberative Democracy (Oxford University Press 2018).
+
+80Amitai Etzioni, ‘Is Transparency the Best Disinfectant?’ (2010) 18 Journal of Political Philosophy 389; Mark Fenster, ‘Transparency in Search of a Theory’ (2015) 18 European Journal of Social Theory 150; David E Pozen, ‘Transparency’s Ideological Drift’ (2018) 128 Yale Law Journal 100; Brian Kogelmann, ‘The Supreme Court as the Fountain of Public Reason’ (2018) 24 Legal Theory 345; Brian Kogelmann & Stephen GW Stich, ‘When Public Reason Falls Silent: Liberal Democratic Justification versus the Administrative State’, in David Sobel, Peter Vallentyne & Steven Wall (eds), Oxford Studies in Political Philosophy Volume 7 (Oxford University Press 2021). For instance, a significant portion of administrative decisions will be made using highly specialised information and/or methodologies that most citizens will not be able to comprehend; see Kogelmann (n 80); Kogelmann & Stich (n 80).
+
+81Cartier (n 6); Edgar (n 7); Edgar (n 6).
+
+82Richard Ekins, ‘Constitutional Practice and Principle in the Article 50 Litigation’ (2017) 133 Law Quarterly Review 347; R (Miller) v Prime Minister [2019] UKSC 41, [2020] AC 373.
+
+83Cartier (n 6); Edgar (n 7); Edgar (n 6); Mathews (n 73); Rose-Ackerman (n 6); Bagley (n 73); Hayley J Hooper, ‘Delegated Legislation in an Unprincipled Constitution’, in Richard Johnson & Yuan Yi Zhu (eds), Sceptical Perspectives on the Changing Constitution of the United Kingdom (Hart Publishing 2023). See, eg, Stephanie Pywell, ‘Something Old, Something New: Busting Some Myths about Statutory Instruments and Brexit’ [2019] Public Law 102; Anurag Deb, ‘Parliamentary Sovereignty and the Protocol Pincer’ (2023) 43 Legal Studies 47; Daniella Lock, Fiona de Londras & Pablo Grez Hidalgo, ‘Delegated Legislation in the Pandemic: Further Limits of a Constitutional Bargain Revealed’ (2023) 43 Legal Studies 695.
+
+citizens within the political community have a realistic say on what decision is to be made, and where even the elected representatives cannot offer much to plausibly reconcile this with the equality of all citizens.84 This poses a significant challenge to the classic solution, offered in defence of the liberal democratic political theory.
+
+This is the point at which theorists argue that public consultation can make a meaningful contribution in bolstering the plausibility of the liberal democratic political theory: the argument is that there is no reason why one should limit oneself to maintaining democratic participation through elections and elected representatives; participation by citizens can take place at multiple levels within the political community, including at the level of administrative decision-making.85 And one important (although obviously not exclusive) means of facilitating this participation in the level of administrative decision-making is through holding public consultations – ie, by being able to participate in public consultations, citizens within the political community can maintain a democratic connection with the administrative decision-makers who are ultimately to make the administrative decision in question.86 In other words, public consultations help make good the promise of the liberal democratic political theory. There are of course limitations to this argument, and one should not be under the illusion that public consultation offers a panacea for all the difficulties that surround the abovementioned classic response. For instance, it may not appear evident how public consultation is compatible with the equality of all citizens, since there is the obvious possibility for the more powerful voices to dominate the consultation.87 There are also important questions about whether the mere fact of public consultation is sufficient to realise equality amongst citizens – office holders and non-office holders alike – and whether one should go further to accord decision-making power to citizens directly.88 There will also be questions about other citizens being left out of the picture,89 especially if the public consultation has a confined scope and/or is carried out in a way that privileges the participation of some over others.90 But these limitations should not deter us from seeing the obvious point that public consultation does offer an additional channel for (equal) citizens to participate in the making of administrative decisions, when the elected representatives can only play a limited role
+
+84Cartier (n 6); Rose-Ackerman (n 6); cf, Jerry L Mashaw, Reasoned Administration and Democratic Legitimacy: How Administrative Law Supports Democratic Government (Cambridge University Press 2018) ch 7.
+
+85Hermann Pünder, ‘Democratic Legitimation of Delegated Legislation – A Comparative View on the American, British and German Law’ (2009) 58 International & Comparative Law Quarterly 353; Peter Cane, ‘Participation and Constitutionalism’ (2010) 38 Federal Law Review 319; James Bohman, ‘Representation in the Deliberative System’, in John Parkinson & Jane Mansbridge (eds), Deliberative Systems: Deliberative Democracy at the Large Scale (Cambridge University Press 2012); Jane Mansbridge et al, ‘A Systemic Approach to Deliberative Democracy’, in John Parkinson & Jane Mansbridge (eds), Deliberative Systems: Deliberative Democracy at the Large Scale (Cambridge University Press 2012); Liston (n 6); Mashaw (n 84) chs 5–7; Base (n 6). See also Geneviève Cartier, ‘Deliberative Ideals and Constitutionalism in the Administrative State’, in Ron Levy, Hoi Kong, Graeme Orr & Jeff King (eds), The Cambridge Handbook of Deliberative Constitutionalism (Cambridge University Press 2018).
+
+86Cartier (n 6); Pünder (n 85) Edgar (n 6); Liston (n 6); James Chalmers & Fiona Leverick, ‘Criminal Law in the Shadows: Creating Offences in Delegated Legislation’ (2018) 38 Legal Studies 221; Athanasios Psygkas, ‘The Hydraulics of Constitutional Claims: Multiplicity of Actors in Constitutional Interpretation’ (2019) 69 University of Toronto Law Journal 211; Rose-Ackerman (n 6); Cartier (n 85); Base (n 6). This point has also been echoed in the English law cases (see Moseley (n 1); Article 39 (n 1)), as mentioned below.
+
+87Philip Sales, ‘Partnership and Challenge: The Courts’ Role in Managing the Integration of Rights and Democracy’ [2016] Public Law 456. Although Sales’ concerns are not expressed in the context of public consultations specifically, these concerns are also clearly applicable here. See also Chalmers & Leverick (n 86); Ponet & Leib (n 79); Bagley (n 73); Paul Craig, Administrative Law (9th edn, Sweet & Maxwell 2021) ch 15. See further Archon Fung, ‘Varieties of Participation in Complex Governance’ (2006) 66 Public Administration Review 66.
+
+88Bohman (n 85).
+
+89Cristina Lafont, ‘Deliberation, Participation, and Democratic Legitimacy: Should Deliberative Mini-publics Shape Public Policy?’ (2015) 23 Journal of Political Philosophy 40; Chalmers & Leverick (n 86).
+
+90Chalmers & Leverick (n 86). See, eg, the facts of Lui (n 3). I should add that this does not necessarily seem problematic; it appears sensible that methods of participation should be tailored to best facilitate participation by those impacted; see Bohman (n 85).
+
+in this regard.91 It offers some plausibility for the liberal democratic political theorist to claim that citizens have also been enabled to participate when legislation is being administered,92 and that the classic response (when supplemented by these additional means of participation for citizens) does not entirely fail in the face of modern public administration.
+
+On this view, the liberal democracy-based rationale provides strong support for the law of public consultation in the context of English administrative law.94 This analysis is echoed in the English case law, including in both leading judgments in Moseley. There, Lord Wilson wrote that an important (although not exclusive)95 purpose ‘underl[ying] the requirement that a consultation should be fair’ was that this was ‘reflective of the democratic principle at the heart of our society’.96 Lord Reed suggested that ‘[t]he purpose of this particular statutory duty to consult [on the facts of Moseley] must … be to ensure public participation in the local authority’s decision-making process’,97 and that ‘[i]n order for the consultation to achieve that objective, it must fulfil certain minimum requirements’,98 such that ‘[m]eaningful public participation in this particular decision-making process’ requires compliance with the relevant common law requirements on public consultation.99 In the English Court of Appeal decision in Article 39, Barker LJ had similarly suggested that ‘consultation about regulatory change is part of a wider democratic process’.100
+
+I should stress this: the liberal democracy-based rationale resonates with the foundational political theory underlying the English legal system is significant, particularly when one seeks to explain why the English judges should therefore enforce the law of public consultation in English administrative law.101 Since the English legal system is predicated on a liberal democratic political theory,102 two points follow for English administrative law as a component of that legal system. First, consider how English administrative law is to be theorised. If Dyzenhaus is right to say that ‘a theory of law is always at base a political theory’,103 a theory of English administrative law will necessarily be predicated on a political theory; and as a component of the English legal system itself, that political theory will naturally be that which founds the entire legal system.104 It is therefore entirely unexceptional that English administrative law is to be theorised, by reference to the foundational political theory of
+
+91Cartier (n 6); Edgar (n 6); Liston (n 6); Rose-Ackerman (n 6); Chalmers & Leverick (n 86).
+
+92Crummey (n 14). See also Javier Barnes, ‘Three Generations of Administrative Procedures’, in Susan Rose-Ackerman, Peter L Lindseth & Blake Emerson (eds), Comparative Administrative Law (2nd edn, Edward Elgar 2017); Rose-Ackerman (n 6).
+
+94I do not preclude the possibility that critics may disagree with this rationale and argue that the English law of public consultation (when properly understood) ought not be predicated on the liberal democracy-based rationale. (I would like to thank an anonymous reviewer for pointing out this possible critique). To tackle this critique exhaustively will likely require some significantly distraction from the focus of this current investigation – concerned as it is with the Hong Kong law of public consultation. But I hope that the analysis in this section (see also the next paragraph in the main text) at least already offers a plausible argument that prima facie justifies the English law of public consultation with this rationale. That this rationale is at least of some plausibility can also be seen from the heavy reliance placed upon it by the academic commentaries and English case law alike; see the academic commentaries and case law cited in n 6 above.
+
+95As will be discussed below, the rationales underlying the law of public consultation are multi-pronged; see, eg, Moseley (n 1); Article 39 (n 1).
+
+96Moseley (n 1) [24].
+
+97ibid [38].
+
+98ibid [39].
+
+99ibid.
+
+100Article 39 (n 1) [37].
+
+101I would like to thank an anonymous reviewer for pushing me to make this point, by raising the objection that judges may not necessarily have a role in upholding the foundational political theory of a given legal system.
+
+102Allan (n 70); Miller (n 82). See further Deb (n 83).
+
+103David Dyzenhaus, ‘Process and Substance as Aspects of the Public Law Form’ [2015] Cambridge Law Journal 284, 292.
+
+104Allan (n 70); TRS Allan, ‘Interpretation, Injustice, and Integrity’ (2016) 36 Oxford Journal of Legal Studies 58; TRS Allan, ‘The Moral Unity of Public Law’ (2017) 67 University of Toronto Law Journal 1; David Dyzenhaus, ‘Deliberative the English legal system. Second, it is sensible that English administrative law is developed in a way that upholds the legal system’s very foundational political theory.105 This point goes beyond the last. In defending the legal system’s foundational political theory against administrative acts that may be (inadvertently or otherwise) inconsistent with it, the courts are ensuring the overall theoretical coherence of the legal system (ie, not only are courts themselves acting coherently with the foundational political theory as they develop the principles of English administrative law), but also other political actors (ie, the administrative decision-makers) are required to act coherently with that foundational political theory.106 The upholding of the common law duty to consult in English administrative law
+
+– by reference to a liberal democracy-based rationale – is one example of this, in the context of the English legal system.
+
+Justifying the Hong Kong law of public consultation: do the rationales in Moseley apply?
+
+The discussion above shows that the English law of public consultation is importantly predicated on a liberal democracy-based rationale, and that this rationale has also been commonly cited within the relevant academic literature. Of course, if the Hong Kong legal system is similarly predicated on a liberal democratic political theory, there seems to be little reason for hesitating to transplant the English law of public consultation – including its liberal democracy-based rationale – to Hong Kong law: for if this is the case, there will not be a conflict between the English law of public consultation (with its liberal democratic premises) and the foundational political theory within the Hong Kong legal system.107 But assuming that this is not the case, it seems that the abovementioned justification for the law of public consultation will cease to apply – at least with its full force – to Hong Kong law. And this will be potentially problematic for the development of Hong Kong law: as noted above, the Hong Kong courts seem to have neglected to explain why precisely the English law of public consultation ought to be directly transposed to Hong Kong law, whereas (from the perspective of English law) much academic and judicial reliance has been placed on the liberal democracy-based rationale. Therefore, if one cannot show that the Hong Kong legal system shares the same foundational political theory as the English legal system does, the unquestioning attitude of the Hong Kong courts towards the English law of public consultation can be called into question.
+
+But even on the assumption that the two legal systems share a different foundational political theory, it does not necessarily follow that English law of public consultation should be entirely disapplied to Hong Kong. This is because as noted above, the English law of public consultation is not exclusively predicated on a liberal democratic political theory; there may be multiple rationales that simultaneously justify the English law requirements of procedural fairness, including (as its sub-branch) the law of public consultation.109 Whilst many scholars theorising about public consultation have primarily focused on the liberal democracy-based rationale for public consultation, the English case law has helpfully made clear that a number of other rationales are available to justify the law of public consultation. In Moseley, apart from stating the abovementioned liberal democracy-based rationale
+
+Constitutionalism through the Lens of the Administrative State’, in Ron Levy, Hoi Kong, Graeme Orr & Jeff King (eds), The Cambridge Handbook of Deliberative Constitutionalism (Cambridge University Press 2018).
+
+105ibid.
+
+106ibid.
+
+107Per the general cautionary remark made by Mason (n 4) about the use of comparative law in Hong Kong; see also Ramsden, ‘English Administrative Law’ (n 5).
+
+109Matthew Groves, ‘The Unfolding Purpose of Fairness’ (2017) 45 Federal Law Review 653; Hayley J Hooper, ‘Between Power and Process: Legal and Political Control over (Inter)national Security’ (2018) 38 Oxford Journal of Legal Studies 613; Joanna Bell, The Anatomy of Administrative Law (Hart Publishing 2020) ch 4; Paul Daly, Understanding Administrative Law in the Common Law World (Oxford University Press 2021) ch 3; Edward Lui, ‘First Aid Administrative Law: Patching the Conditional Discharge Regime’ (2023) 53 Hong Kong Law Journal 701.
+
+for the law of public consultation, Lord Wilson explained that the common law ‘requirement that a consultation should be fair’ was underpinned by two other rationales:111 that (a) ‘the requirement “is liable to result in better decisions, by ensuring that the decision-maker receives all relevant information and that it is properly tested”’;112 and (b) ‘it avoids “the sense of injustice which the person who is the subject of the decision will otherwise feel”’.113 Citing Lord Wilson’s analysis in Moseley,114 Baker LJ made a similar point in Article 39:
+
+The purpose of consultation has various strands. First, experience shows that fair and broad consultation improves the quality of decision-making. Secondly, as a general proposition, those affected by prospective regulatory change may, in certain circumstances, have a right to be consulted about it and may feel a sense of injustice if they are not.115
+
+Let us expand on these rationales. Rationale (a) can be conveniently termed the informational rationale: it stresses the fact that the decision-maker (acting rationally and in good faith) will generally act better if he enjoys a wider range of information being provided to him.116 Being possibly situated at a distance from the citizens subject to the administrative decision,117 ‘[p]ublic hierarchies may lack the information, ingenuity, know-how, or resources necessary to address social problems effectively’.118 Citizen participation in administrative decision-making – including by means of public consultation
+
+– may help provide information and perspectives that have been heretofore neglected, including by professionals advising the administrative decision-maker.119 Along this line, Edgar has suggested that the law of public consultation ‘enable[s] the implications and impacts of the proposed action to be explained to the decision-maker, and the evidential basis for the proposal to be challenged … [it] also enable[s] the differing values of members of the public to be expressed and taken into account by the decision-maker’: such matters may be summarised as ‘ensuring that the government authority makes an informed decision’.120
+
+Rationale (b) can be conveniently termed the respect rationale: that by allowing the citizens affected by the administrative decision to provide their input in the process, respect is thereby accorded to them.121 In Moseley, Lord Wilson stated the respect rationale with reference to Osborn;122 and in the latter case, Lord Reed had stated the respect rationale in a fuller form – and his Lordship’s important statement deserves quoting in full:
+
+The [respect rationale] was described by Lord Hoffmann … as the avoidance of the sense of injustice which the person who is the subject of the decision will otherwise feel. I would prefer
+
+111Moseley (n 1) [24]. 112ibid, citing with approval Osborn (n 14) [67]. 113Moseley (n 1) [24], citing with approval Osborn (n 14) [68]. 114Article 39 (n 1) [38].
+
+115ibid [37].
+
+116Fung (n 87); Mansbridge et al (n 85); Wagner (n 73).
+
+117David Dyzenhaus, ‘Are Legislatures Good at Morality? Or Better at It than the Courts?’ (2009) 7 International Journal of Constitutional Law 46; Michael Foran, ‘Rights, Common Good, and the Separation of Powers’ (2023) 86 Modern Law Review 599. This statement may not be true (and hence the qualification ‘possibly’) in respect of administrative decision-making that is made with a particular entity in mind – see, eg,R v Secretary of State for Health, ex parte United States Tobacco International Inc [1992] 1 QB 353; Bank Mellat v Her Majesty’s Treasury (No 2) [2013] UKSC 39, [2014] AC 700.
+
+118Fung (n 87) 73, citing Joshua Cohen & Charles Sabel, ‘Directly-Deliberative Polyarchy’ (1997) 3 European Law Journal 313.119
+
+Fung (n 87); Bohman (n 85); Mansbridge et al (n 85); Wagner (n 73); Edgar (n 7); Barnes (n 92).
+
+120Edgar (n 7) 59 (emphasis added); see also 70, 75, 78.
+
+121Waldron (n 14); Osborn (n 14). Note that this rationale should be understood as independent from the informational rationale, as this rationale may apply whether or not the decision-maker has indeed become more informed; see Secretary of State for the Home Department v AF (No 3) [2009] UKHL 28, [2010] 2 AC 269; Meyerson (n 14); Crummey (n 14); A (n 52).
+
+122Moseley (n 1) [24].
+
+to consider first the reason for that sense of injustice, namely that justice is intuitively understood to require a procedure which pays due respect to persons whose rights are significantly affected by decisions taken in the exercise of administrative or judicial functions. Respect entails that such persons ought to be able to participate in the procedure by which the decision is made, provided they have something to say which is relevant to the decision to be taken.123 (emphasis added)
+
+But note that there can be at least two ways of understanding what kind of respect is thereby accorded. First, Crummey suggests that ‘citizens [are respected] as participants in the legal order … in which [they] can sensibly claim authorship’,124 not only in relation to the making of law, but also ‘in the administration of law’.125 This means that the citizens involved are respected as ‘participants in an on-going process of self-government’ as opposed to being ‘subjects to whom legal rulings are administered from on high’.126 Let us call this form of respect ‘respect owed to individuals as democratic citizens’. Second, the citizens may therefore be respected as an entity that matters in the eyes of the legal system, whose views matters and ought to be taken seriously (ie, the citizen is respected as ‘a valued member of the group, whose views are worthy of being heard’),127 as opposed to being made subject to ‘an expression of contempt’, which is conveyed by ‘not [being] allowed to present one’s own side’.128 Let us call this form of respect ‘respect owed to individuals as valued individuals’. These two forms of respect may obviously overlap with each other (eg, being given respect as a democratic citizen can also amount to respect as a valued individual), but there are also differences between the two: being accorded respect as a valued individual may come with – but may be given independently of – respect as a democratic citizen. This is in fact commonsensical: a university lecturer who consults his students on the exam syllabus may accord them respect as valued individuals (that their views do matter), but is unlikely to accord them respect as democratic citizens (that the syllabus is their syllabus; that this is a self-governing class).130 Those holding political office in a political community may also respect the other citizens in a like manner, short of according them respect as democratic citizens.
+
+At this juncture, the difficulty of the analysis lies in asking the question: do these rationales (mentioned in Moseley and now expanded upon) conform to the Hong Kong legal system even if it is not predicated on a liberal democratic political theory? A simpler answer can be given, in relation to the informational rationale. As Hovell rightly suggests, the value of the informational rationale lies in its ability to (more) successfully realise the rationale(s) underlying the statutory power in question, which is now being exercised by the decision-maker: that whatever rationale(s) that statutory power serves, the informational rationale is valuable for facilitating and enabling that.131 Accordingly, even if the statutory power in question is not underpinned by a liberal democratic political theory, it can be seen as valuable for realising that alternative political theory. Therefore, if (stated abstractly) Hong Kong’s legal system is underpinned by political theory X, the informational rationale can help successfully realise political theory X, regardless of what X is.132 This renders the informational rationale compatible with Hong Kong’s legal system, whether or not it shares the liberal democratic political theory that underpins the English one.
+
+123Osborn (n 14) [68]. Later in the same paragraph, Lord Reed proceeded to cite with approval Waldron (n 14) 210. 124Crummey (n 14) 1237 (emphasis in the original); see also Mansbridge et al (n 85); Barnes (n 92).
+
+125Crummey (n 14) 1238.
+
+126ibid 1239; see also Barnes (n 92).
+
+127Meyerson (n 14) 259.
+
+128ibid.
+
+130Crummey (n 14); see also Mansbridge et al (n 85); Barnes (n 92).
+
+131Hovell (n 27) ch 4; cf, DJ Galligan, Due Process and Fair Procedures: A Study of Administrative Procedures (Clarendon Press 1997) chs 2, 4 – as discussed in Meyerson (n 14).
+
+132Hovell (n 27) ch 4.
+
+The more difficult issue lies with the respect rationale. Hovell has warned us that some theoretical justifications offered for administrative procedures – including some based on the notion of respect – are predicated on liberal democratic premises, and that one drawback of this analysis is that these justifications will cease to apply when the legal system in question does not readily accept those premises.133 This can clearly be said of the respect rationale when respect is understood as respect owed to individuals as democratic citizens. In a political community that does not embrace a liberal democratic political theory – but seeks to serve the good of the community through other means – it is unclear if the respect rationale (understood in this way) can obtain much force. For example, if Crummey were to suggest to Plato that it is normatively important for citizens to be recognised as ‘participants in an on-going process of self-government’, it is clear that Plato would have refuted his suggestion, claiming that this would undermine the proper ordering of the political community wherein the less wise and virtuous will obey the more wise and virtuous. In short, Plato would not have found it problematic per se that the respect rationale – with respect understood as respect owed to individuals as democratic citizens – is not realised. And if the Hong Kong legal system is not underpinned by a liberal democratic political theory, it is unlikely that the respect rationale (when respect is understood as respect owed to individuals as democratic citizens) can offer much force either; in such a scenario, the Hong Kong law of public consultation cannot be justified on this basis.
+
+But a different story can be told of the respect rationale, when respect is understood as respect owed to individuals as valued individuals. For it is unlikely uncontroversial that whatever political theory underpins the Hong Kong legal system, it does attribute value to the individual citizens within the political community. Many examples can be given with even invoking Hong Kong’s domestic jurisprudence on constitutional review. For instance, Hong Kong administrative law embraces the English doctrine of ‘anxious scrutiny’ – and indeed even strengthens it – when the Hong Kong Court of Final Appeal posited that ‘having regard to the gravity of what is at stake, the courts will on judicial review subject to [decision-maker’s] determination to rigorous examination and anxious scrutiny to ensure that the required high standards of fairness have been met’, given that the decision ‘is plainly one of momentous importance to the individual concerned’. Of course, Prabakar and C have embraced these principles in the asylum context, but these statements of principles should really only be seen as an indication of the logical structure of Hong Kong administrative law generally speaking. This is because in embracing these legal principles, Li CJ (as he then was in Prabakar) only purported to be applying generally applicable Hong Kong administrative law. Citing Doody, he noted that ‘[w]hat are the appropriate standards of fairness depends on an examination of all
+
+133ibid.
+
+One example I have in mind is the political community envisaged in Plato, Republic (Penguin Books 2012). Plato objects to democratic rule, seeing that he offers a better alternative for how a political community ought to be arranged. See Plato (n aspects relating to the decision in question, including its context and its nature and subject matter’.143 There is no inherent reason why the court’s approach in Prabakar cannot be applied (albeit with necessary moderation) to other cases where the individual citizen will be significantly affected.144 Such an approach can only be explicable if the Hong Kong legal system (whatever its foundational political theory) attributes value to its individual citizens. From this example we can see that, whether or not the Hong Kong legal system pursues a liberal democratic political theory – upon which the English legal system the predicated – it is difficult to dispute that the Hong Kong legal system at least finds it valuable to accord its citizens respect as valued individuals. Given this analysis, the respect rationale (when respect is understood as respect owed to individuals as valued individuals) accords with well-established themes in the Hong Kong legal system and can also underpin the Hong Kong law of public consultation.
+
+Doctrinal shifts in the Hong Kong law of public consultation: theorisation and illustration From the foregoing, it can be concluded that even if the Hong Kong legal system does not share the English legal system’s pursuit of a liberal democratic political theory, two arguments (derived from the English law of public consultation itself) are also available to underpin the Hong Kong law of public consultation: the informational rationale and the respect rationale (with respect understood as ‘being respected as a valued individual’). There is no reason why these rationales cannot be applied simultaneously to justify the same procedure (in our case, the procedure imposed by the Hong Kong law of public consultation). It is on this premise that we investigate the second question raised at the outset: to what extent (then) is it appropriate for the courts to adopt the English case law on public consultation? It will be contended that the English case law on public consultation can be applied to Hong Kong law if the applicable reasoning in the English case law can be explained without invoking a liberal democratic political theory as a relevant premise. To this extent, the application of the English cases to Hong Kong law of public consultation will be appropriate, whether or not the Hong Kong legal system shares (with the English legal system) a commitment to the liberal democratic political theory.
+
+In a different context, Charlton and Weale spoke of an ideal of ‘practical public reasoning’ where decision-makers will ‘set out an explanation and justification for one’s decisions in such a way that others can see the chain of reasoning from assumptions to conclusions’.146 This form of reasoning has two important features (amongst others): that ‘it is open to public inspection’, and that ‘the process takes the form of a set of value assumptions, joined together with empirical evidence in a chain of reasoning, leading to a conclusion’.147 This form of reasoning is in line with what Finnis calls ‘a genuine principle of public reason’, that ‘fundamental political, constitutional, legal questions ought to be settled according to natural right, i.e. to principles and norms which are reasonable, using criteria of evidence and judgment that are available to all’.148 Although neither of these authors was concerned with administrative law per se, I propose that their suggestions can be helpfully applied to the investigation at hand.
+
+Let us posit that the English case law on public consultation consists of a ‘chain of reasoning from assumptions to conclusions’.149 If we adopt the position indicated by Moseley and Article 39, the reasoning in these cases should (in the abstract) be: (i) the informational rationale, respect rationale, and
+
+143Prabakar (n 141) [43]; C (n 19).
+
+144Jhaveri (n 18); see also Ramsden, ‘Anxious Scrutiny’ (n 139). For an application of Bugdaycay (n 139) outside the asylum context, see Shiu Wing Steel v Director of Environmental Protection (No 2) [2006] HKCFA 77, (2006) 9 HKCFAR 478.
+
+146Victoria Charlton & Albert Weale, ‘Exorcising the Positivist Ghost in the Priority-setting Machine: NICE and the Demise of the “Social Value Judgement”’ (2021) 16 Health Economics, Policy and Law 505–506, 509–510.
+
+147ibid 509.
+
+148John Finnis, Reason in Action: Collected Essays Volume I (Oxford University Press 2011) 264 (emphasis in the original).
+
+149Charlton & Weale (n 146) 510.
+
+liberal democracy-based rationale are valid and normatively important; (ii) these rationales are such that they ought to be safeguarded by the common law imposing certain procedural requirements on the conducting of public consultation;150 and (iii) when applied to a particular case at hand (so as to conclude that the decision is unlawful on this ground), the reasoning should involve an additional step that, on the immediate facts, the informational rationale, respect rationale, and/or liberal democracy-based rationale have been undermined by the decision-maker. Therefore, the courts will inevitably – expressly or impliedly – have to find that the facts resonate with at least one of the rationales underlying the law of public consultation to validly reason that the English law of public consultation (when applied to the facts) leads to the conclusion that the impugned decision has been made unlawfully. This reasoning – if transposed to the Hong Kong law context – ought to be slightly modified assuming the contingency that the Hong Kong legal system does not embrace a liberal democratic political theory. In particular, in such a case, the applicable rationales should be circumscribed to only include the informational rationale and the respect rationale (respect understood as ‘being respected as a valued individual’), for reasons already given above.
+
+Now we have a ready, theoretical answer to the second question posed in the article. English case law on public consultation ought to be applied to Hong Kong law if the reasoning by the court can be affirmed without invoking a liberal democratic political theory in the process. That is if ‘the chain of reasoning from assumptions to conclusions’152 from the English case in question can be completed
+
+– by relying solely on the informational rationale and/or the respect rationale (respect understand as respect owed to individuals as valued individuals) – it will not be problematic for the Hong Kong courts to follow the English case in question. For if this condition is satisfied, it is immaterial whether or not the Hong Kong legal system does share a commitment to the liberal democratic political theory as the English legal system; if such a commitment is shared, Hong Kong law can (of course) follow the English case. However, even if such a commitment is not shared, the rationales that underpin the Hong Kong law of public consultation can also independently justify the adoption of the English case to Hong Kong law.
+
+I wish to offer two examples of what this relatively abstract answer means to provide some clearer indications of what I have in mind. Consider first Moseley on its own. On the facts, the decision-maker conducted a public consultation with the local residents on its plans to increase the tax liabilities of some local residents, to cover the shortfall from a reduction in funding from the central government.153 In the face of the shortfall in funding, the decision-maker had a number of alternatives to increasing the tax liabilities of some local residents, such as by cutting some of its services or ‘applying its deployable reserves of capital’.154 However, the decision-maker (preferring the increase of tax liabilities) had framed its consultation in a way that suggested there were no alternatives to increasing the tax liabilities of some local residents, and that the remaining room for manoeuvre related to how the increased tax liabilities should be allocated amongst the residents.155 The challenge related to this aspect of the consultation exercise. In both leading judgments, Lord Wilson and Lord Reed respectively found the consultation ‘unfair and therefore unlawful’ on this ground.156 Lady Hale and Lord Clarke ‘agree[d] with both judgments’, noting that ‘[t]here appears to us to be very little between them as to the correct approach’.157 Whilst this may be true insofar as English
+
+150Moseley (n 1); Article 39 (n 1).
+
+152Charlton & Weale (n 146) 510.
+
+153Moseley (n 1) [4]–[12].
+
+154ibid [17]–[22], [29]–[31].
+
+155ibid [17]–[22], [29]–[31], [42]. See a critique of this approach to public consultation in Rose-Ackerman (n 6). 156Moseley (n 1) [29]–[31], [42].
+
+157ibid [44].
+
+administrative law is concerned – which is reasonably the focus of Lady Hale and Lord Clarke’s reasoning in Moseley – there is a critical difference in Lord Wilson and Lord Reed’s reasoning from the perspective of Hong Kong law.
+
+Lord Wilson saw that the common law requirements concerning public consultation ‘must be linked to the purposes of consultation’,158 of which he saw three (ie, the informational, respect, and liberal democracy-based rationales, respectively).159 In his judgment, he saw no need to draw further distinctions between these rationales. His conclusion that these common law requirements had been breached on the facts (one may thus reasonably conclude) implicitly suggests that these rationales were collectively undermined by the selective consultation, conducted by the decision-maker (ie, he saw that these rationales simultaneously justified his finding that the decision in question was unlawful). For otherwise, one would reasonably have expected Lord Wilson to have clarified how the multifarious purposes of the law of public consultation did and did not (respectively) apply to justify his conclusion. By contrast, Lord Reed explicitly suggested that the legal requirements thereby imposed ‘vary greatly depending on … [inter alia] the purpose for which the consultation is to be carried out’.160 Critically, for the purpose of the current arguments, he suggested that ‘[t]he purpose of consultation [on the facts] is in my opinion not to ensure procedural fairness in the treatment of persons whose legally protected interests may be adversely affected, as the common law seeks to do’ (emphasis added), but that ‘[t]he purpose of this particular statutory duty to consult must, in my opinion, be to ensure public participation in the local authority’s decision-making process’.161 This is an important remark, because in an earlier landmark decision, Osborn, Lord Reed had him-self recognised that the common law requirements of procedural fairness were underpinned by the informational and respect rationales.162 When so viewed, Lord Reed’s remark – to distance his reasoning process in Moseley from procedural fairness – seems to be isolating these two rationales from that which ultimately justified his conclusion (ie, that the public consultation was unlawful on the facts). And from our earlier analysis, once these two rationales are discarded, what remains to justify Lord Reed’s conclusion (ie, the rationale that Lord Reed referred to as the need ‘to ensure public participation in the local authority’s decision-making process’)163 can really only be the liberal democracy-based rationale for the law of public consultation; this was the underlying rationale on which Lord Reed’s reasoning in Moseley depended.
+
+Applying our analysis from earlier, it seems at least plausible that Lord Wilson’s reasoning can be completed, even if he does not rely on the liberal democracy-based rationale and/or the respect rationale (with respect understood as respect owed to individuals as democratic citizens) for public consultation. His emphasis that ‘[f]airness demanded that in the consultation document brief reference should be made to other ways of absorbing the shortfall and to the reasons why … [the decision-maker] had concluded that they were unacceptable’164 is readily explicable, without reliance on these rationales. For instance, on the informational rationale of the law of public consultation, the public consultation in Moseley was questionable for the simple reason that due to the misleading framing of the consultation, information was only selectively solicited from the citizens concerned; the informational rationale would accordingly be undermined. I therefore respectfully suggest that Lord Wilson’s reasoning could be adopted into Hong Kong law. But things are quite different for Lord Reed’s reasoning. His reasoning does not appear capable of being sustained if his reliance on
+
+158ibid [24].
+
+159ibid.
+
+160ibid [36].
+
+161ibid [38]; see also [34].
+
+162Osborn (n 14); see also R (Pathan) v Secretary of State for the Home Department [2020] UKSC 41, [2020] 1 WLR 4506. 163Moseley (n 1) [38].
+
+164ibid [29].
+
+the liberal democracy-based rationale is removed, given his explicit dismissal of the analogy to the law of procedural fairness.167 Therefore, if Moseley was decided on the force of Lord Reed’s reasoning alone, it is respectfully submitted that the reasoning in Moseley should not be seen as applicable to Hong Kong law, at least on the premise that the Hong Kong legal system does not share the same liberal democratic political theory that the English legal system endorses.
+
+A good contrasting example is Article 39. There, the English Court of Appeal was faced with a legal challenge to a piece of delegated legislation, which ‘introduced a range of temporary to ten statutory instruments governing the children’s social care system’ in response to the challenges brought about by the COVID-19 pandemic.168 The challenge mainly concerned the decision-maker’s consultation process prior to the enactment of the delegated legislation, in particular concerning its ‘fail[ure] to consult bodies representing children in care, including the Children’s Commissioner for England’, when a range of other stakeholders had already been so consulted.169 As mentioned earlier, Baker LJ suggested that ‘[t]he purpose of consultation has various strands’, which included, respectively, the informational, respect, and liberal democracy-based rationales.170 He found ‘that the [decision-maker] was under a duty to consult the Children’s Commissioner and other bodies representing children’s rights’.171 One of the grounds of this finding was that ‘given the impact of these proposed amendments on the vulnerable children in the care system, it was … conspicuously unfair not to include those bodies representing their rights and interests within the information consultation which the [decision-maker] chose to carry out’.172
+
+Most importantly for our current purposes, Baker LJ expressly reasoned that his conclusion was motivated by the three rationales that supported the application of this duty to the facts: he suggested that ‘[a]ll three strands of the purpose of consultation articulated by Lord Wilson in the Moseley case are present here’.173 For instance, Baker LJ relied on the informational rationale, pointing out that ‘the extension of the consultation to organisations representing children’s rights would unquestionably have informed the [decision-maker]’s decision about the amendments’,174 and that ‘[b]y consulting those persons and organisations, the [decision-maker] would have been better equipped to make judgments about how the regulation should be amended’.175 He also relied on the liberal democracy-based rationale, arguing that ‘given the range of regulations under review, and the potential impact of the proposed changes across the country, a wider consultation was clearly, in Lord Wilson’s words, “reflective of the democratic principle at the heart of our society”’.176 Unlike Lord Reed’s reasoning in Moseley, it is respectfully suggested that Article 39 should also be applicable to Hong Kong law, for the reasoning of the court can be completed even if Baker LJ’s reliance on the liberal democracy-based rationale is removed. Article 39 – together with the contrasting lines of reasoning in Moseley – offer two good examples of how the theoretical conclusions drawn herein can be applied in practice.
+
+Before drawing this analysis to a close, two further points ought to be noted. First, an important implication immediately follows from this analysis: insofar as the Hong Kong legal system does not share the same foundational political theory as that which underpins the English legal system, the Hong Kong law of public consultation will have a narrower scope than its English counterpart.177 This difference will likely be immaterial where the duty to consult in question readily engages the
+
+167Moseley (n 1).
+
+168Article 39 (n 1) [1], [4]–[11], [16].
+
+169ibid [2], [6]–[7].
+
+170ibid [37].
+
+171ibid [82].
+
+172ibid [85].
+
+173ibid [86].
+
+174ibid.
+
+175ibid [85]; see also Barnes (n 92).
+
+176Article 39 (n 1) [86], citing Moseley (n 1) [24].
+
+177I would like to thank an anonymous reviewer for pushing me to address this point clearly.
+
+informational and/or respect rationales (with respect understood as respect owed to individuals as valued individuals), as it was on the facts of Moseley (per Lord Wilson’s reasoning) and Article 39, respectively. But one can also posit cases in which these rationales are not readily engaged, such that a common law imposition of a duty of consult can only be readily justified by invoking a liberal democratic political theory as a relevant premise in the reasoning process. This may be so where (i) the decision-maker is already in an informed position regarding what the citizens will have to say, and (ii) the citizens affected have already been given an opportunity to comprehensively express their position to that decision-maker (eg, if there has already been recent litigation concerning the specific subject matter brought by the citizens in question). In this regard, not all duties to consult are treated equally; it is possible that particular types of public consultation will be more readily imposed under English administrative law than under Hong Kong administrative law, at least insofar as the Hong Kong legal system does not share the same liberal democratic political theory as that which underlies the English legal system.
+
+Second, a critic may object that even if the Hong Kong legal system does not endorse a liberal democratic political theory (as that which underpins the English legal system), the Hong Kong judges should go beyond the foundational political theory underpinning the Hong Kong legal system and develop Hong Kong administrative law (including for our current purposes, the Hong Kong law of public consultation) by reference to a liberal democratic political theory.181 This is too big a theoretical question to be addressed within this article, especially since answering this question satisfactorily will require a more comprehensive discussion of Hong Kong constitutional law than what this article can offer. However, there are at least some strong prima facie reasons for thinking that a difficult hurdle exists for Hong Kong judges to take the critic’s approach. First, the two abovementioned points for why English judges can justifiably tread upon the foundational political theory of the English legal system – in developing the English law of public consultation – will no longer be applicable by analogy to the Hong Kong law of public consultation if the Hong Kong judges were to act as the critic suggests. A distinct justification must be found, and this justification will be (by definition) inconsistent with the foundational political theory underlying the Hong Kong legal system. Second, the principles of common law within the Hong Kong legal system are incorporated through – and are necessarily subject to – the Basic Law itself. So insofar as the Basic Law prescribes a political theory that underpins the entire Hong Kong legal system, and insofar as that political theory differs from that endorsed by the English legal system, the common law cannot be developed in a way that contravenes this prescription. For ‘[i]n the exercise of their judicial power conferred by the Basic Law, it is the duty of the courts of the Hong Kong Special Administrative Region, as a matter of obligation and not discretion, to enforce … that law [ie, the Basic Law]’.183 When these two points are considered together, this seems to create a difficult hurdle for Hong Kong judges to develop the common law principles of administrative law in the way that the critic is suggesting.
+
+Conclusion
+
+This article has set out to answer two questions: assuming that the Hong Kong legal system does not pursue a liberal democratic political theory, (i) what is, or what are, the underlying rationale(s) for the
+
+181I would like to thank an anonymous reviewer for raising this objection.
+
+183Yau Wai Ching v Chief Executive of HKSAR [2017] HKCFA 54, (2017) 20 HKCFAR 390 [21], citing with approval Ng Ka Ling v Director of Immigration [1999] HKCFA 72, (1999) 2 HKCFAR 4, 25. See also, eg, Chief Executive (n 182).
+
+Hong Kong law of public consultation; and (ii) to what extent should the English law of public consultation be applicable to Hong Kong law? These questions are important in light of potential academic arguments that the Hong Kong legal system may not share the same foundational political theory as that which underpins the English legal system,184 given that the Hong Kong case law has consistently followed, without qualification, the English law of public consultation.185 The article contended that in the event that the Hong Kong legal system is not underpinned by a liberal democratic political theory, (i) the informational rationale and the respect rationale (with respect understood as respect owed to individuals as valued individuals) still justify Hong Kong’s law of public consultation; and (ii) the English law of public consultation can be applied to Hong Kong law, to the extent that the reasoning in question can be completed without relying on a liberal democratic premise. Moseley and Article 39 provide good examples of how these theoretical conclusions can be applied in practice. The overarching conclusion is that Hong Kong administrative law may justifiably retain a law of public consultation. Whilst the English law cases can be helpful for the Hong Kong courts, judges must be acutely aware of the foundational political theory that underlies the English cases on the law of public consultation and be ready to depart from the English law cases when appropriate.186
+
+Once more, it bears emphasising that this article has not addressed the all-important constitutional law question of what is the political theory that underpins Hong Kong’s legal system. This question is outside of the scope of this article, and a satisfactory answer to it requires a deeper discussion, alongside all that must be said about the law of public consultation. But the current thesis can still have force and use, even as it remains silent on this question. This is for two reasons. First, as explained above, the thesis at least affords confidence for the Hong Kong courts to follow the English legal position on public consultation when the reasoning in the English cases can be completed without reliance on a liberal democratic premise. If the analysis contained herein is valid, such English cases can be compatibly adopted in Hong Kong law whether or not the Hong Kong and English legal systems share the same foundational political theory. Second, the thesis provokes a need for the Hong Kong courts to refrain from the existing unquestioning attitude towards following the English law of public consultation.188 Whilst, for reasons already given, I disagree with Ho’s assessment that the Hong Kong law has a ‘mere rudimentary public consultation jurisprudence’,189 it is true that there is room for further doctrinal and theoretical work in developing the Hong Kong law of public consultation. This article clearly does not offer all the answers in this regard, but it is hoped that the foregoing analysis will provide a helpful theoretical framework and starting point for further investigation in both the academic literature and case law alike.
+
+184Ramsden, ‘English Administrative Law’ (n 5); see also Ip & Yap (n 5). As mentioned earlier, this article remains silent on whether such arguments are valid.
+
+185Ho (n 2). See, eg, Lam (n 3); Lui (n 3).
+
+186Mason (n 4); see also Ramsden, ‘English Administrative Law’ (n 5).
+
+188Stephen Thomson, ‘Dare to Diverge: Time for Administrative Law in Hong Kong to Stand on Its Own Two Feet’ (2019) 7 Chinese Journal of Comparative Law 435. See, eg, Lam (n 3); Lui (n 3).
+
+189Ho (n 2) 480.
+
+Cite this article: Edward Lui, ‘Why Consult? The Case of Public Consultation in Hong Kong Administrative Law’ (2025)
+
+1See, eg, R v London Borough of Brent, ex parte Gunning (1985) 84 LGR 168; R (Moseley) v Haringey London Borough Council [2014] UKSC 56, [2014] 1 WLR 3947; R (Article 39) v Secretary of State for Education [2020] EWCA Civ 1577, [2021] PTSR 696.
+
+5). In particular, even if the Hong Kong legal system does embrace a strand of a liberal democratic political theory, this strand may differ from that which endorsed by the English legal system. As mentioned below, I remain silent about the question – ie, that of the foundational political theory underlying the Hong Kong legal system – in this article.
+
+7See, eg, Andrew Edgar, ‘Procedural Fairness for Decisions Affecting the Public Generally; A Radical Step towards Public Consultation?’ (2014) 33 University of Tasmania Law Review 56; Moseley (n 1); Article 39 (n 1).
+
+8See, eg, the commentaries and case law referenced in n 6.
+
+12See further Mason (n 4); Ramsden, ‘English Administrative Law’ (n 5).
+
+31See further ibid.
+
+55See, eg, Lam (n 3); Lui (n 3).
+
+64Cf, Hovell (n 27) ch 4.
+
+66See the academic commentaries and case law referenced in n 6.
+
+68Locke’s theoretical work constitutes a famous blueprint in this regard. See John Locke, Two Treatises of Government (Cambridge University Press 1988). For a famous criticism of Locke, see David Hume, ‘Essay 23’, in David Hume, Hume: Political Essays (Cambridge University Press 1994); see also David Gauthier, Moral Dealing: Contract, Ethics, and Reason (Cambridge University Press 1990) ch 3.
+
+75See, eg, Jeremy Waldron,Law and Disagreement (Clarendon Press 1999) chs 5, 11, 13; Buchanan (n 73); Jeremy Waldron, ‘The Core of the Case Against Judicial Review’ (2006) 115 Yale Law Journal 1346; Ekins (n 70). Indeed, Raz has been attacked
+
+93See, eg, Pünder (n 85); Bohman (n 85); Mansbridge et al (n 85); Mark Brown, ‘Deliberation and Representation’, in Andre Bächtiger, John S Dryzek, Jane Mansbridge & Mark Warren (eds), The Oxford Handbook of Deliberative Democracy (Oxford University Press 2018); Ponet & Leib (n 79).
+
+108See Moseley (n 1); Article 39 (n 1) – as discussed below.
+
+110See, eg, Cartier (n 6); Liston (n 6); cf, Edgar (n 7).
+
+129Ibid; see also Meyerson (n 14) generally.
+
+134) bks VIII–IX.
+
+135Crummey (n 14) 1239.
+
+136Plato (n 134) bk IV. For contemporary arguments that may support Plato’s claim, see, eg, Richard Arneson, ‘Elitism’, in David Sobel, Peter Vallentyne & Steven Wall (eds), Oxford Studies in Political Philosophy Volume 2 (Oxford University Press 2016); Fabienne Peter, ‘Legitimate Political Authority and Expertise’, in Wojciech Sadurski, Michael Sevel & Kevin Walton (eds), Legitimacy: The State and Beyond (Oxford University Press 2019).
+
+137See, eg, Jhaveri (n 18).
+
+138See, eg, Hysan Development Co Ltd v Town Planning Board [2016] HKCFA 66, (2016) 19 HKCFAR 372; but for complexities see Ip & Yap (n 5).
+
+139Bugdaycay v Secretary of State for the Home Department [1987] 1 AC 514, 531; see also Paul Craig, ‘Judicial Review and Anxious Scrutiny: Foundations, Evolution and Application’ [2015] Public Law 60; Michael Ramsden, ‘Anxious Scrutiny in Hong Kong Administrative Law: Origins, Adaptations, and Techniques’ (2024) 19 Asian Journal of Comparative Law 348.
+
+140Jhaveri (n 18).
+
+141Secretary for Security v Prabakar [2004] HKCFA 43, (2004) 7 HKCFAR 187 [44]–[45], citing Bugdaycay (n 139) 531; see also C (n 19).
+
+142Jhaveri (n 18); see also Ramsden, ‘Anxious Scrutiny’ (n 139).
+
+145See, eg, Groves (n 109); Hooper (n 109); Bell (n 109) Ch 4; Daly (n 109) ch 3.
+
+151See also Edward Lui, ‘Reason-giving for Procedural Decisions: The Case Against the Procedural Qualifier’ [2023] Judicial Review 1.
+
+165See, eg, Edgar (n 7).
+
+166Cf, Fung (n 87).
+
+178Cf, Fung (n 87); Bohman (n 85); Mansbridge et al (n 85); Wagner (n 73); Edgar (n 7); Barnes (n 92).
+
+179Cf, Meyerson (n 14).
+
+180See, eg, Raz (n 67). Consider the facts of Lam (n 3), Tang (2014) (n 3), and Tang (2015) (n 3).
+
+182See, eg, The Basic Law of the Hong Kong Special Administrative Region of the People’s Republic of China, arts 2, 8, 18, 84; Chief Executive of HKSAR v President of the Legislative Council [2016] HKCA 575, [2017] 1 HKLRD 460 [22]–[25], [47], [63]–[64], [66], [86]–[87]. Cf, Ramsden, ‘English Administrative Law’ (n 5).
+
+187Cf, Mason (n 4); Ramsden, ‘English Administrative Law’ (n 5).

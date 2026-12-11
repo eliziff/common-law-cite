@@ -1,0 +1,43 @@
+{
+  "doc": "synth-coal-02-chains",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Statutory duties and regulatory orders govern appeals. Administrative standards apply.",
+      "footnoteRefs": [
+        [
+          1,
+          54
+        ],
+        [
+          2,
+          86
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Dunsmuir v New Brunswick, 2008 SCC 9 (CanLII); Canadian Charter of Rights and Freedoms, s. 7, Part I of the Constitution Act, 1982.",
+      "footnoteRefs": []
+    },
+    {
+      "id": "footnote:2",
+      "kind": "footnote",
+      "ordinal": 2,
+      "footnoteId": 2,
+      "noteNumber": 2,
+      "restartSequence": 0,
+      "text": "Supra Dunsmuir note 1 at para 47; S. 7.",
+      "footnoteRefs": []
+    }
+  ]
+}

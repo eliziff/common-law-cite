@@ -47,7 +47,7 @@ impl From<io::Error> for Failure {
 }
 
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
+    let code = match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Io(message)) if message.contains("Broken pipe") => ExitCode::SUCCESS,
         Err(Failure::Io(message)) => {
@@ -58,7 +58,9 @@ fn main() -> ExitCode {
             eprintln!("{}", json!({"error": error}));
             ExitCode::from(2)
         }
-    }
+    };
+    legal_citations::dump_profile();
+    code
 }
 
 fn run(cli: Cli) -> Result<(), Failure> {

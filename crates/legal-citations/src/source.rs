@@ -53,8 +53,8 @@ pub(crate) fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
             Authority::Case => if citation.format == Some(Format::Neutral) { "neutral" } else { "reporter" },
             Authority::Statute | Authority::Regulation | Authority::Constitution
             | Authority::CourtRule | Authority::Treaty | Authority::Bill => "statute",
-            // A periodical's volume; a dated report or news item is no journal article.
-            Authority::Journal if citation.fields.volume.is_some() => "journal",
+            // A periodical's volume, or a volumeless secondary work (working paper, dated work, manuscript).
+            Authority::Journal => "journal",
             Authority::Book | Authority::BookChapter | Authority::ParliamentaryPaper
             | Authority::GovernmentDocument | Authority::Debate => "book",
             Authority::Webpage => "url",
@@ -157,7 +157,7 @@ impl SourcePart {
 pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
     for part in parts.iter_mut().filter(|part| part.fields.status.is_empty()) {
         let priority = if part.jurisdiction_priority.is_empty() { default_jurisdiction_priority() } else { part.jurisdiction_priority.clone() };
-        let citations = crate::find::find(&part.text, &crate::Options { jurisdiction_priority: priority, ..Default::default() });
+        let citations = crate::find::find(&part.text, &crate::Options { jurisdiction_priority: priority, relaxed: true, ..Default::default() });
         let cited = citations.iter().filter(|citation| citation.form != crate::Form::Unknown).collect::<Vec<_>>();
         part.fields = extract_fields(&part.text, &part.anchors, &cited);
     }
@@ -594,7 +594,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
 
 /// The recall-first split also reads the text's citations with the finder ([`cited_extents`]).
 pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -> SourceSplit {
-    let citations = crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), ..Default::default() });
+    let citations = crate::find::find(text, &crate::Options { jurisdiction_priority: jurisdiction_priority.to_vec(), relaxed: true, ..Default::default() });
     split_cited(text, recall_first, jurisdiction_priority, &citations)
 }
 
@@ -745,7 +745,7 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
                 && citation.span.start < part.end && part.start < citation.span.end)
                 .map(|citation| cited(citation, citation.span.start, citation.span.end, Some(citation.index)))
                 .collect::<Vec<_>>(),
-            None => crate::extract(&part.text, &crate::Options { resolve: false, ..Default::default() }).iter()
+            None => crate::extract(&part.text, &crate::Options { resolve: false, relaxed: true, ..Default::default() }).iter()
                 .filter(|citation| citation.form != crate::Form::Unknown)
                 .map(|citation| cited(citation, at(citation.span.start), at(citation.span.end), None)).collect(),
         };
@@ -773,10 +773,16 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
 pub fn extract_text_fields(text: &str, extended_us: bool) -> SourceFields {
     let value = text.trim();
     let priority = if extended_us { vec!["us".into()] } else { default_jurisdiction_priority() };
-    let citations = crate::find::find(value, &crate::Options { jurisdiction_priority: priority, ..Default::default() });
+    let citations = crate::find::find(value, &crate::Options { jurisdiction_priority: priority, relaxed: true, ..Default::default() });
     let anchors = cited_extents(&citations).into_iter().map(|(_, _, _, kind)| kind.to_owned()).collect::<Vec<_>>();
     let refs = citations.iter().filter(|citation| citation.form != crate::Form::Unknown).collect::<Vec<_>>();
     extract_fields(value, &anchors, &refs)
+}
+
+/// Whether a span of prose between two citations names an intervening unparsed authority
+/// (case style, secondary work, or legal title) using the same grammars as the note splitter.
+pub(crate) fn has_intervening_authority(text: &str) -> bool {
+    matches(&CASE_START, text) || matches(&SECONDARY, text) || matches(&LEGAL_TITLE, text)
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

@@ -147,16 +147,20 @@ fn treaties() {
 
 #[test]
 fn bills_debates_and_parliamentary_papers() {
-    let bill = one("Bill C-25, An Act to amend the National Defence Act, 1st Sess, 42nd Parl, 2016.");
+    let mod_opts = Options {
+        split_tier: legal_citations::SplitTier::Moderate,
+        ..Options::default()
+    };
+    let bill = extract("Bill C-25, An Act to amend the National Defence Act, 1st Sess, 42nd Parl, 2016.", &mod_opts).pop().unwrap();
     assert_eq!(bill.authority, Authority::Bill);
     assert_eq!(bill.fields.bill.as_deref(), Some("C-25"));
-    let debate = one("House of Commons Debates, 42-1 (5 May 2017) at 1234 (Hon Jody Wilson-Raybould).");
+    let debate = extract("House of Commons Debates, 42-1 (5 May 2017) at 1234 (Hon Jody Wilson-Raybould).", &mod_opts).pop().unwrap();
     assert_eq!(debate.authority, Authority::Debate);
     assert!(debate.span.text.starts_with("House of Commons Debates"));
     assert_eq!(debate.fields.session.as_deref(), Some("42-1"));
     assert_eq!(pins(&debate), [pin(PinpointKind::Page, "1234")]);
     assert_eq!(debate.parentheticals[0].kind, ParentheticalKind::Explanatory);
-    let citations = cite("HC Deb 3 March 2020, vol 672, col 45; Home Office, Rights Brought Home (Cm 3782, 1997).");
+    let citations = extract("HC Deb 3 March 2020, vol 672, col 45; Home Office, Rights Brought Home (Cm 3782, 1997).", &mod_opts);
     assert_eq!(citations[0].authority, Authority::Debate);
     assert_eq!(citations[0].fields.volume.as_deref(), Some("672"));
     assert_eq!(citations[1].authority, Authority::ParliamentaryPaper);
@@ -220,7 +224,10 @@ fn commonwealth_statute_titles_short_forms_fn_notes_and_metadata_urls() {
 
     let urls = extract(
         "ORCiD: https://orcid.org/0000-0002-1710-3159. License: https://creativecommons.org/licenses/by/4.0/. Case: https://www.bailii.org/uk/cases/UKSC/2024/1.html.",
-        &Options::default(),
+        &Options {
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
     );
     assert_eq!(urls.len(), 1);
     assert!(urls[0].span.text.contains("bailii.org"));

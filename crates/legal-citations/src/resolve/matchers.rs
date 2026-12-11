@@ -58,8 +58,8 @@ impl<'a> Resolver<'a> {
 
     /// Whether a part starts inside parentheses an earlier part of its note opened.
     pub(super) fn inside_parentheses(&self, note: usize, start: usize) -> bool {
-        let range = &self.notes.expect("owned note")[note];
-        let depth = self.source_parts.iter().filter(|part| range.start <= part.start && part.end <= start)
+        let depth = self.note_parts[note].iter().map(|&idx| &self.source_parts[idx])
+            .filter(|part| part.end <= start)
             .flat_map(|part| part.text.chars()).fold(0i32, |depth, c| match c {
                 '(' => depth + 1, ')' => (depth - 1).max(0), _ => depth });
         depth > 0
@@ -182,7 +182,11 @@ impl<'a> Resolver<'a> {
             K::Section | K::Subsection => if case {
                 pin.span.text.trim_start().starts_with('§')
             } else {
-                (strict || !article) && {
+                (strict || !article)
+                    && (!citation.authority.is_legislation()
+                        || (!matches!(citation.authority, A::CourtRule | A::Treaty)
+                            && !citation_title_has_any(citation, &["directive", "rules"])))
+                    && {
                 let annual = citation.fields.series.as_deref()
                     .and_then(|series| crate::key::selected_series(citation, crate::registry::registry(), series))
                     .is_some_and(|series| series.kind() == crate::registry::SeriesKind::AnnualStatutes);
@@ -194,16 +198,34 @@ impl<'a> Resolver<'a> {
                 }
                 }
             },
-            K::Article | K::Schedule | K::Clause | K::Rule => !case && (strict || !article),
+            K::Rule => !case
+                && (strict || !article)
+                && (!citation.authority.is_legislation()
+                    || matches!(citation.authority, A::CourtRule | A::Regulation)
+                    || citation_title_has_any(citation, &["rule", "rules", "regulation", "regulations", "order", "procedure"])),
+            K::Article => !case
+                && (strict || !article)
+                && (!citation.authority.is_legislation()
+                    || matches!(citation.authority, A::Constitution | A::Treaty)
+                    || citation.format == Some(F::Code)
+                    || citation_title_has_any(citation, &[
+                        "constitution", "charter", "charte", "convention", "treaty",
+                        "protocol", "covenant", "directive", "regulation", "regulations",
+                        "code", "statute", "articles",
+                    ])),
+            K::Schedule | K::Clause => !case && (strict || !article),
             K::Paragraph => {
                 if article && !strict { return false; }
+                if citation.authority.is_legislation() && number.is_some() {
+                    return false;
+                }
                 match (number, self.extent(citation).and_then(|extent| extent.paragraphs)) {
                     (Some(paragraph), Some(last)) => paragraph <= last,
                     _ => true,
                 }
             }
             K::Page => {
-                if !strict && citation.authority.is_legislation() { return false; }
+                if citation.authority.is_legislation() { return false; }
                 if !strict && case && matches!(citation.format, Some(F::Neutral | F::CanLii)) { return false; }
                 let first = citation.fields.page.as_deref().and_then(|page| page.parse::<u64>().ok());
                 match (number, first) {
@@ -217,7 +239,7 @@ impl<'a> Resolver<'a> {
                             let unpaged = citation.pinpoints.iter().any(|own| own.kind == K::Page
                                 && own.first.parse::<u64>().is_ok_and(|own| own < first));
                             let paragraphs = extent.as_ref().and_then(|extent| extent.paragraphs);
-                            return unpaged || case && paragraphs.map_or(strict, |last| page <= last);
+                            return unpaged || case && paragraphs.map_or(strict && page <= 150, |last| page <= last);
                         }
                         // A report whose extent is unknown is taken to run no more than LONGEST_REPORT pages.
                         extent.and_then(|extent| extent.last_page)
@@ -268,7 +290,8 @@ impl<'a> Resolver<'a> {
     pub(super) fn bare_locator_target(&self, position: usize, history: &History) -> (Option<Target>, &'static str) {
         let citation = &self.citations[position];
         let statute = |target: &Target| match target {
-            Target::Authority(index) => self.citations.iter().find(|other| other.index == *index)
+            Target::Authority(index) => self.positions.get(index)
+                .map(|&pos| &self.citations[pos])
                 .is_some_and(|other| other.authority.is_legislation()) && self.locator_fits(&citation.pinpoints, target, true),
             Target::Source(_) => false,
         };
@@ -404,13 +427,14 @@ impl<'a> Resolver<'a> {
             return false;
         }
         let after_comma = gap.trim_start().strip_prefix(',').unwrap_or(gap).trim_start().to_ascii_lowercase();
-        const HISTORY_LEADS: [&str; 20] = [
+        const HISTORY_LEADS: [&str; 26] = [
             "cert. denied", "cert denied", "cert. granted", "cert. dismissed", "certiorari denied",
             "aff'd", "aff’d", "affirmed", "rev'd", "rev’d", "reversed", "vacated",
             "reh'g denied", "rehearing denied", "leave to appeal refused", "leave to appeal granted",
             "appeal dismissed", "overruled by", "abrogated by", "superseded by",
+            "citing ", "quoting ", "quoted in ", "cited in ", "discussed in ", "referring to ",
         ];
-        if HISTORY_LEADS.iter().any(|lead| after_comma.starts_with(lead)) {
+        if !gap.contains(';') && HISTORY_LEADS.iter().any(|lead| after_comma.starts_with(lead)) {
             return true;
         }
         let prev_full = &self.citations[prev].full_span.text;
@@ -430,7 +454,7 @@ impl<'a> Resolver<'a> {
                     alpha_run = 0;
                     ended_paren_or_digit = true;
                 }
-                ';' | '\n' if depth == 0 => return false,
+                ';' if depth == 0 => return false,
                 '.' if depth == 0 => {
                     let next_ws_or_end = chars.peek().is_none_or(|&(_, next)| next.is_whitespace());
                     // Ignore single-letter abbreviations (`n.`, `v.`, `p.`, `s.`) before parens; break on sentence periods.
@@ -480,6 +504,98 @@ impl<'a> Resolver<'a> {
     pub(super) fn previous_citation(&self, position: usize, previous: Option<usize>) -> (Option<Target>, &'static str) {
         let Some(previous) = previous else { return (None, "ibid_no_previous"); };
         let Some(link) = self.resolved[previous] else { return (None, "ibid_after_unresolved"); };
+        if let (Some(curr_note_idx), Some(prev_note_idx), Some(notes)) = (
+            self.note_of.get(position).copied().flatten(),
+            self.note_of.get(previous).copied().flatten(),
+            self.notes,
+        ) {
+            let curr_note = &notes[curr_note_idx];
+            let prev_note = &notes[prev_note_idx];
+            let has_intervening_note = curr_note.number != u32::MAX
+                && prev_note.number != u32::MAX
+                && curr_note.number > prev_note.number.saturating_add(1)
+                && notes.iter().any(|n| {
+                    n.sequence == curr_note.sequence
+                        && n.number > prev_note.number
+                        && n.number < curr_note.number
+                });
+            if curr_note.sequence != prev_note.sequence || has_intervening_note {
+                return (None, "ibid_note_gap");
+            }
+        } else if self.note_of.get(position).copied().flatten().is_none() {
+            if !self.linking.implied_ibid
+                && self.citations[position]
+                    .span
+                    .text
+                    .trim()
+                    .trim_end_matches('.')
+                    .eq_ignore_ascii_case("as above")
+            {
+                return (None, "ibid_prose_as_above");
+            }
+            let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
+            let gap = self.citations[position].span.start.saturating_sub(prev_end);
+            let max_gap = if !self.linking.implied_ibid { 600 } else { 1_200 };
+            if gap > max_gap {
+                return (None, "ibid_too_far");
+            }
+            if let Some(between) = self
+                .text
+                .and_then(|t| t.get(prev_end..self.citations[position].span.start))
+            {
+                if gap > 400 && between.contains("\n\n") {
+                    return (None, "ibid_paragraph_gap");
+                }
+                // An entire non-empty paragraph between `previous` and `ibid` (e.g. an intervening
+                // plain-text footnote `138 App no 20834/92 ...` between note 137 and note 139 `Ibid.`)
+                // breaks `ibid` continuity even when `gap <= 400`.
+                let has_intervening_para = |sep: &str| {
+                    let mut parts = between.split(sep);
+                    let _first = parts.next();
+                    let mut last_non_empty = false;
+                    let mut interior_non_empty = false;
+                    for seg in parts {
+                        if last_non_empty {
+                            interior_non_empty = true;
+                            break;
+                        }
+                        if !seg.trim().is_empty() {
+                            last_non_empty = true;
+                        }
+                    }
+                    interior_non_empty
+                };
+                if has_intervening_para("\n\n") || has_intervening_para("\r\n\r\n") {
+                    return (None, "ibid_intervening_paragraph");
+                }
+                // Single-newline intervening numbered footnote (`\n138 Some citation.\n139 Ibid.`).
+                let mut lines = between.split('\n');
+                let _first_line = lines.next();
+                let mut prev_numbered_line = false;
+                for line in lines {
+                    if prev_numbered_line {
+                        return (None, "ibid_intervening_note_line");
+                    }
+                    let t = line.trim();
+                    let digits = t.bytes().take_while(u8::is_ascii_digit).count();
+                    if (1..=4).contains(&digits) {
+                        let rest = t[digits..].trim_start_matches(['.', ')', ' ', '\t']);
+                        if rest.len() >= 8 {
+                            prev_numbered_line = true;
+                        }
+                    }
+                }
+                if !self.linking.implied_ibid
+                    && position == previous + 1
+                    && crate::source::has_intervening_authority(between)
+                {
+                    return (None, "ibid_intervening_authority");
+                }
+                if !crate::short_forms::ibid_names(between).is_empty() {
+                    return (None, "ibid_named_unmatched");
+                }
+            }
+        }
         let targets: Vec<&Citation> = match &link {
             Target::Authority(authority) => self
                 .authority_members
@@ -494,6 +610,9 @@ impl<'a> Resolver<'a> {
             Target::Source(_) => Vec::new(),
         };
         let citation = &self.citations[position];
+        if !self.locator_fits(&citation.pinpoints, &link, true) {
+            return (None, "ibid_locator_mismatch");
+        }
         let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
         let us_targets: Vec<&Citation> = targets.into_iter().filter(|target| is_us(target)).collect();
         let exempt_pin = match citation.pinpoints.first().map(|pin| pin.kind) {
@@ -523,87 +642,305 @@ impl<'a> Resolver<'a> {
         let Some(hint) = hint else {
             return (None, "no_hint");
         };
-        let candidates = self.earlier_full(position).collect::<Vec<_>>();
+        let hint_lower = hint.trim().to_ascii_lowercase();
+        if matches!(
+            hint_lower.as_str(),
+            "act" | "the act" | "code" | "the code" | "rules" | "the rules" | "rule"
+                | "regulation" | "regulations" | "statute" | "ordinance" | "order" | "bill"
+                | "according to" | "see" | "see also" | "cf" | "compare" | "supra" | "infra"
+                | "above" | "below"
+        ) {
+            return (None, "generic_hint");
+        }
+        // A bare all-caps 2-5 letter token ("SCC", "CLR", "FCR") is a reporter/court abbreviation,
+        // not a case name; only resolve it if an earlier work explicitly defined it as its short form.
+        let hint_trimmed = hint.trim().trim_matches(|c: char| !c.is_alphanumeric());
+        let bare_all_caps_abbrev = hint_trimmed.len() >= 2
+            && hint_trimmed.len() <= 5
+            && hint_trimmed.chars().all(|c| c.is_ascii_uppercase());
+        if !self.linking.short_forms
+            && bare_all_caps_abbrev
+            && !registry.iter().any(|entry| {
+                entry
+                    .short_form
+                    .as_deref()
+                    .is_some_and(|sf| sf.eq_ignore_ascii_case(hint_trimmed))
+            })
+        {
+            return (None, "bare_abbrev_hint");
+        }
+        let is_leg_ref = self.citations[position].authority.is_legislation();
+        let ref_court_tag = explicit_court_tag(&self.citations[position].full_span.text);
+        let candidates = self
+            .earlier_full(position)
+            .filter(|&(_, other)| {
+                let auth_ok = !is_leg_ref
+                    || self.citations[other].authority.is_legislation()
+                    || self.citations[other].authority == crate::Authority::Unknown;
+                let court_ok = ref_court_tag.is_none_or(|tag| {
+                    candidate_matches_court_tag(&self.citations[other], tag)
+                });
+                auth_ok && court_ok
+            })
+            .collect::<Vec<_>>();
         let (target, reason) = self.name_in_registry(&hint, registry, &candidates, true);
-        if target.is_some() || reason != "no_match" {
-            return (target, reason);
+        if let Some(authority) = target {
+            if !self.linking.name_matching
+                && is_leg_ref
+                && !hint.as_bytes().windows(4).any(|w| {
+                    (w[0] == b'1' || w[0] == b'2') && w.iter().all(u8::is_ascii_digit)
+                })
+            {
+                fn stem(w: &str) -> &str {
+                    w.strip_suffix('s').filter(|s| s.len() >= 4).unwrap_or(w)
+                }
+                let hw: Vec<String> = words(&hint)
+                    .into_iter()
+                    .filter(|w| w.len() >= 3 && !matches!(w.as_str(), "the" | "and" | "for"))
+                    .collect();
+                if hw.len() >= 2 {
+                    let has_competing_version = self.done_leg_full.iter().any(|&other| {
+                        let other_auth = self.full_authority[other];
+                        if other_auth == authority
+                            || self.citations[other].span.start >= self.citations[position].span.start
+                        {
+                            return false;
+                        }
+                        self.name_words(other).iter().any(|nw| {
+                            hw.iter().all(|h| {
+                                let hs = stem(h);
+                                nw.iter().any(|w| stem(w) == hs)
+                            })
+                        })
+                    });
+                    if has_competing_version {
+                        return (None, "ambiguous_statute_version");
+                    }
+                }
+            }
+            if !self.citations[position].pinpoints.is_empty()
+                && !self.locator_fits(&self.citations[position].pinpoints, &Target::Authority(authority), true)
+            {
+                return (None, "name_locator_mismatch");
+            }
+            return (Some(authority), reason);
+        }
+        if reason != "no_match" {
+            return (None, reason);
         }
         // In footnote-style judgments, a body-text mention ("Prest v Petrodel Resources Ltd")
         // often immediately precedes the footnote anchor that holds its full citation.
-        if self.note_of.get(position).copied().flatten().is_none() {
+        if self.notes.is_some() && self.note_of.get(position).copied().flatten().is_none() {
             let hint_words = words(&hint);
-            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-                let exact = (0..self.citations.len())
-                    .filter(|&other| {
-                        other != position
-                            && self.note_of.get(other).copied().flatten().is_some()
-                            && self.citations[other].form == Form::Full
-                            && !cites_record(&self.citations[other])
-                            && self.name_words(other).contains(&hint_words)
-                    })
-                    .map(|other| self.full_authority[other])
-                    .collect::<std::collections::BTreeSet<_>>()
-                    .into_iter()
-                    .collect::<Vec<_>>();
-                if let [authority] = exact.as_slice() {
-                    return (Some(*authority), "name_only");
+            if !hint_words.is_empty() {
+                let mut unique: Option<usize> = None;
+                let mut ambiguous = false;
+                for other in 0..self.citations.len() {
+                    if other != position
+                        && self.note_of.get(other).copied().flatten().is_some()
+                        && self.citations[other].form == Form::Full
+                        && !cites_record(&self.citations[other])
+                        && self.name_words(other).contains(&hint_words)
+                    {
+                        let auth = self.full_authority[other];
+                        match unique {
+                            None => unique = Some(auth),
+                            Some(prev) if prev == auth => {}
+                            Some(_) => {
+                                ambiguous = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if !ambiguous {
+                    if let Some(authority) = unique {
+                        if !crate::find::generic_party(&hint_words.join(" ")) {
+                            return (Some(authority), "name_only");
+                        }
+                    }
                 }
             }
         }
         (None, reason)
     }
 
+    /// Refuse loose token-subset matches where a statute/rule short name drops a core
+    /// distinguishing modifier from the target title ("Federal Court Rules" vs "Federal
+    /// Magistrates Court (Bankruptcy) Rules 2006", "Criminal Code" vs "Criminal Procedure Code").
+    fn legislation_modifier_mismatch(
+        &self,
+        hint: &str,
+        authority: usize,
+        candidates: &[(usize, usize)],
+    ) -> bool {
+        let hint_words = words(hint);
+        let is_instrument = |w: &str| {
+            matches!(
+                w,
+                "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
+                    | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution"
+            )
+        };
+        if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_instrument(w)) {
+            return false;
+        }
+        let is_stop = |w: &str| {
+            matches!(
+                w,
+                "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"
+                    | "no" | "cth" | "nsw" | "vic" | "qld" | "sa" | "wa" | "tas" | "act" | "nt"
+                    | "uk" | "can" | "us" | "nz" | "sg" | "hk" | "my" | "za" | "ie"
+            ) || w.bytes().all(|b| b.is_ascii_digit())
+        };
+        let hint_core: Vec<&str> = hint_words
+            .iter()
+            .map(String::as_str)
+            .filter(|w| !is_stop(w) && !is_instrument(w))
+            .collect();
+        if hint_core.is_empty() {
+            return false;
+        }
+        // If ANY candidate member of `authority` has a title whose pre-instrument words
+        // match `hint_core` without unmentioned distinguishing modifiers, allow it.
+        let mut saw_titled_leg = false;
+        for &(auth, pos) in candidates {
+            if auth != authority {
+                continue;
+            }
+            let c = &self.citations[pos];
+            if !c.authority.is_legislation() {
+                continue;
+            }
+            if c.explicit_short_name
+                .as_deref()
+                .is_some_and(|sf| words(sf) == hint_words)
+            {
+                return false;
+            }
+            let raw = c
+                .style
+                .as_ref()
+                .map(|s| s.text.as_str())
+                .unwrap_or(c.span.text.as_str());
+            let title_words = words(raw);
+            let Some(inst_idx) = title_words.iter().rposition(|w| is_instrument(w)) else {
+                continue;
+            };
+            saw_titled_leg = true;
+            // Strip parenthetical qualifiers only? No, keep distinguishing words before the instrument word:
+            let pre_inst: Vec<&str> = title_words[..inst_idx]
+                .iter()
+                .map(String::as_str)
+                .filter(|w| !is_stop(w))
+                .collect();
+            // Reject if target title has extra distinguishing words BEFORE the instrument noun
+            // that are absent from `hint_core` (e.g. "magistrates", "bankruptcy", "procedure").
+            let extra_modifiers = pre_inst.iter().filter(|w| !hint_core.contains(w)).count();
+            if extra_modifiers == 0 {
+                return false;
+            }
+        }
+        saw_titled_leg
+    }
+
     /// `(authority, position)` of every full citation read before `position`
     /// that a reference can name: a record document's citation is not one.
     fn earlier_full(&self, position: usize) -> impl Iterator<Item = (usize, usize)> + '_ {
-        (0..self.citations.len())
-            .filter(move |&other| other != position && self.done[other] && self.citations[other].form == Form::Full
-                && !cites_record(&self.citations[other]))
-            .map(|other| (self.full_authority[other], other))
+        self.done_full
+            .iter()
+            .copied()
+            .filter(move |&(_, other)| other != position)
     }
 
     /// The registry owns name tiers; the case-name word comparison only
     /// handles actual case-name references after a genuine registry no-match.
     fn name_in_registry(&self, hint: &str, registry: &[ReferenceSource],
         candidates: &[(usize, usize)], case_name_reference: bool) -> (Option<usize>, &'static str) {
+        // A reference written word for word as one earlier citation's own name or bracketed short
+        // form ("U.S. Steel S.C." for "… 2015 ONSC 5103 [U.S. Steel S.C.]") names it, though
+        // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
+        let mut cached_hint_words: Option<Vec<String>> = None;
+        let mut cached_is_generic: Option<bool> = None;
+        if case_name_reference {
+            let hw = words(hint);
+            if !hw.is_empty() {
+                let mut unique: Option<usize> = None;
+                let mut ambiguous = false;
+                for &(authority, other) in candidates {
+                    if self.name_words(other).contains(&hw) {
+                        match unique {
+                            None => unique = Some(authority),
+                            Some(prev) if prev == authority => {}
+                            Some(_) => {
+                                ambiguous = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if !ambiguous {
+                    if let Some(authority) = unique {
+                        let is_gen = crate::find::generic_party(&hw.join(" "));
+                        cached_is_generic = Some(is_gen);
+                        if !is_gen {
+                            return (Some(authority), "name_only");
+                        }
+                    }
+                }
+            }
+            cached_hint_words = Some(hw);
+        }
         let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
         let pool = registry.iter().filter(|entry| match entry.target {
             Some(Target::Authority(authority)) => allowed.contains(&authority),
             _ => true,
         }).collect::<Vec<_>>();
-        // A reference written word for word as one earlier citation's own name or bracketed short
-        // form ("U.S. Steel S.C." for "… 2015 ONSC 5103 [U.S. Steel S.C.]") names it, though
-        // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
-        if case_name_reference {
-            let hint_words = words(hint);
-            let exact = candidates.iter().filter(|(_, other)| self.name_words(*other).contains(&hint_words))
-                .map(|(authority, _)| *authority).collect::<std::collections::BTreeSet<_>>()
-                .into_iter().collect::<Vec<_>>();
-            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-                if let [authority] = exact.as_slice() { return (Some(*authority), "name_only"); }
-            }
-        }
         let (resource, reason) = short_forms::resolve_name(hint, &pool);
-        if let Some(Target::Authority(authority)) = resource { return (Some(authority), "name_only"); }
+        if let Some(Target::Authority(authority)) = resource {
+            if case_name_reference
+                && !self.linking.name_matching
+                && !matches!(reason, "exact_sf" | "bracket_definition" | "verbatim")
+            {
+                return (None, "safe_name_abstain");
+            }
+            if !matches!(reason, "exact_sf" | "bracket_definition")
+                && self.legislation_modifier_mismatch(hint, authority, candidates)
+            {
+                return (None, "legislation_modifier_mismatch");
+            }
+            // A two-party case reference (`Page v Page`) must never resolve to a decision with a
+            // contradicting party (`Page v Hull-Moody`).
+            let hw = cached_hint_words.get_or_insert_with(|| words(hint));
+            if two_party_mismatch(hw, authority, candidates, self) {
+                return (None, "two_party_mismatch");
+            }
+            return (Some(authority), "name_only");
+        }
         if reason != "abstain_no_match" || !case_name_reference {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
         }
-        let hint_words = words(hint);
-        if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
-            // The exact tier above found no one name: the hint's words within a name, in order.
-            let mut matches = Vec::new();
-            for &(authority, other) in candidates {
-                if self.name_words(other).iter().any(|name| contains_words(name, &hint_words)) && !matches.contains(&authority) {
-                    matches.push(authority);
+        let hint_words = cached_hint_words.unwrap_or_else(|| words(hint));
+        if self.linking.name_matching && !hint_words.is_empty() {
+            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party(&hint_words.join(" ")));
+            if !is_gen {
+                // The exact tier above found no one name: the hint's words within a name, in order.
+                let mut matches = Vec::new();
+                for &(authority, other) in candidates {
+                    if self.name_words(other).iter().any(|name| contains_words(name, &hint_words)) && !matches.contains(&authority) {
+                        matches.push(authority);
+                        if matches.len() > 1 {
+                            return (None, "ambiguous_name");
+                        }
+                    }
                 }
+                if let [authority] = matches.as_slice() { return (Some(*authority), "name_only"); }
             }
-            if let [authority] = matches.as_slice() { return (Some(*authority), "name_only"); }
-            if matches.len() > 1 { return (None, "ambiguous_name"); }
         }
         // An acronym names the one enactment the document cites in full whose title's words it
         // spells ("CCAA" for the Companies' Creditors Arrangement Act). A brief may give that
         // title only in its heading, in capitals, or in its list of authorities at its end.
-        if hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
+        if self.linking.short_forms && hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
             let mut spelled = Vec::new();
             for (other, citation) in self.citations.iter().enumerate() {
                 let authority = self.full_authority[other];
@@ -643,7 +980,7 @@ impl<'a> Resolver<'a> {
             short_forms::infer(&verbatim, kind)
         } else { Vec::new() };
         ReferenceSource { note: note.map(|note| note.number), sequence: note.map(|note| note.sequence), verbatim, target,
-            names, short_form, inferred, part }
+            names, short_form, inferred, part, ..ReferenceSource::default() }
     }
 
     pub(super) fn short(&self, position: usize, registry: &[ReferenceSource], previous: Option<usize>) -> (Option<usize>, &'static str) {
@@ -670,13 +1007,26 @@ impl<'a> Resolver<'a> {
         let mut candidates = Vec::new();
         for (authority, other) in self.earlier_full(position) {
             let candidate = &self.citations[other];
-            if candidate.authority != crate::Authority::Case
+            if candidate.authority != crate::Authority::Case {
+                continue;
+            }
+            let vol_ok = candidate.fields.volume.as_deref().is_some_and(|v| {
+                let plain = crate::text::plain_number(v.trim());
+                if plain.is_empty() {
+                    volume == "0"
+                } else {
+                    plain.eq_ignore_ascii_case(&volume)
+                }
+            });
+            if !vol_ok
                 || !reporter_readings(candidate).iter().any(|(id, surface)| reporters.iter().any(|(wanted_id, wanted)| {
                     surface == wanted && (id.is_none() || wanted_id.is_none() || id == wanted_id)
                 }))
-                || candidate.fields.volume.as_deref().map(normal_number).as_deref() != Some(volume.as_str())
             {
                 continue;
+            }
+            if let (Some(y1), Some(y2)) = (citation.fields.year_number, candidate.fields.year_number) {
+                if y1 != y2 { continue; }
             }
             if let (Some(pin), Some(page)) = (&pin, candidate.fields.page.as_deref().and_then(decimal)) {
                 if page > *pin { continue; }
@@ -746,4 +1096,214 @@ impl<'a> Resolver<'a> {
         });
         (!same_reporter).then_some(authority)
     }
+}
+
+fn citation_title_lower(citation: &Citation) -> String {
+    [
+        citation.style.as_ref().map(|s| s.text.as_str()),
+        Some(citation.span.text.as_str()),
+        citation.fields.instrument_title.as_deref(),
+        citation.explicit_short_name.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" ")
+    .to_ascii_lowercase()
+}
+
+fn citation_title_has_any(citation: &Citation, words: &[&str]) -> bool {
+    let title = citation_title_lower(citation);
+    words.iter().any(|word| super::contains_ascii_word(&title, word))
+}
+
+/// Extract an explicit court-level parenthetical tag from a reference (`Kirkinis (SCA)`,
+/// `Oakes (ONCA)`, `Smith (HC)`, `Jones (CA)`) so a reference to an appellate/trial court
+/// decision does not resolve to a decision of a different court in the same litigation.
+fn explicit_court_tag(text: &str) -> Option<&'static str> {
+    if text.contains('(') {
+        const PAREN_TAGS: &[(&str, &str)] = &[
+            ("(SCA)", "SCA"),
+            ("(ZASCA)", "SCA"),
+            ("(CC)", "CC"),
+            ("(ZACC)", "CC"),
+            ("(SCC)", "SCC"),
+            ("(ONCA)", "ONCA"),
+            ("(ABCA)", "ABCA"),
+            ("(BCCA)", "BCCA"),
+            ("(QCCA)", "QCCA"),
+            ("(FCA)", "FCA"),
+            ("(HCA)", "HCA"),
+            ("(NSWCA)", "NSWCA"),
+            ("(VSCA)", "VSCA"),
+            ("(QCA)", "QCA"),
+            ("(UKSC)", "UKSC"),
+            ("(EWCA)", "EWCA"),
+            ("(EWHC)", "EWHC"),
+            ("(NZSC)", "NZSC"),
+            ("(NZCA)", "NZCA"),
+            ("(NZHC)", "NZHC"),
+            ("(SGCA)", "SGCA"),
+            ("(SGHC)", "SGHC"),
+            ("(HKCFA)", "HKCFA"),
+            ("(HKCA)", "HKCA"),
+            ("(HKCFI)", "HKCFI"),
+            ("(HC)", "HC"),
+            ("(CA)", "CA"),
+        ];
+        if let Some(found) = PAREN_TAGS
+            .iter()
+            .find_map(|&(needle, norm)| text.contains(needle).then_some(norm))
+        {
+            return Some(found);
+        }
+    }
+    // Bare trailing court level tag after a case short name (`Kloubakov CA au para. 54`, `Hansman BCCA`).
+    if !text
+        .as_bytes()
+        .windows(2)
+        .any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase())
+    {
+        return None;
+    }
+    const BARE_TAGS: &[(&str, &str)] = &[
+        ("ZASCA", "SCA"),
+        ("ZACC", "CC"),
+        ("ONCA", "ONCA"),
+        ("ABCA", "ABCA"),
+        ("BCCA", "BCCA"),
+        ("QCCA", "QCCA"),
+        ("NSWCA", "NSWCA"),
+        ("VSCA", "VSCA"),
+        ("UKSC", "UKSC"),
+        ("EWCA", "EWCA"),
+        ("EWHC", "EWHC"),
+        ("NZSC", "NZSC"),
+        ("NZCA", "NZCA"),
+        ("SGCA", "SGCA"),
+        ("HKCFA", "HKCFA"),
+        ("HKCA", "HKCA"),
+        ("SCC", "SCC"),
+        ("SCA", "SCA"),
+        ("FCA", "FCA"),
+        ("HCA", "HCA"),
+        ("CA", "CA"),
+    ];
+    for &(tok, norm) in BARE_TAGS {
+        let mut start = 0;
+        while let Some(rel) = text[start..].find(tok) {
+            let abs = start + rel;
+            let end = abs + tok.len();
+            // Must follow a preceding name word (abs > 2) and sit on ASCII word boundaries.
+            let left_ok = abs > 2 && text.as_bytes()[abs - 1] == b' ';
+            let right_ok = end == text.len()
+                || matches!(text.as_bytes()[end], b' ' | b',' | b'.' | b';' | b')' | b':');
+            if left_ok && right_ok {
+                return Some(norm);
+            }
+            start = end;
+        }
+    }
+    None
+}
+
+fn candidate_matches_court_tag(candidate: &Citation, tag: &str) -> bool {
+    // Only filter Case candidates that carry an explicit court/neutral-citation court identity.
+    if candidate.authority != crate::Authority::Case {
+        return true;
+    }
+    let full = candidate.full_span.text.as_str();
+    let core = candidate.span.text.as_str();
+    let court_text = candidate.fields.court_text.as_deref().unwrap_or("");
+    let is_neutral = candidate.format == Some(crate::Format::Neutral);
+    let full_court_tag = parenthetical_court_abbrev(full);
+    let has_explicit_court =
+        !court_text.is_empty() || candidate.court.is_some() || is_neutral || full_court_tag.is_some();
+    if !has_explicit_court {
+        return true;
+    }
+    let matches_str = |s: &str| {
+        let up = s.to_ascii_uppercase();
+        up == tag
+            || up.ends_with(tag)
+            || up.contains(&format!("({tag})"))
+            || up.contains(&format!(" {tag} "))
+            || (tag == "CA" && up.contains("CA"))
+            || (tag == "HC" && (up.contains("HC") || up.contains("HIGH COURT")))
+    };
+    matches_str(court_text)
+        || candidate
+            .court
+            .as_ref()
+            .is_some_and(|c| matches_str(&c.id) || matches_str(&c.text))
+        || (is_neutral && core.to_ascii_uppercase().contains(tag))
+        || full.to_ascii_uppercase().contains(&format!("({tag})"))
+        || full.to_ascii_uppercase().contains(&format!(" {tag} "))
+}
+
+/// Detect a parenthetical court abbreviation like `(GP)`, `(WCC)`, `(SCA)`, `(ONCA)` in a full citation.
+fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'(' {
+            if let Some(rel) = text[i + 1..].find(')') {
+                let inner = &text[i + 1..i + 1 + rel];
+                if (2..=6).contains(&inner.len())
+                    && inner.bytes().all(|b| b.is_ascii_uppercase())
+                    && !matches!(inner, "RF" | "PTY" | "LTD" | "INC" | "PLC" | "NO" | "RE" | "SA" | "UK" | "US" | "EU" | "UN" | "ED")
+                {
+                    return Some(inner);
+                }
+                i += 1 + rel + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Whether `hint_words` is a two-party case name (`A v B`) that contradicts every candidate
+/// member of `authority` (e.g. `Page v Page` vs `Page v Hull-Moody`).
+fn two_party_mismatch(
+    hint_words: &[String],
+    authority: usize,
+    candidates: &[(usize, usize)],
+    resolver: &Resolver<'_>,
+) -> bool {
+    let Some(v_pos) = hint_words.iter().position(|w| w == "v") else {
+        return false;
+    };
+    let left = &hint_words[..v_pos];
+    let right = &hint_words[v_pos + 1..];
+    if left.is_empty() || right.is_empty() {
+        return false;
+    }
+    let mut saw_two_party_case = false;
+    for &(auth, pos) in candidates {
+        if auth != authority {
+            continue;
+        }
+        let c = &resolver.citations[pos];
+        if c.authority != crate::Authority::Case {
+            continue;
+        }
+        for name_w in resolver.name_words(pos) {
+            let Some(cv) = name_w.iter().position(|w| w == "v") else {
+                continue;
+            };
+            saw_two_party_case = true;
+            let c_left = &name_w[..cv];
+            let c_right = &name_w[cv + 1..];
+            let left_ok = left.iter().any(|w| w.len() >= 2 && c_left.contains(w))
+                || (left.len() == 1 && c_left.contains(&left[0]));
+            let right_ok = right.iter().any(|w| w.len() >= 2 && c_right.contains(w))
+                || (right.len() == 1 && c_right.contains(&right[0]));
+            if left_ok && right_ok {
+                return false;
+            }
+        }
+    }
+    saw_two_party_case
 }

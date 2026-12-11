@@ -1,0 +1,681 @@
+4.	Common law at the coal face: Smith v
+
+Fonterra and others
+
+Vernon Rive
+
+1.	INTRODUCTION
+
+The February 2024 New Zealand Supreme Court judgment in Smith v Fonterra Co-operative Group Ltd (Smith v Fonterra) joins a sizable and growing pool of judicial decisions grappling with the capacity of tort law in common law jurisdictions to respond to threats posed by rising greenhouse gas (GHG) emissions. Smith v Fonterra has received widespread attention and coverage globally: in the media, civil society community and legal academy. Opinions about the case are sharply divided—while Greenpeace Aotearoa Executive Director Russell Norman welcomed the Supreme Court’s decision as a ‘hugely significant win’ which has ‘confirmed polluters like Fonterra could be held legally responsible for the climate devastation they’ve caused’, others were less enthusiastic. A conservative New Zealand think tank commentator described the decision as ‘absurd’, suggesting that the New Zealand emissions trading scheme (ETS) ‘makes any common law tort toothless and superfluous’.
+
+74 Vernon Rive - 9781035343188
+
+The true effect of the judgment is more restrained than either of these early reactions. The Supreme Court did not ‘confirm’ legal responsibility for any climate polluter, nor did it make any conclusive assessment on the roles of regulatory tools such as ETSs and tort mechanisms to control GHG emissions. Instead, the Court reversed lower court decisions on applications to strike the plaintiff’s claims, ruling that a lawsuit against seven large New Zealand companies brought by Michael Smith, a Māori elder and climate change spokesperson, seeking to establish tort liability for their contributions to global GHG emissions, could proceed to trial.
+
+The outcome of the case—yet to commence its substantive stage—will likely not be known for many years. Its ultimate import will depend on how the evidence and legal arguments of the claimants and defendants fare before trial and (almost inevitably) appellate judges. However, the Supreme Court’s decision heralds a new phase of accountability for corporate entities involved in emissions intensive activities in New Zealand. Whatever the ultimate result for Smith, the ripples of this case will be felt widely in climate litigation and tort law contexts in New Zealand, and, potentially, worldwide.
+
+1.1	New Zealand Climate Litigation Landscape
+
+The Supreme Court delivered its decision in Smith v Fonterra just under 33 years after New Zealand’s first climate change case, a 1991 judicial review of a planning decision by a local authority approving a subdivision and residential development on low-lying coastal land without considering the implications of climate change-related sea level rise. In that case, which predated the adoption of the 1992 United Nations Framework Convention on Climate Change (UNFCCC) by one year, the High Court judge regarded the existence of ‘climatic change’ (or at least its anthropogenic character) as an open question—one that he would not consider. From the mid-1990s, litigants brought a steady stream of cases centred on climate change issues before New Zealand national and regional authorities, the specialist Environment Court, the High Court and appellate courts. Early judicial hesitation towards climate change science gave way, generally, to acceptance of the content in Intergovernmental Panel on Climate Change (IPCC) reports. In 2010, during a planning appeal under the Resource Management Act 1991 (RMA), the High Court signaled its unwillingness to ‘enter into a discussion of [climate change’s] causes, directions and magnitude’, on the basis that the 2004 inclusion of the term ‘climate change’ in the RMA ‘reflect[s] the statutory assumption that climate change is occurring’.
+
+The pattern of New Zealand climate litigation in the two decades between the mid-1990s and mid-2010s roughly followed the model of what Peel and others describe as ‘first generation’ cases. These cases generally involved planning appeals or administrative law challenges ‘seeking to incorporate climate change within the scope of decision-making on a project’. As Peel and others discuss in an Australian context, ‘next-generation’ climate lawsuits represent ‘a shift away from this project-level focus and environmental statutory basis’ towards cases ‘founded on an accountability model, whereby legal interventions are designed to hold governments and corporations directly to account for their contributions to climate change’. ‘Next-generation’ lawsuits became more frequent in New Zealand after the mid-2010s.
+
+One of New Zealand’s most prominent next-generation cases was a judicial review brought in 2015 by law student Sarah Thomson seeking declarations and associated orders concerning government decisions about domestic and international emissions reduction targets. With pro bono assistance from trial and appellate litigator Davey Salmon (appointed as Queen’s Counsel in 2021, lead counsel for the plaintiff in Smith v Fonterra) and others, Thomson succeeded in identifying legal shortcomings in the central government decision-making process. The High Court declined to order relief as, after a change in government since the claim had been filed, a new Minister had confirmed the government’s intention to set new targets. Despite this, the case established a model for legal proceedings challenging government entities about aspects of climate change policy.
+
+Various next-generation proceedings have been brought by indigenous Māori. In the 2016 action Mataatua District Māori Council v New Zealand, representatives of a statutory Māori organisation lodged a claim in the Waitangi Tribunal (a quasi-judicial commission of inquiry established to hear and make recommendations about claimed breaches of the Treaty of Waitangi). The Mataatua claim that the New Zealand government was in breach of its Treaty obligations towards Māori as a result of its failure to implement adequate policies to address the threats posed by global climate change was the forerunner of subsequent Māori-led climate change-focused proceedings in the Waitangi Tribunal. Subsequent hearings commenced in November 2024. Other notable cases in the next-generation category include: All Aboard Aotearoa Inc v Auckland Transport (2022); Students for Climate Solutions Incorporated v Minister of Energy and Resources (2022, 2024); Lawyers for Climate Change Action NZ Incorporated v Minister of Climate Change (2023); Smith v Attorney-General (2022, 2024); and, of course, the subject of this chapter, Smith v Fonterra.
+
+1.2	New Zealand’s Climate Change Profile
+
+New Zealand has a climate change profile which reflects its position as an Annex I and II ‘developed country’ party under the UNFCCC in some respects, but is more characteristic of a small, developing state in other respects. As of 2023, per capita GHG emissions were 15.3 metric tons of carbon dioxide equivalent (MT CO2e) in New Zealand, the fourth highest per capita emissions of Organization for Economic Cooperation and Development countries. However, its territorial share of global emissions is small (a mere 0.16%in 2023), reflecting both a low population base (5.3 million in 2023) and relatively high proportion of renewable electricity generation (88% in 2023). A distinctive feature of New Zealand’s emissions inventory more commonly seen in non-Annex I parties is the unusually high contributions of its agricultural sector. In 2022, agricultural emissions (including biogenic methane, largely from dairy cattle, and nitrous oxide from agricultural fertiliser) were by far the largest source of emissions by sector, contributing 53% of the country’s total emissions.
+
+Successive New Zealand governments have announced, accepted or adopted various domestic and international emissions reductions targets since as early as 1990. In 2021, the government updated its Nationally Determined Contribution (NDC), communicated under the Paris Agreement to include a ‘headline’ target of a 50% reduction in net emissions from the 2005 gross emissions baseline by 2030 (including contributions from land use, land use change and forestry). Alongside international commitments, the Climate Change Response (Zero Carbon) Amendment Act 2019 provides a statutory framework for the following domestic targets:
+
+(i)	net zero carbon emissions (excluding biogenic methane) by 2050;
+
+(ii)	a reduction in biogenic methane emissions by 24–47% from a 2017 baseline by 2050; and
+
+(iii)	a five-yearly interim emissions budget and associated emissions reductions plan to be set by the government, taking into account advice from an independent Climate Change Commission.
+
+In 2008, the government introduced an ETS, making New Zealand the second nation to enact such a scheme after the European Union. Originally designed as an ‘all gases, all sectors’ scheme, the New Zealand ETS has been the subject of intense political lobbying and criticism for delivering far less than its architects intended (or signaled). An initial grace period for the agricultural sector stretched to a 16-year deferral before legislation was passed in November 2024 formally excluding agricultural emissions from the scheme. It remains the case that no carbon price exists for agricultural biogenic methane or nitrous oxide.
+
+In his amended statement of claim tabled with June 2022 submissions to the Supreme Court, Smith pleaded: ‘despite enacting the Climate Change Response Act, since 2002 New Zealand’s net and gross greenhouse gas emissions have increased and have not reduced’.
+
+New Zealand’s Greenhouse Gas Inventory for the period from 1990–2020 (published shortly before Smith’s written submissions were tabled) recorded that, as of 2020, the country’s gross emissions had increased by 21% from 1990 levels, with net emissions increasing by 26% ‘due to the underlying increase in gross emissions’. The 2024 Greenhouse Gas Inventory (reporting on emissions for the period from 1990–2022) reported that (as of 2022) net emissions had increased by 33% (gross emissions by 14%) above 1990 levels. The report also observed that both gross and net emissions had peaked in 2006, and that although gross and net emissions had increased between 2016 and 2019, gross emissions had declined each year since 2019.
+
+1.3	New Zealand’s Legal Framework and Culture
+
+New Zealand’s constitutional framework has been variously described as ‘u nw r it t e n’, ‘derived from eclectic sources’, ‘inherited’ from Britain, and having ‘relatively open-textured constitutional arrangements compared with many other countries’. Following the signing of Te Tiriti o Waitangi/the Treaty of Waitangi by representatives of the British Crown and a selection of Māori chiefs on 6 February 1840, Britain assumed sovereignty over the South Pacific territory. Then, British representatives took further steps to formally establish New Zealand as a separate colony from (Australian) New South Wales and establish a system of representative government (initially including a bicameral Parliament). Through a succession of ‘English Laws’ acts from 1854, the ‘law of England’ (as of 14 January 1840) was legislated to apply ‘so far as applicable to the circumstances of the said Colony of New Zealand’.
+
+Since the abolition in 1950 of the Legislative Council (operating as an upper house), New Zealand has had a unicameral Parliament, operating under a ‘mixed-member proportional’ (MMP) system since 1996. Under MMP, governments have typically consisted of multiple political parties, either in formal coalition or confidence and supply arrangements. The current (January 2025) coalition government comprises members from the centre-right National Party of New Zealand, right-wing libertarian ACT Party, and nationalist populist New Zealand First Party. Other major political parties include the centre-left Labour Party, the left-wing environmental and social justice-focused Green Party and the Māori-led Te Pāti Māori.
+
+In the absence of a codified, ‘higher law’ constitution (New Zealand is one of only three countries in the world with this state of constitutional affairs), Parliament acts as the supreme lawmaking body. As Palmer and Knight observe, acts of Parliament override any other law to the contrary. This includes all regulations, the common law, exercises of the royal prerogative or any earlier Act that is, in its terms, inconsistent with the later Act.
+
+In 1990, a legislative Bill of Rights—the New Zealand Bill of Rights Act 1990 (NZBORA)—was passed, designed (among other objectives) to give effect in domestic law New Zealand’s obligations under the International Covenant on Civil and Political Rights, which it had ratified in 1978. Consistent with the legislative supremacy noted prior, New Zealand courts have no powers under the NZBORA (or any other statutes or sources of law) to strike down primary legislation. However, in 2018, the New Zealand Supreme Court recognised and implemented a ‘declaration of inconsistency’ as a formal judicial declaration that a statutory provision represents an unjustified breach of a right affirmed by NZBORA. A structured process for bringing declarations of inconsistency to the attention of Parliament was incorporated in the NZBORA through a 2020 amendment passed with cross-party support.
+
+1.3.1	Legal pluralism and tikanga Māori
+
+The assumption of British sovereignty over New Zealand in 1840 was followed by a rapid increase in European settlement, conflict over land and natural resources, and, by the early 1860s, outright war. For a period of time after 1840, courts in the new colony recognised (and, on occasion, applied in a limited way) what was described under British law as ‘custom’, a subset of a ‘set of [Māori] values, principles, understandings, practices, norms and mechanisms’ known as tikanga. A widely cited description of tikanga is offered by Professor Sir Hirini Moko Mead:
+
+Tikanga embodies a set of beliefs and practices associated with procedures to be followed in conducting the affairs of a group or an individual…Tikanga are tools of thought and understanding. They are packages of ideas which help to organise behaviour and provide some predictability in how certain activities are carried out.
+
+With few exceptions, by the 1880s, neither the terms of Te Tiriti, nor the standing of tikanga or Māori customary rights were recognised by the judicial or parliamentary branches of the emerging settler government. Despite the common law’s ostensible recognition and preservation of customary law so far as it was not inconsistent with statute, there had been minimal recognition of tikanga as a relevant source of law by any of the branches of government until the 2000s. This position began to change with the publication of an important Law Commission report in 2001. By the 2010s, tikanga Māori was being recognised regularly in court decisions and was increasingly referenced in legislation. As will be discussed following, the role of tikanga in relation to Smith’s claim, and to the evolution of tort law in New Zealand generally, emerged as a majorly contested issue in those proceedings.
+
+2.	OVERVIEW AND SUMMARY OF THE CASE
+
+2.1	Plaintiff
+
+The plaintiff in this case was Michael Smith, a 67-year-old Māori kaumatua (elder) of two iwi (tribes) from the north of New Zealand, Ngāpuhi and Ngāti Kahu. In written submissions presented to the Supreme Court, Smith’s counsel introduced him as follows:
+
+Mr Smith (Ngāpuhi, Ngāti Kahu) is the climate change spokesperson for the Iwi Chairs forum. He has an interest, according to tikanga Māori, in the Mahinepua C block near Kaeo, in Northland. Mahinepua C is situated on the coast at Wainui Bay. On that land, and around it, are numerous sites of deep customary, cultural, historical, nutritional and spiritual significance to Mr Smith and his whānau. Mr Smith pleads that Mahinepua C, and these surrounding resources and sites of significance have been, and will be, harmed by climate change. Mr Smith sues to restrain the respondents’ ongoing contributions to this harm.
+
+Smith has a long history as a Māori and environmental activist. In 1992, he represented Ngāpuhi at the Global Earth Summit in Rio de Janeiro, sub-sequently assuming a leadership role on climate change issues within a pan-Māori organisation (Iwi Chairs Forum) whose purpose includes advocating for ‘the collective priorities of the [Forum] iwi in discussions with others, recognising the rangatiratanga/independence of iwi’.
+
+Alongside his claim in this case, Smith has also started proceedings against the Attorney-General of New Zealand, summarised in a December 2024 decision of the Court of Appeal as an action: brought for an alleged breach of a common law duty to avoid dangerous interference with the climate system, breach of the right to life and the right to culture affirmed in the New Zealand Bill of Rights Act 1990 (NZBORA), and for breach of the Treaty of Waitangi | te Tiriti o Waitangi (the Treaty | te Tiriti) and of fiduciary duties owed to Māori.
+
+As with his claim against Fonterra and others, Smith’s claim against the Attorney-General was the subject of a strike-out application. In July 2022, the High Court (Grice J) struck the claim out in its entirety. Smith’s appeal of that decision was dismissed in a unanimous decision by the Court of Appeal in December 2024. While upholding the High Court’s overall position that the claim against the government was untenable, Mallon J (writing for Wylie J and Cooper P) acknowledged the potential for NZBORA and Treaty of Waitangi-based judicial review actions against the executive branch of government with respect to specific decisions or exercises of power.
+
+2.2	Defendants
+
+Smith’s claim is made against seven New Zealand-based corporate defendants, described in submissions to the Supreme Court as ‘some of the biggest emitters and fossil fuel suppliers in New Zealand’, said to be responsible in total for approximately one-third of the country’s GHG emissions. The defendants are:
+
+(i)	Fonterra Co-operative Group Ltd (Fonterra), whose assets and operations include eight New Zealand-based diary factories using coal for energy generation;
+
+(ii)	Genesis Energy Limited, operator of the country’s largest thermal power station fueled by coal and natural gas;
+
+(iii)	Dairy Holdings Ltd, operator of 59 dairy farms and a significant source of biogenic methane and nitrogen dioxide released from nitrogen-based fertiliser used on the farms;
+
+(iv)	New Zealand Steel Ltd, operator of the country’s largest steel mill primarily fueled by coal;
+
+(v)	Z-Energy (successor to some of the assets and fuel retail operations of Shell New Zealand and Chevron New Zealand);
+
+(vi)	Channel Infrastructure NZ Ltd, formerly the operator of a major oil refining facility (closed in March 2022), also the operator of the country’s ‘largest fuel import terminal, storing and distributing 40% of New Zealand’s fuel, including 80% of New Zealand’s jet fuel’; and
+
+(vii)	BT Mining Ltd, owner and operator of the largest opencast mine in New Zealand, producer of bituminous, coking and thermal coal (most of which is exported to overseas markets).
+
+2.3	Overview of the Pleaded Claims
+
+In a 2024 interview, Smith explained the tactical decision to initiate what represented a departure from typical climate litigation strategy (at least in New Zealand), a private law action against corporate emitters:
+
+Our Iwi Chairs climate group has been petitioning the government over the years to take firmer action, but to no avail…So what that tells us is that, while we can expect and demand that the government do things, quite often they won’t. So we have to take other avenues—like taking on the companies themselves, directly.
+
+You’d think responsible organisations would be taking urgent action to remedy their impacts and their culpability, but they’re not. So they have to be compelled to do it.
+
+Smith’s claim relies on three distinct but related causes of action, two of which are established categories of tort law, and the third, largely novel. The first is a claim that the actions of the corporate defendants amount to a public nuisance. The second is a claim in negligence. The third seeks to fashion a novel form of tort liability, described in submissions as ‘a duty to avoid contribution to dangerous anthropogenic interference in the climate system’ and given a short form label by the Supreme Court of ‘the proposed climate system damage tort’. Each cause of action, and its treatment in the New Zealand courts so far, is briefly explained in the following.
+
+2.3.1	Public nuisance claim
+
+In his June 2022 amended statement of claim, Smith pleaded:
+
+By releasing Greenhouse Gases into the atmosphere (or producing or exporting coal, in the case of BT Mining; and producing or supplying Fuel Products in the case of Channel NZ Refining and Z Energy), the defendants have interfered with, or contributed to interference with, and will in the future interfere with or contribute to interference with, the rights of the public.
+
+Introducing the Court of Appeal’s analysis of this part of Smith’s claim, French J described ‘the law of public nuisance as lacking some precision’. Following a framework articulated by the House of Lords in R v Rimmington, the Court of Appeal identified four key issues (or ‘questions’) for assessing whether, in circumstances such as this, a public nuisance claim could be established:
+
+(a)	whether actionable public rights were pleaded;
+
+(b)	whether independent illegality was required;
+
+(c)	whether the special damage rule was met or required; and
+
+(d)	whether there was a ‘sufficient connection’ between the pleaded harm and the respondents’ activities.
+
+In the High Court, Wylie J focused his analysis on the second, third and fourth, questions outlined. On each of those matters, Wylie J ruled that Smith had not tenably established a basis for the cause of action. He struck out the public nuisance claim. The Court of Appeal said that it did ‘not agree with all of the reasons given by the [High Court] and/or advocated by the respondents for striking out Mr Smith’s claim’. However, it still reached the same conclusion: ‘the claim in public nuisance is clearly untenable and should be struck out. To allow it to proceed would not extend the existing law but distort it’.
+
+The key difference decided between the High Court and Court of Appeal on the public nuisance claim concerned item (b); whether (as Wylie J had considered) ‘it was a necessary ingredient of the tort that the interference with the public right must be independently unlawful, in addition to interfering with public rights’. Having considered the (in parts, conflicting) caselaw and commentary, the Court of Appeal concluded that ‘[t]he weight of authority is . . . it is not necessary for the act or omission to be in itself a legal wrong separate from nuisance’. ‘What matters’, it held, ‘is that the act or omission causes common injury’.
+
+The Court of Appeal did not regard issues (a) or (b) as insurmountable barriers to the public nuisance cause of action. However, in its view, (c) and (d) were fatal to the claim. On the matter of the ‘special damage rule’ (discussed further following), the Court conceded that the position was more nuanced than understood by the High Court. But even adopting ‘the most liberal formulation’ of the rule, ‘Mr Smith did not satisfy it’. Considering a submission from Smith that the time had come to abolish the rule, the Court of Appeal acknowledged that ‘the special damage rule has been criticised by some commentators’ but stated that it was not necessary to decide whether it should be retained ‘because we are satisfied that even were the [rule] abolished…a claim in public nuisance is still doomed to fail and should therefore be struck out’.
+
+The Court of Appeal’s analysis of issue (d)—whether there was a ‘sufficient connection’ between the pleaded harm and the respondents’ activities—included a ‘causation analysis’. Here, the Court acknowledged that in a number of cases where there were multiple potential tortfeasors, courts had departed from a conventional ‘but for’ causation test, preferring instead ‘the proposition that a defendant will not be exempted from liability on the grounds that they were simply one of many causing a nuisance’. Still, that was no help to Smith as ‘all of the cases which have invoked this aggregation principle have involved a finite number of known contributors to the harm, all of whom were before the Court’.
+
+In the Supreme Court decision, public nuisance was the only one of Smith’s three pleaded causes of actions to receive a detailed analysis. The Court accepted that each cause ‘has its own doctrinal underpinning’, but noted that the ‘same facts’ applied to each one and ‘the deeper questions of necessary relationship, proximity, causation, disproportionality and indeterminacy raise[d] issues common to all’. Having reached the position that a claim in public nuisance had been pleaded tenably (discussed following), and that ‘[a]ny added burden the respondents may be required to bear in confronting two additional causes of action will not be significant’, the Court concluded that ‘it [was] neither necessary nor appropriate that this Court traverse the remaining claims struck out in the Courts below’.
+
+The Supreme Court’s discussion on public nuisance started with an account of the tort’s origins. These origins lie in early English common law criminalisation of ‘socially objectionable actions and omissions’ resulting in harm which, suffered by a community as a whole, could not be addressed through private nuisance actions. The offence of public nuisance was ‘traditionally used to deal with the obstruction of public highways and rivers, and activities that caused a loss of amenity in a neighbourhood (for example through noises or smells)’. As a common law crime, public (or ‘common’) nuisance proceedings were brought in the name of the Attorney-General. However, in the 16th century, English courts began to recognise public nuisance as a civil suit, actionable by private persons, provided plaintiffs could show that they had ‘suffered greater hurt or inconvenience than the generality have’ (this became the so-called ‘special damage rule’).
+
+Tracing the evolution of the tort of public nuisance in New Zealand, the Court noted that common law crimes were abolished in the colony in 1893 when criminal nuisance became an exclusively statutory offence. Civil actions for public nuisance continued, affirmed in cases such as the ‘leading authority in New Zealand on public nuisance’, Attorney-General v Abraham and Williams Ltd (1949).
+
+Turning to Smith’s claim of public nuisance, the Supreme Court agreed that the Court of Appeal had aptly identified the four key questions. It rejected submissions of the defendants challenging the Court of Appeal’s findings on items (a) (actionable public rights tenably pleaded) and (b) (independent illegality not required). It then turned to the more contentious findings on the third and fourth items, on both of which the Court of Appeal had ruled against Smith.
+
+The third ‘question’ concerned the ‘special damage rule’. As previously noted, the Court of Appeal had side-stepped the issue of whether a standing requirement for public nuisance claims remained appropriate in the contemporary New Zealand context. The Supreme Court had no qualms addressing the issue directly: it concurred with academic commentary that, in light of the departure from criminalisation of public nuisance and modern approaches to class actions and case management, ‘the rationales for the standing rule are not now particularly convincing’. The Court stated:
+
+We consider the special damage rule requires reconsideration in a 21st century context, in which the implications of ubiquitous harms such as pollution (including from GHGs) are more evident and better understood, and in which class actions and active judicial case management have developed and are better able to meet fears of an oppressive multiplicity of actions.
+
+The Court rejected the earlier courts’ findings that Smith could not satisfy the special damage requirement, however formulated. It held:
+
+Mr Smith has a tenable claim to meeting its present requirements because of his pleading of damage to coastal land at Mahinepua C in which he and others he represents claim both a legal interest and distinct tikanga interests. If the interests of many others, whether proprietary or tikanga, are likewise affected, that may say more about the gravity of the alleged tort than the propriety of entertaining it.
+
+The fourth and final question in the public nuisance analysis of ‘sufficient connection, or causation’ may well be the most contentious element of the entire claim. This overarching issue concerned potential limitations of the common law to respond to the described ‘existential crisis’ of climate change. At a more granular level, the Court needed to address doctrinal matters such as the relevance of and alternatives to conventional ‘but for’ causation requirements (including addressing the implications of multiple contributors to harm), and the question of relief.
+
+The Supreme Court’s position on the capacity of tort law to address climate change is a major departure from the earlier court findings. Implicitly rejecting the Court of Appeal’s view that ‘the issue of climate change cannot be effectively addressed through tort law’, the Supreme Court responded:
+
+It may indeed be beyond the capacity of the common law to resolve climate change in fact, but we are not presently convinced, at this stage of the proceeding, addressing only strike out, that the common law is incapable of addressing tortious aspects of climate change.
+
+The Court noted that the common law has previously faced and responded to other crises. The industrial revolution was of a ‘lesser scale’ to the climate crisis, but catalysed common law responses to ‘new, widespread risk and damage caused by air and water pollution and the escape of biohazards’. Therfore, Smith should be permitted to proceed to trial where the Court can assess, with the benefit of evidence and full argument, whether the common law might contribute, as it has done in the past, to responses to ‘newer technologies and newer harms’.
+
+On causation, substantiality, unreasonableness and remedy, the Court observed that ‘logic and experience suggest’ these issues represent the ‘fundamental battleground between the parties’. At the strike-out stage, it did not consider that these matters were necessarily fatal to the claim. On causation, it noted that it was at least arguable that the ‘but for’ test is not appropriate for a public nuisance claim. On the requirement that tortfeasors’ contributions to a public nuisance be ‘substantial’ and ‘unreasonable’ (a test not questioned in the judgment), ‘this remains a fundamental issue of fact for trial. We do not prejudge that issue here’. On the question of remedy, the Court attached some weight to the fact in this case, Smith has not sought damages, but rather, injunctive relief (‘an equitable remedy involving a substantial measure of discretion in the calibration of remedial impact’). Nor, at this stage, did it consider that the utility of declaratory relief should be dismissed.
+
+The Supreme Court’s overall conclusion on the tenability of the public nuisance claim was that ‘in sum’, it did ‘not consider the obstacles are so overwhelming as to meet the standard for strike out’:
+
+The consequence, therefore, is that [the defendants] must now submit to argument, and evidence, at trial. In this area, the common law must develop, if at all, in the fertile fields of trial, not on the barren rocks of a strike out application.
+
+2.3.2	Negligence
+
+Smith’s second cause of action is outlined in the amended statement of claim in the following terms: ‘the defendants owe the plaintiff (and persons like him) a duty to take reasonable care not to operate their business in a way that will cause the plaintiff loss by contributing to dangerous anthropogenic interference in the climate system’.
+
+As noted by Kysar, negligence claims against corporate emitters face a range of particular doctrinal challenges which, to date, have impeded success in common law courts. The first instance decision of the Federal Court of Australia in Sharma v Minister for the Environment was a rare example of judicial acceptance of a broadly configured duty of care on the part of a ministerial decision-maker assessing an application to approve the extension of an opencast coal mine. Greenhouse gas emissions from the mine extension were said to contribute materially to adverse impacts on vulnerable young people in Australia. However, the decision was overturned by the full Federal Court of Australia on appeal.
+
+At the High Court, Wylie J held that a negligence action would be ‘clearly untenable’. He ruled that the cause of action had no reasonable prospects of success on the grounds of lack of foreseeability, causation, proximity and having regard to policy considerations. The Court of Appeal differed from the High Court on the question of foreseeability (it accepted that it could be an issue for trial), but affirmed the first instance findings on proximity, causation and policy considerations.
+
+For the reasons explained previously, the Supreme Court decision said very little about the viability of negligence as a cause of action in Smith’s case. A review of submissions for and against the strike-out (together with the record of oral argument before the Supreme Court) shows that the central (although not only) point of contention concerned the element of proximity. Smith’s primary argument about proximity was that it was a matter to be decided at trial. At this stage of the proceedings, it was sufficient to acknowledge that the plaintiff was ‘part of an identifiable group (coastal Māori in Northland) subject to some “particular” or “distinctive” risk to that faced by the general public’. Counsel for the first to fifth defendants submitted that the Court of Appeal had correctly concluded that ‘the degree of proximity was insufficient to establish a duty of care: there was no physical or temporal proximity; no direct relationship; and no causal proximity’. Developing that point in oral submissions, he argued that the ‘very legal concept of proximity…in its express form in negligence, but also in its implicit form in public nuisance’ required ‘a real relationship between plaintiff and tortfeasor’; a relationship that did not exist between Smith and the defendants in the case.
+
+The Supreme Court’s decision to allow all three causes of action to proceed to trial means that a negligence claim remains ‘live’. As previously noted, oral commentary by at least one Supreme Court judge indicate a preliminary view that public nuisance would appear to better suit the claim. Legal, conceptual and evidentiary challenges concerning proximity (present most obviously—but not necessarily exclusively—in a negligence claim) seem to support this view, but its fate remains to be determined at trial.
+
+2.3.3	Climate system damage tort
+
+Smith’s third cause of action is presented in his amended statement of claim as follows:
+
+The defendants owe a duty, cognisable at law, to cease materially contributing to damage to the climate system, dangerous anthropogenic interference with the climate system, and the Adverse Effects of climate change through their emission of Greenhouse Gases into the atmosphere (or their production or exportation of coal in the case of BT Mining; and their production and supply of Fuel Products in the case of Channel NZ Refining and Z Energy).
+
+Wylie J’s first instance decision to allow this cause of action (resting on what he described as an ‘inchoate duty’) to proceed to trial reflected his ‘reluctan[ce] to conclude that the recognition of a new tortious duty which makes corporates responsible to the public for their emissions, is untenable’. The judge clearly had doubts about its prospects, but was unwilling to rule out the potential for the ‘evolution of the law of tort’, including the possibility that ‘the special damage rule in public nuisance could be modified’ and ‘that climate change science will lead to an increased ability to model the possible effects of emiss io n s’. The Court of Appeal shared neither Wylie J’s reluctance to prevent the opportunity for tort law’s engagement with climate change to evolve, nor his openness to doctrinal or evidential innovation. In its words, ‘the mere fact of novelty cannot be enough. Otherwise any claimant would be able to proceed to trial simply by asserting a new tort’.
+
+As with the negligence claim, the Supreme Court included little specific commentary on the proposed climate system damage tort, content to allow it to remain ‘live’ on the basis that to do so would not significantly add to the defendants’ burden at trial. However, some indications of how arguments and evidence might develop at trial can be gleaned from written submissions and the record of oral argument before the Supreme Court.
+
+A feature of the proposed tort that arose in oral arguments concerned its potential to operate on the basis of an entirely different approach to conventional tort law proximity, instead reflecting an ‘ecocentric as opposed to anthropocentric way of looking at harm in relation to the environment’. Making submissions in support of the relevance of tikanga to all three causes of action, Smith’s co-counsel Natalie Coates observed that ‘tikanga provides an alternative lens through which to look at wrongs and harms’. Acknowledging that tikanga is involved in responses to human-to-human harms, counsel continued:
+
+But we say pollution and harm involving the environment and the natural world are a different category of [wrongs] to te ao Māori…pollution directed, or harms directed at that environment do not tend to focus or have this focus on individualized relational proximity between two people.
+
+In an interchange between counsel for the first to fifth respondents and Supreme Court judges, counsel relayed his understanding that the previous noted submissions contemplated ‘a sort of duty to the environment generally, not really a duty to Mr Smith as such’, and that (in respect of the ‘tikanga element’), ‘the appellant’s case for the third cause of action was a discussion free of proximity’. A novel climate change tort that dispenses of conventional conceptions of human-to-human relational proximity, refashioned (as counsel for BT Mining put it) ‘a tort for injury to Gaia or the like’ would have far-reaching implications, the consideration of which is beyond the scope of this chapter. However, if the submissions before the Supreme Court are an indication of the future directions of the proceeding, the next phase promises to cover fascinating territory.
+
+2.3.4	Relief
+
+As explained in submissions, Smith seeks a range of remedies. First, a declaration that the defendants’ activities have ‘unlawfully caused or contributed to’ the relevant tort. Second, an injunction requiring the defendants take specified emissions reductions steps including achieving a net zero position by 2050. In the alternative, third is an injunction ‘which may be suspended’ requiring the defendants to ‘immediately cease emitting net emissions’. Fourth, a general request for ‘other relief as the Court determines appropriate to enable the mitigation of or adaptation to damage to climate systems contributed to by the defendants’.
+
+Relief occupied some time and attention at the Supreme Court hearing. Consistent with its preference for judicial economy in dealing with strike-out applications, (recognising that ‘the matter…may yet return to [it]’) the Court addressed the issue of relief only briefly in its decision. The one paragraph on relief (at the end of its analysis on public nuisance) hints at an inclination towards a flexible form of relief (that would appear consistent with a suspended injunction) as well as the option of declaratory relief.
+
+2.3.5
+
+Tikanga
+
+The role of tikanga in the proceeding developed as the case progressed through the courts. In the High Court, tikanga received only confined attention. There was no explicit reference to tikanga in the original statement of claim, but the matter was addressed in oral submissions as part of an explanation of Smith’s connection with the land in Northland pleaded as adversely impacted by climate change (including as a result of emissions associated with the defendants’ activities). Tikanga received two brief mentions in the High Court decision, simply recording that it formed part of the basis of Smith’s association with the land affected.
+
+By the Court of Appeal hearing, tikanga had assumed a more prominent role. Having received an indication from the Court that ‘tikanga Māori needed to be pleaded…if he intended to argue that it could inform the principles of tort l aw’, Smith’s counsel proposed a new clause in the Statement of Claim:
+
+Kaitiakitanga as a principle of tikanga Māori incorporates concepts of guardianship, protection and stewardship of the natural environment including recognising that a right in a resource carries with it a reciprocal obligation to care for its physical and spiritual welfare as part of an ongoing relationship.
+
+The Court of Appeal interpreted Smith’s argument on tikanga as ‘a principle and value that should infuse the court’s consideration of the issues in relation to all three causes of action’. Alongside that broader submission, Smith’s counsel argued that tikanga was relevant when considering whether Smith had experienced damage above and beyond that experienced by the general public: the ‘special damage rule’.
+
+The Court of Appeal was not moved by the amended tikanga pleading or argument. On the relevance of tikanga to the public nuisance special damage requirement, the Court rejected the proposition that Smith could claim harm above and beyond ‘many other people in New Zealand (or elsewhere in the world) who suffer the same interference, including landowners, other iwi and hapū’. The position was ‘not something that can be overcome by re-pleading or invoking concepts of tikanga’. Furthermore (and surprisingly, given that no evidence had been introduced on the issue), the Court provided its view on the implications of kaitiakitanga (a tikanga principle often translated as ‘guardianship’, but whose meaning is more complex than the English concept or term) to the claim. It stated ‘we consider that controlling climate change through regulatory means [as opposed to tort mechanisms] is consistent with kaitiakitanga’.
+
+The role and relevance of tikanga was addressed at length in oral argument before the Supreme Court, and in its decision. A significantly more detailed clause about tikanga was included in an updated proposed Statement of Claim, referencing additional tikanga principles beyond those included in the amended Claim before the Court of Appeal. A detailed analysis is beyond the scope of this chapter, but two points are highlighted following.
+
+First, departing from the approach taken in the lower courts, the Supreme Court had accepted, without hesitation, the relevance of tikanga to the matters raised in the pleading, and to the development of tort law in New Zealand generally (in the context of climate change). Justices Williams and Kós reached into New Zealand legal history, citing decisions from the 19th and early 20th centuries where New Zealand courts had acknowledged the relevance of tikanga in tort claims, and to the common law more generally.
+
+Unlike the Court of Appeal, the Supreme Court considered tikanga to be directly relevant to the question of standing and special damages in the context of the public nuisance claim. The Court accepted that ‘the specific loss pleaded by Mr. Smith in this case is in part tikanga-based’. The Court held that ‘the trial court will be required to engage with tikanga’.
+
+In broader terms, the Court also regarded tikanga as relevant to other causes of action, including the proposed climate system damage tort:
+
+[T]he trial court will need to grapple with the fact that Mr Smith purports to bring proceedings not merely as an alleged proprietor who has suffered loss, but as a kaitiaki [guardian] acting on behalf of the whenua [land], wai [water] and moana [ocean]—distinct entities in their own right. And it must consider some tikanga conceptions of loss that are neither physical nor economic. In other words, addressing and assessing matters of Tikanga simply cannot be avoided.
+
+Having accepted that tikanga was, in principle, legally relevant, the Court observed that evidence would need to be heard on the topic, potentially utilising ‘analytical methodolog[ies]’ employed in previous Supreme Court hearings. It concluded that in this context, ‘Mr Smith’s ultimate prospects at trial will depend, in part, on the quality of the evidence, including that in relation to tikanga’.
+
+2.4	Evidence and Climate Science
+
+Any discussion about the judicial treatment of climate change science in the Smith v Fonterra litigation should start with the premise that the courts’ decisions have all concerned interlocutory applications to strike out proceedings. In the strike-out context, the conventional position (uncontested as a matter of law) is that the plaintiff is entitled to have the courts ‘assume the pleaded material facts are true save for those that are entirely speculative and without foundation’. The defendants’ tactical decision to pursue strike-out applications meant that, at that stage of the litigation, Smith could focus on matters of principle without the onerous task of having to prove his factual allegations in evidence. At this stage of the litigation, Smith was able to focus argument on matters of principle without the onerous task of having to establish his factual allegations in evidence. Therefore, the Supreme Court decision to allow the claims to go to trial contains no findings on core evidentiary issues where Smith and the defendants are at odds, where tort claims in other jurisdictions have faltered. These include critical tenets of Smith’s claim, such as the existence and strength of any causal link between the activities of the defendants and climate change-related harm claimed by Smith.
+
+However—and in this regard, following a trend in climate change litigation both in New Zealand and other jurisdictions—each of the three judgments in the High Court, Court of Appeal and Supreme Court included introductory sections dealing with high-level findings from climate science. A five-paragraph section of Wylie J’s High Court judgment recorded key points from IPCC reports, including the statement that ‘unless substantial and rapid reductions in anthropogenic emissions occur, temperature rise will exceed 2°C and likely be substantially more’. Writing for the Court of Appeal, French J’s overview of climate science was comparatively briefer. In the first of four concise paragraphs, French J observed:
+
+Climate change is commonly described as the biggest challenge facing humanity in modern times. Its causes and its effects are now widely recognised, with scientists predicting that if greenhouse gas emissions keep increasing, the planet will eventually reach a point of no return.
+
+The remaining three paragraphs relating to foundational climate science were all qualified with the descriptors ‘contends’ or ‘alleged’. For example:
+
+Mr Smith alleges in the statement of claim that the release of greenhouse gases by the respondents is human activity that has contributed and will continue to contribute to dangerous anthropogenic interference with the climate system and to the adverse effects of climate change.
+
+[…]
+
+It is also alleged that poor and minority communities will be disproportionately burdened by the adverse effects of climate change. (emphasis added)
+
+The Supreme Court addressed matters of climate science in significantly more detail than either the High Court or Court of Appeal. Included in its judgment under the heading ‘Climate Change’ is a 14-paragraph summary of points which ‘may be taken as common ground or indisputable’. Unlike the Court of Appeal, the Supreme Court’s high-level overview of climate science includes no caveats or qualifying terms, nor indications that these matters might be revisited at trial. This includes statements such as:
+
+Climate change threatens human well-being and planetary health…the window of opportunity to ensure a liveable and sustainable future for all is rapidly closing. The choices made, and actions implemented, in this decade will have impacts both now and for thousands of years.
+
+The Court accepted as either common ground or indisputable that ‘between 3.3 and 3.6 billion people “live in contexts that are highly vulnerable to climate change”. Vulnerable communities, which historically have contributed the least to the problem, are being “disproportionately affected” by climate c h a n g e’. The Court also accepted that ‘the probability of “abrupt and/or irreversible changes” increases with higher global warming levels, as does the probability of low-likelihood outcomes that have potentially “very large adverse impacts”’.
+
+The treatment of general matters of climate science coming from the country’s highest court can be expected to influence not only lower courts in this matter, but also other claims on climate matters. However, as noted earlier, there remain fundamental questions of fact which will be fiercely contested, and proceedings before the High Court can be expected to involve the most comprehensive array of expert witnesses and competing expert evidence of any climate change case in New Zealand legal history.
+
+It is difficult to predict the outcome of that anticipated contest of evidence beyond noting that considerable challenges await both the plaintiff and the defendants at trial. The trial judge or judges also face the monumental task of navigating through a maze of complex evidence—judicial adjudication on contested factual matters will require an advanced level of sophistication and expertise.
+
+3.	REFLECTIONS
+
+3.1	Judicial Competence—The ‘Political Question’
+
+In jurisdictions around the world, the issue of the appropriateness of judicial assessment and determination of claims involving elements of climate change policy—in United States jurisprudence and legal commentary dubbed the ‘political question doctrine’—has been an obstacle for many climate change-related tort claims. In Smith v Fonterra, the Court of Appeal bluntly expressed its view: ‘Climate change provides a striking example of a polycentric issue that is not amenable to judicial resolution’. Five months before Smith’s hearing before the Supreme Court, Australian Federal Court judge Allsop CJ observed that ‘the posited duty throws up for consideration at the point of breach matters that are core policy questions unsuitable in their nature and character for judicial determination’ in Sharma (a decision overturning a first instance finding that the Australian Minister for the Environment owed a duty of care to Australian children when assessing an application to extract coal from a coal mine).
+
+The Supreme Court’s decision to allow Smith’s claim to proceed to trial appears to be a major departure from the approach taken in other courts on the issue of whether complex questions of polycentric climate policy are suitable for determination in judicial fora. It is a departure—a significant one—but it by no means follows that the Supreme Court has enabled the construction of a parallel judicial framework for control of emissions. This is contrary to the assertion of counsel for the first to fifth defendants, described as ‘creation of a parallel—and inconsistent—regulatory regime’ and characterised by the Court of Appeal as ‘ineffective and inefficient, and likely to be socially u nj u s t ’.
+
+It is helpful to distinguish between the substantive assessment of the intended tort claims and the question of remedies. As noted prior, Smith’s relief sought a range of remedies. As recognised in oral argument before the Supreme Court, it is conceivable that a trial court could reach a position that the activities of the defendants (or a subset of them) amount to tortious breaches, but, sensitive to separation of power principles, confine relief to a suspended injunction (‘personally favour[ed]’ by Smith’s counsel), or declaration. Both forms of relief would allow the legislative branch to intervene, maintaining a measure of ‘constitutional balance’ in which both judicial and legislative branches cooperate in legal and policy responses.
+
+3.2
+
+Tikanga Māori
+
+One of the features of the Supreme Court’s decision in Smith v Fonterra that has attracted worldwide curiosity is the affirmation of the relevance of Māori tikanga to evolving tort law doctrine in the climate change context. This interest is understandable. For many lawyers steeped in English legal traditions, the prospect of infusing tort law with a set of unfamiliar values and principles may be confronting, even bewildering.
+
+The Supreme Court’s affirmation of the relevance of tikanga to the evolving common law on public nuisance, negligence and beyond is not especially remarkable, nor should it have been unexpected (at least, to New Zealand lawyers). As documented in the decision, New Zealand judges have long accepted the place of tikanga in a variety of legal contexts, including tort claims. In this regard, the Supreme Court followed reasonable precedent from its own decisions, including Takamore, Trans-Tasman Resources, and Ellis as well as decisions of other New Zealand courts.
+
+As acknowledged in the Smith v Fonterra decision, tikanga has potential relevance to climate change-focused tort claims involving Māori at different levels. To the extent that a special damage requirement remains an element of public nuisance claims, evidence on tikanga, including ‘tikanga conceptions of loss that are neither physical nor economic’ may become a routine aspect of pleadings and trial process.
+
+Less certain but perhaps more intriguing is the potential for tikanga to more radically reshape tort doctrine, including (as addressed in submissions by Coates discussed previously) providing impetus for judicial adoption of an ‘alternative [tort] lens’ with reduced focus on ‘individualized relational proximity’ and greater weight given to ecocentric conceptions of harm and proximity. This type of approach would align with the view of academics such as Maria Hook and others who, writing in a 2021 publication cited in submissions for Smith, considered that ‘there is a sound basis for extending a new tort to the environment to climate harm’. Analysis of this potential development is beyond the scope of this chapter, but the author awaits the next chapter of these proceedings with anticipation, alongside existing and prospective litigants, defendants, jurists and legal commentators in New Zealand and further afield.
+
+3.3	Is It Worth It?
+
+As discussed in this chapter, while the Supreme Court’s decision enabling Smith’s claim to proceed to trial represents a major development in climate litigation in New Zealand, a positive substantive outcome is far from certain. Multiple procedural, doctrinal and evidential obstacles await Smith at trial, and very likely, in subsequent appeals. Even if Smith is able to secure rulings in his favour, injunctive relief may be elusive. Additionally, the spectre of legislative intervention will hover over the (likely years of) proceedings.
+
+The following questions arise: ‘Is it worth it?’ Would the energy, time and resources taken up in the next phase of the proceeding be better directed elsewhere? Emphatic responses from climate litigation sceptics such as Australian environmental and climate change lawyer Guy Dwyer are: ‘No’, and ‘Yes’, respectively. In Dwyer’s words, ‘Climate litigation is too slow, ad hoc, and piecemeal to serve as an effective tool for mitigating the causes of climate change. Any effective regulatory approach to climate change must be driven primarily by a top-down plan’. Although primarily focused on judicial review rather than private law actions, New Zealand academic and former Prime Minister Geoffrey Palmer has commented in a similar vein that ‘the scope for improving the quality of climate change stewardship via the courts is limited…Here and there the courts may give policy a nudge, but do not expect quantum leaps…’
+
+While these observations are worth considering, success, in litigation as in other spheres, can be measured in different ways. Securing a tightly constructed injunction requiring seven of New Zealand’s largest emitters to curb their contribution to climate change would not be the only meaningful outcome of the Smith v Fonterra case. Another consequence of a merits trial testing Smith’s claims largely independent of the final result is a greater measure of transparency concerning the defendants’ corporate knowledge, actions and inaction on climate change issues. In academic commentary, Salmon noted ‘the ability to compel discovery allows scrutiny of parties’ claimed positions in a way that would quickly collapse much of what has been said to cloud understanding of climate change and knowledge of it by major polluters’.
+
+The transparency enhancing function of discovery continues at trial, where both corporate representatives and expert witnesses present and are questioned on evidence under oath. Speaking extrajudicially, New Zealand Supreme Court judge Glazebrook J has acknowledged the limitations on courts’ contribution to climate governance, but also observed that ‘the courts are also fora where evidence is presented, there is (usually) rational argument based on that evidence and a reasoned judgment follows. This may be missing from more general public and political discourse’.
+
+Dispassionate scrutiny of contested evidence about corporate responses and contributions to climate change-related harm as well as contested matters of materiality, causation, proximity and other aspects of climate science relevant to New Zealand would be useful outcomes of a trial process. Finally, confronting the potential for a ‘no liability’ outcome, a carefully analysed, clearly articulated judgment which identifies gaps or shortcomings in legal and political frameworks could be a critical contribution to both the design of climate governance and the strategies for non-government, corporate and public actors in this area. As Ewing and Kysar observe:
+
+Rather than counseling against common law adjudication, therefore, the complexity and enormity of the climate change problem counsel in its favor, in order that baseline norms of responsibility—whatever their content—may be more clearly specified as public and private actors embark on what undoubtedly will be a centuries-long struggle to deal with greenhouse gas emissions and their impacts.
+
+1 Smith v Fonterra Co-Operative Group Ltd [2024] NZSC 5, [2024] 1 NZLR 134 (Smith v Fonterra (Supreme Court)).
+
+2	See e.g. Eva Corlett, ‘The Māori Climate Activist Breaking Legal Barriers to Bring Corporate Giants to Court’ The Guardian (6 March 2024) <www.the-guardian.com/world/2024/mar/06/mike-smith-maori-climate-activist-right-to-sue-companies> accessed 4 January 2025; Sharon Bretkelly, ‘Extraordinary Climate Claim Has the World Watching’ RNZ (21 February 2024) <www.rnz.co.nz/programmes/the-detail/story/2018926685/world-first-climate-action-in-nz-s-top-court> accessed 4 January 2025.
+
+3	See e.g. Paula Reisdorf, ‘Māori Activist Wins Right to Sue Major New Zealand Polluters’ (CorpWatch, 16 February 2024) <www.corpwatch.org/article/maori-activist-wins-right-sue-major-new-zealand-polluters> accessed 4 January 2025.
+
+4 See e.g. Sam Bookman, ‘Smith v Fonterra and the Climatisation of Tort Law’ [2024] Modern L Rev 1468; Douglas A Kysar, ‘The Duty of Climate Care’ (2024) 73 DePaul L Rev 487; Jacob Lerner, ‘Some Objections to Smith v Fonterra’ [2024] NZ Law J 185–189; Caroline E Foster, ‘Tort Law and New Zealand’s Corporate Greenhouse Gas Emissions’ (Verfassungsblog, 17 March 2024) <http://verfas-sungsblog.de/tort-law-and-new-zealands-corporate-greenhouse-gas-emissions/> accessed 4 January 2025.
+
+5	Russel Norman, ‘Huge Win for the Climate in Smith v Fonterra Supreme Court Ruling’ (Greenpeace Aotearoa, 7 February 2024) <www.greenpeace.org/aotearoa/press-release/smith-vs-fonterra-supreme-court-ruling-win/> accessed 4 January 2025.
+
+6	Oliver Hartwich, ‘Absurd: NZ Courts Can Now Decide on Climate Change’, The Australian (15 February 2024) <www.theaustralian.com.au/commentary/absurd-new-zealand-courts-can-now-decide-on-climate-change/news-story/b336698c31b25b69eaf174fbbe61efdb> accessed 4 January 2025.
+
+7 Maruia Society Inc v Whakatane District Council (1991) 15 NZTPA 65 (Maruia). Vernon Rive - 9781035343188
+
+8	United Nations Framework Convention on Climate Change 1771 UNTS 107 (opened for signature 4 June 1992, entered into force 21 March 1994) (UNFCCC).
+
+9 Maruia (n 7) [21] (Doogue J): ‘Whether the evidence at present available in respect of matters such as the “greenhouse” effect is anything more than conjectural I do not know’.
+
+10	For an example of a national authority see Hon Simon Upton, ‘Air Discharge Permit Taranaki Combine Cycle Power Station: Decision of Hon Simon Upton Minister for the Environment’ (Ministry for the Environment, 23 March 1995). For an example of an appeal from a decision of a regional authority see e.g. Environmental Defence Society v Taranaki Regional Council [2002] NZEnvC 441.
+
+11	See e.g. Environmental Defence Society v Auckland Regional Council [2002] NZRMA 492; [2002] NZEnvC 315; (2003) 9 ELRNZ 1.
+
+12	See e.g. Greenpeace New Zealand Inc v Northland Regional Council (2006) 12 ELRNZ 377, [2007] NZRMA 87.
+
+13	See e.g. Greenpeace New Zealand Inc v Genesis Power Ltd [2008] NZSC 112. For an overview of climate change litigation in New Zealand to 2020, see eg Davey Salmon, ‘Thoughts on Climate Litigation in New Zealand’ in Simon Mount and Max Harris (eds), The Promise of Law: Essays Marking the Retirement of Dame Sian Elias as Chief Justice of New Zealand (LexisNexis NZ Limited 2020) 152–157.
+
+14	See e.g. Fore World Developments Ltd v Napier City Council Environment Court 13 April 2006 ENC Wellington W29/06, [2006] ELHNZ 143 [73]–[74] (IPCC global estimates for sea-level rise accepted by the Environment Court in proceedings concerning zoning of land in coastal hazards area).
+
+15	Section 4 of the Resource Management (Energy and Climate Change) Amendment Act 2004 inserted a statutory definition of ‘climate change’ into s 2 of the Resource Management Act.
+
+16 Meridian Energy Ltd v Central Otago District Council (2011) 1 NZLR 482 [157] (Chisholm and Fogarty JJ). Vernon Rive - 9781035343188
+
+17	Jacqueline Peel and others, ‘“Next Generation” Climate Change Litigation in Australia’ in Jolene Lin and Douglas A Kysar (eds), Climate Change Litigation in the Asia Pacific (1st edn, Cambridge University Press 2020) 176.
+
+18	ibid. A high-profile example is the appeal dismissed in a majority judgment by the Supreme Court of an unsuccessful application for a declaration of the relevance of indirect emissions from the overseas burning of coal mined in New Zealand: West Coast ENT Inc v Buller Coal Ltd (2014) 1 NZLR 32; [2013] NZSC 87.
+
+19	Jacqueline Peel and others (n 17) 181.
+
+20 Thomson v Minister for Climate Change Issues [2017] NZHC 733, [2018] 2 NZLR 160.
+
+21	ibid [178].
+
+22 Mataatua District Māori Council v New Zealand [2016] WAI 2607. Vernon Rive - 9781035343188
+
+23	Waitangi Tribunal Climate Change Priority Inquiry, WAI 3325; see <www.waitangitribunal.govt.nz/en/inquiries/kaupapa-inquiries/climate-change-priority-inquiry>.
+
+24 All Aboard Aotearoa Inc v Auckland Transport [2022] NZHC 1620.
+
+25 Students for Climate Solutions Incorporated v Minister of Energy and Resources [2022] NZHC 2116; [2024] NZCA 152.
+
+26 Lawyers for Climate Change Action NZ Incorporated v Minister of Climate Change [2023] NZHC 1835.
+
+27 Smith v Attorney-General [2022] NZHC 1693 (Smith v Fonterra (High Court)); [2024] NZCA 692 (Smith v Fonterra (Court of Appeal)).
+
+28	Statista, ‘Per capita greenhouse gas emissions in OECD countries in 2023’ <stati sta.c om/st atist ics/4 78783 /lead ing-c ountr ies-b ased-on-pe r-cap ita-g reenhouse-gas-e missi ons/> accessed 2 January 2024.
+
+29	Emissions Database for Global Atmospheric Research (EDGAR), ‘GHG emissions of all world countries 2024 report’ <edgar .jrc. ec.eu ropa. eu/re port_2024? vis=g hgtot #emis sions _table> accessed 12 January 2025.
+
+30	Stats NZ ‘National population estimates: At 30 September 2023’ <www.stats.govt.nz/information-releases/national-population-estimates-at-30-septem-ber-2023/> accessed 12 January 2025. Vernon Rive - 9781035343188
+
+31	Ministry of Business, Innovation and Employment, Energy in New Zealand 2024 (2024) 6.
+
+32	New Zealand’s Greenhouse Gas Inventory, New Zealand’s Greenhouse Gas Inventory 1990–2022 (Ministry for the Environment 2024) 36.
+
+33	For summary of early targets adopted or accepted between 1990 and 2011, see Vernon Rive, ‘New Zealand Climate Change Regulation’ in Alastair Cameron (ed), Climate Change Law and Policy in New Zealand (LexisNexis NZ Ltd 2011) 178–179.
+
+34	New Zealand Submission under the Paris Agreement. ‘New Zealand’s Nationally Determined Contribution’ updated 4 November 2021 <https://unfccc.int/sites/default/files/NDC/2022-06/New%20Zealand%20NDC%20November%202021.pdf>.
+
+35 Climate Change Response Act 2004, s 5Q.
+
+36 Climate Change Response Act 2004, s 5X. Vernon Rive - 9781035343188
+
+37	Alastair Cameron and Vernon Rive, ‘Emission Trading: Setting the Scene’ in Alastair Cameron (ed), Climate Change Law and Policy in New Zealand (LexisNexis NZ 2011).
+
+38	See e.g. Catherine Leining and others, ‘The New Zealand Emissions Trading Scheme: Critical Review and Future Outlook for Three Design Innovations’ (2020) 20 Climate Policy 246. For a recent blunt assessment of the ETS from the outgoing Chair of the New Zealand Climate Change Commission, see Shannon Williams, ‘“The Emissions Trading Scheme is Broken”: Carr’ Carbon News (2024).
+
+39 Climate Change Response (Emissions Trading Scheme Agricultural Obligations) Amendment Act 2024.
+
+40	Draft Amended Statement of Claim, 15 June 2022, attached to Davey Salmon KC and others, ‘Appellant’s Synopsis of Submissions on Appeal’ (15 June 2022) [69].
+
+41	New Zealand’s Greenhouse Gas Inventory, New Zealand’s Greenhouse Gas Inventory 1990–2020 (Ministry for the Environment 2022) xxiv.
+
+42	New Zealand’s Greenhouse Gas Inventory (n 32). Vernon Rive - 9781035343188
+
+43	Matthew Palmer, ‘Constitution – What is a constitution?’, Te Ara – the Encyclopedia of New Zealand’ <www.TeAra.govt.nz/en/constitution/page-1> (accessed 8 January 2025). But see Janet McLean, ‘The Unwritten Political Constitution and Its Enemies’ (2016) 14 Intl J Constitutional L 119, 120.
+
+44 Bruce Harris, New Zealand Constitution: An Analysis in Terms of Principles (Thomson Reuters New Zealand 2018) 18.
+
+45	Jacinta Ruru and others, The Aotearoa New Zealand Legal System: Structures and Processes (7th LexisNexis NZ Limited 2022) 125.
+
+46	Geoffrey Palmer and Matthew Palmer, Bridled Power: New Zealand’s Constitution and Government (4th edn, Oxford University Press 2004) 5.
+
+47	See Jacinta Ruru and others (n 45) 114–124.
+
+48 English Laws Act 1858, s 1. The ‘Law of England’ includes, of course, common law. See Philip Joseph, Joseph on Constitutional and Administrative Law (5th edn, Thomson Reuters New Zealand 2021) 32–33. The current position on the application of the ‘common law of England’ in New Zealand is statutorily regulated in the Imperial Laws Application Act 1988, s 5.
+
+49	See Matthew Palmer and Dean Knight, ‘Parliament’ in Constitution of New Zealand: A Contextual Analysis (Hart Publishing 2021) 107–136.
+
+50	A useful overview of the process and outcomes of New Zealand’s 2023 election is in Stephen Levine (ed), Back on Track?: The New Zealand General Election of 2023 (Te Herenga Waka University Press 2024). Vernon Rive - 9781035343188
+
+51	The other two countries without a codified constitution are the United Kingdom and Israel.
+
+52	David McGee, Parliamentary Practice in New Zealand (4th edn, Oratia Media Ltd 2021) para 41.1.1.
+
+53	Matthew Palmer and Dean Knight, Constitution of New Zealand: A Contextual Analysis (Hart Publishing 2021) 126.
+
+54	See Andrew S Butler and Petra Butler, ‘Background to and History of the New Zealand Bill of Rights Act 1990’ in The New Zealand Bill of Rights Act: A Commentary (2nd edn, LexisNexis NZ Limited 2015) 15–47.
+
+55 New Zealand Bill of Rights Act 1990, s 4.
+
+56 Attorney-General v Taylor [2018] NZSC 104, (2019) 1 NZLR 213.
+
+57 New Zealand Bill of Rights (Declarations of Inconsistency) Amendment Act 2022.
+
+58	See Vincent O’Malley, The New Zealand Wars | Ngā Pakanga o Aotearoa (Bridget Williams Books 2019). Vernon Rive - 9781035343188
+
+59	An example of an early case cited by the Supreme Court is James Reynolds v Simon Tuangau West Coast Times (New Zealand, 8 August 1866): Smith v Fonterra (Supreme Court) [184]–[185]. See generally Te Aka Matua o te Ture | Law Commission, He Poutama (NZLC SP24 2023) [5.27]–[5.32].
+
+60	ET Durie, ‘Will the settlers settle? Cultural conciliation and law’ (1996) 8 Otago L Rev 449 at 452.
+
+61	Hirini Moko Mead, ‘The Nature of Tikanga’ (paper presented to Mai i te Ata Hāpara Conference, Te Wānanga o Raukawa, Otaki, 11–13 August 2000) at 3–4.
+
+62 Wi Parata v Bishop of Wellington (1878) 3 NZ Jur (NS) SC 72 [74] (Prendergast CJ) holding that pre-European settlement Māori were ‘without any kind of civil government, or any settled system of law’.
+
+63	Law Commission Te Aka Matua o te Ture, Māori Custom and Values in New Zealand Law (NZLC SP9 2001).
+
+64	Notable examples include: Takamore v Clarke [2012] NZSC 116, (2013) 2 NZLR 733 (Takamore); Proprietors of Wakatū v Attorney-General [2017] NZSC 17, (2017) 1 NZLR 423; Ngāti Whātua Ōrākei Trust v Attorney-General [2018] NZSC 84, (2019) 1 NZLR 116; Trans-Tasman Resources Ltd v Taranaki-Whanganui Conservation Board [2021] NZSC 127 (Trans-Tasman); (2021) 23 ELRNZ 47; Peter Hugh McGregor Ellis v R [2022] NZSC 114 (Ellis).
+
+65	See ‘Tikanga and Statute Law’ in Law Commission Te Aka Matua o te Ture, He Poutama (NZLC SP24, NZLC SP24 2023) ch 6. Vernon Rive - 9781035343188
+
+66	Davey Salmon KC and others (n 40) [5].
+
+67	For useful background on Mike Smith and the case, see Pete McKenzie, ‘How an Old British Law May Hold New Zealand’s Biggest Polluters to Account’, New Zealand Geographic (2024) <www.nzgeo.com/stories/how-an-old-brit-ish-law-may-hold-new-zealands-biggest-polluters-to-account/> accessed 30 December 2024.
+
+68	Iwi Chairs Forum Secretariat, ‘Sharing The Vision of Kotahitanga’ (Iwi Chairs Forum, no date) <https://iwichairs.maori.nz/tikanga/> accessed 12 January 2025.
+
+69 Smith v Attorney-General [2024] NZCA 692 [2] (Mallon J) (Smith v Attorney General (Court of Appeal)). Vernon Rive - 9781035343188
+
+70 Smith v Attorney-General [2022] NZHC 1693.
+
+71 Smith v Attorney-General (Court of Appeal) (n 69).
+
+72	ibid [102], [132], [151].
+
+73	Davey Salmon KC and others (n 40) [7]. Commenting on the emitter status of the defendants, the Supreme Court noted ‘it is here beyond question that the respondents are either very substantial emitters of GHGs or are (or have been) very substantial suppliers of fossil fuels that release GHGs when burned by others’: Smith v Fonterra Co-Operative Group Ltd (Supreme Court) (n 1) [155]. Vernon Rive - 9781035343188
+
+74	Channel Infrastructure, ‘We are Chanel Infrastructure’ <https://channelnz.com/> accessed 12 January 2025.
+
+75	Siena Yates, ‘Michael versus the Goliaths’ E-Tangata (18 February 2024) <https://e-tangata.co.nz/comment-and-analysis/michael-versus-the-goliaths/> accessed 30 December 2024.
+
+76 Smith v Fonterra (Supreme Court) (n 1) [58]. Vernon Rive - 9781035343188
+
+77	Draft Amended Statement of Claim (n 40) [84].
+
+78 Smith v Fonterra (Court of Appeal) (n 27) [58].
+
+79 R v Rimmington [2005] UKHL 63, [2006] 1 AC 459.
+
+80 Smith v Fonterra (Court of Appeal) (n 27) [60]–[93].
+
+81 Smith v Fonterra (High Court) (n 27) [56]–[73].
+
+82 Smith v Fonterra (Court of Appeal) (n 27) [59].
+
+83	ibid [93].
+
+84	ibid [69]. Vernon Rive - 9781035343188
+
+85	ibid [72].
+
+86	ibid [75], [82], [78].
+
+87	ibid [84].
+
+88	ibid [87].
+
+89	ibid [88].
+
+90	ibid [89]–[90].
+
+91	During the Supreme Court hearing, KÛs J remarked that he regarded public nuisance as ‘the real battleground in this case’. While the Judge took care to clarify that this was his view, the focus on public nuisance largely to the exclusion of an analysis of negligence and the proposed climate system tort suggests that the rest of the Court may have been inclined towards this view: Smith v Fonterra (Supreme Court) (n 1) transcript 9. See also transcripts 213, 240. Vernon Rive - 9781035343188
+
+92 Smith v Fonterra (Supreme Court) (n 1) [175].
+
+93	ibid.
+
+94	ibid [176].
+
+95	ibid [103].
+
+96	ibid [105].
+
+97	ibid [108].
+
+98 Attorney-General v Abraham and Williams Ltd [1949] NZLR 461 (CA).
+
+99 Smith v Fonterra (Supreme Court) (n 1) [144].
+
+100	ibid [147]. Vernon Rive - 9781035343188
+
+101 Smith v Fonterra (Court of Appeal) (n 27) [87].
+
+102	ibid [149] citing Carolyn Sappideen and Prue Vines (eds), Fleming’s The Law of Torts (10th edn, Thomson Reuters 2011) 490.
+
+103	ibid [151].
+
+104	ibid [152]. Vernon Rive - 9781035343188
+
+105 Smith v Fonterra (Court of Appeal) (n 27) [28].
+
+106 Smith v Fonterra (Supreme Court) (n 1) [154].
+
+107 Smith v Fonterra (Supreme Court) (n 1) [156].
+
+108	ibid [157].
+
+109	ibid [166].
+
+110	ibid [170].
+
+111	ibid [165].
+
+112	See e.g. ibid [111], [147], [168].
+
+113	ibid [169].
+
+114	ibid [171].
+
+115	ibid. Vernon Rive - 9781035343188
+
+116	ibid [173].
+
+117	Draft Amended Statement of Claim (n 40) [90].
+
+118	See Douglas A Kysar, ‘What Climate Change Can Do about Tort Law’ [2011] Environmental L 1. For a more recent analysis including commentary on the Smith v Fonterra litigation, see Douglas A Kysar, ‘The Duty of Climate Care’ (2023) 73 DePaul L Rev 487.
+
+119	See Sharma v Minister for the Environment [2021] FCA 560 [76] (Bromberg J), [513].
+
+120 Minister for the Environment v Sharma and others (2023) 4 LRC 1.
+
+121 Smith v Fonterra (High Court) (n 27) [100].
+
+122	ibid [74]–[100]. Vernon Rive - 9781035343188
+
+123 Smith v Fonterra (Court of Appeal) (n 27) [100] (French J).
+
+124	ibid [103].
+
+125	ibid [113].
+
+126	ibid [116].
+
+127	Davey Salmon KC and others (n 40) [119]–[131], [160]; DR Kalderimis and others, Smith v Fonterra (Supreme Court), ‘Synopsis of submissions for first to fifth respondents’ (20 July 2022) [118]–[120]; Smith v Fonterra (Supreme Court) (n 1) transcript 28, 45, 81, 89, 156, 170, 225, 231, 238–239, 246, 249, 253, 374.
+
+128	Davey Salmon KC and others (n 40 [28]). Counsel for Smith also submitted at [123] that ‘the pleaded knowledge of actual risk is a significant indicator of sufficient proximity’, at [125] that ‘vulnerability is a factor particularly relevant to the proximity inquiry’, and at [160] that ‘the tikanga approach to proximity between the perpetrator and victim of “hara” [an issue or cause] is more expansive than that traditionally adopted by common law torts’.
+
+129	DR Kalderimis and others (n 127) [118].
+
+130 Smith v Fonterra (Court of Appeal) (n 27). Vernon Rive - 9781035343188
+
+131	This appears to be acknowledged in a 2022 academic publication by David Bullock, one of Smith’s co-counsel in the Fonterra proceeding. Writing in the Modern Law Review, Bullock conceded that ‘climate change poses a plaintiff problem and a defendant problem for the application of tort law’, and posed the rhetorical question ‘can tort law draw conceptual boundaries as to parties that enable it to be both workable and relational?’ The article proceeds to outline how both plaintiff and defendant ‘problems’ may be overcome through public nuisance doctrine: David Bullock, ‘Public Nuisance and Climate Change: The Common Law’s Solutions to the Plaintiff, Defendant and Causation Problems’ (2022) 85 Modern L Rev 1136, 1137.
+
+132	Draft Amended Statement of Claim (n 40) [98].
+
+133 Smith v Fonterra (High Court) (n 27) [103].
+
+134	ibid [102], [103].
+
+135	ibid [103].
+
+136 Smith v Fonterra (Court of Appeal) (n 27) [124]. Vernon Rive - 9781035343188
+
+137 Smith v Fonterra (Supreme Court) (n 1) [175].
+
+138 Smith v Fonterra (Supreme Court) (n 1) transcript 89 (Natalie Coates).
+
+139	ibid [87]–[88].
+
+140 Smith v Fonterra (Supreme Court) transcript 248–249 (Daniel Kalderimis).
+
+141 Smith v Fonterra (Supreme Court) transcript 374 (RJ Gordon). Vernon Rive - 9781035343188
+
+142	Davey Salmon KC and others (n 40) [164].
+
+143	Draft Amended Statement of Claim 15 June 2022, (n 40) [89(a)], [97(a)], [99(a)].
+
+144	ibid [89(b)], [97(b)], [99(b)].
+
+145	ibid [89(c)], [97(c)], [99(c)].
+
+146	ibid [89(d)], [97(d)], [99(d)].
+
+147 Smith v Fonterra (Supreme Court) (n 1) [143].
+
+148	ibid [171], referring to ‘an equitable remedy involving a substantial measure of discretion in the calibration of remedial impact’.
+
+149	ibid: ‘the utility of the declaration of inconsistency jurisdiction in public law suggests the court should not dismiss the power of purely declaratory relief in private law’.
+
+150	In submissions before the Supreme Court, counsel for Smith explained ‘Mr Smith did not initially “plead” tikanga Māori on the understanding that, as it forms part of the laws of New Zealand, there was no need to do so’ (Davey Salmon KC (n 40) [51]). Vernon Rive - 9781035343188
+
+151 Smith v Fonterra (High Court) (n 27) [5].
+
+152	ibid [5], [60].
+
+153	Davey Salmon KC and others (n 40) [51].
+
+154 Smith v Fonterra (Court of Appeal) (n 27) [7].
+
+155	ibid [8].
+
+156	ibid [57].
+
+157	ibid [82].
+
+158	ibid.
+
+159	See eg Law Commission Te Aka Matua o te Ture (n 65) [3.116—3.119].
+
+160 Smith v Fonterra (Court of Appeal) (n 27) [34]. Vernon Rive - 9781035343188
+
+161	At the Supreme Court, leading Māori lawyer Natalie Coates was part of the legal team for Smith and addressed the court about the tikanga dimensions of the case. Te Hunga Rōia Māori Aotearoa | The Māori Law Society was granted leave to participate as an intervener, and senior Māori barrister Matanuku Mahuika delivered submissions focusing on Māori tikanga: see MK Mahuika and HK Irwin-Easthope, Smith v Fonterra (Supreme Court), ‘Submissions for Te Hunga Rōia Māori o Aotearoa (The Māori Law Society)’ (22 June 2022). For the Court’s analysis of tikanga, see especially: Smith v Fonterra (Supreme Court) (n 1) [59]– [61], [151], [169], [177]–[189].
+
+162	Draft Amended Statement of Claim 15 June 2022, above (n 40) [82].
+
+163 Smith v Fonterra (Supreme Court) (n 1) [177]–[189].
+
+164	ibid [182].
+
+165	ibid [188] (footnote omitted). Vernon Rive - 9781035343188
+
+166	The Court referred in particular to Ellis v R (Continuance) [2022] NZSC 114, (2022) 1 NZLR 239 [121]–[125] (Glazebrook J), [181] (Winkelmann CJ) and [261]–[273] (Williams J).
+
+167 Smith v Fonterra (Supreme Court) (n 1) [189].
+
+168 Smith v Fonterra (Court of Appeal) (n 27) [38], cited with apparent approval at Smith v Fonterra (Supreme Court) (n 1) at [74].
+
+169	In New Zealand, see e.g. Thomson v Minister for Climate Change Issues [2017] NZHC 733, (2018) 2 NZLR 160 [8]–[18]; Hauraki Coromandel Climate Action Inc v Thames-Coromandel District Council [2021] NZRMA 22 [3]–[7]. In other jurisdictions, see eg Milieudefensie et al v Shell Plc (Court of Appeal The Hague, 12 November 2024) [3.2]–[3.13]; Verein KlimaSeniorinnen Schweiz and Others v Switzerland (ECtHR, 9 April 2024) [64]–[120]. Vernon Rive - 9781035343188
+
+170 Smith v Fonterra (High Court) (n 27) [28(e)].
+
+171 Smith v Fonterra (Court of Appeal) (n 27) [2].
+
+172	ibid [4].
+
+173 Smith v Fonterra (Supreme Court) (n 1) [13]–[26].
+
+174	ibid [14]. Vernon Rive - 9781035343188
+
+175	ibid [18] (footnotes omitted).
+
+176	ibid [22].
+
+177	See e.g. Amelia Thorpe, ‘Tort-Based Climate Change Litigation and the Political Question Doctrine’ (2008) 24 J Land Use & Environmental L 79.
+
+178	See e.g. Native Village of Kivalina v ExxonMobil Corp, 696 F.3d 849, 854 (9th Cir 2012) [7]; Minister for the Environment v Sharma (2022) 400 ALR 203 [15], [17]. See also the discussion (in an extrajudicial context) by Justice Susan Glazebrook in ‘The Role of Judges in Climate Governance and Discourse’ (paper for Asia-Pacific Judicial Conference on Climate Change, November 2020) cited in submissions to the Supreme Court for the first to fifth defendants: DR Kalderimis and others (n 127) n 13. Vernon Rive - 9781035343188
+
+179 Smith v Fonterra (Court of Appeal) (n 27) [26].
+
+180 Minister for the Environment v Sharma (2022) 400 ALR 203 [7].
+
+181	Synopsis of submissions for first to fifth respondents (n 127) [51].
+
+182 Smith v Fonterra (Court of Appeal) (n 27) [35].
+
+183	See eg, Smith v Fonterra (Supreme Court) (n 1) transcript 70.
+
+184	ibid 68.
+
+185	The term was offered by counsel for Smith: ibid [70]. Vernon Rive - 9781035343188
+
+186 Smith v Fonterra (Supreme Court) (n 1) [177]–[189].
+
+187 Takamore (n 64).
+
+188 Trans-Tasman Resources (n 64).
+
+189 Ellis (n 64).
+
+190	See Law Commission Te Aka Matua o te Ture (n 65) 168–210.
+
+191 Smith v Fonterra (Supreme Court) (n 1) [177]–[188].
+
+192 Smith v Fonterra (Supreme Court) (n 1) transcript 87–88 (Natalie Coates).
+
+193	Davey Salmon KC and others (n 40) n 227.
+
+194	Maria Hook and others, ‘Tort to the Environment: A Stretch Too Far or a Simple Step Forward?’ (2021) 33 J Environmental L 195, 209. Vernon Rive - 9781035343188
+
+195	See Stephen Mills, ‘Legislating to Stop Climate Claim Unwise’ [5 March 2024] Capital Letter.
+
+196	Guy Dwyer, ‘Climate Litigation: A Red Herring among Climate Mitigation Tools’ in Benoit Mayer and Alexander Zahar (eds), Debating Climate Law (Cambridge University Press 2021) 133–34.
+
+197	Sir Geoffrey Palmer, ‘Can Judges Make a Difference? The Scope for Judicial Decisions on Climate Change in New Zealand Domestic Law’ (2018) 49 Victoria University of Wellington L Rev 191, 204. Vernon Rive - 9781035343188
+
+198	Davey Salmon (n 13) 151.
+
+199	Susan Glazebrook, ‘The Role of Judges in Climate Governance and Discourse’ (Asia Pacific Judicial Conference on Climate Change: Adjudication in the Time of COVID-19, Virtual, November 2020) 19.
+
+200	ibid [25].
+
+201	Benjamin Ewing and Douglas A Kysar, ‘Prods and Pleas: Limited Government in an Era of Unlimited Harm’ (2011) 121 Yale LJ 350, 356. Vernon Rive - 9781035343188

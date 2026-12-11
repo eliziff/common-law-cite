@@ -9,12 +9,43 @@ use std::ops::Range;
 use crate::prefilter::Screened;
 use std::sync::{LazyLock, OnceLock};
 
+/// Linear `regex::Regex` when an extractor has no lookaround/backreference; `fancy_regex` fallback otherwise.
+enum UsRegex {
+    Linear(regex::Regex),
+    Backtracking(Box<CompiledGrammar>),
+}
+
+impl UsRegex {
+    fn compile(index: usize, pattern: &str, ecmascript: bool) -> Self {
+        let rust_pat = if ecmascript {
+            pattern.to_owned()
+        } else {
+            pattern.replace("(?P<", "(?<").replace("{,", "{0,")
+        };
+        if let Ok(re) = regex::RegexBuilder::new(&rust_pat)
+            .size_limit(4 << 20)
+            .dfa_size_limit(4 << 20)
+            .build()
+        {
+            return Self::Linear(re);
+        }
+        let compiled = if ecmascript {
+            legal_grammar::compile_ecmascript_backtracking_pattern("source extractor", pattern, "")
+        } else {
+            legal_grammar::compile_python_pattern(pattern, "")
+        };
+        Self::Backtracking(Box::new(
+            compiled.unwrap_or_else(|error| panic!("reporter extractor {index}: {error}")),
+        ))
+    }
+}
+
 /// What an extractor builds the first time a text names its reporter: the literals one of which every
 /// match of its pattern contains, the compiled pattern, and the editions it reads exactly and (the others) by variation.
 #[derive(Default)]
 struct Compiled {
     literals: OnceLock<Option<AhoCorasick>>,
-    pattern: OnceLock<Box<CompiledGrammar>>,
+    pattern: OnceLock<UsRegex>,
     editions: OnceLock<(Vec<SourceEdition>, Vec<SourceEdition>)>,
 }
 
@@ -49,7 +80,25 @@ fn join(into: &mut Vec<SourceEdition>, editions: impl IntoIterator<Item = Source
 }
 
 fn compact(text: &str) -> String {
-    text.chars().filter(|c| !crate::text::python_whitespace(*c)).collect()
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b < 0x80 {
+            if !matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c | 0x1c..=0x1f) {
+                out.push(b as char);
+            }
+            i += 1;
+        } else {
+            let c = text[i..].chars().next().unwrap();
+            if !crate::text::python_whitespace(c) {
+                out.push(c);
+            }
+            i += c.len_utf8();
+        }
+    }
+    out
 }
 
 /// The extractors the standard scan ([`crate::named`]) does not read (laws, custom forms, journals' own forms, the
@@ -72,19 +121,26 @@ impl Filter {
                 strings.entry(compact(string)).or_default().push(index);
             }
         }
-        let automaton = AhoCorasick::new(strings.keys()).expect("reporter prefilter");
+        let automaton = AhoCorasick::builder()
+            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+            .build(strings.keys())
+            .expect("reporter prefilter");
         Filter { automaton, indices: strings.into_values().collect(), unfiltered }
     }
 
     /// The extractors a text may match, each once however often the text writes its name.
-    fn selected(&self, text: &str) -> BTreeSet<usize> {
-        let mut selected: BTreeSet<usize> = self.unfiltered.iter().copied().collect();
-        let mut seen = BTreeSet::new();
+    fn selected(&self, text: &str) -> Vec<usize> {
+        let mut selected = self.unfiltered.clone();
+        let mut seen = vec![false; self.indices.len()];
         for matched in self.automaton.find_overlapping_iter(&compact(text)) {
-            if seen.insert(matched.pattern().as_usize()) {
-                selected.extend(self.indices[matched.pattern().as_usize()].iter().copied());
+            let pat = matched.pattern().as_usize();
+            if !seen[pat] {
+                seen[pat] = true;
+                selected.extend_from_slice(&self.indices[pat]);
             }
         }
+        selected.sort_unstable();
+        selected.dedup();
         selected
     }
 }
@@ -187,20 +243,13 @@ static COMMON: LazyLock<Screened<legal_grammar::AsciiBoundedGrammar>> = LazyLock
         crate::grammar_literals::entry("cite.us.law.common").ascii()));
 
 /// An extractor compiled the first time a text holds its literals, or none when the text holds none of them.
-fn compiled(index: usize, text: &str) -> Option<&'static CompiledGrammar> {
+fn compiled(index: usize, text: &str) -> Option<&'static UsRegex> {
     let extractor = extractors().get(index);
     let compiled = &COMPILED[index];
     let literals = compiled.literals.get_or_init(|| crate::grammar_literals::extractor(index)
         .map(|literals| AhoCorasick::new(literals).expect("reporter extractor literals")));
     if literals.as_ref().is_some_and(|literals| !literals.is_match(text)) { return None; }
-    Some(compiled.pattern.get_or_init(|| {
-        let compiled = if extractor.ecmascript() {
-            legal_grammar::compile_ecmascript_backtracking_pattern("source extractor", extractor.pattern(), "")
-        } else {
-            legal_grammar::compile_python_pattern(extractor.pattern(), "")
-        };
-        Box::new(compiled.unwrap_or_else(|error| panic!("reporter extractor {index}: {error}")))
-    }))
+    Some(compiled.pattern.get_or_init(|| UsRegex::compile(index, extractor.pattern(), extractor.ecmascript())))
 }
 
 /// The reporters-db table (`reporters`, `laws` or `journals`) an extractor's editions come from.
@@ -221,11 +270,29 @@ fn extractor_spans(index: usize, text: &str) -> Vec<Range<usize>> {
     let Some(pattern) = compiled(index, text) else { return Vec::new() };
     let mut spans = Vec::new();
     let mut from = 0;
-    while let Ok(Some(captures)) = pattern.captures_from_pos(text, from) {
-        let core = captures.name("__citation").expect("source citation span");
-        spans.push(core.start()..core.end());
-        from = if core.end() > from { core.end() } else { from + text[from..].chars().next().map_or(1, char::len_utf8) };
-        if from > text.len() { break; }
+    match pattern {
+        UsRegex::Linear(re) => {
+            while let Some(m) = re.find_at(text, from) {
+                let slice = &text[m.start()..m.end()];
+                let core = re
+                    .captures(slice)
+                    .and_then(|caps| caps.name("__citation"))
+                    .map(|c| m.start() + c.start()..m.start() + c.end())
+                    .unwrap_or_else(|| m.range());
+                let end = core.end;
+                spans.push(core);
+                from = if end > from { end } else { from + text[from..].chars().next().map_or(1, char::len_utf8) };
+                if from > text.len() { break; }
+            }
+        }
+        UsRegex::Backtracking(re) => {
+            while let Ok(Some(captures)) = re.captures_from_pos(text, from) {
+                let core = captures.name("__citation").expect("source citation span");
+                spans.push(core.start()..core.end());
+                from = if core.end() > from { core.end() } else { from + text[from..].chars().next().map_or(1, char::len_utf8) };
+                if from > text.len() { break; }
+            }
+        }
     }
     spans
 }
@@ -269,21 +336,49 @@ pub(crate) fn find(text: &str, extended: bool, reports: &[crate::named::Named]) 
         if !extended && !extractor.standard() { continue; }
         let Some(pattern) = compiled(index, text) else { continue };
         let (exact_editions, variation_editions) = COMPILED[index].editions.get_or_init(|| editions(extractor.exact(), extractor.variations()));
-        for captures in pattern.captures_iter(text).flatten() {
-            if !extended && captures.name("page").is_some_and(|page|
-                !page.as_str().chars().all(|c| c.is_ascii_digit() || c == '_')) { continue; }
-            let core = captures.name("__citation").expect("source citation span");
-            let fields = Fields {
-                source_groups: pattern.capture_names().flatten()
-                    .filter(|name| !name.starts_with("__"))
-                    .map(|name| (name.to_owned(), captures.name(name).map(|m| m.as_str().to_owned())))
-                    .collect(),
-                exact_editions: exact_editions.clone(),
-                variation_editions: variation_editions.clone(),
-                ..Fields::default()
-            };
-            found.push(Match { span: core.start()..core.end(), fields, short: extractor.short(), ecmascript: extractor.ecmascript(),
-                short_at: captures.name("__short_at").map(|at| at.start() - core.start()) });
+        match pattern {
+            UsRegex::Linear(re) => {
+                for m in re.find_iter(text) {
+                    let Some(captures) = re.captures(&text[m.start()..m.end()]) else { continue };
+                    if !extended && captures.name("page").is_some_and(|page|
+                        !page.as_str().chars().all(|c| c.is_ascii_digit() || c == '_')) { continue; }
+                    let core = captures.name("__citation").expect("source citation span");
+                    let fields = Fields {
+                        source_groups: re.capture_names().flatten()
+                            .filter(|name| !name.starts_with("__"))
+                            .map(|name| (name.to_owned(), captures.name(name).map(|g| g.as_str().to_owned())))
+                            .collect(),
+                        exact_editions: exact_editions.clone(),
+                        variation_editions: variation_editions.clone(),
+                        ..Fields::default()
+                    };
+                    found.push(Match {
+                        span: m.start() + core.start()..m.start() + core.end(),
+                        fields,
+                        short: extractor.short(),
+                        ecmascript: extractor.ecmascript(),
+                        short_at: captures.name("__short_at").map(|at| at.start() - core.start()),
+                    });
+                }
+            }
+            UsRegex::Backtracking(re) => {
+                for captures in re.captures_iter(text).flatten() {
+                    if !extended && captures.name("page").is_some_and(|page|
+                        !page.as_str().chars().all(|c| c.is_ascii_digit() || c == '_')) { continue; }
+                    let core = captures.name("__citation").expect("source citation span");
+                    let fields = Fields {
+                        source_groups: re.capture_names().flatten()
+                            .filter(|name| !name.starts_with("__"))
+                            .map(|name| (name.to_owned(), captures.name(name).map(|m| m.as_str().to_owned())))
+                            .collect(),
+                        exact_editions: exact_editions.clone(),
+                        variation_editions: variation_editions.clone(),
+                        ..Fields::default()
+                    };
+                    found.push(Match { span: core.start()..core.end(), fields, short: extractor.short(), ecmascript: extractor.ecmascript(),
+                        short_at: captures.name("__short_at").map(|at| at.start() - core.start()) });
+                }
+            }
         }
     }
     found.extend(reports.iter().filter_map(|report| named_match(text, report)));
@@ -305,16 +400,32 @@ pub(crate) fn find(text: &str, extended: bool, reports: &[crate::named::Named]) 
 
 /// Eyecite ResourceCitation.guess_edition, after contextual registry resolution.
 pub(crate) fn finish(citation: &mut crate::Citation) {
-    let current_year = citation.fields.year.as_ref().map(|_| chrono::Utc::now().year());
-    citation.fields.year_number = citation.fields.year.as_deref()
-        .and_then(|year| crate::text::decimal(year.trim_matches(crate::text::python_whitespace)))
-        .and_then(|year| year.to_string().parse::<i32>().ok())
-        .filter(|year| (1600..=current_year.unwrap() + 1).contains(year));
-    if citation.is_ambiguous() { return; }
+    static CURRENT_YEAR: LazyLock<i32> = LazyLock::new(|| chrono::Utc::now().year());
+    let current_year = *CURRENT_YEAR;
+    citation.fields.year_number = citation.fields.year.as_deref().and_then(|year| {
+        let trimmed = year.trim_matches(crate::text::python_whitespace);
+        if trimmed.len() == 4 && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+            trimmed.parse::<i32>().ok()
+        } else {
+            crate::text::decimal(trimmed).and_then(|y| y.to_string().parse::<i32>().ok())
+        }
+    }).filter(|year| (1600..=current_year + 1).contains(year));
+    if citation.is_ambiguous()
+        || (citation.fields.exact_editions.is_empty() && citation.fields.variation_editions.is_empty())
+    {
+        return;
+    }
+    static REPORTER_NAME_BY_ID: LazyLock<std::collections::HashMap<&'static str, &'static str>> =
+        LazyLock::new(|| {
+            crate::registry::registry()
+                .reporters()
+                .iter()
+                .map(|reporter| (reporter.id(), reporter.name().en))
+                .collect()
+        });
     let registry = crate::registry::registry();
     let selected_name = citation.fields.reporter_id.as_deref()
-        .and_then(|id| registry.reporters().iter().find(|reporter| reporter.id() == id))
-        .map(|reporter| reporter.name().en)
+        .and_then(|id| REPORTER_NAME_BY_ID.get(id).copied())
         .or_else(|| {
             if citation.authority != crate::Authority::Journal { return None; }
             let surface = citation.fields.reporter_canonical.as_deref().or(citation.fields.reporter.as_deref())?;
@@ -335,7 +446,7 @@ pub(crate) fn finish(citation: &mut crate::Citation) {
         if let Some(year) = year.filter(|_| editions.len() > 1) {
             let bound = |value: &Option<String>| value.as_deref().and_then(|v| v.get(..4))
                 .and_then(|v| v.parse::<i32>().ok());
-            year <= current_year.unwrap() && bound(&edition.start).is_none_or(|start| start <= year)
+            year <= current_year && bound(&edition.start).is_none_or(|start| start <= year)
                 && bound(&edition.end).is_none_or(|end| year <= end)
         } else { true }
     };

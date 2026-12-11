@@ -1,0 +1,43 @@
+{
+  "doc": "synth-mcgill-01-punct",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Judicial review after Vavilov reshaped deference in Canada. Other provinces followed suit.",
+      "footnoteRefs": [
+        [
+          1,
+          59
+        ],
+        [
+          2,
+          90
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "See Canada (Minister of Citizenship and Immigration) v. Vavilov, 2019 SCC 65 [Vavilov] at para 23; compare R. v. Jordan, 2016 SCC 27 at para 105-106 and « Société Radio-Canada » c Vavilov, [2022] S.C.J. No 36 (CanLII).",
+      "footnoteRefs": []
+    },
+    {
+      "id": "footnote:2",
+      "kind": "footnote",
+      "ordinal": 2,
+      "footnoteId": 2,
+      "noteNumber": 2,
+      "restartSequence": 0,
+      "text": "2019 SCC 65[Vavilov], at paras 109-110; see also Bhasin v Hrynew, 2014 SCC 71, [2014] 3 S.C.R. 494.",
+      "footnoteRefs": []
+    }
+  ]
+}

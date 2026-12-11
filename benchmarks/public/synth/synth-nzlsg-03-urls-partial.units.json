@@ -1,0 +1,29 @@
+{
+  "doc": "synth-nzlsg-03-urls-partial",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Recent customary marine title appeals resolved statutory threshold questions.",
+      "footnoteRefs": [
+        [
+          1,
+          77
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "Sutton v Bell [2023] NZSC 65, [Sutton], online: https://courtsofnz.govt.nz/assets/cases/2023/2023-NZSC-65.pdf; see [2023] NZSC 65 at [19].",
+      "footnoteRefs": []
+    }
+  ]
+}

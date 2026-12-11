@@ -1,0 +1,467 @@
+ARTICLE
+
+The Use and Misuse of the Lex Specialis Principle in Hong Kong’s Fundamental Rights Adjudication
+
+Xiaoshan Zhang
+
+(Received 22 March 2026 UTC; accepted 07 May 2026 UTC; first published online 29 September 2026 UTC)
+
+Abstract Lex specialis derogat legi generali, the principle that special law prevails over general law, is a well-established doctrine for resolving conflicts between legal norms. Yet its application in fundamental rights adjudication remains underexplored. This Article contributes to this global discourse by examining the increasing invocation of this principle in Hong Kong courts. It scrutinizes the deployment of the principle in landmark cases: resolving the tension between indigenous inhabitants’ rights and the right to equality in Kwok Cheuk Kin v. Director of Lands; balancing freedom of marriage against equality in Sham Tsz Kit v. Secretary for Justice; and, as advanced by the Government, justifying the exclusion of married same-sex couples from public housing and inheritance entitlements in The Hong Kong Housing Authority v. Infinger, Nick and Secretary for Justice v. Li Yik Ho. Through a comparative jurisprudential analysis, this Article argues that the application in Kwok Cheuk Kin was legally sound, whereas its use in Sham Tsz Kit was problematic. Furthermore, it contends that where different constitutional instruments provide varying levels of protection for human rights, absent a clear legislative intent to the contrary, courts should uphold the higher standard of rights protection rather than relying on the lex specialis principle.
+
+Keywords: Lex specialis; fundamental rights; right to equality; same-sex marriage; Hong Kong Basic Law
+
+A. Introduction
+
+Among the constitutional decisions rendered by the Court of Final Appeal (CFA) of Hong Kong in recent years, Sham Tsz Kit v. Secretary for Justice stands out as one of the most significant and widely debated. While the CFA called upon the Government to establish an alternative legal framework for the recognition of same-sex partnerships, it simultaneously held that there is no constitutional right to same-sex marriage under Hong Kong law. The Court reasoned that Article 37 of the Basic Law, which confines marriage to opposite-sex marriage, is the lex specialis in relation to the right to marry; consequently, it is not permissible to interpret the right to equality as conferring a constitutional right to same-sex marriage.
+
+This was the second time that the CFA applied the lex specialis principle to address the inconsistency between two fundamental rights. The first time was in Kwok Cheuk Kin v. Director of Lands, where the CFA held that Article 40 of the Basic Law is a specific provision dealing with the special position of the indigenous inhabitants of the New Territories and prevails over the distributed under the terms of the Creative Commons Attribution licence (https://creativecommons.org/licenses/by/4.0/), which permits unrestricted re-use, distribution and reproduction, provided the original article is properly cited.
+
+German Law Journal (2026), 27, pp. 832–849 doi:10.1017/glj.2026.10231 general provisions of the right to equality. After Sham Tsz Kit, the principle was further invoked by the Government in The Hong Kong Housing Authority v. Infinger, Nick and Secretary for Justice v. Li Yik Ho to justify its exclusion of married same-sex couples from public housing and inheritance rights.
+
+Although the lex specialis principle is a well-established doctrine for resolving conflicts between legal norms, its application in the context of constitutional rights conflicts remains limited. The prevailing approach to addressing conflicts among fundamental rights continues to be the “double proportionality test.” Therefore, the CFA’s use of the lex specialis principle in fundamental rights adjudication represents a notable contribution to international jurisprudence, one that carries comparative lessons beyond Hong Kong. However, these applications are not beyond critique. This Article seeks to critically examine the use and potential misuse of the lex specialis principle in fundamental rights adjudication in Hong Kong. The Article proceeds as follows: Part B outlines the lex specialis principle as a doctrinal tool for resolving norm conflicts. Part C analyzes the way the lex specialis principle has been applied to resolve conflicts among fundamental rights in Hong Kong. Part D assesses the Hong Kong practice through the lens of comparative jurisprudence.
+
+B. The Lex Specialis Principle as a Norm Conflicts Resolving Tool
+
+Since Roman times, the principle of lex specialis has served as a tool for resolving legal conflicts. It is now widely acknowledged in both domestic and international legal systems, including constitutional law. However, lex specialis lacks a precise and universally accepted definition, resulting in divergent interpretations among scholars and practitioners.
+
+I. From Maxim to General Principle: The Evolution of Lex Specialis
+
+Laws often contain related rules, and when more than one law or rule applies, conflicts may arise. Lex specialis is one of the commonly invoked principles—the others being lex superior and lex posterior—to resolve such conflicts. The maxim “lex specialis derogat legi generali” dates to Roman times. The renowned Roman jurist Papinian wrote in Questions Book 33 that “in the whole of law, species takes precedence over genus, and anything that relates to species is regarded as the most important.”7 Hugo Grotius, father of international law, explained in On the Law of War and Peace that
+
+Among agreements which are equal in respect to the qualities mentioned, that should be given preference which is most specific and approaches most nearly to the subject in hand; for special provisions are ordinarily more effective than those that are general.8
+
+Emmerich de Vattel, the prominent Swiss jurist, similarly maintained in The Law of Nations that specific provisions should prevail because “special matter admits of fewer exceptions than that which is general; it is enjoined with greater precision, and appears to have been more pointedly intended.”9 Karl Larenz, the influential German legal philosopher, further elaborated in Methodology of Law that when a special rule and a general rule are mutually exclusive, the special
+
+7ALAN WATSON,THE DIGEST OF JUSTINIAN 476 (Univ. Pa. Press 1998).
+
+8HUGO GROTIUS,DE JURE BELLI AC PACIS 428 (Francis W. Kelsey trans., Clarendon Press 1925).
+
+9EMMERICH DE VATTEL,THE LAW OF NATIONS, OR,PRINCIPLES OF THE LAW OF NATURE,APPLIED TO THE CONDUCT AND AFFAIRS OF NATIONS AND SOVEREIGNS 445 (Béla Kapossy & Richard Whatmore eds., Thomas Nugent trans., Liberty Fund 2008).
+
+rule displaces the general rule because “in the opposite case, the special rule would have no application at all.”10
+
+The lex specialis principle is widely recognized in domestic legal systems across civil law jurisdictions. For instance, Article 15 of the Italian Penal Code provides that “[w]hen multiple criminal laws or multiple provisions of the same criminal law regulate the same subject, the law or provision of a special law prevails over the law or provision of a general law, unless otherwise provided.” Similarly, Article 103 of the Legislation Law of the People’s Republic of China (enacted in 2000, revised in 2015 and 2023) stipulates that
+
+[W]here special provisions are inconsistent with general provisions in the laws, administrative regulations, local regulations, autonomous regulations, separate regulations, or rules formulated by the same authority, the special provisions shall prevail.
+
+Moreover, Article 6(3) of the Civil Code of the Macao Special Administrative Region of the People’s Republic of China states that “the general law does not repeal the special law, except if there is an unequivocal intention of the legislator to the contrary.” In addition, Article 5(1) of the General Act on Public Administration of South Korea reads that “except as otherwise provided in other statutes, this Act shall apply to administration.”
+
+Unlike domestic law, international law lacks a centralized legislative authority. International rules are formulated by diverse actors at different times and through varying processes, increasing the likelihood of norm conflicts. Furthermore, the absence of a unified and centralized legislature makes the general principles of lex superior and lex posterior less effective. Consequently, lex specialis has assumed greater prominence in international law. For example, in 2001, the International Law Commission (ILC) adopted the Articles on the Responsibility of States for Internationally Wrongful Acts, and Article 55 provides that:
+
+[T]hese articles do not apply where and to the extent that the conditions for the existence of an internationally wrongful act or the content or implementation of the international responsibility of a State are governed by special rules of international law.
+
+In its 1996 advisory opinion on Nuclear Weapons, the International Court of Justice (ICJ) affirmed that the right not to be arbitrarily deprived of one’s life remains applicable during wartime, noting that “the test of what is an arbitrary deprivation of life ::: falls to be determined by the applicable lex specialis.” Then, in its 2004 advisory opinion on The Wall, the ICJ observed that certain rights may fall under both International Humanitarian Law (IHL) and International Human Rights Law (IHRL), stating that “the Court will have to take into consideration both these branches of international law, namely human rights law and, as lex specialis, international humanitarian law.” Following these landmark pronouncements, lex specialis became widely recognized among
+
+10KARL LARENZ,METHODENLEHRE DER RECHTSWISSENSCHAFT [METHODOLOGY OF JURISPRUDENCE] 252 (Springer Berlin Heidelberg 4th ed. 1979).
+
+the international law community. In 2006, the ILC described lex specialis as a generally accepted technique of interpretation and conflict resolution in international law. The ILC noted that law may address the relationship between a special rule and a general rule in two ways: first, the special rule may be regarded as an application of the general rule in a given circumstance; second, the special rule may be considered as a modification, an overruling, or a setting aside of the general rule.
+
+II. Within the Constitutional Realm: The Recognition of Lex Specialis
+
+Although the constitutional instrument should be read as a coherent whole, potential inconsistencies among its provisions may nevertheless arise. Therefore, the principle of lex specialis has a legitimate role to play within constitutional jurisprudence.
+
+Article 2(1) of the Basic Law for the Federal Republic of Germany provides for the general freedom of action. The German Federal Constitutional Court held in Elfes that:
+
+In addition to the general freedom of action, which is guaranteed by Article 2(1) of the Basic Law, the Basic Law has protected the freedom of human activity for certain areas of life which, according to historical experience, are particularly exposed to the grasp of public authority, by means of special provisions on fundamental rights ::: To the extent that such special areas of life are not protected by fundamental rights, the individual may invoke Article 2(1) of the Basic Law in the event of encroachments on his or her freedom by public authority.
+
+In Right of Possession of the Tenant, the Constitutional Court emphasized that Article 2(1) of the Basic Law can only be considered if the scope of protection of another, more specific fundamental right is not affected. In Healers, the Constitutional Court ruled that compared to Article 2(1) of the Basic Law, freedom of religion is lex specialis,thus
+
+The view that freedom of religion is restricted by the rights of other ::: would be incompatible with the relationship between the subsidiarity of Article 2(1) of the Basic Law and the specialty of individual freedoms.
+
+Article 10 of the European Convention on Human Rights (ECHR) protects the right to freedom of expression, while Article 11 safeguards the right to freedom of peaceful assembly and association. In Ezelin v. France, the European Court of Human Rights (ECtHR) determined that Article 10 is to be regarded as a lex generalis in relation to Article 11, a lex specialis,soitis unnecessary to consider it separately. Article 5(4) of the ECHR establishes the right to a speedy review of the lawfulness of detention for individuals deprived of their liberty, whereas
+
+Article 6(1) guarantees the right to a fair trial for those facing criminal charges. Article 13 enshrines the right to an effective remedy before national authorities. In Brannigan and McBride v. The United Kingdom, the ECtHR clarified that the requirements of Article 13 are less strict than those of Article 5(4), which must be regarded as the lex specialis in respect of complaints under Article 5. In Vasilescu v. Romania, the ECtHR held that Article 6(1) operates as a lex specialis in relation to Article 13, with the requirements of Article 13 being absorbed by those of Article 6(1).
+
+Section 2(e) of the Constitution of Trinidad and Tobago 1962 provides that no Act of Parliament shall deprive a person of the right to a fair hearing. Section 6(1) further stipulates that any person who alleges a violation of his constitutional rights may apply to the High Court for redress. Meanwhile, section 102(4) stipulates that the functions and proceedings of the Police Service Commission shall not be subject to inquiry by any court. Endell Thomas, a police officer, was dismissed by the Police Service Commission for breaching the Police Service Commission Regulations. He subsequently instituted proceedings in the High Court, arguing that his dismissal was unconstitutional because the Regulations under which he was dismissed were ultra vires. The Attorney General contended that section 102(4) precluded judicial review of the Commission’s actions. However, the Judicial Committee of the Privy Council ruled that if the Commission had done something that lay outside its functions, section 102(4) would not oust the jurisdiction of the High Court to declare that what it had purported to do was null and void. The provision in section 102(4) is qualified by the rights enshrined in sections 2(e) and 6(1). The Privy Council emphasized that “Generalia specialibus non derogant is a principle applicable to constitutional interpretation” and accordingly held that the general “no certiorari” clause in section 102(4) does not override the special right of redress under section 6.
+
+Article 31 of the Constitution of the People’s Republic of China provides that
+
+[T]he state may establish special administrative regions when necessary. The systems to be instituted in special administrative regions shall, in light of specific circumstances, be prescribed by law enacted by the National People’s Congress.
+
+According to Qiao Xiaoyang, former director of the Committee for the Hong Kong Basic Law, this provision constitutes a lex specialis, which requires that laws enacted by the National People’s Congress under Article 31, namely the basic laws, shall govern in the special administrative regions.
+
+III. Dissecting the Principle: Three Conceptions of Lex Specialis
+
+Although lex specialis is widely recognized and commonly applied in international law, it has been criticized for its conceptual vagueness. International legal scholars have generally attributed three distinct meanings to this principle.
+
+In the first sense, lex specialis means total displacement, whereby a specific body of law, as lex specialis, applies to the exclusion of a more general body of law, as lex generalis. For example, it has been argued that during armed conflicts, IHL functions as lex specialis, while IHRL serves as lex generalis; accordingly, IHL should fully displace and render inapplicable IHRL. However, this interpretation has been increasingly rejected since the end of the Second World War. In its 2011 Report, the ILC emphasized that
+
+The existence of an armed conflict does not ipso facto terminate or suspend the operation of treaties: (a) as between States parties to the conflict; (b) as between a State party to the conflict and a State that is not.
+
+More recently, in Georgia v Russia (II), the ECtHR rejected the submission that IHRL is entirely superseded by IHL during armed conflicts. To date, only a limited number of scholars uphold the total displacement approach.
+
+In the second sense, lex specialis refers to partial displacement, whereby a specific provision, as lex specialis, supersedes or qualifies a more general provision, as lex generalis. For example, it is widely acknowledged that IHL and IHRL are complementary during armed conflicts. Nevertheless, in certain circumstances, a specific rule under IHL may appear to conflict with a specific rule under IHRL. Where such a conflict is unavoidable, the lex specialis principle permits the IHL rule, as lex specialis, to displace or modify the application of the IHRL rule, as lex generalis, to the extent strictly necessary to resolve the inconsistency. In this context, the principle functions as a tool for resolving norm conflicts. This represents the most widely accepted understanding of “special law prevails over general law.”
+
+In the third sense, lex specialis is regarded as an interpretive tool aimed at avoiding norm conflicts; that is, when interpreting a legal provision, it is essential to consider its relevant provisions to prevent inconsistent or contradictory interpretations. For instance, a rule of IHL concerning lawful killing may inform the interpretation of a corresponding IHRL on arbitrary deprivation of life. Under this approach, there is no hierarchical relationship between lex specialis and lex generalis; rather, the former functions as a contextual factor in interpreting the latter. In other words, lex specialis does not displace or override lex generalis but assists the interpretation of lex generalis. Some scholars maintain that, in this context, lex specialis constitutes a form of harmonious or systematic interpretation.
+
+C. Judicial Trajectory of the Lex Specialis Principle in Hong Kong
+
+The Court of First Instance (CFI) initially applied the lex specialis principle in MK to address the tension between freedom of marriage and the right to equality. The CFA affirmed the principle in Kwok Cheuk Kin and further extended its application in Sham Tsz Kit. However, in Nick Infinger and Li Yik Ho, the CFA rejected the Government’s invocation of the principle.
+
+I. MK: Exploration by CFI
+
+Article 37 of the Basic Law (BL) provides that “the freedom of marriage of Hong Kong residents and their right to raise a family freely shall be protected by law.” Meanwhile, Article 19(2) of the Bill of Rights (BOR) provides that “the right of men and women of marriageable age to marry and to found a family shall be recognized.” MK, a female Hong Kong permanent resident, seeks to marry or enter into a civil union with her same-sex partner. However, same-sex marriages and civil partnerships are not recognized under Hong Kong law. MK initiated judicial review proceedings, arguing that the absence of legal recognition for same-sex unions infringes upon her rights guaranteed under the BL and the BOR, including the freedom of marriage, the right to equality, the right to privacy, and freedom of conscience.
+
+To address MK’s claims, the court must consider two key questions. First, does freedom of marriage under BL37 extend to same-sex couples? Second, if BL37 does not include same-sex marriage, can MK derive such a right from other fundamental rights protected under the BL and the BOR, including the rights to equality, privacy, and freedom of conscience?
+
+In response to the first question, the CFI answers in the negative. The court holds that the expression “marriage” in BL37 refers exclusively to heterosexual marriage, based on the following three reasons. First, at the time of promulgation of the BL in 1990 and the time that the BL came into effect in 1997, Hong Kong law did not provide for or recognize same-sex marriage. This context is essential for a proper understanding of the BL. Second, at the time of promulgation and implementation of the BL, no country in the world provided for or recognized same-sex marriage. Therefore, it would be unreasonable to assume that the drafters of the BL intended the word “marriage” in Article 37 to include same-sex marriage. Third, BOR19(2) defines marriage as between opposite sexes. BL37 and BOR19(2) should be read consistently with one another.
+
+In response to the second question, the CFI also answers in the negative. The main reason is that BL37 is a special provision which deals specifically with the marriage right of Hong Kong residents. Citing Endell Thomas and other authoritative precedents, the court emphasizes that
+
+Generalia specialisbus non derogant is a maxim which is applicable to the interpretation of constitutions. Accordingly, if a specific marriage protection clause (lex specialis)ina constitution or human rights instrument does not confer the right of marriage on same-sex couples, other general articles in that constitution or human rights instrument providing for other rights cannot give rise to such right.
+
+This is the first time that a Hong Kong court has applied the lex specialis principle in fundamental rights adjudication. However, scholars have criticized this approach, arguing that the insistence on freezing the meaning of marriage in BL37 as it was understood in the 1990s underpins a problematic sidelining of relevant twenty-first century local and global developments through the lex specialis argument.
+
+II. Kwok Cheuk Kin: Confirmation by CFA
+
+Article 40 of the Basic Law provides that “the lawful traditional rights and interests of the indigenous inhabitants of the ‘New Territories’ shall be protected by the Hong Kong Special Administrative Region.” Under the Small House Policy, a male indigenous inhabitant of the “New Territories” who is aged 18 or above may apply, once in his lifetime, for permission to build a small house in his own village. Kwok Cheuk Kin, a non-indigenous resident, contends that the policy constitutes discrimination on the grounds of sex and social origin, and argues that it is invalidated by the anti–discrimination provisions of the BL and the BOR.
+
+To address Mr. Kwok’s claims, the Court must consider two principal questions. First, does the right to apply for a small house grant under the Small House Policy, the so-called “Ding rights,” constitute a lawful traditional right or interest protected under BL40? Second, how should the Court deal with the relationship between BL40 and the anti-discrimination provisions of the BL and BOR?
+
+In response to the first question, the CFA answers in the affirmative. The Court points out that BL40 aims to protect rights and interests of the indigenous inhabitants of the New Territories which are (i) special to those inhabitants and not common to the generality of residents, and (ii) potentially open to challenge in the absence of a protective provision like BL40. One obvious basis for such a challenge was the anti-discrimination provisions. Consequently, “lawful” in BL40 is not intended to refer to the absence of discrimination forbidden by the BL and BOR. Likewise, “traditional” in BL40 does not require a protected right or interest to be traceable to the period before 1898. Therefore, even though the Small House Policy was formally introduced in 1972, the benefits it confers qualify as lawful traditional rights and interests protected under BL40.
+
+In response to the second question, the CFA holds that BL40 qualifies and limits the application of the anti-discrimination provisions, not the other way around. The CFA provides four principal reasons in support of this approach. First, the BL is founded on the principle of continuity. Article 40 is a saving provision seeking to give effect to that principle by protecting an existing entitlement of a particular class of persons. Second, it is a principle of statutory construction that the specific prevails over the general. While the anti-discrimination provisions are general, BL40 is a specific provision dealing with the special position of the indigenous inhabitants of the New Territories. Third, if consistency with the anti-discrimination provisions were a condition of being protected by BL40, then either (i) the discrimination is justified, in which case BL40 is unnecessary; or (ii) it is unjustified, in which case BL40 applies to nothing. Fourth, BL122 assumes that grants will continue to be made under the Small House Policy to descendants in the male line of pre-1898 village residents. This assumption strongly indicates the drafters’ intent that BL40 was meant to preserve such rights. Therefore, the CFA concludes that the policy should be maintained notwithstanding its discriminatory effects. This is the first time that the CFA has applied the lex specialis principle to address the conflict between constitutionally protected rights. Prior to this ruling, Chow J of the CFI had also referred to the principle that the general does not detract from the specific.
+
+III. Sham Tsz Kit: Expansion and Formalist Reinforcement
+
+Sham Tsz Kit, a permanent resident of Hong Kong, is a homosexual man who entered into a same-sex marriage with his partner in New York in 2013. That marriage is not legally recognized in Hong Kong. Mr. Sham contends that this state of affairs constitutes discrimination and a violation of his constitutional rights to equality and to protection against interference with his right to privacy and family. Following unsuccessful proceedings in the CFI and the Court of Appeal (CA), Mr. Sham appealed the matter to the CFA.
+
+To address Mr. Sham’s claims, the Court must consider three questions. First, does the non-recognition of same-sex marriage infringe upon his right to equality under BL25 and BOR22? Second, does the absence of alternative means of legal recognition of same-sex partnership violate his right to privacy under BOR14 and right to equality under BL25 and BOR22? Third, does the non-recognition of foreign same-sex marriage violate his right to equality under BL25 and BOR22?
+
+On the first and third questions, the five justices are unanimous in holding that the non-recognition of same-sex marriage, including same-sex marriage contracted abroad, does not violate the right to equality. Permanent Judges Ribeiro and Fok, delivering the judgment on behalf of the Court, emphasize that although BL37 does not explicitly distinguish between men and women in the context of marriage, it must be interpreted in conjunction with BOR19(2). When read together, these provisions indicate that the constitutional protection of marriage under
+
+BL37 is confined to opposite-sex unions and does not extend to same-sex marriage. The judges underscore that the BL and the BOR must be interpreted as a coherent whole, requiring that BL37 be construed consistently with BOR19(2). Furthermore, they observed that at the time the BL was promulgated in April 1990, and when it came into effect in July 1997, same-sex marriage was not provided for or recognized under the law of any country. The first country to do so was the Netherlands in 2001, so there is no realistic basis for concluding that the drafters of the BL intended, through Article 37, to guarantee same-sex marriage in Hong Kong.
+
+After determining that BL37 does not extend constitutional protection to same-sex marriage, Permanent Judges Ribeiro and Fok conclude that the right to equality under BL25 and BOR22 cannot be relied upon to widen the constitutional right to marry to same-sex couples. They emphasize that:
+
+It is an established principle of construction that a general provision that might apply to any case must give way to a specific provision dealing with the particular case. This principle is encapsulated in the Latin maxims lex specialis derogat legi generali, meaning the specific law prevails over the general, and generalia specialibus non derogant, meaning general provisions should not undermine the intended effect of provisions specifically drafted to deal with the particular case.
+
+They observe that the lex specialis principle has been consistently recognized and applied by the Court itself, the ECtHR, the Human Rights Committee (HRC), and the Privy Council. In the context of Hong Kong constitutional law, they hold that BL37, read together with BOR19(2), is the lex specialis in relation to the right to marry. As such, the lex specialis confines that constitutional right to opposite-sex marriage and restricts the rights to opposite-sex marriage to the exclusion of same-sex marriage. Therefore, it is not permissible to interpret the right to equality as conferring a constitutional right to same-sex marriage on the grounds either of marriage equality or of recognition of foreign same-sex marriage.
+
+On the second question, the five justices are divided. Chief Justice Cheung holds that the right to privacy under BOR14 is focused on non-interference, and because non-recognition does not amount to such interference, there is no infringement on the right to privacy. Meanwhile, Permanent Judges Ribeiro and Fok consider that the right to privacy under BOR14 and the right to private life under ECHR8 are indistinguishable; both provisions guarantee substantive privacy rights, and the absence of a legal framework for recognition of same-sex relationships constitutes a hindrance of, or an interference with, the rights under BOR14, whereby they are infringed. Permanent Judge Lam concurs in part with Chief Justice Cheung and in part with Permanent Judges Ribeiro and Fok. Non-Permanent Judge Keane concurs with Permanent Judges Ribeiro and Fok. The Government contends that requiring legal recognition of same-sex partnerships is equivalent to mandating legal recognition of same–sex marriage, and therefore asserts that the principle of lex specialis precludes same-sex couples from acquiring a right to marry by reliance on the more general privacy provisions. However, Permanent Judges Ribeiro and Fok note that Mr. Sham did not request that alternative forms of legal recognition confer the same rights as those afforded to married couples; rather, he merely complained about the absence of any formal legal recognition for same-sex partnerships. In essence, Mr. Sham’scasedoesnotinvolveclaimingtherighttomarriagebyanother name and there is no room for application of the lex specialis doctrine.
+
+The CFA’s decision in Sham Tsz Kit has attracted criticism. Scholars consider that the Court’s originalist interpretation of BL37 diverges from its established jurisprudence of treating the Basic Law as a “living instrument.” Moreover, the Court’srelianceoncomparative jurisprudence has been characterized as selective, as it fails to address supranational jurisprudence that differs from that of the ECtHR and HRC, particularly the Inter-American Court of Human Rights’ affirmative position on same-sex marriage. More recently, the CFA’srelianceonlex specialis has itself been questioned, with one commentator advocating a proportionality-based approach instead.
+
+IV. Nick Infinger and Li Yik Ho: Qualification and Refinement
+
+Article 36 of the Basic Law provides that “Hong Kong residents shall have the right to social welfare in accordance with law.” In Kong Yunming, the CFA held that BL36, read with BL145, constitutionally protects the pre-1997 social welfare system, and any subsequent amendments remain subject to constitutional review. The Hong Kong Housing Authority (HA) is a statutory body tasked with carrying out significant governmental functions related to public housing. Under HA policy, individuals in specified familial relationships, such as “husband and wife,” “parent and child,” or “grandparent and grandchild” or “siblings,” may apply for Public Rental Housing (PRH) under the sub-category of “ordinary families.” However, the marital relationship of same-sex couples married overseas is not recognized. Mr. Nick Infinger married his husband in Canada in 2018. With his same-sex spouse as his only family member, he applied for a shared PRH unit under the “ordinary families” sub-category. Pursuant to its policy, the HA rejected the application. Mr. Infinger initiated judicial review proceedings to challenge the policy on the ground of discrimination against same-sex married couples. The HA was unsuccessful in both the CFI and the CA and has now appealed the decision to the CFA.
+
+The HA submits that this case does not engage the right to equality under BL25 or BOR22. Instead, the matter falls squarely within the scope of BL36. Specifically, the HA maintains that BL36 constitutionally entrenches all social welfare benefits and entitlements that existed prior to 1997. Under the pre–1997 social welfare framework, opposite-sex married couples have always enjoyed exclusive rights to apply for PRH. The current HA policy reflects and upholds these constitutionally protected entitlements. BL36 is the lex specialis concerning social welfare rights and policies, just like BL40 is a lex specialis on the lawful traditional rights and interests of indigenous inhabitants of the New Territories. When the BL and the BOR are construed as a coherent whole, it becomes apparent that, much like the rights and interests protected under BL40 are not subject to the general equality provisions, the entrenched social welfare rights under BL36 are likewise excluded from such review.
+
+To address the HA’s claims, the CFA must consider three principal questions. First, does this case engage BL36? Second, does BL36 override the equality provisions? Third, are same-sex couples married overseas comparable to heterosexual married couples?
+
+In response to the first question, the CFA answers in the negative. Although allowing same-sex married couples to apply does not deprive opposite-sex couples of their rights to apply, the HA submits that this would lengthen the queue and the average waiting time, thereby diluting opposite-sex couples’ pre-existing rights to apply. The CFA observes that this argument might carry weight if a separate queue had been established exclusively for opposite-sex married couples. However, in reality, there is no separate queue for opposite-sex married couples. Opposite-sex married couples, parents and children, grandparents and grandchildren, and single siblings all wait in the same queue. In other words, the entitlement of opposite-sex married couples to apply under the “ordinary families” sub-category is not “exclusive.” Because it is not exclusive, there can be no complaint of dilution. Furthermore, there is no constitutional guarantee on the average waiting time. As such, BL36 is not engaged at all.
+
+In response to the second question, the CFA also answers in the negative. The Court notes that social welfare entitlements and benefits under BL36 are concerned with the limited societal resources, and such allocation necessarily involves differentiating amongst members of society. However, such differentiation must be based on criteria that are fair, rational, and otherwise justifiable. The Court underscores that BL36 is fundamentally different from BL40. From the outset, the drafters of the BL were fully aware of the “inherently discriminatory” nature of the “Ding rights” of male indigenous inhabitants of the New Territories. The drafting material and background of the BL demonstrated that its drafters exceptionally intended to accord favorable differential treatment to the male indigenous inhabitants of the New Territories. Consequently, BL40 constitutes a lex specialis and overrides the general equality provisions. In contrast, nothing in the drafting history of BL36 suggests that there was any drafting intention to entrench any social welfare entitlements that were known or suspected to be discriminatory in nature. Therefore, BL36 does not insulate pre-existing social welfare rights from the oversight of the equality provisions. Similarly, BL37 operates as a lex specialis only with respect to the right to marry and does not remove the subject HA policies from the purview of the equality provisions.
+
+In response to the third question, the CFA answers in the affirmative. The HA argues that opposite-sex married couples are not true comparators of same–sex ones in the present context because only the former, as a category, have “reproductive capacities and procreative potential” that align with the governmental objective of promoting population growth. The CFA expresses skepticism toward this argument, noting that the HA’s eligibility criteria for housing applications do not distinguish among heterosexual married couples based on whether they have children, intend to have children, are beyond child-bearing age, or are medically or otherwise unable to reproduce. Moreover, opposite-sex married couples are included in the same sub–category of “ordinary families” alongside parents and children, grandparents and children, and single siblings. Procreative potential is irrelevant to these other eligible familial relationships, all of which nonetheless join the same queue as opposite-sex married couples. The CFA observes that the only common thread to these different relationships is a close familial relationship that is in need of housing assistance, and a same-sex married relationship with housing needs fits easily into that description. In other words, same–sex couples who are lawfully married overseas are in an analogous and comparable position to opposite-sex married couples. The HA’s exclusion of such couples from equivalent consideration lacks sufficient justification and constitutes unlawful discrimination.
+
+Hong Kong law protects the inheritance rights of the surviving spouse but confines “valid marriage” to heterosexual marriage. Mr. Ng Hon Lam, subsequently substituted by his same-sex spouse Mr. Li Yik Ho, argued that this constitutes unlawful discrimination and initiated judicial review proceedings. The Secretary for Justice (SJ) was unsuccessful in both the CFI and CA and has now appealed the decision to the CFA. The SJ maintains that same-sex marriage is distinct from marriage. Specifically, he contends that the constitutional right to marry under BL37 is restricted to only heterosexual marriage; as lex specialis governing the right to marry, BL37 confers a special status incompatible with the conferment of equivalent rights on same-sex couples. However, the CFA observes that the SJ’s argument is circular, as it relies on the very ground for that differential treatment as its justification. With regard to inheritance rights, the Court finds that married same-sex couples are analogous to married opposite-sex couples; this does not entail recognition of the same-sex couple as having the same status as that of being married under Hong Kong law. The Court further holds that the ruling in Sham Tsz Kit does not assist the SJ on the issue of comparability. Sham Tsz Kit concerned a constitutional right to marry, and Article 37 was the lex specialis in the BL that limited that right only to heterosexual couples. By contrast, the claim in the present case is not one seeking to achieve the status of marriage for a same-sex couple.
+
+The CFA’s decisions indicate that the determination of whether a provision constitutes lex specialis or lex generalis is inherently context dependent. A provision deemed lex specialis in one context may be treated as lex generalis in another, depending on the applicable legal framework and factual circumstances. This clarification is both timely and essential: to treat the right to equality abstractly as lex generalis risks rendering it vulnerable to being overridden by less protective provisions.
+
+D. Appraising Hong Kong Practice Through a Comparative Lens
+
+As the CFA reiterates, after July 1, 1997, it is of the greatest importance that the courts in Hong Kong should continue to derive assistance from overseas jurisprudence. Comparative analysis suggests that the application of the lex specialis principle in Kwok Cheuk Kin was legally sound, whereas its application in Sham Tsz Kit may be problematic.
+
+I. Revisiting Kwok Cheuk Kin: A Justifiable Application
+
+The Kwok Cheuk Kin case involved a conflict between two fundamental rights enshrined in three constitutional provisions. BL40 protects the lawful traditional rights and interests of the indigenous inhabitants of the New Territories, whereas BL25 and BOR25 prohibit discrimination. In resolving this tension, the CFA determined that BL40 constitutes the lex specialis and thus prevails over the general anti-discrimination provisions. This approach is supported by two key considerations. First, the drafting history of BL40 indicates that the framers of the BL were fully aware of the discriminatory nature of “Ding rights” and nonetheless intended to preserve them through this saving provision. Second, according priority to the anti-discrimination provisions would render BL40 effectively meaningless, which contradicts the clear legislative intent that this provision should have substantive legal effect.
+
+As the Court observed, a critical precondition for a specific provision to prevail over a general provision is that the two must be mutually exclusive:
+
+The rule is, that wherever there is a particular enactment and a general enactment in the same statute, and the latter, taken in its most comprehensive sense, would overrule the former, the particular enactment must be operative, and the general enactment must be taken to affect only the other parts of the statute to which it may properly apply.
+
+There appears to be no viable solution to reconcile the conflict between the traditional rights and interests of the indigenous inhabitants of the New Territories, particularly “Ding rights,” and the right to equality. Abolishing these discriminatory rights would effectively invalidate BL40, while extending such rights to female indigenous inhabitants and non-indigenous residents is impractical given Hong Kong’s severe land constraints.98 Consequently, the only feasible approach to preserving the legal effect of BL40 is to accord it precedence over anti-discrimination provisions.
+
+When faced with a similar case, the Canadian Supreme Court has reached the same conclusion. Section 23 of the Canadian Charter of Rights and Freedoms guarantees that eligible Canadian parents belonging to a province’s English or French linguistic minority have the right to have their children receive primary and secondary education in that minority language. Meanwhile, section 73 of the Charter of the French Language provides access to English language schools in Quebec only to children who have received or are receiving English language instruction in Canada or whose parents studied in English in Canada at the primary level. The appellant parents, who do not qualify as rights holders under such provisions, claimed that section 73 discriminates between children who qualify and the majority of French-speaking Quebec children who do not, and argued that it violates the right to equality. After unsuccessful proceedings in the Superior Court and the Court of Appeal, the appellants appealed to the Supreme Court of Canada. The Court dismissed the appeal, holding that:
+
+If adopted, the practical effect of the appellants’ equality argument would be to read out of the Constitution the carefully crafted compromise contained in S. 23 of the Canadian Charter of Rights and Freedoms. This is impermissible. As the Court has stated on numerous occasions, there is no hierarchy amongst constitutional provisions, and equality guarantees cannot therefore be used to invalidate other rights expressly conferred by the Constitution. All parts of the Constitution must be read together.
+
+II. Revisiting Sham Tsz Kit: A Case of Misapplication
+
+The Sham Tsz Kit case involved an inconsistency between two fundamental rights protected under four constitutional provisions. BL37, read together with BOR19(2), safeguards the right to opposite-sex marriage, whereas BL25 and BOR22 prohibit discrimination on various grounds. In
+
+98JOHANNES CHAN &CHIN LENG LIM,LAW OF THE HONG KONG CONSTITUTION 909 (Sweet & Maxwell 2011).
+
+addressing this apparent inconsistency, the CFA held that BL37 constitutes lex specialis and therefore takes precedence over the anti-discrimination provisions. The Court underscored that:
+
+The appellant cannot rely on the general rights of equality to claim a constitutional right to same-sex marriage as that would be inconsistent with the specific right in BL37 and BOR19(2) limited to opposite-sex marriage and would render those provisions, excluding same-sex marriage, redundant.
+
+In reaching this conclusion, the CFA relied upon the jurisprudence of the ECtHR, the HRC, and the Privy Council. The following analysis is therefore equally applicable to these authorities.
+
+The fundamental flaw in this approach lies in its failure to recognize that for a specific provision to override a general one, it must be established that the two provisions are mutually exclusive. As scholars have emphasized, the maxim “lex specialis derogat legi generali,” when interpreted strictly and as indicated by the term “derogat,” entails the partial or total disapplication or displacement of general law in favor of special law. Karl Larenz explains this clearly:
+
+Where the legal consequences of the competing legal provisions are compatible with each other, it depends on whether the legal consequences of the more specific norm for its scope of application are intended by the law to only supplement those of the more general norm, to modify them, or to replace them ::: Only if the legal consequences are mutually exclusive does the logical relationship of specificity necessarily lead to the displacement of the more general norm, because in the opposite case the specific norm would not have any application at all.
+
+The Court asserted that the recognition of same-sex marriage would render BL37 and BOR19(2) redundant. This assertion is unpersuasive. First, BL37 protects the freedom of marriage without defining it as exclusively heterosexual. While historical records indicate the drafters did not intend to endorse same-sex marriage, there is no evidence that they explicitly opposed it. Thus, recognition cannot be said to contradict legislative intent. Second, such recognition does not invalidate the existing right to marry; rather, it expands the scope of that right should BL37 be interpreted as not encompassing it. Numerous jurisdictions now recognize same-sex marriage, with no evidence of this recognition diminishing the institution of marriage. The rights to marriage and to equality are not mutually exclusive but inherently compatible. Therefore, applying BL37 to the exclusion of anti–discrimination provisions is legally unconvincing.
+
+As scholarly commentary has observed, in cases where lex specialis is invoked as the more specific norm which supplements the more general norm without contradiction, the lex specialis and the lex generalis simply accumulate. More precisely, a lex specialis supplementing a lex generalis must always be interpreted in the light of the lex generalis, and vice versa. The drafting history of the BL provides no indication that BL37, as a lex specialis, conflicts with BL25 and BOR22, as lex generalis. Consequently, the right to marry under BL37 should be understood as operating in conjunction with the right to equality guaranteed under BL25 and BOR22. This cumulative interpretation lends support to the recognition of same-sex marriage. While such recognition undoubtedly entails significant legal and institutional transformation, the doctrine of lex specialis alone does not provide a legally sound basis for resisting this evolution.
+
+III. Beyond Lex Specialis: Most Favorable Standard
+
+Although lex specialis may assist in resolving conflicts between specific and general provisions, its application entails certain difficulties.
+
+One difficulty lies in determining which provision constitutes lex specialis and which constitutes lex generalis. For instance, in the case of Endell Thomas, while the Privy Council has held that the right to a fair trial constitutes lex specialis, others could also argue that the “no certiorari” clause is lex specialis. Similarly, in cases involving both environmental norms and trade norms, some would contend that the trade norms qualify as lex specialis, whereas others could maintain that the environmental norms constitute lex specialis. As scholars observe, when the relationship between norms is ambiguous, the application of the lex specialis principle often depends on political and other considerations; determining whether environmental protection should take precedence over trade norms or vice versa is a highly value-based decision. Thus, the doctrine may, in practice, serve as a veil for political preferences.
+
+In the context of Hong Kong, BL37 constitutes lex specialis with respect to the right to marry, while BL25 and BOR22 serve as lex specialis concerning the right to equality. The question of whether same-sex marriage should be recognized pertains not only to the right to marry but also implicates fundamental issues of equality. Similarly, the issue of whether married same–sex couples may apply for public housing, while falling within the domain of social welfare, also raises fundamental questions of equal treatment. In Sham Tsz Kit, the CFA held that the right to marry, as lex specialis, takes precedence over the right to equality, which it regarded as lex generalis, on the basis that the latter has a broader potential scope. Consequently, the Court excluded the application of the general right to equality in favor of the specific provisions governing marriage. However, this reasoning appears unpersuasive.
+
+Another difficulty emerges from the potential conflict between lex specialis and other legal principles. For example, although international legal norms are generally considered equal in hierarchy, certain norms have been recognized as jus cogens, peremptory norms from which no derogation is permitted. When a conflict arises between lex specialis and jus cogens, the determination of which norm should prevail becomes legally complex. Similarly, while human rights norms are typically regarded as non–hierarchical, some rights are acknowledged as absolute.110 In cases of conflict, the lex specialis does not automatically take precedence over the absolute rights. This complexity is illustrated by the case of Ubamaka Edward Wilson v. Secretary for Security and Another.
+
+In Hong Kong, while the BOR enumerates various human rights, section 11 of the Bill of Rights Ordinance (BORO) exempts immigration control from the application of the BOR. It may be argued that section 11 constitutes lex specialis in relation to the rights enumerated in the BOR, and under the principle, could take precedence. However, in Ubamaka, the CFA held that the prohibition against torture and cruel, inhuman, or degrading treatment or punishment under Article 3 of the BOR is an absolute right, and emphasized that:
+
+Section 11 must be understood to exclude the application of HKBORO and BOR in relation to the exercise of powers and the enforcement of duties under immigration legislation
+
+110ALEC STONE SWEET &WAYNE SANDHOLTZ,THE LAW AND POLITICS OF INTERNATIONAL HUMAN RIGHTS COURTS:THE DILEMMA OF EFFECTIVENESS 153–88 (Oxford Univ. Press 2024).
+
+regarding persons not having the right to enter and remain in Hong Kong except insofar as the non-derogable and absolute rights protected by BOR Art 3 are engaged.
+
+Due to such difficulties, scholars have advocated for alternative approaches to the lex specialis principle. In Abella v. Argentina, the Inter-American Commission on Human Rights (IACHR) held that:
+
+Where there are differences between legal standards governing the same or comparable rights in the American Convention and a humanitarian law instrument, the Commission is duty bound to give legal effort to the provision(s) of that treaty with the higher standard(s) applicable to the right(s) or freedom(s) in question. If that higher standard is a rule of humanitarian law, the Commission should apply it.
+
+In Coard v. United States, the Commission reiterated that:
+
+As a general matter, while the Commission may find it necessary to look to the applicable rules of international humanitarian law when interpreting and applying the norms of the inter-American human rights system, where those bodies of law provide levels of protection which are distinct, the Commission is bound by its Charter-based mandate to give effect to the normative standard which best safeguards the rights of the individual.
+
+This approach, known as the “most favorable standard” principle, prioritizes substantive protection over a formalistic application of lex specialis.
+
+This approach may shed light on the interpretive relationship between BL37 and BOR19(2). On the surface, BOR19(2), which confines marriage to unions between persons of opposite sexes, is more specific in scope and narrowly defined, whereas BL37 does not explicitly limit marriage to heterosexual couples and thus appears broader and more general in application. Under the lex specialis principle, BOR19(2) would prevail as the specific provision over the more general BL37. However, the “most favorable standard” doctrine suggests that courts should prioritize constitutional provisions that offer stronger protection for fundamental rights. Applying this doctrine, courts may give effect to BL37, as it provides a higher level of protection for the right to marry. In doing so, courts would align with the established principle of affording fundamental rights and freedoms a generous interpretation, thereby reinforcing their commitment to robust constitutional protection.
+
+E. Conclusion
+
+Although the lex specialis principle occasionally features in constitutional judgments worldwide, judges and legal scholars have historically seldom advocated its application in resolving conflicts among fundamental rights. In Kwok Cheuk Kin, however, the CFA applied this principle to address a conflict between indigenous traditional rights and the constitutional right to equality. Subsequently, the principle was further applied in Sham Tsz Kit and invoked in Nick Infinger and Li Yik Ho. This evolving practice contributes to global case law and enriches scholarly discourse.
+
+In applying the principle, the CFA drew upon comparative jurisprudence. Yet a critical analysis of its approach suggests a cardinal point of international legal doctrine: the mere existence of a special-general relationship does not mechanically determine the outcome. Total displacement requires that the legal consequences of the two provisions be mutually incompatible. Furthermore, where different constitutional instruments provide varying levels of protection for human rights, absent a clear legislative intent to the contrary, courts should uphold the higher standard of rights protection rather than relying on the lex specialis principle. Thus, international doctrine provides valuable guidance for the future development of Hong Kong’s constitutional jurisprudence.
+
+Acknowledgments. I am grateful to the anonymous reviewers and the editorial team of the German Law Journal for their constructive feedback and professional support.
+
+Funding Statement. No specific funding has been declared for this Article.
+
+Competing Interests. The author declares none.
+
+Cite this article: Zhang X (2026). The Use and Misuse of the Lex Specialis Principle in Hong Kong’s Fundamental Rights
+
+1Sham Tsz Kit v. Sec’y for Just., [2023] 26 H.K.C.F.A.R. 385, ¶ 260 (C.F.A.).
+
+2See Ng Ka Ling v. Dir. of Immigr., [1999] 2 H.K.C.F.A.R. 4, ¶ 10 (C.F.A.) (holding that the Basic Law serves as Hong Kong’s constitutional instrument and took effect on July 1, 1997).
+
+3Sham Tsz Kit, [2023] 26 H.K.C.F.A.R. 385, ¶ 107 (C.F.A.).
+
+4Kwok Cheuk Kin v. Dir. of Lands, [2021] 24 H.K.C.F.A.R. 349, ¶ 44 (C.F.A.).
+
+5Hong Kong Hous. Auth. v. Infinger, [2024] 27 H.K.C.F.A.R. 498, ¶ 24 (C.F.A.); Sec’y for Just. v. Li Yik Ho, [2024] 27 H.K.C.F.A.R. 540, ¶ 34 (C.F.A.).
+
+6Andrew Cheung, Conflicts of Fundamental Rights and the Double Proportionality Test,49HONG KONG L.J. 835, 839 (2019); STIJN SMET,RESOLVING CONFLICTS BETWEEN HUMAN RIGHTS:THE JUDGE’S DILEMMA 40 (Routledge 2017).
+
+11Art. 15 Cod. Pen. [Italian Penal Code], 1930 (It.), https://www.wipo.int/wipolex/en/legislation/details/18132.
+
+12LIFA FA art. 103 (2000) (China), translation at http://en.npc.gov.cn.cdurl.cn/2023-11/14/c_938674.htm.
+
+13C’odigo Civil [Civil Code] art. 6(3) (1999), https://bo.dsaj.gov.mo/bo/i/99/31/codcivpt/codciv0001.asp (Mac.).
+
+14General Act on Public Administration, Act No. 17979, art. 5(1) (S. Kor.), translated in Korea Legislation Research Institute’s online database, https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=64683.
+
+15Henrique Marcos, Lex Specialis as a Reason-Giving Norm: Balancing Norm Specificity and Individual Rights in Times of Crisis,27INT’L COMM.L.REV. 218, 220 (2025).
+
+16Articles on the Responsibility of States for Internationally Wrongful Acts, [2001] 2 Y.B. Int’l L. Comm’n 140, U.N. Doc A/ CN.4/SER.A/Add.1 (Part 2).
+
+17Legality of the Threat or Use of Nuclear Weapons, Advisory Opinion, 1996 I.C.J. 226 (July 8).
+
+18Legal Consequences of the Construction of a Wall in the Occupied Palestinian Territory, Advisory Opinion, 2004 I.C.J. 136 (July 9).
+
+19Fragmentation of International Law: Difficulties Arising from the Diversification and Expansion of International Law, [2006] 2 Y.B. Int’l L. Comm’n, ¶ 56, U.N. Doc. A/CN.4/L.682.
+
+20Id. ¶ 88.
+
+21Grundgesetz [GG] [Basic Law], art. 2(1) (1949), translation at https://www.gesetze-im-internet.de/englisch_gg/englisch_gg.html#p0025 (Ger.).
+
+22Bundesverfassungsgericht [BVerfG] [Federal Constitutional Court] Jan. 16, 1957, Entscheidungen des Bundesverfassungsgerichts [BVERFGE] 6, 32 (Ger.).
+
+23Bundesverfassungsgericht [BVerfG] [Federal Constitutional Court] May 26, 1993, Entscheidungen des Bundesverfassungsgerichts [BVERFGE] 89, 1 (Ger.).
+
+24Bundesverfassungsgericht [BVerfG] [Federal Constitutional Court] Oct. 19, 1971, Entscheidungen des Bundesverfassungsgerichts [BVERFGE] 32, 98 – Gesundbeter.
+
+25See Convention for the Protection of Human Rights and Fundamental Freedoms, arts. 10–11, Nov. 4, 1950, 213 U.N.T.S. 221 [hereinafter ECHR].
+
+26Ezelin v. France, App. No. 11800/85, para. 35 (Apr. 26, 1991), https://hudoc.echr.coe.int/eng#{%22itemid%22:[%22001-57675%22]}.
+
+27See ECHR, supra note 25, arts. 5(4), 6(1), 13.
+
+28Brannigan and McBride v. The United Kingdom, App. No. 14553/89, para. 76 (May 25, 1993), https://hudoc.echr.coe.int/eng#{%22itemid%22:[%22001-57819%22]}.
+
+29Vasilescu v. Romania, App. No. 27053/95, para. 43 (May 22, 1998), https://hudoc.echr.coe.int/eng#{%22itemid%22:[%22001-58169%22]}.
+
+30See CONSTITUTION OF THE REPUBLIC OF TRINIDAD AND TOBAGO, arts. 2(e), 6(1), 102(4), https://www.refworld.org/legal/legislation/natlegbod/1976/en/123708?prevDestination=search&prevPath=/search?keywords=constitution&order=desc& sm_country_name%5B%5D=Trinidad and Tobago&sort=score&ss_collection_name%5B%5D=Legal Instruments&re sult=result-123708-en.
+
+31See Endell Thomas v. Attorney-General of Trinidad and Tobago, [1982] AC 113, 115–16 (PC) (July 27, 1981) (Lord Diplock).
+
+32Id. at 118.
+
+33XIANFA art. 31 (1982) (China), translation at https://en.npc.gov.cn.cdurl.cn/constitution.html.
+
+34Qiao Xiaoyang, On the Relationship Between the Constitution and the Basic Laws,32PEKING UNIV. L.J. 5, 9 (2020).
+
+35See Anja Lindroos, Addressing Norm Conflicts in a Fragmented Legal System: The Doctrine of Lex Specialis,74NORDIC J. OF INT’L L. 27, 40 (2005); Nancie Prud’homme, Lex Specialis: Oversimplifying a More Complex and Multifaceted Relationship?, 40 ISR.L.REV. 356, 381 (2004).
+
+36See MARKO MILANOVIC, The Lost Origin of Lex Specialis: Rethinking the Relationship between Human Rights and International Humanitarian Law, in THEORETICAL BOUNDARIES OF ARMED CONFLICT AND HUMAN RIGHTS 78, 103–14 (Jens David Ohlin ed., Cambridge Univ. Press 2016); Ulf Linderfalk, Neither Fish, Nor Fowl: A New Way to a Fuller Understanding of the Lex Special is Principle,25INT’L CMTY.L.REV. 426, 429 (2023).
+
+37Michael J. Dennis, Application of Human Rights Treaties Extraterritorially in Times of Armed Conflict and Military Occupation,99AM.J.INT’L L. 119, 126 (2005).
+
+38Report of the International Law Commission to the General Assembly, U.N. GAOR Supp No. 10, at U.N. Doc. A/66/10 (2011), ¶¶ 100–01.
+
+39Georgia v. Russia (II), App. No. 38263/08, paras. 92–104 (Jan. 21, 2021), https://hudoc.echr.coe.int/eng#{%22itemid%22: [%22001-207757%22]}.
+
+40See Ashika Singh, The United States, the Torture Convention, and Lex Specialis: The Quest for a Coherent Approach to the CAT in Armed Conflict,47COLUM.HUM.RTS. L.J. 134, 176 (2016).
+
+41Human Rights Committee, General Comment 31, The Nature of the General Legal Obligation Imposed on States Parties to the Covenant, ¶ 11, U.N. Doc. CCPR/C/21/Rev.1/Add.13 (Mar. 29, 2004).
+
+42Marcos, supra note 15, at 229.
+
+43See JOOST PAUWELYN,CONFLICT OF NORMS IN PUBLIC INTERNATIONAL LAW:HOW WTO LAW RELATES TO OTHER RULES OF INTERNATIONAL LAW 410 (Cambridge Univ. Press 2009).
+
+44Silvia Borelli, The (Mis)-Use of General Principles of Law: Lex Specialis and the Relationship Between International Human Rights Law and the Laws of Armed Conflict, in GENERAL PRINCIPLES OF LAW -THE ROLE OF THE JUDICIARY 274 (Laura Pineschi ed., Springer Cham 2015); Cedric De Koker & Tom Ruys, Foregoing Lex Specialis? Exclusivist v. Symbiotic Approaches to the Concurrent Application of International Humanitarian and Human Rights Law,49BELGIAN REV.INT’L L. 240, 249 (2016).
+
+45MK v. Government of HKSAR, [2019] 5 H.K.L.R.D. 259, ¶ 32 (C.F.I.).
+
+46Kwok Cheuk Kin, [2021] 24 H.K.C.F.A.R. 349, ¶ 44 (C.F.A.); Sham Tsz Kit, [2023] 26 H.K.C.F.A.R. 385, ¶ 107 (C.F.A.).
+
+47Infinger, [2024] 27 H.K.C.F.A.R. 498, ¶ 40 (C.F.A.); Li Yik Ho, [2024] 27 H.K.C.F.A.R. 540, ¶ 39 (C.F.A.).
+
+48XIANGGANG JIBEN FA art. 27 (1990) (H.K.), translation at https://www.basiclaw.gov.hk/en/basiclaw/index.html.
+
+49Hong Kong Bill of Rights Ordinance, (1991) Cap. 383, § 8, art. 19(2) (H.K.). See Lau Cheong v. HKSAR, (2002) 5 H.K.C.F.A.R. 415, ¶ 32 (C.F.A.) (holding that a statutory provision is liable to be constitutionally invalidated on the ground of inconsistency with the BOR).
+
+50See Marriage Reform Ordinance, (1970) Cap. 178, § 4 (H.K.); Marriage Ordinance, (2019) Cap. 181, § 40 (H.K.); Matrimonial Causes Ordinance, (2022) Cap. 179, § 20(1) (H.K.).
+
+51MK v. Government of HKSAR, [2019] 5 H.K.L.R.D. 259, ¶ 6 (C.F.I.).
+
+52Id. ¶ 14.
+
+53Id. ¶ 32.
+
+54Marco Wan, Sticking to the Past: Same-Sex Union and Original Meaning in Hong Kong,15NAT’L TAIWAN UNIV.L.REV. 153, 162 (2020).
+
+55For the historical background of the “New Territories” and Article 40 of the Basic Law, see JAMES HAYES,THE GREAT DIFFERENCE:HONG KONG’S NEW TERRITORIES AND ITS PEOPLE 1898–2004, at 145–77 (Hong Kong Univ. Press 2006); MALCOLM MERRY,THE UNRULY NEW TERRITORIES:SMALL HOUSES,ANCESTRAL ESTATES,ILLEGAL STRUCTURES, AND OTHER CUSTOMARY LAND PRACTICES OF RURAL HONG KONG 181–236 (Hong Kong Univ. Press 2020); and XIAOSHAN ZHANG,THE LAWFUL TRADITIONAL RIGHTS AND INTERESTS OF THE INDIGENOUS INHABITANTS OF THE “NEW TERRITORIES” 85–119 (City Univ. of Hong Kong Press 2021).
+
+56See HONG KONG LANDS DEPARTMENT,THE NEW TERRITORIES SMALL HOUSE POLICY -HOW TO APPLY FOR A SMALL HOUSE GRANT § (I)(C) (2014), https://www.landsd.gov.hk/doc/en/small-house/NTSHP_E_text.pdf. For the background of the Small House Policy, see Selina Ching Chan, Politicizing Tradition: The Identity of Indigenous Inhabitants in Hong Kong,37 ETHOLOGY 39, 40–50 (1998); Say H. Goo & Heather Lee, Lawful Traditional Right and Sustainability: An Unbalanced Interest in the Customary Ding Right in Hong Kong?,50HONG KONG L.J. 961, 964–70 (2020).
+
+57Kwok Cheuk Kin, [2021] 24 H.K.C.F.A.R. 349, at ¶ 2 (C.F.A.); Basic Law of the Hong Kong Special Administrative Region of the People’s Republic of China, art. 25; Hong Kong Bill of Rights Ordinance, Cap. 383, art. 22 (1991) (H.K.).
+
+58Kwok Cheuk Kin, [2021] 24 H.K.C.F.A.R. 349, at ¶ 36 (C.F.A.).
+
+59Id. ¶¶ 46–50.
+
+60Id. ¶ 43.
+
+61Id. ¶ 44.
+
+62See Kwok Cheuk Kin v. Dir. of Lands, [2020] 1 H.K.L.R.D 988 at ¶ 36 (C.F.I.).
+
+63Sham Tsz Kit, [2023] 26 H.K.C.F.A.R. 385, ¶ 3 (C.F.A.).
+
+64Hong Kong Bill of Rights Ordinance, Cap. 383, §8, art. 14 (1991) (H.K.).
+
+65See Hong Kong Court of Final Appeal Ordinance, Cap. 484, § 16 (1997) (H.K.) (providing for a five-judge panel in final appeals).
+
+66Sham Tsz Kit, [2023] 26 H.K.C.F.A.R. 385, ¶ 260 (C.F.A.).
+
+67Id,¶¶88–95 (C.F.A.).
+
+68Id. ¶ 96.
+
+69Id. ¶97.
+
+70Id. ¶ 107.
+
+71Id. ¶¶ 17–75.
+
+72Id. ¶¶ 125–46.
+
+73Id. ¶¶ 216–52.
+
+74Id. ¶¶ 253–59.
+
+75Id. ¶ 148.
+
+76Id. ¶¶ 149–50
+
+77Id. ¶ 150.
+
+78See Michael Ramsden, Same-Sex Unions in Hong Kong and the Misuse of Comparative Law: Sham Tsz Kit v. Secretary for Justice,87MOD.L.REV. 1572, 1578 (2024); Michael Ramsden & Luke Marsh, Same-Sex Marriage in Hong Kong: The Case for a Constitutional Right,19INT’L J. HUM.RTS. 90, 93 (2015).
+
+79See Patrick Tang, Beyond Lex Specialis: Rethinking Constitutional Conflicts in Sham Tsz Kit v Secretary for Justice,27 ASIA-PAC. J. ON HUM. RTS. & L. 30, 37 (2026).
+
+80Kong Yunming v. The Dir. of Soc. Welfare, [2013] 16 H.K.C.F.A.R. 950, ¶¶ 33–36 (C.F.A.).
+
+81Infinger, [2024] 27 H.K.C.F.A.R. 498, ¶ 3 (C.F.A.).
+
+82Id. ¶¶ 4–11.
+
+83Id. ¶¶ 13–17.
+
+84Id. ¶¶ 22–23.
+
+85Id. ¶¶ 24–26.
+
+86See Sec’y for Just. v. Yau Yuk Lung Zigo, [2007] 10 H.K.C.F.A.R. 335, ¶ 19 (C.F.A.) (setting out the two-stage approach for assessing equality claims: first, identifying an appropriate comparator; second, evaluating whether differential treatment is justified); Fok Chun Wa v. Hosp. Auth., [2012] 15 H.K.C.F.A.R. 409, ¶¶ 56–59 (C.F.A.) (applying the same approach).
+
+87Infinger, [2024] 27 H.K.C.F.A.R. 498, ¶¶ 27–34 (C.F.A.).
+
+88Id. ¶¶ 35–41.
+
+89Id. ¶¶ 42–43.
+
+90Id. ¶¶ 44–53.
+
+91Id. ¶¶ 54–58.
+
+92See Intestates’ Estates Ordinance, (1971) Cap. 73, § 3 (H.K.); Inheritance (Provision for Family and Dependants) Ordinance, (1995) Cap. 481, § 2 (H.K.).
+
+93Sec’y for Justice v. Li Yik Ho, (2024) 27 H.K.C.F.A.R. 540, ¶¶ 3–7 (C.F.A.).
+
+94This conclusion is consistent with the Court’s prior rulings in QT and Leung Chun Kong. See Dir. of Immigr. v. QT, [2018] 21 H.K.C.F.A.R.324, ¶ 52 (C.F.A.); Leung Chun Kwong v. Sec’y for the Civil Service, [2019] 22 H.K.C.F.A.R 127, ¶ 46 (C.F.A.).
+
+95Li Yik Ho, [2024] 27 H.K.C.F.A.R. 540, at ¶¶ 34–39 (C.F.A.).
+
+96Solic. v. L. Soc. of Hong Kong, [2008] 11 H.K.C.F.A.R. 117, ¶ 16 (C.F.A.); Anthony Mason, The Place of Comparative Law in Developing the Jurisprudence on the Rule of Law and Human Rights in Hong Kong,37HONG KONG L.J. 299, 317 (2007).
+
+97Kwok Cheuk Kin, [2021] 24 H.K.C.F.A.R. 349, ¶ 44 (C.F.A.) (quoting Pretty v. Solly [1859] 53 Eng. Rep. 1034).
+
+99See Canadian Charter of Rights and Freedoms, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act, 1982, c. 11 (U.K.), § 23.
+
+100See Charter of the French Language, R.S.Q. 1977, c. C-11, § 73 (Can.).
+
+101Gosselin v. Quebec, [2005] 1 S.C.R. 238, § 2 (Can.).
+
+102Sham Tsz Kit, [2023] 26 H.K.C.F.A.R. 385, ¶ 120 (C.F.A.).
+
+103Id. ¶¶ 100-06.
+
+104Lindroos, supra note 35, at 45; Borelli, supra note 44, at 273.
+
+105LARENZ, supra note 10, at 251–52.
+
+106PAUWELYN, supra note 43, at 410.
+
+107Lindroos, supra note 35, at 42.
+
+108See Vienna Convention on the Law of Treaties art. 53, May 23, 1969, 1155 U.N.T.S. 331.
+
+109Thomas Kleinlein, Jus Cogens Re-examined: Value Formalism in International Law,28EUR.J.INT’L L. 295, 299 (2017).
+
+111Ubamaka Edward Wilson v. Sec’y of Security, [2012] 15 H.K.C.F.A.R. 743, ¶¶ 45–116.
+
+112Hong Kong Bill of Rights Ordinance, Cap. 383, § 11 (1991) (H.K.); GA v. Dir. of Immigr., [2014] 17 H.K.C.F.A.R. 60, ¶ 29 (C.F.A.); Comilang, Milagros Tecson v. Dir. of Immigr., [2019] 22 H.K.C.F.A.R. 59, ¶ 28 (C.F.A.).
+
+113Ubamaka Edward Wilson, [2012] 15 H.K.C.F.A.R. 743, ¶ 115 (C.F.A.).
+
+114See Borelli, supra note 44, at 279; Nancie Prud’homme, Lex Specialis: Oversimplifying A More Complex and Multifaceted Relationship?,40ISR.L.REV. 356, 387 (2007).
+
+115Abella v Argentina, Case 11.137, Inter-Am. Comm’n H.R., Report No. 55/97, OEA/Ser.L./V/II.95, doc. 7 rev. ¶ 165 (1997).
+
+116Coard v United States, Case 10.951, Inter-Am. Comm’n H.R., Report No. 109/99, OEA/Ser.L/V/II.106, doc. 3 rev. ¶ 42 (1999).
+
+117See Lindsay Moir, Law and the Inter-American Human Rights System,25HUM.RTS. Q. 182, 194 (2003); William A. Schabas, Lex Specialis—Belt and Suspenders—The Parallel Operation of Human Rights Law and the Law of Armed Conflict, and the Conundrum of Jus Ad Bellum,40ISR.L.REV. 592, 593 (2007).
+
+118Ng Ka Ling, [1999] 2 H.K.C.F.A.R. 4, ¶ 77 (C.F.A.).

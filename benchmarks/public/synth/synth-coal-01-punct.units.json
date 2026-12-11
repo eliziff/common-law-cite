@@ -1,0 +1,29 @@
+{
+  "doc": "synth-coal-01-punct",
+  "units": [
+    {
+      "id": "body:0",
+      "kind": "body",
+      "ordinal": 0,
+      "footnoteId": null,
+      "noteNumber": null,
+      "text": "Charter jurisprudence continues to evolve under COAL citation conventions.",
+      "footnoteRefs": [
+        [
+          1,
+          74
+        ]
+      ]
+    },
+    {
+      "id": "footnote:1",
+      "kind": "footnote",
+      "ordinal": 1,
+      "footnoteId": 1,
+      "noteNumber": 1,
+      "restartSequence": 0,
+      "text": "R. v. Grant, 2009 SCC 32, [2009] 2 S.C.R. 353 at para 71; Grant, 2009 SCC 32 [Grant] at paras 72-73; Ibid., at para 75.",
+      "footnoteRefs": []
+    }
+  ]
+}

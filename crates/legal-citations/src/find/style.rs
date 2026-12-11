@@ -50,9 +50,13 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
 /// For every byte of `window`, whether it sits outside quotes, parentheses
 /// and brackets (and outside a URL, whose `;` is not a delimiter).
 pub(crate) fn top_level(window: &str) -> Vec<bool> {
-    let masked = ONLINE_SOURCE.find_all(window)
-        .map(|matched| matched.start()..matched.end())
-        .collect::<Vec<_>>();
+    let masked = if window.contains("://") || window.contains("www.") {
+        ONLINE_SOURCE.find_all(window)
+            .map(|matched| matched.start()..matched.end())
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
     let mut positions = vec![false; window.len() + 1];
     let (mut round, mut square, mut curly, mut smart, mut straight) = (0u32, 0u32, 0u32, false, false);
     let mut masked_index = 0;
@@ -86,6 +90,7 @@ pub(crate) fn top_level(window: &str) -> Vec<bool> {
 /// is no such delimiter: one inside a quotation the window holds whole ("Why
 /// Ferns? Notes on …", "Reeds; or, …") is passed over.
 pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    let floor = clamp_style_floor(text, floor, core_start);
     let window = &text[floor..core_start];
     let quoted = quotations(window);
     STYLED_FLOOR.find_all(window)
@@ -93,6 +98,21 @@ pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize
         .filter(|matched| !ends_no_sentence(matched.as_str(), &window[matched.end()..], &text[floor + matched.end()..]))
         .last()
         .map_or(floor, |matched| floor + matched.end())
+}
+
+/// Bound backward style floor scans so long prose gaps between citations never scan tens of kilobytes.
+#[inline]
+fn clamp_style_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    const MAX_STYLE_WINDOW: usize = 600;
+    if core_start.saturating_sub(floor) <= MAX_STYLE_WINDOW {
+        return floor;
+    }
+    let min_floor = crate::text::window_start(text, core_start, MAX_STYLE_WINDOW);
+    // Align to the next newline inside the clamped window when one exists, so quotes/lines aren't split.
+    text.get(min_floor..core_start)
+        .and_then(|s| s.find('\n').map(|nl| min_floor + nl + 1))
+        .unwrap_or(min_floor)
+        .max(floor)
 }
 
 const ABBREVIATION_PERIODS: &[&str] = &[
@@ -122,6 +142,9 @@ fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
 /// The quotations `window` holds whole, each from its opening mark to the mark
 /// that closes it. Curly quotations nest; straight ones pair in turn.
 fn quotations(window: &str) -> Vec<Hit> {
+    if !window.contains('"') && !window.contains('\u{201c}') {
+        return Vec::new();
+    }
     let mut found = Vec::new();
     let (mut depth, mut opened, mut straight) = (0usize, 0, None);
     for (at, character) in window.char_indices() {
@@ -157,16 +180,25 @@ pub(super) fn scope_floor(scopes: &[usize], at: usize) -> usize {
 /// read left to right, so the quotations closed before a core are the ones `&text[..core]` holds.
 pub(super) struct StyledFloors<'t> {
     text: &'t str,
+    calls: std::cell::Cell<usize>,
     found: OnceLock<(Vec<Hit>, Vec<Hit>)>,
 }
 
 impl<'t> StyledFloors<'t> {
     pub(super) fn new(text: &'t str) -> Self {
-        Self { text, found: OnceLock::new() }
+        Self { text, calls: std::cell::Cell::new(0), found: OnceLock::new() }
     }
 
     /// [`styled_floor`] from the text's start.
     pub(super) fn floor(&self, core_start: usize) -> usize {
+        // Avoid scanning an entire 100 KB+ document for `STYLED_FLOOR` + `quotations` when
+        // only a handful of secondary hits query the floor; fall back to the whole-doc index
+        // once a document exceeds 16 queries.
+        let n = self.calls.get() + 1;
+        self.calls.set(n);
+        if n <= 16 && self.found.get().is_none() {
+            return styled_floor(self.text, 0, core_start);
+        }
         let (found, quotes) = self.found.get_or_init(||
             (STYLED_FLOOR.find_all(self.text).map(|found| found.range()).collect(), quotations(self.text)));
         let window = &self.text[..core_start];
@@ -287,6 +319,7 @@ fn past_lead_in(text: &str, start: usize, core_start: usize) -> usize {
 /// paragraph, and under a list of authorities' group heading. A heading word that ends the line
 /// before the citation itself ("Food and Drug Regulations ⏎ CRC, c 870") is the title, not a heading.
 fn paragraph_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    let floor = clamp_style_floor(text, floor, core_start);
     CASE_FLOOR.find_all(&text[floor..core_start])
         .filter_map(|found| floor_after(text, floor, core_start, floor + found.start()..floor + found.end()))
         .last().unwrap_or(floor)
@@ -314,16 +347,24 @@ fn floor_after(text: &str, floor: usize, core_start: usize, found: Hit) -> Optio
 /// them is read again.
 pub(super) struct CaseFloors<'t> {
     text: &'t str,
+    queries: std::cell::Cell<u32>,
     found: OnceLock<Vec<Hit>>,
 }
 
 impl<'t> CaseFloors<'t> {
     pub(super) fn new(text: &'t str) -> Self {
-        Self { text, found: OnceLock::new() }
+        Self { text, queries: std::cell::Cell::new(0), found: OnceLock::new() }
     }
 
     /// [`paragraph_floor`] from the text's start.
     pub(super) fn paragraph_floor(&self, core_start: usize) -> usize {
+        if self.found.get().is_none() {
+            let n = self.queries.get();
+            if n < 16 {
+                self.queries.set(n + 1);
+                return paragraph_floor(self.text, 0, core_start);
+            }
+        }
         let found = self.found.get_or_init(|| CASE_FLOOR.find_all(self.text).map(|found| found.range()).collect());
         let kept = found.partition_point(|hit| hit.end < core_start);
         let mut at = found[..kept].last().map_or(0, |hit| hit.end);
@@ -344,6 +385,9 @@ pub(super) fn case_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`case_style_start`] above a paragraph floor already found.
 pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
+    if floor >= core_start {
+        return core_start;
+    }
     // A style of cause opens after a sentence that ends before its signal ("… on the Crown. See
     // R v Oakes"); an abbreviation's period ("Mar. Overseas Corp.") is no sentence's end, nor is one before a
     // lowercase word ("Mobile Homes Inc. and Howard Geisler").
@@ -358,7 +402,14 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
             raw.starts_with(';')
                 || (trimmed.ends_with('.')
                     && !text[floor + matched.end()..core_start].starts_with(char::is_lowercase)
-                    && (SIGNAL_PREFIX.find_screened(&text[floor + matched.end()..core_start]).is_some()
+                    && ({
+                        let sig_start = floor + matched.end();
+                        let mut sig_end = core_start.min(sig_start + 48);
+                        while sig_end < core_start && !text.is_char_boundary(sig_end) {
+                            sig_end += 1;
+                        }
+                        SIGNAL_PREFIX.find_screened(&text[sig_start..sig_end]).is_some()
+                    }
                         || trimmed.strip_suffix('.').is_some_and(|head| {
                             head.ends_with(|character: char| {
                                 character.is_ascii_digit() || matches!(character, ')' | ']')
@@ -374,7 +425,7 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
     let Some(versus) = CASE_VERSUS.find_all(prefix).last() else {
         // A style of cause with one party ("Reference re Secession of Quebec")
         // has no versus token to anchor on.
-        let mut start = matched_style(&*CASE_RE_STYLE, "name", text, core_start, floor);
+        let mut start = matched_style_above(&*CASE_RE_STYLE, "name", text, core_start, floor);
         // A list's number set against the name it opens ("3.Re Pacific Exploration") is no part of it.
         let digits = text[start..core_start].len() - text[start..core_start].trim_start_matches(|c: char| c.is_ascii_digit()).len();
         if (1..=4).contains(&digits) && text[start + digits..].starts_with('.')
@@ -434,14 +485,34 @@ pub(crate) fn span(text: &str, range: Hit) -> Span {
 
 /// The introductory signal immediately in front of `start`, normalized.
 pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
-    let captures = INTRODUCTORY_SIGNAL.captures_screened(text.get(floor..start)?)?;
+    if floor >= start {
+        return None;
+    }
+    let win_start = floor.max(crate::text::window_start(text, start, 80));
+    let slice = text.get(win_start..start)?;
+    let trimmed = slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'));
+    let last_b = *trimmed.as_bytes().last()?;
+    if !(last_b.is_ascii_alphabetic() || last_b == b'.' || last_b >= 0x80) {
+        return None;
+    }
+    let captures = INTRODUCTORY_SIGNAL.captures_screened(slice)?;
+    let whole = captures.get(0)?;
+    if win_start > floor
+        && whole.start() == 0
+        && !matches!(
+            text[..win_start].chars().next_back(),
+            Some(';' | '(' | ':' | '.' | ',' | '\n' | '\u{2014}' | '\u{2013}')
+        )
+    {
+        return None;
+    }
     let matched = captures.name("signal")?;
     let normalized = crate::text::normalize_javascript_whitespace(&matched.as_str().to_lowercase().chars()
         .map(|character| if character.is_alphanumeric() { character } else { ' ' }).collect::<String>())
         .replace("e g", "eg");
     Some(Span {
-        start: floor + matched.start(),
-        end: floor + matched.end(),
+        start: win_start + matched.start(),
+        end: win_start + matched.end(),
         text: normalized,
     })
 }

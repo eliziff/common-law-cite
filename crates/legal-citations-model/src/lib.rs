@@ -437,6 +437,9 @@ pub struct Citation {
     pub alias: Option<AliasTarget>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interpretations: Vec<Interpretation>,
+    /// Matched a relaxed manuscript schema rather than a strict citation guide form.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub relaxed: bool,
     /// Which grammar rules produced this reading, for audit and debugging.
     pub reasons: Vec<String>,
 }

@@ -251,6 +251,10 @@ The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs
 - The French CanLII legislation URL shape (`/fr/.../laws/...`) has not been
   confirmed against CanLII.
 
+## Public benchmark
+
+[`benchmarks/public/`](benchmarks/public/) contains a 4,096-document multi-jurisdictional evaluation corpus (`256` docs per jurisdiction across 16 jurisdictions, plus the 256-document QC-verified [`starter_16.jsonl`](benchmarks/public/starter_16.jsonl) subset). Upstream provenance, source attributions, and per-source licensure — including OGL / TNA Open Justice Licence, CC BY / CC BY-SA / CC BY-NC terms, Canadian court reproduction notices, and statutory public-domain bases — are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per document in `benchmarks/public/manifests/*.jsonl`.
+
 ## License
 
 MIT (see [LICENSE](LICENSE)). The registry and grammar include data derived
