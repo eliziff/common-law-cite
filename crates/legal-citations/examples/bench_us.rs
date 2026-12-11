@@ -98,5 +98,8 @@ fn main() {
         "32 all-16-jur docs ({:.2} MB, {} cites, Safe): med={:.3}s ({:.2} MB/s) best={:.3}s ({:.2} MB/s)",
         mmb, mcites, mtimes[1], mmb / mtimes[1], mtimes[0], mmb / mtimes[0]
     );
+    if std::env::var_os("CLC_PROF").is_some() {
+        legal_citations::dump_profile();
+    }
     legal_citations::prof::dump();
 }

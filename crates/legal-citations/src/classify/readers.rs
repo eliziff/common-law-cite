@@ -362,56 +362,21 @@ pub(crate) fn reported_fields(
     reading
 }
 
-/// Use the fields and source family captured by the pinned U.S. extractor.
-#[cfg(feature = "us")]
-pub(crate) fn extracted(core: &str, mut fields: Fields, short_at: Option<usize>) -> Reading {
-    let group = |name: &str| fields.source_groups.get(name).cloned().flatten();
-    fields.reporter = group("reporter");
-    fields.year = group("year");
-    fields.volume = group("volume").or_else(|| group("title"));
-    fields.page = group("page");
-    fields.section = group("section");
-    fields.chapter = group("chapter");
-    fields.month = group("month");
-    fields.day = group("day");
-    fields.number = group("number").or_else(|| group("law"));
-    fields.docket = group("docket_number");
-    fields.regulation = group("reg").or_else(|| group("rule"));
-    if fields.page.as_deref().is_some_and(|page| !page.is_empty() && page.chars().all(|c| c == '_')) {
-        fields.source_groups.insert("page".to_owned(), None);
-    }
-    let editions = if fields.exact_editions.is_empty() { &fields.variation_editions } else { &fields.exact_editions };
-    // Eyecite _extract_full_citation: reporters, then laws, then journals.
-    let reporter = editions.iter().any(|edition| edition.reporter.source == "reporters");
-    let law = !reporter && editions.iter().any(|edition| edition.reporter.source == "laws");
-    let journal = !reporter && !law;
-    if law {
-        let regulation = editions.iter().all(|edition| edition.reporter.cite_type.starts_with("admin_"));
-        // reporters-db labels CFR's title number `chapter`. Preserve that
-        // original group, while retaining the engine's existing title field.
-        if editions.iter().all(|edition| edition.short_name == "C.F.R.") {
-            fields.volume = fields.chapter.take();
-        }
-        if editions.iter().all(|edition| edition.short_name == "Pub. L.") {
-            fields.number = fields.volume.take();
-        }
-        fields.series = fields.reporter.take();
-        let mut reading = Reading::new(if regulation { Authority::Regulation } else { Authority::Statute },
-            Some(Format::Code), "code_grammar");
-        reading.fields = fields;
-        reading.short_at = short_at;
-        return reading;
-    }
-    if fields.reporter.as_deref().is_some_and(|surface| !registry().courts_by_surface(surface).is_empty()) {
-        if let Some(mut reading) = neutral(core) {
-            reading.alternatives.push(reported_fields(fields.clone(), journal, false, None, short_at));
-            reading.fields.source_groups = fields.source_groups;
-            reading.fields.exact_editions = fields.exact_editions;
-            reading.fields.variation_editions = fields.variation_editions;
-            return reading;
-        }
-    }
-    reported_fields(fields, journal, false, None, short_at)
+/// Read a US federal code/regulation citation ("42 U.S.C. § 1983", "26 C.F.R. § 1.401(a)-1").
+fn us_code(core: &str) -> Option<Reading> {
+    static US_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^(?<volume>\d+)\s+(?<series>U\.S\.C\.(?:A\.|S\.)?|C\.F\.R\.)\s*(?:§§?|secs?\.?)\s*(?<section>\S+)$")
+            .expect("us_code regex")
+    });
+    let caps = US_CODE.captures(core)?;
+    let series = caps.name("series")?.as_str();
+    let authority = if series == "C.F.R." { Authority::Regulation } else { Authority::Statute };
+    let mut reading = Reading::new(authority, Some(Format::Code), "code_grammar");
+    reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
+    reading.fields.series = Some(series.to_owned());
+    reading.fields.section = caps.name("section").map(|m| m.as_str().to_owned());
+    reading.jurisdiction = Some("us".to_owned());
+    Some(reading)
 }
 
 fn journal_article(core: &str) -> Option<Reading> {
@@ -735,18 +700,29 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
         .or_else(|| unreported(core))
         .or_else(|| treaty(core))
         .or_else(|| parliamentary(core))
+        .or_else(|| us_code(core))
         .or_else(|| legislation(core))
         .or_else(|| us_journal(core).then(|| publication(true)).flatten())
         .or_else(|| publication(reason == "journal_grammar"))
         .or_else(|| book(core))
 }
 
-/// Whether `core` is a US journal citation, by the US extractors (none without the `us` feature).
-#[cfg_attr(not(feature = "us"), allow(unused_variables))]
+/// Whether `core` is a US journal citation in reporters-db (not also a reporter).
 fn us_journal(core: &str) -> bool {
-    #[cfg(feature = "us")]
-    return crate::us::is_journal(core);
-    #[cfg(not(feature = "us"))]
-    false
+    static CANDIDATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        legal_grammar::compile_ecmascript_table_entry("cite.us.reporter.candidate").unwrap()
+    });
+    CANDIDATE.captures(core).is_some_and(|captures| {
+        let citation = captures.name("citation").unwrap();
+        let surface: String = captures["reporter"]
+            .chars()
+            .filter(|c| !crate::text::javascript_whitespace(*c))
+            .collect();
+        let registry = crate::registry::registry();
+        citation.start() == 0
+            && citation.end() == core.len()
+            && registry.any_journal_by_surface(&surface, |journal| journal.source() == "reporters-db")
+            && !registry.any_reporter_by_surface(&surface, |reporter, _| reporter.source() == "reporters-db")
+    })
 }
 

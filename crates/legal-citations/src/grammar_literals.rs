@@ -9,7 +9,6 @@ const NONE: u32 = u32::MAX;
 struct Literals {
     strings: Strings,
     entries: Rows,
-    extractors: Rows,
     pool: Words,
 }
 
@@ -18,7 +17,6 @@ static LITERALS: LazyLock<Literals> = LazyLock::new(|| {
     Literals {
         strings: blob.strings(0),
         entries: blob.rows(2, 8),
-        extractors: blob.rows(3, 2),
         pool: blob.words(4),
     }
 });
@@ -51,16 +49,6 @@ pub(crate) fn entry(id: &str) -> Entry {
     let table = &LITERALS;
     let row = table.entries.find(table.strings, 0, id).unwrap_or_else(|| panic!("unknown grammar entry: {id}"));
     Entry { row, table }
-}
-
-/// A US extractor's screen.
-#[cfg(feature = "us")]
-pub(crate) fn extractor(index: usize) -> Option<Vec<&'static str>> {
-    let table = &LITERALS;
-    let start = table.extractors.get(index, 0);
-    if start == NONE { return None; }
-    let len = table.extractors.get(index, 1);
-    Some(table.pool.run(start, len).map(|id| table.strings.get(id)).collect())
 }
 
 pub(crate) fn warm() {

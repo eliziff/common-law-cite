@@ -1614,28 +1614,54 @@ pub(crate) fn short_form_references(
         };
         for range in scan_ranges {
             let Some(slice) = text.get(range.start..range.end) else { continue };
-            static ABBR_STAT_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
+            // One shared Aho-Corasick DFA pass for statutory pinpoint cues (`ABBR_STAT` + `REG_TITLE_PIN`)
+            // and `") of "` (`PRE_OF_STAT`), replacing 3 separate full-document scans.
+            static STAT_PIN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
                 std::sync::LazyLock::new(|| {
                     aho_corasick::AhoCorasick::builder()
+                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
                         .build([
+                            // 0..2: PRE_OF_STAT
+                            ") of ", ") of\t",
+                            // 2..20: shared ABBR_STAT + REG_TITLE_PIN
                             " s ", " s. ", " ss ", " ss. ", " S ", " S. ", " Ss ", " Ss. ",
                             " sec", " Sec", " section", " Section",
                             " art", " Art", " article", " Article",
+                            // 20..24: ABBR_STAT only
                             " reg", " Reg", " regulation", " Regulation",
+                            // 24..33: REG_TITLE_PIN only
+                            " subsec", " Subsec", " r ", " r. ", " rr ", " rr. ", " rule", " Rule", "§",
                         ])
-                        .expect("abbr stat trig")
+                        .expect("unified stat pin trig")
                 });
+            let mut pre_of_stat_hits: Vec<(usize, usize)> = Vec::new();
+            let mut abbr_stat_hits: Vec<(usize, usize)> = Vec::new();
+            let mut reg_title_hits: Vec<(usize, usize)> = Vec::new();
+            for trig in STAT_PIN_TRIG.find_iter(slice) {
+                let pat = trig.pattern().as_usize();
+                let (s, e) = (trig.start(), trig.end());
+                if pat < 2 {
+                    pre_of_stat_hits.push((s, e));
+                } else {
+                    let look_end = (e + 12).min(slice.len());
+                    if !slice.as_bytes()[e..look_end].iter().any(u8::is_ascii_digit) {
+                        continue;
+                    }
+                    if pat < 24 {
+                        abbr_stat_hits.push((s, e));
+                    }
+                    if pat < 20 || pat >= 24 {
+                        reg_title_hits.push((s, e));
+                    }
+                }
+            }
             let mut abbr_prev = 0usize;
-            for trig in ABBR_STAT_TRIG.find_iter(slice) {
-                if trig.start() < abbr_prev {
+            for &(trig_s, trig_e) in &abbr_stat_hits {
+                if trig_s < abbr_prev {
                     continue;
                 }
-                let look_end = (trig.end() + 12).min(slice.len());
-                if !slice.as_bytes()[trig.end()..look_end].iter().any(u8::is_ascii_digit) {
-                    continue;
-                }
-                let w_start = crate::text::window_start(slice, trig.start(), 40).max(abbr_prev);
-                let mut w_end = (trig.end() + 12).min(slice.len());
+                let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
+                let mut w_end = (trig_e + 12).min(slice.len());
                 while w_end < slice.len() && !slice.is_char_boundary(w_end) {
                     w_end += 1;
                 }
@@ -1684,20 +1710,13 @@ pub(crate) fn short_form_references(
                     &mut found,
                 );
             }
-            static PRE_OF_STAT_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
-                std::sync::LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                        .build([") of ", ") of\t"])
-                        .expect("pre-of statute acronym trigger")
-                });
             let mut pre_of_stat_prev = 0usize;
-            for trig in PRE_OF_STAT_TRIG.find_iter(slice) {
-                if trig.start() < pre_of_stat_prev {
+            for &(trig_s, trig_e) in &pre_of_stat_hits {
+                if trig_s < pre_of_stat_prev {
                     continue;
                 }
-                let w_start = crate::text::window_start(slice, trig.start(), 28).max(pre_of_stat_prev);
-                let mut w_end = (trig.end() + 16).min(slice.len());
+                let w_start = crate::text::window_start(slice, trig_s, 28).max(pre_of_stat_prev);
+                let mut w_end = (trig_e + 16).min(slice.len());
                 while w_end < slice.len() && !slice.is_char_boundary(w_end) {
                     w_end += 1;
                 }
@@ -1735,29 +1754,10 @@ pub(crate) fn short_form_references(
                 taken.push(start..end);
                 found.push(citation);
             }
-            // `REGISTRY` is a large multi-jurisdiction statute-title DFA; every match here is only
-            // kept if followed by a statutory pinpoint (`is_stat_pin`), so prefilter for pinpoint
-            // cues and scan only the 96-byte window before each cue.
-            static REG_TITLE_PIN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
-                std::sync::LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .build([
-                            " s ", " s. ", " ss ", " ss. ", " S ", " S. ", " Ss ", " Ss. ",
-                            " sec", " Sec", " section", " Section", " subsec", " Subsec",
-                            " art", " Art", " article", " Article",
-                            " r ", " r. ", " rr ", " rr. ", " rule", " Rule",
-                            "§",
-                        ])
-                        .expect("reg title pin trig")
-                });
+            // `REGISTRY` is a large multi-jurisdiction statute-title DFA; scan only the 96-byte window before each cue.
             let mut reg_win_end = 0usize;
-            for trig in REG_TITLE_PIN_TRIG.find_iter(slice) {
-                let w_end = trig.start();
+            for &(w_end, _trig_e) in &reg_title_hits {
                 if w_end <= reg_win_end {
-                    continue;
-                }
-                let look_end = (trig.end() + 12).min(slice.len());
-                if !slice.as_bytes()[trig.end()..look_end].iter().any(u8::is_ascii_digit) {
                     continue;
                 }
                 let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);

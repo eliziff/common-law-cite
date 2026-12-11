@@ -18,8 +18,6 @@ mod candidates;
 mod readers;
 
 pub(crate) use candidates::{explicit_courts, holds_year, reporter_supports_court, NOT_READ};
-#[cfg(feature = "us")]
-pub(crate) use readers::extracted;
 pub(crate) use readers::{is_command_paper, read, reported_fields};
 use readers::instrument_kind;
 use candidates::*;

@@ -69,23 +69,11 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 .collect()
         });
     found.extend(named.iter().map(|named| named.span.clone()));
-    // The US forms read their own forms (laws, custom reporters, short forms) and give the reports the named rows read
-    // by a name they spell their editions.
-    #[cfg(feature = "us")]
+    // US statutory citations ("42 U.S.C. § 1983", "18 U.S.C.A. § 1001", etc.).
     if reads_us {
-        crate::prof::measure(&crate::prof::US_SPANS_NS, || {
-            found.extend(crate::us::citation_spans(value, extended_us));
-        });
+        found.extend(common_law_spans(value));
     }
-    #[cfg(feature = "us")]
-    let mut captured = if reads_us && enrich {
-        crate::prof::measure(&crate::prof::US_FIND_NS, || crate::us::find(value, extended_us, &named))
-    } else {
-        Vec::new()
-    };
     found.retain(|hit| !value[..hit.start].ends_with('/') && !numbered_on(&value[hit.end..]) && !no_report(value, hit.clone()));
-    #[cfg(feature = "us")]
-    captured.retain(|matched| !value[..matched.span.start].ends_with('/') && !numbered_on(&value[matched.span.end..]) && !no_report(value, matched.span.clone()));
     // A (year) volume publication page block the citation grammar read only
     // part of is one citation: "(2023) 57:3 RJT 487" is not the issue "3 RJT
     // 487", and "(2021), 25 Can. Crim L Rev 255" is not "(2021), 25 Can.".
@@ -210,42 +198,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         .collect::<Vec<_>>();
     anchors.extend(primary);
     anchors.sort_by_key(|anchor| anchor.span.start);
-    // These are the complete native anchors. Added source discoveries
-    // must not truncate their occurrence pinpoints or suppress their references.
     if !enrich { return anchors; }
-    // Primary and secondary occurrences are selected before Eyecite attaches
-    // source tokens. Source-only discoveries cannot displace native extents.
-    #[cfg(feature = "us")]
-    {
-    let mut additional = Vec::new();
-    for matched in captured {
-        let index = anchors.partition_point(|anchor| anchor.span.end <= matched.span.start);
-        let native = anchors.get_mut(index).filter(|anchor| anchor.span.start < matched.span.end);
-        // A source token that opens before a native citation and ends inside it read across that citation's
-        // start: a party named like a nominative reporter takes the year of the neutral citation after it as its
-        // page ("Smith v Thompson, 2019 SCC 14" is no "Thompson, 2019"). The native citation keeps its reading.
-        if native.as_ref().is_some_and(|anchor| matched.span.start < anchor.span.start && matched.span.end < anchor.span.end) {
-            continue;
-        }
-        // A repaired report keeps the reading its registered reporter gives it.
-        if native.as_ref().is_some_and(|anchor| anchor.repaired) { continue; }
-        let mut reading = crate::classify::extracted(&value[matched.span.clone()], matched.fields, matched.short_at);
-        if let Some(anchor) = native {
-            if anchor.span.start < matched.span.start && reading.fields.year.is_none() {
-                if anchor.reading.is_none() { anchor.read(value); }
-                reading.fields.year = anchor.reading.as_mut().and_then(|native| native.fields.year.take());
-            }
-            anchor.source_span = (anchor.span != matched.span).then_some(matched.span);
-            anchor.reading = Some(reading);
-        } else {
-            additional.push(Anchor { span: matched.span, family: Some(reading.family()), reading: Some(reading), ..Anchor::default() });
-        }
-    }
-    anchors.extend(additional);
-    }
-    anchors.sort_by_key(|anchor| anchor.span.start);
-    // Eyecite's captured fields already supply their reading. Parse only the
-    // remaining native families, instead of parsing then replacing those fields.
     for anchor in anchors.iter_mut().filter(|anchor| anchor.reading.is_none()) { anchor.read(value); }
     // Carry the splitter grammar's recognized reporter fields without replacing native extents
     // or pinned Eyecite readings. Its permissive boundary pattern alone does
@@ -293,13 +246,28 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     anchors
 }
 
-#[cfg_attr(not(feature = "us"), allow(unused_variables, unused_mut))]
+pub(super) fn common_law_spans(text: &str) -> Vec<Hit> {
+    static COMMON: std::sync::LazyLock<crate::prefilter::Screened<legal_grammar::AsciiBoundedGrammar>> =
+        std::sync::LazyLock::new(|| {
+            crate::prefilter::Screened::new(
+                || legal_grammar::compile_ascii_bounded_table_entry("cite.us.law.common").unwrap(),
+                crate::grammar_literals::entry("cite.us.law.common").ascii(),
+            )
+        });
+    if COMMON.may_match(text) { COMMON.find_spans(text) } else { Vec::new() }
+}
+
+pub(super) fn is_common_law(core: &str) -> bool {
+    common_law_spans(core).iter().any(|span| span.start == 0 && span.end == core.len())
+}
+
 pub(crate) fn citation_hits(value: &str) -> Vec<Hit> {
     let (mut spans, _) = primary_ranges(value);
     let reads_us = cfg!(feature = "us");
     spans.extend(named_reports(value, &named_selection(None, reads_us, true, true), reads_us).into_iter().map(|named| named.span));
-    #[cfg(feature = "us")]
-    spans.extend(crate::us::citation_spans(value, true));
+    if reads_us {
+        spans.extend(common_law_spans(value));
+    }
     resolve(spans, |span| span)
 }
 
@@ -347,23 +315,17 @@ fn named_reading(value: &str, named: &crate::named::Named) -> Option<crate::clas
 /// a citation ("R v Chase, 1987 CanLII 23" is no page of Chase's reports), a page followed by a slash and digits a
 /// number and year ("O. Reg. 329/04" is no page of Reg.), and one followed by a chapter a statute's year ("166 SC 1919, c
 /// 68", a note's number before the Statutes of Canada).
-#[cfg_attr(not(feature = "us"), allow(unused_variables))]
-pub(crate) fn named_reports(value: &str, selection: &crate::named::Selection, reads_us: bool) -> Vec<crate::named::Named> {
+pub(crate) fn named_reports(value: &str, selection: &crate::named::Selection, _reads_us: bool) -> Vec<crate::named::Named> {
     crate::named::find(value, selection).into_iter().filter(|named| {
         let head = value[named.span.start..named.name.start].trim_end();
         let core = named.span.start + head.trim_end_matches(|character: char| character.is_ascii_digit()).len();
-        // Whether the US forms read it, asked last: the checks are pure, so their order changes nothing.
-        #[cfg(feature = "us")]
-        let us = || reads_us && crate::us::named_match(value, named).is_some();
-        #[cfg(not(feature = "us"))]
-        let us = || false;
         // A shape that writes words of the name before its volume ("L.R. 1 Ex. 265") is no volume, word and page.
         let framed = head[..core - named.span.start].chars().any(char::is_alphabetic);
         !value[core..named.name.start].contains('\n')
             && named.groups.iter().any(|(group, _)| matches!(group.as_str(), "volume" | "year" | "year_parenthesized"))
             && !value[named.span.end..].strip_prefix('/').is_some_and(|rest| rest.starts_with(|character: char| character.is_ascii_digit()))
             && !chapter_after(&value[named.span.end..])
-            && (framed || !month_reporter(&value[core..named.span.end]) && !word_reporter(&value[core..named.span.end]) || us())
+            && (framed || !month_reporter(&value[core..named.span.end]) && !word_reporter(&value[core..named.span.end]))
     }).collect()
 }
 

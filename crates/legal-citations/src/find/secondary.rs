@@ -323,6 +323,81 @@ fn char_window(value: &str, start: usize, end: usize, pre: usize, post: usize) -
 /// First references to the authorities that never carry a reporter: statutes
 /// and regulations, journal articles, monographs and edited collections,
 /// parliamentary papers, treaties, database identifiers and online-only sources.
+/// One shared Aho-Corasick DFA pass for the trigger-windowed secondary grammars
+/// (`cite.us.court-rule`, `cite.database`, `cite.case.international`, `cite.subsidiary.commonwealth`),
+/// replacing 4 separate full-document scans with a single linear pass.
+struct SecondaryTriggers {
+    ac: aho_corasick::AhoCorasick,
+    meta: Vec<(u8, usize, usize)>, // (bucket 0..4, pre, post)
+}
+
+const TRIG_US_RULE: usize = 0;
+const TRIG_DATABASE: usize = 1;
+const TRIG_INTL: usize = 2;
+const TRIG_SUBSIDIARY: usize = 3;
+
+static SECONDARY_TRIGGERS: LazyLock<SecondaryTriggers> = LazyLock::new(|| {
+    let specs: &[(u8, usize, usize, &[&str])] = &[
+        (
+            TRIG_US_RULE as u8,
+            80,
+            120,
+            &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."],
+        ),
+        (
+            TRIG_DATABASE as u8,
+            32,
+            80,
+            &[
+                "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
+                "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
+            ],
+        ),
+        (
+            TRIG_INTL as u8,
+            64,
+            160,
+            &[
+                "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
+                "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
+                "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
+            ],
+        ),
+        (
+            TRIG_SUBSIDIARY as u8,
+            48,
+            96,
+            &[
+                "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
+                "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
+            ],
+        ),
+    ];
+    let mut patterns = Vec::new();
+    let mut meta = Vec::new();
+    for &(bucket, pre, post, words) in specs {
+        for &w in words {
+            patterns.push(w);
+            meta.push((bucket, pre, post));
+        }
+    }
+    let ac = aho_corasick::AhoCorasick::builder()
+        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+        .build(&patterns)
+        .expect("unified secondary triggers");
+    SecondaryTriggers { ac, meta }
+});
+
+fn scan_secondary_triggers(value: &str) -> [Vec<Hit>; 4] {
+    let mut buckets: [Vec<Hit>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    let st = &*SECONDARY_TRIGGERS;
+    for m in st.ac.find_overlapping_iter(value) {
+        let (bucket, pre, post) = st.meta[m.pattern().as_usize()];
+        buckets[bucket as usize].push(char_window(value, m.start(), m.end(), pre, post));
+    }
+    buckets
+}
+
 pub(super) fn secondary_hits(
     value: &str,
     primary: &[Hit],
@@ -333,6 +408,7 @@ pub(super) fn secondary_hits(
     tier: crate::SplitTier,
 ) -> Vec<Anchor> {
     let mut found = Vec::new();
+    let mut trig_windows = scan_secondary_triggers(value);
     let floors = CaseFloors::new(value);
     let styled = StyledFloors::new(value);
     // A secondary form that begins inside a report or neutral citation misreads that citation and its date ("2030 BCCA
@@ -923,46 +999,8 @@ pub(super) fn secondary_hits(
                 out
             }
             "cite.us.court-rule" => {
-                // Every branch of `cite.us.court-rule` contains one of these exact rule tokens.
-                static US_RULE_ANCHOR: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                        .build([
-                            "R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.",
-                            "Pa.R.C.P.",
-                        ])
-                        .expect("us court rule anchor")
-                });
-                let mut merged: Vec<Hit> = Vec::new();
-                for m in US_RULE_ANCHOR.find_iter(value) {
-                    let w_start = crate::text::window_start(value, m.start(), 80);
-                    let mut w_end = (m.end() + 120).min(value.len());
-                    while w_end < value.len() && !value.is_char_boundary(w_end) {
-                        w_end += 1;
-                    }
-                    if let Some(last) = merged.last_mut() {
-                        if w_start <= last.end {
-                            last.end = last.end.max(w_end);
-                            continue;
-                        }
-                    }
-                    merged.push(w_start..w_end);
-                }
-                let mut out = Vec::new();
-                for w in merged {
-                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], false) {
-                        hit.start += w.start;
-                        hit.end += w.start;
-                        for (_, g) in &mut groups {
-                            g.start += w.start;
-                            g.end += w.start;
-                        }
-                        if keep(&hit, &groups) {
-                            out.push(hit);
-                        }
-                    }
-                }
-                out
+                let windows = std::mem::take(&mut trig_windows[TRIG_US_RULE]);
+                run_windowed(value, form, windows, false, &keep)
             }
             "cite.journal.colon-page" => {
                 static COLON_PAGE_ANCHOR: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1001,23 +1039,11 @@ pub(super) fn secondary_hits(
                 out
             }
             "cite.database" => {
-                static DB_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                        .build([
-                            "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
-                            "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
-                        ])
-                        .expect("database prefilter")
-                });
                 static DB_QL_NO: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o")
                         .expect("database ql no prefilter")
                 });
-                let mut windows: Vec<Hit> = DB_PRE
-                    .find_iter(value)
-                    .map(|m| char_window(value, m.start(), m.end(), 32, 80))
-                    .collect();
+                let mut windows = std::mem::take(&mut trig_windows[TRIG_DATABASE]);
                 windows.extend(
                     DB_QL_NO
                         .find_iter(value)
@@ -1026,23 +1052,10 @@ pub(super) fn secondary_hits(
                 run_windowed(value, form, windows, false, &keep)
             }
             "cite.case.international" => {
-                static INTL_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                        .build([
-                            "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
-                            "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
-                            "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
-                        ])
-                        .expect("intl prefilter")
-                });
                 static INTL_NO_APP: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(").expect("intl app no")
                 });
-                let mut windows: Vec<Hit> = INTL_PRE
-                    .find_iter(value)
-                    .map(|m| char_window(value, m.start(), m.end(), 64, 160))
-                    .collect();
+                let mut windows = std::mem::take(&mut trig_windows[TRIG_INTL]);
                 windows.extend(
                     INTL_NO_APP
                         .find_iter(value)
@@ -1051,19 +1064,7 @@ pub(super) fn secondary_hits(
                 run_windowed(value, form, windows, false, &keep)
             }
             "cite.subsidiary.commonwealth" => {
-                static SUB_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                    aho_corasick::AhoCorasick::builder()
-                        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                        .build([
-                            "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
-                            "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
-                        ])
-                        .expect("subsidiary prefilter")
-                });
-                let windows: Vec<Hit> = SUB_PRE
-                    .find_iter(value)
-                    .map(|m| char_window(value, m.start(), m.end(), 48, 96))
-                    .collect();
+                let windows = std::mem::take(&mut trig_windows[TRIG_SUBSIDIARY]);
                 run_windowed(value, form, windows, false, &keep)
             }
             "cite.case.unreported" => {
@@ -2008,7 +2009,10 @@ pub(super) fn occurrence_family(core: &str, reads_us: bool) -> Family {
     }
     let whole = |span: Hit| span.start == 0 && span.end == core.len();
     #[cfg(feature = "us")]
-    if reads_us && crate::us::is_law(core) { return (Authority::Statute, "statute_grammar"); }
+    if reads_us && super::anchors::is_common_law(core) {
+        let auth = if core.contains("C.F.R.") || core.contains("CFR") { Authority::Regulation } else { Authority::Statute };
+        return (auth, "statute_grammar");
+    }
     if crate::classify::ROUTING.find(core).is_some_and(|m| whole(m.range())) {
         if let Some(captures) = crate::classify::ROUTING.captures(core) {
             return if captures.name("ca_statute").is_some() {

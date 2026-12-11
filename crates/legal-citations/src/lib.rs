@@ -45,10 +45,6 @@ pub mod short_forms;
 pub mod source;
 pub mod text;
 pub mod url;
-#[cfg(feature = "us")]
-mod us;
-#[cfg(feature = "us")]
-mod us_extractors;
 
 pub use legal_grammar as grammar;
 pub use extents::register as register_extents;
@@ -91,8 +87,6 @@ pub fn warm() {
 fn warm_steps() -> Vec<fn()> {
     let mut steps: Vec<fn()> = vec![grammar_literals::warm, find::warm, classify::warm, metadata::warm, aliases::warm, key::warm, named::warm,
         registry::warm, resolve::warm, short_forms::warm, source::warm];
-    #[cfg(feature = "us")]
-    steps.push(us::warm);
     steps.extend([text::warm as fn(), clean::warm, url::warm, warm_sample]);
     steps
 }
@@ -506,9 +500,19 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     crate::prof::measure(&crate::prof::META_KEY_NS, || {
         metadata::attach(text, &mut citations);
         find::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
-        #[cfg(feature = "us")]
         for citation in &mut citations {
-            us::finish(citation);
+            static CURRENT_YEAR: std::sync::LazyLock<i32> = std::sync::LazyLock::new(|| {
+                use chrono::Datelike;
+                chrono::Utc::now().year()
+            });
+            citation.fields.year_number = citation.fields.year.as_deref().and_then(|year| {
+                let trimmed = year.trim_matches(crate::text::python_whitespace);
+                if trimmed.len() == 4 && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                    trimmed.parse::<i32>().ok()
+                } else {
+                    crate::text::decimal(trimmed).and_then(|y| y.to_string().parse::<i32>().ok())
+                }
+            }).filter(|year| (1600..=*CURRENT_YEAR + 1).contains(year));
         }
         for citation in &mut citations {
             key::identify(citation, options.alias_keys);

@@ -15,8 +15,6 @@ pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
         "registry-index.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-index.bin")),
         #[cfg(feature = "registry-source")]
         "registry-source.json.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/registry-source.json.gz")),
-        #[cfg(feature = "us")]
-        "us-extractors.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/us-extractors.bin")),
         "pins.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/pins.bin")),
         "canlii-case-ids.tsv.gz" => include_bytes!("../../legal-citations/registry/canlii-case-ids.tsv.gz"),
         "jurisdictions" => return Some(JURISDICTIONS.get_or_init(|| legal_grammar::compiled_jurisdictions!()).as_bytes()),

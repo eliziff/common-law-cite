@@ -226,7 +226,7 @@
     },
     {
       "id": "cite.us.law.common",
-      "pattern": "(?<![A-Za-z0-9])(?<title>\\d+)\\s+(?<reporter>U\\.?\\s*S\\.?\\s*C\\.?)(?:\\s*§+\\s*|\\s+)(?<section>\\d(?:[A-Za-z0-9().-]*[A-Za-z0-9)])?)(?![A-Za-z0-9])",
+      "pattern": "(?<![A-Za-z0-9])(?<title>\\d+)\\s+(?<reporter>U\\.?\\s*S\\.?\\s*C\\.?(?:\\s*(?:A\\.?|S\\.?))?|C\\.?\\s*F\\.?\\s*R\\.?)(?:\\s*§+\\s*|\\s+)(?<section>\\d(?:[A-Za-z0-9().-]*[A-Za-z0-9)])?)(?![A-Za-z0-9])",
       "flags": "",
       "canonical": {},
       "provenance": "Authored.",
