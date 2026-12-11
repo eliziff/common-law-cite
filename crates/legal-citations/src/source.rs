@@ -1,8 +1,9 @@
 //! Deterministic source splitter. Source boundaries are independent of
 //! citation extents: delimiters and prose remain part of the input document.
 
+use crate::find::{LINK_LEAD as LINK, ONLINE_SOURCE as URL};
 use crate::prefilter::Screened;
-use legal_grammar::CompiledGrammar;
+use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, BTreeSet}, sync::LazyLock};
 
@@ -13,32 +14,52 @@ use fields::{bare_link, extract_fields};
 
 // Each with the literals its matches contain, so a text that holds none of them is passed over.
 macro_rules! pattern {
-    ($compiler:path; $($name:ident => $id:literal),+ $(,)?) => {$(
-        pub(super) static $name: LazyLock<Screened<CompiledGrammar>> = LazyLock::new(|| $compiler($id));
+    (linear; $($name:ident => $id:literal),+ $(,)?) => {$(
+        pub(super) static $name: LazyLock<Screened<CompiledEcmascriptGrammar>> =
+            LazyLock::new(|| Screened::linear($id));
     )+};
-    ($($name:ident => $id:literal),+ $(,)?) => {
-        pattern!(Screened::backtracking; $($name => $id),+);
-    };
+    ($($name:ident => $id:literal),+ $(,)?) => {$(
+        pub(super) static $name: LazyLock<Screened<CompiledGrammar>> =
+            LazyLock::new(|| Screened::backtracking($id));
+    )+};
 }
 pattern! {
-    URL => "cite.url", ONLINE_ADDRESS => "cite.url.online-unbracketed",
-    PURE_REFERENCE => "ref.pure.splitter", LINK => "attach.link",
-    SIGNAL => "signal.prefix.splitter", SOURCE_SIGNAL => "signal.source",
-    AUTHOR => "ref.quoted-work-author",
-    PARAGRAPH => "pinpoint.para.splitter", SECTION => "pinpoint.section.splitter",
+    linear;
+    ONLINE_ADDRESS => "cite.url.online-unbracketed",
+    PURE_REFERENCE => "ref.pure.splitter",
+    SIGNAL => "signal.prefix.splitter",
+    PARAGRAPH => "pinpoint.para.splitter",
+    SECTION => "pinpoint.section.splitter",
     PAGE => "pinpoint.page.splitter",
-    SENTENCE => "boundary.sentence.splitter", AGGRESSIVE_SIGNAL => "signal.aggressive",
-    CASE_START => "boundary.case.splitter", CROSS_REFERENCE => "ref.cross-reference",
-    QUOTED => "cite.quoted", SECONDARY => "cite.secondary", LEGAL_TITLE => "title.legal.splitter",
-    NAMED_CODE => "title.named-code", CONJUNCTION => "boundary.conjunction",
-    NOTE_START => "ref.note-reference", EMBEDDED => "signal.embedded.splitter",
-    ABBREVIATION => "boundary.abbreviation.splitter", COMPANY => "boundary.company.splitter",
-    VERSUS => "party.versus-leading", SHORT_SIGNAL => "signal.short-form.splitter",
-    CONJOINED_SHORT => "ref.conjoined-short-form", CONJUNCTION_END => "boundary.conjunction-ending",
-    PROVISION_START => "provision.source-leading", PIN_SEPARATOR => "pinpoint.list-separator",
-    PIN_NUMBER => "pinpoint.number.splitter", PROVISION_VALUE => "pinpoint.provision-value",
-    ESSAY => "title.essay-collection", IBID => "ref.ibid.splitter",
-    AUTHORS => "ref.author-separator.comma", CONTINUATION => "pinpoint.continuation.splitter",
+    AGGRESSIVE_SIGNAL => "signal.aggressive",
+    CROSS_REFERENCE => "ref.cross-reference",
+    QUOTED => "cite.quoted",
+    NAMED_CODE => "title.named-code",
+    EMBEDDED => "signal.embedded.splitter",
+    ABBREVIATION => "boundary.abbreviation.splitter",
+    COMPANY => "boundary.company.splitter",
+    VERSUS => "party.versus-leading",
+    SHORT_SIGNAL => "signal.short-form.splitter",
+    CONJOINED_SHORT => "ref.conjoined-short-form",
+    CONJUNCTION_END => "boundary.conjunction-ending",
+    PROVISION_START => "provision.source-leading",
+    PIN_SEPARATOR => "pinpoint.list-separator",
+    PIN_NUMBER => "pinpoint.number.splitter",
+    PROVISION_VALUE => "pinpoint.provision-value",
+    ESSAY => "title.essay-collection",
+    IBID => "ref.ibid.splitter",
+    AUTHORS => "ref.author-separator.comma",
+    CONTINUATION => "pinpoint.continuation.splitter",
+}
+pattern! {
+    SOURCE_SIGNAL => "signal.source",
+    AUTHOR => "ref.quoted-work-author",
+    SENTENCE => "boundary.sentence.splitter",
+    CASE_START => "boundary.case.splitter",
+    SECONDARY => "cite.secondary",
+    LEGAL_TITLE => "title.legal.splitter",
+    CONJUNCTION => "boundary.conjunction",
+    NOTE_START => "ref.note-reference",
 }
 
 /// A citation the finder read: from its style to the end of its core, its core, and the anchor its authority makes.
@@ -74,10 +95,33 @@ pub(crate) fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
 static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(||
     legal_grammar::compile_rust_table_entry("source.pure-reference-clause").expect("pure reference clause"));
 
+fn collapsed_chars_gt(text: &str, max_chars: usize) -> bool {
+    let mut count = 0usize;
+    let mut in_ws = true;
+    for ch in text.chars() {
+        if crate::text::javascript_whitespace(ch) {
+            if !in_ws {
+                count += 1;
+                if count > max_chars {
+                    return true;
+                }
+                in_ws = true;
+            }
+        } else {
+            count += 1;
+            if count > max_chars {
+                return true;
+            }
+            in_ws = false;
+        }
+    }
+    false
+}
+
 /// A note made only of ibid/supra references, at most four semicolon clauses in at most 400 characters, as one
 /// reference part per clause (in the note's offsets); none when any clause needs the ordinary splitter.
 pub fn pure_reference_parts(note: &str) -> Option<Vec<SourcePart>> {
-    if crate::text::normalize_javascript_whitespace(note).chars().count() > 400 || !crate::short_forms::is_reference(note) { return None; }
+    if collapsed_chars_gt(note, 400) || !crate::short_forms::is_reference(note) { return None; }
     let mut cursor = 0;
     let clauses = note.split(';').map(|clause| {
         let start = cursor + clause.len() - clause.trim_start().len();
@@ -291,13 +335,46 @@ pub fn fragment_locator(fragment: &str) -> Option<FragmentLocator> {
 type Anchor = (usize, usize, &'static str);
 type Boundary = (usize, usize, &'static str);
 
-pub(super) fn matches(pattern: &Screened<CompiledGrammar>, text: &str) -> bool {
-    pattern.may_match(text) && pattern.is_match(text).expect("source grammar match")
+pub(super) trait SourceMatcher {
+    fn is_matched(&self, text: &str) -> bool;
+    fn is_full_matched(&self, text: &str) -> bool;
 }
 
-pub(super) fn full_match(pattern: &Screened<CompiledGrammar>, text: &str) -> bool {
-    pattern.may_match(text) && pattern.find(text).expect("source grammar match")
-        .is_some_and(|found| found.start() == 0 && found.end() == text.len())
+impl SourceMatcher for Screened<CompiledGrammar> {
+    fn is_matched(&self, text: &str) -> bool {
+        self.may_match(text) && self.is_match(text).expect("source grammar match")
+    }
+    fn is_full_matched(&self, text: &str) -> bool {
+        self.may_match(text) && self.find(text).expect("source grammar match")
+            .is_some_and(|found| found.start() == 0 && found.end() == text.len())
+    }
+}
+
+impl SourceMatcher for Screened<CompiledEcmascriptGrammar> {
+    fn is_matched(&self, text: &str) -> bool {
+        self.is_match_screened(text)
+    }
+    fn is_full_matched(&self, text: &str) -> bool {
+        self.find_screened(text)
+            .is_some_and(|found| found.start() == 0 && found.end() == text.len())
+    }
+}
+
+impl<T: SourceMatcher> SourceMatcher for LazyLock<T> {
+    fn is_matched(&self, text: &str) -> bool {
+        (**self).is_matched(text)
+    }
+    fn is_full_matched(&self, text: &str) -> bool {
+        (**self).is_full_matched(text)
+    }
+}
+
+pub(super) fn matches(pattern: &impl SourceMatcher, text: &str) -> bool {
+    pattern.is_matched(text)
+}
+
+pub(super) fn full_match(pattern: &impl SourceMatcher, text: &str) -> bool {
+    pattern.is_full_matched(text)
 }
 
 fn anchors_in(start: usize, end: usize, cited: &[Cited]) -> Vec<Anchor> {
@@ -322,12 +399,13 @@ fn has_anchor_in(start: usize, end: usize, cited: &[Cited]) -> bool {
 /// a split part. This does not alter the splitter's boundary decisions.
 fn anchor_spans(text: &str, found: &[Anchor]) -> Vec<(usize, usize)> {
     let mut spans = found.iter().map(|&(start, end, _)| (start, end)).collect::<Vec<_>>();
-    for pattern in [&*SECONDARY, &*QUOTED] {
+    for pattern in [&*SECONDARY] {
         spans.extend(pattern.find_all(text).map(|found| {
             let found = found.expect("source citation anchor");
             (found.start(), found.end())
         }));
     }
+    spans.extend(QUOTED.find_all(text).map(|found| (found.start(), found.end())));
     spans.sort_unstable();
     spans.dedup();
     spans
@@ -362,8 +440,14 @@ fn inside_quotes(text: &str, position: usize) -> bool {
 }
 
 fn evidence(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
-    has_anchor_in(start, end, cited) || [&*CROSS_REFERENCE, &*QUOTED, &*SECONDARY, &*LEGAL_TITLE,
-        &*NAMED_CODE, &*PROVISION_START].into_iter().any(|pattern| matches(pattern, &text[start..end]))
+    let slice = &text[start..end];
+    has_anchor_in(start, end, cited)
+        || matches(&CROSS_REFERENCE, slice)
+        || matches(&QUOTED, slice)
+        || matches(&SECONDARY, slice)
+        || matches(&LEGAL_TITLE, slice)
+        || matches(&NAMED_CODE, slice)
+        || matches(&PROVISION_START, slice)
 }
 
 fn segment_start(boundaries: &[Boundary], position: usize) -> usize {
@@ -378,11 +462,15 @@ fn segment_end(boundaries: &[Boundary], position: usize, length: usize) -> usize
 /// Text that may cite: a source anchor or other evidence, a case name, an ibid/supra, a pinpoint, a leading
 /// signal, or any number (a year, volume, page or provision that a source the grammar does not know writes).
 fn cites(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
-    text[start..end].contains(|character: char| character.is_ascii_digit())
+    let slice = &text[start..end];
+    slice.contains(|character: char| character.is_ascii_digit())
         || evidence(text, start, end, cited)
-        || crate::short_forms::is_reference(&text[start..end])
-        || [&*CASE_START, &*PARAGRAPH, &*SECTION, &*PAGE, &*SIGNAL]
-            .into_iter().any(|pattern| matches(pattern, &text[start..end]))
+        || crate::short_forms::is_reference(slice)
+        || matches(&CASE_START, slice)
+        || matches(&PARAGRAPH, slice)
+        || matches(&SECTION, slice)
+        || matches(&PAGE, slice)
+        || matches(&SIGNAL, slice)
 }
 
 /// Text that names a source, not only a cross-reference or a title: a source anchor, a case name or an ibid/supra.
@@ -448,8 +536,8 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         .filter(|found| {
             let prefix = &text[..found.start() + 1];
             !matches(&ABBREVIATION, prefix)
-                && !(matches(&COMPANY, prefix) && VERSUS.find(&text[found.end()..])
-                    .expect("leading versus").is_some_and(|matched| matched.start() == 0))
+                && !(matches(&COMPANY, prefix) && VERSUS.find_screened(&text[found.end()..])
+                    .is_some_and(|matched| matched.start() == 0))
         }).map(|found| found.end()).collect::<Vec<_>>();
     for (&start, end) in sentences.iter().zip(sentences.iter().copied().skip(1).chain([text.len()])) {
         if extended_us && cited.iter().any(|&(_, left, right, _)| left < start && start < right) { continue; }
@@ -465,7 +553,6 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
     let hard = boundaries.iter().flat_map(|&(left, right, _)| [left, right])
         .chain([0, text.len()]).collect::<BTreeSet<_>>();
     for found in AGGRESSIVE_SIGNAL.find_all(text) {
-        let found = found.expect("source signal");
         if inside_quotes(text, found.start()) { continue; }
         let left = *hard.range(..=found.start()).next_back().unwrap();
         let right = *hard.range(found.end()..).next().unwrap();
@@ -506,7 +593,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         }
     }
     if cited.is_empty() && matches(&SHORT_SIGNAL, text) {
-        if let Some(found) = CONJOINED_SHORT.find(text).expect("conjoined short form") {
+        if let Some(found) = CONJOINED_SHORT.find_screened(text) {
             boundaries.push((found.start(), found.start(), "conjoined_short_form"));
         }
     }
@@ -734,7 +821,7 @@ pub struct ReferencePart { pub part: SourcePart, pub references: Vec<Reference> 
 /// each part is read on its own, and `measure` counts a prefix of a part's text in those offsets.
 pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, measure: impl Fn(&str) -> usize) -> Vec<ReferencePart> {
     use crate::Authority;
-    let link_in = |text: &str| URL.find(text).expect("source URL").map(|found| bare_link(found.as_str()).to_owned());
+    let link_in = |text: &str| URL.find_screened(text).map(|found| bare_link(found.as_str()).to_owned());
     parts.iter().filter_map(|part| {
         let at = |byte: usize| part.start + measure(&part.text[..byte]);
         let cited = |citation: &crate::Citation, start, end, index| Reference { start, end,

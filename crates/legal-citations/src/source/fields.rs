@@ -37,7 +37,7 @@ fn short_form(text: &str, kind: &str) -> String {
             prefix.rsplit_once(':').map_or(prefix, |(_, tail)| tail.trim())
         } else { text.split(',').next().unwrap_or(text).trim() };
         let prefix = strip_signals(prefix);
-        return AUTHORS.split(&prefix).map(|name| name.expect("author separator"))
+        return AUTHORS.split(&prefix)
             .filter_map(crate::short_forms::surname).collect::<Vec<_>>().join(" and ");
     }
     String::new()
@@ -46,8 +46,7 @@ fn short_form(text: &str, kind: &str) -> String {
 fn pin_values(value: &str, expand_ranges: bool) -> Vec<String> {
     let mut values = Vec::new();
     for item in PIN_SEPARATOR.split(value) {
-        let item = item.expect("pinpoint list separator");
-        let numbers = PIN_NUMBER.find_all(item).map(|found| found.expect("pinpoint number").as_str()).collect::<Vec<_>>();
+        let numbers = PIN_NUMBER.find_all(item).map(|found| found.as_str()).collect::<Vec<_>>();
         let Some(first) = numbers.first() else { continue; };
         values.push((*first).to_owned());
         if expand_ranges && numbers.len() > 1 && !first.contains('.') && !numbers[1].contains('.') {
@@ -72,7 +71,7 @@ fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<Str
     let law = matches!(kind, "statute" | "regulation" | "legislation");
     let unresolved = matches!(kind, "" | "other");
     if case || unresolved {
-        if let Some(found) = PARAGRAPH.captures(text).expect("paragraph pinpoint") {
+        if let Some(found) = PARAGRAPH.captures_screened(text) {
             return (pin_values(&found["values"], false).into_iter().map(|value| format!("par{value}")).collect(), Vec::new());
         }
     }
@@ -82,12 +81,12 @@ fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<Str
                 let core = spaced(&citation.span.text);
                 text.match_indices(core.as_str()).map(|(start, _)| start..start + core.len()).collect::<Vec<_>>()
             }).collect::<Vec<_>>();
-        let provision = SECTION.captures_all(text).map(|found| found.expect("provision pinpoint"))
+        let provision = SECTION.captures_all(text)
             .find(|found| !reporters.iter().any(|span| span.contains(&found.get(0).unwrap().start())));
         if let Some(provision) = provision {
             let mut values = Vec::new();
             for item in PIN_SEPARATOR.split(&provision["values"]) {
-                if let Some(found) = PROVISION_VALUE.find(item.expect("provision separator")).expect("provision value") {
+                if let Some(found) = PROVISION_VALUE.find_screened(item) {
                     values.push(format!("sec{}", found.as_str().chars().filter(|c| !c.is_whitespace()).collect::<String>().replace('–', "-")));
                 }
             }
@@ -95,7 +94,7 @@ fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<Str
         }
     }
     if !law {
-        if let Some(found) = PAGE.captures(text).expect("page pinpoint") {
+        if let Some(found) = PAGE.captures_screened(text) {
             return (Vec::new(), pin_values(&found["values"], true).into_iter().filter(|value| value.bytes().all(|c| c.is_ascii_digit()))
                 .map(|value| value.parse::<BigUint>().expect("decimal pinpoint").to_string()).collect());
         }
@@ -144,10 +143,9 @@ fn bare_citation(text: &str, kind: &str, citations: &[&crate::Citation]) -> Stri
 
 fn embedded_source(text: &str, citations: &[&crate::Citation]) -> bool {
     for signal in EMBEDDED.find_all(text) {
-        let signal = signal.expect("embedded source signal");
         if text[..signal.start()].chars().count() < 3 { continue; }
-        let tail = text[signal.end()..].chars().take(320).collect::<String>();
-        if crate::short_forms::is_reference(&tail) || citations.iter().any(|citation| citation.form == crate::Form::Full
+        let tail = &text[signal.end()..crate::text::window_end(text, signal.end(), 320)];
+        if crate::short_forms::is_reference(tail) || citations.iter().any(|citation| citation.form == crate::Form::Full
             && citation.authority != crate::Authority::Webpage
             && tail.contains(spaced(&citation.span.text).as_str())) {
             return true;
@@ -199,15 +197,15 @@ pub(super) fn extract_fields(text: &str, anchors: &[String], citations: &[&crate
     let styled = strip_signals(text);
     let (fragments, pages) = pinpoints(&styled, kind, citations);
     // An address written after "online:" without its scheme or brackets is read when no other is written.
-    let found = URL.find(text).expect("source URL").map(|found| (found.as_str(), found.end(), false))
-        .or_else(|| ONLINE_ADDRESS.captures(text).expect("unbracketed online address")
+    let found = URL.find_screened(text).map(|found| (found.as_str(), found.end(), false))
+        .or_else(|| ONLINE_ADDRESS.captures_screened(text)
             .map(|found| { let address = found.name("address").unwrap(); (address.as_str(), address.end(), true) }));
     // A site's name written before the address it stands for ("<publications.gc.ca>
     // [https://publications.gc.ca/collections/…pdf]") gives way to that address.
     let found = found.map(|(raw, end, unbracketed)| {
         let site = |link: &str| link.split_once("://").map_or(link, |(_, rest)| rest).trim_start_matches("www.").to_owned();
         let domain = site(bare_link(raw));
-        let full = (!domain.contains('/')).then(|| URL.find(&text[end..]).expect("source URL")).flatten()
+        let full = (!domain.contains('/')).then(|| URL.find_screened(&text[end..])).flatten()
             .filter(|next| site(bare_link(next.as_str())).strip_prefix(domain.as_str()).is_some_and(|path| path.starts_with('/')));
         full.map_or((raw, end, unbracketed), |next| (next.as_str(), end + next.end(), false))
     });

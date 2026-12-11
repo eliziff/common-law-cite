@@ -758,7 +758,7 @@ pub(super) fn secondary_hits(
                         }
                     }),
                 // The Charter's name before its enacting instrument styles that citation; it is no other.
-                "constitution_name_grammar" => !CHARTER.captures_all(&value[start..]).flatten().next().is_some_and(|captures|
+                "constitution_name_grammar" => !CHARTER.captures_all(&value[start..]).next().is_some_and(|captures|
                     captures.name("title").is_some_and(|title| title.start() == 0) && captures.name("source").is_some()),
                 // A file number in parentheses identifies the proceeding a sentence speaks of ("the class proceeding
                 // (Court File No. T-402-19) was filed"), and so does one a sentence names after a word of its prose ("a
@@ -845,7 +845,7 @@ pub(super) fn secondary_hits(
         let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = match form.id {
             // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I
             // of", the instrument is the Constitution Act, 1982 or the Canada Act 1982 itself, not the Charter.
-            "cite.ca.charter" => CHARTER.captures_all(value).flatten()
+            "cite.ca.charter" => CHARTER.captures_all(value)
                 .filter(|captures| captures.name("title").is_some() || captures.name("source")
                     .is_some_and(|source| source.as_str().starts_with("Part") || source.as_str().starts_with("partie")))
                 .filter_map(|captures| captures.name("source").map(|source| (source.range(), Vec::new()))).collect(),

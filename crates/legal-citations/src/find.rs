@@ -60,7 +60,7 @@ crate::prefilter::grammars! {
     screened BACK_REFERENCE: Screened<CompiledGrammar> = Screened::backtracking("ref.back");
     screened INLINE_REFERENCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.inline.toa");
     screened INLINE_NOTE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.supra-note.linking");
-    screened NOTE_CROSS_REFERENCE: Screened<CompiledGrammar> = Screened::backtracking("ref.note-cross");
+    screened NOTE_CROSS_REFERENCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.note-cross");
     screened ANTECEDENT_NAME: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.antecedent-name");
     screened SECTION_SYMBOL: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.section-symbol");
     // Complete existing cores. The permissive splitter does not discover anchors.
@@ -73,10 +73,10 @@ crate::prefilter::grammars! {
     // needs a lookahead so the pinpoint stays outside the core, which is the
     // backtracking dialect rather than the linear one.
     pub(crate) screened JOURNAL_ARTICLE: Screened<CompiledGrammar> = Screened::backtracking("cite.journal.article");
-    pub(super) screened ONLINE_SOURCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.url");
+    pub(crate) screened ONLINE_SOURCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.url");
     // Which of the forms can match a text.
     pub(super) built SECONDARY_SCREEN: Screen = Screen::new(&secondary::secondary_screen_ids());
-    pub(super) screened CHARTER: Screened<CompiledGrammar> = Screened::backtracking("cite.ca.charter");
+    pub(super) screened CHARTER: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.ca.charter");
     pub(super) screened CASE_FLOOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.case-floor");
     // A document's own list or table of authorities: its heading, and the heading that ends it.
     pub(crate) screened AUTHORITY_LIST: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list");
@@ -131,10 +131,10 @@ crate::prefilter::grammars! {
     // "…", Case Comment on <decision>: the words that make a citation the subject
     // of the commentary cited after it.
     pub(super) screened COMMENTED_SUBJECT: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.commented-subject");
-    screened REPRINT: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint");
-    screened REPRINT_LOCATION: Screened<CompiledGrammar> = Screened::backtracking("ref.reprint.location");
+    screened REPRINT: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.reprint");
+    screened REPRINT_LOCATION: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.reprint.location");
     // The words that introduce a work's link: "(June 2006), online: <".
-    screened LINK_LEAD: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.link");
+    pub(crate) screened LINK_LEAD: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.link");
 }
 pub(crate) fn reporter_parts(core: &str) -> Option<regex::Captures<'_>> {
     REPORTER_PARTS.captures(core)
@@ -463,7 +463,7 @@ fn full_citation(
         .map(|matched| subdivision_start..subdivision_start + matched.end());
     let core_text = &text[core.clone()];
     // The Charter's title and the pinpoint written between it and its enacting instrument.
-    let charter = (kind_reason == "charter_grammar").then(|| CHARTER.captures_all(&text[previous_end..core.end]).flatten()
+    let charter = (kind_reason == "charter_grammar").then(|| CHARTER.captures_all(&text[previous_end..core.end])
         .filter(|captures| captures.name("source").is_some_and(|source| previous_end + source.end() == core.end))
         .last().and_then(|captures| captures.name("title").map(|title| (previous_end + title.start(), previous_end + title.end(),
             captures.name("pin").map(|pin| previous_end + pin.start()..previous_end + pin.end()))))).flatten();
@@ -1080,7 +1080,6 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
 /// `above n 4`, `(n 4)`, `note 4 ci-dessus`) with the direction they point.
 pub fn note_references(text: &str) -> Vec<NoteReference> {
     NOTE_CROSS_REFERENCE.captures_all(text)
-        .flatten()
         .filter_map(|captures| {
             let whole = captures.get(0)?;
             let (note, direction) = if let Some(note) = captures.name("note") {
@@ -1203,9 +1202,9 @@ fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
             continue;
         };
         let gap = &text[previous.full_span.end..citation.full_span.start];
-        if REPRINT.find_screened(gap).ok().flatten().is_some() {
+        if REPRINT.find_screened(gap).is_some() {
             let end = citation.full_span.end + REPRINT_LOCATION.find_screened(&text[citation.full_span.end..])
-                .ok().flatten().map_or(0, |found| found.end());
+                .map_or(0, |found| found.end());
             previous.full_span = span(text, previous.full_span.start..end);
             continue;
         }
