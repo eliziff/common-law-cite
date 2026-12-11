@@ -279,9 +279,16 @@ impl<'a> Resolver<'a> {
     /// the C.R., not in "[1989] 1 SCR 1296", whose key it shares), so its last page is read by the citation's own key;
     /// a paragraph is the decision's, read by either.
     fn extent(&self, citation: &Citation) -> Option<crate::Extent> {
+        if self.extents.is_empty() && !crate::extents::any_registered() {
+            return None;
+        }
         let find = |key: &str| self.extents.iter().find(|extent| extent.key == key).cloned()
             .or_else(|| crate::extents::registered(key));
-        let own = crate::key::key_in(citation, crate::registry::registry());
+        let own = if citation.alias.is_some() {
+            crate::key::key_in(citation, crate::registry::registry())
+        } else {
+            citation.key.clone()
+        };
         let written = own.as_deref().and_then(find);
         let identity = citation.key.as_deref().filter(|key| own.as_deref() != Some(*key)).and_then(find);
         match (written, identity) {
@@ -649,44 +656,56 @@ impl<'a> Resolver<'a> {
                 }
             }
         }
-        let targets: Vec<&Citation> = match &link {
-            Target::Authority(authority) => self
-                .authority_members
-                .get(authority)
-                .map(|positions| positions.iter().map(|&at| &self.citations[at]).collect())
-                .unwrap_or_else(|| {
-                    self.positions
-                        .get(authority)
-                        .map(|&at| vec![&self.citations[at]])
-                        .unwrap_or_default()
-                }),
-            Target::Source(_) => Vec::new(),
-        };
         let citation = &self.citations[position];
         if !self.locator_fits(&citation.pinpoints, &link, true) {
             return (None, "ibid_locator_mismatch");
         }
-        let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
-        let us_targets: Vec<&Citation> = targets.into_iter().filter(|target| is_us(target)).collect();
-        let exempt_pin = match citation.pinpoints.first().map(|pin| pin.kind) {
-            Some(crate::PinpointKind::Footnote) => true,
-            Some(crate::PinpointKind::Paragraph) => us_targets
-                .iter()
-                .any(|target| target.authority == crate::Authority::Case && target.format != Some(crate::Format::Reporter)),
-            _ => false,
+        let mut fallback = [0usize; 1];
+        let target_positions: &[usize] = match &link {
+            Target::Authority(authority) => self
+                .authority_members
+                .get(authority)
+                .map(Vec::as_slice)
+                .unwrap_or_else(|| match self.positions.get(authority) {
+                    Some(&at) => {
+                        fallback[0] = at;
+                        &fallback
+                    }
+                    None => &[],
+                }),
+            Target::Source(_) => &[],
         };
-        if !exempt_pin
-            && !us_targets.is_empty()
-            && us_targets.iter().all(|target| {
-                invalid_id_pin(
-                    target.authority == crate::Authority::Case
-                        && target.format == Some(crate::Format::Reporter),
-                    target.fields.page.as_deref(),
-                    pin.map(|pin| pin.text.as_str()),
-                )
-            })
-        {
-            return (None, "ibid_invalid_pinpoint");
+        let mut any_us = false;
+        let mut us_non_reporter_case = false;
+        for &at in target_positions {
+            let target = &self.citations[at];
+            if is_us(target) {
+                any_us = true;
+                if target.authority == crate::Authority::Case && target.format != Some(crate::Format::Reporter) {
+                    us_non_reporter_case = true;
+                }
+            }
+        }
+        if any_us {
+            let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
+            let exempt_pin = match citation.pinpoints.first().map(|pin| pin.kind) {
+                Some(crate::PinpointKind::Footnote) => true,
+                Some(crate::PinpointKind::Paragraph) => us_non_reporter_case,
+                _ => false,
+            };
+            if !exempt_pin
+                && target_positions.iter().filter(|&&at| is_us(&self.citations[at])).all(|&at| {
+                    let target = &self.citations[at];
+                    invalid_id_pin(
+                        target.authority == crate::Authority::Case
+                            && target.format == Some(crate::Format::Reporter),
+                        target.fields.page.as_deref(),
+                        pin.map(|pin| pin.text.as_str()),
+                    )
+                })
+            {
+                return (None, "ibid_invalid_pinpoint");
+            }
         }
         (Some(link), "ibid_previous")
     }

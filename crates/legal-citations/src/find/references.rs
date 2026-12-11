@@ -142,41 +142,43 @@ pub(crate) fn is_non_statute_acronym(acronym: &str) -> bool {
 }
 
 fn is_leading_case_signal(word: &str) -> bool {
-    matches!(
-        word.trim_end_matches([',', '.']).to_ascii_lowercase().as_str(),
-        "see" | "also" | "compare" | "contrast" | "citing" | "quoting" | "following"
-            | "applying" | "distinguishing" | "per" | "in" | "as" | "for" | "but"
-            | "however" | "thus" | "here" | "there" | "indeed" | "accordingly"
-            | "moreover" | "similarly" | "conversely" | "consider" | "under"
-    )
+    let w = word.trim_end_matches([',', '.']);
+    [
+        "see", "also", "compare", "contrast", "citing", "quoting", "following",
+        "applying", "distinguishing", "per", "in", "as", "for", "but",
+        "however", "thus", "here", "there", "indeed", "accordingly",
+        "moreover", "similarly", "conversely", "consider", "under",
+    ]
+    .iter()
+    .any(|s| w.eq_ignore_ascii_case(s))
 }
 
 fn has_disqualifying_case_word(name: &str) -> bool {
+    const DISQUALIFYING: &[&str] = &[
+        "justice", "chief", "judge", "judges", "justices", "lord", "lady",
+        "sir", "madam", "dr", "prof", "plaintiff", "plaintiffs",
+        "defendant", "defendants", "appellant", "appellants", "respondent",
+        "respondents", "applicant", "applicants", "claimant", "claimants",
+        "intervener", "interveners", "crown", "court", "courts",
+        "tribunal", "tribunals", "board", "panel", "commission",
+        "committee", "government", "minister", "parliament", "majority",
+        "dissent", "note", "notes", "footnote", "footnotes", "section",
+        "sections", "article", "articles", "chapter", "part", "table",
+        "figure", "appendix", "schedule", "page", "pages", "para",
+        "paras", "paragraph", "rule", "order", "report", "act", "code",
+        "statute", "regulation", "regulations", "charter", "constitution",
+        "convention", "treaty", "directive", "ordinance", "bylaw",
+        "protocol", "agreement", "contract", "bill", "notice", "motion",
+        "affidavit", "affidavits", "aeic", "brief", "exhibit", "record", "transcript",
+        "evidence", "trial", "appeal", "review", "summary", "discussion",
+        "submission", "submissions", "defence", "defense", "reply", "statement",
+        "analysis", "introduction", "conclusion", "background", "facts",
+        "issue", "issues", "reasons", "holding", "decision", "judgment",
+        "ibid", "id", "supra", "infra", "above", "below", "op",
+    ];
     name.split_whitespace().any(|raw| {
-        let w = raw.trim_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase();
-        matches!(
-            w.as_str(),
-            "justice" | "chief" | "judge" | "judges" | "justices" | "lord" | "lady"
-                | "sir" | "madam" | "dr" | "prof" | "plaintiff" | "plaintiffs"
-                | "defendant" | "defendants" | "appellant" | "appellants" | "respondent"
-                | "respondents" | "applicant" | "applicants" | "claimant" | "claimants"
-                | "intervener" | "interveners" | "crown" | "court" | "courts"
-                | "tribunal" | "tribunals" | "board" | "panel" | "commission"
-                | "committee" | "government" | "minister" | "parliament" | "majority"
-                | "dissent" | "note" | "notes" | "footnote" | "footnotes" | "section"
-                | "sections" | "article" | "articles" | "chapter" | "part" | "table"
-                | "figure" | "appendix" | "schedule" | "page" | "pages" | "para"
-                | "paras" | "paragraph" | "rule" | "order" | "report" | "act" | "code"
-                | "statute" | "regulation" | "regulations" | "charter" | "constitution"
-                | "convention" | "treaty" | "directive" | "ordinance" | "bylaw"
-                | "protocol" | "agreement" | "contract" | "bill" | "notice" | "motion"
-                | "affidavit" | "affidavits" | "aeic" | "brief" | "exhibit" | "record" | "transcript"
-                | "evidence" | "trial" | "appeal" | "review" | "summary" | "discussion"
-                | "submission" | "submissions" | "defence" | "defense" | "reply" | "statement"
-                | "analysis" | "introduction" | "conclusion" | "background" | "facts"
-                | "issue" | "issues" | "reasons" | "holding" | "decision" | "judgment"
-                | "ibid" | "id" | "supra" | "infra" | "above" | "below" | "op"
-        )
+        let w = raw.trim_matches(|c: char| !c.is_alphabetic());
+        DISQUALIFYING.iter().any(|d| w.eq_ignore_ascii_case(d))
     })
 }
 
@@ -463,7 +465,17 @@ pub(super) fn case_name_references(
             let previous_end = taken.previous_end(start);
             let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
             let limit = taken.next_start(end, text.len()).min(line_end);
-            let mut tail = metadata::tail(text, end, limit, TailRules::default());
+            let need_tail = is_full_case_style
+                || is_titled_statute
+                || allow_moderate
+                || allow_aggressive
+                || previous_end > 0
+                || metadata::tail_can_have_pinpoint_or_paren(text, end, limit);
+            let mut tail = if need_tail {
+                metadata::tail(text, end, limit, TailRules::default())
+            } else {
+                metadata::Tail { end, ..metadata::Tail::default() }
+            };
             if is_titled_statute && tail.pinpoints.is_empty() {
                 if let Some(after) = text.get(end..limit) {
                     let trimmed = after.trim_start_matches([' ', '\t']);
@@ -725,30 +737,16 @@ pub(super) fn case_name_references(
             let pin_end = pin_start + pin_trimmed.trim_end_matches(['.', ',', ';', ':']).len();
             let line_start = text[..kind_start].rfind('\n').map_or(0, |n| n + 1);
             let before = text[line_start..kind_start].trim_end_matches([' ', '\t']);
-            let mut title_start = kind_start;
-            let mut pos = before.len();
-            let mut words_taken = 0usize;
-            while pos > 0 && words_taken < 6 {
-                let ws_end = pos;
-                while pos > 0 && !matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                    pos -= 1;
-                }
-                let w = &before[pos..ws_end];
-                let is_conn = matches!(w, "of" | "the" | "for" | "and" | "&" | "in" | "on" | "to");
-                let is_cap = w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                    && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '&' | '-'));
-                if is_cap {
-                    title_start = line_start + pos;
-                    words_taken += 1;
-                } else if is_conn && words_taken > 0 {
-                    words_taken += 1;
-                } else {
-                    break;
-                }
-                while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                    pos -= 1;
-                }
-            }
+            let title_start = line_start + super::walk_backwards_title(
+                before,
+                6,
+                false,
+                |w| {
+                    w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                        && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '&' | '-'))
+                },
+                |w| matches!(w, "of" | "the" | "for" | "and" | "&" | "in" | "on" | "to"),
+            );
             if title_start == kind_start {
                 continue;
             }
@@ -796,31 +794,17 @@ pub(super) fn case_name_references(
             let line_start = text[..at_start].rfind('\n').map_or(0, |n| n + 1);
             let before = text[line_start..at_start].trim_end_matches([' ', '\t']);
             let end = line_start + before.len();
-            let mut start = end;
-            let mut pos = before.len();
-            let mut words_taken = 0usize;
-            while pos > 0 && words_taken < 5 {
-                let ws_end = pos;
-                while pos > 0 && !matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                    pos -= 1;
-                }
-                let w = &before[pos..ws_end];
-                let is_conn = matches!(w, "v" | "v." | "c" | "c." | "of" | "the" | "and" | "for" | "on" | "de" | "du" | "des" | "la" | "le");
-                let is_cap = w.len() >= 3
-                    && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                    && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'));
-                if is_cap {
-                    start = line_start + pos;
-                    words_taken += 1;
-                } else if is_conn && words_taken > 0 {
-                    words_taken += 1;
-                } else {
-                    break;
-                }
-                while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                    pos -= 1;
-                }
-            }
+            let start = line_start + super::walk_backwards_title(
+                before,
+                5,
+                false,
+                |w| {
+                    w.len() >= 3
+                        && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                        && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'))
+                },
+                |w| matches!(w, "v" | "v." | "c" | "c." | "of" | "the" | "and" | "for" | "on" | "de" | "du" | "des" | "la" | "le"),
+            );
             if start >= end {
                 continue;
             }
@@ -1181,45 +1165,32 @@ fn parse_note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<
         }
     }
     // Bare page number / range: e.g. `At 473–474 per North J.` or `At 13.`
-    let digits = slice.bytes().take_while(u8::is_ascii_digit).count();
-    if (1..=5).contains(&digits) {
-        let mut first_end = start + digits;
-        if text[first_end..limit]
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_lowercase())
-            && !text[first_end + 1..limit]
-                .chars()
-                .next()
-                .is_some_and(char::is_alphanumeric)
-        {
-            first_end += 1;
+    let scan_page = |from: usize| -> Option<usize> {
+        let s = &text[from..limit];
+        let d = s.bytes().take_while(u8::is_ascii_digit).count();
+        if !(1..=5).contains(&d) {
+            return None;
         }
+        let mut e = from + d;
+        if text[e..limit].chars().next().is_some_and(|c| c.is_ascii_lowercase())
+            && !text[e + 1..limit].chars().next().is_some_and(char::is_alphanumeric)
+        {
+            e += 1;
+        }
+        Some(e)
+    };
+    if let Some(first_end) = scan_page(start) {
         let first = text[start..first_end].to_owned();
         let mut last = None;
         let mut end = first_end;
         let after_first = &text[first_end..limit];
         let ws1 = after_first.len() - after_first.trim_start_matches([' ', '\t']).len();
-        let after_ws1 = &after_first[ws1..];
-        if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| after_ws1.starts_with(d)) {
-            let after_d = &after_ws1[dash.len_utf8()..];
+        if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| after_first[ws1..].starts_with(d)) {
+            let after_d = &after_first[ws1 + dash.len_utf8()..];
             let ws2 = after_d.len() - after_d.trim_start_matches([' ', '\t']).len();
-            let d2_slice = &after_d[ws2..];
-            let d2 = d2_slice.bytes().take_while(u8::is_ascii_digit).count();
-            if (1..=5).contains(&d2) {
-                let mut l_end = first_end + ws1 + dash.len_utf8() + ws2 + d2;
-                if text[l_end..limit]
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_lowercase())
-                    && !text[l_end + 1..limit]
-                        .chars()
-                        .next()
-                        .is_some_and(char::is_alphanumeric)
-                {
-                    l_end += 1;
-                }
-                last = Some(text[first_end + ws1 + dash.len_utf8() + ws2..l_end].to_owned());
+            let l_start = first_end + ws1 + dash.len_utf8() + ws2;
+            if let Some(l_end) = scan_page(l_start) {
+                last = Some(text[l_start..l_end].to_owned());
                 end = l_end;
             }
         }

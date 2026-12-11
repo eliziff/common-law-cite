@@ -802,55 +802,15 @@ fn locator_word_can_start(trimmed: &str, bare_page: bool) -> bool {
     if bare_page && w.len() <= 8 && w.bytes().all(|b| b"ivxlcIVXLC".contains(&b)) {
         return true;
     }
-    w.eq_ignore_ascii_case("at")
-        || w.eq_ignore_ascii_case("au")
-        || w.eq_ignore_ascii_case("aux")
-        || w.eq_ignore_ascii_case("p")
-        || w.eq_ignore_ascii_case("pp")
-        || w.eq_ignore_ascii_case("page")
-        || w.eq_ignore_ascii_case("pages")
-        || w.eq_ignore_ascii_case("para")
-        || w.eq_ignore_ascii_case("paras")
-        || w.eq_ignore_ascii_case("paragraph")
-        || w.eq_ignore_ascii_case("paragraphs")
-        || w.eq_ignore_ascii_case("par")
-        || w.eq_ignore_ascii_case("pars")
-        || w.eq_ignore_ascii_case("s")
-        || w.eq_ignore_ascii_case("ss")
-        || w.eq_ignore_ascii_case("sec")
-        || w.eq_ignore_ascii_case("secs")
-        || w.eq_ignore_ascii_case("section")
-        || w.eq_ignore_ascii_case("sections")
-        || w.eq_ignore_ascii_case("sub")
-        || w.eq_ignore_ascii_case("subs")
-        || w.eq_ignore_ascii_case("subsection")
-        || w.eq_ignore_ascii_case("subsections")
-        || w.eq_ignore_ascii_case("art")
-        || w.eq_ignore_ascii_case("arts")
-        || w.eq_ignore_ascii_case("article")
-        || w.eq_ignore_ascii_case("articles")
-        || w.eq_ignore_ascii_case("r")
-        || w.eq_ignore_ascii_case("rr")
-        || w.eq_ignore_ascii_case("rule")
-        || w.eq_ignore_ascii_case("rules")
-        || w.eq_ignore_ascii_case("sch")
-        || w.eq_ignore_ascii_case("sched")
-        || w.eq_ignore_ascii_case("schedule")
-        || w.eq_ignore_ascii_case("schedules")
-        || w.eq_ignore_ascii_case("annex")
-        || w.eq_ignore_ascii_case("annexes")
-        || w.eq_ignore_ascii_case("fn")
-        || w.eq_ignore_ascii_case("fns")
-        || w.eq_ignore_ascii_case("footnote")
-        || w.eq_ignore_ascii_case("footnotes")
-        || w.eq_ignore_ascii_case("n")
-        || w.eq_ignore_ascii_case("nn")
-        || w.eq_ignore_ascii_case("note")
-        || w.eq_ignore_ascii_case("notes")
-        || w.eq_ignore_ascii_case("cl")
-        || w.eq_ignore_ascii_case("cls")
-        || w.eq_ignore_ascii_case("clause")
-        || w.eq_ignore_ascii_case("clauses")
+    const WORDS: &[&str] = &[
+        "at", "au", "aux", "p", "pp", "page", "pages", "para", "paras", "paragraph",
+        "paragraphs", "par", "pars", "s", "ss", "sec", "secs", "section", "sections",
+        "sub", "subs", "subsection", "subsections", "art", "arts", "article", "articles",
+        "r", "rr", "rule", "rules", "sch", "sched", "schedule", "schedules", "annex",
+        "annexes", "fn", "fns", "footnote", "footnotes", "n", "nn", "note", "notes",
+        "cl", "cls", "clause", "clauses",
+    ];
+    w.len() <= 11 && WORDS.iter().any(|k| w.eq_ignore_ascii_case(k))
 }
 
 /// Exact O(1) whitelist check for text after a citation/name that can possibly open any

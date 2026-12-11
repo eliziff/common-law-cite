@@ -1123,21 +1123,7 @@ pub(super) fn secondary_hits(
                         }
                     }
                 }
-                let mut out = Vec::new();
-                for w in merge_windows(windows) {
-                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], true) {
-                        hit.start += w.start;
-                        hit.end += w.start;
-                        for (_, g) in &mut groups {
-                            g.start += w.start;
-                            g.end += w.start;
-                        }
-                        if keep(&hit, &groups) {
-                            out.push((hit, groups));
-                        }
-                    }
-                }
-                out
+                run_windowed(value, form, windows, true, &keep)
             }
             "cite.foreign.titled-statute" => {
                 // O(1) linear matcher for `<Title> <Act|Measure|Order|Regulations?|Rules|Bill> [Year] (<ForeignJur>) [, [Year,] c. N]`
@@ -1172,49 +1158,17 @@ pub(super) fn secondary_hits(
                         .max(line_start)
                         .max(prev_end);
                     let before = value[floor..anchor.start].trim_end_matches([' ', '\t']);
-                    let mut title_start = anchor.start;
-                    let mut pos = before.len();
-                    let mut words = 0usize;
-                    while pos > 0 && words < 15 {
-                        if before.as_bytes()[pos - 1] == b')' {
-                            if let Some(open) = before[..pos - 1].rfind('(') {
-                                let inner = &before[open + 1..pos - 1];
-                                if inner.len() <= 40
-                                    && !inner.contains('\n')
-                                    && (inner.starts_with("No ")
-                                        || inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase))
-                                {
-                                    title_start = floor + open;
-                                    pos = open;
-                                    words += 1;
-                                    while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                                        pos -= 1;
-                                    }
-                                    continue;
-                                }
-                            }
-                            break;
-                        }
-                        let ws_end = pos;
-                        while pos > 0 && !matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                            pos -= 1;
-                        }
-                        let w = &before[pos..ws_end];
-                        let is_conn = matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in");
-                        let is_cap = w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                            && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-'));
-                        if is_cap {
-                            title_start = floor + pos;
-                            words += 1;
-                        } else if is_conn && words > 0 {
-                            words += 1;
-                        } else {
-                            break;
-                        }
-                        while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') {
-                            pos -= 1;
-                        }
-                    }
+                    let rel = super::walk_backwards_title(
+                        before,
+                        15,
+                        true,
+                        |w| {
+                            w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                                && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-'))
+                        },
+                        |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in"),
+                    );
+                    let title_start = floor + rel;
                     if title_start < anchor.start {
                         let hit = title_start..hit_end;
                         if keep(&hit, &[]) {

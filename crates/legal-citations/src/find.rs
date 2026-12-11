@@ -1528,6 +1528,60 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
 /// `(1968) 118 CLR 271 at 279`, `[2016] NZSC 102 at [59]`) to `Form::Short` when an earlier
 /// non-authority-list `Form::Full` case citation shares the same core identity.
 
+/// Walk backwards across up to `max_words` whitespace-delimited title words (and optional
+/// inline `(Tag)` groups) before an anchor, returning the byte offset inside `before` where
+/// the title opens (`before.len()` when nothing qualifies).
+pub(super) fn walk_backwards_title(
+    before: &str,
+    max_words: usize,
+    allow_parens: bool,
+    is_cap: impl Fn(&str) -> bool,
+    is_conn: impl Fn(&str) -> bool,
+) -> usize {
+    let bytes = before.as_bytes();
+    let mut start = before.len();
+    let mut pos = before.len();
+    let mut words = 0usize;
+    while pos > 0 && words < max_words {
+        if allow_parens && bytes[pos - 1] == b')' {
+            if let Some(open) = before[..pos - 1].rfind('(') {
+                let inner = &before[open + 1..pos - 1];
+                if inner.len() <= 40
+                    && !inner.contains('\n')
+                    && (inner.starts_with("No ")
+                        || inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase))
+                {
+                    start = open;
+                    pos = open;
+                    words += 1;
+                    while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') {
+                        pos -= 1;
+                    }
+                    continue;
+                }
+            }
+            break;
+        }
+        let ws_end = pos;
+        while pos > 0 && !matches!(bytes[pos - 1], b' ' | b'\t') {
+            pos -= 1;
+        }
+        let w = &before[pos..ws_end];
+        if is_cap(w) {
+            start = pos;
+            words += 1;
+        } else if is_conn(w) && words > 0 {
+            words += 1;
+        } else {
+            break;
+        }
+        while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') {
+            pos -= 1;
+        }
+    }
+    start
+}
+
 fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
     fn trim_span(text: &str, s: &mut crate::model::Span) {
         let trimmed = s.text.trim();

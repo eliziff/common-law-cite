@@ -42,6 +42,11 @@ enum Store {
 
 static REGISTERED: RwLock<Option<Store>> = RwLock::new(None);
 
+#[inline]
+pub(crate) fn any_registered() -> bool {
+    REGISTERED.read().map(|guard| guard.is_some()).unwrap_or(false)
+}
+
 fn split_key(key: &str) -> Option<(&str, u32)> {
     let (prefix, number) = key.rsplit_once(':')?;
     // Only a number written as a key writes it: digits without a leading zero.
