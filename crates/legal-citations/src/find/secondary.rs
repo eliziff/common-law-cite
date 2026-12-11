@@ -323,12 +323,30 @@ fn char_window(value: &str, start: usize, end: usize, pre: usize, post: usize) -
 /// First references to the authorities that never carry a reporter: statutes
 /// and regulations, journal articles, monographs and edited collections,
 /// parliamentary papers, treaties, database identifiers and online-only sources.
-/// One shared Aho-Corasick DFA pass for the trigger-windowed secondary grammars
-/// (`cite.us.court-rule`, `cite.database`, `cite.case.international`, `cite.subsidiary.commonwealth`),
-/// replacing 4 separate full-document scans with a single linear pass.
-struct SecondaryTriggers {
+/// One shared bitmask Aho-Corasick DFA pass for all 12 always-on trigger-windowed secondary
+/// grammars and post-passes, replacing 11 separate full-document scans with a single linear pass.
+struct TriggerDfa {
     ac: aho_corasick::AhoCorasick,
-    meta: Vec<(u8, usize, usize)>, // (bucket 0..4, pre, post)
+    masks: Vec<u16>,
+}
+
+impl TriggerDfa {
+    fn new(specs: &[(usize, &[&'static str])]) -> Self {
+        let mut by_pat: std::collections::BTreeMap<&'static str, u16> = std::collections::BTreeMap::new();
+        for &(bucket, words) in specs {
+            let bit = 1u16 << bucket;
+            for &w in words {
+                *by_pat.entry(w).or_insert(0) |= bit;
+            }
+        }
+        let patterns: Vec<&'static str> = by_pat.keys().copied().collect();
+        let masks: Vec<u16> = by_pat.into_values().collect();
+        let ac = aho_corasick::AhoCorasick::builder()
+            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+            .build(&patterns)
+            .expect("unified trigger DFA");
+        Self { ac, masks }
+    }
 }
 
 const TRIG_US_RULE: usize = 0;
@@ -336,73 +354,93 @@ const TRIG_DATABASE: usize = 1;
 const TRIG_INTL: usize = 2;
 const TRIG_SUBSIDIARY: usize = 3;
 const TRIG_US_CODE: usize = 4;
+const TRIG_UNREP_WORD: usize = 5;
+const TRIG_CHICAGO_NO: usize = 6;
+const TRIG_BB_JOUR: usize = 7;
+const TRIG_RSC_YEARLESS: usize = 8;
+const TRIG_PUB: usize = 9;
+const TRIG_ACT_NO: usize = 10;
+const TRIG_ED_YR: usize = 11;
 
-static SECONDARY_TRIGGERS: LazyLock<SecondaryTriggers> = LazyLock::new(|| {
-    let specs: &[(u8, usize, usize, &[&str])] = &[
-        (
-            TRIG_US_RULE as u8,
-            80,
-            120,
-            &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."],
-        ),
-        (
-            TRIG_DATABASE as u8,
-            32,
-            80,
-            &[
-                "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
-                "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
-            ],
-        ),
-        (
-            TRIG_INTL as u8,
-            64,
-            160,
-            &[
-                "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
-                "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
-                "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
-            ],
-        ),
-        (
-            TRIG_SUBSIDIARY as u8,
-            48,
-            96,
-            &[
-                "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
-                "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
-            ],
-        ),
-        (
-            TRIG_US_CODE as u8,
-            120,
-            140,
-            &["§", " r.", "\tr.", "Code", "Statutes", "Laws"],
-        ),
-    ];
-    let mut patterns = Vec::new();
-    let mut meta = Vec::new();
-    for &(bucket, pre, post, words) in specs {
-        for &w in words {
-            patterns.push(w);
-            meta.push((bucket, pre, post));
-        }
-    }
-    let ac = aho_corasick::AhoCorasick::builder()
-        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-        .build(&patterns)
-        .expect("unified secondary triggers");
-    SecondaryTriggers { ac, meta }
+static SECONDARY_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
+    TriggerDfa::new(&[
+        (TRIG_US_RULE, &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."]),
+        (TRIG_DATABASE, &[
+            "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
+            "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
+        ]),
+        (TRIG_INTL, &[
+            "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
+            "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
+            "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
+        ]),
+        (TRIG_SUBSIDIARY, &[
+            "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
+            "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
+        ]),
+        (TRIG_US_CODE, &["§", " r.", "\tr.", "Code", "Statutes", "Laws"]),
+        (TRIG_UNREP_WORD, &["unreported", "Unreported", "UNREPORTED"]),
+        (TRIG_CHICAGO_NO, &[", no ", ", no. ", ", No ", ", No. "]),
+        (TRIG_BB_JOUR, &[
+            "LAW REVIEW", "LAW JOURNAL", "YEARBOOK OF", "HUM. RTS.",
+            "L. REV.", "LAW REV.", "LEGAL STUDIES",
+        ]),
+        (TRIG_RSC_YEARLESS, &["R.S.C.", "RSC", "R.S.O.", "R.S.B.C.", "R.S.A.", "R.S.Q."]),
+        (TRIG_PUB, &[
+            "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
+            "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
+        ]),
+        (TRIG_ACT_NO, &["Act ", "Bill ", "Decree ", "Ordinance ", "Proclamation "]),
+        (TRIG_ED_YR, &[
+            " ed, ", " ed., ", " ed. ", " ed (", " ed)", " ed.)",
+            "Press ", "Publishing ", "Publishers ", "Maxwell ", "Butterworths ", "LexisNexis",
+        ]),
+    ])
 });
 
-fn scan_secondary_triggers(value: &str) -> [Vec<Hit>; 5] {
-    let mut buckets: [Vec<Hit>; 5] = Default::default();
+static MODERATE_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
+    TriggerDfa::new(&[
+        (0, &[
+            "-cv-", "-cr-", "-mc-", "-bk-", "-mj-",
+            "VID ", "NSD ", "QUD ", "WAD ", "SAD ", "ACD ", "TAD ", "NTD ",
+            "C-", "c-",
+        ]),
+        (1, &[
+            "Suit No", "suit No", "Case No", "case No", "Appeal No", "Petition No",
+            "Application No", "LPELR", "NWLR", "CA/", "SC/", "CARILAW", "JustisOne", "TT ",
+        ]),
+        (2, &["(19", "(20", ", 19", ", 20"]),
+    ])
+});
+
+fn scan_secondary_triggers(value: &str) -> [Vec<(usize, usize)>; 12] {
+    let mut buckets: [Vec<(usize, usize)>; 12] = Default::default();
+    let bytes = value.as_bytes();
     let st = &*SECONDARY_TRIGGERS;
     for m in st.ac.find_overlapping_iter(value) {
-        let (bucket, pre, post) = st.meta[m.pattern().as_usize()];
-        buckets[bucket as usize].push(char_window(value, m.start(), m.end(), pre, post));
+        let mut mask = st.masks[m.pattern().as_usize()];
+        let (s, e) = (m.start(), m.end());
+        if (mask & (1 << TRIG_US_CODE)) != 0 {
+            let matched = &bytes[s..e];
+            if matches!(matched, b"Code" | b"Statutes" | b"Laws") {
+                let look = &bytes[e..(e + 24).min(bytes.len())];
+                if !look.windows(3).any(|w| matches!(w, b"sec" | b"Sec" | b"Ann")) {
+                    mask &= !(1 << TRIG_US_CODE);
+                }
+            }
+        }
+        while mask != 0 {
+            let b = mask.trailing_zeros() as usize;
+            buckets[b].push((s, e));
+            mask &= mask - 1;
+        }
     }
     buckets
+}
+
+#[inline]
+fn to_windows(value: &str, spans: &[(usize, usize)], pre: usize, post: usize) -> Vec<Hit> {
+    spans.iter().map(|&(s, e)| char_window(value, s, e, pre, post)).collect()
 }
 
 pub(super) fn secondary_hits(
@@ -415,7 +453,7 @@ pub(super) fn secondary_hits(
     tier: crate::SplitTier,
 ) -> Vec<Anchor> {
     let mut found = Vec::new();
-    let mut trig_windows = scan_secondary_triggers(value);
+    let trig_hits = scan_secondary_triggers(value);
     let floors = CaseFloors::new(value);
     let styled = StyledFloors::new(value);
     // A secondary form that begins inside a report or neutral citation misreads that citation and its date ("2030 BCCA
@@ -985,11 +1023,11 @@ pub(super) fn secondary_hits(
                 out
             }
             "cite.us.code-section" => {
-                let windows = std::mem::take(&mut trig_windows[TRIG_US_CODE]);
+                let windows = to_windows(value, &trig_hits[TRIG_US_CODE], 120, 140);
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.us.court-rule" => {
-                let windows = std::mem::take(&mut trig_windows[TRIG_US_RULE]);
+                let windows = to_windows(value, &trig_hits[TRIG_US_RULE], 80, 120);
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.journal.colon-page" => {
@@ -1033,7 +1071,7 @@ pub(super) fn secondary_hits(
                     regex::Regex::new(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o")
                         .expect("database ql no prefilter")
                 });
-                let mut windows = std::mem::take(&mut trig_windows[TRIG_DATABASE]);
+                let mut windows = to_windows(value, &trig_hits[TRIG_DATABASE], 32, 80);
                 windows.extend(
                     DB_QL_NO
                         .find_iter(value)
@@ -1045,7 +1083,7 @@ pub(super) fn secondary_hits(
                 static INTL_NO_APP: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(").expect("intl app no")
                 });
-                let mut windows = std::mem::take(&mut trig_windows[TRIG_INTL]);
+                let mut windows = to_windows(value, &trig_hits[TRIG_INTL], 64, 160);
                 windows.extend(
                     INTL_NO_APP
                         .find_iter(value)
@@ -1054,7 +1092,7 @@ pub(super) fn secondary_hits(
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.subsidiary.commonwealth" => {
-                let windows = std::mem::take(&mut trig_windows[TRIG_SUBSIDIARY]);
+                let windows = to_windows(value, &trig_hits[TRIG_SUBSIDIARY], 48, 96);
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.case.unreported" => {
@@ -1353,24 +1391,17 @@ pub(super) fn secondary_hits(
     // (each guarded by a tiny SIMD DFA trigger so non-matching docs pay ~0 ns):
     // 1. Unreported decision parentheticals: `(unreported, ..., 25 May 1995)` / `(NSWSC, 13 Feb 1990, unreported)`
     {
-        static UNREP_WORD: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .ascii_case_insensitive(true)
-                .build(["unreported"])
-                .expect("unreported word dfa")
-        });
         let bytes = value.as_bytes();
         let mut prev_end = 0usize;
-        for m in UNREP_WORD.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_UNREP_WORD] {
+            if m_start < prev_end {
                 continue;
             }
-            let scan_start = crate::text::window_start(value, m.start(), 180);
+            let scan_start = crate::text::window_start(value, m_start, 180);
             // Walk backwards tracking paren depth so nested `(NSW)` / `(Vic)` don't stop us.
             let mut open = None;
             let mut depth = 0i32;
-            let mut k = m.start();
+            let mut k = m_start;
             while k > scan_start {
                 k -= 1;
                 match bytes[k] {
@@ -1390,9 +1421,9 @@ pub(super) fn secondary_hits(
             if open < prev_end {
                 continue;
             }
-            let max_end = (m.end() + 180).min(bytes.len());
+            let max_end = (m_end + 180).min(bytes.len());
             let mut close = None;
-            let mut j = m.end();
+            let mut j = m_end;
             let mut fdepth = 0i32;
             while j < max_end {
                 match bytes[j] {
@@ -1422,19 +1453,26 @@ pub(super) fn secondary_hits(
             }
         }
     }
+    // Shared Moderate/Aggressive trigger DFA (US/AU/EU dockets, CW/African/Caribbean dockets, Harvard/APA).
+    let mod_hits = if !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe) {
+        let mut buckets: [Vec<(usize, usize)>; 3] = Default::default();
+        let mt = &*MODERATE_TRIGGERS;
+        for m in mt.ac.find_overlapping_iter(value) {
+            let mut mask = mt.masks[m.pattern().as_usize()];
+            let (s, e) = (m.start(), m.end());
+            while mask != 0 {
+                let b = mask.trailing_zeros() as usize;
+                buckets[b].push((s, e));
+                mask &= mask - 1;
+            }
+        }
+        Some(buckets)
+    } else {
+        None
+    };
     // 2. US federal dockets (`No 22-cv-1461`), AU Federal Court dockets (`VID 111 of 2005`),
     //    and lowercase/joined CJEU dockets (`Case C-6&9/90`, `c-398/09`).
-    if !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe) {
-        static DOCKET_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([
-                    "-cv-", "-cr-", "-mc-", "-bk-", "-mj-",
-                    "VID ", "NSD ", "QUD ", "WAD ", "SAD ", "ACD ", "TAD ", "NTD ",
-                    "C-", "c-",
-                ])
-                .expect("docket trig dfa")
-        });
+    if let Some(ref mh) = mod_hits {
         static DOCKET_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u)\b(?:(?:(?:Case|Civil|Criminal|Action|Docket)?[ \t]*No\.?[ \t]+)?\d{1,2}:?\d{2}-(?:cv|cr|mc|bk|mj)-\d{3,6}|(?:VID|NSD|QUD|WAD|SAD|ACD|TAD|NTD)[ \t]+\d{1,5}[ \t]+of[ \t]+(?:19|20)\d{2}|(?:Case[ \t]+)?[Cc]-\d{1,4}&\d{1,4}/\d{2}|c-\d{1,4}/\d{2})\b"
@@ -1442,12 +1480,12 @@ pub(super) fn secondary_hits(
             .expect("docket re")
         });
         let mut prev_end = 0usize;
-        for m in DOCKET_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &mh[0] {
+            if m_start < prev_end {
                 continue;
             }
-            let w_start = crate::text::window_start(value, m.start(), 24).max(prev_end);
-            let mut w_end = (m.end() + 24).min(value.len());
+            let w_start = crate::text::window_start(value, m_start, 24).max(prev_end);
+            let mut w_end = (m_end + 24).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
@@ -1464,12 +1502,6 @@ pub(super) fn secondary_hits(
     // 3. Bluebook law review / journal articles (`26 COMMON MARKET LAW REVIEW 595, 611 (1989)`,
     //    `27 ASIA-PAC. J. ON HUM. RTS. & L. 30, 37 (2026)`) and Chicago `Vol, no N (YYYY): P`.
     {
-        static CHICAGO_NO_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([", no ", ", no. ", ", No ", ", No. "])
-                .expect("chicago no trig")
-        });
         static CHICAGO_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"
@@ -1477,12 +1509,12 @@ pub(super) fn secondary_hits(
             .expect("chicago no re")
         });
         let mut prev_end = 0usize;
-        for m in CHICAGO_NO_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_CHICAGO_NO] {
+            if m_start < prev_end {
                 continue;
             }
-            let w_start = crate::text::window_start(value, m.start(), 12).max(prev_end);
-            let mut w_end = (m.end() + 36).min(value.len());
+            let w_start = crate::text::window_start(value, m_start, 12).max(prev_end);
+            let mut w_end = (m_end + 36).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
@@ -1495,15 +1527,6 @@ pub(super) fn secondary_hits(
                 }
             }
         }
-        static BB_JOUR_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([
-                    "LAW REVIEW", "LAW JOURNAL", "YEARBOOK OF", "HUM. RTS.",
-                    "L. REV.", "LAW REV.", "LEGAL STUDIES",
-                ])
-                .expect("bb journal trig")
-        });
         static BB_JOUR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"
@@ -1511,18 +1534,18 @@ pub(super) fn secondary_hits(
             .expect("bb journal re")
         });
         let mut bb_prev = 0usize;
-        for m in BB_JOUR_TRIG.find_iter(value) {
-            if m.start() < bb_prev {
+        for &(m_start, m_end) in &trig_hits[TRIG_BB_JOUR] {
+            if m_start < bb_prev {
                 continue;
             }
-            let line_start = value[..m.start()].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m.start(), 64).max(line_start).max(bb_prev);
-            let mut w_end = (m.end() + 64).min(value.len());
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            let w_start = crate::text::window_start(value, m_start, 64).max(line_start).max(bb_prev);
+            let mut w_end = (m_end + 64).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(nl) = value[m.end()..w_end].find('\n') {
-                w_end = m.end() + nl;
+            if let Some(nl) = value[m_end..w_end].find('\n') {
+                w_end = m_end + nl;
             }
             if let Some(hit) = BB_JOUR_RE.find(&value[w_start..w_end]) {
                 let s = w_start + hit.start();
@@ -1536,28 +1559,22 @@ pub(super) fn secondary_hits(
     }
     // 4. Yearless R.S.C. chapter (`R.S.C. c. T-10`) & parenthesized-year statutes (`Chinese Copyright Law (2020)`).
     {
-        static RSC_YEARLESS_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build(["R.S.C.", "RSC", "R.S.O.", "R.S.B.C.", "R.S.A.", "R.S.Q."])
-                .expect("rsc yearless trig")
-        });
         static RSC_YEARLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b")
                 .expect("rsc yearless re")
         });
         let mut prev_end = 0usize;
-        for m in RSC_YEARLESS_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_RSC_YEARLESS] {
+            if m_start < prev_end {
                 continue;
             }
-            let mut w_end = (m.end() + 24).min(value.len());
+            let mut w_end = (m_end + 24).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(hit) = RSC_YEARLESS_RE.find(&value[m.start()..w_end]) {
-                let s = m.start() + hit.start();
-                let e = m.start() + hit.end();
+            if let Some(hit) = RSC_YEARLESS_RE.find(&value[m_start..w_end]) {
+                let s = m_start + hit.start();
+                let e = m_start + hit.end();
                 if !in_case(s) {
                     prev_end = e;
                     found.push(Anchor::new(s..e, (Authority::Statute, "ca_statute_grammar")));
@@ -1567,15 +1584,6 @@ pub(super) fn secondary_hits(
     }
     // 5. Unparenthesized `City: <Known Legal/Academic Publisher>, YYYY` & `(& City, ... Press, YYYY)` book imprints.
     {
-        static PUB_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([
-                    "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
-                    "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
-                ])
-                .expect("book pub trig")
-        });
         static PUB_IMPRINT_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"
@@ -1583,18 +1591,18 @@ pub(super) fn secondary_hits(
             .expect("book pub imprint re")
         });
         let mut prev_end = 0usize;
-        for m in PUB_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_PUB] {
+            if m_start < prev_end {
                 continue;
             }
-            let line_start = value[..m.start()].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m.start(), 48).max(line_start).max(prev_end);
-            let mut w_end = (m.end() + 28).min(value.len());
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            let w_start = crate::text::window_start(value, m_start, 48).max(line_start).max(prev_end);
+            let mut w_end = (m_end + 28).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(nl) = value[m.end()..w_end].find('\n') {
-                w_end = m.end() + nl;
+            if let Some(nl) = value[m_end..w_end].find('\n') {
+                w_end = m_end + nl;
             }
             if let Some(hit) = PUB_IMPRINT_RE.find(&value[w_start..w_end]) {
                 let s = w_start + hit.start();
@@ -1607,16 +1615,7 @@ pub(super) fn secondary_hits(
         }
     }
     // 6. Commonwealth / African / Caribbean / NZ dockets, appeals, LPELR, NWLR, CARILAW, and Tenancy Tribunal.
-    if !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe) {
-        static CW_DOCKET_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([
-                    "Suit No", "suit No", "Case No", "case No", "Appeal No", "Petition No",
-                    "Application No", "LPELR", "NWLR", "CA/", "SC/", "CARILAW", "JustisOne", "TT ",
-                ])
-                .expect("cw docket trig")
-        });
+    if let Some(ref mh) = mod_hits {
         static CW_DOCKET_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u:\b)(?:(?:(?:Criminal|Civil|Misc\.?|Election|Constitutional|HCA|HCMP|CACV|SCCivApp)[ \t]+)?(?:[Ss]uit|[Cc]ase|Appeal|Petition|Application)[ \t]+No\.?[ \t]+[A-Z0-9./-]{2,24}(?:[ \t]+of[ \t]+(?:19|20)\d{2})?|\((?:19|20)\d{2}\)[ \t]+LPELR[ \t]*[-\u{2013}][ \t]*\d{3,7}|\d{1,2}[ \t]+NWLR[ \t]*\(Pt\.?[ \t]*\d{1,4}\)[ \t]*\d{1,4}|(?:CA|SC)/[A-Z]{1,4}/\d{1,5}[A-Z]?/\d{2,4}|(?:AG|AI|BB|BM|BS|BZ|DM|GD|GY|JM|KN|KY|LC|MS|TT|VC|VG)[ \t]+(?:19|20)\d{2}[ \t]+(?:CA|HC|SC|PC)[ \t]+\d{1,4}(?:[ \t]+\((?:CARILAW|JustisOne)\))?|TT[ \t]+[A-Z][A-Za-z]+(?:[ \t]+[A-Z][A-Za-z]+)?[ \t]+\d{5,8},[ \t]+\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[ \t]+(?:19|20)\d{2})\b"
@@ -1624,18 +1623,18 @@ pub(super) fn secondary_hits(
             .expect("cw docket re")
         });
         let mut prev_end = 0usize;
-        for m in CW_DOCKET_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &mh[1] {
+            if m_start < prev_end {
                 continue;
             }
-            let line_start = value[..m.start()].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m.start(), 32).max(line_start).max(prev_end);
-            let mut w_end = (m.end() + 56).min(value.len());
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            let w_start = crate::text::window_start(value, m_start, 32).max(line_start).max(prev_end);
+            let mut w_end = (m_end + 56).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(nl) = value[m.end()..w_end].find('\n') {
-                w_end = m.end() + nl;
+            if let Some(nl) = value[m_end..w_end].find('\n') {
+                w_end = m_end + nl;
             }
             if let Some(hit) = CW_DOCKET_RE.find(&value[w_start..w_end]) {
                 let s = w_start + hit.start();
@@ -1650,12 +1649,6 @@ pub(super) fn secondary_hits(
     // 7. Universal `Act N of YYYY` / `Act No. N of YYYY` / `Bill No N of YYYY` / `Act No N/YY`
     //    and `<Title> (Act|Law|Code|...) (YYYY)` / `<Title> Act, Ch. N`.
     {
-        static ACT_NO_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build(["Act ", "Bill ", "Decree ", "Ordinance ", "Proclamation "])
-                .expect("act no trig")
-        });
         static ACT_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u)\b(?:Act|Bill|Decree|Ordinance|Proclamation)[ \t]+(?:No\.?[ \t]+)?\d{1,4}(?:[ \t]+of[ \t]+(?:18|19|20)\d{2}|/(?:19|20)?\d{2})\b"
@@ -1663,17 +1656,17 @@ pub(super) fn secondary_hits(
             .expect("act no re")
         });
         let mut prev_end = 0usize;
-        for m in ACT_NO_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_ACT_NO] {
+            if m_start < prev_end {
                 continue;
             }
-            let mut w_end = (m.end() + 28).min(value.len());
+            let mut w_end = (m_end + 28).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(hit) = ACT_NO_RE.find(&value[m.start()..w_end]) {
-                let s = m.start() + hit.start();
-                let e = m.start() + hit.end();
+            if let Some(hit) = ACT_NO_RE.find(&value[m_start..w_end]) {
+                let s = m_start + hit.start();
+                let e = m_start + hit.end();
                 if !in_case(s) {
                     prev_end = e;
                     found.push(Anchor::new(s..e, (Authority::Statute, "statute_grammar")));
@@ -1715,15 +1708,6 @@ pub(super) fn secondary_hits(
     //    `(4th ed., 1996)`, `(3rd ed, 2017)`, `(LexisNexis, Wellington, 2015)`, `2 ed (2022)`,
     //    `(1937, The Law Book Co. of Australasia Ltd)`, `(Univ. Pa. Press 1998)`.
     {
-        static ED_YR_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build([
-                    " ed, ", " ed., ", " ed. ", " ed (", " ed)", " ed.)",
-                    "Press ", "Publishing ", "Publishers ", "Maxwell ", "Butterworths ", "LexisNexis",
-                ])
-                .expect("ed yr book trig")
-        });
         static ED_YR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?:\(\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*(?:1[89]|20)\d{2}\)|\b\d{1,2}(?:st|nd|rd|th)?[ \t]+ed\.?[ \t]+\((?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,36},[ \t]*(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*)?(?:[A-Z][A-Za-z' -]{2,24},?[ \t]*)?(?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,44}[ \t]+(?:Press|Publishing|Publishers|Maxwell|Butterworths|LexisNexis)[ \t]+(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?[ \t]+)?(?:1[89]|20)\d{2}\))"
@@ -1731,18 +1715,18 @@ pub(super) fn secondary_hits(
             .expect("ed yr book re")
         });
         let mut prev_end = 0usize;
-        for m in ED_YR_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &trig_hits[TRIG_ED_YR] {
+            if m_start < prev_end {
                 continue;
             }
-            let line_start = value[..m.start()].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m.start(), 56).max(line_start).max(prev_end);
-            let mut w_end = (m.end() + 48).min(value.len());
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            let w_start = crate::text::window_start(value, m_start, 56).max(line_start).max(prev_end);
+            let mut w_end = (m_end + 48).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(nl) = value[m.end()..w_end].find('\n') {
-                w_end = m.end() + nl;
+            if let Some(nl) = value[m_end..w_end].find('\n') {
+                w_end = m_end + nl;
             }
             if let Some(hit) = ED_YR_RE.find(&value[w_start..w_end]) {
                 let s = w_start + hit.start();
@@ -1761,13 +1745,7 @@ pub(super) fn secondary_hits(
     }
     // 9. Harvard / APA author-year inline citations:
     //    `Zedner (2007: 262)`, `(Smith, 2019)`, `(Smith & Jones, 2020, p. 14)`, `Smith et al. (2018)`.
-    if !matches!(tier, crate::SplitTier::Safest | crate::SplitTier::Safe) {
-        static HARVARD_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                .build(["(19", "(20", ", 19", ", 20"])
-                .expect("harvard trig")
-        });
+    if let Some(ref mh) = mod_hits {
         static HARVARD_COLON_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?)?[ \t]+\((?:19|20)\d{2}[a-z]?(?::[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|,[ \t]*pp?\.?[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)\)"
@@ -1787,21 +1765,21 @@ pub(super) fn secondary_hits(
             .expect("harvard paren re")
         });
         let mut prev_end = 0usize;
-        for m in HARVARD_TRIG.find_iter(value) {
-            if m.start() < prev_end {
+        for &(m_start, m_end) in &mh[2] {
+            if m_start < prev_end {
                 continue;
             }
-            let line_start = value[..m.start()].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m.start(), 48).max(line_start).max(prev_end);
-            let mut w_end = (m.end() + 28).min(value.len());
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            let w_start = crate::text::window_start(value, m_start, 48).max(line_start).max(prev_end);
+            let mut w_end = (m_end + 28).min(value.len());
             while w_end < value.len() && !value.is_char_boundary(w_end) {
                 w_end += 1;
             }
-            if let Some(nl) = value[m.end()..w_end].find('\n') {
-                w_end = m.end() + nl;
+            if let Some(nl) = value[m_end..w_end].find('\n') {
+                w_end = m_end + nl;
             }
             let slice = &value[w_start..w_end];
-            let hit = if m.pattern().as_usize() < 2 {
+            let hit = if matches!(&value.as_bytes()[m_start..m_end], b"(19" | b"(20") {
                 HARVARD_COLON_RE.find(slice).or_else(|| HARVARD_ET_AL_RE.find(slice))
             } else if include_relaxed {
                 HARVARD_PAREN_RE.find(slice)
