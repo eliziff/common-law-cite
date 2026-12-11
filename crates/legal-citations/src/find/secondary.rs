@@ -271,17 +271,7 @@ fn follows_online(after: &str) -> bool {
     })
 }
 
-/// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
-fn run_windowed(
-    value: &str,
-    form: &'static SecondaryForm,
-    mut windows: Vec<Hit>,
-    groups: bool,
-    keep: &impl Fn(&Hit, &[(&str, Hit)]) -> bool,
-) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
-    if windows.is_empty() {
-        return Vec::new();
-    }
+fn merge_windows(mut windows: Vec<Hit>) -> Vec<Hit> {
     windows.sort_by_key(|w| w.start);
     let mut merged: Vec<Hit> = Vec::with_capacity(windows.len());
     for w in windows {
@@ -293,8 +283,22 @@ fn run_windowed(
         }
         merged.push(w);
     }
+    merged
+}
+
+/// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
+fn run_windowed(
+    value: &str,
+    form: &'static SecondaryForm,
+    windows: Vec<Hit>,
+    groups: bool,
+    keep: &impl Fn(&Hit, &[(&str, Hit)]) -> bool,
+) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
+    if windows.is_empty() {
+        return Vec::new();
+    }
     let mut out = Vec::new();
-    for w in merged {
+    for w in merge_windows(windows) {
         for (mut hit, mut gs) in form.matches(&value[w.start..w.end], groups) {
             hit.start += w.start;
             hit.end += w.start;
@@ -312,12 +316,49 @@ fn run_windowed(
 
 #[inline]
 fn char_window(value: &str, start: usize, end: usize, pre: usize, post: usize) -> Hit {
-    let w_start = crate::text::window_start(value, start, pre);
-    let mut w_end = (end + post).min(value.len());
-    while w_end < value.len() && !value.is_char_boundary(w_end) {
-        w_end += 1;
+    crate::text::window_start(value, start, pre)..crate::text::window_end(value, end, post)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn scan_trig_regex(
+    value: &str,
+    hits: &[(usize, usize)],
+    re: &regex::Regex,
+    pre: usize,
+    post: usize,
+    line_clamp: bool,
+    authority: Authority,
+    reason: &'static str,
+    mut accept: impl FnMut(usize, &str) -> bool,
+    found: &mut Vec<Anchor>,
+) {
+    let mut prev_end = 0usize;
+    for &(m_start, m_end) in hits {
+        if m_start < prev_end {
+            continue;
+        }
+        let w_start = if pre == 0 {
+            m_start
+        } else if line_clamp {
+            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
+            crate::text::window_start(value, m_start, pre).max(line_start).max(prev_end)
+        } else {
+            crate::text::window_start(value, m_start, pre).max(prev_end)
+        };
+        let w_end = if line_clamp {
+            crate::text::line_window_end(value, m_end, post)
+        } else {
+            crate::text::window_end(value, m_end, post)
+        };
+        if let Some(hit) = re.find(&value[w_start..w_end]) {
+            let s = w_start + hit.start();
+            let e = w_start + hit.end();
+            if accept(s, &value[s..e]) {
+                prev_end = e;
+                found.push(Anchor::new(s..e, (authority, reason)));
+            }
+        }
     }
-    w_start..w_end
 }
 
 /// First references to the authorities that never carry a reporter: statutes
@@ -858,14 +899,7 @@ pub(super) fn secondary_hits(
                         0 => {
                             let probe_end = (i + 24).min(bytes.len());
                             if bytes[i + 1..probe_end].windows(4).any(is_year4) {
-                                let mut w_end = (i + 220).min(bytes.len());
-                                while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                                    w_end += 1;
-                                }
-                                if let Some(nl) = value[i..w_end].find('\n') {
-                                    w_end = i + nl;
-                                }
-                                windows.push(i..w_end);
+                                windows.push(i..crate::text::line_window_end(value, i, 220));
                             }
                         }
                         1..=3 => {
@@ -877,14 +911,7 @@ pub(super) fn secondary_hits(
                             if bytes.get(k).is_some_and(|c| *c == b' ' || *c == b'\t') {
                                 k += 1;
                                 if bytes.get(k).is_some_and(u8::is_ascii_digit) {
-                                    let mut w_end = (after + 220).min(bytes.len());
-                                    while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                                        w_end += 1;
-                                    }
-                                    if let Some(nl) = value[after..w_end].find('\n') {
-                                        w_end = after + nl;
-                                    }
-                                    windows.push(i..w_end);
+                                    windows.push(i..crate::text::line_window_end(value, after, 220));
                                 }
                             }
                         }
@@ -897,36 +924,16 @@ pub(super) fn secondary_hits(
                                 let semi_end = (y_start + 36).min(bytes.len());
                                 if bytes[y_start + 4..semi_end].contains(&b';') {
                                     let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
-                                    let mut w_start = crate::text::window_start(value, i, 120).max(line_start);
-                                    while w_start > line_start && !value.is_char_boundary(w_start) {
-                                        w_start -= 1;
-                                    }
-                                    let mut w_end = (semi_end + 48).min(bytes.len());
-                                    while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                                        w_end += 1;
-                                    }
-                                    if let Some(nl) = value[i..w_end].find('\n') {
-                                        w_end = i + nl;
-                                    }
+                                    let w_start = crate::text::window_start(value, i, 120).max(line_start);
+                                    let w_end = crate::text::line_window_end(value, i, semi_end - i + 48);
                                     windows.push(w_start..w_end);
                                 }
                             }
                         }
                     }
                 }
-                windows.sort_by_key(|w| w.start);
-                let mut merged: Vec<Hit> = Vec::with_capacity(windows.len());
-                for w in windows {
-                    if let Some(last) = merged.last_mut() {
-                        if w.start <= last.end {
-                            last.end = last.end.max(w.end);
-                            continue;
-                        }
-                    }
-                    merged.push(w);
-                }
                 let mut out = Vec::new();
-                for w in merged {
+                for w in merge_windows(windows) {
                     for matched in JOURNAL_ARTICLE.find_all(&value[w.start..w.end]).flatten() {
                         out.push((w.start + matched.start()..w.start + matched.end(), Vec::new()));
                     }
@@ -986,41 +993,14 @@ pub(super) fn secondary_hits(
                             || (bytes.get(after) == Some(&b',') && bytes.get(after + 1) == Some(&b' '))
                     };
                     if matched_lead {
-                        let mut w_end = (after + 260).min(bytes.len());
-                        while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                            w_end += 1;
-                        }
+                        let w_end = crate::text::window_end(value, after, 260);
                         if require_immediate_paren || bytes[after..w_end].contains(&b'(') {
                             windows.push(i..w_end);
                         }
                     }
                     i += qlen;
                 }
-                let mut merged: Vec<Hit> = Vec::with_capacity(windows.len());
-                for w in windows {
-                    if let Some(last) = merged.last_mut() {
-                        if w.start <= last.end {
-                            last.end = last.end.max(w.end);
-                            continue;
-                        }
-                    }
-                    merged.push(w);
-                }
-                let mut out = Vec::new();
-                for w in merged {
-                    for (mut hit, mut groups) in form.matches(&value[w.start..w.end], need_groups) {
-                        hit.start += w.start;
-                        hit.end += w.start;
-                        for (_, g) in &mut groups {
-                            g.start += w.start;
-                            g.end += w.start;
-                        }
-                        if keep(&hit, &groups) {
-                            out.push((hit, groups));
-                        }
-                    }
-                }
-                out
+                run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.us.code-section" => {
                 let windows = to_windows(value, &trig_hits[TRIG_US_CODE], 120, 140);
@@ -1044,13 +1024,7 @@ pub(super) fn secondary_hits(
                     let win_start = crate::text::window_start(value, anc.start(), 140)
                         .max(line_start)
                         .max(prev_end);
-                    let mut win_end = (anc.end() + 24).min(value.len());
-                    while win_end < value.len() && !value.is_char_boundary(win_end) {
-                        win_end += 1;
-                    }
-                    if let Some(nl) = value[anc.end()..win_end].find('\n') {
-                        win_end = anc.end() + nl;
-                    }
+                    let win_end = crate::text::line_window_end(value, anc.end(), 24);
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end], need_groups) {
                         hit.start += win_start;
                         hit.end += win_start;
@@ -1166,17 +1140,8 @@ pub(super) fn secondary_hits(
                                 )
                             {
                                 let line_start = value[..i].rfind('\n').map_or(0, |n| n + 1);
-                                let mut w_start = crate::text::window_start(value, i, 28).max(line_start);
-                                while w_start > line_start && !value.is_char_boundary(w_start) {
-                                    w_start -= 1;
-                                }
-                                let mut w_end = (close + 12).min(bytes.len());
-                                while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                                    w_end += 1;
-                                }
-                                if let Some(nl) = value[close..w_end].find('\n') {
-                                    w_end = close + nl;
-                                }
+                                let w_start = crate::text::window_start(value, i, 28).max(line_start);
+                                let w_end = crate::text::line_window_end(value, close, 12);
                                 windows.push(w_start..w_end);
                             }
                             skip_until = close;
@@ -1184,36 +1149,15 @@ pub(super) fn secondary_hits(
                     } else {
                         let idx = i;
                         let line_start = value[..idx].rfind('\n').map_or(0, |n| n + 1);
-                        let mut w_start = crate::text::window_start(value, idx, 16).max(line_start);
-                        while w_start > line_start && !value.is_char_boundary(w_start) {
-                            w_start -= 1;
-                        }
-                        let mut w_end = (idx + 120).min(bytes.len());
-                        while w_end < bytes.len() && !value.is_char_boundary(w_end) {
-                            w_end += 1;
-                        }
-                        if let Some(nl) = value[idx..w_end].find('\n') {
-                            w_end = idx + nl;
-                        }
+                        let w_start = crate::text::window_start(value, idx, 16).max(line_start);
+                        let w_end = crate::text::line_window_end(value, idx, 120);
                         if has_year_or_forthcoming(&bytes[idx..w_end]) {
                             windows.push(w_start..w_end);
                         }
                     }
                 }
-                // Merge overlapping windows and match once per window.
-                windows.sort_by_key(|w| w.start);
-                let mut merged: Vec<Hit> = Vec::with_capacity(windows.len());
-                for w in windows {
-                    if let Some(last) = merged.last_mut() {
-                        if w.start <= last.end {
-                            last.end = last.end.max(w.end);
-                            continue;
-                        }
-                    }
-                    merged.push(w);
-                }
                 let mut out = Vec::new();
-                for w in merged {
+                for w in merge_windows(windows) {
                     for (mut hit, mut groups) in form.matches(&value[w.start..w.end], true) {
                         hit.start += w.start;
                         hit.end += w.start;
@@ -1243,13 +1187,7 @@ pub(super) fn secondary_hits(
                     if anchor.start < prev_end {
                         continue;
                     }
-                    let mut win_end = (anchor.end + 48).min(value.len());
-                    while win_end < value.len() && !value.is_char_boundary(win_end) {
-                        win_end += 1;
-                    }
-                    win_end = value[anchor.end..win_end]
-                        .find('\n')
-                        .map_or(win_end, |n| anchor.end + n);
+                    let win_end = crate::text::line_window_end(value, anchor.end, 48);
                     let tail_slice = &value[anchor.start..win_end];
                     if !tail_slice
                         .as_bytes()
@@ -1330,13 +1268,7 @@ pub(super) fn secondary_hits(
                     let win_start = crate::text::window_start(value, anchor.start, 220)
                         .max(line_start)
                         .max(prev_end);
-                    let mut win_end = (anchor.end + 48).min(value.len());
-                    while win_end < value.len() && !value.is_char_boundary(win_end) {
-                        win_end += 1;
-                    }
-                    win_end = value[anchor.end..win_end]
-                        .find('\n')
-                        .map_or(win_end, |n| anchor.end + n);
+                    let win_end = crate::text::line_window_end(value, anchor.end, 48);
                     if win_start >= win_end {
                         continue;
                     }
@@ -1479,28 +1411,9 @@ pub(super) fn secondary_hits(
             )
             .expect("docket re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &mh[0] {
-            if m_start < prev_end {
-                continue;
-            }
-            let w_start = crate::text::window_start(value, m_start, 24).max(prev_end);
-            let mut w_end = (m_end + 24).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(hit) = DOCKET_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                if !in_case(s) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Case, "court_file_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &mh[0], &DOCKET_RE, 24, 24, false, Authority::Case, "court_file_grammar", |s, _| !in_case(s), &mut found);
     }
-    // 3. Bluebook law review / journal articles (`26 COMMON MARKET LAW REVIEW 595, 611 (1989)`,
-    //    `27 ASIA-PAC. J. ON HUM. RTS. & L. 30, 37 (2026)`) and Chicago `Vol, no N (YYYY): P`.
+    // 3. Bluebook law review / journal articles & Chicago `Vol, no N (YYYY): P`.
     {
         static CHICAGO_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
@@ -1508,79 +1421,22 @@ pub(super) fn secondary_hits(
             )
             .expect("chicago no re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_CHICAGO_NO] {
-            if m_start < prev_end {
-                continue;
-            }
-            let w_start = crate::text::window_start(value, m_start, 12).max(prev_end);
-            let mut w_end = (m_end + 36).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(hit) = CHICAGO_NO_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                if !in_case(s) && has_work_prefix(s, true, true) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Journal, "article_grammar")));
-                }
-            }
-        }
         static BB_JOUR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
                 r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"
             )
             .expect("bb journal re")
         });
-        let mut bb_prev = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_BB_JOUR] {
-            if m_start < bb_prev {
-                continue;
-            }
-            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m_start, 64).max(line_start).max(bb_prev);
-            let mut w_end = (m_end + 64).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[m_end..w_end].find('\n') {
-                w_end = m_end + nl;
-            }
-            if let Some(hit) = BB_JOUR_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                if !in_case(s) {
-                    bb_prev = e;
-                    found.push(Anchor::new(s..e, (Authority::Journal, "article_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &trig_hits[TRIG_CHICAGO_NO], &CHICAGO_NO_RE, 12, 36, false, Authority::Journal, "article_grammar", |s, _| !in_case(s) && has_work_prefix(s, true, true), &mut found);
+        scan_trig_regex(value, &trig_hits[TRIG_BB_JOUR], &BB_JOUR_RE, 64, 64, true, Authority::Journal, "article_grammar", |s, _| !in_case(s), &mut found);
     }
-    // 4. Yearless R.S.C. chapter (`R.S.C. c. T-10`) & parenthesized-year statutes (`Chinese Copyright Law (2020)`).
+    // 4. Yearless R.S.C. chapter (`R.S.C. c. T-10`).
     {
         static RSC_YEARLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b")
                 .expect("rsc yearless re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_RSC_YEARLESS] {
-            if m_start < prev_end {
-                continue;
-            }
-            let mut w_end = (m_end + 24).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(hit) = RSC_YEARLESS_RE.find(&value[m_start..w_end]) {
-                let s = m_start + hit.start();
-                let e = m_start + hit.end();
-                if !in_case(s) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Statute, "ca_statute_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &trig_hits[TRIG_RSC_YEARLESS], &RSC_YEARLESS_RE, 0, 24, false, Authority::Statute, "ca_statute_grammar", |s, _| !in_case(s), &mut found);
     }
     // 5. Unparenthesized `City: <Known Legal/Academic Publisher>, YYYY` & `(& City, ... Press, YYYY)` book imprints.
     {
@@ -1590,29 +1446,7 @@ pub(super) fn secondary_hits(
             )
             .expect("book pub imprint re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_PUB] {
-            if m_start < prev_end {
-                continue;
-            }
-            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m_start, 48).max(line_start).max(prev_end);
-            let mut w_end = (m_end + 28).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[m_end..w_end].find('\n') {
-                w_end = m_end + nl;
-            }
-            if let Some(hit) = PUB_IMPRINT_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                if !in_case(s) && has_work_prefix(s, true, true) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Book, "book_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &trig_hits[TRIG_PUB], &PUB_IMPRINT_RE, 48, 28, true, Authority::Book, "book_grammar", |s, _| !in_case(s) && has_work_prefix(s, true, true), &mut found);
     }
     // 6. Commonwealth / African / Caribbean / NZ dockets, appeals, LPELR, NWLR, CARILAW, and Tenancy Tribunal.
     if let Some(ref mh) = mod_hits {
@@ -1622,32 +1456,9 @@ pub(super) fn secondary_hits(
             )
             .expect("cw docket re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &mh[1] {
-            if m_start < prev_end {
-                continue;
-            }
-            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m_start, 32).max(line_start).max(prev_end);
-            let mut w_end = (m_end + 56).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[m_end..w_end].find('\n') {
-                w_end = m_end + nl;
-            }
-            if let Some(hit) = CW_DOCKET_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                if !in_case(s) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Case, "court_file_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &mh[1], &CW_DOCKET_RE, 32, 56, true, Authority::Case, "court_file_grammar", |s, _| !in_case(s), &mut found);
     }
-    // 7. Universal `Act N of YYYY` / `Act No. N of YYYY` / `Bill No N of YYYY` / `Act No N/YY`
-    //    and `<Title> (Act|Law|Code|...) (YYYY)` / `<Title> Act, Ch. N`.
+    // 7. Universal `Act N of YYYY` / `Bill No N of YYYY` and `<Title> (Act|...) (YYYY)` / `Ch. N`.
     {
         static ACT_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
@@ -1655,24 +1466,7 @@ pub(super) fn secondary_hits(
             )
             .expect("act no re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_ACT_NO] {
-            if m_start < prev_end {
-                continue;
-            }
-            let mut w_end = (m_end + 28).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(hit) = ACT_NO_RE.find(&value[m_start..w_end]) {
-                let s = m_start + hit.start();
-                let e = m_start + hit.end();
-                if !in_case(s) {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Statute, "statute_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &trig_hits[TRIG_ACT_NO], &ACT_NO_RE, 0, 28, false, Authority::Statute, "statute_grammar", |s, _| !in_case(s), &mut found);
         // Parenthesized-year statutes & `Ch. N` statutes anchored on the already-computed statute suffixes.
         static PAREN_YR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
@@ -1686,13 +1480,7 @@ pub(super) fn secondary_hits(
             if anchor.start < py_prev {
                 continue;
             }
-            let mut w_end = (anchor.end + 24).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[anchor.end..w_end].find('\n') {
-                w_end = anchor.end + nl;
-            }
+            let w_end = crate::text::line_window_end(value, anchor.end, 24);
             if let Some(tail_m) = PAREN_YR_TAIL.find(&value[anchor.start..w_end]) {
                 let hit_end = anchor.start + tail_m.end();
                 let floor = floors.paragraph_floor(anchor.start).max(py_prev);
@@ -1704,9 +1492,7 @@ pub(super) fn secondary_hits(
             }
         }
     }
-    // 8. Edition+year and flexible publisher-first book parentheticals:
-    //    `(4th ed., 1996)`, `(3rd ed, 2017)`, `(LexisNexis, Wellington, 2015)`, `2 ed (2022)`,
-    //    `(1937, The Law Book Co. of Australasia Ltd)`, `(Univ. Pa. Press 1998)`.
+    // 8. Edition+year and flexible publisher-first book parentheticals.
     {
         static ED_YR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
             regex::Regex::new(
@@ -1714,34 +1500,10 @@ pub(super) fn secondary_hits(
             )
             .expect("ed yr book re")
         });
-        let mut prev_end = 0usize;
-        for &(m_start, m_end) in &trig_hits[TRIG_ED_YR] {
-            if m_start < prev_end {
-                continue;
-            }
-            let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
-            let w_start = crate::text::window_start(value, m_start, 56).max(line_start).max(prev_end);
-            let mut w_end = (m_end + 48).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[m_end..w_end].find('\n') {
-                w_end = m_end + nl;
-            }
-            if let Some(hit) = ED_YR_RE.find(&value[w_start..w_end]) {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                let matched = &value[s..e];
-                let pre = &value[crate::text::window_start(value, s, 120)..s];
-                if !in_case(s)
-                    && !looks_like_court_date_imprint(matched, pre)
-                    && has_work_prefix(s, true, true)
-                {
-                    prev_end = e;
-                    found.push(Anchor::new(s..e, (Authority::Book, "book_grammar")));
-                }
-            }
-        }
+        scan_trig_regex(value, &trig_hits[TRIG_ED_YR], &ED_YR_RE, 56, 48, true, Authority::Book, "book_grammar", |s, matched| {
+            let pre = &value[crate::text::window_start(value, s, 120)..s];
+            !in_case(s) && !looks_like_court_date_imprint(matched, pre) && has_work_prefix(s, true, true)
+        }, &mut found);
     }
     // 9. Harvard / APA author-year inline citations:
     //    `Zedner (2007: 262)`, `(Smith, 2019)`, `(Smith & Jones, 2020, p. 14)`, `Smith et al. (2018)`.
@@ -1771,13 +1533,7 @@ pub(super) fn secondary_hits(
             }
             let line_start = value[..m_start].rfind('\n').map_or(0, |n| n + 1);
             let w_start = crate::text::window_start(value, m_start, 48).max(line_start).max(prev_end);
-            let mut w_end = (m_end + 28).min(value.len());
-            while w_end < value.len() && !value.is_char_boundary(w_end) {
-                w_end += 1;
-            }
-            if let Some(nl) = value[m_end..w_end].find('\n') {
-                w_end = m_end + nl;
-            }
+            let w_end = crate::text::line_window_end(value, m_end, 28);
             let slice = &value[w_start..w_end];
             let hit = if matches!(&value.as_bytes()[m_start..m_end], b"(19" | b"(20") {
                 HARVARD_COLON_RE.find(slice).or_else(|| HARVARD_ET_AL_RE.find(slice))

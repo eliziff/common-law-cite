@@ -13,6 +13,23 @@ pub(crate) fn window_start(text: &str, at: usize, bytes: usize) -> usize {
     (at.saturating_sub(bytes)..at).find(|&start| text.is_char_boundary(start)).unwrap_or(at)
 }
 
+/// Where a window of at most `bytes` after `at` closes in `text` (at or before EOF), rounded up to a char boundary.
+pub(crate) fn window_end(text: &str, at: usize, bytes: usize) -> usize {
+    let mut end = at.saturating_add(bytes).min(text.len());
+    while end < text.len() && !text.is_char_boundary(end) {
+        end += 1;
+    }
+    end
+}
+
+/// Like [`window_end`], clamped at the first `\n` between `at` and that bound.
+pub(crate) fn line_window_end(text: &str, at: usize, bytes: usize) -> usize {
+    let end = window_end(text, at, bytes);
+    text.get(at..end)
+        .and_then(|s| s.find('\n'))
+        .map_or(end, |nl| at + nl)
+}
+
 /// Whether `text[start..end]` is whole words: no letter or digit runs on at either side.
 pub(crate) fn whole_words(text: &str, start: usize, end: usize) -> bool {
     !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)

@@ -248,19 +248,6 @@ fn pred_overlap(p: &PredCite, start: usize, end: usize) -> usize {
     overlap_len(p.start, p.end, start, end).max(overlap_len(p.full_start, p.full_end, start, end))
 }
 
-fn best_matching_pred(preds: &[PredCite], start: usize, end: usize) -> Option<&PredCite> {
-    let mut best = None;
-    let mut best_ov = 0usize;
-    for p in preds {
-        let ov = pred_overlap(p, start, end);
-        if ov > best_ov {
-            best_ov = ov;
-            best = Some(p);
-        }
-    }
-    best
-}
-
 fn role_matches(role: MentionRole, form: Form) -> bool {
     match role {
         MentionRole::Src => form == Form::Full,
@@ -325,6 +312,44 @@ fn finish_res_stats(det: usize, right: usize, wrong: usize, none: usize, total: 
         right_pct: pct(right, scored),
         wrong_share_pct: pct(wrong, attempted),
     }
+}
+
+fn match_predictions(ms: &[Mention], det_preds: &[&PredCite]) -> (Vec<Option<usize>>, usize, usize) {
+    let mut pairs: Vec<(usize, bool, bool, usize, usize)> = Vec::new();
+    for (gi, m) in ms.iter().enumerate() {
+        let (ms_lo, ms_hi) = m.primary_envelope();
+        for (pi, p) in det_preds.iter().enumerate() {
+            let ov = pred_overlap(p, ms_lo, ms_hi);
+            if ov > 0 {
+                let exact = (p.start == ms_lo && p.end == ms_hi)
+                    || (p.full_start == ms_lo && p.full_end == ms_hi);
+                let same_role = role_matches(m.role, p.form);
+                pairs.push((ov, exact, same_role, gi, pi));
+            }
+        }
+    }
+    pairs.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.2.cmp(&a.2))
+            .then_with(|| b.1.cmp(&a.1))
+    });
+
+    let mut match_for_m: Vec<Option<usize>> = vec![None; ms.len()];
+    let mut used_p = vec![false; det_preds.len()];
+    let mut tp = 0usize;
+    let mut exact_tp = 0usize;
+    for (_ov, exact, _sr, gi, pi) in pairs {
+        if match_for_m[gi].is_some() || used_p[pi] {
+            continue;
+        }
+        match_for_m[gi] = Some(pi);
+        used_p[pi] = true;
+        tp += 1;
+        if exact {
+            exact_tp += 1;
+        }
+    }
+    (match_for_m, tp, exact_tp)
 }
 
 fn score_doc_set(
@@ -410,38 +435,9 @@ fn score_doc_set(
             }
         }
 
-        let mut pairs: Vec<(usize, bool, bool, usize, usize)> = Vec::new();
-        for (gi, m) in ms.iter().enumerate() {
-            let (ms_lo, ms_hi) = m.primary_envelope();
-            for (pi, p) in det_preds.iter().enumerate() {
-                let ov = pred_overlap(p, ms_lo, ms_hi);
-                if ov > 0 {
-                    let exact = (p.start == ms_lo && p.end == ms_hi)
-                        || (p.full_start == ms_lo && p.full_end == ms_hi);
-                    let same_role = role_matches(m.role, p.form);
-                    pairs.push((ov, exact, same_role, gi, pi));
-                }
-            }
-        }
-        pairs.sort_by(|a, b| {
-            b.0.cmp(&a.0)
-                .then_with(|| b.2.cmp(&a.2))
-                .then_with(|| b.1.cmp(&a.1))
-        });
-
-        let mut match_for_m: Vec<Option<usize>> = vec![None; ms.len()];
-        let mut used_p = vec![false; det_preds.len()];
-        for (_ov, exact, _sr, gi, pi) in pairs {
-            if match_for_m[gi].is_some() || used_p[pi] {
-                continue;
-            }
-            match_for_m[gi] = Some(pi);
-            used_p[pi] = true;
-            tp += 1;
-            if exact {
-                exact_tp += 1;
-            }
-        }
+        let (match_for_m, doc_tp, doc_exact_tp) = match_predictions(ms, &det_preds);
+        tp += doc_tp;
+        exact_tp += doc_exact_tp;
 
         // Collect non-TOA canonical anchors per auth ID: every `src`, plus any `ref` that carries
         // an explicit citation span (e.g., when a doc first mentions a bare statute name as `src`
@@ -854,9 +850,9 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, Vec<PredC
                 }
             }
         }
-        for m in &doc_gold.mentions {
-            let (s, e) = m.primary_envelope();
-            let hit = best_matching_pred(all_preds, s, e);
+        let (match_for_m, _, _) = match_predictions(&doc_gold.mentions, &det_preds);
+        for (gi, m) in doc_gold.mentions.iter().enumerate() {
+            let hit = match_for_m[gi].map(|pi| det_preds[pi]);
             if hit.is_none() && missed_refs.len() < 15 {
                 let label = if m.cite.is_some() {
                     span_snippet(&m.cite)

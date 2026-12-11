@@ -165,6 +165,10 @@ fn is_institutional_party(folded: &str) -> bool {
             | "privy council" | "house of lords" | "commissioner of" | "secretary of state"
             | "minister of" | "ministry of" | "department of" | "internal revenue"
             | "securities and exchange commission" | "federal trade commission"
+            | "commission" | "council" | "parliament" | "government" | "republic" | "state"
+            | "kingdom" | "tribunal" | "court" | "ministry" | "minister" | "department"
+            | "board" | "agency" | "authority" | "secretary" | "senate" | "congress"
+            | "committee" | "bank" | "union"
     ) || folded.starts_with("office of the ")
         || folded.starts_with("court of ")
         || folded.ends_with(" court")

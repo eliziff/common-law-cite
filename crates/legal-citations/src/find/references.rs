@@ -25,8 +25,9 @@ fn try_push_tail_reference(
     found: &mut Vec<Citation>,
 ) -> bool {
     let previous_end = if with_signal { taken.previous_end(written.start) } else { 0 };
-    let line_end = text[written.end..].find('\n').map_or(text.len(), |n| written.end + n);
-    let limit = taken.next_start(written.end, max_end).min(line_end);
+    let limit = taken
+        .next_start(written.end, max_end)
+        .min(crate::text::line_window_end(text, written.end, max_end.saturating_sub(written.end)));
     let tail = metadata::tail(text, written.end, limit, TailRules::default());
     if !pin_ok(&tail) || taken.overlaps(&(written.start..tail.end)) {
         return false;
@@ -134,6 +135,9 @@ pub(crate) fn is_non_statute_acronym(acronym: &str) -> bool {
             | "SNT" | "SNU" | "SQ" | "SA" | "SBC" | "SM" | "SNS" | "SNB" | "SNL"
             | "SPE" | "DES" | "OP" | "FN" | "NN" | "PART" | "RULE" | "PARA" | "NOTE"
             | "PAGE" | "FORM" | "ITEM" | "STEP" | "CASE" | "BILL"
+            | "SCC" | "SCRA" | "AIR" | "INSC" | "ECR" | "ECLI" | "CLR" | "ALR"
+            | "FCR" | "FLR" | "WLR" | "MLJ" | "ALLER" | "EWCA" | "EWHC" | "UKSC"
+            | "NSWSC" | "FCA"
     )
 }
 
@@ -720,13 +724,7 @@ pub(super) fn case_name_references(
             if !after_ws.starts_with(['-', '\u{2013}', '\u{2014}']) {
                 continue;
             }
-            let mut win_end = (e + 96).min(text.len());
-            while win_end < text.len() && !text.is_char_boundary(win_end) {
-                win_end += 1;
-            }
-            if let Some(nl) = text[s..win_end].find('\n') {
-                win_end = s + nl;
-            }
+            let win_end = crate::text::line_window_end(text, e, 96);
             let Some(captures) = DASH_LEG_ANCHOR.captures(&text[s..win_end]) else { continue };
             let Some(kind_m) = captures.name("kind") else { continue };
             let Some(pin_m) = captures.name("pin") else { continue };
@@ -801,10 +799,7 @@ pub(super) fn case_name_references(
             if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) {
                 continue;
             }
-            let mut cap = (at_start + 32).min(text.len());
-            while cap < text.len() && !text.is_char_boundary(cap) {
-                cap += 1;
-            }
+            let cap = crate::text::window_end(text, at_start, 32);
             if !CASE_AT_PARA_ANCHOR.is_match(&text[at_start..cap]) {
                 continue;
             }
@@ -1349,10 +1344,9 @@ pub(crate) fn short_form_references(
                     continue;
                 }
             }
-            let line_end = text[matched_end..]
-                .find('\n')
-                .map_or(text.len(), |n| matched_end + n);
-            let limit = taken.next_start(matched_end, text.len()).min(line_end);
+            let limit = taken.next_start(matched_end, text.len()).min(
+                crate::text::line_window_end(text, matched_end, text.len().saturating_sub(matched_end)),
+            );
             let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
             if tail.pinpoints.is_empty() {
                 if let Some((pinpoints, paren_end)) = tail
@@ -1588,10 +1582,7 @@ pub(crate) fn short_form_references(
                     continue;
                 }
                 let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
-                let mut w_end = (trig_e + 12).min(slice.len());
-                while w_end < slice.len() && !slice.is_char_boundary(w_end) {
-                    w_end += 1;
-                }
+                let w_end = crate::text::window_end(slice, trig_e, 12);
                 let Some(m_rel) = ABBR_STATUTE_PINPOINT.find(&slice[w_start..w_end]) else {
                     continue;
                 };
@@ -1643,10 +1634,7 @@ pub(crate) fn short_form_references(
                     continue;
                 }
                 let w_start = crate::text::window_start(slice, trig_s, 28).max(pre_of_stat_prev);
-                let mut w_end = (trig_e + 16).min(slice.len());
-                while w_end < slice.len() && !slice.is_char_boundary(w_end) {
-                    w_end += 1;
-                }
+                let w_end = crate::text::window_end(slice, trig_e, 16);
                 let Some(captures) = PRE_OF_STATUTE_ACRONYM.captures(&slice[w_start..w_end]) else { continue };
                 let Some(full) = captures.name("full") else { continue };
                 let Some(pin) = captures.name("pin") else { continue };
@@ -1965,13 +1953,7 @@ pub(crate) fn short_form_references(
                     {
                         continue;
                     }
-                    let mut w_end = (rel_s + 64).min(slice.len());
-                    while w_end < slice.len() && !slice.is_char_boundary(w_end) {
-                        w_end += 1;
-                    }
-                    if let Some(nl) = slice[rel_s..w_end].find('\n') {
-                        w_end = rel_s + nl;
-                    }
+                    let w_end = crate::text::line_window_end(slice, rel_s, 64);
                     let Some(m) = BARE_PROV_RE.find(&slice[rel_s..w_end]) else {
                         continue;
                     };

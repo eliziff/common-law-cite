@@ -291,6 +291,16 @@ fn named_reading(value: &str, named: &crate::named::Named) -> Option<crate::clas
     if year.is_none() && open.is_some() && volume.as_deref().is_some_and(|volume| core[1..].starts_with(volume)) {
         year = volume.take();
     }
+    if year.is_none()
+        && volume.as_deref().is_some_and(|v| {
+            v.len() == 4
+                && (v.starts_with("19") || v.starts_with("20"))
+                && v.bytes().all(|b| b.is_ascii_digit())
+                && core.get(v.len()..).is_some_and(|rest| rest.starts_with('-'))
+        })
+    {
+        year.clone_from(&volume);
+    }
     // A name written with a space before a period is read closed up ("Harv . L. Rev."), and with the words its shape
     // writes before the volume ("L.R. Ex." of "(1866) L.R. 1 Ex. 265").
     let head = value[named.span.start..named.name.start].trim_end().trim_end_matches(|character: char| character.is_ascii_digit());

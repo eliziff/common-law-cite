@@ -326,7 +326,6 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
     );
     let pra = body_cites.iter().find(|c| c.span.text.contains("Property (Relationships) Act 1976")).expect("PRA full");
     let maca = body_cites.iter().find(|c| c.span.text.contains("Marine and Coastal Area")).expect("MACA full");
-    let fsa = body_cites.iter().find(|c| c.span.text.contains("Foreshore and Seabed Act 2004")).expect("2004 Act full");
     let wra = body_cites.iter().find(|c| c.span.text.contains("Workplace Relations Act 1996")).expect("WRA full");
     let ocean = body_cites.iter().find(|c| c.span.text == "[2017] UKSC 35").expect("Ocean full");
     let rowlands = body_cites.iter().find(|c| c.span.text == "[1986] QB 211").expect("Rowlands full");
@@ -337,7 +336,6 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
     for (span_text, expected_ant) in [
         ("s 44 of the PRA", pra.index),
         ("Preamble and s 4 of MACA", maca.index),
-        ("the 2004 Act", fsa.index),
         ("Section 718 of the Workplace Relations Act", wra.index),
         ("The Ocean Victory", ocean.index),
         ("Mark Rowlands case", rowlands.index),
@@ -349,6 +347,23 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
             .unwrap_or_else(|| panic!("missing ref '{span_text}' in {body_cites:#?}"));
         assert_eq!(hit.antecedent, Some(expected_ant), "{span_text}");
     }
+    let mod_cites = extract(
+        body,
+        &Options {
+            resolve: true,
+            split_tier: legal_citations::SplitTier::Moderate,
+            ..Options::default()
+        },
+    );
+    let fsa_mod = mod_cites
+        .iter()
+        .find(|c| c.span.text.contains("Foreshore and Seabed Act 2004"))
+        .expect("2004 Act full in moderate");
+    let bare_2004 = mod_cites
+        .iter()
+        .find(|c| c.span.text == "the 2004 Act" && c.form == Form::Reference)
+        .unwrap_or_else(|| panic!("missing ref 'the 2004 Act' in {mod_cites:#?}"));
+    assert_eq!(bare_2004.antecedent, Some(fsa_mod.index), "the 2004 Act");
     assert!(
         !body_cites.iter().any(|c| c.span.text == "MACA" && c.form == Form::Reference),
         "bare statute acronym without pinpoint must not be emitted as a reference"

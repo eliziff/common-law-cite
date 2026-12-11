@@ -216,7 +216,7 @@ impl<'a> Resolver<'a> {
             K::Schedule | K::Clause => !case && (strict || !article),
             K::Paragraph => {
                 if article && !strict { return false; }
-                if citation.authority.is_legislation() && number.is_some() {
+                if citation.authority.is_legislation() && citation.authority != A::CourtRule && number.is_some() {
                     return false;
                 }
                 match (number, self.extent(citation).and_then(|extent| extent.paragraphs)) {
@@ -225,7 +225,15 @@ impl<'a> Resolver<'a> {
                 }
             }
             K::Page => {
-                if citation.authority.is_legislation() { return false; }
+                if citation.authority.is_legislation()
+                    && (!strict
+                        || !matches!(
+                            citation.format,
+                            Some(F::StatuteVolume | F::RegulationSeries)
+                        ))
+                {
+                    return false;
+                }
                 if !strict && case && matches!(citation.format, Some(F::Neutral | F::CanLii)) { return false; }
                 let first = citation.fields.page.as_deref().and_then(|page| page.parse::<u64>().ok());
                 match (number, first) {
@@ -415,11 +423,56 @@ impl<'a> Resolver<'a> {
                 }
             }
         }
+        if let Some(text) = self.text {
+            let start = citation.span.start;
+            let look_start = crate::text::window_start(text, start, 240);
+            if let Some(before) = text.get(look_start..start) {
+                let para = before.rsplit("\n\n").next().unwrap_or(before);
+                let mut depth = 0i32;
+                let mut open_pos = None;
+                for (idx, ch) in para.char_indices().rev() {
+                    match ch {
+                        ')' => depth += 1,
+                        '(' => {
+                            if depth == 0 {
+                                open_pos = Some(idx);
+                                break;
+                            }
+                            depth -= 1;
+                        }
+                        _ => {}
+                    }
+                }
+                if let Some(open) = open_pos {
+                    let inner = para[open + 1..].trim_start().to_ascii_lowercase();
+                    const PAREN_LEADS: [&str; 8] = [
+                        "citing ", "quoting ", "quoted in ", "cited in ",
+                        "relying on ", "see also ", "accord ", "discussed in ",
+                    ];
+                    if PAREN_LEADS.iter().any(|lead| inner.starts_with(lead)) {
+                        return true;
+                    }
+                }
+            }
+        }
         let (Some(prev), Some(text)) = (previous, self.text) else {
             return false;
         };
         let prev_end = self.citations[prev].full_span.end;
+        let prev_core_end = self.citations[prev].span.end;
         let start = citation.span.start;
+        if prev_core_end <= start && start < prev_end {
+            if let Some(inner) = text.get(prev_core_end..start) {
+                let inner_depth = inner.chars().fold(0i32, |d, ch| match ch {
+                    '(' => d + 1,
+                    ')' => (d - 1).max(0),
+                    _ => d,
+                });
+                if inner_depth > 0 && !inner.contains("\n\n") {
+                    return true;
+                }
+            }
+        }
         let Some(gap) = text.get(prev_end..start).filter(|_| prev_end <= start) else {
             return false;
         };
@@ -862,8 +915,19 @@ impl<'a> Resolver<'a> {
         // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
         let mut cached_hint_words: Option<Vec<String>> = None;
         let mut cached_is_generic: Option<bool> = None;
+        let hw_check = words(hint);
+        if hw_check.len() == 1
+            && (matches!(
+                hw_check[0].as_str(),
+                "supra" | "infra" | "ibid" | "idem" | "id" | "law" | "act" | "code" | "rule"
+                    | "rules" | "order" | "orders" | "case" | "cases"
+            ) || crate::find::is_non_statute_acronym(hint.trim())
+                || crate::find::generic_party(&hw_check[0]))
+        {
+            return (None, "no_match");
+        }
         if case_name_reference {
-            let hw = words(hint);
+            let hw = hw_check;
             if !hw.is_empty() {
                 let mut unique: Option<usize> = None;
                 let mut ambiguous = false;

@@ -913,12 +913,28 @@ pub(crate) fn collect_defined(
         std::collections::HashMap::new();
     let mut record_defined = |raw: &str, after: usize, allow_bare: bool, authority: Option<Authority>| {
         let short = clean_short_form(raw);
-        if short.is_empty() {
+        if short.is_empty()
+            || crate::find::is_non_statute_acronym(&short.to_ascii_uppercase())
+        {
             return;
         }
-        let last_word = short.split_whitespace().last().unwrap_or("").to_ascii_lowercase();
+        let lower = short.to_ascii_lowercase();
+        if matches!(lower.as_str(), "supra" | "infra" | "ibid" | "idem" | "id" | "above" | "below") {
+            return;
+        }
+        let single_word = !short.contains(char::is_whitespace);
+        let last_word = lower.split_whitespace().last().unwrap_or("");
+        if single_word
+            && matches!(
+                last_word,
+                "law" | "act" | "code" | "rule" | "rules" | "order" | "orders" | "case" | "cases"
+                    | "court" | "state" | "commission" | "council" | "government" | "tribunal"
+            )
+        {
+            return;
+        }
         if matches!(
-            last_word.as_str(),
+            last_word,
             "proceeding" | "proceedings" | "amendment" | "amendments" | "application"
                 | "applications" | "litigation" | "dispute" | "hearing" | "trial" | "referendum"
         ) {
