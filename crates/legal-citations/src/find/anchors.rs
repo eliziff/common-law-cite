@@ -59,15 +59,30 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
             named_reports(value, &named_selection(options.jurisdictions.as_deref(), reads_us, options.reporter_names, extended_us), reads_us)
         } else { Vec::new() }
     });
-    let mut readings: std::collections::HashMap<Hit, crate::classify::Reading> =
+    let mut readings: Vec<(Hit, Option<crate::classify::Reading>)> =
         crate::prof::measure(&crate::prof::NAMED_READING_NS, || {
-            named
+            let mut list: Vec<(Hit, Option<crate::classify::Reading>)> = named
                 .iter()
                 .filter_map(|named| {
-                    named_reading(value, named).map(|reading| (named.span.clone(), reading))
+                    named_reading(value, named).map(|reading| (named.span.clone(), Some(reading)))
                 })
-                .collect()
+                .collect();
+            list.sort_unstable_by_key(|(span, _)| (span.start, span.end));
+            list
         });
+    let reading_exact = |list: &[(Hit, Option<crate::classify::Reading>)], hit: &Hit| -> Option<usize> {
+        let mut i = list.partition_point(|(s, _)| s.start < hit.start);
+        while let Some((s, _)) = list.get(i) {
+            if s.start > hit.start {
+                break;
+            }
+            if s.end == hit.end {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    };
     found.extend(named.iter().map(|named| named.span.clone()));
     // US statutory citations ("42 U.S.C. § 1983", "18 U.S.C.A. § 1001", etc.).
     if reads_us {
@@ -110,18 +125,29 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 && (whole.span != *hit
                     || (!read_repaired
                         && whole.family.is_some_and(|(_, reason)| reason == "article_grammar")
-                        && readings.contains_key(hit)))
+                        && reading_exact(&readings, hit).is_some_and(|i| readings[i].1.is_some())))
         });
         match container {
             Some(whole) => if whole.family.is_some_and(|(_, reason)| reason == "article_grammar") {
                 // A report or journal citation the named rows read takes precedence over the article block's own reading.
-                let nested_key = (!readings.is_empty()).then(|| {
-                    readings
-                        .keys()
-                        .find(|span| whole.span.start <= span.start && span.end <= whole.span.end)
-                        .cloned()
-                }).flatten();
-                if let Some(reading) = nested_key.and_then(|k| readings.remove(&k)) {
+                let nested_idx = if readings.is_empty() {
+                    None
+                } else {
+                    let mut i = readings.partition_point(|(s, _)| s.start < whole.span.start);
+                    let mut found_idx = None;
+                    while let Some((s, r)) = readings.get(i) {
+                        if s.start >= whole.span.end {
+                            break;
+                        }
+                        if s.end <= whole.span.end && r.is_some() {
+                            found_idx = Some(i);
+                            break;
+                        }
+                        i += 1;
+                    }
+                    found_idx
+                };
+                if let Some(reading) = nested_idx.and_then(|i| readings[i].1.take()) {
                     whole.reading = Some(reading);
                 } else if whole.reading.is_none() {
                     whole.read(value);
@@ -142,7 +168,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 // styles it, but where they classify none ("(1853-55), 2 N.S.R. 31"); its reading is the named rows'.
                 None => {
                     let family = family(hit);
-                    match readings.remove(hit) {
+                    match reading_exact(&readings, hit).and_then(|i| readings[i].1.take()) {
                         Some(reading) => {
                             let family = if family.0 == Authority::Unknown { reading.family() } else { family };
                             primary.push(Anchor { reading: Some(reading), ..Anchor::new(hit.clone(), family) });

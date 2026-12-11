@@ -581,6 +581,8 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         .take(32)
         .any(u8::is_ascii_digit);
 
+    let mut tail_read = Vec::with_capacity(6);
+    let mut head_read = Vec::with_capacity(6);
     for (shape, rows, variations) in by_shape {
         let Some(Shape::Slot { head, head_needs_digit, tail, short }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
@@ -589,10 +591,11 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
         // Fast O(1) digit pre-check before invoking head regex.
         if *head_needs_digit && !head_has_digit { continue; }
         // Anchored `tail` at byte 0 of `rest` rejects non-citations in O(1) before scanning the 160-byte `head` slice.
-        let mut tail_read = Vec::new();
+        tail_read.clear();
         let Some((tail_range, short_at_rel)) = tail
             .capture_into(rest, name.end - shift, &mut tail_read, "__tail")
             .or_else(|| {
+                tail_read.clear();
                 short
                     .as_ref()
                     .and_then(|short| short.capture_into(rest, name.end - shift, &mut tail_read, "__tail"))
@@ -601,20 +604,21 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
             continue;
         };
         if !selection.roman_pages && !arabic(text, &tail_read) { continue; }
-        let mut read = Vec::new();
+        head_read.clear();
         let start = match head {
             None => name.start,
             Some(head) => {
                 // Support footnote-digit immediately before bracketed year (`1[1942] 1 D.L.R. 81`).
-                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, &mut read, "__head") {
+                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, &mut head_read, "__head") {
                     Some(found) => found,
                     None => {
+                        head_read.clear();
                         // Retry from the last `[` or `(` if a digit sits right before it (e.g. `1[1942]`).
                         let bracket_pos = head_slice.rfind(['[', '(']).filter(|&bp| {
                             bp > 0 && head_slice.as_bytes()[bp - 1].is_ascii_digit()
                         });
                         match bracket_pos.and_then(|bp| {
-                            head.capture_into(&head_slice[bp..], window_start_pos + bp, &mut read, "__head")
+                            head.capture_into(&head_slice[bp..], window_start_pos + bp, &mut head_read, "__head")
                                 .map(|(r, s)| (bp + r.start..bp + r.end, s))
                         }) {
                             Some(found) => found,
@@ -628,9 +632,11 @@ fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<R
                 window_start_pos + matched
             }
         };
-        read.extend(tail_read);
+        if !selection.roman_pages && (!arabic(text, &head_read) || !arabic(text, &tail_read)) { continue; }
+        let mut read = Vec::with_capacity(head_read.len() + tail_read.len() + 1);
+        read.extend(head_read.iter().cloned());
+        read.extend(tail_read.iter().cloned());
         read.push(("reporter".to_owned(), name.clone()));
-        if !selection.roman_pages && !arabic(text, &read) { continue; }
         let end = name.end + tail_range.end - shift;
         let short_at = short_at_rel.map(|at| name.end + at - shift - start);
         found.push(Named { span: start..end, name: name.clone(), rows: rows.clone(), variations: variations.clone(), groups: read, short_at });

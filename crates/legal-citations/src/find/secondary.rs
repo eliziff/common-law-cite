@@ -120,14 +120,12 @@ impl SecondaryForm {
     fn matches(&'static self, text: &str, groups: bool) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
         match self.grammar() {
             Grammar::Linear(grammar) if !groups => grammar.find_iter(text).map(|found| (found.range(), Vec::new())).collect(),
-            Grammar::Linear(grammar) => grammar.find_iter(text).map(|found| {
-                let range = found.range();
-                let mut named = Vec::new();
-                if let Some(captures) = grammar.captures(&text[range.clone()]) {
-                    for name in grammar.capture_names().flatten() {
-                        if let Some(group) = captures.name(name) {
-                            named.push((name, range.start + group.start()..range.start + group.end()));
-                        }
+            Grammar::Linear(grammar) => grammar.captures_iter(text).map(|captures| {
+                let range = captures.get(0).unwrap().range();
+                let mut named = Vec::with_capacity(8);
+                for name in grammar.capture_names().flatten() {
+                    if let Some(group) = captures.name(name) {
+                        named.push((name, group.range()));
                     }
                 }
                 (range, named)
@@ -642,11 +640,10 @@ pub(super) fn secondary_hits(
         value[style_start..start].chars().filter(|c| c.is_alphabetic()).count() >= 2
     };
     let allows_form_jur = |id: &str| -> bool {
-        let Some(jurs) = jurisdictions else { return true };
-        let has = |code: &str| {
-            jurs.iter()
-                .any(|j| j == code || j.strip_prefix(code).is_some_and(|r| r.starts_with('-')))
-        };
+        if jurisdictions.is_none() {
+            return true;
+        }
+        let has = |code: &str| crate::listed(jurisdictions, Some(code));
         if id.starts_with("cite.ca.") { return has("ca"); }
         if id.starts_with("cite.us.") || id.starts_with("cite.foreign.us-") { return has("us"); }
         if id.starts_with("cite.in.") { return has("in"); }
@@ -679,6 +676,9 @@ pub(super) fn secondary_hits(
         true
     };
     let statute_suffix_hits: OnceCell<Vec<Hit>> = OnceCell::new();
+    // Single pass for closing-quote + parenthetical windows shared by `dated`, `news`, and `periodical`.
+    // Tuple: `(quote_start, is_single_quote, immediate_paren, window_end)`.
+    let quote_paren_hits: OnceCell<Vec<(usize, bool, bool, usize)>> = OnceCell::new();
     let allows_form_tier = |reason: &str| -> bool {
         if tier == crate::SplitTier::Safest && reason == "book_grammar" {
             return false;
@@ -745,8 +745,13 @@ pub(super) fn secondary_hits(
                         "publisher_imprint", "city_comma_imprint", "oscola_imprint", "aglc_imprint",
                         "collection_year", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
                     ].into_iter().any(read) || {
-                        let pre_window = &value[crate::text::window_start(value, start, 120)..start];
-                        !looks_like_court_date_imprint(matched, pre_window) && {
+                        let already_checked_paren =
+                            form.id == "cite.book.imprint" && matched.starts_with('(') && matched.ends_with(')');
+                        let court_date_ok = already_checked_paren || {
+                            let pre_window = &value[crate::text::window_start(value, start, 120)..start];
+                            !looks_like_court_date_imprint(matched, pre_window)
+                        };
+                        court_date_ok && {
                             let allow_quoted = ["publisher_imprint", "collection_year", "city_comma_imprint", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint"]
                                 .into_iter().any(read);
                             has_work_prefix(start, true, allow_quoted)
@@ -916,7 +921,7 @@ pub(super) fn secondary_hits(
                 for w in merge_windows(windows) {
                     for captures in JOURNAL_ARTICLE.captures_all(&value[w.start..w.end]).flatten() {
                         let Some(whole) = captures.get(0) else { continue };
-                        let mut named = Vec::new();
+                        let mut named = Vec::with_capacity(6);
                         for &name in ARTICLE_GROUPS {
                             if let Some(m) = captures.name(name) {
                                 named.push((name, w.start + m.start()..w.start + m.end()));
@@ -941,52 +946,57 @@ pub(super) fn secondary_hits(
                 }).collect()
             }
             "cite.secondary.dated" | "cite.secondary.news" | "cite.secondary.periodical" => {
-                // All 3 backtracking forms open immediately after a closing quote:
-                // - dated:      `["”](?:, | )?\(`
-                // - news:       `["”](?:, | )` + `(` within 260 bytes
-                // - periodical: `["”’'](?:, | )` + `(` within 260 bytes
-                let bytes = value.as_bytes();
                 let allow_single = form.id == "cite.secondary.periodical";
                 let require_immediate_paren = form.id == "cite.secondary.dated";
-                let mut windows: Vec<Hit> = Vec::new();
-                let mut i = 0usize;
-                while i < bytes.len() {
-                    let b = bytes[i];
-                    let qlen = if b == b'"' {
-                        1
-                    } else if b == 0xE2 && bytes.get(i + 1) == Some(&0x80) && bytes.get(i + 2) == Some(&0x9D) {
-                        3 // ”
-                    } else if allow_single && b == b'\'' {
-                        1
-                    } else if allow_single
-                        && b == 0xE2
-                        && bytes.get(i + 1) == Some(&0x80)
-                        && bytes.get(i + 2) == Some(&0x99)
-                    {
-                        3 // ’
-                    } else {
-                        i += 1;
-                        continue;
-                    };
-                    let after = i + qlen;
-                    let matched_lead = if require_immediate_paren {
-                        bytes.get(after) == Some(&b'(')
+                let quote_hits = quote_paren_hits.get_or_init(|| {
+                    let bytes = value.as_bytes();
+                    let mut out = Vec::new();
+                    let mut i = 0usize;
+                    while i < bytes.len() {
+                        let b = bytes[i];
+                        let (qlen, is_single) = if b == b'"' {
+                            (1, false)
+                        } else if b == 0xE2 && bytes.get(i + 1) == Some(&0x80) && bytes.get(i + 2) == Some(&0x9D) {
+                            (3, false)
+                        } else if b == b'\'' {
+                            (1, true)
+                        } else if b == 0xE2 && bytes.get(i + 1) == Some(&0x80) && bytes.get(i + 2) == Some(&0x99) {
+                            (3, true)
+                        } else {
+                            i += 1;
+                            continue;
+                        };
+                        let after = i + qlen;
+                        let immediate_paren = bytes.get(after) == Some(&b'(')
                             || (bytes.get(after) == Some(&b' ') && bytes.get(after + 1) == Some(&b'('))
                             || (bytes.get(after) == Some(&b',')
                                 && bytes.get(after + 1) == Some(&b' ')
-                                && bytes.get(after + 2) == Some(&b'('))
-                    } else {
-                        bytes.get(after) == Some(&b' ')
-                            || (bytes.get(after) == Some(&b',') && bytes.get(after + 1) == Some(&b' '))
-                    };
-                    if matched_lead {
-                        let w_end = crate::text::window_end(value, after, 260);
-                        if require_immediate_paren || bytes[after..w_end].contains(&b'(') {
-                            windows.push(i..w_end);
+                                && bytes.get(after + 2) == Some(&b'('));
+                        let spaced_lead = bytes.get(after) == Some(&b' ')
+                            || (bytes.get(after) == Some(&b',') && bytes.get(after + 1) == Some(&b' '));
+                        if immediate_paren || (!is_single && spaced_lead) || (is_single && spaced_lead) {
+                            let w_end = crate::text::window_end(value, after, 260);
+                            if immediate_paren || (spaced_lead && bytes[after..w_end].contains(&b'(')) {
+                                out.push((i, is_single, immediate_paren, w_end));
+                            }
                         }
+                        i += qlen;
                     }
-                    i += qlen;
-                }
+                    out
+                });
+                let windows: Vec<Hit> = quote_hits
+                    .iter()
+                    .filter_map(|&(start, is_single, immediate_paren, end)| {
+                        let ok = if require_immediate_paren {
+                            !is_single && immediate_paren
+                        } else if allow_single {
+                            true
+                        } else {
+                            !is_single
+                        };
+                        ok.then_some(start..end)
+                    })
+                    .collect();
                 run_windowed(value, form, windows, need_groups, &keep)
             }
             "cite.us.code-section" => {
