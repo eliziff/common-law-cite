@@ -920,86 +920,6 @@ pub(super) fn case_name_references(
             taken.push(range);
             found.push(citation);
         }
-        // Bare standalone provisions ("section 12(1)", "s 75", "Article 177", "art 40", "Ord 1, r 8", "Rule 5.1"):
-        // - `safest` / `safe`: off
-        // - `moderate`: scoped to the same or immediately preceding paragraph of a legislation citation
-        // - `aggressive`: anywhere in a document citing legislation
-        if !allow_moderate {
-            return found;
-        }
-        let leg_ends: Vec<usize> = citations
-            .iter()
-            .chain(found.iter())
-            .filter(|c| c.authority.is_legislation())
-            .map(|c| c.full_span.end)
-            .collect();
-        let near_legislation = |pos: usize| {
-            leg_ends.iter().any(|&end| {
-                end <= pos
-                    && pos - end <= 1500
-                    && text
-                        .get(end..pos)
-                        .is_some_and(|gap| gap.matches("\n\n").count() <= 1)
-            })
-        };
-        static BARE_STANDALONE_PROV: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-            legal_grammar::compile_rust_table_entry("ref.provision.standalone").unwrap()
-        });
-        static INTERNAL_PROV_AFTER: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-            legal_grammar::compile_rust_table_entry("ref.provision.internal-after").unwrap()
-        });
-        for m in BARE_STANDALONE_PROV.find_iter(text) {
-            let range = m.start()..m.end();
-            // Uppercase bare `S 823` (capital S without period) is almost always a bill/code/exhibit, not `s 823`.
-            if text[range.clone()].starts_with("S ") || text[range.clone()].starts_with("S\t") {
-                continue;
-            }
-            if taken.overlaps(&range)
-                || (!allow_aggressive && !near_legislation(range.start))
-                || in_unit(range.start, crate::UnitKind::Toc)
-                || in_unit(range.start, crate::UnitKind::Index)
-                || in_unit(range.start, crate::UnitKind::Heading)
-            {
-                continue;
-            }
-            // Skip heading-like "Section 3" / "Article 2" at the start of a line, TOC dot-leader lines, and FORM index lines.
-            let line_start = text[..range.start].rfind('\n').map_or(0, |n| n + 1);
-            let line_end = text[range.end..].find('\n').map_or(text.len(), |n| range.end + n);
-            let line = &text[line_start..line_end];
-            if line.contains("....") || line.contains("FORM ") {
-                continue;
-            }
-            let at_line_start = text[line_start..range.start].trim().is_empty();
-            let after = &text[range.end..];
-            if INTERNAL_PROV_AFTER.is_match(after)
-                || after.trim_start_matches([' ', '\t', '\r', '\n']).starts_with("of ")
-            {
-                continue;
-            }
-            if at_line_start {
-                let after_line = &text[range.end..line_end];
-                let trimmed = after_line.trim_start_matches([' ', '\t', '.', ':', '-', '–', '—']);
-                if trimmed.is_empty()
-                    || after_line.starts_with(':')
-                    || after_line.starts_with("  ")
-                    || after_line.starts_with('\t')
-                {
-                    continue;
-                }
-            }
-            let mut citation = blank_citation(
-                text,
-                Form::Reference,
-                Authority::Statute,
-                range.clone(),
-                "bare_provision_reference",
-            );
-            if let Some((pins, _)) = metadata::pinpoint_group(text, range.start, range.end, false) {
-                citation.pinpoints = pins;
-            }
-            taken.push(range);
-            found.push(citation);
-        }
     }
     found
 }
@@ -1631,9 +1551,10 @@ pub(crate) fn short_form_references(
                             " reg", " Reg", " regulation", " Regulation",
                             // 24..33: REG_TITLE_PIN + BARE_PROV
                             " subsec", " Subsec", " r ", " r. ", " rr ", " rr. ", " rule", " Rule", "§",
-                            // 33..47: BARE_PROV only (line/paren-leading & clause)
+                            // 33..51: BARE_PROV only (line/paren-leading & clause)
                             "(s. ", "(s ", "(ss. ", "(ss ", "\ns. ", "\ns ",
                             "(r. ", "(r ", "\nr. ", "\nr ",
+                            "section ", "Section ", "article ", "Article ",
                             "clause ", "Clause ", " cl. ", " cl ",
                         ])
                         .expect("unified stat pin trig")
@@ -2041,13 +1962,6 @@ pub(crate) fn short_form_references(
                     }
                     if rel_s > 0
                         && slice.as_bytes()[rel_s - 1].is_ascii_alphanumeric()
-                    {
-                        continue;
-                    }
-                    if !slice
-                        .as_bytes()
-                        .get(trig_e)
-                        .is_some_and(|&b| b.is_ascii_digit() || b == b' ' || b == b'\t' || b == 0xC2)
                     {
                         continue;
                     }
