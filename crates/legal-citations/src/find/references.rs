@@ -496,7 +496,7 @@ pub(super) fn case_name_references(
             }
             let mut written = matched.clone();
             if (is_titled_statute || authority == Authority::Case) && tail.pinpoints.is_empty() {
-                if let Some((loc_start, pins)) = pre_of_locator(text, previous_end, start) {
+                if let Some((loc_start, pins)) = metadata::pre_of_locator(text, previous_end, start) {
                     if !taken.overlaps(&(loc_start..end)) {
                         tail.pinpoints = pins;
                         written = loc_start..end;
@@ -860,7 +860,8 @@ pub(super) fn case_name_references(
             }
             let win_start = crate::text::window_start(text, tail_m.start(), 140).max(bare_act_prev_end);
             let win = &text[win_start..tail_m.end()];
-            let Some(whole) = BARE_ACT_PROV.find(win) else { continue };
+            let Some(captures) = BARE_ACT_PROV.captures(win) else { continue };
+            let whole = captures.get(0).unwrap();
             let range = (win_start + whole.start())..(win_start + whole.end());
             bare_act_prev_end = range.end;
             if taken.overlaps(&range) {
@@ -873,14 +874,11 @@ pub(super) fn case_name_references(
                 range.clone(),
                 "bare_act_reference",
             );
-            if let Some(pin) = BARE_ACT_PROV
-                .captures(&text[range.clone()])
-                .and_then(|c| c.name("pin"))
-            {
+            if let Some(pin) = captures.name("pin") {
                 if let Some((pins, _)) = metadata::pinpoint_group(
                     text,
-                    range.start + pin.start(),
-                    range.start + pin.end(),
+                    win_start + pin.start(),
+                    win_start + pin.end(),
                     false,
                 ) {
                     citation.pinpoints = pins;
@@ -896,89 +894,6 @@ pub(super) fn case_name_references(
 /// References to a work by the short form a note part defines for it ("… Report (2019) [IBP]" … "IBP, at 21"):
 /// the short form written after the part, word for word and outside every citation, with a pinpoint, or, with
 /// `bare`, alone ("the Charter"). `defined` holds each short form and where its definition ends.
-/// O(1) suffix guard for `PRE_OF_LOCATOR` (avoids running the full regex when `before`
-/// does not end with a preposition/article connector like `"of "`, `"of the "`, `"under "`, `"de l'"`).
-#[inline]
-fn ends_with_pre_of_connector(before: &str) -> bool {
-    if before.ends_with("l'") || before.ends_with("l\u{2019}") {
-        return true;
-    }
-    let trimmed = before.trim_end();
-    if trimmed.len() == before.len() {
-        return false;
-    }
-    let bytes = trimmed.as_bytes();
-    let check = |w: &[u8]| {
-        bytes.len() >= w.len()
-            && &bytes[bytes.len() - w.len()..] == w
-            && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
-    };
-    check(b"of")
-        || check(b"the")
-        || check(b"to")
-        || check(b"under")
-        || check(b"du")
-        || check(b"des")
-        || check(b"de")
-        || check(b"la")
-        || check(b"le")
-}
-
-static PRE_OF_LOCATOR: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-    Regex::new(
-        r"(?:^|[^A-Za-z0-9])(?P<full>(?P<pin>(?:[Ii]tems?\s*\d[0-9A-Za-z]*\s+of\s+)?(?:(?:[Oo]rders?|[Oo]\.?)\s*\d[0-9A-Za-z]*\s*,?\s*)?(?:[Pp]reamble\s+(?:and|&)\s+)?(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Pp]aragraphs?|[Pp]aras?\.?|[Rr]egulations?|[Rr]egs?\.?|[Rr]ules?|[Rr]r?\.?|[Cc]lauses?|[Cc]ls?\.?|[Ss]ch(?:edules?)?\.?|[Pp]arts?|[Pp]ts?\.?|[Cc]hapters?|[Cc]hs?\.?|¶¶?|§§?)\s*\d[0-9A-Za-z.:-]*(?:\([0-9A-Za-z.]+\))*(?:\s*(?:,|and|&|to|–|-)\s*(?:(?:[Ss]s?\.?|[Rr]r?\.?|[Aa]rts?\.?|[Pp]aras?\.?)\s*)?(?:\([0-9A-Za-z.]+\)|\d[0-9A-Za-z.:-]*(?:\([0-9A-Za-z.]+\))*))*|[Pp]reamble)\s+(?:of|to|under|du|des|de\s+la|de\s+l['’]|de)\s+(?:the\s+|la\s+|le\s+|l['’])?)$"
-    ).expect("pre-of locator regex")
-});
-
-/// Check whether `text[floor..start]` ends with a pre-`of` statutory locator on the same line
-/// (e.g. `s 103(1) of the `, `Regulation 80 of the `, `cl 145(2) of the `).
-pub(super) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(usize, Vec<Pinpoint>)> {
-    let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-    let prev_end = floor.max(line_start);
-    let before = text.get(prev_end..start)?;
-    if !ends_with_pre_of_connector(before) {
-        return None;
-    }
-    let captures = PRE_OF_LOCATOR.captures(before)?;
-    let full = captures.name("full")?;
-    let pin = captures.name("pin")?;
-    let loc_start = prev_end + full.start();
-    let pin_start = prev_end + pin.start();
-    let pin_end = prev_end + pin.end();
-    let pins = metadata::pinpoint_group(text, pin_start, pin_end, false)
-        .map(|(pins, _)| pins)
-        .unwrap_or_default();
-    Some((loc_start, pins))
-}
-
-fn parse_parenthesized_pinpoints(
-    text: &str,
-    part: &crate::model::Parenthetical,
-) -> Option<(Vec<Pinpoint>, usize)> {
-    let content = part.content.trim_start();
-    let lower = content.to_ascii_lowercase();
-    if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶"]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
-    {
-        return None;
-    }
-    let inner_start = part.span.start + 1;
-    let inner_end = part.span.end.saturating_sub(1);
-    let inner = text.get(inner_start..inner_end)?;
-    let trimmed = inner.trim_start();
-    let offset = inner_start + (inner.len() - trimmed.len());
-    let scan_start = if trimmed.starts_with("At ") || trimmed.starts_with("AT ") {
-        offset + 2
-    } else {
-        offset
-    };
-    let (pinpoints, phrase) = metadata::pinpoint_group(text, scan_start, inner_end, true)?;
-    if pinpoints.is_empty() || phrase.end + 1 < inner_end.saturating_sub(1) {
-        return None;
-    }
-    Some((pinpoints, part.span.end))
-}
 
 /// Footnote-opening and note-sentence-opening `At <pinpoint>` (`At [148]`, `At 473–474`, `At para 12`)
 /// acting as an implied ibid to the immediately preceding note or sentence's authority.
@@ -1061,7 +976,7 @@ pub(crate) fn note_at_ibids(
                 continue;
             }
             let loc_start = at_pos + 2 + ws;
-            let Some((pinpoints, span_end)) = parse_note_at_locator(text, loc_start, note.end)
+            let Some((pinpoints, span_end)) = metadata::note_at_locator(text, loc_start, note.end)
             else {
                 continue;
             };
@@ -1083,136 +998,6 @@ pub(crate) fn note_at_ibids(
         }
     }
     found
-}
-
-fn parse_note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
-    let slice = text.get(start..limit)?;
-    if slice.starts_with('[') {
-        let mut cursor = start;
-        let mut pinpoints: Vec<Pinpoint> = Vec::new();
-        let mut connect_range = false;
-        while cursor < limit {
-            let rem = &text[cursor..limit];
-            if let Some(after_open) = rem.strip_prefix('[') {
-                let Some(close) = after_open.find(']') else {
-                    break;
-                };
-                if close == 0 || close > 20 || after_open[..close].contains(['\n', '[']) {
-                    break;
-                }
-                let val = after_open[..close].trim();
-                if !val.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-                    break;
-                }
-                let bracket_end = cursor + 1 + close + 1;
-                if connect_range {
-                    if let Some(prev) = pinpoints.last_mut() {
-                        prev.last = Some(val.to_owned());
-                        prev.span = span(text, prev.span.start..cursor + 1 + close);
-                    }
-                    connect_range = false;
-                } else {
-                    pinpoints.push(Pinpoint {
-                        kind: PinpointKind::Paragraph,
-                        span: span(text, cursor + 1..cursor + 1 + close),
-                        first: val.to_owned(),
-                        last: None,
-                    });
-                }
-                cursor = bracket_end;
-                let after = &text[cursor..limit];
-                let ws = after.len() - after.trim_start_matches([' ', '\t']).len();
-                let conn = &after[ws..];
-                if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| conn.starts_with(d)) {
-                    let after_dash = &conn[dash.len_utf8()..];
-                    let ws2 = after_dash.len() - after_dash.trim_start_matches([' ', '\t']).len();
-                    if after_dash[ws2..].starts_with('[') {
-                        cursor += ws + dash.len_utf8() + ws2;
-                        connect_range = true;
-                        continue;
-                    }
-                } else if let Some(word) = ["and", "&", "to"]
-                    .iter()
-                    .find(|&&w| {
-                        conn.starts_with(w)
-                            && conn[w.len()..].starts_with(|c: char| c.is_ascii_whitespace())
-                    })
-                {
-                    let after_w = &conn[word.len()..];
-                    let ws2 = after_w.len() - after_w.trim_start_matches([' ', '\t']).len();
-                    if after_w[ws2..].starts_with('[') {
-                        connect_range = *word == "to";
-                        cursor += ws + word.len() + ws2;
-                        continue;
-                    }
-                } else if let Some(after_comma) = conn.strip_prefix(',') {
-                    let ws2 =
-                        after_comma.len() - after_comma.trim_start_matches([' ', '\t']).len();
-                    if after_comma[ws2..].starts_with('[') {
-                        cursor += ws + 1 + ws2;
-                        continue;
-                    }
-                }
-                break;
-            }
-            break;
-        }
-        return (!pinpoints.is_empty()).then_some((pinpoints, cursor));
-    }
-    if let Some((pinpoints, phrase)) = metadata::pinpoint_group(text, start, limit, false) {
-        if !pinpoints.is_empty() && phrase.start == start {
-            return Some((pinpoints, phrase.end));
-        }
-    }
-    // Bare page number / range: e.g. `At 473–474 per North J.` or `At 13.`
-    let scan_page = |from: usize| -> Option<usize> {
-        let s = &text[from..limit];
-        let d = s.bytes().take_while(u8::is_ascii_digit).count();
-        if !(1..=5).contains(&d) {
-            return None;
-        }
-        let mut e = from + d;
-        if text[e..limit].chars().next().is_some_and(|c| c.is_ascii_lowercase())
-            && !text[e + 1..limit].chars().next().is_some_and(char::is_alphanumeric)
-        {
-            e += 1;
-        }
-        Some(e)
-    };
-    if let Some(first_end) = scan_page(start) {
-        let first = text[start..first_end].to_owned();
-        let mut last = None;
-        let mut end = first_end;
-        let after_first = &text[first_end..limit];
-        let ws1 = after_first.len() - after_first.trim_start_matches([' ', '\t']).len();
-        if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| after_first[ws1..].starts_with(d)) {
-            let after_d = &after_first[ws1 + dash.len_utf8()..];
-            let ws2 = after_d.len() - after_d.trim_start_matches([' ', '\t']).len();
-            let l_start = first_end + ws1 + dash.len_utf8() + ws2;
-            if let Some(l_end) = scan_page(l_start) {
-                last = Some(text[l_start..l_end].to_owned());
-                end = l_end;
-            }
-        }
-        let tail = text[end..limit].trim_start_matches([' ', '\t']);
-        let valid_after = tail.is_empty()
-            || tail.starts_with(['.', ',', ';', ')', ':', '(', '['])
-            || ["per ", "citing ", "quoting ", "referring ", "above", "below", "at ", "see "]
-                .iter()
-                .any(|kw| tail.starts_with(kw));
-        if valid_after {
-            return Some((
-                vec![Pinpoint {
-                    kind: PinpointKind::Page,
-                    span: span(text, start..end),
-                    first,
-                    last,
-                }],
-                end,
-            ));
-        }
-    }
-    None
 }
 
 pub(crate) fn short_form_references(
@@ -1320,7 +1105,7 @@ pub(crate) fn short_form_references(
                         if let Some((pinpoints, paren_end)) = tail
                             .parentheticals
                             .first()
-                            .and_then(|part| parse_parenthesized_pinpoints(text, part))
+                            .and_then(|part| metadata::parenthesized_pinpoints(text, part))
                         {
                             tail.pinpoints = pinpoints;
                             tail.end = tail.end.max(paren_end);
@@ -1341,7 +1126,7 @@ pub(crate) fn short_form_references(
                     found.push(citation);
                     continue;
                 }
-                if let Some((loc_start, pins)) = pre_of_locator(text, taken.previous_end(start), start) {
+                if let Some((loc_start, pins)) = metadata::pre_of_locator(text, taken.previous_end(start), start) {
                     if !taken.overlaps(&(loc_start..matched_end)) {
                         let mut tail = cached_tail.unwrap_or_else(|| {
                             metadata::tail(text, matched_end, limit, TailRules::default())
@@ -1541,20 +1326,17 @@ pub(crate) fn short_form_references(
                 }
                 let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
                 let w_end = crate::text::window_end(slice, trig_e, 12);
-                let Some(m_rel) = ABBR_STATUTE_PINPOINT.find(&slice[w_start..w_end]) else {
+                let Some(captures) = ABBR_STATUTE_PINPOINT.captures(&slice[w_start..w_end]) else {
                     continue;
                 };
-                let m_start = w_start + m_rel.start();
-                let m_end = w_start + m_rel.end();
-                abbr_prev = m_end;
-                let Some(captures) = ABBR_STATUTE_PINPOINT.captures(&slice[m_start..m_end]) else { continue };
+                abbr_prev = w_start + captures.get(0).unwrap().end();
                 let Some(whole) = captures.name("name") else { continue };
                 let Some(acronym) = captures.name("acronym") else { continue };
                 if is_non_statute_acronym(acronym.as_str()) {
                     continue;
                 }
-                let start = range.start + m_start + whole.start();
-                let end = range.start + m_start + whole.end();
+                let start = range.start + w_start + whole.start();
+                let end = range.start + w_start + whole.end();
                 if !crate::text::whole_words(text, start, end) || taken.overlaps(&(start..end)) {
                     continue;
                 }

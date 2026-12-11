@@ -12,10 +12,11 @@ use crate::model::{
 };
 use crate::text::javascript_whitespace;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
+use regex::Regex;
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use crate::prefilter::{backtracking, linear};
+use crate::prefilter::linear;
 
 /// Each phrase matched only where the text it is given begins ([`pinpoint_phrase`]).
 static PINPOINT_PHRASES: LazyLock<[(PinpointKind, CompiledEcmascriptGrammar); 3]> = LazyLock::new(|| [
@@ -62,7 +63,12 @@ static SOURCE: LazyLock<CompiledEcmascriptGrammar> =
     LazyLock::new(|| linear("parenthetical.source"));
 static REMARK: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.remark"));
 static RECORD: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.record"));
-static COURT: LazyLock<CompiledGrammar> = LazyLock::new(|| backtracking("parenthetical.court"));
+static COURT_DATE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?P<date>(?:(?:(?P<day_before>1er|\d{1,2})\s+)?(?P<month>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?|(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre))\s+(?:(?P<day>\d{1,2}),\s+)?)?(?P<year>(?:1[6-9]|20)\d{2})(?:-\d{2,4})?)$",
+    )
+    .expect("court date regex")
+});
 static LAW_PUBLICATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.law"));
 static POST_CITATION: LazyLock<[CompiledGrammar; 3]> = LazyLock::new(|| {
     ["parenthetical.us.post-full", "parenthetical.us.post-law",
@@ -70,8 +76,6 @@ static POST_CITATION: LazyLock<[CompiledGrammar; 3]> = LazyLock::new(|| {
         legal_grammar::compile_python_table_entry(id).expect("pinned post-citation grammar"))
 });
 static HISTORY: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("ref.history"));
-static BRACKETED_PARAGRAPH: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("pinpoint.bracketed-paragraph"));
 static EDITORIAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("bracket.editorial"));
 
 /// The end of an editorial bracket that closes a citation ("[unpublished]", "[emphasis added]").
@@ -220,6 +224,7 @@ pub(crate) struct Tail {
     pub extra: Option<String>,
     pub publisher: Option<String>,
     pub court_date: Option<CourtReading>,
+    pub paren_date: Option<CourtReading>,
     pub pinpoints: Vec<Pinpoint>,
     pub pin_cite: Option<crate::Span>,
     pub pin_cite_kind: Option<PinpointKind>,
@@ -628,6 +633,7 @@ pub(crate) fn citation_parenthetical(text: &str, start: usize, limit: usize) -> 
 }
 
 /// The court a parenthetical names, with its date.
+#[derive(Clone)]
 pub(crate) struct CourtReading {
     pub court: Option<String>,
     pub date: Option<String>,
@@ -636,45 +642,187 @@ pub(crate) struct CourtReading {
     pub day: Option<String>,
 }
 
-pub(crate) fn read_court(content: &str) -> Option<CourtReading> {
-    let captures = COURT.captures(content.trim()).ok()??;
-    let court = captures.name("court").map(|value| value.as_str().trim().to_owned());
-    let date = captures.name("date").map(|value| value.as_str().to_owned());
-    let year = captures.name("year").map(|value| value.as_str().to_owned());
-    let month = captures.name("month").map(|value| value.as_str().to_owned());
-    let day = captures.name("day").or_else(|| captures.name("day_before")).map(|value| value.as_str().to_owned());
-    (court.as_deref().is_some_and(|court| !court.is_empty()) || date.is_some())
-        .then_some(CourtReading { court, date, year, month, day })
+fn is_valid_court_token(tok: &str, idx: usize) -> bool {
+    if tok.is_empty() {
+        return false;
+    }
+    if idx > 0 && matches!(tok, "of" | "&") {
+        return true;
+    }
+    let b = tok.as_bytes();
+    if idx == 0
+        && b.len() == 4
+        && b.iter().all(u8::is_ascii_digit)
+        && (tok.starts_with("16")
+            || tok.starts_with("17")
+            || tok.starts_with("18")
+            || tok.starts_with("19")
+            || tok.starts_with("20"))
+    {
+        return false;
+    }
+    // `[A-Z][A-Za-z]*\.`
+    if b[0].is_ascii_uppercase()
+        && b.ends_with(b".")
+        && b[1..b.len() - 1].iter().all(u8::is_ascii_alphabetic)
+    {
+        return true;
+    }
+    // `[A-Z][A-Z.&]{1,11}`
+    if (2..=12).contains(&b.len())
+        && b[0].is_ascii_uppercase()
+        && b[1..]
+            .iter()
+            .all(|&c| c.is_ascii_uppercase() || c == b'.' || c == b'&')
+    {
+        return true;
+    }
+    // `[A-Z0-9][A-Za-z0-9'&-]{0,5}\.?`
+    let core = tok.strip_suffix('.').unwrap_or(tok).as_bytes();
+    !core.is_empty()
+        && core.len() <= 6
+        && core[0].is_ascii_alphanumeric()
+        && !core[0].is_ascii_lowercase()
+        && core[1..]
+            .iter()
+            .all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'\'' | b'&' | b'-'))
 }
 
-fn parenthetical(text: &str, range: Range<usize>) -> Parenthetical {
+fn is_valid_court(court: &str) -> bool {
+    if court.is_empty() {
+        return false;
+    }
+    let mut rest = court;
+    let mut count = 0usize;
+    while !rest.is_empty() {
+        if count >= 6 {
+            return false;
+        }
+        let ws_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let chunk = &rest[..ws_end];
+        let tok_len = if is_valid_court_token(chunk, count) {
+            ws_end
+        } else if let Some(dot) = chunk.find('.') {
+            let prefix = &chunk[..=dot];
+            if !is_valid_court_token(prefix, count) {
+                return false;
+            }
+            dot + 1
+        } else {
+            return false;
+        };
+        count += 1;
+        rest = &rest[tok_len..];
+        if tok_len == ws_end {
+            rest = rest.trim_start();
+        }
+    }
+    count > 0
+}
+
+#[inline]
+fn is_four_digit_court_year(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 4
+        && b.iter().all(u8::is_ascii_digit)
+        && ((b[0] == b'1' && matches!(b[1], b'6'..=b'9')) || (b[0] == b'2' && b[1] == b'0'))
+}
+
+pub(crate) fn read_court(content: &str) -> Option<CourtReading> {
+    let trimmed = content.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if is_four_digit_court_year(trimmed) {
+        return Some(CourtReading {
+            court: None,
+            date: Some(trimmed.to_owned()),
+            year: Some(trimmed.to_owned()),
+            month: None,
+            day: None,
+        });
+    }
+    if trimmed.as_bytes().last().is_some_and(u8::is_ascii_digit) {
+        if let Some(captures) = COURT_DATE.captures(trimmed) {
+            let whole = captures.get(0).unwrap();
+            let d_start = whole.start();
+            let before = &trimmed[..d_start];
+            let valid_boundary = d_start == 0
+                || before.ends_with('.')
+                || before.ends_with(',')
+                || before.ends_with(char::is_whitespace);
+            if valid_boundary {
+                let mut court_raw = before.trim_end();
+                if let Some(stripped) = court_raw.strip_suffix(',') {
+                    court_raw = stripped.trim_end();
+                }
+                if court_raw.is_empty() || is_valid_court(court_raw) {
+                    let court = (!court_raw.is_empty()).then(|| court_raw.to_owned());
+                    let date = captures.name("date").map(|v| v.as_str().to_owned());
+                    let year = captures.name("year").map(|v| v.as_str().to_owned());
+                    let month = captures.name("month").map(|v| v.as_str().to_owned());
+                    let day = captures
+                        .name("day")
+                        .or_else(|| captures.name("day_before"))
+                        .map(|v| v.as_str().to_owned());
+                    if court.is_some() || date.is_some() {
+                        return Some(CourtReading { court, date, year, month, day });
+                    }
+                }
+            }
+        }
+    }
+    is_valid_court(trimmed).then(|| CourtReading {
+        court: Some(trimmed.to_owned()),
+        date: None,
+        year: None,
+        month: None,
+        day: None,
+    })
+}
+
+fn parenthetical(text: &str, range: Range<usize>) -> (Parenthetical, Option<CourtReading>) {
     let content = text[range.start + 1..range.end - 1].trim().to_owned();
+    let mut paren_date = None;
     let kind = if SOURCE.is_match(&content) {
         ParentheticalKind::Source
     } else if RECORD.is_match(&content) {
         ParentheticalKind::Record
     } else if !content.is_empty() && content.bytes().all(|byte| byte.is_ascii_digit()) {
         // A bare numbered subdivision after a pinpoint is not a court; a bare year is the decision's date.
-        match read_court(&content) {
-            Some(reading) if reading.year.is_some() => {
-                if reading.court.is_some() { ParentheticalKind::Court } else { ParentheticalKind::Date }
-            }
-            _ => ParentheticalKind::Explanatory,
+        if is_four_digit_court_year(&content) {
+            paren_date = Some(CourtReading {
+                court: None,
+                date: Some(content.clone()),
+                year: Some(content.clone()),
+                month: None,
+                day: None,
+            });
+            ParentheticalKind::Date
+        } else {
+            ParentheticalKind::Explanatory
         }
     } else if let Some(reading) = read_court(&content) {
-        if reading.court.is_some() {
+        let kind = if reading.court.is_some() {
             ParentheticalKind::Court
         } else {
             ParentheticalKind::Date
+        };
+        if reading.date.is_some() {
+            paren_date = Some(reading);
         }
+        kind
     } else {
         ParentheticalKind::Explanatory
     };
-    Parenthetical {
-        kind,
-        span: span(text, range),
-        content,
-    }
+    (
+        Parenthetical {
+            kind,
+            span: span(text, range),
+            content,
+        },
+        paren_date,
+    )
 }
 
 /// `[Hansman]` right after the pinpoints. The sentence period after the
@@ -725,23 +873,290 @@ fn oscola_page(text: &str, start: usize, limit: usize) -> Option<(Pinpoint, usiz
 /// `at [87]`, `[87]-[90]`: the bracketed paragraph of UK, Australian and New
 /// Zealand judgments.
 fn bracketed_paragraph(text: &str, start: usize, limit: usize) -> Option<(Pinpoint, usize)> {
-    let cap = crate::text::window_end(text, start, 64).min(limit);
-    let slice = &text[start..cap];
-    if !slice.as_bytes()[..slice.len().min(16)].contains(&b'[') {
+    let slice = text.get(start..limit)?;
+    let mut cur = 0usize;
+    while let Some(ch) = slice[cur..].chars().next() {
+        if ch.is_whitespace() || ch == ',' {
+            cur += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    if let Some(after_at) = slice[cur..].strip_prefix("at") {
+        let mut ws = 0usize;
+        for ch in after_at.chars() {
+            if ch.is_whitespace() {
+                ws += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if ws > 0 {
+            cur += 2 + ws;
+        }
+    }
+    let open = start + cur;
+    let first_inner = slice.get(cur..)?.strip_prefix('[')?;
+    let first_digits = first_inner.bytes().take_while(u8::is_ascii_digit).count();
+    if !(1..=4).contains(&first_digits) || !first_inner.as_bytes().get(first_digits).is_some_and(|&b| b == b']') {
         return None;
     }
-    let captures = BRACKETED_PARAGRAPH.captures(slice)?;
-    let whole = captures.get(0)?;
-    let first = captures.name("first")?;
+    let first = &first_inner[..first_digits];
+    let mut end = open + 1 + first_digits + 1;
+    let mut last = None;
+    let after_first = &text[end..limit];
+    let ws1 = after_first.bytes().take_while(|b| b.is_ascii_whitespace() || *b == b' ').count();
+    let ws1_end = {
+        let mut k = 0;
+        for ch in after_first.chars() {
+            if ch.is_whitespace() {
+                k += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        let _ = ws1;
+        k
+    };
+    let conn = &after_first[ws1_end..];
+    let conn_len = if let Some(rest) = conn.strip_prefix('-').or_else(|| conn.strip_prefix('\u{2013}')) {
+        let _ = rest;
+        if conn.starts_with('-') { 1 } else { '\u{2013}'.len_utf8() }
+    } else if conn.starts_with("to") {
+        2
+    } else {
+        0
+    };
+    if conn_len > 0 {
+        let after_conn = &conn[conn_len..];
+        let mut ws2 = 0usize;
+        for ch in after_conn.chars() {
+            if ch.is_whitespace() {
+                ws2 += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if let Some(last_inner) = after_conn[ws2..].strip_prefix('[') {
+            let last_digits = last_inner.bytes().take_while(u8::is_ascii_digit).count();
+            if (1..=4).contains(&last_digits) && last_inner.as_bytes().get(last_digits).is_some_and(|&b| b == b']') {
+                last = Some(last_inner[..last_digits].to_owned());
+                end += ws1_end + conn_len + ws2 + 1 + last_digits + 1;
+            }
+        }
+    }
     Some((
         Pinpoint {
             kind: PinpointKind::Paragraph,
-            span: span(text, start + first.start() - 1..start + whole.end()),
-            first: first.as_str().to_owned(),
-            last: captures.name("last").map(|last| last.as_str().to_owned()),
+            span: span(text, open..end),
+            first: first.to_owned(),
+            last,
         },
-        start + whole.end(),
+        end,
     ))
+}
+
+#[inline]
+fn ends_with_pre_of_connector(before: &str) -> bool {
+    if before.ends_with("l'") || before.ends_with("l\u{2019}") {
+        return true;
+    }
+    let trimmed = before.trim_end();
+    if trimmed.len() == before.len() {
+        return false;
+    }
+    let bytes = trimmed.as_bytes();
+    let check = |w: &[u8]| {
+        bytes.len() >= w.len()
+            && &bytes[bytes.len() - w.len()..] == w
+            && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
+    };
+    check(b"of")
+        || check(b"the")
+        || check(b"to")
+        || check(b"under")
+        || check(b"du")
+        || check(b"des")
+        || check(b"de")
+        || check(b"la")
+        || check(b"le")
+}
+
+static PRE_OF_LOCATOR: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?:^|[^A-Za-z0-9])(?P<full>(?P<pin>(?:[Ii]tems?\s*\d[0-9A-Za-z]*\s+of\s+)?(?:(?:[Oo]rders?|[Oo]\.?)\s*\d[0-9A-Za-z]*\s*,?\s*)?(?:[Pp]reamble\s+(?:and|&)\s+)?(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Pp]aragraphs?|[Pp]aras?\.?|[Rr]egulations?|[Rr]egs?\.?|[Rr]ules?|[Rr]r?\.?|[Cc]lauses?|[Cc]ls?\.?|[Ss]ch(?:edules?)?\.?|[Pp]arts?|[Pp]ts?\.?|[Cc]hapters?|[Cc]hs?\.?|¶¶?|§§?)\s*\d[0-9A-Za-z.:-]*(?:\([0-9A-Za-z.]+\))*(?:\s*(?:,|and|&|to|–|-)\s*(?:(?:[Ss]s?\.?|[Rr]r?\.?|[Aa]rts?\.?|[Pp]aras?\.?)\s*)?(?:\([0-9A-Za-z.]+\)|\d[0-9A-Za-z.:-]*(?:\([0-9A-Za-z.]+\))*))*|[Pp]reamble)\s+(?:of|to|under|du|des|de\s+la|de\s+l['’]|de)\s+(?:the\s+|la\s+|le\s+|l['’])?)$"
+    )
+    .expect("pre-of locator regex")
+});
+
+/// Check whether `text[floor..start]` ends with a pre-`of` statutory locator on the same line.
+pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(usize, Vec<Pinpoint>)> {
+    let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
+    let prev_end = floor.max(line_start);
+    let before = text.get(prev_end..start)?;
+    if !ends_with_pre_of_connector(before) {
+        return None;
+    }
+    let captures = PRE_OF_LOCATOR.captures(before)?;
+    let full = captures.name("full")?;
+    let pin = captures.name("pin")?;
+    let loc_start = prev_end + full.start();
+    let pin_start = prev_end + pin.start();
+    let pin_end = prev_end + pin.end();
+    let pins = pinpoint_group(text, pin_start, pin_end, false)
+        .map(|(pins, _)| pins)
+        .unwrap_or_default();
+    Some((loc_start, pins))
+}
+
+pub(crate) fn parenthesized_pinpoints(
+    text: &str,
+    part: &Parenthetical,
+) -> Option<(Vec<Pinpoint>, usize)> {
+    let content = part.content.trim_start();
+    let lower = content.to_ascii_lowercase();
+    if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶"]
+        .iter()
+        .any(|prefix| lower.starts_with(prefix))
+    {
+        return None;
+    }
+    let inner_start = part.span.start + 1;
+    let inner_end = part.span.end.saturating_sub(1);
+    let inner = text.get(inner_start..inner_end)?;
+    let trimmed = inner.trim_start();
+    let offset = inner_start + (inner.len() - trimmed.len());
+    let scan_start = if trimmed.starts_with("At ") || trimmed.starts_with("AT ") {
+        offset + 2
+    } else {
+        offset
+    };
+    let (pinpoints, phrase) = pinpoint_group(text, scan_start, inner_end, true)?;
+    if pinpoints.is_empty() || phrase.end + 1 < inner_end.saturating_sub(1) {
+        return None;
+    }
+    Some((pinpoints, part.span.end))
+}
+
+pub(crate) fn note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
+    let slice = text.get(start..limit)?;
+    if slice.starts_with('[') {
+        let mut cursor = start;
+        let mut pinpoints: Vec<Pinpoint> = Vec::new();
+        let mut connect_range = false;
+        while cursor < limit {
+            let rem = &text[cursor..limit];
+            let Some(after_open) = rem.strip_prefix('[') else { break };
+            let Some(close) = after_open.find(']') else { break };
+            if close == 0 || close > 20 || after_open[..close].contains(['\n', '[']) {
+                break;
+            }
+            let val = after_open[..close].trim();
+            if !val.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                break;
+            }
+            let bracket_end = cursor + 1 + close + 1;
+            if connect_range {
+                if let Some(prev) = pinpoints.last_mut() {
+                    prev.last = Some(val.to_owned());
+                    prev.span = span(text, prev.span.start..cursor + 1 + close);
+                }
+                connect_range = false;
+            } else {
+                pinpoints.push(Pinpoint {
+                    kind: PinpointKind::Paragraph,
+                    span: span(text, cursor + 1..cursor + 1 + close),
+                    first: val.to_owned(),
+                    last: None,
+                });
+            }
+            cursor = bracket_end;
+            let after = &text[cursor..limit];
+            let ws = after.len() - after.trim_start_matches([' ', '\t']).len();
+            let conn = &after[ws..];
+            if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| conn.starts_with(d)) {
+                let after_dash = &conn[dash.len_utf8()..];
+                let ws2 = after_dash.len() - after_dash.trim_start_matches([' ', '\t']).len();
+                if after_dash[ws2..].starts_with('[') {
+                    cursor += ws + dash.len_utf8() + ws2;
+                    connect_range = true;
+                    continue;
+                }
+            } else if let Some(word) = ["and", "&", "to"]
+                .iter()
+                .find(|&&w| conn.starts_with(w) && conn[w.len()..].starts_with(|c: char| c.is_ascii_whitespace()))
+            {
+                let after_w = &conn[word.len()..];
+                let ws2 = after_w.len() - after_w.trim_start_matches([' ', '\t']).len();
+                if after_w[ws2..].starts_with('[') {
+                    connect_range = *word == "to";
+                    cursor += ws + word.len() + ws2;
+                    continue;
+                }
+            } else if let Some(after_comma) = conn.strip_prefix(',') {
+                let ws2 = after_comma.len() - after_comma.trim_start_matches([' ', '\t']).len();
+                if after_comma[ws2..].starts_with('[') {
+                    cursor += ws + 1 + ws2;
+                    continue;
+                }
+            }
+            break;
+        }
+        return (!pinpoints.is_empty()).then_some((pinpoints, cursor));
+    }
+    if let Some((pinpoints, phrase)) = pinpoint_group(text, start, limit, false) {
+        if !pinpoints.is_empty() && phrase.start == start {
+            return Some((pinpoints, phrase.end));
+        }
+    }
+    let scan_page = |from: usize| -> Option<usize> {
+        let s = &text[from..limit];
+        let d = s.bytes().take_while(u8::is_ascii_digit).count();
+        if !(1..=5).contains(&d) {
+            return None;
+        }
+        let mut e = from + d;
+        if text[e..limit].chars().next().is_some_and(|c| c.is_ascii_lowercase())
+            && !text[e + 1..limit].chars().next().is_some_and(char::is_alphanumeric)
+        {
+            e += 1;
+        }
+        Some(e)
+    };
+    if let Some(first_end) = scan_page(start) {
+        let first = text[start..first_end].to_owned();
+        let mut last = None;
+        let mut end = first_end;
+        let after_first = &text[first_end..limit];
+        let ws1 = after_first.len() - after_first.trim_start_matches([' ', '\t']).len();
+        if let Some(dash) = ['–', '-', '—'].iter().find(|&&d| after_first[ws1..].starts_with(d)) {
+            let after_d = &after_first[ws1 + dash.len_utf8()..];
+            let ws2 = after_d.len() - after_d.trim_start_matches([' ', '\t']).len();
+            let l_start = first_end + ws1 + dash.len_utf8() + ws2;
+            if let Some(l_end) = scan_page(l_start) {
+                last = Some(text[l_start..l_end].to_owned());
+                end = l_end;
+            }
+        }
+        let tail = text[end..limit].trim_start_matches([' ', '\t']);
+        let valid_after = tail.is_empty()
+            || tail.starts_with(['.', ',', ';', ')', ':', '(', '['])
+            || ["per ", "citing ", "quoting ", "referring ", "above", "below", "at ", "see "]
+                .iter()
+                .any(|kw| tail.starts_with(kw));
+        if valid_after {
+            return Some((
+                vec![Pinpoint {
+                    kind: PinpointKind::Page,
+                    span: span(text, start..end),
+                    first,
+                    last,
+                }],
+                end,
+            ));
+        }
+    }
+    None
 }
 
 /// Whether only the first citation's pinpoints and commas separate two
@@ -881,7 +1296,11 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
                 break;
             }
             cursor = range.end;
-            result.parentheticals.push(parenthetical(text, range));
+            let (part, paren_date) = parenthetical(text, range);
+            if result.paren_date.is_none() {
+                result.paren_date = paren_date;
+            }
+            result.parentheticals.push(part);
             continue;
         }
         break;
@@ -914,7 +1333,11 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
                     let Some(range) = citation_parenthetical(text, at, matched_end) else { break };
                     at = range.end;
                     if !result.parentheticals.iter().any(|part| part.span.start == range.start) {
-                        result.parentheticals.push(parenthetical(text, range));
+                        let (part, paren_date) = parenthetical(text, range);
+                        if result.paren_date.is_none() {
+                            result.paren_date = paren_date;
+                        }
+                        result.parentheticals.push(part);
                     }
                 }
                 cursor = cursor.max(at);
@@ -1124,7 +1547,16 @@ pub(crate) fn parenthetical_date(citation: &Citation) -> Option<CourtReading> {
 /// Dates and history links. Registry court selection is owned by classification.
 pub fn attach(text: &str, citations: &mut [Citation]) {
     for citation in citations.iter_mut() {
-        if citation.fields.year.is_none() || citation.fields.month.is_none() || citation.fields.day.is_none() {
+        let need_year = citation.fields.year.is_none();
+        let need_md = citation.fields.month.is_none() || citation.fields.day.is_none();
+        if need_year
+            || (need_md
+                && citation.parentheticals.iter().any(|p| {
+                    matches!(p.kind, ParentheticalKind::Court | ParentheticalKind::Date)
+                        && p.content.bytes().any(|b| b.is_ascii_alphabetic())
+                        && p.content.bytes().any(|b| b.is_ascii_digit())
+                }))
+        {
             if let Some(date) = parenthetical_date(citation) {
                 citation.fields.year = citation.fields.year.take().or(date.year);
                 citation.fields.month = citation.fields.month.take().or(date.month);
@@ -1194,7 +1626,7 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
 pub(crate) fn warm() {
     crate::warm_statics!(
         PINPOINT_PHRASES, SHORT_FORM_SUFFIX, DEFINED_TERM,
-        SOURCE, REMARK, RECORD, COURT, LAW_PUBLICATION, POST_CITATION, HISTORY,
-        BRACKETED_PARAGRAPH, EDITORIAL
+        SOURCE, REMARK, RECORD, COURT_DATE, LAW_PUBLICATION, POST_CITATION, HISTORY,
+        EDITORIAL, PRE_OF_LOCATOR
     );
 }

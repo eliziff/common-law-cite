@@ -374,10 +374,15 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
         reading.authority = Some(Authority::Regulation);
         reading.format = Some(Format::RegulationSeries);
     }
-    if let Some(date) = crate::metadata::parenthetical_date(citation) {
-        reading.fields.year = reading.fields.year.or(date.year);
-        reading.fields.month = reading.fields.month.or(date.month);
-        reading.fields.day = reading.fields.day.or(date.day);
+    if reading.fields.year.is_none()
+        && reading.fields.month.is_none()
+        && reading.fields.day.is_none()
+    {
+        if let Some(date) = crate::metadata::parenthetical_date(citation) {
+            reading.fields.year = reading.fields.year.or(date.year);
+            reading.fields.month = reading.fields.month.or(date.month);
+            reading.fields.day = reading.fields.day.or(date.day);
+        }
     }
     let court = resolve(&mut reading, citation, options);
     if let Some(authority) = reading.authority {

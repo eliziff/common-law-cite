@@ -251,6 +251,17 @@ pub(super) fn apply_tail(citation: &mut Citation, tail: &mut metadata::Tail) {
     citation.parentheticals = std::mem::take(&mut tail.parentheticals);
     citation.fields.pin_cite = tail.pin_cite.take();
     citation.fields.pin_cite_kind = tail.pin_cite_kind.take();
+    if let Some(date) = tail.court_date.take() {
+        citation.fields.court_text = date.court;
+        citation.fields.year = date.year;
+        citation.fields.month = date.month;
+        citation.fields.day = date.day;
+    }
+    if let Some(date) = tail.paren_date.take() {
+        citation.fields.year = citation.fields.year.take().or(date.year);
+        citation.fields.month = citation.fields.month.take().or(date.month);
+        citation.fields.day = citation.fields.day.take().or(date.day);
+    }
 }
 
 /// A reference may inspect the same citation boundaries many times.
@@ -647,12 +658,6 @@ fn full_citation(
     citation.full_span = span(text, full_start..tail.end);
     citation.explicit_short_name = tail.short;
     citation.fields.explicit_short_span = tail.short_span;
-    if let Some(date) = tail.court_date {
-        citation.fields.court_text = date.court;
-        citation.fields.year = date.year;
-        citation.fields.month = date.month;
-        citation.fields.day = date.day;
-    }
     citation.fields.year = citation.fields.year.take().or(blank_year);
     if let Some((options, reading)) = options.zip(anchor.reading.clone()) {
         crate::classify::apply(&mut citation, reading, options);
@@ -680,7 +685,7 @@ fn full_citation(
     if options.is_none() { return citation; }
     if citation.form == Form::Full && citation.authority.is_legislation() {
         if let Some((loc_start, mut pins)) =
-            references::pre_of_locator(text, previous_end, citation.full_span.start)
+            metadata::pre_of_locator(text, previous_end, citation.full_span.start)
         {
             citation.full_span = span(text, loc_start..citation.full_span.end);
             if !pins.is_empty() {
