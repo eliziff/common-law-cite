@@ -493,13 +493,13 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
     if options.skip_authority_lists {
-        let listed = find::authority_list_citations(text, &citations, options.notes.as_deref().unwrap_or(&[]));
+        let listed = resolve::authority_list_citations(text, &citations, options.notes.as_deref().unwrap_or(&[]));
         citations.retain(|citation| !listed.contains(&citation.index));
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
     crate::prof::measure(&crate::prof::META_KEY_NS, || {
         metadata::attach(text, &mut citations);
-        find::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
+        resolve::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
         for citation in &mut citations {
             static CURRENT_YEAR: std::sync::LazyLock<i32> = std::sync::LazyLock::new(|| {
                 use chrono::Datelike;
@@ -525,8 +525,8 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
             }
         }
     });
-    find::ocr_twins(&mut citations);
-    find::titled_chapters(&mut citations);
+    key::ocr_twins(&mut citations);
+    key::titled_chapters(&mut citations);
     let notes = options.notes.as_deref().unwrap_or(&[]);
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
@@ -540,8 +540,8 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     }
     let linking = Linking::chosen(options.linking.as_ref(), options.split_tier);
     let authority_list: std::collections::HashSet<usize> =
-        find::authority_list_citations(text, &citations, notes).into_iter().collect();
-    find::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
+        resolve::authority_list_citations(text, &citations, notes).into_iter().collect();
+    resolve::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
     let notes_sorted = notes.windows(2).all(|w| w[0].start <= w[1].start);
     let note_anchor_at = |offset: usize| -> usize {
         if notes.is_empty() {

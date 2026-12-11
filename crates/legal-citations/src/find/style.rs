@@ -243,7 +243,7 @@ pub(super) fn matched_style_above(pattern: &impl GroupStart, group: &str, text: 
 /// The Act title a statute citation is styled with ("Criminal Code, RSC 1985").
 /// The Act's title, past the Part or Division of it the text names ("Division I of Part III of the
 /// Bankruptcy and Insolvency Act" is the Bankruptcy and Insolvency Act).
-pub(super) fn statute_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+pub(crate) fn statute_style_start(text: &str, core_start: usize, floor: usize) -> usize {
     statute_style_start_above(text, core_start, paragraph_floor(text, floor, core_start))
 }
 
@@ -379,7 +379,7 @@ impl<'t> CaseFloors<'t> {
     }
 }
 
-pub(super) fn case_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+pub(crate) fn case_style_start(text: &str, core_start: usize, floor: usize) -> usize {
     case_style_start_above(text, core_start, paragraph_floor(text, floor, core_start))
 }
 

@@ -163,7 +163,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         Some(list) => list,
         None => {
             owned_authority_list = text
-                .map(|text| crate::find::authority_list_citations(text, citations, notes.unwrap_or(&[])))
+                .map(|text| authority_list_citations(text, citations, notes.unwrap_or(&[])))
                 .unwrap_or_default()
                 .into_iter()
                 .collect();
@@ -1394,3 +1394,218 @@ fn has_intervening_named_statute(between: &str, pin_kind: Option<PinpointKind>) 
     }
     false
 }
+
+// ---------------------------------------------------------------------------
+// Resolution anchor naming, authority-list exclusion, and repeat-reporter demotion
+// ---------------------------------------------------------------------------
+
+use crate::find::{
+    case_style_start, span, statute_style_start, styled_floor, AUTHORITY_LIST, AUTHORITY_LIST_END,
+    CASE_VERSUS, INSTRUMENT_WORD, PARTICLE,
+};
+use crate::model::Span;
+
+pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[crate::NoteRange]) {
+    let mut anchors: Vec<usize> = notes.iter().filter_map(|other| other.anchor).collect();
+    anchors.sort_unstable();
+    let mut cit_order: Vec<(usize, usize)> = citations
+        .iter()
+        .enumerate()
+        .map(|(i, citation)| (citation.full_span.start, i))
+        .collect();
+    cit_order.sort_unstable();
+    for note in notes {
+        let Some(anchor) = note.anchor.filter(|&anchor| anchor <= text.len() && text.is_char_boundary(anchor)
+            && (anchor <= note.start || note.end <= anchor)) else { continue };
+        // The text the note hangs from: its paragraph's, back to the marker of the note before it at the furthest.
+        let bound = anchors
+            .partition_point(|&other| other < anchor)
+            .checked_sub(1)
+            .map_or(0, |idx| anchors[idx])
+            .max(paragraph_start(text, anchor));
+        let pos = cit_order.partition_point(|&(start, _)| start < note.start);
+        let Some(&(_, cit_idx)) = cit_order.get(pos).filter(|&&(start, _)| start < note.end) else { continue };
+        let citation = &mut citations[cit_idx];
+        if citation.form == Form::Full && citation.authority == Authority::Case
+            && citation.style.as_ref().is_none_or(|style| style.text.trim().is_empty()) {
+            citation.fields.anchor_title = anchor_case_name(text, anchor, bound, citation.fields.explicit_short_span.as_ref());
+            if citation.fields.anchor_title.is_none() { citation.fields.anchor_mention = anchor_case_mention(text, anchor, bound); }
+            continue;
+        }
+        if citation.form != Form::Full || !citation.authority.is_legislation() || citation.style.is_some() {
+            continue;
+        }
+        let end = text[..anchor].trim_end_matches(|character: char| character.is_whitespace()
+            || ".,;:)\u{201d}\u{2019}\"'".contains(character)).len();
+        let floor = crate::text::window_start(text, end, 600).max(bound).min(end);
+        let start = statute_style_start(text, end, floor);
+        let sentence = &text[styled_floor(text, floor, end)..end];
+        let instruments = sentence.split(|character: char| !character.is_alphanumeric())
+            .filter(|word| INSTRUMENT_WORD.is_match(word))
+            .count();
+        if start < end && instruments == 1 {
+            citation.fields.anchor_title = Some(span(text, start..end));
+        }
+    }
+}
+
+/// Where the paragraph holding `at` opens: past the last blank line before it. The text a note's marker hangs from
+/// is its own paragraph's, never the one before ("V. Conclusion 49" in a table of contents is no style of cause), and
+/// never past the marker of the note before it.
+fn paragraph_start(text: &str, at: usize) -> usize {
+    text[..at].rfind("\n\n").map_or(0, |found| found + 2)
+}
+
+/// A note that cites a decision without its style of cause, because the text names the decision
+/// right before the note's marker (McGill: a style of cause given in the text is not repeated in the
+/// note), takes that style of cause: "In R v Mabior,¹" with "¹ 2012 SCC 47 [Mabior]." It is read as
+/// a style of cause is read before a citation, past the closing punctuation and an aside in
+/// parentheses ("R v Mann and Mann (which affirmed …)²"), and kept only when the note's short form
+/// names one of its parties or, the note giving none, it is the only style of cause in its sentence.
+fn anchor_case_name(text: &str, anchor: usize, bound: usize, short: Option<&Span>) -> Option<Span> {
+    let closing = |value: &str| value.trim_end_matches(|character: char| character.is_whitespace()
+        || ".,;:\u{201d}\u{2019}\"'".contains(character)).len();
+    let mut end = closing(&text[..anchor]);
+    if text[..end].ends_with(')') {
+        let mut depth = 0;
+        let open = text[..end].char_indices().rev().find(|&(_, character)| {
+            depth += match character { ')' => 1, '(' => -1, _ => 0 };
+            depth == 0
+        })?.0;
+        // An aside, not a court or a party's own parenthetical ("Quebec (Attorney General)").
+        if !text[open + 1..].starts_with(char::is_lowercase) { return None; }
+        end = closing(&text[..open]);
+    }
+    let floor = styled_floor(text, crate::text::window_start(text, end, 300).max(bound).min(end), end);
+    let start = case_style_start(text, end, floor);
+    if start >= end { return None; }
+    // The text runs on past a party's name to the marker ("R v Toth in 52,³", "R v Le, the Supreme
+    // Court held …⁴"): a word in lower case that no party name takes ends it, and no name is read.
+    let parties = CASE_VERSUS.find_all(&text[start..end]).last().map_or(start, |versus| start + versus.end());
+    if text[parties..end].split(|character: char| character.is_whitespace() || character == ',').any(|word|
+        word.starts_with(char::is_lowercase) && !PARTICLE.is_match(word)) { return None; }
+    let words = |value: &str| value.split(|character: char| !character.is_alphanumeric() && character != '-')
+        .filter(|word| word.chars().count() > 2 && word.starts_with(char::is_uppercase))
+        .map(str::to_lowercase).collect::<Vec<_>>();
+    let name = words(&text[start..end]);
+    let agrees = match short {
+        Some(short) => words(&short.text).iter().any(|word| name.contains(word)),
+        None => CASE_VERSUS.find_all(&text[styled_floor(text, floor, end)..end]).count() == 1,
+    };
+    agrees.then(|| span(text, start..end))
+}
+
+/// The one style of cause the sentence a note hangs from gives, read up to the end of its second
+/// party's name ("In R v Le, the Supreme Court held …¹" gives "R v Le"); none where the sentence
+/// gives none or several.
+fn anchor_case_mention(text: &str, anchor: usize, bound: usize) -> Option<Span> {
+    let floor = styled_floor(text, crate::text::window_start(text, anchor, 400).max(bound).min(anchor), anchor);
+    let mut versus = CASE_VERSUS.find_all(&text[floor..anchor]);
+    let (Some(only), None) = (versus.next(), versus.next()) else { return None };
+    // The second party runs over capitalized words and the particles a name takes, to the first
+    // word that is neither or the punctuation that closes the name.
+    let mut end = floor + only.end();
+    for word in text[end..anchor].split_inclusive(char::is_whitespace) {
+        let bare = word.trim_end();
+        let name = bare.trim_end_matches([',', '.', ';', ':', ')', '\u{201d}']);
+        if name.is_empty() || !(name.starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
+            || PARTICLE.is_match(name)) { break; }
+        if name.len() < bare.len() { end += name.len(); break; }
+        end += word.len();
+    }
+    let end = text[..end].trim_end().len();
+    let start = case_style_start(text, end, floor);
+    (start < end).then(|| span(text, start..end))
+}
+
+/// The citations a document's own list or table of authorities holds: after its heading, each
+/// one written close after the last (its entries follow one another), up to the next heading of
+/// the document's body ("PART I – FACTS", "I. INTRODUCTION") or a schedule after it. The list
+/// ends where text runs on without a citation, as the body's prose does, so a line of a table of
+/// contents naming the list holds none. A note is never part of the list, and the first note after
+/// the heading ends it (a PDF's notes follow its page's text).
+pub(crate) fn authority_list_citations(text: &str, citations: &[Citation], notes: &[crate::NoteRange]) -> Vec<usize> {
+    const ENTRY_GAP: usize = 320;
+    const BOUNDED_ENTRY_GAP: usize = 1200;
+    let mut listed = Vec::new();
+    for heading in AUTHORITY_LIST.find_all(text) {
+        let heading_text = text.get(heading.start()..heading.end()).unwrap_or("");
+        if heading_text.len() < 120 && (heading_text.contains("...") || heading_text.contains('\u{2026}')) {
+            continue;
+        }
+        if notes.iter().any(|note| note.start <= heading.start() && heading.start() < note.end) { continue; }
+        let note_start = notes.iter().map(|note| note.start).filter(|&start| start >= heading.end()).min();
+        let end_heading = AUTHORITY_LIST_END.find_all(&text[heading.end()..]).next();
+        let limit = end_heading
+            .map_or(text.len(), |found| heading.end() + found.start())
+            .min(note_start.unwrap_or(text.len()));
+        let max_gap = if end_heading.is_some() { BOUNDED_ENTRY_GAP } else { ENTRY_GAP };
+        let mut inside = citations.iter().filter(|citation| heading.start() <= citation.full_span.start
+            && citation.full_span.start < limit).collect::<Vec<_>>();
+        inside.sort_by_key(|citation| citation.full_span.start);
+        let mut cursor = heading.start();
+        for citation in inside {
+            if citation.full_span.start > cursor + max_gap { break; }
+            listed.push(citation.index);
+            cursor = cursor.max(citation.full_span.end);
+        }
+    }
+    listed
+}
+
+/// A link written after a citation and its pinpoint and introduced as where the
+/// work is read ("…, s 4, online (pdf): [perma.cc/…]", "… at 12, online:
+/// <https://…>") belongs to that citation, not to a source of its own.
+
+pub(crate) fn demote_repeat_reporter_short_forms(
+    citations: &mut [Citation],
+    authority_list: &std::collections::HashSet<usize>,
+) {
+    let mut seen: std::collections::HashSet<(String, String, String)> = std::collections::HashSet::new();
+    for c in citations.iter_mut() {
+        if c.form != Form::Full
+            || c.authority != Authority::Case
+            || authority_list.contains(&c.index)
+        {
+            continue;
+        }
+        let key = match c.format {
+            Some(crate::model::Format::Reporter) => {
+                let (Some(vol), Some(rep), Some(page)) = (
+                    c.fields.volume.as_deref(),
+                    c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()),
+                    c.fields.page.as_deref(),
+                ) else {
+                    continue;
+                };
+                (vol.to_owned(), rep.to_ascii_lowercase(), page.to_owned())
+            }
+            Some(crate::model::Format::Neutral) => {
+                let (Some(year), Some(court), Some(num)) = (
+                    c.fields.year.as_deref(),
+                    c.court
+                        .as_ref()
+                        .map(|court| court.id.as_str())
+                        .or(c.fields.reporter.as_deref()),
+                    c.fields.number.as_deref().or(c.fields.page.as_deref()),
+                ) else {
+                    continue;
+                };
+                (year.to_owned(), court.to_ascii_lowercase(), num.to_owned())
+            }
+            _ => continue,
+        };
+        let explicit_at = c
+            .fields
+            .pin_cite
+            .as_ref()
+            .is_some_and(|pin| pin.text.trim_start().to_ascii_lowercase().starts_with("at "));
+        if c.style.is_none() && !c.pinpoints.is_empty() && !explicit_at && seen.contains(&key) {
+            c.form = Form::Short;
+        } else {
+            seen.insert(key);
+        }
+    }
+}
+
+

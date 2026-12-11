@@ -635,3 +635,75 @@ pub(crate) fn warm() {
         CODE_SECTION
     );
 }
+
+// ---------------------------------------------------------------------------
+// Post-key identity normalization (titled chapters & OCR twin deduplication)
+// ---------------------------------------------------------------------------
+
+pub(crate) fn titled_chapters(citations: &mut [Citation]) {
+    let series = |citation: &Citation| citation.fields.series.as_deref().map(legal_text::fold);
+    let title = |citation: &Citation| citation.style.as_ref().map(|style| legal_text::fold(&style.text)).filter(|title| !title.is_empty());
+    let legislation = |citation: &Citation| citation.form == Form::Full && citation.authority.is_legislation();
+    if !citations.iter().any(|citation| legislation(citation) && citation.fields.chapter.is_none()
+        && citation.fields.year.is_some() && citation.style.is_some()) { return; }
+    let mut chapters = std::collections::HashMap::new();
+    for citation in citations.iter().filter(|citation| legislation(citation) && citation.fields.year.is_some()) {
+        let (Some(chapter), Some(key), Some(title)) = (&citation.fields.chapter, &citation.key, title(citation)) else { continue };
+        let identity = (title, series(citation), citation.fields.year.clone());
+        let value = (chapter.clone(), key.clone());
+        chapters.entry(identity).and_modify(|known: &mut Option<(String, String)>| {
+            if known.as_ref().is_some_and(|known| *known != value) { *known = None; }
+        }).or_insert(Some(value));
+    }
+    for citation in citations.iter_mut() {
+        if !legislation(citation) || citation.fields.chapter.is_some() || citation.fields.year.is_none() { continue; }
+        let Some(own_title) = title(citation) else { continue };
+        let identity = (own_title, series(citation), citation.fields.year.clone());
+        if let Some(Some((chapter, key))) = chapters.get(&identity) {
+            citation.fields.chapter = Some(chapter.clone());
+            citation.key = Some(key.clone());
+            citation.reasons.push("titled_chapter".to_owned());
+        }
+    }
+}
+
+/// A statute's chapter read with a recognizer's confusion ("R.S.C. 1985, c. G-36" for "c C-36":
+/// G for C, O or Q for 0, l or I for 1, S for 5, B for 8) is the chapter the document cites more
+/// often in the same year and jurisdiction whose letters and digits it confuses with, or, cited as
+/// often, the one cited with its Act's title. It takes that citation's chapter and key, and says so
+/// in its reasons ("ocr_twin"). Chapters cited alike are left as written.
+pub(crate) fn ocr_twins(citations: &mut [Citation]) {
+    let confused = |chapter: &str| chapter.chars().map(|character| match character {
+        'G' => 'C', 'O' | 'o' | 'Q' => '0', 'l' | 'I' => '1', 'S' => '5', 'B' => '8',
+        other => other.to_ascii_uppercase() }).collect::<String>();
+    let mut groups = std::collections::HashMap::<(Option<String>, Option<String>, String), Vec<usize>>::new();
+    for (at, citation) in citations.iter().enumerate() {
+        let Some(chapter) = citation.fields.chapter.as_deref() else { continue };
+        if citation.form != Form::Full || !citation.authority.is_legislation() || citation.key.is_none() { continue; }
+        groups.entry((citation.jurisdiction.clone(), citation.fields.year.clone(), confused(chapter))).or_default().push(at);
+    }
+    for members in groups.into_values() {
+        let mut counts = std::collections::HashMap::<&str, usize>::new();
+        for &at in &members { *counts.entry(citations[at].fields.chapter.as_deref().unwrap()).or_default() += 1; }
+        if counts.len() < 2 { continue; }
+        // The form cited more often is the chapter; between forms cited as often, the one cited with
+        // its Act's title is ("Companies' Creditors Arrangement Act, RSC 1985, c C-36" over a
+        // heading's "R.S.C. 1985, c. G-36").
+        let titled = |chapter: &str| members.iter().filter(|&&at| citations[at].fields.chapter.as_deref() == Some(chapter)
+            && citations[at].style.as_ref().is_some_and(|style| !style.text.trim().is_empty())).count();
+        let mut ranked = counts.into_iter().map(|(chapter, count)| (chapter, count, titled(chapter))).collect::<Vec<_>>();
+        ranked.sort_by_key(|left| std::cmp::Reverse((left.1, left.2)));
+        if (ranked[0].1, ranked[0].2) == (ranked[1].1, ranked[1].2) { continue; }
+        let chapter = ranked[0].0.to_owned();
+        let Some(twin) = members.iter().find(|&&at| citations[at].fields.chapter.as_deref() == Some(chapter.as_str())).copied() else { continue };
+        let key = citations[twin].key.clone();
+        for &at in &members {
+            if citations[at].fields.chapter.as_deref() == Some(chapter.as_str()) { continue; }
+            citations[at].fields.chapter = Some(chapter.clone());
+            citations[at].key = key.clone();
+            citations[at].reasons.push("ocr_twin".to_owned());
+        }
+    }
+}
+
+

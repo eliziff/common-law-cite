@@ -18,16 +18,10 @@ use regex::Regex;
 use std::ops::Range;
 
 mod anchors;
-mod postprocess;
 mod references;
 mod secondary;
 mod style;
 
-use postprocess::{commented_work, join_legislation, join_links};
-pub(crate) use postprocess::{
-    anchor_titles, authority_list_citations, demote_repeat_reporter_short_forms, filter_citations,
-    ocr_twins, titled_chapters,
-};
 pub(crate) use references::{
     bare_locator_reference, is_non_statute_acronym, note_at_ibids, short_form_references,
 };
@@ -37,11 +31,11 @@ pub(crate) use anchors::citation_hits;
 use secondary::{contact_line, link_end_with_closer, link_lead_start, online_extent};
 pub(crate) use secondary::{linear_form, secondary_form};
 use style::{
-    antecedent_name, case_style_start, case_style_start_above, matched_style_above, scope_floor,
-    signal, statute_style_start, statute_style_start_above, style_span_start, treaty_style_start,
+    antecedent_name, case_style_start_above, matched_style_above, scope_floor,
+    signal, statute_style_start_above, style_span_start, treaty_style_start,
     trim_style_end, work_style_start, work_style_start_above, CaseFloors, StyledFloors,
 };
-pub(crate) use style::{span, styled_floor, top_level};
+pub(crate) use style::{case_style_start, span, statute_style_start, styled_floor, top_level};
 
 pub(crate) type Hit = Range<usize>;
 
@@ -85,8 +79,8 @@ crate::prefilter::grammars! {
     pub(super) screened CHARTER: Screened<CompiledGrammar> = Screened::backtracking("cite.ca.charter");
     pub(super) screened CASE_FLOOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.case-floor");
     // A document's own list or table of authorities: its heading, and the heading that ends it.
-    screened AUTHORITY_LIST: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list");
-    screened AUTHORITY_LIST_END: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list.end");
+    pub(crate) screened AUTHORITY_LIST: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list");
+    pub(crate) screened AUTHORITY_LIST_END: Screened<CompiledEcmascriptGrammar> = Screened::linear("section.authority-list.end");
     // "In the Matter of ...": a proceeding a court file names when no style of cause does.
     screened MATTER_STYLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.matter");
     // ", Order of Madam Justice Ash": which order of which judge the matter before it names.
@@ -913,7 +907,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
             options.split_tier,
         );
         refs.sort_by_key(|citation| citation.span.start);
-        postprocess::trim_outer_whitespace(text, &mut refs);
+        trim_outer_whitespace(text, &mut refs);
         for (index, citation) in refs.iter_mut().enumerate() {
             citation.index = index;
         }
@@ -1058,7 +1052,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
     }
     });
     let mut citations = join_links(text, join_legislation(text, citations));
-    citations = postprocess::expand_ditto_reporter_id(text, citations);
+    citations = expand_ditto_reporter_id(text, citations);
     if enrich {
         let references = crate::prof::measure(&crate::prof::CASE_NAME_REFS_NS, || {
             case_name_references(
@@ -1072,7 +1066,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> Vec<Citat
         citations.extend(references);
     }
     citations.sort_by_key(|citation| citation.span.start);
-    postprocess::trim_outer_whitespace(text, &mut citations);
+    trim_outer_whitespace(text, &mut citations);
     for (index, citation) in citations.iter_mut().enumerate() {
         citation.index = index;
     }
@@ -1123,4 +1117,435 @@ pub fn has_citation(text: &str) -> bool {
 pub(crate) fn warm() {
     warm_grammars();
     secondary::warm();
+}
+
+// ---------------------------------------------------------------------------
+// Discovery materialization helpers
+// ---------------------------------------------------------------------------
+
+fn commented_work(
+    text: &str,
+    citation: &mut Citation,
+    previous: &[Citation],
+    floors: &[usize],
+) -> Option<usize> {
+    if citation.form != Form::Full || citation.style.is_some()
+        || !matches!(citation.authority, Authority::Journal | Authority::Book | Authority::BookChapter) {
+        return None;
+    }
+    let mut end = citation.span.start;
+    for (at, subject) in previous.iter().enumerate().rev() {
+        if subject.form != Form::Full || subject.full_span.end > end
+            || !text[subject.full_span.end..end].chars().all(|character| character == ',' || javascript_whitespace(character)) {
+            return None;
+        }
+        let floor = floors[at].min(subject.full_span.start);
+        if let Some(lead) = COMMENTED_SUBJECT.find_screened(&text[floor..subject.full_span.start]) {
+            let lead = floor + lead.start();
+            let start = work_style_start(text, lead, floor);
+            if start >= lead {
+                return None;
+            }
+            let style = span(text, start..trim_style_end(text, start, citation.span.start));
+            citation.short_name = Some(style.text.trim_matches(|character: char|
+                javascript_whitespace(character) || ",;:.".contains(character)).to_owned());
+            citation.style = Some(style);
+            citation.full_span = span(text, start..citation.full_span.end);
+            citation.reasons.push("same_text_style".to_owned());
+            return Some(at);
+        }
+        end = subject.full_span.start;
+    }
+    None
+}
+
+/// A statute cited by its title and its revision's year without a chapter ("Companies' Creditors
+/// Arrangement Act, R.S.C. 1985;") is the chapter the same document cites under that title, series
+/// and year, when exactly one chapter is cited so: it takes that citation's chapter and key, and
+/// says so in its reasons ("titled_chapter").
+
+fn join_links(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
+    let mut joined: Vec<Citation> = Vec::with_capacity(citations.len());
+    for citation in citations {
+        let link = citation.form == Form::Full && citation.authority == Authority::Webpage && citation.style.is_none();
+        // A link written right after a citation, with only a comma between, is where it is read
+        // ("Siler (Re), 2018 ABQB 465 (CanLII), <https://canlii.ca/t/hsjtk>").
+        let bare = |gap: &str| gap.trim_matches(|character: char| javascript_whitespace(character) || character == ',').is_empty();
+        let Some(previous) = joined.last_mut().filter(|previous| link && previous.form == Form::Full
+            && previous.full_span.end <= citation.full_span.start
+            && (bare(&text[previous.full_span.end..citation.full_span.start])
+                || LINK_LEAD.find_screened(&text[previous.full_span.end..citation.full_span.start])
+                .is_some_and(|lead| lead.start() == 0 && previous.full_span.end + lead.end() == citation.full_span.start))) else {
+            joined.push(citation);
+            continue;
+        };
+        previous.full_span = span(text, previous.full_span.start..citation.full_span.end);
+        previous.fields.url = previous.fields.url.take().or(citation.fields.url);
+    }
+    joined
+}
+
+/// A statute's title and the chapter citation written right after it are one
+/// citation ("Constitution Act, 1867 (UK), 30 & 31 Vict, c 3"), and a reprint
+/// written after a statute is part of it ("reprinted in RSC 1985, App II,
+/// No 5"), not an authority of its own.
+fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
+    let mut joined: Vec<Citation> = Vec::with_capacity(citations.len());
+    for mut citation in citations {
+        let legislation = |citation: &Citation| citation.form == Form::Full && citation.authority.is_legislation();
+        let Some(previous) = joined.last_mut()
+            .filter(|previous| legislation(previous) && legislation(&citation)
+                && previous.full_span.end <= citation.full_span.start) else {
+            joined.push(citation);
+            continue;
+        };
+        let gap = &text[previous.full_span.end..citation.full_span.start];
+        if REPRINT.find_screened(gap).ok().flatten().is_some() {
+            let end = citation.full_span.end + REPRINT_LOCATION.find_screened(&text[citation.full_span.end..])
+                .ok().flatten().map_or(0, |found| found.end());
+            previous.full_span = span(text, previous.full_span.start..end);
+            continue;
+        }
+        let titled = previous.fields.chapter.is_none() && previous.fields.series.is_none();
+        let title_only = titled && previous.pinpoints.is_empty();
+        // What a titled Act is enacted as is its source, not another authority ("Constitution Act,
+        // 1982, s 35, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"); the short form and
+        // parentheticals written after that source are the Act's ("… c 11 [Charter]").
+        let being = gap.trim_matches(javascript_whitespace).strip_prefix(',').map(|rest| rest.trim_start_matches(javascript_whitespace))
+            .is_some_and(|rest| matches!(rest, "being" | "constituant" | "soit"));
+        if titled && being {
+            previous.full_span = span(text, previous.full_span.start..citation.full_span.end);
+            previous.explicit_short_name = previous.explicit_short_name.take().or(citation.explicit_short_name);
+            previous.parentheticals.append(&mut citation.parentheticals);
+            if previous.explicit_short_name.is_some() && !previous.reasons.iter().any(|reason| reason == "short_form_suffix") {
+                previous.reasons.push("short_form_suffix".to_owned());
+            }
+            continue;
+        }
+        if title_only && citation.style.is_none() && citation.fields.chapter.is_some()
+            && gap.trim_matches(javascript_whitespace) == "," {
+            // The title as written, with the jurisdiction it names ("Constitution Act, 1867 (UK)").
+            citation.style = Some(previous.full_span.clone());
+            // The title names the instrument's kind ("Constitution Act, 1867" is a constitution).
+            if citation.authority == Authority::Statute {
+                citation.authority = previous.authority;
+            }
+            citation.full_span = span(text, previous.full_span.start..citation.full_span.end);
+            citation.signal = citation.signal.take().or_else(|| previous.signal.take());
+            let mut parentheticals = std::mem::take(&mut previous.parentheticals);
+            parentheticals.append(&mut citation.parentheticals);
+            citation.parentheticals = parentheticals;
+            citation.short_name = citation.short_name.take().or_else(|| previous.short_name.take());
+            if !citation.reasons.iter().any(|reason| reason == "same_text_style") {
+                citation.reasons.push("same_text_style".to_owned());
+            }
+            *previous = citation;
+            continue;
+        }
+        joined.push(citation);
+    }
+    for citation in &mut joined {
+        name_charter(citation);
+    }
+    joined
+}
+
+/// The Charter is sections 1 to 34 of the Constitution Act, 1982: a citation of that Act pinpointed
+/// there cites the Charter ("Constitution Act, 1982, s 7, being Schedule B …"), and one pinpointed
+/// elsewhere the rest of the Act ("…, s 35, …"). Without a section, the short form the writer gives
+/// it says ("Constitution Act, 1982, being Schedule B … c 11 [Charter]").
+fn name_charter(citation: &mut Citation) {
+    if citation.form != Form::Full || !citation.authority.is_legislation() || citation.fields.instrument_title.is_some() {
+        return;
+    }
+    let title = citation.style.as_ref().map_or(citation.span.text.as_str(), |style| style.text.as_str());
+    let words = title.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
+        .map(str::to_lowercase).collect::<Vec<_>>();
+    let french = match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["constitution", "act", "1982"] => false,
+        ["loi", "constitutionnelle", "de", "1982"] => true,
+        _ => return,
+    };
+    let number = |locator: &str| locator.chars().take_while(char::is_ascii_digit).collect::<String>().parse::<u32>().ok();
+    let charter = |locator: &str| number(locator).is_some_and(|section| (1..=34).contains(&section));
+    let sections = citation.pinpoints.iter()
+        .filter(|pinpoint| matches!(pinpoint.kind, PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article))
+        .collect::<Vec<_>>();
+    let named = if sections.is_empty() {
+        citation.explicit_short_name.as_deref().is_some_and(|short| matches!(short, "Charter" | "Charte"))
+    } else {
+        sections.iter().all(|pinpoint| charter(&pinpoint.first) && pinpoint.last.as_deref().is_none_or(charter))
+    };
+    if named {
+        citation.fields.instrument_title = Some(if french { "Charte canadienne des droits et libertés" }
+            else { "Canadian Charter of Rights and Freedoms" }.to_owned());
+    }
+}
+
+/// Eyecite helpers.filter_citations: one citation per core, the last read, in order of full extent; a reference
+/// overlapping a citation gives way, and so does a supra overlapping a short form.
+/// Native occurrence adapters consume `find` directly, before this projection.
+pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
+    let extent = |citation: &Citation, full| {
+        let span = if full { &citation.full_span } else { &citation.span };
+        (span.start, span.end)
+    };
+    let mut by_span = std::collections::HashMap::new();
+    let mut ordered = Vec::new();
+    for citation in citations {
+        let next = ordered.len();
+        let index = *by_span.entry(extent(&citation, false)).or_insert(next);
+        if index == next { ordered.push(citation); } else { ordered[index] = citation; }
+    }
+    ordered.sort_by_key(|citation| extent(citation, true));
+    let mut filtered: Vec<Citation> = Vec::new();
+    for citation in ordered {
+        // Drop TOC dot-leader artifacts, broken cross-paragraph ("\n\n") core spans, and vehicle-model collisions ("2016 RAM 1500").
+        if citation.span.text.contains("....")
+            || citation.full_span.text.contains("....")
+            || (citation.span.text.contains("\n\n")
+                && !citation.reasons.iter().any(|r| r == "court_file_grammar"))
+            || citation.span.text.contains(" RAM 1500")
+            || citation.span.text.contains(" RAM 2500")
+            || citation.span.text.contains(" RAM 3500")
+        {
+            continue;
+        }
+        if citation.reasons.iter().any(|r| r == "court_rules_grammar") {
+            let t = citation.span.text.as_str();
+            if t.contains("\n\n")
+                || ["Making Rule", "Taking Rule", "Giving Rule", "Using Rule"]
+                    .iter()
+                    .any(|p| t.starts_with(p))
+            {
+                continue;
+            }
+        }
+        // Reporter Volume x Page plausibility envelope for short/ambiguous reporters
+        // (1-3 letter abbreviations like "A.", "P.", "S.", "F.", "Ex.", "Or.", "In.", "So.", "No.").
+        if citation.form == Form::Full && citation.format == Some(crate::model::Format::Reporter) {
+            let rep_letters = citation
+                .fields
+                .reporter
+                .as_deref()
+                .map_or(0, |r| r.chars().filter(|c| c.is_ascii_alphabetic()).count());
+            if rep_letters > 0 && rep_letters <= 3 {
+                let page_bad = citation
+                    .fields
+                    .page
+                    .as_deref()
+                    .and_then(|p| p.parse::<u64>().ok())
+                    .is_some_and(|p| p == 0 || p > 15_000);
+                let vol_bad = citation
+                    .fields
+                    .volume
+                    .as_deref()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v)));
+                if page_bad || vol_bad {
+                    continue;
+                }
+            }
+        }
+        // Exchequer Reports ("Ex.") only ever had 11 volumes (1847-1856); higher volumes are
+        // court-record exhibit references ("298 Ex. 803", "137 Ex. 411").
+        if citation.form == Form::Full
+            && citation
+                .fields
+                .reporter
+                .as_deref()
+                .is_some_and(|r| r.eq_ignore_ascii_case("Ex") || r.eq_ignore_ascii_case("Ex."))
+            && citation
+                .fields
+                .volume
+                .as_deref()
+                .and_then(|v| v.parse::<u32>().ok())
+                .is_some_and(|v| v > 11)
+        {
+            continue;
+        }
+        if let Some(previous) = filtered.last() {
+            let (start, end) = extent(&citation, true);
+            let (prior_start, prior_end) = extent(previous, true);
+            if start.max(prior_start) < end.min(prior_end) {
+                if previous.form == Form::Reference { filtered.pop(); }
+                else if citation.form == Form::Reference
+                    || (citation.form == Form::Supra && previous.form == Form::Short) { continue; }
+            }
+        }
+        filtered.push(citation);
+    }
+    for (index, citation) in filtered.iter_mut().enumerate() { citation.index = index; }
+    filtered
+}
+
+/// Discover `<vol> id. <page>` reporter ditto citations (`Vrooman v. Turner, 69 id. 280`), inheriting
+/// the reporter from the preceding reported case citation and classifying repeat mentions as short forms.
+fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Citation> {
+    if !text.contains("id.") && !text.contains("Id.") {
+        return citations;
+    }
+    let bytes = text.as_bytes();
+    let mut pos = 0usize;
+    let mut extra = Vec::new();
+    let mut taken = CitationRanges::new(citations.iter().map(|c| c.span.start..c.span.end));
+    let leading_party = |s: &str| -> Option<String> {
+        let lower = s.to_ascii_lowercase();
+        let idx = lower.find(" v. ")?;
+        let tok: String = lower[..idx]
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .collect();
+        (tok.len() >= 3).then_some(tok)
+    };
+    while let Some(rel) = [text[pos..].find("id."), text[pos..].find("Id.")]
+        .into_iter()
+        .flatten()
+        .min()
+    {
+        let id_start = pos + rel;
+        let id_end = id_start + 3;
+        pos = id_end;
+        if !ditto_reporter_id(text, id_start, id_end) {
+            continue;
+        }
+        let ws_before = text[..id_start].trim_end_matches([' ', '\t']);
+        let vol_start = ws_before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let after = &text[id_end..];
+        let page_rel_start = after.len() - after.trim_start_matches([' ', '\t']).len();
+        let page_start = id_end + page_rel_start;
+        let page_end = page_start + (text[page_start..].len() - text[page_start..].trim_start_matches(|c: char| c.is_ascii_digit()).len());
+        let span_range = vol_start..page_end;
+        if taken.overlaps(&span_range) {
+            continue;
+        }
+        let Some(prev_case) = citations
+            .iter()
+            .chain(extra.iter())
+            .filter(|c| {
+                c.form == Form::Full
+                    && c.authority == Authority::Case
+                    && c.format == Some(crate::model::Format::Reporter)
+                    && c.fields.reporter.is_some()
+                    && c.full_span.end <= vol_start
+            })
+            .max_by_key(|c| c.span.start)
+        else {
+            continue;
+        };
+        let prev_end = taken.previous_end(vol_start);
+        let next_start = taken.next_start(page_end, text.len());
+        let styled_start = case_style_start(text, vol_start, prev_end);
+        let has_style = styled_start < vol_start
+            && text[styled_start..vol_start].chars().any(char::is_alphabetic);
+        let style_range = has_style.then_some(styled_start..trim_style_end(text, styled_start, vol_start));
+        let st_text = style_range
+            .as_ref()
+            .map(|sr| text[sr.clone()].trim_matches(|c: char| javascript_whitespace(c) || ",;:.".contains(c)))
+            .filter(|s| !s.is_empty());
+        let party_key = st_text.and_then(leading_party);
+        let line_end = text[page_end..].find('\n').map_or(bytes.len(), |n| page_end + n);
+        let limit = next_start.min(line_end);
+        let mut tail = metadata::tail(text, page_end, limit, TailRules::default());
+        let vol = text[vol_start..ws_before.len()].to_owned();
+        let mut page = text[page_start..page_end].to_owned();
+        let rep_canon = prev_case
+            .fields
+            .reporter_canonical
+            .as_deref()
+            .or(prev_case.fields.reporter.as_deref())
+            .map(str::to_ascii_lowercase);
+        let earlier_match = citations.iter().chain(extra.iter()).find(|c| {
+            c.form == Form::Full
+                && c.authority == Authority::Case
+                && c.span.start < vol_start
+                && c.fields.volume.as_deref() == Some(vol.as_str())
+                && c.fields
+                    .reporter_canonical
+                    .as_deref()
+                    .or(c.fields.reporter.as_deref())
+                    .map(str::to_ascii_lowercase)
+                    == rep_canon
+                && (c.fields.page.as_deref() == Some(page.as_str())
+                    || party_key.as_ref().is_some_and(|pk| {
+                        c.style
+                            .as_ref()
+                            .map(|sp| sp.text.as_str())
+                            .or(c.short_name.as_deref())
+                            .and_then(leading_party)
+                            .as_ref()
+                            == Some(pk)
+                    }))
+        });
+        let form = if let Some(earlier) = earlier_match {
+            if let (Ok(pin), Some(Ok(head_page))) = (
+                page.parse::<u64>(),
+                earlier.fields.page.as_deref().map(str::parse::<u64>),
+            ) {
+                if pin < head_page {
+                    if let Some(ep) = &earlier.fields.page {
+                        page = ep.clone();
+                    }
+                }
+            }
+            Form::Short
+        } else {
+            Form::Full
+        };
+        let mut citation = blank_citation(text, form, Authority::Case, span_range.clone(), "ditto_reporter_id");
+        citation.format = Some(crate::model::Format::Reporter);
+        citation.jurisdiction = prev_case.jurisdiction.clone();
+        citation.fields.volume = Some(vol);
+        citation.fields.page = Some(page);
+        citation.fields.reporter = prev_case.fields.reporter.clone();
+        citation.fields.reporter_canonical = prev_case.fields.reporter_canonical.clone();
+        citation.fields.reporter_id = prev_case.fields.reporter_id.clone();
+        if let Some(sr) = style_range {
+            if let Some(st) = st_text {
+                citation.parties = metadata::parties(st);
+                citation.short_name = Some(if form == Form::Short {
+                    citation
+                        .parties
+                        .as_ref()
+                        .and_then(|p| p.plaintiff.clone())
+                        .unwrap_or_else(|| st.to_owned())
+                } else {
+                    st.to_owned()
+                });
+            }
+            citation.style = Some(span(text, sr.clone()));
+            citation.full_span = span(text, sr.start..tail.end);
+        } else {
+            citation.full_span = span(text, vol_start..tail.end);
+        }
+        apply_tail(&mut citation, &mut tail);
+        taken.push(span_range);
+        extra.push(citation);
+    }
+    citations.extend(extra);
+    citations
+}
+
+/// Demote unstyled repeat reporter/neutral citations carrying a pinpoint (`347 U.S. 186, 189`,
+/// `(1968) 118 CLR 271 at 279`, `[2016] NZSC 102 at [59]`) to `Form::Short` when an earlier
+/// non-authority-list `Form::Full` case citation shares the same core identity.
+
+fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
+    fn trim_span(text: &str, s: &mut crate::model::Span) {
+        let trimmed = s.text.trim();
+        if trimmed.is_empty() || trimmed.len() == s.text.len() {
+            return;
+        }
+        let lead = s.text.len() - s.text.trim_start().len();
+        let trail = s.text.len() - s.text.trim_end().len();
+        let start = s.start + lead;
+        let end = s.end.saturating_sub(trail);
+        if start < end && end <= text.len() && text.is_char_boundary(start) && text.is_char_boundary(end) {
+            *s = span(text, start..end);
+        }
+    }
+    for c in citations.iter_mut() {
+        trim_span(text, &mut c.span);
+        trim_span(text, &mut c.full_span);
+    }
 }
