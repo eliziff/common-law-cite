@@ -1614,8 +1614,8 @@ pub(crate) fn short_form_references(
         };
         for range in scan_ranges {
             let Some(slice) = text.get(range.start..range.end) else { continue };
-            // One shared Aho-Corasick DFA pass for statutory pinpoint cues (`ABBR_STAT` + `REG_TITLE_PIN`)
-            // and `") of "` (`PRE_OF_STAT`), replacing 3 separate full-document scans.
+            // One shared Aho-Corasick DFA pass for statutory pinpoint cues (`ABBR_STAT`, `REG_TITLE_PIN`, `BARE_PROV`)
+            // and `") of "` (`PRE_OF_STAT`), replacing 4 separate full-document scans.
             static STAT_PIN_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
                 std::sync::LazyLock::new(|| {
                     aho_corasick::AhoCorasick::builder()
@@ -1623,20 +1623,25 @@ pub(crate) fn short_form_references(
                         .build([
                             // 0..2: PRE_OF_STAT
                             ") of ", ") of\t",
-                            // 2..20: shared ABBR_STAT + REG_TITLE_PIN
+                            // 2..20: shared ABBR_STAT + REG_TITLE_PIN + BARE_PROV
                             " s ", " s. ", " ss ", " ss. ", " S ", " S. ", " Ss ", " Ss. ",
                             " sec", " Sec", " section", " Section",
                             " art", " Art", " article", " Article",
-                            // 20..24: ABBR_STAT only
+                            // 20..24: ABBR_STAT + BARE_PROV
                             " reg", " Reg", " regulation", " Regulation",
-                            // 24..33: REG_TITLE_PIN only
+                            // 24..33: REG_TITLE_PIN + BARE_PROV
                             " subsec", " Subsec", " r ", " r. ", " rr ", " rr. ", " rule", " Rule", "§",
+                            // 33..47: BARE_PROV only (line/paren-leading & clause)
+                            "(s. ", "(s ", "(ss. ", "(ss ", "\ns. ", "\ns ",
+                            "(r. ", "(r ", "\nr. ", "\nr ",
+                            "clause ", "Clause ", " cl. ", " cl ",
                         ])
                         .expect("unified stat pin trig")
                 });
             let mut pre_of_stat_hits: Vec<(usize, usize)> = Vec::new();
             let mut abbr_stat_hits: Vec<(usize, usize)> = Vec::new();
             let mut reg_title_hits: Vec<(usize, usize)> = Vec::new();
+            let mut bare_prov_hits: Vec<(usize, usize)> = Vec::new();
             for trig in STAT_PIN_TRIG.find_iter(slice) {
                 let pat = trig.pattern().as_usize();
                 let (s, e) = (trig.start(), trig.end());
@@ -1650,9 +1655,10 @@ pub(crate) fn short_form_references(
                     if pat < 24 {
                         abbr_stat_hits.push((s, e));
                     }
-                    if pat < 20 || pat >= 24 {
+                    if pat < 20 || (24..33).contains(&pat) {
                         reg_title_hits.push((s, e));
                     }
+                    bare_prov_hits.push((s, e));
                 }
             }
             let mut abbr_prev = 0usize;
@@ -2018,23 +2024,6 @@ pub(crate) fn short_form_references(
                 .map(|c| c.full_span.end.max(c.span.end))
                 .collect();
             if !leg_ends.is_empty() {
-                static BARE_PROV_TRIG: std::sync::LazyLock<aho_corasick::AhoCorasick> =
-                    std::sync::LazyLock::new(|| {
-                        aho_corasick::AhoCorasick::builder()
-                            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-                            .build([
-                                "section ", "Section ", "sections ", "Sections ",
-                                "subsection ", "Subsection ", " sec. ", " Sec. ", " sec ", " Sec ",
-                                " s. ", " s ", " ss. ", " ss ", " S. ",
-                                "(s. ", "(s ", "(ss. ", "(ss ", "\ns. ", "\ns ",
-                                "article ", "Article ", "articles ", "Articles ", " art. ", " Art. ", " art ", " Art ",
-                                "rule ", "Rule ", "rules ", "Rules ", " r. ", " r ", " rr. ",
-                                "(r. ", "(r ", "\nr. ", "\nr ",
-                                "regulation ", "Regulation ", " reg. ", " Reg. ", " reg ", " Reg ",
-                                "clause ", "Clause ", " cl. ", " cl ", "§",
-                            ])
-                            .expect("bare prov trig")
-                    });
                 static BARE_PROV_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
                     Regex::new(
                         r"^(?:[Ss]ubsections?|[Ss]ubs?\.?|[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Rr]ules?|[Rr]r?\.?|[Rr]egulations?|[Rr]egs?\.?|[Cc]lauses?|[Cc]ls?\.?|§§?)[ \t]*\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*(?:[ \t]*(?:,|and|&|to|[\u{2013}-])[ \t]*(?:\([0-9A-Za-z.]+\)|\d{1,4}(?:\([0-9A-Za-z.]+\)|\.[0-9A-Za-z]+|[A-Za-z](?-u:\b))*))*"
@@ -2042,8 +2031,8 @@ pub(crate) fn short_form_references(
                     .expect("bare prov re")
                 });
                 let mut bp_prev = 0usize;
-                for trig in BARE_PROV_TRIG.find_iter(slice) {
-                    let mut rel_s = trig.start();
+                for &(trig_s, trig_e) in &bare_prov_hits {
+                    let mut rel_s = trig_s;
                     if matches!(slice.as_bytes()[rel_s], b' ' | b'(' | b'\n') {
                         rel_s += 1;
                     }
@@ -2057,7 +2046,7 @@ pub(crate) fn short_form_references(
                     }
                     if !slice
                         .as_bytes()
-                        .get(trig.end())
+                        .get(trig_e)
                         .is_some_and(|&b| b.is_ascii_digit() || b == b' ' || b == b'\t' || b == 0xC2)
                     {
                         continue;
