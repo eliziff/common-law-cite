@@ -1952,7 +1952,7 @@ pub(crate) fn short_form_references(
                     .expect("bare prov re")
                 });
                 let mut bp_prev = 0usize;
-                for &(trig_s, trig_e) in &bare_prov_hits {
+                for &(trig_s, _trig_e) in &bare_prov_hits {
                     let mut rel_s = trig_s;
                     if matches!(slice.as_bytes()[rel_s], b' ' | b'(' | b'\n') {
                         rel_s += 1;

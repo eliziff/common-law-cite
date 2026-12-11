@@ -92,6 +92,14 @@ impl Reading {
     }
     pub(crate) fn reported(&self) -> bool { self.fields.reporter.is_some() && self.fields.volume.is_some() }
     pub(crate) fn has_section(&self) -> bool { self.format == Some(Format::Code) && self.fields.section.is_some() }
+    pub(crate) fn plain(authority: Authority, reason: &'static str, relaxed: bool) -> Self {
+        Self {
+            authority: Some(authority),
+            reason,
+            relaxed,
+            ..Self::default()
+        }
+    }
     pub(super) fn new(authority: Authority, format: Option<Format>, reason: &'static str) -> Self {
         Self {
             authority: Some(authority),

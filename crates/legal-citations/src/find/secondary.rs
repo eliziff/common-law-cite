@@ -1311,7 +1311,39 @@ pub(super) fn secondary_hits(
                 .filter(|(hit, groups)| keep(hit, groups)).map(|(hit, _)| hit).collect(),
         };
         found.extend(hits.into_iter().filter(|hit| holds_case(reason) || !in_case(hit.start))
-            .map(|hit| Anchor { relaxed: form.relaxed, ..Anchor::new(hit, (form.authority, reason)) }));
+            .map(|hit| {
+                let needs_reader = matches!(
+                    reason,
+                    "reporter_grammar"
+                        | "journal_grammar"
+                        | "neutral_grammar"
+                        | "ca_statute_grammar"
+                        | "titled_statute_grammar"
+                        | "parliamentary_grammar"
+                        | "database_grammar"
+                        | "treaty_grammar"
+                        | "constitution_name_grammar"
+                        | "westminster_grammar"
+                        | "employment_tribunal_grammar"
+                        | "charter_grammar"
+                        | "book_grammar"
+                        | "article_grammar"
+                        | "us_journal_grammar"
+                        | "cap_statute_grammar"
+                        | "ca_statute_supp_grammar"
+                        | "online_grammar"
+                        | "conference_grammar"
+                        | "relaxed_article_grammar"
+                        | "relaxed_unpaged_article_grammar"
+                );
+                let reading = (!needs_reader)
+                    .then(|| crate::classify::Reading::plain(form.authority, reason, form.relaxed));
+                Anchor {
+                    relaxed: form.relaxed,
+                    reading,
+                    ..Anchor::new(hit, (form.authority, reason))
+                }
+            }));
         if let Some(t0) = t_form {
             crate::prof::record_secondary(form.id, t0.elapsed().as_nanos() as u64);
         }
