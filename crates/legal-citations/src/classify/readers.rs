@@ -124,113 +124,129 @@ fn canlii_reading(year: Option<String>, number: Option<String>) -> Reading {
     reading
 }
 
-fn database(core: &str) -> Option<Reading> {
-    let captures = whole(linear_form("cite.database"), core)?;
+fn database_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading> {
     let mut reading = Reading::new(Authority::Case, Some(Format::Database), "database_grammar");
     let fields = &mut reading.fields;
-    if let Some(service) = group(&captures, "service") {
-        fields.year = group(&captures, "year");
+    if let Some(service) = get("service") {
+        fields.year = get("year");
         fields.reporter = Some(service);
-        fields.number = group(&captures, "number");
-    } else if let Some(service) = group(&captures, "ql_service") {
-        fields.year = group(&captures, "ql_year");
+        fields.number = get("number");
+    } else if let Some(service) = get("ql_service") {
+        fields.year = get("ql_year");
         fields.reporter = Some(service);
-        fields.number = group(&captures, "ql_number");
+        fields.number = get("ql_number");
         reading.bracketed = true;
-    } else if let Some(service) = group(&captures, "soquij") {
-        let number = group(&captures, "soquij_number")?;
+    } else if let Some(service) = get("soquij") {
+        let number = get("soquij_number")?;
         fields.year = number.get(..4).map(str::to_owned);
         fields.reporter = Some(service);
         fields.number = Some(number);
         reading.language = Some("fr");
-    } else if let Some(court) = group(&captures, "manu_court") {
-        fields.year = group(&captures, "manu_year");
+    } else if let Some(court) = get("manu_court") {
+        fields.year = get("manu_year");
         fields.reporter = Some("MANU".to_owned());
-        fields.number = group(&captures, "manu_number");
+        fields.number = get("manu_number");
         fields.court_text = Some(court);
         reading.jurisdiction = Some("in".to_owned());
-    } else if let Some(ecli) = group(&captures, "ecli") {
-        fields.year = group(&captures, "ecli_year");
+    } else if let Some(ecli) = get("ecli") {
+        fields.year = get("ecli_year");
         fields.reporter = Some("ECLI".to_owned());
         fields.number = Some(ecli);
         reading.jurisdiction = Some("int".to_owned());
-    } else if let Some(eklr) = group(&captures, "eklr") {
-        fields.year = group(&captures, "eklr_year");
+    } else if let Some(eklr) = get("eklr") {
+        fields.year = get("eklr_year");
         fields.reporter = Some(eklr);
         reading.bracketed = true;
         reading.jurisdiction = Some("ke".to_owned());
-    } else if let Some(gr) = group(&captures, "ph_gr") {
+    } else if let Some(gr) = get("ph_gr") {
         fields.docket = Some(gr.clone());
         fields.reporter = Some("G.R.".to_owned());
         fields.number = gr.split_whitespace().last().map(str::to_owned);
         reading.jurisdiction = Some("ph".to_owned());
     } else {
         fields.reporter = Some("AZ".to_owned());
-        fields.number = group(&captures, "azimut_number");
+        fields.number = get("azimut_number");
         reading.language = Some("fr");
     }
     Some(reading)
 }
 
-fn treaty(core: &str) -> Option<Reading> {
-    let captures = whole(linear_form("cite.treaty"), core)?;
+fn database(core: &str) -> Option<Reading> {
+    let captures = whole(linear_form("cite.database"), core)?;
+    database_from_groups(&|name| group(&captures, name))
+}
+
+fn treaty_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
     let mut reading = Reading::new(Authority::Treaty, Some(Format::Publication), "treaty_grammar");
     let fields = &mut reading.fields;
-    if let Some(series) = group(&captures, "series") {
-        fields.volume = group(&captures, "volume");
-        fields.page = group(&captures, "page");
+    if let Some(series) = get("series") {
+        fields.volume = get("volume");
+        fields.page = get("page");
         fields.series = Some(series);
-    } else if let Some(series) = group(&captures, "ts_series") {
-        fields.year = group(&captures, "ts_year");
-        fields.number = group(&captures, "ts_number");
+    } else if let Some(series) = get("ts_series") {
+        fields.year = get("ts_year");
+        fields.number = get("ts_number");
         fields.series = Some(series);
-    } else if let Some(tias) = group(&captures, "tias") {
+    } else if let Some(tias) = get("tias") {
         fields.series = Some(tias);
-        fields.number = group(&captures, "tias_number");
+        fields.number = get("tias_number");
     } else {
-        fields.series = group(&captures, "ets");
-        fields.number = group(&captures, "ets_number");
+        fields.series = get("ets");
+        fields.number = get("ets_number");
     }
     let series = fields.series.as_deref().map(fold).unwrap_or_default();
     if matches!(series.as_str(), "rtnu" | "rtcan" | "ste" | "stce") {
         reading.language = Some("fr");
     }
-    Some(reading)
+    reading
+}
+
+fn treaty(core: &str) -> Option<Reading> {
+    let captures = whole(linear_form("cite.treaty"), core)?;
+    Some(treaty_from_groups(&|name| group(&captures, name)))
+}
+
+fn unreported_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
+    let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
+    reading.fields.year = get("year")
+        .or_else(|| get("bare_year"))
+        .or_else(|| get("hr_year"));
+    reading.fields.month = get("month").or_else(|| get("bare_month"));
+    reading.fields.day = get("day").or_else(|| get("bare_day"));
+    reading.fields.place = get("place").or_else(|| get("city"));
+    reading.fields.docket = get("docket")
+        .or_else(|| get("fed_docket"))
+        .or_else(|| get("city_docket"));
+    reading.court = get("court")
+        .or_else(|| get("court_after"))
+        .or_else(|| get("court_code"))
+        .or_else(|| get("bare_court"))
+        .or_else(|| get("city_court"))
+        .or_else(|| get("hr_court"));
+    reading
 }
 
 fn unreported(core: &str) -> Option<Reading> {
     let captures = whole(&UNREPORTED, core)?;
+    Some(unreported_from_groups(&|name| group(&captures, name)))
+}
+
+fn numberless_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading> {
+    let surface = get("court")?;
+    let registry = registry();
+    if !registry.has_court_surface(&surface) || verified_publication(&surface) != (false, false) {
+        return None;
+    }
     let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
-    reading.fields.year = group(&captures, "year")
-        .or_else(|| group(&captures, "bare_year"))
-        .or_else(|| group(&captures, "hr_year"));
-    reading.fields.month = group(&captures, "month").or_else(|| group(&captures, "bare_month"));
-    reading.fields.day = group(&captures, "day").or_else(|| group(&captures, "bare_day"));
-    reading.fields.place = group(&captures, "place").or_else(|| group(&captures, "city"));
-    reading.fields.docket = group(&captures, "docket")
-        .or_else(|| group(&captures, "fed_docket"))
-        .or_else(|| group(&captures, "city_docket"));
-    reading.court = group(&captures, "court")
-        .or_else(|| group(&captures, "court_after"))
-        .or_else(|| group(&captures, "court_code"))
-        .or_else(|| group(&captures, "bare_court"))
-        .or_else(|| group(&captures, "city_court"))
-        .or_else(|| group(&captures, "hr_court"));
+    reading.fields.year = get("year");
+    reading.court = Some(surface);
     Some(reading)
 }
 
 /// A neutral citation written without its decision number: a registered court's year, an unreported decision.
 fn numberless(core: &str) -> Option<Reading> {
     let captures = whole(&NUMBERLESS, core)?;
-    let surface = group(&captures, "court")?;
-    let registry = registry();
-    if !registry.has_court_surface(&surface) || verified_publication(&surface) != (false, false) {
-        return None;
-    }
-    let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
-    reading.fields.year = group(&captures, "year");
-    reading.court = Some(surface);
-    Some(reading)
+    numberless_from_groups(&|name| group(&captures, name))
 }
 
 pub(crate) fn is_command_paper(text: &str) -> bool {
@@ -397,7 +413,22 @@ pub(crate) fn from_secondary(
             reading.fields.year = get("sitting").as_deref().and_then(last_year);
             return Some(reading);
         }
-        // Forms that still need registry-aware primary/special readers in `read()`:
+        "database_grammar" if form_id == "cite.database" => database_from_groups(&get),
+        "treaty_grammar" if form_id == "cite.treaty" => Some(treaty_from_groups(&get)),
+        "unreported_grammar" if form_id == "cite.case.unreported" => Some(unreported_from_groups(&get)),
+        "unreported_grammar" if form_id == "cite.neutral.numberless" => numberless_from_groups(&get),
+        "ca_statute_grammar" if form_id == "cite.ca.statute.first" => {
+            ca_statute_from_groups(&get, get_raw("schedule_label").is_some())
+        }
+        "titled_statute_grammar" if form_id == "cite.statute.titled" => {
+            let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
+            reading.fields.year = get("year").or_else(|| get("title_year"));
+            Some(reading)
+        }
+        "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
+            neutral(core).or_else(|| Some(journal_from_groups(&get)))
+        }
+        // Forms that still read from core/registry in `read()`:
         "reporter_grammar"
         | "journal_grammar"
         | "neutral_grammar"
@@ -510,19 +541,52 @@ pub(crate) fn reported_fields(
 
 /// Read a US federal code/regulation citation ("42 U.S.C. § 1983", "26 C.F.R. § 1.401(a)-1").
 fn us_code(core: &str) -> Option<Reading> {
-    static US_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"^(?<volume>\d+)\s+(?<series>U\.S\.C\.(?:A\.|S\.)?|C\.F\.R\.)\s*(?:§§?|secs?\.?)\s*(?<section>\S+)$")
-            .expect("us_code regex")
-    });
-    let caps = US_CODE.captures(core)?;
-    let series = caps.name("series")?.as_str();
+    let vol_len = core.bytes().take_while(u8::is_ascii_digit).count();
+    if vol_len == 0 {
+        return None;
+    }
+    let after_vol = core[vol_len..].trim_start_matches(char::is_whitespace);
+    if after_vol.len() == core.len() - vol_len {
+        return None;
+    }
+    let series = ["U.S.C.A.", "U.S.C.S.", "U.S.C.", "C.F.R."]
+        .into_iter()
+        .find(|s| after_vol.starts_with(s))?;
+    let mut rest = after_vol[series.len()..].trim_start_matches(char::is_whitespace);
+    if let Some(after_sym) = rest.strip_prefix("§§").or_else(|| rest.strip_prefix('§')) {
+        rest = after_sym;
+    } else if let Some(after_sec) = rest
+        .strip_prefix("secs.")
+        .or_else(|| rest.strip_prefix("secs"))
+        .or_else(|| rest.strip_prefix("sec."))
+        .or_else(|| rest.strip_prefix("sec"))
+    {
+        rest = after_sec;
+    } else {
+        return None;
+    }
+    let section = rest.trim_start_matches(char::is_whitespace);
+    if section.is_empty() || section.bytes().any(|b| b.is_ascii_whitespace()) {
+        return None;
+    }
     let authority = if series == "C.F.R." { Authority::Regulation } else { Authority::Statute };
     let mut reading = Reading::new(authority, Some(Format::Code), "code_grammar");
-    reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
+    reading.fields.volume = Some(core[..vol_len].to_owned());
     reading.fields.series = Some(series.to_owned());
-    reading.fields.section = caps.name("section").map(|m| m.as_str().to_owned());
+    reading.fields.section = Some(section.to_owned());
     reading.jurisdiction = Some("us".to_owned());
     Some(reading)
+}
+
+fn journal_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
+    let mut reading = Reading::new(Authority::Journal, Some(Format::Publication), "article_grammar");
+    let fields = &mut reading.fields;
+    let first = |names: &[&str]| names.iter().find_map(|name| get(name));
+    fields.year = first(&["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]);
+    fields.volume = first(&["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]);
+    fields.reporter = first(&["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]);
+    fields.page = first(&["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]);
+    reading
 }
 
 fn journal_article(core: &str) -> Option<Reading> {
@@ -534,14 +598,7 @@ fn journal_article(core: &str) -> Option<Reading> {
     }
     let quoted = format!("\u{201d} {core}");
     let captures = ending(core, core).or_else(|| ending(&quoted, core))?;
-    let mut reading = Reading::new(Authority::Journal, Some(Format::Publication), "article_grammar");
-    let fields = &mut reading.fields;
-    let first = |names: &[&str]| names.iter().find_map(|name| fancy_group(&captures, name));
-    fields.year = first(&["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]);
-    fields.volume = first(&["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]);
-    fields.reporter = first(&["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]);
-    fields.page = first(&["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]);
-    Some(reading)
+    Some(journal_from_groups(&|name| fancy_group(&captures, name)))
 }
 
 /// A book read from its imprint; one a chapter of a collection is found so from its style ([`apply`]).
@@ -550,95 +607,99 @@ fn book(core: &str) -> Option<Reading> {
     Some(book_from_groups(&|name| group(&captures, name)))
 }
 
+fn ca_statute_from_groups(get: &impl Fn(&str) -> Option<String>, has_schedule_label: bool) -> Option<Reading> {
+    let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "statute_grammar");
+    let fields = &mut reading.fields;
+    if let Some(series) = get("series") {
+        fields.series = Some(series);
+        fields.year = get("year");
+        // The volume as written, where it says more than its year: `1980-81`, `1975(2)`, `1986 (Supp)`.
+        fields.volume = get("volume").filter(|volume| fields.year.as_ref() != Some(volume));
+        fields.chapter = get("chapter");
+        // A schedule with no number of its own (`SO 2000, c 36, Sch`) is the chapter's one schedule.
+        fields.schedule = get("schedule")
+            .or_else(|| has_schedule_label.then(String::new));
+    } else if get("rcs_series").is_some() {
+        // The Revised Statutes of Canada written with the Supreme Court Reports' French abbreviation.
+        fields.series = Some("RSC".to_owned());
+        fields.year = get("rcs_year");
+        fields.chapter = get("rcs_chapter");
+    } else if let Some(series) = get("compiled_series") {
+        fields.series = Some(series);
+        fields.chapter = get("compiled_chapter");
+        // A chapter's regulation by its number (`RRS c E-9.1 Reg 2`).
+        if let Some(regulation) = get("compiled_regulation") {
+            fields.regulation = Some(regulation);
+            reading.authority = Some(Authority::Regulation);
+            reading.format = Some(Format::RegulationSeries);
+        }
+    } else if let Some(regnal) = get("regnal") {
+        fields.regnal = Some(regnal);
+        fields.chapter = get("regnal_chapter");
+    } else if let Some(stat_year) = get("stat_year") {
+        fields.year = Some(stat_year);
+        fields.chapter = get("stat_chapter");
+    } else {
+        reading.authority = Some(Authority::Regulation);
+        reading.format = Some(Format::RegulationSeries);
+        if let Some(oic) = get("oic_num") {
+            fields.series = Some("OIC".to_owned());
+            fields.regulation = Some(oic);
+        } else if let Some(instrument) = get("instrument") {
+            let (series, number) = instrument.split_once('/')?;
+            // A federal regulation a territory kept is its own (`SOR/78-68 NT`): the series it is filed under.
+            match get("instrument_territory") {
+                Some(territory) => {
+                    fields.series = Some(format!("{series} ({territory})"));
+                    fields.regulation = Some(format!("{number} {territory}"));
+                }
+                None => {
+                    fields.series = Some(series.to_owned());
+                    fields.regulation = Some(number.to_owned());
+                    reading.jurisdiction = Some("ca".to_owned());
+                }
+            }
+        } else if let Some(chapter) = get("consolidated_chapter") {
+            fields.series = Some("CRC".to_owned());
+            fields.chapter = Some(chapter);
+        } else if let Some(series) = get("rr_series") {
+            fields.series = Some(series);
+            fields.year = get("rr_year");
+            fields.regulation = get("rr_number");
+        } else if let Some(regulation) = get("fr_regulation") {
+            let split = regulation.rfind(char::is_whitespace)?;
+            fields.series = Some(regulation[..split].trim().to_owned());
+            fields.regulation = Some(regulation[split..].trim().to_owned());
+        } else {
+            let regulation = get("regulation")?;
+            // The number follows the instrument's word (`PEI Reg EC342/06`, `NWT Reg R-071-2022`, `YOIC 2020/68`);
+            // a series that names none (`NLR 54/02`) ends at the first digit.
+            let split = regulation.rfind("Reg").map(|at| at + 3).or_else(|| regulation.rfind("OIC").map(|at| at + 3))
+                .map(|at| {
+                    let rest = regulation[at..].trim_start_matches('.').trim_start();
+                    let rest = rest.strip_prefix("(Nu)").unwrap_or(rest);
+                    regulation.len() - rest.len()
+                })
+                .unwrap_or_else(|| {
+                    // Else at the space before the number (`CR Nu R-011-2005`), or its first digit (`NLR54/02`).
+                    let digit = regulation.find(|character: char| character.is_ascii_digit()).unwrap_or(0);
+                    regulation[..digit].char_indices().rev().find(|(_, character)| character.is_whitespace())
+                        .filter(|_| digit > 0).map_or(digit, |(at, space)| at + space.len_utf8())
+                });
+            fields.series = Some(regulation[..split].trim().trim_end_matches('.').to_owned());
+            fields.regulation = Some(regulation[split..].trim().to_owned());
+        }
+    }
+    if fields.series.as_deref().is_some_and(|series| FRENCH_SERIES.is_match(series)) {
+        reading.language = Some("fr");
+    }
+    Some(reading)
+}
+
 /// The Canadian statute and regulation citation shapes.
 fn legislation(core: &str) -> Option<Reading> {
     if let Some(captures) = whole(&STATUTE, core) {
-        let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "statute_grammar");
-        let fields = &mut reading.fields;
-        if let Some(series) = group(&captures, "series") {
-            fields.series = Some(series);
-            fields.year = group(&captures, "year");
-            // The volume as written, where it says more than its year: `1980-81`, `1975(2)`, `1986 (Supp)`.
-            fields.volume = group(&captures, "volume").filter(|volume| fields.year.as_ref() != Some(volume));
-            fields.chapter = group(&captures, "chapter");
-            // A schedule with no number of its own (`SO 2000, c 36, Sch`) is the chapter's one schedule.
-            fields.schedule = group(&captures, "schedule")
-                .or_else(|| captures.name("schedule_label").map(|_| String::new()));
-        } else if group(&captures, "rcs_series").is_some() {
-            // The Revised Statutes of Canada written with the Supreme Court Reports' French abbreviation.
-            fields.series = Some("RSC".to_owned());
-            fields.year = group(&captures, "rcs_year");
-            fields.chapter = group(&captures, "rcs_chapter");
-        } else if let Some(series) = group(&captures, "compiled_series") {
-            fields.series = Some(series);
-            fields.chapter = group(&captures, "compiled_chapter");
-            // A chapter's regulation by its number (`RRS c E-9.1 Reg 2`).
-            if let Some(regulation) = group(&captures, "compiled_regulation") {
-                fields.regulation = Some(regulation);
-                reading.authority = Some(Authority::Regulation);
-                reading.format = Some(Format::RegulationSeries);
-            }
-        } else if let Some(regnal) = group(&captures, "regnal") {
-            fields.regnal = Some(regnal);
-            fields.chapter = group(&captures, "regnal_chapter");
-        } else if let Some(stat_year) = group(&captures, "stat_year") {
-            fields.year = Some(stat_year);
-            fields.chapter = group(&captures, "stat_chapter");
-        } else {
-            reading.authority = Some(Authority::Regulation);
-            reading.format = Some(Format::RegulationSeries);
-            if let Some(oic) = group(&captures, "oic_num") {
-                fields.series = Some("OIC".to_owned());
-                fields.regulation = Some(oic);
-            } else if let Some(instrument) = group(&captures, "instrument") {
-                let (series, number) = instrument.split_once('/')?;
-                // A federal regulation a territory kept is its own (`SOR/78-68 NT`): the series it is filed under.
-                match group(&captures, "instrument_territory") {
-                    Some(territory) => {
-                        fields.series = Some(format!("{series} ({territory})"));
-                        fields.regulation = Some(format!("{number} {territory}"));
-                    }
-                    None => {
-                        fields.series = Some(series.to_owned());
-                        fields.regulation = Some(number.to_owned());
-                        reading.jurisdiction = Some("ca".to_owned());
-                    }
-                }
-            } else if let Some(chapter) = group(&captures, "consolidated_chapter") {
-                fields.series = Some("CRC".to_owned());
-                fields.chapter = Some(chapter);
-            } else if let Some(series) = group(&captures, "rr_series") {
-                fields.series = Some(series);
-                fields.year = group(&captures, "rr_year");
-                fields.regulation = group(&captures, "rr_number");
-            } else if let Some(regulation) = group(&captures, "fr_regulation") {
-                let split = regulation.rfind(char::is_whitespace)?;
-                fields.series = Some(regulation[..split].trim().to_owned());
-                fields.regulation = Some(regulation[split..].trim().to_owned());
-            } else {
-                let regulation = group(&captures, "regulation")?;
-                // The number follows the instrument's word (`PEI Reg EC342/06`, `NWT Reg R-071-2022`, `YOIC 2020/68`);
-                // a series that names none (`NLR 54/02`) ends at the first digit.
-                let split = regulation.rfind("Reg").map(|at| at + 3).or_else(|| regulation.rfind("OIC").map(|at| at + 3))
-                    .map(|at| {
-                        let rest = regulation[at..].trim_start_matches('.').trim_start();
-                        let rest = rest.strip_prefix("(Nu)").unwrap_or(rest);
-                        regulation.len() - rest.len()
-                    })
-                    .unwrap_or_else(|| {
-                        // Else at the space before the number (`CR Nu R-011-2005`), or its first digit (`NLR54/02`).
-                        let digit = regulation.find(|character: char| character.is_ascii_digit()).unwrap_or(0);
-                        regulation[..digit].char_indices().rev().find(|(_, character)| character.is_whitespace())
-                            .filter(|_| digit > 0).map_or(digit, |(at, space)| at + space.len_utf8())
-                    });
-                fields.series = Some(regulation[..split].trim().trim_end_matches('.').to_owned());
-                fields.regulation = Some(regulation[split..].trim().to_owned());
-            }
-        }
-        if fields.series.as_deref().is_some_and(|series| FRENCH_SERIES.is_match(series)) {
-            reading.language = Some("fr");
-        }
-        return Some(reading);
+        return ca_statute_from_groups(&|name| group(&captures, name), captures.name("schedule_label").is_some());
     }
     if let Some(captures) = whole(&STATUTE_TITLED, core) {
         let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
@@ -713,6 +774,17 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
                 reading
             })
         }
+        "treaty_grammar" => return treaty(core),
+        "database_grammar" => return database(core),
+        "ca_statute_grammar" => return legislation(core),
+        "titled_statute_grammar" => {
+            if let Some(captures) = whole(&STATUTE_TITLED, core) {
+                let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
+                reading.fields.year = group(&captures, "year").or_else(|| group(&captures, "title_year"));
+                return Some(reading);
+            }
+        }
+        "statute_grammar" => return us_code(core).or_else(|| legislation(core)),
         _ => {}
     }
     const PRIMARY_REASONS: [&str; 9] = [

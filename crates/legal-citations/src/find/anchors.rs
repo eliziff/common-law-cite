@@ -113,15 +113,18 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                         && readings.contains_key(hit)))
         });
         match container {
-            Some(whole) => if whole.reading.is_none() && whole.family.is_some_and(|(_, reason)| reason == "article_grammar") {
-                // A report or journal citation the named rows read is read as they read it, the block styling it.
-                let nested_key = readings
-                    .keys()
-                    .find(|span| whole.span.start <= span.start && span.end <= whole.span.end)
-                    .cloned();
-                match nested_key.and_then(|k| readings.remove(&k)) {
-                    Some(reading) => whole.reading = Some(reading),
-                    None => whole.read(value),
+            Some(whole) => if whole.family.is_some_and(|(_, reason)| reason == "article_grammar") {
+                // A report or journal citation the named rows read takes precedence over the article block's own reading.
+                let nested_key = (!readings.is_empty()).then(|| {
+                    readings
+                        .keys()
+                        .find(|span| whole.span.start <= span.start && span.end <= whole.span.end)
+                        .cloned()
+                }).flatten();
+                if let Some(reading) = nested_key.and_then(|k| readings.remove(&k)) {
+                    whole.reading = Some(reading);
+                } else if whole.reading.is_none() {
+                    whole.read(value);
                 }
                 if let Some(kind) = whole.reading.as_ref().map(|reading| reading.family().0).filter(|kind| *kind != Authority::Unknown) {
                     whole.family = Some((kind, "article_grammar"));

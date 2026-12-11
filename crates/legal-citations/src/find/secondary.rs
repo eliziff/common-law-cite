@@ -822,6 +822,11 @@ pub(super) fn secondary_hits(
                 | "cite.uk.employment-tribunal"
                 | "cite.statute.cap"
                 | "cite.ca.statute-supp"
+                | "cite.statute.titled"
+                | "cite.database"
+                | "cite.treaty"
+                | "cite.case.unreported"
+                | "cite.neutral.numberless"
                 | "cite.parliamentary.commonwealth"
                 | "cite.parliamentary.paper"
         ) || matches!(
@@ -899,10 +904,25 @@ pub(super) fn secondary_hits(
                         }
                     }
                 }
+                const ARTICLE_GROUPS: &[&str] = &[
+                    "year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year",
+                    "volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume",
+                    "hybrid_volume", "vancouver_vol", "postyear_vol",
+                    "journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal",
+                    "hybrid_journal", "vancouver_journal", "postyear_journal",
+                    "page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page",
+                ];
                 let mut out = Vec::new();
                 for w in merge_windows(windows) {
-                    for matched in JOURNAL_ARTICLE.find_all(&value[w.start..w.end]).flatten() {
-                        out.push((w.start + matched.start()..w.start + matched.end(), Vec::new()));
+                    for captures in JOURNAL_ARTICLE.captures_all(&value[w.start..w.end]).flatten() {
+                        let Some(whole) = captures.get(0) else { continue };
+                        let mut named = Vec::new();
+                        for &name in ARTICLE_GROUPS {
+                            if let Some(m) = captures.name(name) {
+                                named.push((name, w.start + m.start()..w.start + m.end()));
+                            }
+                        }
+                        out.push((w.start + whole.start()..w.start + whole.end(), named));
                     }
                 }
                 out
