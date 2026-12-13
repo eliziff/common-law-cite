@@ -199,6 +199,15 @@ fn is_geographic_party(folded: &str) -> bool {
             | "philippines" | "kenya" | "nigeria" | "south africa"
             | "belize" | "guyana" | "barbados" | "jamaica" | "trinidad" | "tobago"
             | "dominica" | "grenada" | "bahamas" | "suriname" | "london" | "paris"
+            | "new south wales" | "queensland" | "victoria" | "south australia"
+            | "western australia" | "tasmania" | "northern territory" | "australian capital territory"
+            | "holland" | "netherlands" | "belgium" | "switzerland" | "sweden" | "norway"
+            | "denmark" | "finland" | "austria" | "portugal" | "greece" | "poland"
+            | "europe" | "commonwealth"
+            | "sydney" | "melbourne" | "brisbane" | "perth" | "adelaide" | "canberra"
+            | "auckland" | "wellington" | "toronto" | "ottawa" | "montreal" | "vancouver"
+            | "dublin" | "delhi" | "mumbai" | "chennai" | "kolkata" | "lagos" | "nairobi"
+            | "johannesburg" | "pretoria" | "cape town" | "kuala lumpur" | "manila"
     )
 }
 
@@ -776,6 +785,7 @@ fn full_citation(
     if citation.form == Form::Full && citation.authority.is_legislation() {
         if let Some((pin, mut pins)) = metadata::pre_of_locator(text, previous_end, citation.full_span.start) {
             // A preceding provision is outside the title and its formal citation.
+            citation.full_span = span(text, pin.start..citation.full_span.end);
             citation.fields.pin_cite_kind = pins.first().map(|p| p.kind);
             citation.fields.pin_cite = Some(span(text, pin));
             pins.append(&mut citation.pinpoints);

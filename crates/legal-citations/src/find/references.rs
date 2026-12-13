@@ -485,16 +485,20 @@ pub(super) fn case_name_references(
                             | "Review" | "Advisory" | "Committee" | "Commission" | "Inquiry"
                             | "Panel" | "Board" | "Taskforce" | "Commentary"))
             };
+            let after_trim = text[end..line_end].trim_start_matches([' ', '\t']);
             let person_or_litigant = allow_safe && is_distinctive_party && !is_full_case_style && tail.pinpoints.is_empty() && {
                 let prev_word = text[..start].trim_end_matches([' ', '\t']).rsplit(|c: char| !c.is_ascii_alphabetic() && c != '.').next().unwrap_or("");
                 let honorific = matches!(prev_word.trim_end_matches('.'),
                     "Mr" | "Mrs" | "Ms" | "Miss" | "Dr" | "Prof" | "Professor" | "Judge" | "Justice"
                         | "Lord" | "Lady" | "Sir" | "Dame" | "Hon" | "Senator" | "President" | "Officer"
                         | "Detective" | "Sergeant" | "Constable" | "Inspector" | "Minister"
-                        | "Commissioner" | "Director" | "Attorney" | "Counsel");
-                let after_trim = text[end..line_end].trim_start_matches([' ', '\t']);
+                        | "Commissioner" | "Director" | "Attorney" | "Counsel" | "per" | "Per");
+                let next_word = after_trim.split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+                let judicial_post_nominal = matches!(next_word,
+                    "J" | "JJ" | "JA" | "JJA" | "CJ" | "ACJ" | "LJ" | "LJJ"
+                        | "MR" | "VC" | "DCJ" | "FCJ" | "SCJ" | "JSC" | "QC" | "KC" | "SC");
                 let after_low = after_trim.get(..after_trim.len().min(32)).unwrap_or("").to_ascii_lowercase();
-                honorific || [
+                honorific || judicial_post_nominal || [
                     "testified ", "signed ", "lived ", "worked ", "paid ", "told ", "asked ", "went ",
                     "drove ", "arrived ", "died ", "married ", "bought ", "sold ", "hired ", "fired ",
                     "owned ", "received ", "sent ", "wrote ", "called ", "met ", "visited ", "left ",
@@ -502,8 +506,11 @@ pub(super) fn case_name_references(
                     ", the applicant", ", the petitioner", ", the claimant", ", the accused",
                 ].iter().any(|cue| after_low.starts_with(cue))
             };
+            let followed_by_v = ["v ", "v. ", "vs ", "vs. ", "versus ", "c ", "c. "]
+                .iter()
+                .any(|sep| after_trim.get(..sep.len()).is_some_and(|head| head.eq_ignore_ascii_case(sep)));
             let context_party = allow_moderate && is_distinctive_party && !person_or_litigant
-                && tail.pinpoints.is_empty() && has_case_context_before(text, previous_end, start);
+                && !followed_by_v && tail.pinpoints.is_empty() && has_case_context_before(text, previous_end, start);
             let bare_known = is_full_case_style || (allow_moderate && (is_titled_statute_hit || context_party))
                 || (allow_aggressive && is_distinctive_party && !in_caption && !is_doc_litigant
                     && !person_or_litigant && has_precedent_frame(text, previous_end, start, end));
