@@ -218,3 +218,63 @@ fn normalize_discoverable_alias(raw: &str, explicit: bool, authority: Option<Aut
             | "applications" | "litigation" | "dispute" | "hearing" | "trial" | "referendum");
     (!excluded).then_some(short)
 }
+
+pub(crate) fn has_disqualifying_case_word(name: &str) -> bool {
+    const DISQUALIFYING: &[&str] = &[
+        "justice", "chief", "judge", "judges", "justices", "lord", "lady", "sir", "madam", "dr", "prof",
+        "plaintiff", "plaintiffs", "defendant", "defendants", "appellant", "appellants", "respondent", "respondents",
+        "applicant", "applicants", "claimant", "claimants", "intervener", "interveners", "crown", "court", "courts",
+        "tribunal", "tribunals", "board", "panel", "commission", "committee", "government", "minister", "parliament",
+        "majority", "dissent", "note", "notes", "footnote", "footnotes", "section", "sections", "article", "articles",
+        "chapter", "part", "table", "figure", "appendix", "schedule", "page", "pages", "para", "paras", "paragraph",
+        "rule", "order", "report", "act", "code", "statute", "regulation", "regulations", "charter", "constitution",
+        "convention", "treaty", "directive", "ordinance", "bylaw", "protocol", "agreement", "contract", "bill",
+        "notice", "motion", "affidavit", "affidavits", "aeic", "brief", "exhibit", "record", "transcript", "evidence",
+        "trial", "appeal", "review", "summary", "discussion", "submission", "submissions", "defence", "defense",
+        "reply", "statement", "analysis", "introduction", "conclusion", "background", "facts", "issue", "issues",
+        "reasons", "holding", "decision", "judgment", "ibid", "id", "supra", "infra", "above", "below", "op",
+    ];
+    name.split_whitespace().any(|raw| {
+        let w = raw.trim_matches(|c: char| !c.is_alphabetic());
+        DISQUALIFYING.iter().any(|d| w.eq_ignore_ascii_case(d))
+    })
+}
+
+/// Case and legislation short-name spellings later text can refer back to: explicit short forms,
+/// styles, dotted/undotted Crown forms, stripped corporate suffixes, and party names.
+pub(crate) fn case_reference_names(citation: &Citation) -> Vec<String> {
+    let mut names = Vec::new();
+    for name in crate::resolve::candidate_names(citation) {
+        if name.chars().count() < 3
+            || !name.chars().next().is_some_and(char::is_uppercase)
+            || crate::find::generic_party(&name)
+        {
+            continue;
+        }
+        if let Some(rest) = name.strip_prefix("R. v. ").or_else(|| name.strip_prefix("R v ")) {
+            names.extend([format!("R v {rest}"), format!("R. v. {rest}")]);
+        } else if let Some(rest) = name.strip_prefix("R. c. ").or_else(|| name.strip_prefix("R c ")) {
+            names.extend([format!("R c {rest}"), format!("R. c. {rest}")]);
+        }
+        if citation.authority == Authority::Case {
+            let push_clean = |raw: &str, min_chars: usize, out: &mut Vec<String>| {
+                let s = raw.trim();
+                let ok = (s.split_whitespace().count() >= 2 || s.chars().count() >= min_chars)
+                    && s.chars().next().is_some_and(char::is_uppercase)
+                    && !crate::find::generic_party(s)
+                    && !has_disqualifying_case_word(s);
+                if ok { out.push(s.to_owned()); }
+            };
+            if let Some(stripped) = [" Limited", " Ltd.", " Ltd", " Inc.", " Inc", " Corp.", " Corp", " LLP", " LLC", " PLC", " Co."]
+                .iter().find_map(|sfx| name.strip_suffix(sfx))
+            {
+                push_clean(stripped.trim_end_matches([',', ' ']), 6, &mut names);
+            }
+            if let Some(rest) = name.strip_prefix("In re ").or_else(|| name.strip_prefix("In Re ")).or_else(|| name.strip_prefix("Re ")) {
+                push_clean(rest, 3, &mut names);
+            }
+        }
+        names.push(name);
+    }
+    names
+}
