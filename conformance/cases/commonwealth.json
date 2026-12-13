@@ -2179,8 +2179,14 @@
      {
       "form": "full",
       "fullSpan": {
-       "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff (discussing the berth)"
+       "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff"
       },
+      "parentheticals": [
+       {
+        "kind": "explanatory",
+        "content": "discussing the berth"
+       }
+      ],
       "pinpoints": [
        {
         "kind": "paragraph",
@@ -2190,7 +2196,7 @@
      }
     ]
    },
-   "note": "A pinpoint's 'ff' (and following) belongs to it, and the parenthetical after it to the citation."
+   "note": "The pinpoint includes 'ff'. The gold rubric excludes the following explanation from the citation but retains it as metadata."
   },
   {
    "name": "bill/title-ends-with-its-sentence",

@@ -9,6 +9,7 @@
     {
       "id": "cite.relaxed.article",
       "source": {
+        "captures": true,
         "authority": "journal",
         "reason": "relaxed_article_grammar",
         "linear": true,
@@ -47,6 +48,7 @@
     {
       "id": "cite.relaxed.unpaged-article",
       "source": {
+        "captures": true,
         "authority": "journal",
         "reason": "relaxed_unpaged_article_grammar",
         "linear": true,

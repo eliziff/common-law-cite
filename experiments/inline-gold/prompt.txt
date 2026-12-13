@@ -1,0 +1,42 @@
+You are creating ground truth for a dataset of source citations in legal texts. The ground truth is meant to (1) mark every source/citation, (2) mark every cross-reference to a source/citation, and (3) mark every pinpoint to a source/citation.
+
+EVERY source counts. Mark every cited source as a citation. This is not just about cases and legislation, literally anything that is CITED must be marked, because this is training gold for a CITATION detector/crossreferencer. Now, your clanker self might be thinking "oh this cites an affidavit.. oh this cites an informal interlocutory order in the same litigation... that's not a real source" SHUT THE FUCK UP!!! I said EVERY CITATION.
+
+Include EVERY repeat, short, or partial/dangling reference that points to a cited source—never skip one for lacking a full name on that line. Illustrative examples (not a closed list): bare `Id.`, `Ibid.`, `supra`, `op. cit.`, short source names (`Smith` referring to a cited decision, `the Act`, `the statute`, or `the Agreement` when citing provisions of a party's contract—but NOT a defined term used merely to refer to a party, person, or defined event in the litigation, since those are not sources), and bare or dangling locators tied to a prior authority (`§ 546(e)`, `s 12`, `art. 6`, `rule 4`, `para. 18`, `at [14]`).
+
+Do NOT mark the document's own header, caption, docket number, or running page title, and do NOT mark internal cross-references to the current document itself (e.g. `see Part II above`, `as noted at para 12 above`)—only sources cited by the document.
+
+Return every citation on the numbered lines below for `{doc_id}` in strict left-to-right reading order using the required JSON schema (`{"mentions": [...]}`). Split parallel, compound, and procedural-history citations into separate mention objects.
+
+Field guide:
+- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
+{local_rules}- `line`: 1-based line number from `N | ...` below where the citation starts.
+- `role`: `"src"` (full or parallel citation to a source), `"ref"` (cross-reference: `Id.`, `Ibid.`, `supra`, short reporter cite, bare name ref, or dangling pinpoint), or `"toa"` (entry inside a Table or List of Authorities).
+- `auth`: integer ID shared by every mention of the same source (`src`, `ref`, and `toa`). Give every identifiable source an integer ID even if cited once; use `null` ONLY if a reference cannot be tied to any source. Separate decisions in a procedural-history chain get distinct integer IDs.
+- `type`: emit ONCE on the first `src` object of each `auth` (`"case"` decisions, `"leg"` statutes/constitutions/regulations/rules/treaties/bills/practice directions, `"sec"` journals/books/reports/legislative debates & committee reports (e.g. `Cong. Rec.`, `S. Rep.`, Law Commission reports)/dictionaries/news/web, `"rec"` formal/evidentiary record citations—affidavits/exhibits/transcripts/pleadings/orders/expert reports, or contracts/deeds/wills/letters/diaries cited by date, exhibit tag, or specific clause/entry, NOT bare narrative mentions like `"her Will"` or `"his diary"`), otherwise `null`.
+- `text`: copy the citation verbatim from the document, inserting the inline tags described below. Include all original characters between tagged fields. Copy only the citation itself unless additional surrounding text is necessary to distinguish identical occurrences on the same line. Leave that surrounding text untagged. Use `\n` for boundaries between numbered lines, omitting the line numbers and separators.
+- `<name>...</name>`: exact style of cause or source title as written (`"R v Jordan"`, `"Criminal Code"`, `"Canadian Charter of Rights and Freedoms"`, `"Jordan"`, `"Affidavit of Jane Doe"`, `"Ex. D1"`); exclude introductory articles from legislative names, including bare and abbreviated references. In `s. 4(1) of the Act`, mark `s. 4(1)` as the pinpoint and `Act` as the name. Keep articles that are part of a formal title, such as `An Act to amend …`. For authored articles or books, include the author before the title as written (e.g., `"Orin S. Kerr, Cybercrime's Scope: ..."`). Omit if absent.
+- `<cite>...</cite>`: exact citation body INCLUDING court/date parentheticals (`"2016 SCC 27"`, `"[2016] 1 SCR 631"`, `"2004 CanLII 12345 (ON CA)"`, `"RSC 1985, c C-46"`, `"Id."`, `"supra note 4"`). Omit if absent (including for statutes, treaties, record documents, or exhibit tags like `"Ex. D1"` cited by title/label alone without a reporter/volume code). Exclude judicial attribution from both the citation and the pinpoint. If it separates pinpoints, tag each separately. Exclude leading signals (`See`, `Cf.`) and prose explanatory parentheticals (`(holding that ...)`).
+- `<pin>...</pin>`: exact pinpoint phrase directly attached to this citation (`"at para 46"`, `"s 718"`, `"section 7"`, `"ss 7, 11(b)"`, `"§ 546(e)"`). Omit if absent. Keep contiguous pinpoint lists in one `pin`; when a pinpoint sits before a court/date parenthetical, keep the full citation in `cite` and nest the `pin` tag around the pinpoint itself. If a pinpoint appears later after intervening prose or another citation, emit it as a separate `ref` mention with the same `auth` rather than attaching it here.
+- `<short>...</short>`: exact explicit short-form definition attached to this citation (`"[Jordan]"`, `"(\"the Code\")"`). Omit if absent.
+- `hist`: array of procedural-history links (`[{"of": 1, "cue": "aff'd"}]` on the history citation, or `[{"of": null, "cue": "leave to appeal to SCC refused"}]` on the principal row when a history tail has no citation of its own), or `[]`. Mark each corresponding cue in `text` with `<cue1>...</cue1>`, `<cue2>...</cue2>`, etc., in array order.
+- `quoted`: `true` ONLY when this citation appears inside text quoted from another source, otherwise `false`.
+
+Removing the inline tags from `text` MUST yield an exact, contiguous excerpt of the document that occurs uniquely starting on the specified line. Preserve spelling, capitalization, punctuation, and whitespace exactly. Tag the actual occurrence of each field.
+
+Examples (inside `mentions`):
+- {"line":42,"internal":false,"role":"src","auth":1,"type":"case","text":"<name>R v Jordan</name>, <cite>2016 SCC 27</cite> <pin>at para 46</pin> <short>[Jordan]</short>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":1,"type":null,"text":"<cite>[2016] 1 SCR 631</cite>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":2,"type":"case","text":"<cue1>aff'd</cue1> <cite>2020 SCC 5</cite>","hist":[{"of":1,"cue":"aff'd"}],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":4,"type":"leg","text":"<name>Criminal Code</name>, <cite>RSC 1985, c C-46</cite>, <pin>s 718</pin> <short>(\"the Code\")</short>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":5,"type":"leg","text":"<pin>section 7</pin> of the <name>Canadian Charter of Rights and Freedoms</name>","hist":[],"quoted":false}
+- {"line":42,"internal":true,"role":"src","auth":6,"type":"rec","text":"<name>Affidavit of Jane Doe</name>, <pin>at para 14</pin>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":7,"type":"case","text":"<cite>2018 ONCA 12</cite>, <cue1>leave to appeal to SCC refused</cue1>","hist":[{"of":null,"cue":"leave to appeal to SCC refused"}],"quoted":false}
+- {"line":42,"internal":false,"role":"src","auth":8,"type":"case","text":"<name>R v Morin</name>, <cite>[1992] 1 SCR 771</cite>","hist":[],"quoted":true}
+- {"line":42,"internal":false,"role":"ref","auth":1,"type":null,"text":"<name>Jordan</name> <pin>at para 12</pin>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"ref","auth":1,"type":null,"text":"<name>Jordan</name>, <cite>supra note 4</cite>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"ref","auth":1,"type":null,"text":"<cite>Id.</cite> <pin>at 45</pin>","hist":[],"quoted":false}
+- {"line":42,"internal":false,"role":"ref","auth":4,"type":null,"text":"<pin>§ 546(e)</pin>","hist":[],"quoted":false}
+
+DOCUMENT LINES (`{doc_id}`):
+{numbered_lines}

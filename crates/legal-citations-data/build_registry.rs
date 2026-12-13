@@ -332,7 +332,8 @@ fn compile_grammar_literals(out: &Path, extractors: Option<&Value>) {
     };
     let mut ids: Vec<String> = legal_grammar::load_tables().expect("grammar corpus").keys().cloned().collect();
     ids.sort();
-    let mut entries = Vec::with_capacity(ids.len() * 8);
+    let mut entries = Vec::with_capacity(ids.len() * 10);
+    let mut requirements = Vec::new();
     for id in &ids {
         entries.push(text.id(id));
         entries.extend(push_run(ok(legal_grammar::ecmascript_table_entry_literals(id)), &mut text));
@@ -340,6 +341,19 @@ fn compile_grammar_literals(out: &Path, extractors: Option<&Value>) {
         entries.extend(push_run(ok(legal_grammar::ascii_bounded_table_entry_literals(id)), &mut text));
         entries.push(legal_grammar::ecmascript_table_entry_leading_group(id).ok().flatten()
             .map_or(u32::MAX, |leading| text.id(&leading)));
+        // A branch with no necessary literal makes screening the entire form unsafe.
+        let start = requirements.len() / 3;
+        let branches = legal_grammar::source_branches(id).expect("source literals");
+        if branches.iter().all(|branch| !branch.required.is_empty()) {
+            for (branch, alternative) in branches.iter().enumerate() {
+                for (group, words) in alternative.required.iter().enumerate() {
+                    for word in words {
+                        requirements.extend([branch as u32, group as u32, text.id(word)]);
+                    }
+                }
+            }
+        }
+        entries.extend([start as u32, (requirements.len() / 3 - start) as u32]);
     }
     let mut ext_rows = Vec::new();
     for extractor in extractors.into_iter().flat_map(|data| data["extractors"].as_array().unwrap()) {
@@ -353,7 +367,7 @@ fn compile_grammar_literals(out: &Path, extractors: Option<&Value>) {
     }
     let [offsets, arena] = text.sections();
     std::fs::write(out.join("grammar-literals.bin"),
-        blob(&[offsets, arena, rows(&entries, 8), rows(&ext_rows, 2), words(pool)])).expect("compiled grammar literals");
+        blob(&[offsets, arena, rows(&entries, 10), rows(&ext_rows, 2), words(pool), rows(&requirements, 3)])).expect("compiled grammar literals");
 }
 
 /// The extractors as the blob src/us_extractors.rs reads: strings (sections 0 and 1); extractor rows (2) of pattern,

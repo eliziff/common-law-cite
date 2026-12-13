@@ -70,9 +70,9 @@ impl FastRegex {
         }
     }
 
-    fn captures_iter_into<'t>(
+    fn captures_iter_into(
         &self,
-        text: &'t str,
+        text: &str,
         mut on_match: impl FnMut(Range<usize>, Option<Range<usize>>, Vec<(String, Range<usize>)>),
     ) {
         match self {
@@ -429,13 +429,13 @@ fn compile(index: usize, selection: &Selection) -> Shape {
     // A citation by volume that states no year of its own may follow the year its writer gives, and its volume may
     // carry an issue.
     let conventions = &DATA.conventions;
+    // Paragraph reports may put an optional volume before the name.
+    let head_needs_digit = head.starts_with(conventions.volume);
     let mut head = head.to_owned();
     if let Some(rest) = head.strip_prefix(conventions.volume) {
         head = format!("{}{}{rest}", conventions.volume, conventions.issue);
         if !head.contains("(?P<year") { head = format!("(?:{})?{head}", conventions.year_before); }
     }
-    let head_needs_digit = !head.is_empty()
-        && (head.contains(r"\d") || head.contains("[0-9]") || head.contains("(?P<volume") || head.contains("(?P<year"));
     let (head, tail) = (legal_grammar::spaced(&head), legal_grammar::spaced(tail));
     // Eyecite's short form: "at" (and "p.", "page") before the page.
     let short_tail = tail.replace("(?P<page>", r"(?P<__short_at>at)\s?(?:p(?:\.|age)?)? (?P<page>");
@@ -552,8 +552,7 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
                 return;
             }
             if !selection.roman_pages
-                && !text[raw_end..(raw_end + 64).min(text.len())]
-                    .as_bytes()
+                && !text.as_bytes()[raw_end..(raw_end + 64).min(text.len())]
                     .iter()
                     .any(|&b| b.is_ascii_digit() || b == b'_')
             {

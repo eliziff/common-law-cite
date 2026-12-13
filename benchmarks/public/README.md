@@ -1,6 +1,6 @@
 # Public Multi-Jurisdictional Citation Benchmark
 
-Redistributable multi-jurisdictional benchmark for `common-law-cite` covering **4,096 born-digital legal documents** across **16 jurisdictions** (`256` per jurisdiction: `192` judgments + `64` non-judgments spanning briefs/factums, law reform and regulatory reports, Advocate General opinions, and open-access legal scholarship), plus a **256-document QC-verified subset** ([`starter_16.jsonl`](starter_16.jsonl), `16` per jurisdiction: `12` judgments + `4` non-judgments).
+Redistributable multi-jurisdictional benchmark for `common-law-cite` covering **4,096 born-digital legal documents** across **16 jurisdictions** (`256` per jurisdiction: `192` judgments + `64` non-judgments spanning briefs/factums, law reform and regulatory reports, Advocate General opinions, and open-access legal scholarship). The first 16 gold rows per jurisdiction cover 12 judgments and 4 other documents.
 
 Raw binaries and downloaded originals stay in `%LOCALAPPDATA%/OpenLegalData/corpus` (indexed by SHA-256 in `corpus.sqlite`). Extracted LF UTF-8 plain text (PDFs extracted via `legal-pdf-parser`) and per-document manifests live here. Each row in [`manifests/<jur>.jsonl`](manifests/) carries the document's `source_url`, `sha256`, `text_reader`, `bucket`, and upstream `license`.
 
@@ -33,18 +33,44 @@ Raw binaries and downloaded originals stay in `%LOCALAPPDATA%/OpenLegalData/corp
    - `us` / `uk` **`CC BY-NC-ND` (8 docs):** 7 *University of Pittsburgh Law Review* articles in `us` carry `CC BY-NC-ND 3.0`, and 1 *SCRIPTed* article (`uk-doaj-scripted-a-journal-of-la-2026-78230`) carries `CC BY-NC-ND 4.0`.
    - `za` / `ph` / `my` **`CC BY-SA 4.0` (29 docs):** 22 South African SCA judgments from `dsfsi/zasca-sum` (`huggingface.co`), 4 `ph` scholarship docs, and 3 `my` scholarship docs carry `CC BY-SA 4.0` (share-alike).
    - **Canadian court notices:** A2AJ-sourced Canadian federal/ONCA judgments retain upstream court reproduction notices: they are unofficial reproductions not affiliated with or endorsed by the courts or Government of Canada, and downstream users remain responsible for any publication bans, statutory anonymity rules, or privacy obligations.
-   - **Manifest completeness & `starter_16.jsonl`:** All 4,096 rows in `manifests/*.jsonl` have non-empty `license` fields (0 blank). Only 3 older local US district PDFs in `manifests/us.jsonl` (`us-court-ilnd-360networks`, `us-court-txsd-omni`, `us-court-txsd-westport`) lack `source_url`, and none of those 3—nor any `CC BY-NC`, `CC BY-NC-ND`, or `CC BY-SA` document—are included in [`starter_16.jsonl`](starter_16.jsonl). All 256 [`starter_16.jsonl`](starter_16.jsonl) rows have complete `license`, `source_url`, 4-digit `era`, human-readable `title`, `text_reader`, `subjurisdiction`, and `sha256`.
+   - **Manifest completeness** All 4,096 rows have license information. Three US district court documents lack source URLs (`us-court-ilnd-360networks`, `us-court-txsd-omni` and `us-court-txsd-westport`).
 
 2. **Upstream Dataset Attribution:** We gratefully acknowledge the open legal data projects and institutional repositories whose collections underpin this corpus: Open Australian Legal Corpus (OALC, `CC BY 4.0`), NSW Caselaw Open Licence / `corto-ai/nsw-caselaw`, A2AJ Canadian Legal Data, Free Law Project / CourtListener, Indian High Court Judgments on AWS Open Data (`CC BY 4.0`), EUR-Lex (Decision 2011/833/EU), Council of Europe ECtHR HUDOC, OpenLaw NZ, MakiniAI / Kenya Law Corpus, IHRDA African Human Rights Case Law Analyser, DSFSI ZASCA-Sum (`CC BY-SA 4.0`), SciELO South Africa, LawPhil, HKLII, Singapore eLitigation, and DOAJ / OJS open-access legal journals.
+
+## Gold versions
+
+- Version 3 uses [tagged excerpts](../../experiments/citation-forms/README.md) in [gold/version3](gold/version3/). The first batch uses the same 16 texts per jurisdiction as the previous QC sample. Each JSONL row carries the document ID, the SHA-256 of the exact source text, the model and its `mentions`. The archived provider reply stays private when a reviewer corrects a row.
+- [Version 2](gold/version2/) contains the 428 previous annotations and their [rubric](gold/version2/GOLD_RUBRIC.md). Both versions share the manifests and source texts.
+- Version 1 is the older corpus and annotations in the private archive at `benchmarks/local-data/archive/version1`.
+
+Run `gold-packets status` for version 3 counts. The [batch instructions](../../experiments/citation-forms/README.md#version-3) describe how to resume inference and import checked results.
+
+## Scoring version 2
+
+Run `gold-packets score --gold benchmarks/public/gold/version2 --manifest benchmarks/public/manifests` from the repository root for all version 2 documents. Add `--limit-per-jurisdiction 16` for the 256-document QC sample. The scorer selects rows in gold file order and joins the manifests by document ID. For one jurisdiction, pass its two JSONL files instead of the directories.
+
+`score` reports exact detection recall in `recall_by_scope`. External mentions determine the headline score. Internal mentions are a separate diagnostic on the same parser output. Add `--scoped` to give the parser each document's jurisdiction where supported.
+
+Gold supplies the roles. Introductions, repeats, parallel citations and standalone names use the annotated `source_role`. Sources without this label count under `unlabeled_source`. References and table entries have their own counts.
+
+### Citations inside and outside quotations
+
+Both `score` and `score-spans` split external results into `quoted` and `unquoted` using the gold flag on each mention. Both groups count toward the totals.
+
+- `recall_by_quotation` reports exact matches for all printed citations and for each role. A phrase referring to several authorities counts once for detection.
+- `resolution_by_quotation` groups links by the location of the reference. An unquoted reference to a case cited inside a quotation counts under `unquoted`. Each target is checked separately against the entire document.
+
+### Lookup information
+
+`lookup.by_identifier` checks the exact text and positions of identifiers explicitly marked in gold. For example, a reporter identifier can mark just `700 F.3d 297` in `700 F.3d 297, 302 (7th Cir. 2012)`. Sources without annotated identifiers remain in headline recall and appear under `sources_without_identifiers`. `case_style` measures the printed case name separately. `references_by_fields` groups references by the fields present in gold.
 
 ## Repository Layout
 
 - `manifests/<jur>.jsonl`: 16 per-jurisdiction manifests (256 rows each, 4,096 total) with `id`, `sha256`, `corpus_path`, `bucket`, `jurisdiction`, `subjurisdiction`, `court_level`, `court`/`reporter`, `era`, `text_reader`, `source_url`, and `license`.
-- [`starter_16.jsonl`](starter_16.jsonl): 256 QC-verified documents (`16` per jurisdiction: `12` judgments + `4` non-judgments) curated for clean reading order, source diversity, and complete provenance.
 - [`qc_flags.jsonl`](qc_flags.jsonl): Automated QC audit flagging 949 corpus documents for reading-order inversions, mid-sentence footnotes, margin-letter furniture, HTML inline splits, flattened lines, font/OCR corruption, or near-duplicates.
-- `text/<id>.txt`: Sole canonical LF UTF-8 plain text for the v2 benchmark (PDFs extracted via `legal-pdf-parser`).
-- `units/<id>.json`: Legacy v1 archive only (no v2 manifest references `units_file`).
-- [`GOLD_RUBRIC.md`](GOLD_RUBRIC.md) & `gold/`: `DocGold` annotation rubric and ground-truth directory, managed and scored via `gold-packets` (`crates/legal-citations-cli/src/bin/gold_packets/`).
+- `text/<id>.txt`: Canonical LF UTF-8 plain text for versions 2 and 3 (PDFs extracted via `legal-pdf-parser`).
+- `units/<id>.json`: Version 1 archive only.
+- `gold/version3/<jur>.jsonl`: Current annotations. Use the document ID to join each record to its manifest.
 - [`synth/`](synth/) & [`generate_synth.py`](generate_synth.py): Synthetic "messy drafts" covering 6 citation style guides with injected author citation errors.
 - [`admit_doc.py`](admit_doc.py): Programmatic corpus admission gate and `corpus.sqlite` registrar.
 - [`sources.json`](sources.json) & [`register_corpus.py`](register_corpus.py): Initial seed source list and registration helper.

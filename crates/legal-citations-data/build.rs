@@ -68,7 +68,7 @@ fn compiled_grammar() -> Vec<u8> {
 
     let sha256: String = {
         use sha2::{Digest, Sha256};
-        Sha256::digest(&serde_json::to_vec(&corpus).unwrap())
+        Sha256::digest(serde_json::to_vec(&corpus).unwrap())
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect()
@@ -109,15 +109,20 @@ fn compiled_grammar() -> Vec<u8> {
                 let flags = strings.id(flags_str);
                 let rust = u32::from(entry.get("rust").and_then(|v| v.as_bool()).unwrap_or(false));
 
-                let (has_source, authority, reason, guides_start, guides_len, linear) =
-                    if let Some(source) = entry.get("source").filter(|v| !v.is_null()) {
-                        let start = str_pool.len() as u32;
-                        if let Some(guides) = source.get("guides").and_then(|v| v.as_array()) {
-                            for g in guides {
-                                str_pool.push(strings.id(g.as_str().unwrap()));
-                            }
+                let mut list = |key: &str| {
+                    let start = str_pool.len() as u32;
+                    if let Some(values) = entry["source"].get(key) {
+                        for value in values.as_array().unwrap_or_else(|| panic!("{}: source.{key} must be an array", entry["id"])) {
+                            str_pool.push(strings.id(value.as_str().expect("source list item must be a string")));
                         }
-                        let len = str_pool.len() as u32 - start;
+                    }
+                    (start, str_pool.len() as u32 - start)
+                };
+                let (guides_start, guides_len) = list("guides");
+                let (jurisdictions_start, jurisdictions_len) = list("jurisdictions");
+                let (has_source, authority, reason, source_flags) =
+                    if let Some(source) = entry.get("source").filter(|v| !v.is_null()) {
+                        let captures = source.get("captures").is_some_and(|v| v.as_bool().expect("source.captures must be boolean"));
                         let is_linear = u32::from(match source.get("linear").and_then(|v| v.as_bool()) {
                             Some(explicit) => explicit,
                             None => legal_grammar::can_compile_linear(pat_str, flags_str, &current_defs),
@@ -134,12 +139,10 @@ fn compiled_grammar() -> Vec<u8> {
                             1u32,
                             strings.id(source["authority"].as_str().unwrap()),
                             strings.id(source["reason"].as_str().unwrap()),
-                            start,
-                            len,
-                            is_linear | (is_relaxed << 1) | (prefix_bits << 2),
+                            is_linear | (is_relaxed << 1) | (prefix_bits << 2) | (u32::from(captures) << 4),
                         )
                     } else {
-                        (0u32, strings.id(""), strings.id(""), 0, 0, 0)
+                        (0u32, strings.id(""), strings.id(""), 0)
                     };
 
                 let canonical = entry.get("canonical");
@@ -177,8 +180,9 @@ fn compiled_grammar() -> Vec<u8> {
 
                 entry_rows.extend([
                     id, table_idx as u32, pattern, flags, rust,
-                    has_source, authority, reason, guides_start, guides_len, linear,
+                    has_source, authority, reason, guides_start, guides_len, source_flags,
                     lower_start, lower_len, strip_start, strip_len, map_start, map_len,
+                    jurisdictions_start, jurisdictions_len,
                 ]);
             }
         }
@@ -191,7 +195,7 @@ fn compiled_grammar() -> Vec<u8> {
         words([format_id, sha256_id]),
         rows(&table_rows, 3),
         rows(&def_rows, 2),
-        rows(&entry_rows, 17),
+        rows(&entry_rows, legal_grammar::ENTRY_WIDTH),
         words(str_pool),
         rows(&strip_pool, 2),
         rows(&map_pool, 3),

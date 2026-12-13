@@ -1,0 +1,71 @@
+{
+  "title": "Tagged citation gold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorities", "mentions"],
+  "properties": {
+    "authorities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["case", "leg", "rec", "journal", "book", "sec"]
+          }
+        }
+      }
+    },
+    "mentions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["auth", "line", "text"],
+            "properties": {
+              "auth": { "type": ["integer", "null"], "minimum": 1 },
+              "role": { "type": "string", "enum": ["intro", "repeat", "toa"] },
+              "internal": { "type": "boolean", "enum": [true] },
+              "quoted": { "type": "boolean", "enum": [true] },
+              "line": { "type": "integer", "minimum": 1 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["auth", "forms"],
+            "properties": {
+              "auth": { "type": ["integer", "null"], "minimum": 1 },
+              "role": { "type": "string", "enum": ["intro", "repeat", "toa"] },
+              "internal": { "type": "boolean", "enum": [true] },
+              "quoted": { "type": "boolean", "enum": [true] },
+              "forms": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["line", "text"],
+                    "properties": {
+                      "line": { "type": "integer", "minimum": 1 },
+                      "text": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

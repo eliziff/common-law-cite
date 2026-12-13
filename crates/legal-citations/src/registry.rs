@@ -714,7 +714,7 @@ impl Journal {
         }
         let Some(volume) = volume else { return true };
         let anchors = self.anchors();
-        let before = anchors.iter().filter(|a| a.volume() < volume).map(|a| a.year()).max();
+        let before = anchors.iter().filter(|a| a.volume() < volume).map(VolumeYear::year).max();
         let after = anchors.iter().filter(|a| a.volume() > volume).map(|a| a.last_year().unwrap_or_else(|| a.year())).min();
         before.is_none_or(|first| first <= year) && after.is_none_or(|last| year <= last)
     }
@@ -874,8 +874,8 @@ impl Registry {
         self.surface_row(&self.court_by_surface, surface).is_some()
     }
 
-    pub fn any_court_by_surface(&self, surface: &str, mut pred: impl FnMut(Court) -> bool) -> bool {
-        self.surface_idx_run(&self.court_by_surface, surface).map(Court).any(|c| pred(c))
+    pub fn any_court_by_surface(&self, surface: &str, pred: impl FnMut(Court) -> bool) -> bool {
+        self.surface_idx_run(&self.court_by_surface, surface).map(Court).any(pred)
     }
 
     pub fn courts_by_surface(&self, surface: &str) -> Vec<Court> {
@@ -1032,8 +1032,8 @@ impl Registry {
         self.surface_row(&self.journal_by_surface, surface).is_some()
     }
 
-    pub fn any_journal_by_surface(&self, surface: &str, mut pred: impl FnMut(Journal) -> bool) -> bool {
-        self.surface_idx_run(&self.journal_by_surface, surface).map(Journal).any(|j| pred(j))
+    pub fn any_journal_by_surface(&self, surface: &str, pred: impl FnMut(Journal) -> bool) -> bool {
+        self.surface_idx_run(&self.journal_by_surface, surface).map(Journal).any(pred)
     }
 
     pub fn journals_by_surface(&self, surface: &str) -> Vec<Journal> {
@@ -1113,7 +1113,7 @@ fn try_source_blob() -> Option<&'static serde_json::Value> {
                 .expect("compiled source registry");
             Some(serde_json::from_slice(&bytes).expect("compiled source registry"))
         });
-        return SOURCE.as_ref();
+        SOURCE.as_ref()
     }
     #[cfg(not(feature = "registry-source"))]
     None

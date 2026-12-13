@@ -21,6 +21,7 @@
 use legal_citations_data as _;
 pub mod annotate;
 pub mod authorities;
+pub(crate) mod authority_table;
 pub mod aliases;
 pub mod api;
 pub mod classify;
@@ -36,6 +37,9 @@ pub use legal_citations_model as model;
 mod linked;
 pub mod named;
 pub mod parallel;
+mod readers;
+use readers::read_each;
+pub use readers::submit_read;
 pub mod reference_names;
 pub mod registry;
 pub mod resolve;
@@ -108,7 +112,7 @@ fn warm_sample() {
     }
     let call = |method: &str, request: serde_json::Value| api::call_value(method, request).expect("warm-up call");
     let extracted = call("extract", serde_json::json!({"text": WARM_SAMPLE,
-        "options": {"notes": notes, "splitTier": "safe"}}));
+        "options": {"notes": notes, "detectionTier": "safe", "resolutionTier": "safe"}}));
     call("authorities", serde_json::json!({"citations": extracted["citations"], "authorities": extracted["authorities"]}));
     source::quoted_titles(WARM_SAMPLE);
 }
@@ -129,16 +133,11 @@ pub enum OffsetUnit {
     Utf16,
 }
 
-/// How far a note splitter's references are linked where the evidence is incomplete
-/// ([`Options::split_tier`]): `safest` links the fewest references wrongly, `safe` links what a reference's own note and
-/// words support, `moderate` also reads a supra by its name where the note it numbers cites another work, and
-/// `aggressive` also continues an ibid from the last source of a note that names several. Every tier also splits notes
-/// into source rows ([`source::split_notes`]): a semicolon inside brackets or quotes,
-/// a sentence that cites nothing with the source after it, a supra with its name, a citation whole.
+/// How aggressively citations are discovered or resolved ([`Options::detection_tier`], [`Options::resolution_tier`]).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub enum SplitTier {
+pub enum Tier {
     Safest,
     #[default]
     Safe,
@@ -188,8 +187,9 @@ pub struct Options {
     pub resolve: bool,
     /// Group parallel citations.
     pub parallel: bool,
-    /// Treat each `\n\n`-separated block, or each entry of [`Options::notes`],
-    /// as a footnote whose number `supra note N` can refer to.
+    /// Footnote bodies and call positions in the input text. When absent,
+    /// numbered cross-references may use notes paired by legal-structure.
+    /// An explicit empty list disables automatic note pairing.
     pub notes: Option<Vec<NoteRange>>,
     /// Optional structural unit spans (`caption`, `toc`, `authorityList`, `heading`, `body`, `footnote`, `index`)
     /// from an upstream layout/structure parser. When absent, lightweight text heuristics apply.
@@ -241,12 +241,14 @@ pub struct Options {
     /// ("Oakes at 138" … "R v Oakes, [1986] 1 SCR 103") as a reference to it, which has no
     /// earlier citation. Eyecite reads references only after the full citation.
     pub early_references: bool,
-    /// How far references are linked ([`SplitTier`], safe by default). A document's notes are read as their rows: an ibid
+    /// How broadly citation forms and back-references are detected ([`Tier`], safe by default).
+    pub detection_tier: Tier,
+    /// How far references are linked ([`Tier`], safe by default). A document's notes are read as their rows: an ibid
     /// continues from the last part that is a source, past prose, a part inside another part's parentheses and a
     /// decision's subsequent history, or from the part its own name names in the note before; a supra whose numbered
     /// note cites another work, or none, is read by its name.
-    pub split_tier: SplitTier,
-    /// The linking rules a split tier's references resolve with, each its own mechanism ([`Linking`]);
+    pub resolution_tier: Tier,
+    /// The linking rules a resolution tier resolves with, each its own mechanism ([`Linking`]);
     /// absent, the tier's own.
     pub linking: Option<Linking>,
     /// What the host knows of works' extents ([`Extent`]), which [`Linking::locators`] reads, whichever
@@ -254,7 +256,7 @@ pub struct Options {
     pub extents: Vec<Extent>,
 }
 
-/// The mechanisms a split tier links references with, each on its own so that tiers compose them:
+/// The mechanisms a resolution tier links references with, each on its own so that tiers compose them:
 /// readers and matchers that find what a reference's words name, generators that link where those
 /// words alone leave a reference open, and vetoes that refuse a link its locators rule out.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -326,22 +328,22 @@ impl Linking {
     /// ibid after a note of several works continuing the one its pinpoint fits; a short form written with a pinpoint
     /// after its work, and a locator written outside every citation, a reference; a web address beside another citation
     /// of its part where that work is read.
-    pub fn for_tier(tier: SplitTier) -> Self {
+    pub fn for_tier(tier: Tier) -> Self {
         let moderate = Self {
             name_matching: true, short_forms: true, descriptive_names: true, body_names: true, body_citation_names: true,
             bare_mentions: true, implied_ibid: true, note_best_fit: true, principal_statute: true,
             ..Self::default()
         };
         match tier {
-            SplitTier::Safest => Self { locators: true, confirmed_drift: true, ..Self::default() },
-            SplitTier::Safe => Self { locators: true, ..Self::default() },
-            SplitTier::Moderate => Self { renumbered_notes: true, ..moderate },
-            SplitTier::Aggressive => Self { party_names: true, inferred_short_forms: true, ..moderate },
+            Tier::Safest => Self { locators: true, confirmed_drift: true, ..Self::default() },
+            Tier::Safe => Self { locators: true, ..Self::default() },
+            Tier::Moderate => Self { renumbered_notes: true, ..moderate },
+            Tier::Aggressive => Self { party_names: true, inferred_short_forms: true, ..moderate },
         }
     }
 
     /// The mechanisms a host names, else its tier's.
-    pub(crate) fn chosen(linking: Option<&Linking>, tier: SplitTier) -> Self {
+    pub(crate) fn chosen(linking: Option<&Linking>, tier: Tier) -> Self {
         linking.cloned().unwrap_or_else(|| Self::for_tier(tier))
     }
 }
@@ -357,56 +359,6 @@ pub struct Extent {
     pub last_page: Option<u64>,
     pub paragraphs: Option<u64>,
     pub sections: Option<[u64; 2]>,
-}
-
-/// `read` of each item, in the items' order, read on the engine's reading threads, each taking the next unread item.
-/// The threads live as long as the engine, so a grammar keeps one set of search caches per reading thread rather
-/// than one per thread an extraction ever started. A reading thread (a nested read) and a target without threads
-/// (WebAssembly) read them in turn.
-pub(crate) fn read_each<T: Send + Sync + 'static, R: Send + 'static>(
-    items: Vec<T>, read: impl Fn(&T) -> R + Send + Sync + 'static) -> Vec<R> {
-    #[cfg(not(target_arch = "wasm32"))]
-    thread_local!(static READER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
-    #[cfg(not(target_arch = "wasm32"))]
-    if items.len() > 1 && !READER.get() {
-        use std::sync::{atomic::{AtomicUsize, Ordering}, mpsc, Arc, Mutex, OnceLock};
-        type Job = Box<dyn FnOnce() + Send>;
-        static READERS: OnceLock<(Mutex<mpsc::Sender<Job>>, usize)> = OnceLock::new();
-        let (jobs, threads) = READERS.get_or_init(|| {
-            // Two read as fast as one per core: every thread past the second added a set of caches, not speed.
-            let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get).min(2);
-            let (jobs, waiting) = mpsc::channel::<Job>();
-            let waiting = Arc::new(Mutex::new(waiting));
-            for _ in 0..threads {
-                let waiting = Arc::clone(&waiting);
-                std::thread::spawn(move || loop {
-                    READER.set(true);
-                    let job = waiting.lock().expect("reading jobs").recv();
-                    let Ok(job) = job else { break };
-                    job();
-                });
-            }
-            (Mutex::new(jobs), threads)
-        });
-        let shared = Arc::new((items, read, AtomicUsize::new(0)));
-        let (sender, results) = mpsc::channel();
-        for _ in 0..(*threads).min(shared.0.len()) {
-            let (shared, sender) = (Arc::clone(&shared), sender.clone());
-            jobs.lock().expect("reading jobs").send(Box::new(move || loop {
-                let index = shared.2.fetch_add(1, Ordering::Relaxed);
-                let Some(item) = shared.0.get(index) else { break };
-                let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (shared.1)(item)));
-                if sender.send((index, read)).is_err() { break }
-            })).expect("reading threads");
-        }
-        drop(sender);
-        let mut read_by: Vec<Option<R>> = (0..shared.0.len()).map(|_| None).collect();
-        for (index, read) in results {
-            read_by[index] = Some(read.unwrap_or_else(|panic| std::panic::resume_unwind(panic)));
-        }
-        return read_by.into_iter().map(|read| read.expect("every item read")).collect();
-    }
-    items.iter().map(read).collect()
 }
 
 impl Default for Options {
@@ -429,7 +381,8 @@ impl Default for Options {
             styles: None,
             skip_authority_lists: false,
             early_references: false,
-            split_tier: SplitTier::Safe,
+            detection_tier: Tier::Safe,
+            resolution_tier: Tier::Safe,
             linking: None,
             extents: Vec::new(),
         }
@@ -480,26 +433,44 @@ pub fn extract(text: &str, options: &Options) -> Vec<Citation> {
     extract_with_parts(text, options).0
 }
 
-/// Every caller's way in: a text the engine fails on gives no citations rather than stopping its host.
+/// Keep engine failures visible to Rust callers and benchmarks. The JSON boundary
+/// reports an error for the affected request so a batch can continue.
 pub(crate) fn extract_with_parts(text: &str, options: &Options)
     -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read_with_parts(text, options))).unwrap_or_default()
-}
-
-fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
-    let mut citations = find::filter_citations(find::discover(text, options, true));
-    if options.jurisdictions.is_some() && citations.iter().any(|citation| citation.reasons.iter().any(|reason| reason == classify::NOT_READ)) {
-        citations.retain(|citation| !citation.reasons.iter().any(|reason| reason == classify::NOT_READ));
-        for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
+    // Captions describe the current document. Exclude them before building source
+    // records so a body reference cannot resolve to the document's own header.
+    let (mut citations, paired) = find::discover(text, options, true);
+    let captions = if let Some(units) = &options.units {
+        units.iter()
+            .filter(|unit| unit.kind == UnitKind::Caption)
+            .map(|unit| unit.start..unit.end)
+            .collect()
+    } else {
+        legal_structure::caption_citation_ranges(text, &citations)
+    };
+    let outside_caption = |citation: &Citation| !captions.iter().any(|span| span.contains(&citation.span.start));
+    if !captions.is_empty() || options.jurisdictions.is_some() {
+        citations.retain(|citation| outside_caption(citation)
+            && (options.jurisdictions.is_none() || !citation.reasons.iter().any(|reason| reason == classify::NOT_READ)));
     }
+    let mut citations = find::filter_citations(citations);
+    let note_ranges = options.notes.as_deref().or_else(|| (!paired.is_empty()).then_some(paired.as_slice()));
+    let notes = note_ranges.unwrap_or_default();
+    let mut authority_list: Vec<_> = options.units.iter().flatten()
+        .filter(|unit| unit.kind == UnitKind::AuthorityList)
+        .map(|unit| unit.start..unit.end).collect();
+    if authority_list.is_empty() {
+        authority_list = legal_structure::authority_list_ranges(text, &citations, notes);
+    }
+    let keep = |c: &Citation| outside_caption(c) && (!options.skip_authority_lists
+        || !authority_list.iter().any(|range| range.contains(&c.span.start)));
     if options.skip_authority_lists {
-        let listed = resolve::authority_list_citations(text, &citations, options.notes.as_deref().unwrap_or(&[]));
-        citations.retain(|citation| !listed.contains(&citation.index));
+        citations.retain(keep);
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
     crate::prof::measure(&crate::prof::META_KEY_NS, || {
         metadata::attach(text, &mut citations);
-        resolve::anchor_titles(text, &mut citations, options.notes.as_deref().unwrap_or(&[]));
+        resolve::anchor_titles(text, &mut citations, notes);
         for citation in &mut citations {
             static CURRENT_YEAR: std::sync::LazyLock<i32> = std::sync::LazyLock::new(|| {
                 use chrono::Datelike;
@@ -527,50 +498,40 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     });
     key::ocr_twins(&mut citations);
     key::titled_chapters(&mut citations);
-    let notes = options.notes.as_deref().unwrap_or(&[]);
     // A jurisdiction not read is not preferred either: the parts read the forms of those that are.
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
     let parts = crate::prof::measure(&crate::prof::SPLIT_NOTES_NS, || {
         source::split_notes(text, notes, &citations, &priority)
     });
-    for mut ibid in find::note_at_ibids(text, notes, &citations) {
+    for mut ibid in find::note_at_ibids(text, notes, &citations).into_iter().filter(keep) {
         ibid.index = citations.len();
         citations.push(ibid);
     }
-    let linking = Linking::chosen(options.linking.as_ref(), options.split_tier);
-    let authority_list: std::collections::HashSet<usize> = if options.skip_authority_lists {
-        std::collections::HashSet::new()
-    } else {
-        resolve::authority_list_citations(text, &citations, notes).into_iter().collect()
-    };
-    resolve::demote_repeat_reporter_short_forms(&mut citations, &authority_list);
-    let defined = if options.split_tier == SplitTier::Safest {
-        Vec::new()
-    } else {
-        short_forms::collect_defined(&citations, &parts, notes, &authority_list)
-    };
+    let linking = Linking::chosen(options.linking.as_ref(), options.resolution_tier);
+    resolve::classify_repeated_citations(&mut citations, &authority_list);
+    let authority_table = authority_table::AuthorityTable::build(&citations, &parts, notes);
     let short_refs = crate::prof::measure(&crate::prof::SHORT_FORM_REFS_NS, || {
         find::short_form_references(
             text,
             &citations,
-            &defined,
+            &authority_table,
             linking.bare_mentions,
-            options.notes.as_deref(),
-            options.split_tier,
+            note_ranges,
+            options.detection_tier,
         )
     });
-    for mut reference in short_refs {
+    for mut reference in short_refs.into_iter().filter(keep) {
         reference.index = citations.len();
         citations.push(reference);
     }
     // A locator a note writes outside every citation, with no work of its own ("s. 503", "ss 31, 31.1 and 213",
     // "(see s 33(5))"), is a reference: to the work it names ("section 12 of the Charter"), else to the work the
     // resolver's other mechanisms find, within the works its locator fits.
-    if !notes.is_empty() && options.split_tier != SplitTier::Safest {
+    if !notes.is_empty() && options.detection_tier != Tier::Safest {
         let mut by_start: Vec<(usize, usize)> = citations
             .iter()
-            .map(|c| (c.full_span.start, c.full_span.end))
+            .map(|c| (c.written_start(), c.full_span.end))
             .collect();
         by_start.sort_unstable();
         let mut by_end: Vec<(usize, usize)> = by_start.clone();
@@ -595,9 +556,8 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
                     .and_then(|&(start, _)| text.get(range.end..start)).is_some_and(joined);
                 !after && !before
             })
-            .map(|(range, name)| find::bare_locator_reference(text, range, name))
-            .collect::<Vec<_>>();
-        for mut reference in provisions {
+            .map(|(range, name)| find::bare_locator_reference(text, range, name));
+        for mut reference in provisions.filter(keep) {
             reference.index = citations.len();
             citations.push(reference);
         }
@@ -605,7 +565,7 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
     let resolutions = if options.resolve {
         let resolutions = crate::prof::measure(&crate::prof::RESOLVE_NS, || {
             resolve::resolve_with_sources(&citations, resolve::ResolveInput {
-                notes: options.notes.as_deref(),
+                notes: note_ranges,
                 links: &[],
                 reading_order: None,
                 source_parts: &parts,
@@ -613,31 +573,28 @@ fn read_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source:
                 extents: &options.extents,
                 text: Some(text),
                 authority_list: Some(&authority_list),
+                authority_table: Some(&authority_table),
             })
         });
         resolve::set_antecedents(&mut citations, &resolutions);
         resolutions
     } else { Vec::new() };
-    apply_post_extract_filters(&mut citations, &resolutions, text, options);
+    apply_post_extract_filters(&mut citations, text, options);
     (citations, parts, resolutions)
 }
 
-impl SplitTier {
-    /// Whether a secondary form reason is allowed in `self` (Safest & Safe exclude heuristic/ambiguous
-    /// secondary discovery families in one shared place rather than duplicating lists in finder & post-filter).
-    pub(crate) fn allows_secondary_reason(self, reason: &str) -> bool {
-        if self == Self::Safest && reason == "book_grammar" {
-            return false;
-        }
-        if !matches!(self, Self::Safest | Self::Safe) {
+impl Tier {
+    /// Safest limits discovery to high-precision forms. Safe still reads explicit citations.
+    pub(crate) fn allows_form_reason(self, reason: &str) -> bool {
+        if self != Self::Safest {
             return true;
         }
         !matches!(
             reason,
-            "court_file_grammar"
+            "book_grammar"
+                | "court_file_grammar"
                 | "commonwealth_docket_grammar"
                 | "ke_case_grammar"
-                | "in_writ_grammar"
                 | "database_grammar"
                 | "online_grammar"
                 | "report_grammar"
@@ -652,10 +609,9 @@ impl SplitTier {
     }
 }
 
-/// Apply post-extraction header-era, caption, and tier confidence gates.
+/// Apply the document year, confidence tier and output filters.
 fn apply_post_extract_filters(
     citations: &mut Vec<Citation>,
-    resolutions: &[resolve::Resolution],
     text: &str,
     options: &Options,
 ) {
@@ -670,53 +626,30 @@ fn apply_post_extract_filters(
                 .fields
                 .reporter
                 .as_deref()
-                .map_or(0, |r| r.chars().filter(|ch| ch.is_ascii_alphabetic()).count());
+                .map_or(0, |r| r.chars().filter(char::is_ascii_alphabetic).count());
             if rep_letters == 0 || rep_letters > 3 {
                 return true;
             }
             c.fields.year_number.is_none_or(|yr| yr <= doc_year + 1)
         });
     }
-    if options.resolve && options.split_tier == SplitTier::Safe {
-        let resolved_source: std::collections::HashSet<usize> = resolutions
-            .iter()
-            .filter(|r| r.source_part.is_some())
-            .map(|r| r.index)
-            .collect();
-        citations.retain(|c| {
-            !(c.form == Form::Reference
-                && c.antecedent.is_none()
-                && !resolved_source.contains(&c.index)
-                && c.reasons.iter().any(|r| r == "author_year_reference"))
-        });
-    }
-    if let Some(units) = options.units.as_deref() {
-        let captions: Vec<(usize, usize)> = units
-            .iter()
-            .filter(|u| u.kind == UnitKind::Caption)
-            .map(|u| (u.start, u.end))
-            .collect();
-        if !captions.is_empty() {
-            citations.retain(|c| {
-                !captions
-                    .iter()
-                    .any(|&(s, e)| s <= c.span.start && c.span.start < e)
-            });
-        }
-    }
-    if matches!(options.split_tier, SplitTier::Safest | SplitTier::Safe) {
+    if matches!(options.detection_tier, Tier::Safest | Tier::Safe) {
+        // A book can be identified by a resolved reference even when its
+        // imprint has no parsed publisher. Keep the target with the link.
+        let targets: std::collections::HashSet<_> =
+            citations.iter().filter_map(|c| c.antecedent).collect();
         citations.retain(|c| {
             !c.reasons.iter().any(|r| {
-                !options.split_tier.allows_secondary_reason(r)
+                !options.detection_tier.allows_form_reason(r)
                     || matches!(
                         r.as_str(),
                         "bare_case_style" | "short_form_mention" | "author_year_reference"
                     )
-                    || (r == "book_grammar" && c.fields.publisher.is_none())
+                    || (r == "book_grammar" && c.fields.publisher.is_none() && !targets.contains(&c.index))
             })
         });
     }
-    if options.split_tier == SplitTier::Safest {
+    if options.detection_tier == Tier::Safest {
         citations.retain(|citation| {
             if citation.is_ambiguous()
                 || citation.reasons.iter().any(|r| r == "citation_grammar")
@@ -798,13 +731,13 @@ pub mod prof {
     use std::sync::OnceLock;
     use std::time::Instant;
 
-    pub static PRIMARY_NS: AtomicU64 = AtomicU64::new(0);
+    pub static CORE_RANGES_NS: AtomicU64 = AtomicU64::new(0);
     pub static REPAIRED_NS: AtomicU64 = AtomicU64::new(0);
     pub static NAMED_REPORTS_NS: AtomicU64 = AtomicU64::new(0);
     pub static NAMED_READING_NS: AtomicU64 = AtomicU64::new(0);
     pub static US_SPANS_NS: AtomicU64 = AtomicU64::new(0);
     pub static US_FIND_NS: AtomicU64 = AtomicU64::new(0);
-    pub static SECONDARY_NS: AtomicU64 = AtomicU64::new(0);
+    pub static FORM_SCAN_NS: AtomicU64 = AtomicU64::new(0);
     pub static RESOLVE_LOOP_NS: AtomicU64 = AtomicU64::new(0);
     pub static STYLE_CLAIMS_NS: AtomicU64 = AtomicU64::new(0);
     pub static BACK_REFS_NS: AtomicU64 = AtomicU64::new(0);
@@ -833,22 +766,22 @@ pub mod prof {
         out
     }
 
-    static SECONDARY_BY_FORM: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<&'static str, u64>>> =
+    static TIME_BY_FORM: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<&'static str, u64>>> =
         std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
 
-    pub fn record_secondary(id: &'static str, ns: u64) {
-        if let Ok(mut map) = SECONDARY_BY_FORM.lock() {
+    pub fn record_form(id: &'static str, ns: u64) {
+        if let Ok(mut map) = TIME_BY_FORM.lock() {
             *map.entry(id).or_insert(0) += ns;
         }
     }
 
     pub fn dump() {
-        if let Ok(mut map) = SECONDARY_BY_FORM.lock() {
+        if let Ok(mut map) = TIME_BY_FORM.lock() {
             if !map.is_empty() {
                 let mut rows: Vec<_> = map.drain().collect();
-                rows.sort_by(|a, b| b.1.cmp(&a.1));
+                rows.sort_by_key(|row| std::cmp::Reverse(row.1));
                 for (id, ns) in rows {
-                    eprintln!("secform\t{id}\t{}", ns / 1000);
+                    eprintln!("form\t{id}\t{}", ns / 1000);
                 }
             }
         }
@@ -856,13 +789,13 @@ pub mod prof {
             return;
         }
         let items = [
-            ("cite.primary_ranges", PRIMARY_NS.swap(0, Ordering::Relaxed)),
+            ("cite.core_ranges", CORE_RANGES_NS.swap(0, Ordering::Relaxed)),
             ("cite.repaired_reports", REPAIRED_NS.swap(0, Ordering::Relaxed)),
             ("cite.named_reports", NAMED_REPORTS_NS.swap(0, Ordering::Relaxed)),
             ("cite.named_reading", NAMED_READING_NS.swap(0, Ordering::Relaxed)),
             ("cite.us_spans", US_SPANS_NS.swap(0, Ordering::Relaxed)),
             ("cite.us_find", US_FIND_NS.swap(0, Ordering::Relaxed)),
-            ("cite.secondary_hits", SECONDARY_NS.swap(0, Ordering::Relaxed)),
+            ("cite.form_scan", FORM_SCAN_NS.swap(0, Ordering::Relaxed)),
             ("cite.resolve_loop", RESOLVE_LOOP_NS.swap(0, Ordering::Relaxed)),
             ("cite.style_claims", STYLE_CLAIMS_NS.swap(0, Ordering::Relaxed)),
             ("cite.back_refs", BACK_REFS_NS.swap(0, Ordering::Relaxed)),

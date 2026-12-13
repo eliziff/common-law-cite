@@ -399,7 +399,8 @@ fn has_anchor_in(start: usize, end: usize, cited: &[Cited]) -> bool {
 /// a split part. This does not alter the splitter's boundary decisions.
 fn anchor_spans(text: &str, found: &[Anchor]) -> Vec<(usize, usize)> {
     let mut spans = found.iter().map(|&(start, end, _)| (start, end)).collect::<Vec<_>>();
-    for pattern in [&*SECONDARY] {
+    {
+        let pattern = &*SECONDARY;
         spans.extend(pattern.find_all(text).map(|found| {
             let found = found.expect("source citation anchor");
             (found.start(), found.end())
@@ -443,7 +444,12 @@ fn evidence(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
     let slice = &text[start..end];
     has_anchor_in(start, end, cited)
         || matches(&CROSS_REFERENCE, slice)
+        || crate::short_forms::supra_position(slice).is_some()
         || matches(&QUOTED, slice)
+        || (slice.contains(',') && SINGLE_QUOTED_TITLE.captures_iter(slice).any(|found|
+            slice[..found.get(0).unwrap().start()].trim_end().ends_with(',') && found[1].split_whitespace().count() >= 2))
+        || ((matches(&CASE_START, slice) || (slice.contains(',') && matches(&PAGE, slice)))
+            && crate::short_forms::names_year(slice))
         || matches(&SECONDARY, slice)
         || matches(&LEGAL_TITLE, slice)
         || matches(&NAMED_CODE, slice)
@@ -556,7 +562,11 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         if inside_quotes(text, found.start()) { continue; }
         let left = *hard.range(..=found.start()).next_back().unwrap();
         let right = *hard.range(found.end()..).next().unwrap();
-        if evidence(text, left, found.start(), cited) && evidence(text, found.start(), right, cited) {
+        let before = &text[left..found.start()];
+        let continues = before.trim_start().starts_with("At [") || matches(&SECTION, before);
+        if (continues || evidence(text, left, found.start(), cited) || crate::short_forms::names_year(before))
+            && (evidence(text, found.start(), right, cited)
+                || (before.trim_end().ends_with('(') && matches(&PAGE, &text[found.start()..right]))) {
             boundaries.push((found.start(), found.start(), "source_signal"));
         }
     }

@@ -34,6 +34,18 @@ Change a pattern by changing its entry and its vectors in the same commit, and
 keep dialects that differ side by side instead of merging them. The corpus must
 keep compiling under both the Rust (`fancy-regex`/`regex`) and ECMAScript dialects.
 
+For citation forms declared with `source`, set `source.jurisdictions` to the jurisdictions that
+read the form. Omit it for shared forms. Set `source.captures` to `true` when the
+reader or a match guard consumes named fields. Otherwise the matcher only
+collects the span. Include a vector that checks the named fields.
+
+The grammar compiler extracts required groups of literals for each alternative.
+`find/forms/index.rs` scans the text once for these literals and for positions
+used by windowed readers. A form stays eligible if any alternative satisfies
+all its groups or has no known requirements. The full grammar verifies the
+candidate. The vector suite checks that the index admits every positive example.
+Keep literal requirements in the grammar so they change with the pattern.
+
 **Registry data is JSON, not code.** Courts, reporters, series, journals and
 jurisdictions are rows in `crates/legal-citations/registry/*.json`, read by
 every binding through `registry`: no court, reporter or series tables in Rust
@@ -130,6 +142,18 @@ One runner checks the cases, answered by the Rust API or by the command `CONFORM
 ([conformance/README.md](conformance/README.md)). Pending cases: `CONFORMANCE_PROMOTE=1` flips the cases that now pass
 (review that diff), and `CONFORMANCE_FILTER=substring CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`
 shows why a pending case fails.
+
+### Single-document extraction
+
+Run `cargo run --release -p legal-citations --example bench_citator`
+with one JSON string per line on stdin. The example documents the local A2AJ
+sample and its hash. It times native extraction and statute-name collection
+after warm-up, excluding input loading and graph construction. Each worker
+times its own document. Queueing affects throughput only. Append `-- --serial`
+to isolate one reader. Set
+`LEGALPDF_PHASE_TIMING=1` and `LEGALPDF_FORM_TIMING=1` for a separate profile.
+Compare complete responses on the same documents before accepting a speedup.
+The timing harness checks counts only.
 
 ## Staying current with upstream
 

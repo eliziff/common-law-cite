@@ -44,6 +44,19 @@ fn assert_lossless(text: &str, citations: &[Citation]) {
 // Short forms, supra, ibid, references, unknown citations and signals.
 
 #[test]
+fn locator_phrase_keeps_every_typed_value() {
+    for phrase in ["s 30(2) (c)", "ss.7A, 13, 15, 16 and 46A", "at 604 [36]", "at [12]", "s. 170 (1), par. 1"] {
+        let text = format!("Ibid {phrase}.");
+        let got = extract(&text, &Options::default());
+        let c = &got[0];
+        let pin = c.fields.pin_cite.as_ref().unwrap();
+        assert_eq!(pin.text, phrase);
+        assert_eq!(&text[pin.start..pin.end], phrase);
+        assert_eq!(pin.end, c.pinpoints.last().unwrap().span.end);
+    }
+}
+
+#[test]
 fn ibid_and_id_with_pinpoints() {
     let citations = cite("R v Jordan, 2016 SCC 27. Ibid at para 7. Id. at 9. ibid. Ibid., s 49.2.");
     let forms = citations.iter().map(|citation| citation.form).collect::<Vec<_>>();
@@ -115,6 +128,32 @@ fn case_name_references_need_an_earlier_full_citation() {
     assert_eq!(citations[1].form, Form::Reference);
     assert_eq!(citations[1].full_span.text, "Roe at 240");
     assert_eq!(pins(&citations[1]), [pin(PinpointKind::Page, "240")]);
+}
+
+#[test]
+fn federal_dockets_without_a_district_prefix_keep_the_whole_number() {
+    let text = "Smith v Jones, No. 22-cv-1461. Brown v White, Case No. 22-cv-1136.";
+    let options = Options { detection_tier: legal_citations::Tier::Moderate, ..Options::default() };
+    let citations = extract(text, &options);
+    let spans: Vec<_> = citations.iter().map(|c| c.span.text.as_str()).collect();
+    assert_eq!(spans, ["No. 22-cv-1461", "Case No. 22-cv-1136"]);
+}
+
+#[test]
+fn repeated_case_names_keep_their_pinpoints_among_other_authorities() {
+    for count in [0, 7, 48] {
+        let mut text = String::from("R v Jordan, 2016 SCC 27. ");
+        for i in 0..count {
+            let first = char::from(b'A' + i % 26);
+            let last = char::from(b'A' + i / 26);
+            text.push_str(&format!("R v Kingston{first}{last}, 2020 SCC {}. ", i + 1));
+        }
+        text.push_str("Jordan at para 12. R v Jordan, 2016 SCC 27. Jordan at para 15.");
+        let citations = cite(&text);
+        let references: Vec<_> = citations.iter().filter(|c| c.form == Form::Reference)
+            .map(|c| c.full_span.text.as_str()).collect();
+        assert_eq!(references, ["Jordan at para 12", "Jordan at para 15"]);
+    }
 }
 
 #[test]
@@ -260,6 +299,27 @@ fn body_text_id_skips_subsequent_history_and_parenthetical_citations() {
 
 
 #[test]
+fn a_supra_keeps_the_title_that_distinguishes_two_sources() {
+    for title in ["Challenge to Jurisdiction", "Comment on Jurisdiction", "West, \u{2018}Rule of Law\u{2019}"] {
+        let reference = one(&format!("{title}, supra note 12."));
+        assert_eq!(reference.style.as_ref().unwrap().text, title);
+    }
+}
+
+#[test]
+fn back_references_keep_unlabelled_page_ranges_and_bracketed_lists() {
+    for (text, expected) in [
+        ("Ibid 110-11, 122.", vec!["110-11", "122"]),
+        ("Reed (n 4) 120-23.", vec!["120-23"]),
+        ("Ibid [4.2]-[5.1], [17] and [98(b)].", vec!["[4.2]-[5.1]", "[17]", "[98(b)]"]),
+        ("Ibid.\n\n31 The next note.", vec![]),
+    ] {
+        let c = one(text);
+        assert_eq!(c.pinpoints.iter().map(|p| p.span.text.as_str()).collect::<Vec<_>>(), expected, "{text}");
+    }
+}
+
+#[test]
 fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
     let chunks = [
         "1 Gard Marine and Energy Ltd v China National Chartering Co Ltd (The Ocean Victory) [2017] UKSC 35.",
@@ -304,6 +364,7 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
             .unwrap_or_else(|| panic!("missing {expected} in {note_cites:#?}"));
         assert_eq!(ibid.form, Form::Ibid, "{expected}");
         assert_eq!(ibid.antecedent, Some(gard.index), "{expected}");
+        assert_eq!(ibid.pinpoints[0].span.text, expected[3..]);
     }
     assert!(
         !note_cites.iter().any(|c| c.span.text.contains("At trial")),
@@ -346,12 +407,16 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
             .find(|c| c.span.text == span_text && c.form == Form::Reference)
             .unwrap_or_else(|| panic!("missing ref '{span_text}' in {body_cites:#?}"));
         assert_eq!(hit.antecedent, Some(expected_ant), "{span_text}");
+        let style = hit.style.as_ref().unwrap();
+        let title = span_text.rsplit_once(" of ").map_or(span_text, |(_, title)| title);
+        let title = title.strip_prefix("the ").unwrap_or(title).trim_end_matches(" case");
+        assert_eq!(&body[style.start..style.end], title);
     }
     let mod_cites = extract(
         body,
         &Options {
             resolve: true,
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -389,7 +454,12 @@ fn note_at_ibids_acronyms_ship_names_yearless_statutes_and_pre_of_references() {
     assert_eq!(nzsc.explicit_short_name, None);
     assert!(!reg_cites.iter().any(|c| c.span.text == "2 December 2024"));
     assert!(!reg_cites.iter().any(|c| c.span.text.contains("SC 123")));
-    assert!(!reg_cites.iter().any(|c| c.span.text == "FSA" && c.form == Form::Reference));
+    // The heading uses the defined Act. The next paragraph number is not a pinpoint.
+    let act = reg_cites.iter().find(|c| c.explicit_short_name.as_deref() == Some("FSA")).unwrap();
+    let fsa = reg_cites.iter().find(|c| c.span.text == "FSA" && c.form == Form::Reference).unwrap();
+    assert_eq!(fsa.antecedent, Some(act.index));
+    assert_eq!(fsa.full_span.text, "FSA");
+    assert!(fsa.pinpoints.is_empty());
     assert!(!reg_cites.iter().any(|c| c.span.text.starts_with("ID")));
 }
 
@@ -405,7 +475,7 @@ The Court at para 12 noted US, s 5 and Justice Brown at para 7 agreed.";
         text,
         &Options {
             resolve: true,
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -464,7 +534,7 @@ fn access_dates_and_forward_cross_refs_are_not_citations() {
     let url_only = extract(
         "Available at: http://www.achpr.org/communications/ (Accessed: 17 October 2022).",
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -514,3 +584,105 @@ fn access_dates_and_forward_cross_refs_are_not_citations() {
 }
 
 
+
+#[test]
+fn caption_citations_cannot_anchor_body_references() {
+    use legal_citations::{UnitKind, UnitRange};
+
+    let caption = "R v Jordan, 2016 SCC 27.";
+    for reference in ["Ibid.", "Jordan, supra."] {
+        let text = format!("{caption}\n\n{reference}");
+        let options = Options {
+            resolve: true,
+            units: Some(vec![UnitRange { start: 0, end: caption.len(), kind: UnitKind::Caption }]),
+            ..Options::default()
+        };
+        let citations = extract(&text, &options);
+        assert_eq!(citations.len(), 1);
+        assert!(citations[0].span.start >= caption.len());
+        assert_eq!(citations[0].antecedent, None);
+
+        // Output selection alone still permits links to an omitted body citation.
+        let body = Options { units: None, forms: Some(vec![citations[0].form]), ..options };
+        let refs = extract(&text, &body);
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].antecedent, Some(0));
+    }
+}
+
+#[test]
+fn a_decision_caption_keeps_earlier_rulings_and_related_cases() {
+    let text = "Court of Appeal for Ontario\nNeutral citation\n2031 ONCA 45\n\
+        Report citation\n123 DLR (4th) 52\n\
+        See also - Foster v Vale, 2029 ONCA 92\n\
+        Docket: A-42\nCitation: Ash v Bell, 2031 ONCA 45\n\
+        Appeal from: Ash v Bell, 2029 ONSC 77\n\
+        [1] We follow Green v Field, 2014 SCC 40.";
+    let citations = cite(text);
+    let cases: Vec<_> = citations.iter().map(|c| c.span.text.as_str()).collect();
+    assert_eq!(cases, ["2029 ONCA 92", "2029 ONSC 77", "2014 SCC 40"]);
+    assert_eq!(citations[0].index, 0);
+}
+
+#[test]
+fn a_case_in_an_article_title_or_snippet_is_a_citation() {
+    for text in [
+        "Ash v Bell, 2021 SCC 45",
+        "Ash v Bell, 2021 SCC 45\n\nThe court decided a procedural question.",
+        "A case note\nAsh v Bell, 2021 SCC 45\n\nL. \u{c9}tienne, Faculty of Law",
+        "TABLE OF AUTHORITIES\nAsh v Bell, 2021 SCC 45\n\nARGUMENT",
+    ] {
+        assert_eq!(one(text).span.text, "2021 SCC 45");
+    }
+}
+
+#[test]
+fn a_supplied_structure_takes_precedence_over_the_inferred_caption() {
+    let text = "Court of Appeal\nNeutral citation: 2022 ONCA 97\nDocket: A-99\nBetween:\nAsh and Elm\n";
+    assert!(cite(text).is_empty());
+    let options = Options { units: Some(vec![]), ..Options::default() };
+    assert_eq!(extract(text, &options)[0].span.text, "2022 ONCA 97");
+}
+
+#[test]
+fn a_numbered_appeal_in_a_recital_is_external() {
+    let text = "IN THE HIGH COURT OF LINTON\n\
+        [1] Appeal from:\nCivil Appeal No. 333 of 2020\n\
+        [2] Our order concerns a procedural question.";
+    assert_eq!(one(text).span.text, "Civil Appeal No. 333 of 2020");
+}
+
+#[test]
+fn a_docket_roster_requires_a_closing_party_role() {
+    let list = "W.P.(C) No.7810 of 2020 W.P.(C) No.7825 of 2020\n\
+        W.P.(C) No.7990 of 2020 W.P.(C) No.7991 of 2020";
+    assert_eq!(cite(list).len(), 4);
+    let filing = format!("{list}\n\nPetitioners\n\n-Versus-\n\nRespondent\n\
+        We considered Civil Appeal No. 864 of 2017.");
+    assert_eq!(one(&filing).span.text, "Civil Appeal No. 864 of 2017");
+}
+
+#[test]
+fn a_court_title_with_a_date_does_not_resolve_ibid() {
+    let text = "HIGH COURT OF AUSTRALIA\n\nElm v Pine [2022] HCA 17 3 March 2022\n\nORDER\n\nIbid.";
+    let citation = one(text);
+    assert_eq!(citation.form, Form::Ibid);
+    assert_eq!(citation.antecedent, None);
+}
+
+#[test]
+fn latin_expressions_and_normal_prose_are_not_ibid_references() {
+    for text in [
+        "The parties were ad idem.",
+        "The rule is ne bis in\nidem.",
+        "An argument idem per idem.",
+        "As above, there is insufficient evidence.",
+        "Ibid Limited sought leave.",
+        "A hematoma in the supra orbital region.",
+    ] {
+        assert!(cite(text).is_empty(), "{text}");
+    }
+    for text in ["As above, page 4.", "Idem, at p. 5.", "Ibid."] {
+        assert_eq!(one(text).form, Form::Ibid, "{text}");
+    }
+}

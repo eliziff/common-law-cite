@@ -1,11 +1,16 @@
 //! Annotate, place, score, and track clean-slate citation ground truth (`DocGold`).
 
 mod annotate;
+mod compare;
 mod corpus;
+mod lines;
 mod place;
+mod prompt;
+mod responses;
 mod score;
 mod status;
 mod types;
+mod v3;
 
 use clap::{Args, Parser, Subcommand};
 use legal_citations_data as _;
@@ -28,10 +33,20 @@ struct Cli {
 enum Command {
     /// Annotate corpus documents via constrained JSON schema (`claude`, `codex`, or `agy`) -> `DocGold` JSONL
     Annotate(AnnotateArgs),
+    /// Compare annotation fields and authority links, allowing a separately tagged pinpoint
+    Compare {
+        reference: PathBuf,
+        candidate: PathBuf,
+    },
     /// Place constrained JSON mentions (`{"mentions":[...]}`) onto a manifest document and emit `DocGold` JSON
     Place(PlaceArgs),
     /// Score legal-citations against `DocGold` JSONL across detection, fields, history, and resolution
     Score(ScoreArgs),
+    /// Score JSONL documents with source text, citation field ranges and reference targets.
+    ScoreSpans {
+        #[arg(long)]
+        gold: PathBuf,
+    },
     /// Summarize per-jurisdiction manifest, gold, missing doc, and mention counts
     Status(StatusArgs),
 }
@@ -53,9 +68,9 @@ pub(crate) struct AnnotateArgs {
     /// Additional completed `DocGold` JSONL files whose doc IDs to skip
     #[arg(long)]
     pub(crate) existing: Vec<PathBuf>,
-    /// Optional directory to write raw constrained-JSON model responses
+    /// Read saved responses instead of running a model. Omit --audit-recall to replay just extraction and repairs.
     #[arg(long)]
-    pub(crate) raw_dir: Option<PathBuf>,
+    pub(crate) replay_dir: Option<PathBuf>,
     /// CLI runner: `claude`, `codex`, or `agy`
     #[arg(long, default_value = "claude")]
     pub(crate) runner: String,
@@ -94,10 +109,13 @@ pub(crate) struct PlaceArgs {
 
 #[derive(Args)]
 pub(crate) struct ScoreArgs {
-    /// `DocGold` JSONL file to score
+    /// Gold JSONL file or directory of per-jurisdiction JSONL files
     #[arg(long)]
     pub(crate) gold: PathBuf,
-    /// Manifest JSONL mapping doc ids to corpus paths
+    /// Score up to this many documents per jurisdiction, in gold file order
+    #[arg(long)]
+    pub(crate) limit_per_jurisdiction: Option<std::num::NonZeroUsize>,
+    /// Manifest JSONL file or directory mapping doc IDs to corpus paths
     #[arg(long)]
     pub(crate) manifest: PathBuf,
     /// Optional works extents pack registered via `legal_citations::register_extents`
@@ -115,9 +133,12 @@ pub(crate) struct ScoreArgs {
     /// Pass each manifest row's jurisdiction as `jurisdiction_priority`
     #[arg(long)]
     pub(crate) scoped: bool,
-    /// Linking/precision tier: safest, safe (default), moderate, aggressive
+    /// Detection tier: safest, safe (default), moderate, aggressive
     #[arg(long, default_value = "safe")]
-    pub(crate) tier: String,
+    pub(crate) detection_tier: String,
+    /// Resolution tier: safest, safe (default), moderate, aggressive
+    #[arg(long, default_value = "safe")]
+    pub(crate) resolution_tier: String,
 }
 
 #[derive(Args)]
@@ -125,11 +146,11 @@ pub(crate) struct StatusArgs {
     /// Directory containing per-jurisdiction manifest JSONL files
     #[arg(long, default_value = "benchmarks/public/manifests")]
     pub(crate) manifest_dir: PathBuf,
-    /// Directory containing per-jurisdiction `DocGold` JSONL files
-    #[arg(long, default_value = "benchmarks/public/gold")]
+    /// Directory containing per-jurisdiction gold JSONL files
+    #[arg(long, default_value = "benchmarks/public/gold/version3")]
     pub(crate) gold_dir: PathBuf,
     /// Target documents per jurisdiction
-    #[arg(long, default_value_t = 256)]
+    #[arg(long, default_value_t = 16)]
     pub(crate) target: usize,
 }
 
@@ -179,8 +200,10 @@ fn main() -> ExitCode {
 fn run(cli: Cli) -> Result<bool, String> {
     match cli.command {
         Command::Annotate(args) => annotate::run(args),
+        Command::Compare { reference, candidate } => compare::run(&reference, &candidate),
         Command::Place(args) => run_place(args),
         Command::Score(args) => score::run(args),
+        Command::ScoreSpans { gold } => score::score_spans(&gold),
         Command::Status(args) => status::run(args),
     }
 }

@@ -408,11 +408,17 @@
     },
     {
       "id": "attach.defined-term",
-      "pattern": "^(?:(?:the|(?:herein|here)after(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?)\\s+)?(?:[\"“](?<short>[^\"“”]{2,60}?)[\"”]|['‘](?<single_short>[^'‘’]{2,60}?)['’])$|^(?:herein|here)after(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?\\s+(?<bare_short>(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,45}|\\d{4}\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,35}))$|^(?<unquoted_short>(?:the\\s+)?\\d{4}\\s+(?:Act|Code|Law|Regulation|Regulations|Rules|Ordinance|Loi)|(?:Act|Code|Law|Loi)\\s+(?:of|de)\\s+\\d{4})$",
+      "pattern": "^(?:(?:the|(?:herein|here)after,?(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?)\\s+)?(?:[\"“](?<short>[^\"“”]{2,60}?)[\"”]|['‘](?<single_short>[^'‘’]{2,60}?)['’])$|^(?:herein|here)after(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?\\s+(?<bare_short>(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,45}|\\d{4}\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,35}))$|^(?<unquoted_short>(?:the\\s+)?\\d{4}\\s+(?:Act|Code|Law|Regulation|Regulations|Rules|Ordinance|Loi)|(?:Act|Code|Law|Loi)\\s+(?:of|de)\\s+\\d{4})$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from filed Canadian briefs: a parenthetical after a citation that defines the short name the brief uses for it, in quotation marks ('(\"Century Services\")', '(the \"CCAA\")', '(hereinafter \"Fen\")'), as the McGill bracket does ('[Fen]'). metadata.rs reads it as the citation's explicit short form.",
       "vectors": [
+        {
+          "input": "hereafter, \"River Trust\"",
+          "groups": {
+            "short": "River Trust"
+          }
+        },
         {
           "input": "\"Ash Mills\"",
           "groups": {
@@ -553,11 +559,19 @@
     },
     {
       "id": "ref.back",
-      "pattern": "(?<ibid>\\bibid(?:em)?\\b\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra)\\s*\\)|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?:,?\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)\\s+(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\b(?:notes?|nn?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\bop\\.?\\s*cit\\.?)(?:,?\\s+(?:note|n\\.?|fns?\\.?)\\s+(?<opcit_note>\\d+))?",
+      "pattern": "(?<ibid>\\bibid(?:em)?\\b(?!\\s+(?:Ltd|Limited|Inc|Corporation|Corp)\\b)\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra)\\s*\\)|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?!\\s+(?:orbital|(?:Part|Section)\\s+[IVXLCDM]+\\b))(?:,?\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)\\s+(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\b(?:notes?|nn?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\bop\\.?\\s*cit\\.?)(?:,?\\s+(?:note|n\\.?|fns?\\.?)\\s+(?<opcit_note>\\d+))?",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Superset of ref.inline.toa and ref.supra-note.linking: Ibid/ibidem, eyecite's Id./id., McGill/Commonwealth (supra)/supra (with or without a note), International 'cited above', AGLC 'above n 4', OSCOLA '(n 4)', French précité and op. cit.",
       "vectors": [
+        {
+          "input": "Ibid Limited is the applicant.",
+          "groups": null
+        },
+        {
+          "input": "See supra Part III for the facts.",
+          "groups": null
+        },
         {
           "input": "Kelsen (supra) at 12",
           "groups": {
@@ -692,11 +706,29 @@
     },
     {
       "id": "ref.antecedent-name",
-      "pattern": "(?<name>(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'’&-]*(?:\\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'’&-]*){0,3},?\\s+)?[“\\\"][^“”\\\"\\n]{1,150}[”\\\"]|(?:[A-ZÀ-ÖØ-Þ]|\\d+[-A-Za-z])[A-Za-zÀ-ÖØ-öø-ÿ0-9.'’&-]*(?:\\s+(?:[A-ZÀ-ÖØ-Þ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9.'’&-]*|\\([A-ZÀ-ÖØ-Þ][^()\\n]{0,60}\\)|\\(\\d{4}\\)|v\\.?|c\\.?|vs\\.?|of|the|and|for|de|la|le|du|des|et|al|&|re)){0,10}(?:\\s+[a-zà-ÿ][a-zà-ÿ'’-]{2,})?)\\s*,?\\s*$",
+      "pattern": "(?<name>(?:[A-Z][A-Za-z'-]+,\\s+[A-Z][A-Za-z'-]+(?:\\s+(?:[A-Z][A-Za-z'-]+|of|and|the)){1,7}|[A-Z](?: [a-z]){2,}(?:,? [A-Z](?: [a-z])+){0,8})|(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'’&–-]*(?:\\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'’&–-]*){0,3},?\\s+)?(?:[“\\\"][^“”\\\"\\n]{1,150}[”\\\"]|‘(?:[^‘’\\n]|’[A-Za-z]){1,150}’)|(?:[A-ZÀ-ÖØ-Þ]|\\d+[-A-Za-z])[A-Za-zÀ-ÖØ-öø-ÿ0-9.'’&–-]*(?:\\s+(?:[A-ZÀ-ÖØ-Þ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9.'’&–-]*|\\([A-ZÀ-ÖØ-Þ][^()\\n]{0,60}\\)|\\(\\d{4}\\)|v\\.?|c\\.?|vs\\.?|of|the|and|for|on|to|in|de|la|le|du|des|et|al|&|re)){0,10}(?:\\s+[a-zà-ÿ][a-zà-ÿ'’-]{2,})?)\\s*,?\\s*$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. The case name or author written in front of a supra, above n, (n N), précité or short-form reference ('Jordan, supra note 4', 'R v Jordan (n 4)', 'Roe, 410 U.S. at 153'). Anchored at the end of the text before the reference; a leading signal is trimmed by signal.prefix.toa. Authored: the short form before a supra may be an author's quoted title ('Lawrence, “Brown and Section 33.1”'), carry a year ('Re Selkirk (1986)'), end in 'et al' or in one lowercase word ('Commission scolaire', 'Brown SCC transcript'). A name never opens with a bare number, which is the note's own number ('17 Nortel 2014').",
       "vectors": [
+        {
+          "input": "Brown, Open Books, ",
+          "groups": {
+            "name": "Brown, Open Books"
+          }
+        },
+        {
+          "input": "L e e, ",
+          "groups": {
+            "name": "L e e"
+          }
+        },
+        {
+          "input": "Mendez–Barrera, ",
+          "groups": {
+            "name": "Mendez–Barrera"
+          }
+        },
         {
           "input": "See Johnson, ",
           "groups": {
@@ -796,11 +828,17 @@
     },
     {
       "id": "signal.introductory",
-      "pattern": "(?:^|[;(:.,\\n—–]\\s*)(?<signal>{{intro_signal}})\\s*[,:]?\\s*$",
+      "pattern": "(?:^|(?:^|\\n)[ \\t]*\\d{1,4}[ \\t]+|[;(:.,\\n—–]\\s*)(?<signal>{{intro_signal}})\\s*[,:]?\\s*$",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. The introductory signal immediately in front of a citation (Bluebook/McGill/AGLC/OSCOLA and French), anchored at the end of the text before the citation. Unlike signal.citation.toa it excludes the relational verbs (citing, aff'd) that belong to explanatory text or ref.history.",
       "vectors": [
+        {
+          "input": "5 See ",
+          "groups": {
+            "signal": "See"
+          }
+        },
         {
           "input": "See ",
           "groups": {
@@ -1218,7 +1256,7 @@
     },
     {
       "id": "party.particle",
-      "pattern": "^(?:and|of|the|de|du|des|la|le|les|et|for|à|van|von|ex|rel|en)$",
+      "pattern": "^(?:and|of|the|de|du|des|la|le|les|et|for|à|van|von|der|den|ex|rel|en)$",
       "flags": "",
       "canonical": {},
       "provenance": "Moved from legal-citations find.rs anchor_case_name and anchor_case_mention: a lower-case word a party's name takes between its capitalized words ('Attorney General of Canada', 'Procureur général du Québec', 'United States ex rel. Smith').",
@@ -1350,6 +1388,63 @@
         {
           "input": "Cory J, as he then was",
           "groups": null
+        }
+      ]
+    },
+    {
+      "id": "parenthetical.explanation",
+      "pattern": "^(?:(?:addressing|adopting|affirming|applying|approving|citing|collecting|comparing|concluding|declining|defining|denying|describing|discussing|distinguishing|emphasi[sz]ing|explaining|finding|holding|interpreting|noting|observing|providing|quoting|recogni[sz]ing|rejecting|relying|reporting|reviewing|ruling|stating|suggesting|taking|upholding|see|accord|where|which)\\s+\\S|cleaned\\s+up$|(?:internal\\s+)?(?:emphas(?:is|es)|quotation|citations?|alterations?|footnotes?|brackets?|punctuation|ellips[ie]s|references?)\\b.*\\b(?:added|omitted|supplied|original|altered|removed|deleted|mine|ours)\\b|[\"\\u201c\\u00ab](?:[^\"\\u201d\\u00bb\\s]+\\s+){4}\\S|(?:[^()\\s]+\\s+){1,6}(?:recogni[sz]ing\\s+that|denied|considered|requires|was\\s+not|is\\s+(?:not|whether))\\s+\\S)",
+      "flags": "i",
+      "canonical": {},
+      "provenance": "Editorial notes, quotations and explanatory clauses following a citation. They remain attached as metadata.",
+      "vectors": [
+        {
+          "input": "holding that the statute is void",
+          "groups": {}
+        },
+        {
+          "input": "internal quotation marks omitted",
+          "groups": {}
+        },
+        {
+          "input": "cleaned up",
+          "groups": {}
+        },
+        {
+          "input": "emphasis in original",
+          "groups": {}
+        },
+        {
+          "input": "Petition No. 6 of 2014",
+          "groups": null
+        },
+        {
+          "input": "a",
+          "groups": null
+        },
+        {
+          "input": "2d Cir. 1999",
+          "groups": null
+        },
+        {
+          "input": "Policing Act",
+          "groups": null
+        },
+        {
+          "input": "\" Soup Restaurant \", at [32]",
+          "groups": null
+        },
+        {
+          "input": "“the 1924 Act” or “the Act of 1924”",
+          "groups": null
+        },
+        {
+          "input": "\"We read the plain text of the statute\"",
+          "groups": {}
+        },
+        {
+          "input": "the court considered the merits",
+          "groups": {}
         }
       ]
     },
@@ -1812,7 +1907,7 @@
     },
     {
       "id": "ref.registry.supra",
-      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:note|nn?\\.?|fns?\\.?)\\s+\\d|\\((?:note|nn?\\.?|fns?\\.?)\\s+\\d+\\)",
+      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:note|nn?\\.?|fns?\\.?)\\s+\\d|\\((?:note|nn?\\.?|fns?\\.?)\\s+\\d+(?:\\s+above)?\\)",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. Above alone, as prose uses it, is no reference.",
@@ -2380,14 +2475,17 @@
       "vectors": []
     },
     {
-      "id": "ref.provision.bare-act",
-      "pattern": "\\b(?<pin>(?:[Ss]ubsections?|[Ss]ubs?\\.?|[Ss]ections?|[Ss]ecs?\\.?|[Ss]s?\\.?|[Aa]rticles?|[Aa]rts?\\.?|[Rr]egulations?|[Rr]egs?\\.?|[Rr]ules?|[Rr]r?\\.?|[Cc]lauses?|[Cc]ls?\\.?|[Ss]ch(?:edules?)?\\.?|[Pp]arts?|[Pp]ts?\\.?|§§?)\\s*\\d[0-9A-Za-z.:-]*(?:\\([0-9A-Za-z.]+\\))*(?:\\s*(?:,|and|&|to|–|-)\\s*(?:(?:[Ss]s?\\.?|[Rr]r?\\.?|[Aa]rts?\\.?)\\s*)?\\d[0-9A-Za-z.:-]*(?:\\([0-9A-Za-z.]+\\))*)*)\\s+(?:of|to|under)\\s+the\\s+(?:(?:amended|principal|relevant|governing|applicable)\\s+)?(?:Act|Statute|Ordinance|Code|Regulations?|Rules|Treaty|Convention|Charter|Constitution)\\b",
+      "id": "ref.provision.cue",
+      "pattern": "(?:\\b(?:[Ss]ub(?:[- \\t]?(?:[Ss]ections?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?)|secs?|s?)|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\\.?|\\u00a7\\u00a7?|\\u00b6\\u00b6?)\\s*(?:\\d|\\(|[IVXLCD]+\\b)|\\b[Pp]reamble\\b|\\)\\s+of\\s+",
       "flags": "",
-      "provenance": "Authored: bare provision + 'of the Act/Treaty/Rules' references when a document cites an enactment.",
+      "provenance": "Find possible provision starts and a bare numbered subdivision followed by of. The locator reader parses the complete list once.",
       "vectors": [
         { "input": "s 75 of the Act", "groups": {} },
-        { "input": "Article 30 of the Treaty", "groups": {} },
-        { "input": "section 12(1) of the amended Act", "groups": {} }
+        { "input": "Article 30 TFEU", "groups": {} },
+        { "input": "Order 52 rule 4", "groups": {} },
+        { "input": "Part III", "groups": {} },
+        { "input": "subsection (4)", "groups": {} },
+        { "input": "sections of the Act", "groups": null }
       ]
     },
     {

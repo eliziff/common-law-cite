@@ -275,6 +275,27 @@ pub(crate) fn single_key(citations: &[Citation]) -> Result<String, KeyError> {
 fn neutral(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let court = court_id(citation, registry)?;
+    let court = match court.as_str() {
+        "ccj" => {
+            let has = |target: &str| {
+                citation
+                    .parentheticals
+                    .iter()
+                    .map(|p| p.content.as_str())
+                    .chain(fields.court_text.as_deref())
+                    .any(|s| {
+                        s.split(|c: char| !c.is_ascii_alphanumeric())
+                            .any(|w| w.eq_ignore_ascii_case(target))
+                    })
+            };
+            match (has("aj"), has("oj")) {
+                (true, false) => "ccj-aj".to_owned(),
+                (false, true) => "ccj-oj".to_owned(),
+                _ => return None,
+            }
+        }
+        _ => court,
+    };
     let y = year(fields.year.as_deref()?)?;
     let n = num(fields.number.as_deref().or(fields.page.as_deref())?)?;
     Some(finish_key(&["neutral", &y, &court, &n]))
@@ -337,11 +358,77 @@ pub(crate) fn reporter_component(
     }
 }
 
+fn air_court(fields: &crate::model::Fields, span: &str) -> Option<String> {
+    let raw = fields.court_text.clone().or_else(|| {
+        let tokens: Vec<&str> = span.split_whitespace().collect();
+        if tokens.len() >= 4
+            && fold(tokens[0]) == "air"
+            && tokens[1].len() == 4
+            && tokens[1].bytes().all(|b| b.is_ascii_digit())
+        {
+            let mut middle = &tokens[2..tokens.len() - 1];
+            if middle.len() >= 2
+                && middle
+                    .last()
+                    .is_some_and(|w| matches!(w.to_ascii_lowercase().as_str(), "page" | "p." | "p"))
+            {
+                middle = &middle[..middle.len() - 1];
+            }
+            (!middle.is_empty()).then(|| middle.join(" "))
+        } else {
+            None
+        }
+    })?;
+    let folded = fold(&raw);
+    if folded == "supremecourt" {
+        return Some("sc".to_owned());
+    }
+    nonempty(folded)
+}
+
+fn nwlr_part(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i + 4 < bytes.len() {
+        if bytes[i] == b'('
+            && bytes[i + 1].eq_ignore_ascii_case(&b'p')
+            && bytes[i + 2].eq_ignore_ascii_case(&b't')
+        {
+            let mut j = i + 3;
+            if bytes.get(j) == Some(&b'.') {
+                j += 1;
+            }
+            while bytes.get(j).is_some_and(u8::is_ascii_whitespace) {
+                j += 1;
+            }
+            let start = j;
+            while bytes.get(j).is_some_and(u8::is_ascii_digit) {
+                j += 1;
+            }
+            if j > start && bytes.get(j) == Some(&b')') {
+                return Some(&text[start..j]);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
 fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let (component, year_volume) = reporter_component(citation, registry)?;
     // A page in Roman numerals is a volume's front matter ("[1987] 1 S.C.R. ix"), no decision's report.
     let page = num(fields.page.as_deref()?).filter(|page| !page.chars().all(|c| matches!(c, 'i' | 'v' | 'x' | 'l' | 'c' | 'd' | 'm')))?;
+    if component.starts_with("air-in:") {
+        let y = year(fields.year.as_deref()?)?;
+        let court = air_court(fields, &citation.span.text)?;
+        return Some(finish_key(&["reporter", &component, &y, &court, &page]));
+    }
+    if component.starts_with("nwlr-ng:") {
+        let part = nwlr_part(&citation.span.text)?;
+        let pt = format!("pt-{part}");
+        return Some(finish_key(&["reporter", &component, &pt, &page]));
+    }
     let volume = fields.volume.as_deref().and_then(num);
     let bracketed = citation.span.text.trim_start().starts_with('[');
     let with_year = year_volume.unwrap_or(bracketed);
@@ -361,6 +448,13 @@ fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
 fn journal(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let (component, _) = reporter_component(citation, registry)?;
+    // In "2010 CML Rev. 47, pp. 1658-1660" the first number is
+    // the year and the second the journal volume. No article start page
+    // is supplied. That pair can name many unrelated articles.
+    if fields.volume.as_deref().and_then(|s| s.parse::<u16>().ok()).is_some_and(|n| (1600..=2099).contains(&n))
+        && fields.pin_cite.as_ref().is_some_and(|pin| pin.text.starts_with("p.") || pin.text.starts_with("pp.")) {
+        return None;
+    }
     let page = num(fields.page.as_deref()?)?;
     let volume = fields
         .volume
@@ -528,20 +622,18 @@ fn code(citation: &Citation, registry: &Registry) -> Option<String> {
         .as_deref()
         .or(fields.page.as_deref())
         .or_else(|| citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str()));
-    let section = match section {
-        Some(section) => {
-            let trimmed = section.trim().trim_start_matches(['§', ' ', '\u{a0}']);
-            let sb = trimmed.as_bytes();
-            if sb.first().is_some_and(u8::is_ascii_digit)
-                && sb.iter().all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b':' | b'-' | b'_'))
-            {
-                nonempty(ident(trimmed))?
-            } else {
-                let captures = CODE_SECTION.captures(trimmed)?;
-                nonempty(ident(captures.name("section")?.as_str()))?
-            }
+    let section = {
+        let section = section?;
+        let trimmed = section.trim().trim_start_matches(['§', ' ', '\u{a0}']);
+        let sb = trimmed.as_bytes();
+        if sb.first().is_some_and(u8::is_ascii_digit)
+            && sb.iter().all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b':' | b'-' | b'_'))
+        {
+            nonempty(ident(trimmed))?
+        } else {
+            let captures = CODE_SECTION.captures(trimmed)?;
+            nonempty(ident(captures.name("section")?.as_str()))?
         }
-        None => return None,
     };
     let title = fields
         .volume
@@ -684,6 +776,10 @@ pub(crate) fn warm() {
 // Post-key identity normalization (titled chapters & OCR twin deduplication)
 // ---------------------------------------------------------------------------
 
+/// A statute cited by its title and its revision's year without a chapter ("Companies' Creditors
+/// Arrangement Act, R.S.C. 1985;") is the chapter the same document cites under that title, series
+/// and year, when exactly one chapter is cited so: it takes that citation's chapter and key, and
+/// says so in its reasons ("titled_chapter").
 pub(crate) fn titled_chapters(citations: &mut [Citation]) {
     let series = |citation: &Citation| citation.fields.series.as_deref().map(legal_text::fold);
     let title = |citation: &Citation| citation.style.as_ref().map(|style| legal_text::fold(&style.text)).filter(|title| !title.is_empty());

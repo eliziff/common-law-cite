@@ -79,8 +79,9 @@ fn cluster_authorities(
         Form::Unknown => false,
         _ => citation.antecedent.is_some() || source_parts.contains_key(&citation.index),
     };
-    let mut by_key: HashMap<String, usize> = HashMap::new();
+    let mut by_key: HashMap<&str, usize> = HashMap::new();
     let mut by_leg_title: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
+    let mut definitions: HashMap<_, Vec<usize>> = HashMap::new();
     let mut by_case_core: HashMap<String, usize> = HashMap::new();
     let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
     let mut by_full_style_exact: HashMap<(crate::model::Authority, Vec<String>), Vec<usize>> = HashMap::new();
@@ -92,24 +93,27 @@ fn cluster_authorities(
         if citation.form == Form::Full && !citation.is_ambiguous() {
             if let Some(group) = citation
                 .parallel_group
-                .and_then(&position_of)
+                .and_then(position_of)
                 .filter(|&position| !citations[position].is_ambiguous())
             {
                 union(&mut parent, position, group);
             }
-            let identity = citation.key.clone();
-            if let Some(identity) = identity {
-                match by_key.get(&identity) {
+            if let Some(identity) = citation.key.as_deref() {
+                match by_key.get(identity) {
                     Some(&other) => union(&mut parent, position, other),
                     None => {
                         by_key.insert(identity, position);
                     }
                 }
             } else if citation.authority == crate::model::Authority::Case {
-                // Cluster keyless full case citations that share an identical formal core
-                // containing digits (e.g. "[2010] ECHR 2032", "G.R. No. 12345").
+                // A year and a reporter alone ("[2013] eKLR") identify an entire
+                // volume. Require a number beyond the year before grouping by text.
                 let norm = legal_text::folded_words(&citation.span.text).join(" ");
-                if norm.len() >= 8 && norm.bytes().any(|b| b.is_ascii_digit()) {
+                let numbered = norm.split(' ').any(|w| {
+                    w.bytes().any(|c| c.is_ascii_digit())
+                        && !(w.len() == 4 && w.parse::<u16>().is_ok_and(|n| (1500..=2099).contains(&n)))
+                });
+                if numbered && norm.len() >= 8 {
                     match by_case_core.get(&norm) {
                         Some(&other) => union(&mut parent, position, other),
                         None => {
@@ -137,7 +141,9 @@ fn cluster_authorities(
             if citation.authority == crate::model::Authority::Case {
                 if let Some(style) = citation.style.as_ref() {
                     let sw = super::names::words(&style.text);
-                    if sw.len() >= 3 && sw.iter().any(|w| w == "v") {
+                    // A docket can identify a different order between the same parties.
+                    // Only a shared key, core or printed parallel links it to a report.
+                    if citation.format != Some(crate::Format::Docket) && sw.len() >= 3 && sw.iter().any(|w| w == "v") {
                         let entry = by_case_style.entry(sw.clone()).or_default();
                         for &other in entry.iter() {
                             if !crate::parallel::distinct(&citations[other], citation) {
@@ -155,6 +161,10 @@ fn cluster_authorities(
                 }
             }
             if citation.authority.is_legislation() {
+                if let Some(short) = citation.explicit_short_name.as_deref() {
+                    let title = citation.style.as_ref().unwrap_or(&citation.span);
+                    definitions.entry((citation.authority, title.text.as_str(), short)).or_default().push(position);
+                }
                 if let Some(title) = keyless_legislation_cluster_key(citation) {
                     let leg_key = (citation.authority, title);
                     match by_leg_title.get(&leg_key) {
@@ -176,10 +186,23 @@ fn cluster_authorities(
             }
         } else if let Some(target) = citation
             .antecedent
-            .and_then(&position_of)
+            .and_then(position_of)
             .filter(|&position| !citations[position].is_ambiguous())
         {
             union(&mut parent, position, target);
+        }
+    }
+    // "Labour Relations Act (LRA)" and "Labour Relations Act 66 of 1995
+    // (LRA)" name the same enactment only if that definition identifies
+    // one numbered version. A shared title alone cannot choose a year.
+    for positions in definitions.values().filter(|v| v.len() > 1) {
+        let mut numbered = positions.iter().copied().filter(|&i| citations[i].fields.number.is_some());
+        let Some(first) = numbered.next() else { continue };
+        if numbered.any(|i| find(&mut parent, i) != find(&mut parent, first)) { continue; }
+        for &i in positions {
+            if citations[i].format.is_none() && citations[i].key.is_none() && citations[i].fields.year.is_none() {
+                union(&mut parent, first, i);
+            }
         }
     }
     // Link unresolved full-name references (`bare_case_style` / `statute_short_name`) that appear
@@ -261,6 +284,15 @@ fn cluster_authorities(
 }
 
 fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
+    // A shared title cannot override a statute's explicit chapter and revision.
+    if citation.key.is_some() {
+        return None;
+    }
+    // Numbered instruments retain their identity across variations in
+    // the long title (such as "19th October" and "19 October").
+    if let (Some(series), Some(number)) = (&citation.fields.series, &citation.fields.number) {
+        return Some(format!("{series} {number}"));
+    }
     let raw = citation
         .style
         .as_ref()
@@ -306,6 +338,11 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
         return None;
     }
     let mut joined = words.join(" ");
+    if let (Some(number), Some(year)) = (&citation.fields.number, &citation.fields.year) {
+        if citation.style.is_some() {
+            return Some(format!("{joined} {number} {year}"));
+        }
+    }
     if let Some(rest) = joined.strip_prefix("code of civil procedure") {
         joined = format!("civil procedure code{rest}");
     } else if let Some(rest) = joined.strip_prefix("code of criminal procedure") {

@@ -26,11 +26,17 @@ pub(super) fn written_courts(citation: &Citation) -> impl Iterator<Item = String
 /// (unnamed, precedence, form contradicted, year outside, variant, form unmatched, unverified): the lowest wins.
 pub(super) type Score = (bool, usize, bool, bool, bool, bool, bool);
 
-pub(crate) fn explicit_courts_info(citation: &Citation) -> (Option<Vec<Court>>, Vec<(String, Vec<Court>)>) {
+#[derive(Default)]
+pub(super) struct ExplicitCourts {
+    pub common: Option<Vec<Court>>,
+    pub entries: Vec<(String, Vec<Court>)>,
+}
+
+pub(super) fn explicit_courts_info(citation: &Citation) -> ExplicitCourts {
     if citation.fields.court_text.is_none()
         && !citation.parentheticals.iter().any(|part| part.kind == crate::ParentheticalKind::Court)
     {
-        return (None, Vec::new());
+        return ExplicitCourts::default();
     }
     let mut found: Option<Vec<Court>> = None;
     let mut entries = Vec::new();
@@ -44,11 +50,11 @@ pub(crate) fn explicit_courts_info(citation: &Citation) -> (Option<Vec<Court>>, 
         }
         entries.push((surface, candidates));
     }
-    (found, entries)
+    ExplicitCourts { common: found, entries }
 }
 
 pub(crate) fn explicit_courts(citation: &Citation) -> Option<Vec<Court>> {
-    explicit_courts_info(citation).0
+    explicit_courts_info(citation).common
 }
 
 pub(crate) fn reporter_supports_court(reporter: Reporter, court: Court) -> bool {
@@ -142,19 +148,12 @@ pub(super) fn court_for(
     neutral: bool,
     citation: &mut Citation,
     options: &crate::Options,
-    precomputed_explicit: Option<(Option<&[Court]>, &[(String, Vec<Court>)])>,
+    courts: &ExplicitCourts,
 ) -> Option<Court> {
-    let owned_info;
-    let (explicit, entries) = match precomputed_explicit {
-        Some(pair) => pair,
-        None => {
-            owned_info = explicit_courts_info(citation);
-            (owned_info.0.as_deref(), owned_info.1.as_slice())
-        }
-    };
+    let explicit = courts.common.as_deref();
     let candidates = if neutral { registry().courts_by_surface(surface) } else {
         let mut candidates: Vec<Court> = Vec::new();
-        for (_, group) in entries {
+        for (_, group) in &courts.entries {
             for &court in group {
                 if !candidates.iter().any(|other| other.id() == court.id()) { candidates.push(court); }
             }
@@ -257,7 +256,7 @@ fn ran(start: Option<u16>, end: Option<u16>, year: u16) -> bool {
 /// edition whose series the citation writes ("C.C.C. (3d)", "W.W.R. (N.S.)") speaks for itself: writers leave the series
 /// out ("[1968] 1 C.C.C. 14" is the New Series, "(2004), 30 B.C.L.R. 103" the fourth) and keep an older name for a later
 /// series ("[2007] 4 F.C. 3"), so otherwise, and where the edition gives no years, the reporter's run (all its
-/// editions) does.
+/// editions) does. For US reporters the unnumbered first edition is a distinct series.
 pub(super) fn year_contradicts(reporter: Reporter, canonical: &str, fields: &Fields) -> bool {
     let Some(year) = year_of(fields) else { return false };
     let is_volume = fields.volume.as_deref() == fields.year.as_deref();
@@ -267,7 +266,7 @@ pub(super) fn year_contradicts(reporter: Reporter, canonical: &str, fields: &Fie
             || ["2d", "3d", "4th", "5th", "6th", "7th", "8th", "2nd", "3rd"].iter().any(|series| written.ends_with(series))
     });
     let edition = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)
-        .filter(|edition| written_series && (edition.start().is_some() || edition.end().is_some()));
+        .filter(|edition| (written_series || reporter.jurisdiction() == Some("us")) && (edition.start().is_some() || edition.end().is_some()));
     let (start, end) = match edition {
         Some(edition) => (edition.start(), edition.end()),
         None => run(reporter),
@@ -316,7 +315,9 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
         bracketed,
         options,
     } = *ctx;
-    let unnamed = false;
+    // Prefer an exact dotted reporter to its undotted homonym when no year brackets are present.
+    let variant = fold(canonical) != fold(surface);
+    let punctuation_mismatch = open.is_none() && surface.contains('.') && (variant || !canonical.contains('.'));
     if jurisdiction.zip(reporter.jurisdiction()).is_some_and(|(written, candidate)|
         !within(written, candidate) && !within(candidate, written)) { return None; }
     if explicit.is_some_and(|courts| !courts.iter().any(|court| reporter_supports_court(reporter, *court))) { return None; }
@@ -334,8 +335,7 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
         reporter.editions().iter().find(|edition| edition.abbreviation() == canonical)
             .is_some_and(|edition| !ran(edition.start(), edition.end(), year))
     });
-    let variant = fold(canonical) != fold(surface);
-    Some((unnamed, priority(reporter.jurisdiction(), options), year_form_contradicts(reporter, canonical, bracketed, fields),
+    Some((punctuation_mismatch, priority(reporter.jurisdiction(), options), year_form_contradicts(reporter, canonical, bracketed, fields),
         outside_edition, variant, !form_matches, !reporter.verified()))
 }
 

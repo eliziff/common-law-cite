@@ -23,7 +23,7 @@ try {
 
     $pub = Join-Path $repo "benchmarks/public"
     $jur = $Suite -replace "_.*$", ""
-    $gold = Join-Path $pub "gold/$jur.jsonl"
+    $gold = Join-Path $pub "gold/version2/$jur.jsonl"
     $man = Join-Path $pub "manifests/$jur.jsonl"
 
     $args = @("score", "--gold", $gold, "--manifest", $man, "--corpus-root", $pub, "--dump-errors")

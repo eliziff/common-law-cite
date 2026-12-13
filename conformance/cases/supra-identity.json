@@ -1018,7 +1018,7 @@
             "end": 99
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1051,7 +1051,7 @@
             "end": 106
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1084,7 +1084,7 @@
             "end": 95
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1117,7 +1117,7 @@
             "end": 103
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1154,7 +1154,7 @@
             "end": 97
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1206,7 +1206,7 @@
       "options": {
         "resolve": true,
         "offsetUnit": "char",
-        "splitTier": "moderate",
+        "resolutionTier": "moderate",
         "notes": [
           {
             "number": 1,
@@ -1241,7 +1241,7 @@
       "options": {
         "resolve": true,
         "offsetUnit": "char",
-        "splitTier": "moderate",
+        "resolutionTier": "moderate",
         "notes": [
           {
             "number": 1,
@@ -1293,7 +1293,7 @@
             "end": 60
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1318,7 +1318,7 @@
             "end": 117
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1346,7 +1346,7 @@
             "end": 83
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1371,7 +1371,7 @@
             "end": 88
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1396,7 +1396,7 @@
             "end": 58
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1421,7 +1421,7 @@
             "end": 81
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1449,7 +1449,7 @@
             "end": 69
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1477,7 +1477,7 @@
             "end": 104
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1508,7 +1508,7 @@
             "end": 141
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1533,7 +1533,7 @@
             "end": 153
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {
@@ -1561,7 +1561,7 @@
             "end": 113
           }
         ],
-        "splitTier": "safe"
+        "resolutionTier": "safe"
       },
       "status": "pass",
       "expect": {

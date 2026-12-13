@@ -1,21 +1,11 @@
 use super::corpus::overlap_len;
+use super::lines::{numbered_lines, LineSpan};
 use super::types::{AuthorityType, CharText, DocGold, HistoryLink, Mention, MentionRole, TextSpan};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt::Write as _;
-
-const MAX_DISPLAY_LINE_CHARS: usize = 500;
-const MIN_VIRTUAL_SPLIT_OFFSET: usize = 250;
+use std::collections::{BTreeMap, HashSet};
 
 /// Shared JSON Schema enforced via constrained decoding by both `claude` (`--json-schema`) and `codex` (`--output-schema`).
-pub(crate) const EXTRACTION_SCHEMA: &str = r#"{"type":"object","properties":{"mentions":{"type":"array","items":{"type":"object","properties":{"line":{"type":"integer"},"role":{"type":"string","enum":["src","ref","toa"]},"auth":{"type":["integer","null"]},"type":{"type":["string","null"],"enum":["case","leg","sec","rec",null]},"name":{"type":["string","null"]},"cite":{"type":["string","null"]},"pin":{"type":["string","null"]},"short":{"type":["string","null"]},"hist":{"type":"array","items":{"type":"object","properties":{"of":{"type":["integer","null"]},"cue":{"type":"string"}},"required":["of","cue"],"additionalProperties":false}},"quoted":{"type":"boolean"}},"required":["line","role","auth","type","name","cite","pin","short","hist","quoted"],"additionalProperties":false}}},"required":["mentions"],"additionalProperties":false}"#;
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct LineSpan {
-    pub(crate) num: usize,
-    pub(crate) start: usize,
-    pub(crate) end: usize,
-}
+pub(crate) const EXTRACTION_SCHEMA: &str = r#"{"type":"object","properties":{"mentions":{"type":"array","items":{"type":"object","properties":{"internal":{"type":"boolean"},"line":{"type":"integer"},"role":{"type":"string","enum":["src","ref","toa"]},"auth":{"type":["integer","null"]},"type":{"type":["string","null"],"enum":["case","leg","sec","rec",null]},"name":{"type":["string","null"]},"cite":{"type":["string","null"]},"pin":{"type":["string","null"]},"short":{"type":["string","null"]},"hist":{"type":"array","items":{"type":"object","properties":{"of":{"type":["integer","null"]},"cue":{"type":"string"}},"required":["of","cue"],"additionalProperties":false}},"quoted":{"type":"boolean"}},"required":["internal","line","role","auth","type","name","cite","pin","short","hist","quoted"],"additionalProperties":false}}},"required":["mentions"],"additionalProperties":false}"#;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct RawHist {
@@ -26,6 +16,7 @@ pub(crate) struct RawHist {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct RawMention {
+    pub(crate) internal: bool,
     pub(crate) line: usize,
     pub(crate) role: MentionRole,
     #[serde(default)]
@@ -62,103 +53,6 @@ pub(crate) struct PlacementResult {
     pub(crate) failed: Vec<FailedMention>,
 }
 
-fn push_wrapped_segments(doc: &CharText, raw_start: usize, raw_end: usize, out: &mut Vec<LineSpan>) {
-    let raw_len = raw_end.saturating_sub(raw_start);
-    if raw_len <= MAX_DISPLAY_LINE_CHARS {
-        out.push(LineSpan {
-            num: out.len() + 1,
-            start: raw_start,
-            end: raw_end,
-        });
-        return;
-    }
-
-    let Some(slice) = doc.slice(raw_start, raw_end) else {
-        return;
-    };
-    let chars: Vec<char> = slice.chars().collect();
-    let n = chars.len();
-    let mut pos = 0usize;
-
-    while pos < n {
-        while pos < n && chars[pos].is_whitespace() {
-            pos += 1;
-        }
-        if pos >= n {
-            break;
-        }
-        let split = if n - pos <= MAX_DISPLAY_LINE_CHARS {
-            n
-        } else {
-            let max_at = pos + MAX_DISPLAY_LINE_CHARS;
-            let min_at = pos + MIN_VIRTUAL_SPLIT_OFFSET;
-            let sentence_k = (min_at..=max_at).rev().find(|&k| {
-                k < n
-                    && k > pos
-                    && matches!(chars[k - 1], '.' | '?' | '!' | ';')
-                    && chars[k].is_whitespace()
-            });
-            let ws_k = sentence_k.or_else(|| {
-                (min_at..=max_at)
-                    .rev()
-                    .find(|&k| k < n && chars[k].is_whitespace())
-            });
-            ws_k.unwrap_or(max_at)
-        };
-        let mut seg_end = split;
-        while seg_end > pos && chars[seg_end - 1].is_whitespace() {
-            seg_end -= 1;
-        }
-        if seg_end > pos {
-            out.push(LineSpan {
-                num: out.len() + 1,
-                start: raw_start + pos,
-                end: raw_start + seg_end,
-            });
-        }
-        pos = split;
-    }
-}
-
-pub(crate) fn numbered_lines(doc: &CharText) -> Vec<LineSpan> {
-    let mut out = Vec::new();
-    let bytes = doc.text.as_bytes();
-    let mut pos = 0usize;
-    while pos <= bytes.len() {
-        let rel_nl = doc.text[pos..].find('\n');
-        let line_end_nl = rel_nl.map_or(bytes.len(), |i| pos + i);
-        let mut line_end = line_end_nl;
-        if line_end > pos && bytes[line_end - 1] == b'\r' {
-            line_end -= 1;
-        }
-        let slice = &doc.text[pos..line_end];
-        if !slice.trim().is_empty() {
-            let raw_start = doc.byte_to_char(pos);
-            let raw_end = doc.byte_to_char(line_end);
-            push_wrapped_segments(doc, raw_start, raw_end, &mut out);
-        }
-        if rel_nl.is_none() {
-            break;
-        }
-        pos = line_end_nl + 1;
-    }
-    out
-}
-
-pub(crate) fn format_numbered_lines(doc: &CharText) -> String {
-    let lines = numbered_lines(doc);
-    let mut out = String::new();
-    for (idx, ls) in lines.iter().enumerate() {
-        if idx > 0 {
-            out.push('\n');
-        }
-        if let Some(s) = doc.slice(ls.start, ls.end) {
-            let _ = write!(&mut out, "{} | {s}", ls.num);
-        }
-    }
-    out
-}
-
 fn clean_opt(opt: &Option<String>) -> Option<String> {
     opt.as_deref()
         .map(str::trim)
@@ -168,6 +62,7 @@ fn clean_opt(opt: &Option<String>) -> Option<String> {
 
 fn normalize_raw(raw: &RawMention) -> RawMention {
     RawMention {
+        internal: raw.internal,
         line: raw.line,
         role: raw.role,
         auth: raw.auth,
@@ -200,251 +95,27 @@ fn fold_char(ch: char) -> char {
     }
 }
 
-fn normalize_query(q: &str) -> Vec<char> {
-    let mut out = Vec::new();
-    for ch in q.trim().chars() {
+// Treat whitespace around punctuation as layout. Retain the original
+// character indices and never collapse two distinct words or numbers.
+fn folded(s: &str) -> (Vec<char>, Vec<usize>) {
+    let mut chars = Vec::new();
+    let mut positions = Vec::new();
+    let mut space = None;
+    for (i, ch) in s.chars().enumerate() {
         if ch.is_whitespace() {
-            if !out.is_empty() && out.last().copied() != Some(' ') {
-                out.push(' ');
-            }
-        } else {
-            out.push(fold_char(ch));
+            space = Some(i);
+            continue;
         }
-    }
-    if out.last().copied() == Some(' ') {
-        out.pop();
-    }
-    out
-}
-
-#[derive(Clone, Debug)]
-struct WordToken {
-    norm: String,
-    start: usize,
-    end: usize,
-}
-
-fn alnum_tokens(s: &str, base_char_offset: usize) -> Vec<WordToken> {
-    let mut tokens = Vec::new();
-    let mut cur = String::new();
-    let mut cur_start = 0usize;
-
-    for (rel_idx, ch) in s.chars().enumerate() {
-        if ch.is_alphanumeric() {
-            if cur.is_empty() {
-                cur_start = base_char_offset + rel_idx;
-            }
-            for lc in fold_char(ch).to_lowercase() {
-                cur.push(lc);
-            }
-        } else if !cur.is_empty() {
-            tokens.push(WordToken {
-                norm: std::mem::take(&mut cur),
-                start: cur_start,
-                end: base_char_offset + rel_idx,
-            });
-        }
-    }
-    if !cur.is_empty() {
-        let len = s.chars().count();
-        tokens.push(WordToken {
-            norm: cur,
-            start: cur_start,
-            end: base_char_offset + len,
-        });
-    }
-    tokens
-}
-
-fn char_bigrams(s: &str) -> HashMap<(char, char), usize> {
-    let folded: Vec<char> = s
-        .chars()
-        .map(|c| {
-            if c.is_whitespace() {
-                ' '
-            } else {
-                fold_char(c).to_ascii_lowercase()
-            }
-        })
-        .collect();
-    let mut map: HashMap<(char, char), usize> = HashMap::new();
-    for pair in folded.windows(2) {
-        *map.entry((pair[0], pair[1])).or_default() += 1;
-    }
-    map
-}
-
-fn bigram_dice(a: &str, b: &str) -> f64 {
-    let ma = char_bigrams(a);
-    let mb = char_bigrams(b);
-    let na: usize = ma.values().sum();
-    let nb: usize = mb.values().sum();
-    if na == 0 || nb == 0 {
-        return 0.0;
-    }
-    let overlap: usize = ma
-        .iter()
-        .map(|(k, &ca)| ca.min(*mb.get(k).unwrap_or(&0)))
-        .sum();
-    (2.0 * overlap as f64) / ((na + nb) as f64)
-}
-
-fn word_multiset_stats(q_words: &[String], span_words: &[WordToken]) -> (usize, f64, f64, f64) {
-    let mut q_counts: HashMap<&str, usize> = HashMap::new();
-    for w in q_words {
-        *q_counts.entry(w.as_str()).or_default() += 1;
-    }
-    let mut s_counts: HashMap<&str, usize> = HashMap::new();
-    for w in span_words {
-        *s_counts.entry(w.norm.as_str()).or_default() += 1;
-    }
-    let overlap: usize = q_counts
-        .iter()
-        .map(|(k, &cq)| cq.min(*s_counts.get(k).unwrap_or(&0)))
-        .sum();
-    let f1 = if q_words.is_empty() || span_words.is_empty() {
-        0.0
-    } else {
-        (2.0 * overlap as f64) / ((q_words.len() + span_words.len()) as f64)
-    };
-    let recall = if q_words.is_empty() {
-        0.0
-    } else {
-        (overlap as f64) / (q_words.len() as f64)
-    };
-    let precision = if span_words.is_empty() {
-        0.0
-    } else {
-        (overlap as f64) / (span_words.len() as f64)
-    };
-    (overlap, f1, recall, precision)
-}
-
-fn fuzzy_find_in_window(
-    doc: &CharText,
-    query: &str,
-    win_start: usize,
-    win_end: usize,
-) -> Vec<TextSpan> {
-    let trimmed = query.trim();
-    let q_char_len = trimmed.chars().count();
-    if q_char_len < 6 || win_start >= win_end || win_end > doc.char_len() {
-        return Vec::new();
-    }
-    let Some(slice) = doc.slice(win_start, win_end) else {
-        return Vec::new();
-    };
-
-    let w_tokens = alnum_tokens(slice, win_start);
-    let q_tokens: Vec<String> = alnum_tokens(trimmed, 0)
-        .into_iter()
-        .map(|t| t.norm)
-        .collect();
-
-    if q_tokens.len() >= 2 && w_tokens.len() >= 2 {
-        let min_len = (q_char_len * 45 / 100).max(4);
-        let max_len = (q_char_len * 18 / 10).max(q_char_len + 20);
-        let start_targets: Vec<&str> = if q_tokens.len() >= 3 {
-            vec![q_tokens[0].as_str(), q_tokens[1].as_str()]
-        } else {
-            vec![q_tokens[0].as_str()]
-        };
-        let end_targets: Vec<&str> = if q_tokens.len() >= 3 {
-            vec![
-                q_tokens[q_tokens.len() - 1].as_str(),
-                q_tokens[q_tokens.len() - 2].as_str(),
-            ]
-        } else {
-            vec![q_tokens[q_tokens.len() - 1].as_str()]
-        };
-
-        let mut best: Option<(f64, usize, usize)> = None;
-        for (i, wt_start) in w_tokens.iter().enumerate() {
-            if !start_targets.contains(&wt_start.norm.as_str()) {
-                continue;
-            }
-            for j in i..w_tokens.len() {
-                let wt_end = &w_tokens[j];
-                let span_len = wt_end.end.saturating_sub(wt_start.start);
-                if span_len > max_len {
-                    break;
-                }
-                if span_len < min_len || !end_targets.contains(&wt_end.norm.as_str()) {
-                    continue;
-                }
-                let Some(cand_text) = doc.slice(wt_start.start, wt_end.end) else {
-                    continue;
-                };
-                let (wov, wf1, wrec, wprec) = word_multiset_stats(&q_tokens, &w_tokens[i..=j]);
-                let dice = bigram_dice(trimmed, cand_text);
-                let combined = 0.6 * wf1 + 0.4 * dice;
-                let accepted = (q_tokens.len() >= 4
-                    && wov >= 4
-                    && dice >= 0.50
-                    && (wrec >= 0.78 || wprec >= 0.75))
-                    || combined >= 0.75;
-                if accepted && best.is_none_or(|(bscore, _, _)| combined > bscore) {
-                    best = Some((combined, wt_start.start, wt_end.end));
-                }
+        if let Some(pos) = space.take() {
+            if ch.is_alphanumeric() && chars.last().is_some_and(|c: &char| c.is_alphanumeric()) {
+                chars.push(' ');
+                positions.push(pos);
             }
         }
-        if let Some((_, start, end)) = best {
-            if let Some(verbatim) = doc.slice(start, end) {
-                return vec![TextSpan {
-                    start,
-                    end,
-                    text: verbatim.to_owned(),
-                }];
-            }
-        }
+        chars.push(fold_char(ch));
+        positions.push(i);
     }
-
-    // Tier 3B: Sliding char-bigram Dice fallback for compact identifiers/typos
-    let slice_len = win_end - win_start;
-    if slice_len < 4 {
-        return Vec::new();
-    }
-    let step = (q_char_len / 6).max(1);
-    let mut best_slide: Option<(f64, usize, usize)> = None;
-    let mut off = win_start;
-    while off < win_end {
-        let cand_end = (off + q_char_len).min(win_end);
-        if cand_end - off >= (q_char_len * 7 / 10).max(4) {
-            if let Some(cand_text) = doc.slice(off, cand_end) {
-                let dice = bigram_dice(trimmed, cand_text);
-                if dice >= 0.84 && best_slide.is_none_or(|(b, _, _)| dice > b) {
-                    best_slide = Some((dice, off, cand_end));
-                }
-            }
-        }
-        if cand_end == win_end {
-            break;
-        }
-        off += step;
-    }
-    if let Some((_, mut s, mut e)) = best_slide {
-        if let Some(raw_slice) = doc.slice(s, e) {
-            let trimmed_start = raw_slice.chars().take_while(|c| !c.is_alphanumeric()).count();
-            let trimmed_end = raw_slice
-                .chars()
-                .rev()
-                .take_while(|c| !c.is_alphanumeric())
-                .count();
-            if s + trimmed_start < e.saturating_sub(trimmed_end) {
-                s += trimmed_start;
-                e -= trimmed_end;
-            }
-        }
-        if let Some(verbatim) = doc.slice(s, e) {
-            return vec![TextSpan {
-                start: s,
-                end: e,
-                text: verbatim.to_owned(),
-            }];
-        }
-    }
-
-    Vec::new()
+    (chars, positions)
 }
 
 pub(crate) fn find_all_in_window(
@@ -453,110 +124,105 @@ pub(crate) fn find_all_in_window(
     win_start: usize,
     win_end: usize,
 ) -> Vec<TextSpan> {
-    let trimmed = query.trim();
-    if trimmed.is_empty() || win_start >= win_end || win_end > doc.char_len() {
+    let q = query.trim();
+    let Some(slice) = doc.slice(win_start, win_end) else {
+        return Vec::new();
+    };
+    if q.is_empty() || slice.is_empty() {
         return Vec::new();
     }
-    let byte_start = doc.char_bytes[win_start];
-    let byte_end = doc.char_bytes[win_end];
-    let slice = &doc.text[byte_start..byte_end];
-
-    // Tier 1: Exact substring match
-    let exact: Vec<TextSpan> = slice
-        .match_indices(trimmed)
-        .map(|(rel_b, m)| {
-            let s = doc.byte_to_char(byte_start + rel_b);
-            let e = doc.byte_to_char(byte_start + rel_b + m.len());
-            TextSpan {
-                start: s,
-                end: e,
-                text: m.to_owned(),
+    // Include layout variants even when a later occurrence matches literally.
+    // For example, a page break can split the first of two identical pins.
+    let (needle, _) = folded(q);
+    let (haystack, positions) = folded(slice);
+    haystack
+        .windows(needle.len())
+        .enumerate()
+        .filter_map(|(i, window)| {
+            if window != needle {
+                return None;
             }
+            let start = win_start + positions[i];
+            let end = win_start + positions[i + needle.len() - 1] + 1;
+            if doc.cuts_token(start) || doc.cuts_token(end) {
+                return None;
+            }
+            Some(TextSpan {
+                start,
+                end,
+                text: doc.slice(start, end)?.to_owned(),
+            })
         })
-        .collect();
-    if !exact.is_empty() {
-        return exact;
-    }
-
-    // Tier 2: Whitespace-collapsed & typographic quote/dash normalized match
-    let nq = normalize_query(trimmed);
-    if nq.is_empty() {
-        return Vec::new();
-    }
-
-    let mut norm_chars: Vec<char> = Vec::with_capacity(win_end - win_start);
-    let mut orig_starts: Vec<usize> = Vec::with_capacity(win_end - win_start);
-    let mut orig_ends: Vec<usize> = Vec::with_capacity(win_end - win_start);
-
-    for (rel_idx, ch) in slice.chars().enumerate() {
-        let abs_idx = win_start + rel_idx;
-        if ch.is_whitespace() {
-            if norm_chars.is_empty() {
-                continue;
-            }
-            if norm_chars.last().copied() == Some(' ') {
-                if let Some(last_end) = orig_ends.last_mut() {
-                    *last_end = abs_idx + 1;
-                }
-            } else {
-                norm_chars.push(' ');
-                orig_starts.push(abs_idx);
-                orig_ends.push(abs_idx + 1);
-            }
-        } else {
-            norm_chars.push(fold_char(ch));
-            orig_starts.push(abs_idx);
-            orig_ends.push(abs_idx + 1);
-        }
-    }
-    if norm_chars.last().copied() == Some(' ') {
-        norm_chars.pop();
-        orig_starts.pop();
-        orig_ends.pop();
-    }
-
-    if norm_chars.len() >= nq.len() {
-        let mut out = Vec::new();
-        let mut i = 0usize;
-        while i + nq.len() <= norm_chars.len() {
-            if norm_chars[i..i + nq.len()] == nq[..] {
-                let start = orig_starts[i];
-                let end = orig_ends[i + nq.len() - 1];
-                if let Some(verbatim) = doc.slice(start, end) {
-                    out.push(TextSpan {
-                        start,
-                        end,
-                        text: verbatim.to_owned(),
-                    });
-                }
-                i += nq.len();
-            } else {
-                i += 1;
-            }
-        }
-        if !out.is_empty() {
-            return out;
-        }
-    }
-
-    // Tier 3: LangExtract-style word-anchored + bigram Dice fuzzy alignment
-    fuzzy_find_in_window(doc, trimmed, win_start, win_end)
+        .collect()
 }
 
 fn span_distance(a: &TextSpan, lo: usize, hi: usize) -> usize {
     if a.end <= lo {
         lo - a.end
-    } else if a.start >= hi {
-        a.start - hi
     } else {
-        0
+        a.start.saturating_sub(hi)
     }
 }
 
-fn pick_nearest(candidates: Vec<TextSpan>, target_lo: usize, target_hi: usize) -> Option<TextSpan> {
-    candidates
-        .into_iter()
-        .min_by_key(|c| (span_distance(c, target_lo, target_hi), c.start))
+// A short gap across a sentence boundary is weaker evidence than the
+// explicit link in "section 4 of the Act" or the comma in "Act, s 4".
+fn attached(doc: &CharText, left: usize, right: usize) -> bool {
+    left >= right || doc.slice(left, right).is_some_and(|gap| {
+        matches!(
+            gap.trim(),
+            "" | "," | ":" | "(" | "[" | ")" | ")," | "]" | "],"
+                | "-" | "\u{2013}" | "\u{2014}"
+                | "of" | "of the" | "of this" | "of that" | "of its" | "of the same"
+                | "to" | "to the" | "in" | "in the" | "under" | "under the"
+        )
+    })
+}
+
+fn gap_cost(doc: &CharText, sp: &TextSpan, lo: usize, hi: usize) -> usize {
+    let distance = span_distance(sp, lo, hi);
+    if distance == 0 || attached(doc, sp.end.min(hi), sp.start.max(lo)) {
+        0
+    } else {
+        distance
+    }
+}
+
+fn best_fit(doc: &CharText, candidates: Vec<TextSpan>, lo: usize, hi: usize) -> Option<TextSpan> {
+    candidates.into_iter().min_by_key(|sp| {
+        (gap_cost(doc, sp, lo, hi), span_distance(sp, lo, hi), sp.start)
+    })
+}
+
+// A line number describes the start of the phrase, which may be a
+// provision before the title or a case name before its reporter.
+fn placement_rank(
+    doc: &CharText,
+    m: &Mention,
+    line: LineSpan,
+    cursor: usize,
+) -> (bool, bool, bool, bool, bool, usize, usize) {
+    let (start, end) = m.primary_envelope();
+    let mut ordered = [m.name.as_ref(), m.cite.as_ref(), m.pin.as_ref(), m.short.as_ref()];
+    ordered.sort_by_key(|s| s.map(|s| s.start));
+    let mut right = start;
+    let mut separated = false;
+    for sp in ordered.iter().flatten() {
+        separated |= !attached(doc, right, sp.start);
+        right = right.max(sp.end);
+    }
+    let inverted = m.name.as_ref().is_some_and(|name| {
+        m.cite.as_ref().is_some_and(|c| c.end <= name.start)
+            || m.pin.as_ref().is_some_and(|p| p.start <= name.start && name.end <= p.end)
+    });
+    (
+        start < line.start || start >= line.end,
+        separated && end > line.end,
+        start < cursor,
+        separated,
+        inverted,
+        if separated { end - start } else { 0 },
+        start,
+    )
 }
 
 fn snap_enclosing_brackets(doc: &CharText, sp: TextSpan) -> TextSpan {
@@ -566,14 +232,23 @@ fn snap_enclosing_brackets(doc: &CharText, sp: TextSpan) -> TextSpan {
     if already_wrapped || sp.start == 0 || sp.end >= doc.char_len() {
         return sp;
     }
-    let prev = doc.slice(sp.start - 1, sp.start);
-    let next = doc.slice(sp.end, sp.end + 1);
-    if matches!((prev, next), (Some("["), Some("]")) | (Some("("), Some(")"))) {
-        if let Some(wrapped) = doc.slice(sp.start - 1, sp.end + 1) {
+    let left = doc.slice(0, sp.start).unwrap().trim_end();
+    let right = doc.slice(sp.end, doc.char_len()).unwrap().trim_start();
+    for (open, close) in [
+        ("[", "]"),
+        ("(", ")"),
+        ("(\"", "\")"),
+        ("('", "')"),
+        ("(\u{201c}", "\u{201d})"),
+        ("(\u{2018}", "\u{2019})"),
+    ] {
+        if let (Some(before), Some(after)) = (left.strip_suffix(open), right.strip_prefix(close)) {
+            let start = doc.byte_to_char(before.len());
+            let end = doc.byte_to_char(doc.text.len() - after.len());
             return TextSpan {
-                start: sp.start - 1,
-                end: sp.end + 1,
-                text: wrapped.to_owned(),
+                start,
+                end,
+                text: doc.slice(start, end).unwrap().to_owned(),
             };
         }
     }
@@ -587,6 +262,64 @@ enum AnchorKind {
     Pin,
 }
 
+// A page can repeat the volume, opening page, year, or note number.
+// Keep the source occurrence, not just the matching digits.
+fn numeric_pin(
+    doc: &CharText,
+    q: &str,
+    core: &TextSpan,
+    name: Option<&TextSpan>,
+    lo: usize,
+    hi: usize,
+) -> Result<Option<TextSpan>, String> {
+    let mut best = None;
+    let mut rank = usize::MAX;
+    let mut tied = false;
+    for p in find_all_in_window(doc, q, lo, hi) {
+        let priority = if p.start >= core.start && p.end <= core.end {
+            let before = doc.slice(core.start, p.start).unwrap().trim_end();
+            if before.ends_with(',') || before.ends_with(" at") || before.ends_with('\u{a7}') {
+                0
+            } else {
+                2
+            }
+        } else if p.start >= core.end {
+            let gap = doc.slice(core.end, p.start).unwrap();
+            if gap.contains("\n\n")
+                || !matches!(
+                    gap.trim(),
+                    "" | "," | ":" | "/" | ")" | ")," | "at" | ", at" | "&" | "and" | "("
+                )
+            {
+                continue;
+            }
+            1
+        } else if p.end <= core.start {
+            let following = name
+                .filter(|s| p.end <= s.start && s.start < core.start)
+                .unwrap_or(core);
+            let gap = doc.slice(p.end, following.start).unwrap();
+            if gap.contains("\n\n") || !matches!(gap.trim(), "" | "," | "of" | "of the") {
+                continue;
+            }
+            3
+        } else {
+            continue;
+        };
+        if priority < rank {
+            best = Some(p);
+            rank = priority;
+            tied = false;
+        } else if priority == rank {
+            tied = true;
+        }
+    }
+    if tied {
+        return Err(format!("ambiguous pinpoint {q:?} for {:?}", core.text));
+    }
+    Ok(best)
+}
+
 fn try_place_with_anchor(
     doc: &CharText,
     raw: &RawMention,
@@ -595,35 +328,25 @@ fn try_place_with_anchor(
     win_start: usize,
     win_end: usize,
 ) -> Result<Mention, String> {
+    let cite_sp = matches!(kind, AnchorKind::Cite).then(|| anchor.clone());
     let name_sp = match (kind, &raw.name) {
         (AnchorKind::Name, _) => Some(anchor.clone()),
         (_, Some(q)) => {
-            let lo = anchor.start.saturating_sub(240).max(win_start);
-            let hi = (anchor.end + 160).min(win_end);
-            pick_nearest(find_all_in_window(doc, q, lo, hi), anchor.start, anchor.end)
+            let len = q.chars().count();
+            let lo = anchor.start.saturating_sub(240 + len).max(win_start);
+            let hi = (anchor.end + 160 + len).min(win_end);
+            // A name can also occur inside its own short-form definition.
+            let found = find_all_in_window(doc, q, lo, hi).into_iter()
+                .min_by_key(|n| (
+                    gap_cost(doc, n, anchor.start, anchor.end),
+                    n.end > anchor.start,
+                    span_distance(n, anchor.start, anchor.end),
+                ))
+                .ok_or_else(|| format!("located anchor {:?} but could not ground name {q:?}", anchor.text))?;
+            Some(found)
         }
         (_, None) => None,
     };
-    if let Some(q) = &raw.name {
-        if name_sp.is_none() {
-            return Err(format!("located anchor {:?} but could not ground name {q:?}", anchor.text));
-        }
-    }
-
-    let cite_sp = match (kind, &raw.cite) {
-        (AnchorKind::Cite, _) => Some(anchor.clone()),
-        (_, Some(q)) => {
-            let lo = anchor.start.saturating_sub(180).max(win_start);
-            let hi = (anchor.end + 240).min(win_end);
-            pick_nearest(find_all_in_window(doc, q, lo, hi), anchor.start, anchor.end)
-        }
-        (_, None) => None,
-    };
-    if let Some(q) = &raw.cite {
-        if cite_sp.is_none() {
-            return Err(format!("located anchor {:?} but could not ground cite {q:?}", anchor.text));
-        }
-    }
 
     let (mut core_lo, mut core_hi) = (anchor.start, anchor.end);
     if let Some(sp) = &name_sp {
@@ -635,27 +358,52 @@ fn try_place_with_anchor(
         core_hi = core_hi.max(sp.end);
     }
 
+    // Definitions may precede a pinpoint or a reporter. Searching only past
+    // the last field can steal the next use of the short name.
+    let short_sp = if let Some(q) = &raw.short {
+        let hi = (core_hi + 280).min(win_end);
+        let start = name_sp.as_ref().map_or(core_lo, |n| n.end);
+        let picked = find_all_in_window(doc, q, start, hi)
+            .into_iter()
+            .next()
+            .ok_or_else(|| {
+                format!(
+                    "located anchor {:?} but could not ground short {q:?}",
+                    anchor.text
+                )
+            })?;
+        Some(snap_enclosing_brackets(doc, picked))
+    } else {
+        None
+    };
+
     let pin_sp = match (kind, &raw.pin) {
         (AnchorKind::Pin, _) => Some(anchor.clone()),
+        (_, Some(q)) if q.bytes().all(|b| b.is_ascii_digit()) => numeric_pin(
+            doc,
+            q,
+            anchor,
+            name_sp.as_ref(),
+            core_lo.saturating_sub(140).max(win_start),
+            (core_hi + 180).min(win_end),
+        )?,
         (_, Some(q)) => {
-            let inside = cite_sp.as_ref().and_then(|csp| {
-                pick_nearest(
-                    find_all_in_window(doc, q, csp.start, csp.end),
-                    csp.start,
-                    csp.end,
-                )
-            });
-            inside.or_else(|| {
-                let lo = core_lo.saturating_sub(140).max(win_start);
-                let hi = (core_hi + 180).min(win_end);
-                pick_nearest(find_all_in_window(doc, q, lo, hi), core_lo, core_hi)
-            })
+            let lo = core_lo.saturating_sub(140).max(win_start);
+            let hi = (core_hi + 180).min(win_end);
+            let mut pins = find_all_in_window(doc, q, lo, hi);
+            if let Some(short) = &short_sp {
+                pins.retain(|p| p.start < short.start || p.end > short.end);
+            }
+            best_fit(doc, pins, core_lo, core_hi)
         }
         (_, None) => None,
     };
     if let Some(q) = &raw.pin {
         if pin_sp.is_none() {
-            return Err(format!("located anchor {:?} but could not ground pin {q:?}", anchor.text));
+            return Err(format!(
+                "located anchor {:?} but could not ground pin {q:?}",
+                anchor.text
+            ));
         }
     }
 
@@ -663,17 +411,6 @@ fn try_place_with_anchor(
         core_lo = core_lo.min(sp.start);
         core_hi = core_hi.max(sp.end);
     }
-
-    let short_sp = match &raw.short {
-        Some(q) => {
-            let hi = (core_hi + 280).min(win_end);
-            let picked = pick_nearest(find_all_in_window(doc, q, core_hi, hi), core_hi, core_hi)
-                .or_else(|| pick_nearest(find_all_in_window(doc, q, core_lo, hi), core_lo, core_hi))
-                .ok_or_else(|| format!("located anchor {:?} but could not ground short {q:?}", anchor.text))?;
-            Some(snap_enclosing_brackets(doc, picked))
-        }
-        None => None,
-    };
 
     let mut hist_links = Vec::with_capacity(raw.hist.len());
     let mut used_cue_spans: Vec<(usize, usize)> = Vec::new();
@@ -688,7 +425,7 @@ fn try_place_with_anchor(
                     .any(|&(us, ue)| c.start == us && c.end == ue)
             })
             .collect();
-        let cue = pick_nearest(cands, core_lo, core_hi).ok_or_else(|| {
+        let cue = best_fit(doc, cands, core_lo, core_hi).ok_or_else(|| {
             format!(
                 "located anchor {:?} but could not ground hist cue {:?}",
                 anchor.text, h.cue
@@ -700,6 +437,9 @@ fn try_place_with_anchor(
 
     Ok(Mention {
         role: raw.role,
+        source_role: None,
+        identifiers: Vec::new(),
+        internal: raw.internal,
         auth: raw.auth,
         name: name_sp,
         cite: cite_sp,
@@ -742,25 +482,52 @@ fn validate_hist_principals(
     valid
 }
 
-#[allow(clippy::type_complexity)]
+type MentionKey = (
+    Option<usize>,
+    (usize, usize),
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
+fn mention_key(m: &Mention) -> MentionKey {
+    let text = |span: &TextSpan| span.text.clone();
+    (
+        m.auth,
+        m.primary_envelope(),
+        m.name.as_ref().map(text),
+        m.cite.as_ref().map(text),
+        m.pin.as_ref().map(text),
+    )
+}
+
+struct PlacedRows {
+    authorities: BTreeMap<usize, AuthorityType>,
+    mentions: Vec<Mention>,
+    sources: Vec<RawMention>,
+    failed: Vec<FailedMention>,
+}
+
 fn place_rows_partial(
     doc: &CharText,
     rows: &[RawMention],
     lines: &[LineSpan],
-    base_authorities: Option<&BTreeMap<usize, AuthorityType>>,
-    skip_keys: Option<&HashSet<(usize, usize, Option<String>, Option<String>, Option<String>)>>,
-) -> (
-    BTreeMap<usize, AuthorityType>,
-    Vec<Mention>,
-    Vec<RawMention>,
-    Vec<FailedMention>,
-) {
+    base: Option<&DocGold>,
+) -> PlacedRows {
     let max_line = lines.len();
-    let line_map: HashMap<usize, LineSpan> = lines.iter().map(|l| (l.num, *l)).collect();
-    let mut cursors: HashMap<usize, usize> = lines.iter().map(|l| (l.num, l.start)).collect();
-    let mut seen: HashSet<(usize, usize, Option<String>, Option<String>, Option<String>)> =
-        skip_keys.cloned().unwrap_or_default();
-    let mut authorities = base_authorities.cloned().unwrap_or_default();
+    let mut cursors: Vec<_> = lines.iter().map(|l| l.start).collect();
+    let mut seen: HashSet<_> = base
+        .into_iter()
+        .flat_map(|d| &d.mentions)
+        .map(mention_key)
+        .collect();
+    let mut definitions = Vec::new();
+    for m in base.into_iter().flat_map(|d| &d.mentions) {
+        if let Some(s) = &m.short {
+            definitions.push((m.auth, s.start, s.end));
+        }
+    }
+    let mut authorities = base.map(|d| d.authorities.clone()).unwrap_or_default();
 
     let mut mentions = Vec::with_capacity(rows.len());
     let mut placed_raws = Vec::with_capacity(rows.len());
@@ -768,13 +535,13 @@ fn place_rows_partial(
 
     for raw_orig in rows {
         let raw = normalize_raw(raw_orig);
-        let Some(ls) = line_map.get(&raw.line).copied() else {
+        if !(1..=max_line).contains(&raw.line) {
             failed.push(FailedMention {
                 raw,
                 reason: format!("line {} out of range (1..={max_line})", raw_orig.line),
             });
             continue;
-        };
+        }
 
         if let Some(ty) = raw.auth_type {
             let Some(a) = raw.auth else {
@@ -815,13 +582,18 @@ fn place_rows_partial(
 
         let win_line_start = raw.line.saturating_sub(2).max(1);
         let win_line_end = (raw.line + 3).min(max_line);
-        let wide_start = line_map.get(&win_line_start).map_or(ls.start, |l| l.start);
-        let wide_end = line_map.get(&win_line_end).map_or(ls.end, |l| l.end);
-        let cur = cursors.get(&raw.line).copied().unwrap_or(ls.start).min(wide_end);
+        let wide_start = lines[win_line_start - 1].start;
+        let wide_end = lines[win_line_end - 1].end;
+        let cur = cursors[raw.line - 1].min(wide_end);
 
-        let mut candidates = find_all_in_window(doc, anchor_q, cur, wide_end);
-        if candidates.is_empty() && cur > wide_start {
-            candidates = find_all_in_window(doc, anchor_q, wide_start, wide_end);
+        let line = lines[raw.line - 1];
+        let mut candidates = find_all_in_window(doc, anchor_q, wide_start, wide_end);
+        if raw.role == MentionRole::Ref {
+            candidates.retain(|c| {
+                !definitions
+                    .iter()
+                    .any(|&(auth, lo, hi)| auth == raw.auth && lo <= c.start && c.end <= hi)
+            });
         }
         if candidates.is_empty() {
             failed.push(FailedMention {
@@ -834,42 +606,16 @@ fn place_rows_partial(
             continue;
         }
 
-        let mut placed: Option<Mention> = None;
-        let mut sibling_err: Option<String> = None;
-        let mut already_present = false;
-        for cand in candidates {
-            match try_place_with_anchor(doc, &raw, &cand, anchor_kind, wide_start, wide_end) {
-                Ok(m) => {
-                    let env = m.primary_envelope();
-                    let key = (
-                        env.0,
-                        env.1,
-                        m.name.as_ref().map(|s| s.text.clone()),
-                        m.cite.as_ref().map(|s| s.text.clone()),
-                        m.pin.as_ref().map(|s| s.text.clone()),
-                    );
-                    if seen.contains(&key) {
-                        if skip_keys.is_some() {
-                            already_present = true;
-                            break;
-                        }
-                        continue;
-                    }
-                    placed = Some(m);
-                    break;
-                }
-                Err(e) => {
-                    if sibling_err.is_none() {
-                        sibling_err = Some(e);
-                    }
-                }
-            }
-        }
-
-        if already_present {
-            continue;
-        }
-
+        // The supplied line identifies the beginning of the whole mention.
+        // Rank complete occurrences before claiming any of their fields.
+        let mut sibling_err = None;
+        let placed = candidates.iter()
+            .filter_map(|cand| {
+                try_place_with_anchor(doc, &raw, cand, anchor_kind, wide_start, wide_end)
+                    .map_err(|e| { sibling_err.get_or_insert(e); })
+                    .ok()
+            })
+            .min_by_key(|m| placement_rank(doc, m, line, cur));
         let Some(m) = placed else {
             failed.push(FailedMention {
                 raw: raw.clone(),
@@ -883,38 +629,44 @@ fn place_rows_partial(
             continue;
         };
 
-        let (core_lo, core_hi) = m.primary_envelope();
-        let dup_key = (
-            core_lo,
-            core_hi,
-            m.name.as_ref().map(|s| s.text.clone()),
-            m.cite.as_ref().map(|s| s.text.clone()),
-            m.pin.as_ref().map(|s| s.text.clone()),
-        );
-        seen.insert(dup_key);
-
+        if !seen.insert(mention_key(&m)) {
+            if base.is_none() {
+                failed.push(FailedMention {
+                    reason: format!("line {}: duplicate mention {:?}", raw.line, anchor_q),
+                    raw,
+                });
+            }
+            continue;
+        }
         if let (Some(a), Some(ty)) = (raw.auth, raw.auth_type) {
             authorities.entry(a).or_insert(ty);
         }
 
-        if skip_keys.is_none() {
-            let entry = cursors.entry(raw.line).or_insert(ls.start);
-            *entry = (*entry).max(core_hi);
-            for next_ln in (raw.line + 1)..=win_line_end {
-                if let Some(nls) = line_map.get(&next_ln) {
-                    if core_hi > nls.start && core_hi <= nls.end {
-                        let next_entry = cursors.entry(next_ln).or_insert(nls.start);
-                        *next_entry = (*next_entry).max(core_hi);
-                    }
+        if base.is_none() {
+            let (_, core_hi) = m.primary_envelope();
+            let current = raw.line - 1;
+            cursors[current] = cursors[current].max(core_hi);
+            for i in raw.line..win_line_end {
+                if core_hi > lines[i].start && core_hi <= lines[i].end {
+                    cursors[i] = cursors[i].max(core_hi);
+                    break;
                 }
             }
         }
 
+        if let Some(s) = &m.short {
+            definitions.push((m.auth, s.start, s.end));
+        }
         mentions.push(m);
         placed_raws.push(raw);
     }
 
-    (authorities, mentions, placed_raws, failed)
+    PlacedRows {
+        authorities,
+        mentions,
+        sources: placed_raws,
+        failed,
+    }
 }
 
 pub(crate) fn place_mentions(
@@ -925,9 +677,14 @@ pub(crate) fn place_mentions(
     rows: &[RawMention],
 ) -> PlacementResult {
     let lines = numbered_lines(doc);
-    let (authorities, raw_mentions, raw_sources, mut failed) =
-        place_rows_partial(doc, rows, &lines, None, None);
-    let mentions = validate_hist_principals(raw_mentions, raw_sources, &HashSet::new(), &mut failed);
+    let PlacedRows {
+        authorities,
+        mentions: raw_mentions,
+        sources: raw_sources,
+        mut failed,
+    } = place_rows_partial(doc, rows, &lines, None);
+    let mentions =
+        validate_hist_principals(raw_mentions, raw_sources, &HashSet::new(), &mut failed);
     PlacementResult {
         gold: DocGold {
             doc: doc_id.to_owned(),
@@ -949,28 +706,12 @@ pub(crate) fn merge_extra_mentions(
         return (base.clone(), 0, Vec::new());
     }
     let lines = numbered_lines(doc);
-    let existing_keys: HashSet<(usize, usize, Option<String>, Option<String>, Option<String>)> =
-        base.mentions
-            .iter()
-            .map(|m| {
-                let env = m.primary_envelope();
-                (
-                    env.0,
-                    env.1,
-                    m.name.as_ref().map(|s| s.text.clone()),
-                    m.cite.as_ref().map(|s| s.text.clone()),
-                    m.pin.as_ref().map(|s| s.text.clone()),
-                )
-            })
-            .collect();
-
-    let (authorities, cand_mentions, cand_raws, mut failed) = place_rows_partial(
-        doc,
-        extra,
-        &lines,
-        Some(&base.authorities),
-        Some(&existing_keys),
-    );
+    let PlacedRows {
+        authorities,
+        mentions: cand_mentions,
+        sources: cand_raws,
+        mut failed,
+    } = place_rows_partial(doc, extra, &lines, Some(base));
     let existing_auths: HashSet<usize> = base.mentions.iter().filter_map(|m| m.auth).collect();
     let verified_new =
         validate_hist_principals(cand_mentions, cand_raws, &existing_auths, &mut failed);
@@ -981,7 +722,8 @@ pub(crate) fn merge_extra_mentions(
         let env = cand.primary_envelope();
         let dup = combined.iter().any(|ex| {
             let ex_env = ex.primary_envelope();
-            overlap_len(env.0, env.1, ex_env.0, ex_env.1) > 0
+            ex.auth == cand.auth
+                && overlap_len(env.0, env.1, ex_env.0, ex_env.1) > 0
                 && ex.cite.as_ref().map(|s| &s.text) == cand.cite.as_ref().map(|s| &s.text)
                 && ex.name.as_ref().map(|s| &s.text) == cand.name.as_ref().map(|s| &s.text)
         });
@@ -1023,6 +765,7 @@ mod tests {
         pin: Option<&str>,
     ) -> RawMention {
         RawMention {
+            internal: false,
             line,
             role,
             auth,
@@ -1037,7 +780,7 @@ mod tests {
     }
 
     #[test]
-    fn places_all_features_including_fuzzy_repair_and_bracket_snap() {
+    fn places_all_features_including_layout_changes_and_bracket_snap() {
         let text = concat!(
             "R v Jordan, 2016 SCC 27 at para 46 [Jordan], [2016] 1 SCR 631, aff’d 2020 SCC 5.\n",
             "See also Roe v. Wade, 410 U.S. 113, 153 (1973).\n",
@@ -1049,35 +792,130 @@ mod tests {
             "Quote: \"See R v Morin, [1992] 1 SCR 771.\"\n",
         );
         let doc = CharText::new(text.to_owned());
-        let mut r0 = raw(1, MentionRole::Src, Some(1), Some(AuthorityType::Case), Some("R v Jordan"), Some("2016 SCC 27"), Some("at para 46"));
+        let mut r0 = raw(
+            1,
+            MentionRole::Src,
+            Some(1),
+            Some(AuthorityType::Case),
+            Some("R v Jordan"),
+            Some("2016 SCC 27"),
+            Some("at para 46"),
+        );
         r0.short = Some("Jordan".to_owned()); // test bracket snapping -> "[Jordan]"
-        let r1 = raw(1, MentionRole::Src, Some(1), None, None, Some("[2016] 1 SCR 631"), None);
-        let mut r2 = raw(1, MentionRole::Src, Some(2), Some(AuthorityType::Case), None, Some("2020 SCC 5"), None);
-        r2.hist.push(RawHist { of: Some(1), cue: "aff'd".to_owned() });
-        let r3 = raw(2, MentionRole::Src, Some(3), Some(AuthorityType::Case), Some("Roe v. Wade"), Some("410 U.S. 113, 153 (1973)"), Some("153"));
-        let mut r4 = raw(3, MentionRole::Src, Some(4), Some(AuthorityType::Leg), Some("Criminal Code"), Some("RSC 1985, c C-46"), Some("s 718"));
+        let r1 = raw(
+            1,
+            MentionRole::Src,
+            Some(1),
+            None,
+            None,
+            Some("[2016] 1 SCR 631"),
+            None,
+        );
+        let mut r2 = raw(
+            1,
+            MentionRole::Src,
+            Some(2),
+            Some(AuthorityType::Case),
+            None,
+            Some("2020 SCC 5"),
+            None,
+        );
+        r2.hist.push(RawHist {
+            of: Some(1),
+            cue: "aff'd".to_owned(),
+        });
+        let r3 = raw(
+            2,
+            MentionRole::Src,
+            Some(3),
+            Some(AuthorityType::Case),
+            Some("Roe v. Wade"),
+            Some("410 U.S. 113, 153 (1973)"),
+            Some("153"),
+        );
+        let mut r4 = raw(
+            3,
+            MentionRole::Src,
+            Some(4),
+            Some(AuthorityType::Leg),
+            Some("Criminal Code"),
+            Some("RSC 1985, c C-46"),
+            Some("s 718"),
+        );
         r4.short = Some("(\"the Code\")".to_owned());
-        let r5 = raw(3, MentionRole::Ref, Some(4), None, None, None, Some("§ 546(e)"));
-        let r6 = raw(4, MentionRole::Ref, Some(3), None, None, Some("Id."), Some("at 45"));
-        let r7 = raw(4, MentionRole::Ref, Some(3), None, None, Some("Id."), Some("at 49"));
-        // Real broken-PDF line where Opus supplied fuller publication text on line 5 (test off-by-1 window line=4 too!)
+        let r5 = raw(
+            3,
+            MentionRole::Ref,
+            Some(4),
+            None,
+            None,
+            None,
+            Some("§ 546(e)"),
+        );
+        let r6 = raw(
+            4,
+            MentionRole::Ref,
+            Some(3),
+            None,
+            None,
+            Some("Id."),
+            Some("at 45"),
+        );
+        let r7 = raw(
+            4,
+            MentionRole::Ref,
+            Some(3),
+            None,
+            None,
+            Some("Id."),
+            Some("at 49"),
+        );
+        // The publication starts one line after the supplied line number.
         let mut r8 = raw(
             4,
             MentionRole::Src,
             Some(5),
             Some(AuthorityType::Sec),
             Some("Social and Economic Rights"),
-            Some("in Peter Oliver, Patrick Maklem & Nathalie Des Rosiers, eds, The Oxford Handbook of the Canadian Constitution (New York: Oxford University Press, 2017) 843"),
+            Some("in Peter Oliver, Patrick (New York: Oxford University Press, 2017)"),
             None,
         );
         r8.short = Some("Jackman & Porter".to_owned());
-        let mut r9 = raw(6, MentionRole::Src, Some(6), Some(AuthorityType::Case), Some("R v Smith"), Some("2018 ONCA 12"), None);
-        r9.hist.push(RawHist { of: None, cue: "leave to appeal refused".to_owned() });
-        r9.hist.push(RawHist { of: None, cue: "recons. denied".to_owned() });
-        let mut r10 = raw(8, MentionRole::Src, Some(7), Some(AuthorityType::Case), Some("R v Morin"), Some("[1992] 1 SCR 771"), None);
+        let mut r9 = raw(
+            6,
+            MentionRole::Src,
+            Some(6),
+            Some(AuthorityType::Case),
+            Some("R v Smith"),
+            Some("2018 ONCA 12"),
+            None,
+        );
+        r9.hist.push(RawHist {
+            of: None,
+            cue: "leave to appeal refused".to_owned(),
+        });
+        r9.hist.push(RawHist {
+            of: None,
+            cue: "recons. denied".to_owned(),
+        });
+        let mut r10 = raw(
+            8,
+            MentionRole::Src,
+            Some(7),
+            Some(AuthorityType::Case),
+            Some("R v Morin"),
+            Some("[1992] 1 SCR 771"),
+            None,
+        );
         r10.quoted = true;
 
-        let res = place_mentions("doc1", "deadbeef", Some("claude:opus".into()), &doc, &[r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10]);
+        let res = place_mentions(
+            "doc1",
+            "deadbeef",
+            Some("claude:opus".into()),
+            &doc,
+            &[r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10],
+        );
         assert!(res.failed.is_empty(), "unexpected failed: {:?}", res.failed);
         let gold = res.gold;
         assert_eq!(gold.mentions.len(), 11);
@@ -1085,27 +923,296 @@ mod tests {
         assert_eq!(gold.mentions[2].hist[0].cue.text, "aff’d");
         let jackman_cite = gold.mentions[8].cite.as_ref().unwrap();
         assert!(jackman_cite.text.starts_with("in Peter Oliver, Patrick"));
-        assert!(jackman_cite.text.ends_with("843"));
+        assert!(jackman_cite.text.ends_with("2017)"));
         assert_eq!(gold.mentions[9].hist.len(), 2);
         assert!(gold.mentions[10].quoted);
     }
 
     #[test]
+    fn separate_definitions_from_references_in_initial_and_repair_passes() {
+        let doc = CharText::new(
+            "judgment of 26 June 2014 (\"2014 Judgment\"). In the 2014 Judgment,".into(),
+        );
+        let mut source = raw(
+            1,
+            MentionRole::Src,
+            Some(1),
+            Some(AuthorityType::Case),
+            Some("judgment of 26 June 2014"),
+            None,
+            None,
+        );
+        source.short = Some("(\"2014 Judgment\")".into());
+        let reference = raw(
+            1,
+            MentionRole::Ref,
+            Some(1),
+            None,
+            Some("2014 Judgment"),
+            None,
+            None,
+        );
+        let rows = [source, reference];
+        let result = place_mentions("d", "", None, &doc, &rows);
+        assert!(result.failed.is_empty());
+        assert_eq!(
+            result.gold.mentions[1].name.as_ref().unwrap().start,
+            doc.text.rfind("2014 Judgment").unwrap()
+        );
+        let base = place_mentions("d", "", None, &doc, &rows[..1]);
+        let (merged, added, failed) = merge_extra_mentions(&base.gold, &doc, &rows[1..]);
+        assert!(failed.is_empty());
+        assert_eq!(added, 1);
+        assert_eq!(merged, result.gold);
+
+        let doc = CharText::new(
+            "Irwin Toy Ltd, [1989] 1 SCR 927 [Irwin Toy], at 1003-04\nIrwin Toy, at 1003-04".into(),
+        );
+        let mut source = raw(
+            1,
+            MentionRole::Src,
+            Some(1),
+            Some(AuthorityType::Case),
+            Some("Irwin Toy Ltd"),
+            Some("[1989] 1 SCR 927"),
+            Some("at 1003-04"),
+        );
+        source.short = Some("Irwin Toy".into());
+        let reference = raw(
+            2,
+            MentionRole::Ref,
+            Some(1),
+            None,
+            Some("Irwin Toy"),
+            None,
+            Some("at 1003-04"),
+        );
+        let result = place_mentions("d", "", None, &doc, &[source, reference]);
+        assert!(result.failed.is_empty());
+        let short = result.gold.mentions[0].short.as_ref().unwrap();
+        assert_eq!(short.text, "[Irwin Toy]");
+        assert_eq!(short.start, doc.text.find("[Irwin Toy]").unwrap());
+        assert_eq!(
+            result.gold.mentions[1].name.as_ref().unwrap().start,
+            doc.text.rfind("Irwin Toy").unwrap()
+        );
+    }
+
+    #[test]
+    fn repeated_titles_and_pinpoints_stay_in_their_own_phrases() {
+        for (text, name, pin, phrase) in [
+            ("The Act sets out s 298U of the Act.", "Act", "s 298U", "s 298U of the Act"),
+            ("Section 11(d) of the Charter. Section 11(d) protects", "Charter", "Section 11(d)", "Section 11(d) of the Charter"),
+            ("Rule 3 of the Act. Rule 4 of the Act.", "Act", "Rule 4", "Rule 4 of the Act"),
+            ("First treaty, Article 27; Second treaty, Article 27", "Second treaty", "Article 27", "Second treaty, Article 27"),
+            ("Rules 39 and 40 of the Rules.", "Rules", "Rules 39 and 40", "Rules 39 and 40 of the Rules"),
+        ] {
+            let doc = CharText::new(text.into());
+            let item = raw(1, MentionRole::Ref, Some(1), None, Some(name), None, Some(pin));
+            let r = place_mentions("p", "", None, &doc, &[item]);
+            assert!(r.failed.is_empty(), "{text}: {:?}", r.failed);
+            let (lo, hi) = r.gold.mentions[0].primary_envelope();
+            assert_eq!(doc.slice(lo, hi), Some(phrase), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_pin_stays_with_its_own_numbered_footnote() {
+        let doc = CharText::new("62 Defence Act 1990 (New Zealand) s 5(a).\n\n63 Defence Act 1990 (New Zealand) s 5(b).".into());
+        let row = raw(1, MentionRole::Src, Some(1), Some(AuthorityType::Leg), Some("Defence Act 1990"), None, Some("s 5(a)"));
+        let r = place_mentions("p", "", None, &doc, &[row]);
+        assert!(r.failed.is_empty());
+        assert_eq!(r.gold.mentions[0].name.as_ref().unwrap().start, 3);
+    }
+
+    #[test]
+    fn repeated_reporters_bind_to_their_own_names_and_definitions() {
+        let doc = CharText::new("In 2022 (UNa, 2022) and (UNb, 2022).".into());
+        let rows = ["UNa","UNb"].map(|n| raw(1, MentionRole::Src, None, None, Some(n), Some("2022"), None));
+        let r = place_mentions("p", "", None, &doc, &rows);
+        assert!(r.failed.is_empty());
+        for m in r.gold.mentions {
+            assert_eq!(m.name.unwrap().end + 2, m.cite.unwrap().start);
+        }
+        let doc = CharText::new("HK Danmark (C-335/11, 'the judgment in HK Danmark', EU:C:2013:222)".into());
+        let mut row = raw(1, MentionRole::Src, None, None, Some("HK Danmark"), Some("C-335/11, 'the judgment in HK Danmark', EU:C:2013:222"), None);
+        row.short = Some("'the judgment in HK Danmark'".into());
+        let r = place_mentions("p", "", None, &doc, &[row]);
+        assert!(r.failed.is_empty());
+        assert_eq!(r.gold.mentions[0].name.as_ref().unwrap().start, 0);
+    }
+
+    #[test]
+    fn pages_are_located_as_numbers_in_their_citation_context() {
+        for (text, cite, pin) in [
+            (
+                "543 F.3d 1, 5 (1st Cir. 2008)",
+                "543 F.3d 1, 5 (1st Cir. 2008)",
+                "5",
+            ),
+            ("719 F.2d 1, 2 (1983)", "719 F.2d 1, 2 (1983)", "2"),
+            (
+                "20 H.K.L.J. 279, 279 (1990)",
+                "20 H.K.L.J. 279, 279 (1990)",
+                "279",
+            ),
+            ("(London 1967), 7.", "(London 1967)", "7"),
+            ("Campbell (n 115) 1", "n 115", "1"),
+            ("1950 U.S. 1, 5 (1955)", "1950 U.S. 1, 5 (1955)", "5"),
+        ] {
+            let doc = CharText::new(text.into());
+            let row = raw(1, MentionRole::Src, None, None, None, Some(cite), Some(pin));
+            let result = place_mentions("p", "", None, &doc, &[row]);
+            assert!(result.failed.is_empty(), "{text}: {:?}", result.failed);
+            let located = result.gold.mentions[0].pin.as_ref().unwrap();
+            let expected = text
+                .find(&format!(", {pin}"))
+                .map_or_else(|| text.rfind(pin).unwrap(), |i| i + 2);
+            assert_eq!(located.start, expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn rejects_partial_words_and_numbers_but_allows_shared_footnote_markers() {
+        let doc = CharText::new("Hong Kong. Ho cited infra note 186 and infra note 18. Authority.9 In 1982.\nSee also note 9.".into());
+        for (q, expected) in [("Ho", "Ho cited"), ("infra note 18", "infra note 18.")] {
+            let hits = find_all_in_window(&doc, q, 0, doc.char_len());
+            assert_eq!(hits.len(), 1);
+            assert_eq!(hits[0].start, doc.text.find(expected).unwrap());
+        }
+        let rows = [1, 2].map(|id| raw(1, MentionRole::Ref, Some(id), None, None, Some("9"), None));
+        let result = place_mentions("p", "", None, &doc, &rows);
+        assert!(result.failed.is_empty());
+        assert_eq!(result.gold.mentions.len(), 2);
+        assert_eq!(result.gold.mentions[0].cite, result.gold.mentions[1].cite);
+    }
+
+    #[test]
+    fn refuses_ambiguous_or_absent_values() {
+        for (text, cite, pin) in [
+            ("543 F.3d 1", "543 F.3d 1", "5"),
+            (
+                "Only the real name, 2016 SCC 27, 4",
+                "Only the invented name, 2016 SCC 27, 4",
+                "4",
+            ),
+            ("5 F.3d 5", "5 F.3d 5", "5"),
+            (
+                "410 U.S. 113, 153 (1973)",
+                "410 U.S. 113, 154 (1973)",
+                "154",
+            ),
+        ] {
+            let doc = CharText::new(text.into());
+            let row = raw(1, MentionRole::Src, None, None, None, Some(cite), Some(pin));
+            let result = place_mentions("p", "", None, &doc, &[row]);
+            assert_eq!(result.failed.len(), 1, "{text}");
+            assert!(result.gold.mentions.is_empty());
+        }
+    }
+
+    #[test]
+    fn earlier_wrapped_occurrence_is_not_lost_to_a_later_literal_match() {
+        let doc = CharText::new(
+            "Section 304 Part\n\nII. However before any charge under Section 304 Part II".into(),
+        );
+        let rows = [1, 2].map(|line| {
+            raw(
+                line,
+                MentionRole::Ref,
+                Some(4),
+                None,
+                None,
+                None,
+                Some("Section 304 Part II"),
+            )
+        });
+        let result = place_mentions("d", "", None, &doc, &rows);
+        assert!(result.failed.is_empty());
+        let mentions = result.gold.mentions;
+        assert_eq!(
+            mentions[0].pin.as_ref().unwrap().text,
+            "Section 304 Part\n\nII"
+        );
+        assert_eq!(
+            mentions[1].pin.as_ref().unwrap().text,
+            "Section 304 Part II"
+        );
+    }
+
+    #[test]
+    fn layout_differences_preserve_all_source_punctuation() {
+        for (source, query) in [
+            (
+                "100 F.4th 312 , 315 n.1 (1st Cir. 2024)",
+                "100 F.4th 312, 315 n.1 (1st Cir. 2024)",
+            ),
+            ("\u{a7} 1158\n(b)(3)(A)", "\u{a7} 1158(b)(3)(A)"),
+        ] {
+            let doc = CharText::new(format!("\u{c9} {source}."));
+            assert_eq!(
+                find_all_in_window(&doc, query, 0, doc.char_len()),
+                [TextSpan {
+                    start: 2,
+                    end: 2 + source.chars().count(),
+                    text: source.to_owned()
+                }]
+            );
+        }
+    }
+
+    #[test]
     fn partial_placement_keeps_valid_rows_and_isolates_only_bad_ones() {
         let doc = CharText::new(
-            "Under s 7 of the Canadian Charter of Rights and Freedoms, Id. at 4 applies.\n".to_owned(),
+            "Under s 7 of the Canadian Charter of Rights and Freedoms, Id. at 4 applies.\n"
+                .to_owned(),
         );
-        let good = raw(1, MentionRole::Src, Some(1), Some(AuthorityType::Leg), Some("Canadian Charter of Rights and Freedoms"), None, Some("s 7"));
-        let bad = raw(1, MentionRole::Ref, Some(99), None, Some("Totally Missing Case"), Some("999 F.9th 999"), None);
-        let mut bad_hist = raw(1, MentionRole::Src, Some(2), Some(AuthorityType::Case), Some("Canadian Charter"), None, None);
-        bad_hist.hist.push(RawHist { of: Some(99), cue: "Id.".to_owned() });
+        let good = raw(
+            1,
+            MentionRole::Src,
+            Some(1),
+            Some(AuthorityType::Leg),
+            Some("Canadian Charter of Rights and Freedoms"),
+            None,
+            Some("s 7"),
+        );
+        let bad = raw(
+            1,
+            MentionRole::Ref,
+            Some(99),
+            None,
+            Some("Totally Missing Case"),
+            Some("999 F.9th 999"),
+            None,
+        );
+        let mut bad_hist = raw(
+            1,
+            MentionRole::Src,
+            Some(2),
+            Some(AuthorityType::Case),
+            Some("Canadian Charter"),
+            None,
+            None,
+        );
+        bad_hist.hist.push(RawHist {
+            of: Some(99),
+            cue: "Id.".to_owned(),
+        });
 
         let res = place_mentions("d", "00", None, &doc, &[good, bad, bad_hist]);
         assert_eq!(res.gold.mentions.len(), 1);
         assert_eq!(res.failed.len(), 2);
 
         // Surgical merge recovers the missed `Id.`
-        let extra = raw(1, MentionRole::Ref, Some(1), None, None, Some("Id."), Some("at 4"));
+        let extra = raw(
+            1,
+            MentionRole::Ref,
+            Some(1),
+            None,
+            None,
+            Some("Id."),
+            Some("at 4"),
+        );
         let (merged, added, extra_failed) = merge_extra_mentions(&res.gold, &doc, &[extra]);
         assert_eq!(added, 1);
         assert!(extra_failed.is_empty());
@@ -1125,9 +1232,17 @@ mod tests {
         let doc = CharText::new(single_line.clone());
         let lines = numbered_lines(&doc);
         let jordan_off = single_line.find("R v Jordan").unwrap();
-        let jordan_line = lines.iter().find(|l| jordan_off >= l.start && jordan_off <= l.end).unwrap().num;
+        let jordan_line = lines
+            .iter()
+            .find(|l| jordan_off >= l.start && jordan_off <= l.end)
+            .unwrap()
+            .num;
         let id_off = single_line.find("Id.").unwrap();
-        let id_line = lines.iter().find(|l| id_off >= l.start && id_off <= l.end).unwrap().num;
+        let id_line = lines
+            .iter()
+            .find(|l| id_off >= l.start && id_off <= l.end)
+            .unwrap()
+            .num;
 
         let res = place_mentions(
             "wrap",
@@ -1135,12 +1250,31 @@ mod tests {
             None,
             &doc,
             &[
-                raw(jordan_line, MentionRole::Src, Some(1), Some(AuthorityType::Case), Some("R v Jordan"), Some("2016 SCC 27"), Some("at para 46")),
-                raw(id_line, MentionRole::Ref, Some(1), None, None, Some("Id."), Some("at 12")),
+                raw(
+                    jordan_line,
+                    MentionRole::Src,
+                    Some(1),
+                    Some(AuthorityType::Case),
+                    Some("R v Jordan"),
+                    Some("2016 SCC 27"),
+                    Some("at para 46"),
+                ),
+                raw(
+                    id_line,
+                    MentionRole::Ref,
+                    Some(1),
+                    None,
+                    None,
+                    Some("Id."),
+                    Some("at 12"),
+                ),
             ],
         );
         assert!(res.failed.is_empty());
-        assert_eq!(res.gold.mentions[0].name.as_ref().unwrap().start, jordan_off);
+        assert_eq!(
+            res.gold.mentions[0].name.as_ref().unwrap().start,
+            jordan_off
+        );
         assert_eq!(res.gold.mentions[1].cite.as_ref().unwrap().start, id_off);
     }
 }

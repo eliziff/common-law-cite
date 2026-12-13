@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod grammar_word;
 mod literals;
+pub use literals::LiteralBranch;
 pub mod table;
 
 use grammar_word::SOURCE_WORD;
@@ -42,23 +43,24 @@ pub struct AsciiBoundedGrammar {
 }
 
 impl AsciiBoundedGrammar {
-    pub fn find_spans(&self, text: &str) -> Vec<Range<usize>> {
-        let mut spans = Vec::new();
+    /// Read the named fields of a previously isolated core.
+    pub fn captures<'t>(&self, core: &'t str) -> Option<regex::Captures<'t>> {
+        self.regex.captures(core).filter(|c| c.name("__legal_grammar_span").is_some_and(|m| m.range() == (0..core.len())))
+    }
+
+    /// Keep the boundary outside the core. Adjacent matches can share a delimiter.
+    pub fn matches<'t>(&'t self, text: &'t str) -> impl Iterator<Item = (Range<usize>, regex::Captures<'t>)> + 't {
         let mut cursor = 0;
-        while cursor <= text.len() {
-            let Some(captures) = self.regex.captures_at(text, cursor) else {
-                break;
-            };
-            let matched = captures
-                .name("__legal_grammar_span")
-                .expect("bounded grammar span");
-            spans.push(matched.start()..matched.end());
-            cursor = matched.end();
-        }
-        spans
+        std::iter::from_fn(move || {
+            let captures = self.regex.captures_at(text, cursor)?;
+            let span = captures.name("__legal_grammar_span").expect("bounded grammar span").range();
+            cursor = span.end;
+            Some((span, captures))
+        })
     }
 }
 
+pub const ENTRY_WIDTH: usize = 19;
 pub const GRAMMAR_CORPUS_FORMAT: &str = "legal-grammar-corpus:v1";
 
 extern "Rust" {
@@ -119,7 +121,7 @@ pub struct GrammarEntry {
     pub source: Option<SourceForm>,
 }
 
-/// Prefix requirement enforced before a secondary form anchor is kept.
+/// Prefix requirement enforced before a citation form anchor is kept.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PrefixGuard {
     #[default]
@@ -129,7 +131,7 @@ pub enum PrefixGuard {
     Work,
 }
 
-/// A secondary citation form: the authority it cites (`journal`, `parliamentary_paper`, ...), the reason the finder
+/// A citation form: the authority it cites (`journal`, `parliamentary_paper`, ...), the reason the finder
 /// gives for it, the citation guides that prescribe it (every guide's form where it names none), whether it is read
 /// in the linear dialect rather than the backtracking one, whether it belongs to the relaxed manuscript schema, and
 /// any required preceding work prefix.
@@ -138,6 +140,10 @@ pub struct SourceForm {
     pub authority: String,
     pub reason: String,
     pub guides: Vec<String>,
+    /// An empty list means the form is independent of jurisdiction.
+    pub jurisdictions: Vec<String>,
+    /// The reader uses named fields in addition to the whole matched span.
+    pub captures: bool,
     pub linear: bool,
     pub relaxed: bool,
     pub prefix: PrefixGuard,
@@ -164,7 +170,7 @@ fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, Str
     }
     let table_rows = blob.rows(3, 3);
     let def_rows = blob.rows(4, 2);
-    let entry_rows = blob.rows(5, 17);
+    let entry_rows = blob.rows(5, ENTRY_WIDTH);
     let str_pool = blob.words(6);
     let strip_pool = blob.rows(7, 2);
     let map_pool = blob.rows(8, 3);
@@ -200,6 +206,11 @@ fn load_static_tables() -> std::result::Result<BTreeMap<String, TableEntry>, Str
                 .run(entry_rows.get(row, 8), entry_rows.get(row, 9))
                 .map(|sid| strings.get(sid).to_owned())
                 .collect(),
+            jurisdictions: str_pool
+                .run(entry_rows.get(row, 17), entry_rows.get(row, 18))
+                .map(|sid| strings.get(sid).to_owned())
+                .collect(),
+            captures: (source_flags & 16) != 0,
             linear: (source_flags & 1) != 0,
             relaxed: (source_flags & 2) != 0,
             prefix: match (source_flags >> 2) & 3 {
@@ -476,12 +487,8 @@ fn escape_byte_end(source: &str, bytes: &[u8], index: usize) -> usize {
         return index + 2;
     }
     let char_count = match next {
-        b'u' => {
-            if source[index..].chars().nth(5).is_some() { 6 } else { 2 }
-        }
-        b'x' => {
-            if source[index..].chars().nth(3).is_some() { 4 } else { 2 }
-        }
+        b'u' if source[index..].chars().nth(5).is_some() => 6,
+        b'x' if source[index..].chars().nth(3).is_some() => 4,
         _ => 2,
     };
     source[index..]
@@ -775,13 +782,16 @@ pub struct StartGrammar {
     table: Option<hybrid::dfa::DFA>,
     backtracker: BoundedBacktracker,
     pikevm: PikeVM,
-    caches: Pool<(
-        Option<hybrid::dfa::Cache>,
-        Option<backtrack::Cache>,
-        Option<pikevm::Cache>,
-        Option<Captures>,
-        Option<Captures>,
-    )>,
+    caches: Pool<StartCaches>,
+}
+
+#[derive(Default)]
+struct StartCaches {
+    table: Option<hybrid::dfa::Cache>,
+    backtrack: Option<backtrack::Cache>,
+    pikevm: Option<pikevm::Cache>,
+    all_captures: Option<Captures>,
+    match_captures: Option<Captures>,
 }
 
 impl StartGrammar {
@@ -789,7 +799,7 @@ impl StartGrammar {
     /// backtracker where `text` is within its reach, as the regex crate chooses.
     pub fn start(&self, group: Option<&str>, text: &str) -> Option<usize> {
         let mut caches = self.caches.get();
-        let (table, backtrack, pikevm, all_captures, match_captures) = &mut *caches;
+        let StartCaches { table, backtrack, pikevm, all_captures, match_captures } = &mut *caches;
         debug_assert!(group.is_none_or(|name| self.pikevm.get_nfa().group_info().to_index(PatternID::ZERO, name).is_some()),
             "a group this grammar was compiled to read");
         if let Some(dfa) = &self.table {
@@ -869,7 +879,7 @@ pub fn compile_start_table_entry(entry_id: &str, groups: bool) -> Result<StartGr
         table,
         backtracker,
         pikevm,
-        caches: Pool::new(|| (None, None, None, None, None)),
+        caches: Pool::new(StartCaches::default),
     })
 }
 
@@ -1007,6 +1017,21 @@ pub fn table_entry_literals(entry_id: &str) -> Result<Option<Vec<String>>> {
     // Only a frozen Rust regex folds case in the compiler; the others spell both cases out.
     Ok(literals::backtracking(&backtracking_source(&value.entry, &value.defs, false)?,
         value.entry.rust && value.entry.flags.contains('i')))
+}
+
+/// Required literals for the independent alternatives of a source form.
+/// No requirements means the caller must always try the grammar.
+pub fn source_branches(id: &str) -> Result<Vec<LiteralBranch>> {
+    let value = table_entry(id)?;
+    let entry = &value.entry;
+    let Some(source) = &entry.source else { return Ok(Vec::new()) };
+    let branches = if source.linear {
+        literals::linear_branches(&ecmascript_source(entry, &value.defs)?, &entry.flags)
+    } else {
+        literals::backtracking_branches(&backtracking_source(entry, &value.defs, false)?,
+            entry.rust && entry.flags.contains('i'))
+    };
+    Ok(branches.unwrap_or_default())
 }
 
 /// The named group every match of [`compile_ecmascript_table_entry`]'s grammar opens with, when
@@ -1247,6 +1272,7 @@ pub fn run_vectors() -> Result<Vec<String>> {
                     continue;
                 }
             };
+            let branches = source_branches(entry_id)?;
             for vector in &json_entry.vectors {
                 let captures = pattern.captures(&vector.input).map_err(|error| {
                     Error::Message(format!("{entry_id}: matching vector failed: {error}"))
@@ -1260,6 +1286,10 @@ pub fn run_vectors() -> Result<Vec<String>> {
                     }
                     continue;
                 };
+                if !branches.is_empty() && !branches.iter().any(|branch| branch.required.iter()
+                    .all(|group| group.iter().any(|word| vector.input.contains(word)))) {
+                    failures.push(format!("{entry_id}: literal index rejected positive vector {:?}", vector.input));
+                }
                 let Some(captures) = captures else {
                     failures.push(format!(
                         "{entry_id}: {:?} expected a match, got none",
@@ -1464,7 +1494,6 @@ mod tests {
             ("style.trailing-date", 415, 31),
             ("title.instrument-kind", 993, 47),
             ("ref.registry.reading-signal", 410, 39),
-            ("ref.provision.bare-act", 548, 38),
             ("style.case-single-party", 1282, 70),
             ("style.statute-title", 1012, 83),
             ("style.government-author", 461, 34),

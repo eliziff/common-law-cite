@@ -1,7 +1,9 @@
+use super::responses::{capture, claude, new_run, save};
 use super::corpus::{load_doc, parse_csv_set, read_jsonl};
+use super::lines::{format_numbered_lines, numbered_lines, LineSpan};
 use super::place::{
-    format_numbered_lines, merge_extra_mentions, numbered_lines, place_mentions, FailedMention,
-    LineSpan, ModelOutput, RawHist, RawMention, EXTRACTION_SCHEMA,
+    merge_extra_mentions, place_mentions, FailedMention, ModelOutput, RawHist, RawMention,
+    EXTRACTION_SCHEMA,
 };
 use super::types::{CharText, DocGold, ManifestRow, Mention, MentionRole};
 use super::AnnotateArgs;
@@ -10,7 +12,7 @@ use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -27,31 +29,31 @@ Do NOT mark the document's own header, caption, docket number, or running page t
 Return every citation on the numbered lines below for `{doc_id}` in strict left-to-right reading order using the required JSON schema (`{\"mentions\": [...]}`). Split parallel, compound, and procedural-history citations into separate mention objects.
 
 Field guide:
-- `line`: 1-based line number from `N | ...` below where the citation starts (copy strings verbatim from the document lines).
+- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
+{local_rules}- `line`: 1-based line number from `N | ...` below where the citation starts (copy strings verbatim from the document lines).
 - `role`: `\"src\"` (full or parallel citation to a source), `\"ref\"` (cross-reference: `Id.`, `Ibid.`, `supra`, short reporter cite, bare name ref, or dangling pinpoint), or `\"toa\"` (entry inside a Table or List of Authorities).
 - `auth`: integer ID shared by every mention of the same source (`src`, `ref`, and `toa`). Give every identifiable source an integer ID even if cited once; use `null` ONLY if a reference cannot be tied to any source. Separate decisions in a procedural-history chain get distinct integer IDs.
 - `type`: emit ONCE on the first `src` object of each `auth` (`\"case\"` decisions, `\"leg\"` statutes/constitutions/regulations/rules/treaties/bills/practice directions, `\"sec\"` journals/books/reports/legislative debates & committee reports (e.g. `Cong. Rec.`, `S. Rep.`, Law Commission reports)/dictionaries/news/web, `\"rec\"` formal/evidentiary record citations—affidavits/exhibits/transcripts/pleadings/orders/expert reports, or contracts/deeds/wills/letters/diaries cited by date, exhibit tag, or specific clause/entry, NOT bare narrative mentions like `\"her Will\"` or `\"his diary\"`), otherwise `null`.
-- `name`: exact style of cause or source title as written (`\"R v Jordan\"`, `\"Criminal Code\"`, `\"Canadian Charter of Rights and Freedoms\"`, `\"Jordan\"`, `\"Affidavit of Jane Doe\"`, `\"Ex. D1\"`); for authored articles or books, include the author before the title as written (e.g., `\"Orin S. Kerr, Cybercrime's Scope: ...\"`), or `null` if absent.
-- `cite`: exact citation body INCLUDING court/date parentheticals (`\"2016 SCC 27\"`, `\"[2016] 1 SCR 631\"`, `\"2004 CanLII 12345 (ON CA)\"`, `\"410 U.S. 113, 153 (1973)\"`, `\"RSC 1985, c C-46\"`, `\"Id.\"`, `\"supra note 4\"`), or `null` if absent (leave `null` for statutes, treaties, record documents, or exhibit tags like `\"Ex. D1\"` cited by title/label alone without a reporter/volume code). Exclude leading signals (`See`, `Cf.`) and prose explanatory parentheticals (`(holding that ...)`).
-- `pin`: exact pinpoint phrase directly attached to this citation (`\"at para 46\"`, `\"153\"`, `\"s 718\"`, `\"section 7\"`, `\"ss 7, 11(b)\"`, `\"§ 546(e)\"`), or `null`. Keep contiguous pinpoint lists in one `pin`; when a pinpoint sits before a court/date parenthetical (`410 U.S. 113, 153 (1973)`), keep the full citation in `cite` and put the pinpoint (`\"153\"`) in `pin`. If a pinpoint appears later after intervening prose or another citation, emit it as a separate `ref` mention with the same `auth` rather than attaching it here.
+- `name`: exact style of cause or source title as written (`\"R v Jordan\"`, `\"Criminal Code\"`, `\"Canadian Charter of Rights and Freedoms\"`, `\"Jordan\"`, `\"Affidavit of Jane Doe\"`, `\"Ex. D1\"`); exclude introductory articles from legislative names, including bare and abbreviated references. In `s. 4(1) of the Act`, mark `s. 4(1)` as the pinpoint and `Act` as the name. Keep articles that are part of a formal title, such as `An Act to amend …`. For authored articles or books, include the author before the title as written (e.g., `\"Orin S. Kerr, Cybercrime's Scope: ...\"`), or `null` if absent.
+- `cite`: exact citation body INCLUDING court/date parentheticals (`\"2016 SCC 27\"`, `\"[2016] 1 SCR 631\"`, `\"2004 CanLII 12345 (ON CA)\"`, `\"RSC 1985, c C-46\"`, `\"Id.\"`, `\"supra note 4\"`), or `null` if absent (leave `null` for statutes, treaties, record documents, or exhibit tags like `\"Ex. D1\"` cited by title/label alone without a reporter/volume code). Exclude judicial attribution from both the citation and the pinpoint. If it separates pinpoints, tag each separately. Exclude leading signals (`See`, `Cf.`) and prose explanatory parentheticals (`(holding that ...)`).
+- `pin`: exact pinpoint phrase directly attached to this citation (`\"at para 46\"`, `\"s 718\"`, `\"section 7\"`, `\"ss 7, 11(b)\"`, `\"§ 546(e)\"`), or `null`. Keep contiguous pinpoint lists in one `pin`; when a pinpoint sits before a court/date parenthetical, keep the full citation in `cite` and put the pinpoint in `pin`. If a pinpoint appears later after intervening prose or another citation, emit it as a separate `ref` mention with the same `auth` rather than attaching it here.
 - `short`: exact explicit short-form definition attached to this citation (`\"[Jordan]\"`, `\"(\\\"the Code\\\")\"`), or `null`.
 - `hist`: array of procedural-history links (`[{\"of\": 1, \"cue\": \"aff'd\"}]` on the history citation, or `[{\"of\": null, \"cue\": \"leave to appeal to SCC refused\"}]` on the principal row when a history tail has no citation of its own), or `[]`.
 - `quoted`: `true` ONLY when this citation appears inside text quoted from another source, otherwise `false`.
 
 Examples (inside `mentions`):
-- `{\"line\":42,\"role\":\"src\",\"auth\":1,\"type\":\"case\",\"name\":\"R v Jordan\",\"cite\":\"2016 SCC 27\",\"pin\":\"at para 46\",\"short\":\"[Jordan]\",\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"[2016] 1 SCR 631\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":2,\"type\":\"case\",\"name\":null,\"cite\":\"2020 SCC 5\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":1,\"cue\":\"aff'd\"}],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":3,\"type\":\"case\",\"name\":\"Roe v. Wade\",\"cite\":\"410 U.S. 113, 153 (1973)\",\"pin\":\"153\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":4,\"type\":\"leg\",\"name\":\"Criminal Code\",\"cite\":\"RSC 1985, c C-46\",\"pin\":\"s 718\",\"short\":\"(\\\"the Code\\\")\",\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":5,\"type\":\"leg\",\"name\":\"Canadian Charter of Rights and Freedoms\",\"cite\":null,\"pin\":\"section 7\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":6,\"type\":\"rec\",\"name\":\"Affidavit of Jane Doe\",\"cite\":null,\"pin\":\"at para 14\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":7,\"type\":\"case\",\"name\":null,\"cite\":\"2018 ONCA 12\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":null,\"cue\":\"leave to appeal to SCC refused\"}],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"src\",\"auth\":8,\"type\":\"case\",\"name\":\"R v Morin\",\"cite\":\"[1992] 1 SCR 771\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":true}`
-- `{\"line\":42,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":null,\"pin\":\"at para 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":\"supra note 4\",\"pin\":\"at 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"Id.\",\"pin\":\"at 45\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"role\":\"ref\",\"auth\":4,\"type\":null,\"name\":null,\"cite\":null,\"pin\":\"§ 546(e)\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":1,\"type\":\"case\",\"name\":\"R v Jordan\",\"cite\":\"2016 SCC 27\",\"pin\":\"at para 46\",\"short\":\"[Jordan]\",\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"[2016] 1 SCR 631\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":2,\"type\":\"case\",\"name\":null,\"cite\":\"2020 SCC 5\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":1,\"cue\":\"aff'd\"}],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":4,\"type\":\"leg\",\"name\":\"Criminal Code\",\"cite\":\"RSC 1985, c C-46\",\"pin\":\"s 718\",\"short\":\"(\\\"the Code\\\")\",\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":5,\"type\":\"leg\",\"name\":\"Canadian Charter of Rights and Freedoms\",\"cite\":null,\"pin\":\"section 7\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":true,\"role\":\"src\",\"auth\":6,\"type\":\"rec\",\"name\":\"Affidavit of Jane Doe\",\"cite\":null,\"pin\":\"at para 14\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":7,\"type\":\"case\",\"name\":null,\"cite\":\"2018 ONCA 12\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":null,\"cue\":\"leave to appeal to SCC refused\"}],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":8,\"type\":\"case\",\"name\":\"R v Morin\",\"cite\":\"[1992] 1 SCR 771\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":true}`
+- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":null,\"pin\":\"at para 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":\"supra note 4\",\"pin\":\"at 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"Id.\",\"pin\":\"at 45\",\"short\":null,\"hist\":[],\"quoted\":false}`
+- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":4,\"type\":null,\"name\":null,\"cite\":null,\"pin\":\"§ 546(e)\",\"short\":null,\"hist\":[],\"quoted\":false}`
 
 DOCUMENT LINES (`{doc_id}`):
 {numbered_lines}";
@@ -59,6 +61,8 @@ DOCUMENT LINES (`{doc_id}`):
 pub(crate) const REPAIR_TEMPLATE: &str = "\
 Fix ONLY the failed citation mentions below for `{doc_id}` so every field (`name`, `cite`, `pin`, `short`, `hist[].cue`) copies verbatim characters from the document lines below, `line` matches the numbered line where it appears, and `hist[].of` points to a valid `auth` ID. Return ONLY the repaired items in the `{\"mentions\": [...]}` JSON schema (or `{\"mentions\": []}` if a row is invalid/non-citation).
 
+- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
+{local_rules}
 ALREADY-ASSIGNED AUTHORITIES:
 {known_auths}
 
@@ -73,6 +77,8 @@ You are performing a recall audit on pass-1 citation ground truth for `{doc_id}`
 
 Return ONLY newly missed mentions in the `{\"mentions\": [...]}` JSON schema, reusing existing `auth` IDs from pass 1 or allocating new integers `{next_auth}+` for new authorities. If pass 1 missed nothing, return `{\"mentions\": []}`.
 
+- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
+{local_rules}
 PASS-1 MENTIONS:
 {existing_json}
 
@@ -96,22 +102,6 @@ fn next_temp_dir(prefix: &str) -> Result<TempDirGuard, String> {
     let dir = env::temp_dir().join(format!("{prefix}_{}_{}_{id}", std::process::id(), nanos));
     fs::create_dir_all(&dir).map_err(|e| format!("create temp dir {}: {e}", dir.display()))?;
     Ok(TempDirGuard(dir))
-}
-
-fn find_claude_exe() -> PathBuf {
-    if let Ok(appdata) = env::var("APPDATA") {
-        let exe = PathBuf::from(&appdata)
-            .join("npm")
-            .join("node_modules")
-            .join("@anthropic-ai")
-            .join("claude-code")
-            .join("bin")
-            .join(if cfg!(windows) { "claude.exe" } else { "claude" });
-        if exe.is_file() {
-            return exe;
-        }
-    }
-    PathBuf::from(if cfg!(windows) { "claude.exe" } else { "claude" })
 }
 
 fn find_codex_exe() -> PathBuf {
@@ -195,97 +185,38 @@ fn parse_agy_stream_result(stdout: &str) -> Result<(ModelOutput, String), String
     Ok((parsed, raw_json))
 }
 
-fn parse_claude_envelope(stdout: &str) -> Result<(ModelOutput, String), String> {
-    let val: serde_json::Value = serde_json::from_str(stdout)
-        .map_err(|e| format!("parse claude JSON envelope: {e}\nraw: {}", &stdout[..stdout.len().min(300)]))?;
-    if val.get("is_error").and_then(serde_json::Value::as_bool) == Some(true) {
-        let msg = val
-            .get("result")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("unknown claude CLI error");
-        return Err(format!("claude returned is_error=true: {msg}"));
-    }
-    let structured_val = match val.get("structured_output").filter(|v| !v.is_null()) {
-        Some(v) => v.clone(),
-        None => {
-            let res_str = val
-                .get("result")
-                .and_then(serde_json::Value::as_str)
-                .ok_or_else(|| "claude JSON envelope missing both structured_output and result".to_owned())?;
-            serde_json::from_str(res_str)
-                .map_err(|e| format!("parse claude result JSON: {e}"))?
-        }
-    };
-    let raw_json = serde_json::to_string_pretty(&structured_val).map_err(|e| e.to_string())?;
-    let parsed: ModelOutput = serde_json::from_value(structured_val)
-        .map_err(|e| format!("deserialize claude structured_output: {e}"))?;
-    Ok((parsed, raw_json))
-}
-
 fn invoke_structured(
+    doc: &str,
     runner: &str,
     prompt: &str,
     model: Option<&str>,
     effort: Option<&str>,
-) -> Result<(ModelOutput, String, String), String> {
+    path: &Path,
+) -> Result<(ModelOutput, String), String> {
     match runner {
         "claude" => {
             let m = model.unwrap_or("opus");
             let eff = effort.unwrap_or("high");
-            let claude = find_claude_exe();
-            let mut cmd = Command::new(&claude);
-            cmd.args(["-p", "--model", m]);
-            if !eff.is_empty() {
-                cmd.args(["--effort", eff]);
-            }
-            cmd.args([
-                "--no-session-persistence",
-                "--tools",
-                "",
-                "--output-format",
-                "json",
-                "--json-schema",
-                EXTRACTION_SCHEMA,
-            ]);
-            cmd.stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-
-            let mut child = cmd
-                .spawn()
-                .map_err(|e| format!("spawn {}: {e}", claude.display()))?;
-            if let Some(mut stdin) = child.stdin.take() {
-                stdin
-                    .write_all(prompt.as_bytes())
-                    .map_err(|e| format!("write prompt to claude stdin: {e}"))?;
-            }
-            let output = child
-                .wait_with_output()
-                .map_err(|e| format!("wait for claude: {e}"))?;
-            let stdout = String::from_utf8(output.stdout)
-                .map_err(|e| format!("claude non-utf8 stdout: {e}"))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                return Err(format!(
-                    "claude exited {}: {}",
-                    output.status,
-                    if stderr.trim().is_empty() { stdout.trim() } else { stderr.trim() }
-                ));
-            }
-            let (parsed, raw_json) = parse_claude_envelope(&stdout)?;
-            Ok((parsed, raw_json, format!("claude:{m}")))
+            let parsed = claude(prompt, m, eff, EXTRACTION_SCHEMA, path, |raw| {
+                serde_json::from_str(raw).map_err(|e| format!("deserialize claude structured_output: {e}"))
+            })?;
+            Ok((parsed, format!("claude:{m}")))
         }
         "codex" => {
             let guard = next_temp_dir("gp_codex")?;
             let schema_path = guard.0.join("schema.json");
-            let out_path = guard.0.join("out.json");
+            let out_path = path;
             fs::write(&schema_path, EXTRACTION_SCHEMA)
                 .map_err(|e| format!("write codex schema: {e}"))?;
 
             let codex = find_codex_exe();
             let mut cmd = Command::new(&codex);
+            // Keep repository instructions and earlier annotations out of the model's context.
+            cmd.current_dir(&guard.0);
             cmd.args([
                 "exec",
+                "--json",
+                "--ignore-user-config",
                 "--ephemeral",
                 "--skip-git-repo-check",
                 "--color",
@@ -296,7 +227,7 @@ fn invoke_structured(
             ]);
             cmd.arg(&schema_path);
             cmd.arg("-o");
-            cmd.arg(&out_path);
+            cmd.arg(out_path);
             if let Some(m) = model {
                 cmd.args(["-m", m]);
             }
@@ -304,31 +235,19 @@ fn invoke_structured(
                 cmd.args(["-c", &format!("model_reasoning_effort=\"{eff}\"")]);
             }
             cmd.arg("-");
-            cmd.stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-
-            let mut child = cmd
-                .spawn()
-                .map_err(|e| format!("spawn {}: {e}", codex.display()))?;
-            if let Some(mut stdin) = child.stdin.take() {
-                stdin
-                    .write_all(prompt.as_bytes())
-                    .map_err(|e| format!("write prompt to codex stdin: {e}"))?;
+            let stdout = capture(cmd, prompt, &path.with_extension("provider.jsonl"))?;
+            for line in stdout.split(|&b| b == b'\n') {
+                let Ok(event) = serde_json::from_slice::<serde_json::Value>(line) else { continue };
+                if event["type"] == "turn.completed" {
+                    eprintln!(
+                        "[usage] {doc} model={} effort={} {}",
+                        model.unwrap_or("default"),
+                        effort.unwrap_or("default"),
+                        event["usage"]
+                    );
+                }
             }
-            let output = child
-                .wait_with_output()
-                .map_err(|e| format!("wait for codex: {e}"))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                return Err(format!(
-                    "codex exited {}: {}",
-                    output.status,
-                    if stderr.trim().is_empty() { stdout.trim() } else { stderr.trim() }
-                ));
-            }
-            let raw_json = fs::read_to_string(&out_path)
+            let raw_json = fs::read_to_string(out_path)
                 .map_err(|e| format!("read codex output {}: {e}", out_path.display()))?;
             let parsed: ModelOutput = serde_json::from_str(&raw_json)
                 .map_err(|e| format!("parse codex schema output: {e}"))?;
@@ -336,7 +255,7 @@ fn invoke_structured(
                 Some(m) => format!("codex:{m}"),
                 None => "codex".to_owned(),
             };
-            Ok((parsed, raw_json, model_tag))
+            Ok((parsed, model_tag))
         }
         "agy" => {
             let m = model.unwrap_or("gemini-4-hydrogen-xhigh");
@@ -361,39 +280,16 @@ fn invoke_structured(
             if let Some(eff) = effort.filter(|s| !s.is_empty()) {
                 cmd.args(["--effort", eff]);
             }
-            cmd.stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-
-            let mut child = cmd
-                .spawn()
-                .map_err(|e| format!("spawn {}: {e}", agy.display()))?;
-            if let Some(mut stdin) = child.stdin.take() {
-                let mut payload = serde_json::json!({
-                    "event": "user",
-                    "message": { "content": prompt }
-                })
-                .to_string();
-                payload.push('\n');
-                stdin
-                    .write_all(payload.as_bytes())
-                    .map_err(|e| format!("write prompt to agy stdin: {e}"))?;
-            }
-            let output = child
-                .wait_with_output()
-                .map_err(|e| format!("wait for agy: {e}"))?;
-            let stdout = String::from_utf8(output.stdout)
+            let payload = serde_json::json!({
+                "event": "user",
+                "message": { "content": prompt }
+            });
+            let bytes = capture(cmd, &format!("{payload}\n"), &path.with_extension("provider.json"))?;
+            let stdout = String::from_utf8(bytes)
                 .map_err(|e| format!("agy non-utf8 stdout: {e}"))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                return Err(format!(
-                    "agy exited {}: {}",
-                    output.status,
-                    if stderr.trim().is_empty() { stdout.trim() } else { stderr.trim() }
-                ));
-            }
             let (parsed, raw_json) = parse_agy_stream_result(&stdout)?;
-            Ok((parsed, raw_json, format!("agy:{m}")))
+            save(path, raw_json.as_bytes())?;
+            Ok((parsed, format!("agy:{m}")))
         }
         other => Err(format!("unknown --runner {other:?} (expected claude|codex|agy)")),
     }
@@ -425,6 +321,7 @@ fn docgold_to_raw_mentions(gold: &DocGold, doc: &CharText) -> Vec<RawMention> {
                 .map(|sp| sp.text.split_whitespace().collect::<Vec<_>>().join(" "))
         };
         out.push(RawMention {
+            internal: m.internal,
             line: mention_line(m, &lines),
             role: m.role,
             auth: m.auth,
@@ -502,48 +399,48 @@ fn build_local_lines_context(doc: &CharText, failed: &[FailedMention]) -> String
         .join("\n")
 }
 
-fn write_raw_file(raw_dir: Option<&Path>, name: &str, content: &str) {
-    let Some(dir) = raw_dir else { return };
-    let _ = fs::create_dir_all(dir);
-    let _ = fs::write(dir.join(name), content);
-}
-
 #[derive(Default)]
 struct DocRunStats {
     repaired: usize,
-    unplaced: usize,
     audit_added: usize,
     secs: f64,
 }
 
-#[allow(clippy::too_many_arguments)]
-fn annotate_one(
-    row: &ManifestRow,
-    manifest_path: &Path,
-    corpus_root: Option<&Path>,
-    runner: &str,
-    model: Option<&str>,
-    effort: Option<&str>,
-    max_retries: usize,
-    audit_recall: bool,
-    raw_dir: Option<&Path>,
-) -> Result<(DocGold, DocRunStats), String> {
+fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(DocGold, DocRunStats), String> {
     let started = Instant::now();
     let loaded = load_doc(
         &row.corpus_path,
         row.units_file.as_deref(),
-        corpus_root,
-        manifest_path,
+        args.corpus_root.as_deref(),
+        &args.manifest,
     )?;
+    if row.id.is_empty() || row.id.contains(['/', '\\', ':']) {
+        return Err(format!("invalid document identifier {:?}", row.id));
+    }
+    let source = dir.join(format!("{}.sha256", row.id));
+    if args.replay_dir.is_none() {
+        save(&source, loaded.sha256.as_bytes())?;
+    } else if source.exists() {
+        let expected = fs::read_to_string(&source).map_err(|e| format!("read {}: {e}", source.display()))?;
+        if expected.trim() != loaded.sha256 {
+            return Err(format!("{}: replay source hash differs", row.id));
+        }
+    }
+    let invoke = |stage: &str, prompt: &str| -> Result<(ModelOutput, String), String> {
+        let path = dir.join(format!("{}.{stage}.json", row.id));
+        if args.replay_dir.is_some() {
+            let data = fs::read(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
+            let output = serde_json::from_slice(&data).map_err(|e| format!("parse {}: {e}", path.display()))?;
+            return Ok((output, "replay".into()));
+        }
+        save(&path.with_extension("prompt.txt"), prompt.as_bytes())?;
+        invoke_structured(&row.id, &args.runner, prompt, args.model.as_deref(), args.effort.as_deref(), &path)
+    };
     let numbered = format_numbered_lines(&loaded.text);
-    let pass1_prompt = PROMPT_TEMPLATE
-        .replace("{doc_id}", &row.id)
+    let pass1_prompt = super::prompt::instructions(PROMPT_TEMPLATE, row)
         .replace("{numbered_lines}", &numbered);
 
-    let (pass1_out, pass1_json, model_tag) =
-        invoke_structured(runner, &pass1_prompt, model, effort)?;
-    write_raw_file(raw_dir, &format!("{}.pass1.json", row.id), &pass1_json);
-
+    let (pass1_out, model_tag) = invoke("pass1", &pass1_prompt)?;
     let initial = place_mentions(
         &row.id,
         &loaded.sha256,
@@ -556,25 +453,19 @@ fn annotate_one(
     let mut stats = DocRunStats::default();
 
     // Surgical repair: keep all valid mentions, fix ONLY the failed items.
-    for round in 1..=max_retries {
+    for round in 1..=args.max_retries {
         if pending_failed.is_empty() {
             break;
         }
         let (_, known_auths) = summarize_known_auths(&gold);
         let failed_items = serde_json::to_string_pretty(&pending_failed).unwrap_or_default();
         let local_lines = build_local_lines_context(&loaded.text, &pending_failed);
-        let repair_prompt = REPAIR_TEMPLATE
-            .replace("{doc_id}", &row.id)
+        let repair_prompt = super::prompt::instructions(REPAIR_TEMPLATE, row)
             .replace("{known_auths}", &known_auths)
             .replace("{failed_items}", &failed_items)
             .replace("{local_lines}", &local_lines);
 
-        let (repair_out, repair_json, _) = invoke_structured(runner, &repair_prompt, model, effort)?;
-        write_raw_file(
-            raw_dir,
-            &format!("{}.repair{round}.json", row.id),
-            &repair_json,
-        );
+        let (repair_out, _) = invoke(&format!("repair{round}"), &repair_prompt)?;
         let (merged, added, still_failed) =
             merge_extra_mentions(&gold, &loaded.text, &repair_out.mentions);
         gold = merged;
@@ -582,48 +473,33 @@ fn annotate_one(
         pending_failed = still_failed;
     }
 
-    if !pending_failed.is_empty() {
-        if gold.mentions.is_empty() {
-            let summary = pending_failed
-                .iter()
-                .take(10)
-                .map(|f| f.reason.as_str())
-                .collect::<Vec<_>>()
-                .join("; ");
-            return Err(format!("{}: all mentions failed placement: {summary}", row.id));
-        }
-        stats.unplaced = pending_failed.len();
-        eprintln!(
-            "[warn] {}: {} mention(s) unplaced after surgical repair: {:?}",
-            row.id,
-            pending_failed.len(),
-            pending_failed
-                .iter()
-                .take(5)
-                .map(|f| &f.reason)
-                .collect::<Vec<_>>()
-        );
-    }
-
-    if audit_recall {
+    if args.audit_recall {
         let (next_auth, _) = summarize_known_auths(&gold);
         let existing_raw = ModelOutput {
             mentions: docgold_to_raw_mentions(&gold, &loaded.text),
         };
         let existing_json = serde_json::to_string(&existing_raw).unwrap_or_default();
-        let audit_prompt = RECALL_AUDIT_TEMPLATE
-            .replace("{doc_id}", &row.id)
+        let audit_prompt = super::prompt::instructions(RECALL_AUDIT_TEMPLATE, row)
             .replace("{next_auth}", &next_auth.to_string())
             .replace("{existing_json}", &existing_json)
             .replace("{numbered_lines}", &numbered);
 
-        let (audit_out, audit_json, _) = invoke_structured(runner, &audit_prompt, model, effort)?;
-        write_raw_file(raw_dir, &format!("{}.audit.json", row.id), &audit_json);
-        let (merged, added, _) = merge_extra_mentions(&gold, &loaded.text, &audit_out.mentions);
+        let (audit_out, _) = invoke("audit", &audit_prompt)?;
+        let (merged, added, failed) = merge_extra_mentions(&gold, &loaded.text, &audit_out.mentions);
+        pending_failed.extend(failed);
         gold = merged;
         stats.audit_added = added;
     }
 
+    // The resumable output is also the completion index. Never mark partial work complete.
+    if !pending_failed.is_empty() {
+        if args.replay_dir.is_none() {
+            let partial = serde_json::to_string(&gold).map_err(|e| e.to_string())?;
+            save(&dir.join(format!("{}.partial.json", row.id)), partial.as_bytes())?;
+        }
+        return Err(format!("{}: {} unplaced mentions, first failure: {}",
+            row.id, pending_failed.len(), pending_failed[0].reason));
+    }
     stats.secs = started.elapsed().as_secs_f64();
     Ok((gold, stats))
 }
@@ -662,6 +538,21 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
         return Ok(true);
     }
 
+    let dir = match &args.replay_dir {
+        Some(dir) => dir.clone(),
+        None => {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../benchmarks/local-data/gold-responses");
+            let dir = new_run(&root)?;
+            let config = serde_json::json!({
+                "runner": args.runner, "model": args.model, "effort": args.effort,
+                "max_retries": args.max_retries, "audit_recall": args.audit_recall
+            });
+            save(&dir.join("run.json"), config.to_string().as_bytes())?;
+            eprintln!("Saving responses in {}", dir.display());
+            dir
+        }
+    };
+
     if let Some(parent) = args.out.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
@@ -685,17 +576,7 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
                     q.pop_front()
                 };
                 let Some(row) = next else { break };
-                match annotate_one(
-                    &row,
-                    &args.manifest,
-                    args.corpus_root.as_deref(),
-                    &args.runner,
-                    args.model.as_deref(),
-                    args.effort.as_deref(),
-                    args.max_retries,
-                    args.audit_recall,
-                    args.raw_dir.as_deref(),
-                ) {
+                match annotate_one(&row, &args, &dir) {
                     Ok((gold, st)) => {
                         let n = gold.mentions.len();
                         let line = match serde_json::to_string(&gold) {
@@ -717,8 +598,8 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
                             continue;
                         }
                         println!(
-                            "[ok] {} mentions={n} (repaired={}, unplaced={}, +{} audit) {:.1}s",
-                            row.id, st.repaired, st.unplaced, st.audit_added, st.secs
+                            "[ok] {} mentions={n} (repaired={}, +{} audit) {:.1}s",
+                            row.id, st.repaired, st.audit_added, st.secs
                         );
                     }
                     Err(e) => {
@@ -736,4 +617,47 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
         return Ok(false);
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_commands_keep_their_diagnostics() {
+        let tmp = next_temp_dir("gp_test").unwrap();
+        let out = tmp.0.join("pass1.provider.jsonl");
+        let mut cmd = Command::new(env::current_exe().unwrap());
+        cmd.arg("--invalid-test-argument");
+        assert!(capture(cmd, "", &out).is_err());
+        assert!(out.is_file());
+        assert!(!fs::read(out.with_extension("stderr")).unwrap().is_empty());
+    }
+
+    #[test]
+    fn archives_are_write_once_and_replay_requires_the_recorded_source_and_responses() {
+        let tmp = next_temp_dir("gp_test").unwrap();
+        let dir = new_run(&tmp.0).unwrap();
+        let src = tmp.0.join("case.txt");
+        fs::write(&src, "Jordan").unwrap();
+        let row: ManifestRow = serde_json::from_value(serde_json::json!({
+            "id":"case", "corpus_path":src
+        })).unwrap();
+        let args = AnnotateArgs {
+            manifest: tmp.0.join("manifest.jsonl"), out: tmp.0.join("gold.jsonl"),
+            docs: None, corpus_root: None, existing: vec![], replay_dir: Some(dir.clone()),
+            runner: "offline".into(), model: None, effort: None, workers: 1,
+            max_retries: 0, audit_recall: false,
+        };
+        let sha = super::super::corpus::sha256_hex(b"Jordan");
+        save(&dir.join("case.sha256"), sha.as_bytes()).unwrap();
+        assert!(annotate_one(&row, &args, &dir).err().unwrap().contains("case.pass1.json"));
+        let response = dir.join("case.pass1.json");
+        save(&response, br#"{"mentions":[{"line":1,"role":"ref","internal":false,"name":"Jordan"}]}"#).unwrap();
+        assert!(save(&response, b"").is_err());
+        let (gold, _) = annotate_one(&row, &args, &dir).unwrap();
+        assert_eq!(gold.mentions[0].name.as_ref().unwrap().text, "Jordan");
+        fs::write(src, "Different source").unwrap();
+        assert!(annotate_one(&row, &args, &dir).err().unwrap().contains("hash differs"));
+    }
 }

@@ -1714,6 +1714,7 @@
    "name": "FindTest.test_find_citations#15",
    "input": "Lissner v. Test 1 U.S. 1 (1982) (discussing abc (Holmes, J., concurring))",
    "status": "pass",
+   "note": "The gold rubric ends the citation at the year. Eyecite includes the explanation in fullSpan. Its complete text remains in parentheticals here.",
    "expect": {
     "citations": [
      {
@@ -1726,7 +1727,7 @@
       },
       "fullSpan": {
        "start": 0,
-       "end": 73
+       "end": 31
       },
       "fields": {
        "volume": "1",
@@ -1786,6 +1787,7 @@
    "name": "FindTest.test_find_citations#16",
    "input": "Lissner v. Test 1 U.S. 1 (1982) (discussing abc); blah (something).",
    "status": "pass",
+   "note": "The gold rubric ends the citation at the year. Eyecite includes the explanation in fullSpan. Its complete text remains in parentheticals here.",
    "expect": {
     "citations": [
      {
@@ -1798,7 +1800,7 @@
       },
       "fullSpan": {
        "start": 0,
-       "end": 48
+       "end": 31
       },
       "fields": {
        "volume": "1",

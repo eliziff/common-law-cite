@@ -40,51 +40,63 @@ pub fn call(method: &str, request_json: &str) -> Result<String, ApiError> {
         serde_json::from_str(request_json)
             .map_err(|error| ApiError::invalid(format!("request is not valid JSON: {error}")))?
     };
-    let response = call_value(method, request)?;
-    Ok(serde_json::to_string(&response).expect("response serializes"))
+    call_json(method, request)
+}
+
+/// Serialize the typed response directly for bindings and JSON Lines clients.
+pub fn call_json(method: &str, request: Value) -> Result<String, ApiError> {
+    let mut bytes = Vec::new();
+    dispatch(method, request, &mut serde_json::Serializer::new(&mut bytes))?;
+    Ok(String::from_utf8(bytes).expect("JSON is UTF-8"))
 }
 
 /// [`call`] over parsed JSON values.
 pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
-    fn to_value<T: Serialize>(value: T) -> Result<Value, ApiError> {
-        Ok(serde_json::to_value(value).expect("response serializes"))
-    }
-    match method {
-        "extract" => to_value(extract(&parse(method, request)?)?),
+    dispatch(method, request, serde_json::value::Serializer)
+}
+
+fn dispatch<S: serde::Serializer>(method: &str, request: Value, output: S) -> Result<S::Ok, ApiError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| serialize_response(method, request, output)))
+        .unwrap_or_else(|_| Err(ApiError::new(ErrorCode::InternalError, "citation engine failed to process request")))
+}
+
+fn serialize_response<S: serde::Serializer>(method: &str, request: Value, output: S) -> Result<S::Ok, ApiError> {
+    let result = match method {
+        "extract" => extract(&parse(method, request)?)?.serialize(output),
         "registerExtents" => {
             let request: RegisterExtentsRequest = parse(method, request)?;
             crate::extents::register(&request.pack);
-            Ok(Value::Null)
+            ().serialize(output)
         }
-        "resolve" => to_value(resolve(&parse(method, request)?)?),
-        "authorities" => to_value(crate::authorities::authorities(&parse(method, request)?)),
+        "resolve" => resolve(&parse(method, request)?)?.serialize(output),
+        "authorities" => crate::authorities::authorities(&parse(method, request)?).serialize(output),
         "splitSources" => {
             let request: SplitSourcesRequest = parse(method, request)?;
-            to_value(split_sources(&request))
+            split_sources(&request).serialize(output)
         }
         "sourceFields" => {
             let request: SourceFieldsRequest = parse(method, request)?;
-            to_value(crate::source::extract_text_fields(&request.text, request.jurisdiction_priority.as_deref().is_some_and(crate::source::us_jurisdiction)))
+            crate::source::extract_text_fields(&request.text, request.jurisdiction_priority.as_deref().is_some_and(crate::source::us_jurisdiction)).serialize(output)
         }
-        "key" => to_value(key(&parse(method, request)?)),
-        "keyForText" => to_value(key_for_text(&parse(method, request)?)?),
-        "format" => to_value(format(&parse(method, request)?)?),
-        "url" => to_value(url(&parse(method, request)?)?),
+        "key" => key(&parse(method, request)?).serialize(output),
+        "keyForText" => key_for_text(&parse(method, request)?)?.serialize(output),
+        "format" => format(&parse(method, request)?)?.serialize(output),
+        "url" => url(&parse(method, request)?)?.serialize(output),
         "sourceAnchor" => {
             #[derive(Deserialize)]
             #[serde(deny_unknown_fields)]
             struct Request { url: String, kind: String, labels: Vec<String>, depth: Option<usize> }
             let request: Request = parse(method, request)?;
-            to_value(request.labels.iter().map(|label| url_stage::source_anchor_within(&request.url, &request.kind, label, request.depth))
-                .collect::<Vec<_>>())
+            request.labels.iter().map(|label| url_stage::source_anchor_within(&request.url, &request.kind, label, request.depth))
+                .collect::<Vec<_>>().serialize(output)
         },
-        "annotate" => to_value(annotate(&parse(method, request)?)?),
-        "clean" => to_value(clean(&parse(method, request)?)?),
-        "registry" => registry(&parse(method, request)?),
-        "hasCitation" => to_value(has_citation(&parse(method, request)?)),
+        "annotate" => annotate(&parse(method, request)?)?.serialize(output),
+        "clean" => clean(&parse(method, request)?)?.serialize(output),
+        "registry" => registry(&parse(method, request)?)?.serialize(output),
+        "hasCitation" => has_citation(&parse(method, request)?).serialize(output),
         "version" => {
             parse::<Empty>(method, request)?;
-            to_value(version())
+            version().serialize(output)
         }
         "warm" => {
             // `part: "layout"` builds only the cues a document's layout reads (a PDF parser's first
@@ -95,7 +107,7 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
             struct Warm { #[serde(default)] part: Option<String>, #[serde(default)] step: Option<usize> }
             let warm = parse::<Warm>(method, request)?;
             if let Some(step) = warm.step {
-                return Ok(serde_json::json!({ "steps": crate::warm_step(step) }));
+                return Ok(serde_json::json!({ "steps": crate::warm_step(step) }).serialize(output).expect("response serializes"));
             }
             match warm.part.as_deref() {
                 None => crate::warm(),
@@ -103,10 +115,11 @@ pub fn call_value(method: &str, request: Value) -> Result<Value, ApiError> {
                 Some(other) => return Err(ApiError::new(ErrorCode::InvalidRequest,
                     format!("unknown warm part {other:?}; expected \"layout\""))),
             }
-            Ok(Value::Object(Map::new()))
+            Value::Object(Map::new()).serialize(output)
         }
-        other => Err(ApiError::new(ErrorCode::UnknownMethod, format!("unknown method {other:?}"))),
-    }
+        other => return Err(ApiError::new(ErrorCode::UnknownMethod, format!("unknown method {other:?}"))),
+    };
+    Ok(result.expect("response serializes"))
 }
 
 /// `page` at the CanLII anchor of `citation`'s pinpoint (only CanLII pages have one; none without `canada`).
@@ -171,7 +184,7 @@ fn normalize_options(method: &str, request: &mut Value) -> Result<(), ApiError> 
 
 /// Each note's [`QuoteCitationUnit`], the notes read on the engine's reading threads.
 pub fn quote_citation_units(texts: Vec<String>) -> Vec<QuoteCitationUnit> {
-    crate::read_each(texts, |text| quote_citation_unit(text))
+    crate::read_each(texts, |text| quote_citation_unit(&text))
 }
 
 /// The note split recall-first, each part with the first authority it refers to: of the citations the split read, the first
@@ -441,7 +454,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         }
         Ok(order.iter().map(|index| positions[index]).collect::<Vec<_>>())
     }).transpose()?;
-    let linking = crate::Linking::chosen(request.linking.as_ref(), request.split_tier);
+    let linking = crate::Linking::chosen(request.linking.as_ref(), request.resolution_tier);
     let resolutions = crate::resolve::resolve_with_sources(&citations, crate::resolve::ResolveInput {
         notes: notes.as_deref(),
         links: &links,
@@ -451,6 +464,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         extents: &request.extents,
         text: request.text.as_deref(),
         authority_list: None,
+        authority_table: None,
     });
     crate::resolve::set_antecedents(&mut citations, &resolutions);
     let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions);

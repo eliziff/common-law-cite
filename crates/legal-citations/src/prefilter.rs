@@ -4,7 +4,6 @@
 
 use aho_corasick::AhoCorasick;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
-use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::OnceLock;
 
@@ -113,10 +112,6 @@ impl Screened<CompiledGrammar> {
     pub(crate) fn captures_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = fancy_regex::Result<legal_grammar::GrammarCaptures<'t>>> + 't {
         self.may_match(text).then(|| self.grammar().captures_iter(text)).into_iter().flatten()
     }
-
-    pub(crate) fn find_screened<'t>(&self, text: &'t str) -> fancy_regex::Result<Option<fancy_regex::Match<'t>>> {
-        if self.may_match(text) { self.grammar().find(text) } else { Ok(None) }
-    }
 }
 
 /// A screened grammar asked where a named group starts in its first match in a text.
@@ -127,7 +122,7 @@ pub(crate) trait GroupStart {
 impl GroupStart for Screened<CompiledEcmascriptGrammar> {
     /// A group every match opens with starts where the match does, which needs no capture engine.
     fn group_start(&self, group: &str, text: &str) -> Option<usize> {
-        if self.leading.as_deref() == Some(group) {
+        if self.leading == Some(group) {
             self.find_screened(text).map(|found| found.start())
         } else {
             self.captures_screened(text).and_then(|captures| captures.name(group)).map(|found| found.start())
@@ -190,105 +185,5 @@ impl Screened<CompiledEcmascriptGrammar> {
 
     pub(crate) fn is_match_screened(&self, text: &str) -> bool {
         self.may_match(text) && self.grammar().is_match(text)
-    }
-}
-
-pub(crate) struct Screen {
-    automaton: AhoCorasick,
-    /// Bitmask of grammar slots each literal belongs to (when `open.len() <= 128`).
-    owner_masks: Vec<u128>,
-    /// Fallback slot lists when there are more than 128 grammars.
-    owners: Vec<Vec<usize>>,
-    /// The grammars that have no literals and so may match any text.
-    open: Vec<bool>,
-}
-
-impl Screen {
-    pub(crate) fn new(entries: &[(&str, Dialect)]) -> Self {
-        let mut literals = Vec::<&'static str>::new();
-        let mut owners = Vec::<Vec<usize>>::new();
-        let mut index = HashMap::<&'static str, usize>::new();
-        let mut open = Vec::with_capacity(entries.len());
-        for (slot, (id, dialect)) in entries.iter().enumerate() {
-            let found = dialect.literals(id);
-            open.push(found.is_none());
-            for literal in found.into_iter().flatten() {
-                let at = *index.entry(literal).or_insert_with(|| {
-                    literals.push(literal);
-                    owners.push(Vec::new());
-                    owners.len() - 1
-                });
-                owners[at].push(slot);
-            }
-        }
-        let owner_masks: Vec<u128> = if entries.len() <= 128 {
-            owners
-                .iter()
-                .map(|slots| slots.iter().fold(0u128, |mask, &slot| mask | (1u128 << slot)))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let automaton = aho_corasick::AhoCorasick::builder()
-            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
-            .build(&literals)
-            .expect("grammar literals");
-        Self { automaton, owner_masks, owners, open }
-    }
-
-    /// For each grammar where `needed[slot]` is true, whether `text` holds one of its
-    /// literals (or it has none), stopping early once all active slots are matched.
-    pub(crate) fn present_for(&self, text: &str, needed: &[bool]) -> Vec<bool> {
-        if !self.owner_masks.is_empty() {
-            let mut open_mask = 0u128;
-            let mut want_mask = 0u128;
-            for (slot, (&open, &need)) in self.open.iter().zip(needed.iter()).enumerate() {
-                if need {
-                    if open {
-                        open_mask |= 1u128 << slot;
-                    } else {
-                        want_mask |= 1u128 << slot;
-                    }
-                }
-            }
-            let mut remaining = want_mask;
-            if remaining != 0 {
-                let masks = self.owner_masks.as_slice();
-                for found in self.automaton.find_overlapping_iter(text) {
-                    remaining &= !masks[found.pattern().as_usize()];
-                    if remaining == 0 {
-                        break;
-                    }
-                }
-            }
-            let matched = open_mask | (want_mask & !remaining);
-            return (0..self.open.len()).map(|slot| (matched & (1u128 << slot)) != 0).collect();
-        }
-        let mut present: Vec<bool> = self
-            .open
-            .iter()
-            .zip(needed.iter())
-            .map(|(&open, &need)| open && need)
-            .collect();
-        let mut left = needed
-            .iter()
-            .zip(self.open.iter())
-            .filter(|(&need, &open)| need && !open)
-            .count();
-        if left == 0 {
-            return present;
-        }
-        for found in self.automaton.find_overlapping_iter(text) {
-            for &slot in &self.owners[found.pattern().as_usize()] {
-                if needed[slot] && !present[slot] {
-                    present[slot] = true;
-                    left -= 1;
-                }
-            }
-            if left == 0 {
-                break;
-            }
-        }
-        present
     }
 }

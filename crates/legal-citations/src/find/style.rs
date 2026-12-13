@@ -14,13 +14,17 @@ use std::sync::OnceLock;
 /// Move `start` past a footnote line number and any introductory signal,
 /// and reject a span that opens inside a parenthetical.
 pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) -> Option<usize> {
-    // Extracted PDF notes can put the footnote number on its own line before
-    // the authority. A work-style match may otherwise consume that number.
-    if start == 0 || text[..start].ends_with('\n') {
-        if let Some(line_end) = text[start..core_start].find('\n') {
-            let line = text[start..start + line_end].trim_end_matches('\r');
-            if !line.is_empty() && line.bytes().all(|byte| byte.is_ascii_digit()) {
-                start += line_end + 1;
+    // Extracted PDF notes or trailing pinpoint/page numbers before `\n` and
+    // indentation are never part of the following style of cause.
+    if let Some(line_end) = text[start..core_start].find('\n') {
+        let line = text[start..start + line_end].trim_end_matches(['\r', ' ', '\t']);
+        if !line.is_empty()
+            && line.bytes().all(|byte| byte.is_ascii_digit())
+            && (start == 0 || text[..start].ends_with('\n') || line.len() <= 5)
+        {
+            start += line_end + 1;
+            while start < core_start && matches!(text.as_bytes()[start], b' ' | b'\t') {
+                start += 1;
             }
         }
     }
@@ -29,6 +33,10 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
         let Some(signal) = SIGNAL_PREFIX.find_screened(window).or_else(|| INTRODUCTORY_PREFIX.find_screened(window)) else {
             break;
         };
+        // In "See v. City of Seattle", See is the entire left party.
+        if CASE_VERSUS.find_screened(&window[signal.end()..]).is_some_and(|v| v.start() == 0) {
+            break;
+        }
         start += signal.end();
     }
     // A style of cause must have balanced parentheses: the digit-tolerant
@@ -192,7 +200,7 @@ impl<'t> StyledFloors<'t> {
     /// [`styled_floor`] from the text's start.
     pub(super) fn floor(&self, core_start: usize) -> usize {
         // Avoid scanning an entire 100 KB+ document for `STYLED_FLOOR` + `quotations` when
-        // only a handful of secondary hits query the floor; fall back to the whole-doc index
+        // only a handful of work titles query the floor; fall back to the whole-doc index
         // once a document exceeds 16 queries.
         let n = self.calls.get() + 1;
         self.calls.set(n);
@@ -222,16 +230,6 @@ impl<'t> StyledFloors<'t> {
     }
 }
 
-fn matched_style(
-    pattern: &impl GroupStart,
-    group: &str,
-    text: &str,
-    core_start: usize,
-    floor: usize,
-) -> usize {
-    matched_style_above(pattern, group, text, core_start, styled_floor(text, floor, core_start))
-}
-
 /// [`matched_style`] above a styled floor already found ([`styled_floor`]).
 pub(super) fn matched_style_above(pattern: &impl GroupStart, group: &str, text: &str, core_start: usize, floor: usize) -> usize {
     pattern
@@ -249,9 +247,17 @@ pub(crate) fn statute_style_start(text: &str, core_start: usize, floor: usize) -
 
 /// [`statute_style_start`] above a paragraph floor already found.
 pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph: usize) -> usize {
-    let start = matched_style(&*STATUTE_TITLE, "title", text, core_start, paragraph);
+    let floor = styled_floor(text, paragraph, core_start);
+    let floor = text[floor..core_start].rfind("\n\n").map_or(floor, |p| floor + p + 2);
+    let start = matched_style_above(&*STATUTE_TITLE, "title", text, core_start, floor);
+    statute_title_start(text, start, core_start)
+}
+
+pub(super) fn statute_title_start(text: &str, start: usize, core_start: usize) -> usize {
+    let start = core_start - crate::text::without_article(&text[start..core_start]).len();
     let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
-    if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start }
+    let start = if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start };
+    start
 }
 
 /// A treaty's title, read past its signature date ("Convention ..., 4 November
@@ -267,9 +273,32 @@ pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) ->
     }
 }
 
+/// A bibliography can end both the byline and the quoted title with a
+/// period. Look for the preceding sentence break before those two stops.
+/// The work grammar still has to match the author and the title together.
+pub(super) fn work_prefix_end(text: &str, core_start: usize) -> usize {
+    let from = crate::text::window_start(text, core_start, 600);
+    let before = text[from..core_start].trim_end();
+    let (title, opener) = match before.chars().next_back() {
+        Some('"') => (&before[..before.len() - 1], '"'),
+        Some('\u{201d}') => (before.trim_end_matches('\u{201d}'), '\u{201c}'),
+        Some('\u{2019}') => (before.trim_end_matches('\u{2019}'), '\u{2018}'),
+        Some('\u{00bb}') => (before.trim_end_matches('\u{00bb}'), '\u{00ab}'),
+        _ => return core_start,
+    };
+    if let Some((byline, _)) = title.rsplit_once(opener) {
+        let byline = byline.trim_end();
+        if byline.ends_with('.') {
+            return from + byline.len();
+        }
+    }
+    from + before.len()
+}
+
 /// The author and work title a secondary source is styled with.
 pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> usize {
-    work_style_start_above(text, core_start, styled_floor(text, floor, core_start))
+    let end = work_prefix_end(text, core_start);
+    work_style_start_above(text, core_start, styled_floor(text, floor, end.max(floor)))
 }
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
@@ -278,6 +307,13 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     if has_quote {
         let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
         if quoted < core_start {
+            // A blank line before a complete author and title separates
+            // them from the preceding entry, even if it ended without a stop.
+            if let Some(gap) = text[quoted..core_start].rfind("\n\n") {
+                let start = quoted + gap + 2;
+                let entry = matched_style_above(&*QUOTED_WORK, "work", text, core_start, start);
+                if entry < core_start { return entry; }
+            }
             return quoted;
         }
         // An unsigned work opens with its quoted title where the work begins: past
@@ -441,19 +477,18 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
         if style.strip_suffix(", Re").is_some_and(|name| COMPANY_FORM.is_match(name)) { return core_start; }
         return if start < core_start { past_lead_in(text, start, core_start) } else { start };
     };
-    if !prefix[versus.end()..]
-        .trim_start_matches(javascript_whitespace)
-        .chars()
-        .next()
-        .is_some_and(|character| character.is_uppercase() || character.is_numeric())
-    {
+    // A surname can begin with lower-case particles ("v van der Berg").
+    let mut right = prefix[versus.end()..].split_whitespace();
+    let first = right.by_ref().take(4).find(|word| !super::PARTICLE.is_match(word));
+    if !first.is_some_and(|word| word.starts_with(|c: char| c.is_uppercase() || c.is_numeric())) {
         return core_start;
     }
     let Some(left) = CASE_LEFT.group_start("left", &prefix[..versus.start()]) else {
         return core_start;
     };
-    style_span_start(text, floor + left, core_start)
-        .map_or(core_start, |start| past_lead_in(text, start, core_start))
+    // A footnote label can precede the signal ("5 See United States v. Nosal").
+    let start = past_lead_in(text, floor + left, core_start);
+    style_span_start(text, start, core_start).unwrap_or(core_start)
 }
 
 /// The case name or author written in front of a `supra`, `(n 4)` or U.S.

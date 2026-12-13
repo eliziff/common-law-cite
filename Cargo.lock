@@ -593,7 +593,9 @@ dependencies = [
  "legal-citations-data",
  "legal-citations-model",
  "legal-grammar",
+ "legal-structure",
  "legal-text",
+ "memchr",
  "num-bigint",
  "regex",
  "roxmltree",
@@ -612,6 +614,7 @@ name = "legal-citations-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "flate2",
  "legal-citations",
  "legal-citations-data",
  "regex",
@@ -669,6 +672,60 @@ dependencies = [
  "regex-syntax",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "legal-layout"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "legal-locator"
+version = "0.1.0"
+dependencies = [
+ "legal-text",
+ "regex",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "legal-structure"
+version = "0.1.0"
+dependencies = [
+ "aho-corasick",
+ "legal-citations-model",
+ "legal-grammar",
+ "legal-locator",
+ "legal-structure-lines",
+ "legal-structure-model",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "url",
+]
+
+[[package]]
+name = "legal-structure-lines"
+version = "0.1.0"
+dependencies = [
+ "legal-structure-model",
+ "regex",
+]
+
+[[package]]
+name = "legal-structure-model"
+version = "0.1.0"
+dependencies = [
+ "legal-layout",
+ "legal-text",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

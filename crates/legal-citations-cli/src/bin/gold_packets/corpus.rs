@@ -3,7 +3,7 @@ use legal_citations::model::NoteRange;
 use legal_citations::{UnitKind, UnitRange};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fmt::Write as _;
 use std::fs::{self, File};
@@ -17,6 +17,22 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
         let _ = write!(&mut out, "{b:02x}");
     }
     out
+}
+
+pub(super) fn jurisdiction_files(dir: &Path) -> Result<BTreeMap<String, PathBuf>, String> {
+    let mut manifests: BTreeMap<String, _> = BTreeMap::new();
+    for entry in fs::read_dir(dir)
+        .map_err(|e| format!("read {}: {e}", dir.display()))?
+    {
+        let entry = entry.map_err(|e| format!("read_dir entry: {e}"))?;
+        let path = entry.path();
+        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("jsonl") {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                manifests.insert(stem.to_owned(), path);
+            }
+        }
+    }
+    Ok(manifests)
 }
 
 pub(crate) fn read_jsonl<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Vec<T>, String> {

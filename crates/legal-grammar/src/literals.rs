@@ -44,11 +44,19 @@ fn dedup(mut strings: Vec<String>) -> Vec<String> {
 }
 
 fn concat(parts: impl IntoIterator<Item = Reading>) -> Reading {
+    read_concat(parts, |_| {})
+}
+
+// At the top of a branch the shared scanner can use several independent runs.
+// A nested expression only needs its most selective run.
+fn read_concat(parts: impl IntoIterator<Item = Reading>, mut record: impl FnMut(&[String])) -> Reading {
     let mut best: Option<Vec<String>> = None;
-    let consider = |strings: Vec<String>, best: &mut Option<Vec<String>>| {
-        if usable(&strings) && strings.len() <= SET_LIMIT
-            && best.as_ref().is_none_or(|current| quality(&strings) > quality(current)) {
-            *best = Some(strings);
+    let mut consider = |strings: Vec<String>| {
+        if usable(&strings) && strings.len() <= SET_LIMIT {
+            record(&strings);
+            if best.as_ref().is_none_or(|current| quality(&strings) > quality(current)) {
+                best = Some(strings);
+            }
         }
     };
     let mut run: Option<Vec<String>> = Some(vec![String::new()]);
@@ -61,25 +69,25 @@ fn concat(parts: impl IntoIterator<Item = Reading>) -> Reading {
                     run = Some(dedup(current.iter().flat_map(|left| strings.iter().map(move |right| format!("{left}{right}"))).collect()));
                 } else {
                     whole = false;
-                    consider(current, &mut best);
+                    consider(current);
                     run = Some(strings);
                 }
             }
             Contains(strings) => {
                 whole = false;
-                if let Some(current) = run.take() { consider(current, &mut best); }
-                consider(strings, &mut best);
+                if let Some(current) = run.take() { consider(current); }
+                consider(strings);
             }
             // It matches nothing, so the strings on either side of it stay one run.
-            Beside(strings) => consider(strings, &mut best),
+            Beside(strings) => consider(strings),
             Unknown => {
                 whole = false;
-                if let Some(current) = run.take() { consider(current, &mut best); }
+                if let Some(current) = run.take() { consider(current); }
             }
         }
     }
     if whole { return Exact(run.unwrap_or_default()); }
-    if let Some(current) = run { consider(current, &mut best); }
+    if let Some(current) = run { consider(current); }
     best.map_or(Unknown, Contains)
 }
 
@@ -161,9 +169,13 @@ fn finish(reading: Reading) -> Option<Vec<String>> {
 
 /// The literals every match of a backtracking grammar's compiled `source` contains.
 pub(crate) fn backtracking(source: &str, case_insensitive: bool) -> Option<Vec<String>> {
+    finish(expr(&parse_backtracking(source, case_insensitive)?))
+}
+
+fn parse_backtracking(source: &str, case_insensitive: bool) -> Option<Expr> {
     // fancy-regex's parse flags: case-insensitive (1) and Unicode (1 << 5), as the grammar compiles.
     let flags = if case_insensitive { 1 | 1 << 5 } else { 1 << 5 };
-    finish(expr(&Expr::parse_tree_with_flags(source, flags).ok()?.expr))
+    Some(Expr::parse_tree_with_flags(source, flags).ok()?.expr)
 }
 
 fn parse_linear(source: &str, case_insensitive: bool, multi_line: bool, dot_matches_new_line: bool) -> Option<Hir> {
@@ -188,4 +200,56 @@ pub(crate) fn leading_group(source: &str, case_insensitive: bool, multi_line: bo
         HirKind::Capture(capture) => capture.name.as_deref().map(str::to_owned),
         _ => None,
     }
+}
+
+
+/// A match of this alternative needs at least one literal from each group.
+/// An empty list leaves the alternative open for the grammar to decide.
+#[derive(Default, Debug)]
+pub struct LiteralBranch {
+    pub required: Vec<Vec<String>>,
+}
+
+fn branch(parts: impl Iterator<Item = Reading>) -> LiteralBranch {
+    let mut required = Vec::new();
+    let best = read_concat(parts, |group| {
+        // Short, common fragments cost more to index than they save. Keep
+        // them only as a fallback, or for structural punctuation.
+        if group.iter().all(|s| s.len() >= 4 || (s.len() >= 2 && s.as_bytes()[0].is_ascii_uppercase())
+            || matches!(s.as_str(), "<" | "/" | "(" | "[")) {
+            required.push(group.to_vec());
+        }
+    });
+    if required.is_empty() {
+        // Indexing every decimal digit costs a hit for every digit in the document.
+        required.extend(finish(best).filter(|set| !set.iter().all(|s| s.len() == 1 && s.as_bytes()[0].is_ascii_digit())));
+    }
+    required.sort_unstable_by_key(|set| std::cmp::Reverse(quality(set)));
+    required.dedup();
+    required.truncate(3);
+    LiteralBranch { required }
+}
+
+pub(crate) fn linear_branches(source: &str, flags: &str) -> Option<Vec<LiteralBranch>> {
+    let tree = parse_linear(source, flags.contains('i'), flags.contains('m'), flags.contains('s'))?;
+    let alternatives = match tree.kind() {
+        HirKind::Alternation(parts) => parts.as_slice(),
+        _ => std::slice::from_ref(&tree),
+    };
+    Some(alternatives.iter().map(|alternative| match alternative.kind() {
+        HirKind::Concat(parts) => branch(parts.iter().map(hir)),
+        _ => branch(std::iter::once(hir(alternative))),
+    }).collect())
+}
+
+pub(crate) fn backtracking_branches(source: &str, case_insensitive: bool) -> Option<Vec<LiteralBranch>> {
+    let tree = parse_backtracking(source, case_insensitive)?;
+    let alternatives = match &tree {
+        Expr::Alt(parts) => parts.as_slice(),
+        _ => std::slice::from_ref(&tree),
+    };
+    Some(alternatives.iter().map(|alternative| match alternative {
+        Expr::Concat(parts) => branch(parts.iter().map(expr)),
+        _ => branch(std::iter::once(expr(alternative))),
+    }).collect())
 }

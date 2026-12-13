@@ -24,6 +24,8 @@ pub enum ErrorCode {
     InvalidRequest,
     /// An offset in the request is out of range or splits a character.
     InvalidOffset,
+    /// The engine failed while processing this request.
+    InternalError,
 }
 
 impl ApiError {
@@ -164,9 +166,9 @@ pub struct ResolveRequest {
     /// Source boundaries emitted by extract, in the same offset unit as citations and notes.
     #[serde(default)]
     pub source_parts: Vec<crate::source::SourcePart>,
-    /// See [`crate::Options::split_tier`].
+    /// See [`crate::Options::resolution_tier`].
     #[serde(default)]
-    pub split_tier: crate::SplitTier,
+    pub resolution_tier: crate::Tier,
     /// See [`crate::Options::linking`].
     #[serde(default)]
     pub linking: Option<crate::Linking>,

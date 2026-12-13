@@ -3277,6 +3277,17 @@
   "editions": {
    "NZLR": {
     "start": "1883",
+    "numbering": [
+     {
+      "start": 1883,
+      "end": 1915,
+      "year_volume": false
+     },
+     {
+      "start": 1916,
+      "year_volume": true
+     }
+    ],
     "end": null
    }
   },
@@ -6504,7 +6515,7 @@
     "end": null
    }
   },
-  "year_volume": false,
+  "year_volume": true,
   "source": "mcgill",
   "citation_id": "mcgill-ir",
   "abbreviation": "IR",
@@ -10583,6 +10594,105 @@
   ]
  },
  {
+  "name": "Supreme Court Cases (India) - Labour & Services",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCC (L&S)": {
+    "start": "1974",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scc_paren"
+    ]
+   }
+  },
+  "variations": {
+   "SCC (L & S)": "SCC (L&S)"
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scc-ls-in",
+  "abbreviation": "SCC (L&S)",
+  "edition_order": [
+   "SCC (L&S)"
+  ]
+ },
+ {
+  "name": "Supreme Court Cases (India) - Criminal",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCC (Cri)": {
+    "start": "1974",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scc_paren"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scc-cri-in",
+  "abbreviation": "SCC (Cri)",
+  "edition_order": [
+   "SCC (Cri)"
+  ]
+ },
+ {
+  "name": "Supreme Court Cases (India) - Civil",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCC (Civ)": {
+    "start": "1974",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scc_paren"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scc-civ-in",
+  "abbreviation": "SCC (Civ)",
+  "edition_order": [
+   "SCC (Civ)"
+  ]
+ },
+ {
+  "name": "Supreme Court Cases (India) - Taxation",
+  "kind": "specialty",
+  "jurisdiction": "in",
+  "courts": [
+   "insc"
+  ],
+  "editions": {
+   "SCC (Tax)": {
+    "start": "1974",
+    "end": null,
+    "regexes": [
+     "$commonwealth_report_india_scc_paren"
+    ]
+   }
+  },
+  "year_volume": true,
+  "source": "authored",
+  "citation_id": "scc-tax-in",
+  "abbreviation": "SCC (Tax)",
+  "edition_order": [
+   "SCC (Tax)"
+  ]
+ },
+ {
   "name": "All India Reporter",
   "kind": "general",
   "jurisdiction": "in",
@@ -10840,7 +10950,7 @@
     "end": null
    }
   },
-  "year_volume": true,
+  "year_volume": false,
   "source": "authored",
   "citation_id": "hkcfar-hk",
   "abbreviation": "HKCFAR",

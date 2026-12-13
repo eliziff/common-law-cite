@@ -3,6 +3,20 @@
 
 pub use legal_text::*;
 
+pub(crate) fn modern_year(number: &str) -> bool {
+    number.len() == 4 && (number.starts_with("19") || number.starts_with("20")) && number.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+pub(crate) fn without_article(title: &str) -> &str {
+    if title.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("the")) {
+        let rest = title[3..].trim_start();
+        if !rest.is_empty() && rest.len() < title.len() - 3 {
+            return rest;
+        }
+    }
+    title
+}
+
 /// Python's `\s` and `str.isspace`: Unicode whitespace and ASCII information separators.
 pub(crate) fn python_whitespace(character: char) -> bool {
     character.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&character)
@@ -11,6 +25,12 @@ pub(crate) fn python_whitespace(character: char) -> bool {
 /// Where a window of at most `bytes` before `at` opens in `text`: the first character boundary from `at - bytes`.
 pub(crate) fn window_start(text: &str, at: usize, bytes: usize) -> usize {
     (at.saturating_sub(bytes)..at).find(|&start| text.is_char_boundary(start)).unwrap_or(at)
+}
+
+/// Search only the window, even when a flattened document occupies one line.
+pub(crate) fn line_window_start(text: &str, at: usize, bytes: usize) -> usize {
+    let start = window_start(text, at, bytes);
+    text[start..at].rfind('\n').map_or(start, |nl| start + nl + 1)
 }
 
 /// Where a window of at most `bytes` after `at` closes in `text` (at or before EOF), rounded up to a char boundary.

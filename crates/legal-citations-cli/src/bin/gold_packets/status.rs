@@ -1,7 +1,9 @@
 use super::corpus::read_jsonl;
-use super::types::{DocGold, ManifestRow};
+use super::types::ManifestRow;
 use super::StatusArgs;
-use std::collections::{BTreeMap, HashSet};
+use serde::{de::IgnoredAny, Deserialize};
+use std::collections::HashSet;
+#[cfg(test)]
 use std::fs;
 use std::path::Path;
 
@@ -11,6 +13,12 @@ struct JurStats {
     gold: usize,
     missing: usize,
     mentions: usize,
+}
+
+#[derive(Deserialize)]
+struct Document {
+    doc: String,
+    mentions: Vec<IgnoredAny>,
 }
 
 fn summarize_jurisdiction(
@@ -25,10 +33,15 @@ fn summarize_jurisdiction(
     let mut gold_ids: HashSet<String> = HashSet::new();
     let mut mentions = 0usize;
     if gold_path.is_file() {
-        let docs: Vec<DocGold> = read_jsonl(&gold_path)?;
+        let docs: Vec<Document> = read_jsonl(&gold_path)?;
         for d in docs {
+            if !manifest_ids.contains(&d.doc) {
+                return Err(format!("{} is missing from {}", d.doc, manifest_path.display()));
+            }
             mentions += d.mentions.len();
-            gold_ids.insert(d.doc);
+            if !gold_ids.insert(d.doc) {
+                return Err(format!("duplicate document in {}", gold_path.display()));
+            }
         }
     }
 
@@ -48,18 +61,7 @@ pub(super) fn run(args: StatusArgs) -> Result<bool, String> {
             args.manifest_dir.display()
         ));
     }
-    let mut manifests: BTreeMap<String, _> = BTreeMap::new();
-    for entry in fs::read_dir(&args.manifest_dir)
-        .map_err(|e| format!("read {}: {e}", args.manifest_dir.display()))?
-    {
-        let entry = entry.map_err(|e| format!("read_dir entry: {e}"))?;
-        let path = entry.path();
-        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("jsonl") {
-            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                manifests.insert(stem.to_owned(), path);
-            }
-        }
-    }
+    let manifests = super::corpus::jurisdiction_files(&args.manifest_dir)?;
     if manifests.is_empty() {
         println!("No manifests found in {}", args.manifest_dir.display());
         return Ok(true);
@@ -123,8 +125,8 @@ mod tests {
         fs::write(
             gold_dir.join("au.jsonl"),
             concat!(
-                "{\"doc\":\"au-1\",\"sha256\":\"aa\",\"mentions\":[{\"role\":\"src\",\"auth\":1,\"cite\":{\"start\":0,\"end\":4,\"text\":\"case\"}},{\"role\":\"ref\",\"auth\":1,\"cite\":{\"start\":10,\"end\":13,\"text\":\"Id.\"}}]}\n",
-                "{\"doc\":\"au-2\",\"sha256\":\"bb\",\"mentions\":[{\"role\":\"src\",\"auth\":1,\"cite\":{\"start\":0,\"end\":4,\"text\":\"case\"}}]}\n",
+                "{\"doc\":\"au-1\",\"sha256\":\"aa\",\"mentions\":[{\"role\":\"src\",\"internal\":false,\"auth\":1,\"cite\":{\"start\":0,\"end\":4,\"text\":\"case\"}},{\"role\":\"ref\",\"internal\":false,\"auth\":1,\"cite\":{\"start\":10,\"end\":13,\"text\":\"Id.\"}}]}\n",
+                r#"{"doc":"au-2","sha256":"bb","mentions":[{"role":"intro","internal":false,"auth":1,"type":"leg","forms":[[{"line":1,"text":"<name>Act</name>"}]]}]}"#,
             ),
         )
         .unwrap();

@@ -310,7 +310,25 @@ fn every_reason_is_reported_once_per_reference() {
 }
 
 #[test]
-fn table_of_authorities_is_excluded_from_resolution() {
+fn structural_list_is_not_body_context() {
+    let text = "Smith v. Jones, 500 U.S. 1 (1991).\n\nId. at 3.";
+    let opts = legal_citations::Options {
+        resolve: true,
+        units: Some(vec![legal_citations::UnitRange {
+            start: 0, end: text.find("Id.").unwrap(), kind: legal_citations::UnitKind::AuthorityList,
+        }]),
+        ..Default::default()
+    };
+    let out = legal_citations::extract(text, &opts);
+    assert_eq!(out.iter().find(|c| c.form == Form::Ibid).unwrap().antecedent, None);
+    let skipped = legal_citations::extract(text, &legal_citations::Options {
+        skip_authority_lists: true, ..opts
+    });
+    assert!(!skipped.iter().any(|c| c.form == Form::Full));
+}
+
+#[test]
+fn named_reporter_can_resolve_to_a_listed_case() {
     let text = concat!(
         "iii TABLE OF AUTHORITIES\n",
         "Cases\n",
@@ -322,16 +340,164 @@ fn table_of_authorities_is_excluded_from_resolution() {
     );
     let opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let out = legal_citations::extract(text, &opts);
     let id_cite = out.iter().find(|c| c.form == Form::Ibid).expect("Id. cite");
     let doe = out.iter().find(|c| c.span.text == "600 U.S. 2").expect("Doe full");
     assert_eq!(id_cite.antecedent, Some(doe.index));
-    // Short form in body before any body full of 500 U.S. 1 must not resolve backward into TOA.
+    let smith = out.iter().find(|c| c.span.text == "500 U.S. 1").unwrap();
     let short_smith = out.iter().find(|c| c.form == Form::Short && c.span.text.contains("500 U.S.")).expect("short 500 U.S.");
-    assert_eq!(short_smith.antecedent, None);
+    assert_eq!(short_smith.antecedent, Some(smith.index));
+
+    let skipped = legal_citations::extract(text, &legal_citations::Options {
+        skip_authority_lists: true,
+        ..opts
+    });
+    assert!(!skipped.iter().any(|c| c.span.text == "500 U.S. 1"));
+    assert_eq!(skipped.iter().find(|c| c.form == Form::Short).unwrap().antecedent, None);
+}
+
+#[test]
+fn plain_notes_keep_parallel_short_names_and_body_references() {
+    let text = concat!(
+        "An appeal \u{1f4dc}.1 Under the River Act 1997, s 1. Under s 2 of the Act.2 The holding.3 Its scope.4\n\n",
+        "1 Hart v Reed [2023] NZCA 81, [2023] 2 NZLR 455 [CA judgment]; ",
+        "on appeal from Reed v Hart [2020] NZHC 111, [2020] NZFLR 150 [HC judgment].\n\n",
+        "2 Hart v Reed [2018] NZFC 63 [FC judgment].\n\n",
+        "3 HC judgment, above n 1, at [34].\n\n",
+        "4 At [38].",
+    );
+    let out = legal_citations::extract(text, &Default::default());
+    let get = |term: &str| out.iter().find(|c| c.span.text.contains(term)).expect(term);
+    let hc = get("NZHC").index;
+    assert_eq!(get("above n 1").antecedent, Some(hc));
+    assert_eq!(get("At [38]").antecedent, Some(hc));
+    assert!(get("s 2").style.as_ref().is_some_and(|s| s.text == "Act"));
+    for c in &out {
+        assert_eq!(c.span.text, &text[c.span.start..c.span.end]);
+    }
+}
+
+#[test]
+fn court_and_short_label_distinguish_decisions_with_the_same_parties() {
+    let text = concat!(
+        "The appeal.1 The decision below.2 The order.3\n\n",
+        "1 Gray Ltd v Cole [1992] 3 NZLR 429 (CA) [Gray (CA)].\n\n",
+        "2 Gray Ltd v Cole (1991) 4 TCLR 473 (HC) [Gray (HC)].\n\n",
+        "3 Gray (HC), above n 2, at 527.",
+    );
+    let out = legal_citations::extract(text, &Default::default());
+    let trial = out.iter().find(|c| c.span.text.contains("TCLR")).unwrap();
+    assert_eq!(trial.explicit_short_name.as_deref(), Some("Gray (HC)"));
+    assert_eq!(out.iter().find(|c| c.form == Form::Supra).unwrap().antecedent, Some(trial.index));
+}
+
+#[test]
+fn note_references_choose_the_work_with_the_defined_title() {
+    use legal_citations::api::{extract, ExtractRequest};
+    let text = concat!(
+        "One.1 Two.2 Three.3 Four.4\n\n",
+        "1 Reed v Hart, 2018 SCC 1.\n\n",
+        "2 Reed, supra note 1. See Anne Brown, Open Books, LAW REVIEW, Mar. 31, 2006, at 79 ",
+        "[hereinafter Brown, Open Books].\n\n",
+        "3 Brown, Open Books, supra note 2, at 83.\n\n",
+        "4 State Code, art. 19(2), see Green v. Board, Filing on Jurisdiction, 1 May 2025 ",
+        "(hereafter, \"Filing on Jurisdiction\"); Reply to the Filing on Jurisdiction, 3 May 2025 ",
+        "(hereafter \"Response\").\n\n",
+        "5 Filing on Jurisdiction, supra note 4.",
+    );
+    let out = extract(&ExtractRequest { text: text.into(), options: Default::default(), offset_unit: Default::default() }).unwrap();
+    let source = |note: &str| {
+        let citation = out.citations.iter().find(|c| c.span.text == note).expect(note);
+        let resolution = out.resolutions.iter().find(|r| r.index == citation.index).unwrap();
+        &out.source_parts[resolution.source_part.expect(note)].text
+    };
+    assert!(source("supra note 2").starts_with("See Anne Brown"));
+    assert!(source("supra note 4").starts_with("see Green"));
+}
+
+#[test]
+fn a_full_short_name_survives_a_wrong_note_number() {
+    use legal_citations::api::{extract, ExtractRequest};
+    let text = concat!(
+        "One.1 Two.2 Three.3 Four.4\n\n",
+        "1 Anne Gray, The cost of ledgers, available at https://example.com/books [hereinafter Gray, Open Books].\n\n",
+        "2 Bob Jones, Open books, available at https://example.com/other.\n\n",
+        "3 Gray, Open Books, supra note 2.\n\n",
+        "4 G r a y, O p e n B o o k s, supra note 2.",
+    );
+    let out = extract(&ExtractRequest { text: text.into(), options: Default::default(), offset_unit: Default::default() }).unwrap();
+    let mut names = Vec::new();
+    for c in out.citations.iter().filter(|c| c.form == Form::Supra) {
+        let r = out.resolutions.iter().find(|r| r.index == c.index).unwrap();
+        assert_eq!(r.url.as_deref(), Some("https://example.com/books"));
+        names.push(c.style.as_ref().unwrap().text.as_str());
+    }
+    assert_eq!(names, ["Gray, Open Books", "G r a y, O p e n B o o k s"]);
+}
+
+#[test]
+fn a_docket_keeps_the_party_particles_definition_and_following_pinpoint() {
+    let text = "Van der Berg v van der Westhuizen DC Wellington CIV-2017-001-003423, 5 June 2018 [District Court] at [51].";
+    let out = legal_citations::extract(text, &Default::default());
+    let order = out.iter().find(|c| c.format == Some(Format::Docket)).unwrap();
+    assert_eq!(order.style.as_ref().unwrap().text, "Van der Berg v van der Westhuizen");
+    assert_eq!(order.explicit_short_name.as_deref(), Some("District Court"));
+    assert_eq!(order.pinpoints[0].span.text, "[51]");
+    assert_eq!(order.full_span.text, text.trim_end_matches('.'));
+}
+
+#[test]
+fn a_docketed_order_and_a_later_report_do_not_merge_by_name() {
+    let text = concat!(
+        "The decision.1 An earlier ruling.2 The order.3\n\n",
+        "1 Hart v Reed [2006] 4 All SA 96 (C).\n\n",
+        "2 Hart v Reed case no 901/04, unreported 7 January 2005 at para 6.\n\n",
+        "3 Above n 2 at para 7.",
+    );
+    let out = legal_citations::extract(text, &Default::default());
+    let order = out.iter().find(|c| c.format == Some(Format::Docket)).unwrap();
+    assert_eq!(order.span.text, "case no 901/04, unreported 7 January 2005");
+    assert_eq!(out.iter().find(|c| c.form == Form::Supra).unwrap().antecedent, Some(order.index));
+}
+
+#[test]
+fn note_calls_between_body_paragraphs_keep_their_own_sequence() {
+    let text = concat!(
+        "1. First reason.1\n\n2. Second reason.2\n\n3. Third reason.3\n\n",
+        "1Reed v Linden, 2018 SCC 1.\n\n2See Reed (n 1).\n\nBody continues.\n\n3Reed (n 1).\n\n",
+        "Further reasons.\n\n1 Reed v Arbour, 2019 SCC 2.\n\n2 Reed (n 1).\n\n3 Ibid.",
+    );
+    let out = legal_citations::extract(text, &Default::default());
+    let targets = out.iter().filter(|c| c.form == Form::Supra)
+        .map(|c| c.antecedent.and_then(|i| out.iter().find(|p| p.index == i)).map(|p| p.span.text.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(targets, [Some("2018 SCC 1"), Some("2018 SCC 1"), Some("2019 SCC 2")]);
+}
+
+#[test]
+fn only_automatic_numbered_notes_use_the_plain_text_pairer() {
+    let extract = |text: &str, notes| {
+        let out = legal_citations::extract(text, &legal_citations::Options { notes, ..Default::default() });
+        out.iter().find(|c| c.form == Form::Supra).unwrap().antecedent
+    };
+    let text = "An issue.1 A result.2\n\n1 Reed v Linden, 2018 SCC 1.\n\n2 Supra note 1.";
+    assert!(extract(text, None).is_some());
+    assert!(extract(text, Some(vec![])).is_none());
+    let reasons = "[1] Reed v Linden, 2018 SCC 1.\n\n[2] Supra note 1.";
+    assert!(extract(reasons, None).is_none());
+}
+
+#[test]
+fn different_articles_in_the_same_journal_volume_are_distinct() {
+    let text = concat!(
+        "A. Smith, 'The first article', 2010 CML Rev. 47, p. 189. ",
+        "B. Jones, 'The other article', 2010 CML Rev. 47, pp. 450-451.",
+    );
+    let out = legal_citations::extract(text, &Default::default());
+    assert_eq!(authorities(&out).len(), 2);
 }
 
 #[test]
@@ -371,7 +537,7 @@ fn unclosed_paren_and_cert_denied_handle_subsequent_ibid() {
     );
     let opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let out = legal_citations::extract(text, &opts);
@@ -387,7 +553,7 @@ fn ditto_reporter_id_does_not_misresolve_as_ibid() {
     let text = "Vrooman v. Turner, 69 N. Y. 280. Later, Dingeldine v. Third Ave., 37 N. Y. 575; Vrooman v. Turner, 69 id. 280.";
     let opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let out = legal_citations::extract(text, &opts);
@@ -406,7 +572,7 @@ fn court_date_tails_are_not_books() {
     );
     let opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let out = legal_citations::extract(text, &opts);
@@ -424,7 +590,7 @@ fn bare_legislation_references_respect_instrument_noun() {
     );
     let opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let out = legal_citations::extract(text, &opts);
@@ -435,6 +601,10 @@ fn bare_legislation_references_respect_instrument_noun() {
     let sexual_offences = out.iter().find(|c| c.full_span.text.contains("Sexual Offences Act 2003")).expect("Sexual Offences Act");
     let criminal_code = out.iter().find(|c| c.span.text.contains("RSC 1985, c C-46")).expect("Criminal Code");
 
+    for (reference, title) in [(convention, "Convention"), (constitution, "Constitution"), (act_ref, "Act"), (code_ref, "Code")] {
+        let style = reference.style.as_ref().unwrap();
+        assert_eq!(&text[style.start..style.end], title);
+    }
     assert_eq!(convention.antecedent, None);
     assert_eq!(constitution.antecedent, None);
     assert_eq!(act_ref.antecedent, Some(sexual_offences.index));
@@ -442,7 +612,7 @@ fn bare_legislation_references_respect_instrument_noun() {
 
     let mod_opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let mod_text = concat!(
@@ -455,6 +625,61 @@ fn bare_legislation_references_respect_instrument_noun() {
     let rule_ref = mod_out.iter().find(|c| c.span.text == "Rule 4").expect("Rule 4");
     assert_eq!(art_ref.antecedent, Some(crc.index));
     assert_eq!(rule_ref.antecedent, None);
+}
+
+#[test]
+fn a_unique_statutory_definition_is_evidence_even_in_safe_mode() {
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    for (first, second, reference, defined) in [
+        (" (the “Act”)", "", "the Act", true),
+        (" (the “Act”)", " (the “Act”)", "the Act", false),
+        ("", "", "the Act", false),
+        (" (the “Act”)", "", "that Act", false),
+    ] {
+        let text = format!("Family Law Act 1975{first}. Sexual Offences Act 2003{second}. Under s 7 of {reference}.");
+        let out = legal_citations::extract(&text, &opts);
+        let law = out.iter().find(|c| c.span.text.contains("Family Law Act")).expect("first law");
+        let provision = out.iter().find(|c| c.span.text.starts_with("s 7 of")).unwrap_or_else(|| panic!("{text}: {out:#?}"));
+        assert_eq!(provision.antecedent, defined.then_some(law.index), "{text}");
+    }
+}
+
+#[test]
+fn the_definition_on_an_amending_law_belongs_to_the_new_instrument() {
+    let title = "Regulation (EU)\n\n2022/2065 of the European Parliament and of the Council on a Single Market for Digital Services and amending Directive 2000/31/EC";
+    let label = "(hereinafter the Digital Services Regulation or Digital Services Act (DSA) as it is also known)";
+    let repeat = title.replace("\n\n", " ").replace("on a Single Market", "of 19 October on a Single Market");
+    let text = format!("Article 20 of {title}, {label}. {repeat} (the \"Digital Services Regulation\"). Article 49 of the Digital Services Regulation applies.");
+    let out = legal_citations::extract(&text, &legal_citations::Options {resolve: true, ..Default::default()});
+    let law = out.iter().find(|c| c.span.text == title)
+        .unwrap_or_else(|| panic!("{:?}", out.iter().map(|c| &c.full_span.text).collect::<Vec<_>>()));
+    assert_eq!(law.fields.number.as_deref(), Some("2022/2065"));
+    assert_eq!(law.fields.explicit_short_span.as_ref().map(|s| &*s.text), Some(label));
+    assert_eq!(law.explicit_short_name.as_deref(), Some("Digital Services Regulation"));
+    let later = out.iter().find(|c| c.span.text.contains("Article 49")).unwrap();
+    assert_eq!(later.antecedent, Some(law.index));
+}
+
+#[test]
+fn authority_identity_needs_more_than_a_volume_or_a_title() {
+    let text = concat!(
+        "Linden v Returning Officer [2013] eKLR. ",
+        "Mason v Oak Ridge [2013] eKLR. ",
+        "Mason v Oak Ridge (supra). ",
+        "Deeds Registry Act, Cap 5:01. Powers of Attorney Act, Cap 5:08. ",
+        "Under s 6 of the Powers of Attorney Act. ",
+        "National Defence Act, R.S.C. 1985, c. N-5. ",
+        "Formerly National Defence Act, R.S.C. 1970, c. N-4.",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options {resolve: true, ..Default::default()});
+    let full = out.iter().filter(|c| c.form == Form::Full).collect::<Vec<_>>();
+    assert_eq!(full.len(), 6, "{:?}", full.iter().map(|c| &c.full_span.text).collect::<Vec<_>>());
+    assert_eq!(full[2].fields.chapter.as_deref(), Some("5:01"));
+    assert_eq!(full[3].fields.chapter.as_deref(), Some("5:08"));
+    assert_eq!(authorities(&out).len(), 6);
+    let find = |term: &str| out.iter().find(|c| c.span.text.contains(term)).expect(term);
+    assert_eq!(find("supra").antecedent, Some(full[1].index));
+    assert_eq!(find("s 6").antecedent, Some(full[3].index));
 }
 
 #[test]
@@ -496,7 +721,7 @@ fn bare_legislation_and_body_ibid_abstain_across_distant_ambiguous_gaps() {
     );
     let mod_opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let local_out = legal_citations::extract(&local_text, &mod_opts);
@@ -535,7 +760,7 @@ fn ibid_enforces_locator_and_instrument_invariants_across_jurisdictions() {
     );
     let mod_opts = legal_citations::Options {
         resolve: true,
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate, resolution_tier: legal_citations::Tier::Moderate,
         ..Default::default()
     };
     let aff_out = legal_citations::extract(&aff_text, &mod_opts);

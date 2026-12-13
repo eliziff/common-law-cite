@@ -130,6 +130,95 @@ pub enum PinpointKind {
     Schedule,
     Footnote,
     Clause,
+    Part,
+    Chapter,
+    Division,
+    Order,
+    Regulation,
+    Recital,
+    Item,
+    Preamble,
+}
+
+impl PinpointKind {
+    /// Read the leading locator label, returning its byte length. A value
+    /// can immediately follow a label, as in "s.24" or "Art.3".
+    pub fn read_label(s: &str) -> Option<(Self, usize)> {
+        if s.starts_with(['\u{a7}', '\u{b6}']) {
+            let (symbol, rest) = s.split_at(2);
+            let len = if rest.starts_with(symbol) { 4 } else { 2 };
+            return Self::from_label(symbol).map(|k| (k, len));
+        }
+        let len = s.bytes().take(16).take_while(|b| b.is_ascii_alphabetic() || *b == b'-').count();
+        if len == 0 { return None; }
+        let word = &s[..len];
+        if word.eq_ignore_ascii_case("sub") && s[len..].starts_with(char::is_whitespace) {
+            let rest = s[len..].trim_start();
+            let noun = rest.split(|c: char| !c.is_ascii_alphabetic()).next()?;
+            let kind = match Self::from_label(noun) {
+                Some(Self::Section) => Self::Subsection,
+                Some(k @ (Self::Clause | Self::Paragraph | Self::Rule | Self::Regulation)) => k,
+                _ => return Some((Self::Subsection, len)),
+            };
+            return Some((kind, s.len() - rest.len() + noun.len()));
+        }
+        let dot = s[len..].strip_prefix('.');
+        // A full stop before a new paragraph or a superscript flattened to
+        // digits ends a sentence ("regulations.\n(6)", "rule.36"). A
+        // genuine abbreviation can wrap or touch its value ("Art.\n3").
+        let abbreviation_only = dot.is_some_and(|rest| {
+            !rest.starts_with([' ', '\t']) || rest.trim_start_matches([' ', '\t']).starts_with(['\r', '\n'])
+        });
+        Self::parse_label(word, abbreviation_only).map(|k| (k, len + usize::from(dot.is_some())))
+    }
+
+    /// The kind explicitly written before a locator value. No defaults for
+    /// unlabelled numbers. Keep the original spelling and offsets in the span.
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::parse_label(label.strip_suffix('.').unwrap_or(label), false)
+    }
+
+    fn parse_label(label: &str, abbreviation_only: bool) -> Option<Self> {
+        let mut buf = [0; 15];
+        let word = buf.get_mut(..label.len())?;
+        word.copy_from_slice(label.as_bytes());
+        word.make_ascii_lowercase();
+        Some(match &*word {
+            b"para" | b"paras" | b"par" | b"pars" | b"subpara" | b"subparas" | b"sub-para" | b"sub-paras"
+            | b"\xc2\xb6" | b"\xc2\xb6\xc2\xb6" => Self::Paragraph,
+            b"p" | b"pp" => Self::Page,
+            b"s" | b"ss" | b"sec" | b"secs" | b"\xc2\xa7" | b"\xc2\xa7\xc2\xa7" => Self::Section,
+            b"sub" | b"subs" | b"subsec" | b"subsecs" => Self::Subsection,
+            b"art" | b"arts" => Self::Article,
+            b"r" | b"rr" => Self::Rule,
+            b"n" | b"nn" | b"fn" | b"fns" => Self::Footnote,
+            b"cl" | b"cls" | b"sub-cl" | b"sub-cls" => Self::Clause,
+            b"sch" | b"schs" | b"sched" | b"scheds" => Self::Schedule,
+            b"pt" | b"pts" => Self::Part,
+            b"ch" | b"chs" => Self::Chapter,
+            b"div" => Self::Division,
+            b"o" | b"ord" => Self::Order,
+            b"reg" | b"regs" | b"subreg" | b"subregs" | b"sub-reg" | b"sub-regs" => Self::Regulation,
+            _ if abbreviation_only => return None,
+            b"paragraph" | b"paragraphs" | b"subparagraph" | b"subparagraphs" | b"sub-paragraph" | b"sub-paragraphs" => Self::Paragraph,
+            b"page" | b"pages" => Self::Page,
+            b"section" | b"sections" => Self::Section,
+            b"subsection" | b"subsections" | b"sub-section" | b"sub-sections" => Self::Subsection,
+            b"article" | b"articles" => Self::Article,
+            b"rule" | b"rules" | b"subrule" | b"subrules" | b"sub-rule" | b"sub-rules" => Self::Rule,
+            b"note" | b"notes" | b"footnote" | b"footnotes" => Self::Footnote,
+            b"clause" | b"clauses" | b"subclause" | b"subclauses" | b"sub-clause" | b"sub-clauses" => Self::Clause,
+            b"schedule" | b"schedules" | b"annex" | b"annexe" | b"annexes" => Self::Schedule,
+            b"part" | b"parts" => Self::Part,
+            b"chapter" | b"chapters" => Self::Chapter,
+            b"division" | b"divisions" => Self::Division,
+            b"order" | b"orders" => Self::Order,
+            b"regulation" | b"regulations" | b"subregulation" | b"subregulations" | b"sub-regulation" | b"sub-regulations" => Self::Regulation,
+            b"recital" | b"recitals" => Self::Recital,
+            b"item" | b"items" => Self::Item,
+            _ => return None,
+        })
+    }
 }
 
 /// One located pinpoint. A range such as `paras 62-64` is one pinpoint with
@@ -334,7 +423,8 @@ pub struct Fields {
     /// author means, not the decision's name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor_mention: Option<Span>,
-    /// The instrument's own name where the citation writes only where it is enacted: the
+    /// The instrument's full name when cited by a conventional abbreviation
+    /// ("BL 47(1)") or by the statute that enacted it, such as the
     /// Charter for "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982
     /// (UK), 1982, c 11".
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -451,6 +541,12 @@ impl Citation {
         self.interpretations.iter().any(|reading| {
             !self.interpretations.iter().any(|candidate| candidate.kind == reading.kind && candidate.selected)
         })
+    }
+
+    /// Where the written citation begins, including any provision that
+    /// precedes the title ("section 13 of the ... Act, RSA ...").
+    pub fn written_start(&self) -> usize {
+        self.fields.pin_cite.as_ref().map_or(self.full_span.start, |pin| self.full_span.start.min(pin.start))
     }
 
     /// The index of the full citation this one ultimately refers to.

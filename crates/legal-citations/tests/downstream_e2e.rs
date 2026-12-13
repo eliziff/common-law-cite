@@ -274,7 +274,15 @@ fn ibid_accepts_parallel_group_pages_and_non_page_pinpoints() {
         &Options::default(),
     );
     assert_eq!(reporter_para[1].form, Form::Ibid);
-    assert_eq!(reporter_para[1].antecedent, None);
+    assert_eq!(reporter_para[1].pinpoints[0].kind, legal_citations::PinpointKind::Paragraph);
+    assert_eq!(reporter_para[1].antecedent, Some(reporter_para[0].index));
+
+    let reporter_page = extract(
+        "Vineberg v. Bissonnette, 548 F.3d 50 (1st Cir. 2008). Id. at 6.",
+        &Options::default(),
+    );
+    assert_eq!(reporter_page[1].pinpoints[0].kind, legal_citations::PinpointKind::Page);
+    assert_eq!(reporter_page[1].antecedent, None);
 
     let reporter_sec = extract(
         "Downer v. Aquamarine Operators, Inc., 701 S.W.2d 238 (Tex. 1985). Id. § 74.351(a).",

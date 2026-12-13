@@ -36,21 +36,28 @@ use legal_text::fold;
 pub fn group(text: &str, citations: &mut [Citation]) {
     let mut order: Vec<usize> = (0..citations.len()).collect();
     order.sort_by_key(|&at| (citations[at].span.start, citations[at].span.end));
-    for pair in order.windows(2) {
-        let (previous, current) = (pair[0], pair[1]);
-        if !joinable(text, &citations[previous], &citations[current]) {
-            continue;
+    // Groups are contiguous in text order. Check only the active group for conflicting
+    // identities and reuse its slice when sharing metadata.
+    let mut start = 0;
+    while start < order.len() {
+        let group = citations[order[start]].index;
+        let mut end = start + 1;
+        while end < order.len() {
+            let current = &citations[order[end]];
+            if !joinable(text, &citations[order[end - 1]], current)
+                || order[start..end].iter().any(|&at| distinct(&citations[at], current))
+            {
+                break;
+            }
+            citations[order[start]].parallel_group = Some(group);
+            citations[order[end]].parallel_group = Some(group);
+            end += 1;
         }
-        let first = citations[previous].parallel_group.unwrap_or(citations[previous].index);
-        if citations.iter().any(|member|
-            (member.index == first || member.parallel_group == Some(first))
-                && distinct(member, &citations[current])) {
-            continue;
+        if end > start + 1 {
+            share_metadata(text, citations, &order[start..end]);
         }
-        citations[previous].parallel_group = Some(first);
-        citations[current].parallel_group = Some(first);
+        start = end;
     }
-    share_metadata(citations);
 }
 
 fn case_like(citation: &Citation) -> bool {
@@ -99,10 +106,20 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
             || previous.full_span.text.trim_end().ends_with(',')
             || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
     } else if !gap.contains('\n')
-        && gap.chars().all(|character| character == ';' || character.is_whitespace())
         && (previous.style.is_some() || previous.parallel_group.is_some())
+        && gap.split_once(';').is_some_and(|(before, after)| {
+            after.trim().is_empty()
+                && !after.contains(';')
+                && matches!(before.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")
+        })
     {
-        // Commonwealth/AGLC semicolon parallel (`Wilson v Alexander [2003] FCAFC 272; (2003) 135 FCR 273`).
+        // Commonwealth/AGLC/Malaysian semicolon parallel (`Wilson v Alexander [2003] FCAFC 272; (2003) 135 FCR 273`,
+        // `Ramachandran & Ors v. PP [2004] 4 CLJ 551 CA; [2004] 4 MLJ 489`).
+        true
+    } else if !gap.contains('\n')
+        && gap.chars().all(|character| character == ':' || character.is_whitespace())
+    {
+        // Indian colon parallel (`2007 INSC 496 : (2007) 6 SCC 162`).
         true
     } else if !gap.contains('\n')
         && gap.chars().all(|character| character == '/' || character.is_whitespace())
@@ -192,48 +209,48 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     false
 }
 
-/// Each group's members, wherever the list holds them, in the text's order.
-fn share_metadata(citations: &mut [Citation]) {
-    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
-    for (position, citation) in citations.iter().enumerate() {
-        let Some(group) = citation.parallel_group else { continue };
-        match groups.iter_mut().find(|(id, _)| *id == group) {
-            Some((_, members)) => members.push(position),
-            None => groups.push((group, vec![position])),
+fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
+    let last = &citations[*members.last().unwrap()];
+    if crate::metadata::parenthetical_date(last).is_some() {
+        let end = last.full_span.end;
+        let first = &mut citations[members[0]];
+        if end > first.full_span.end {
+            first.full_span = crate::find::span(text, first.full_span.start..end);
         }
     }
-    for (_, mut members) in groups {
-        members.sort_by_key(|&at| (citations[at].span.start, citations[at].span.end));
-        let first = citations[members[0]].clone();
-        let court = members.iter().find_map(|&at| citations[at].court.clone());
-        let jurisdiction = members.iter().find_map(|&at| citations[at].jurisdiction.clone());
-        let year = members.iter().find_map(|&at| citations[at].fields.year.clone());
-        let year_number = members.iter().find_map(|&at| citations[at].fields.year.as_ref().map(|_| citations[at].fields.year_number)).flatten();
-        for (rank, &at) in members.iter().enumerate() {
-            let member = &mut citations[at];
-            if member.court.is_none() {
-                member.court.clone_from(&court);
-            }
-            if member.jurisdiction.is_none() {
-                member.jurisdiction.clone_from(&jurisdiction);
-            }
-            if member.fields.year.is_none() {
-                member.fields.year.clone_from(&year);
-                member.fields.year_number = year_number;
-            }
-            if rank == 0 { continue; }
-            if member.parties.is_none() {
-                member.parties.clone_from(&first.parties);
-            }
-            if member.style.is_none() {
-                member.style.clone_from(&first.style);
-            }
-            if member.short_name.is_none() {
-                member.short_name.clone_from(&first.short_name);
-            }
-            if member.explicit_short_name.is_none() {
-                member.explicit_short_name.clone_from(&first.explicit_short_name);
-            }
+    let first = &citations[members[0]];
+    let parties = first.parties.clone();
+    let style = first.style.clone();
+    let short_name = first.short_name.clone();
+    let explicit_short_name = first.explicit_short_name.clone();
+    let court = members.iter().find_map(|&at| citations[at].court.clone());
+    let jurisdiction = members.iter().find_map(|&at| citations[at].jurisdiction.clone());
+    let year = members.iter().find_map(|&at| citations[at].fields.year.clone());
+    let year_number = members.iter().find_map(|&at| citations[at].fields.year.as_ref().map(|_| citations[at].fields.year_number)).flatten();
+    for (rank, &at) in members.iter().enumerate() {
+        let member = &mut citations[at];
+        if member.court.is_none() {
+            member.court.clone_from(&court);
+        }
+        if member.jurisdiction.is_none() {
+            member.jurisdiction.clone_from(&jurisdiction);
+        }
+        if member.fields.year.is_none() {
+            member.fields.year.clone_from(&year);
+            member.fields.year_number = year_number;
+        }
+        if rank == 0 { continue; }
+        if member.parties.is_none() {
+            member.parties.clone_from(&parties);
+        }
+        if member.style.is_none() {
+            member.style.clone_from(&style);
+        }
+        if member.short_name.is_none() {
+            member.short_name.clone_from(&short_name);
+        }
+        if member.explicit_short_name.is_none() {
+            member.explicit_short_name.clone_from(&explicit_short_name);
         }
     }
 }

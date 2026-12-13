@@ -96,8 +96,10 @@ legal-citations batch < requests.jsonl                  # one process, many call
 The first argument is any API method; each input file is the request's `text`. `--jsonl` treats each input line as
 `{"text": ...}`; `--raw` prints a `{text}` response's text; `batch` answers
 `{"id", "method", "request"}` lines with `{"id", "result"}` or `{"id", "error"}`
-lines, which is the cheapest way to use the engine from a language without a
-binding.
+lines. For throughput, send several independent requests without waiting between
+lines and drain stdout concurrently. The engine reads ahead within a bounded
+window and returns replies in input order. A single request gets a reply even
+while stdin stays open. `registerExtents` affects only subsequent requests.
 
 ## One JSON API
 
@@ -124,7 +126,7 @@ them separately, so Commonwealth forms fit without new classes:
   `publication`, `url`.
 
 Each citation carries `span` (the core), `fullSpan` (style through
-parentheticals), `style`, `signal`, `parties`, `fields` (year, volume,
+court and date parentheticals, excluding trailing explanations), `style`, `signal`, `parties`, `fields` (year, volume,
 reporter, reporterCanonical, page, number, series, chapter, section, note, ...),
 `court` (registry id), `jurisdiction`, `language`, `pinpoints` (kind, first,
 last), `parentheticals`, `history`, `parallelGroup`, `antecedent` and `key`.
@@ -214,7 +216,8 @@ references. Conflicting closures or contradictory citation identities remain
 separate with a `source_alias_conflict` reason. Retrieval stays with the caller;
 the engine performs no database or network access.
 
-The engine is Canadian-first: a shared abbreviation such as `CLR` or `OR`
+The CLI defaults to neutral jurisdiction priority, including in batch mode.
+The library defaults to Canada first. With that default, a shared abbreviation such as `CLR` or `OR`
 takes its Canadian meaning unless the caller passes another order, e.g.
 `jurisdictionPriority: ["us"]` or `["au", "ca"]` (Python: `jurisdiction_priority`);
 `[]` is neutral. Explicit court evidence takes precedence over this order. `interpretations`
@@ -253,7 +256,7 @@ The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs
 
 ## Public benchmark
 
-[`benchmarks/public/`](benchmarks/public/) contains a 4,096-document multi-jurisdictional evaluation corpus (`256` docs per jurisdiction across 16 jurisdictions, plus the 256-document QC-verified [`starter_16.jsonl`](benchmarks/public/starter_16.jsonl) subset). Upstream provenance, source attributions, and per-source licensure — including OGL / TNA Open Justice Licence, CC BY / CC BY-SA / CC BY-NC terms, Canadian court reproduction notices, and statutory public-domain bases — are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per document in `benchmarks/public/manifests/*.jsonl`.
+[`benchmarks/public/`](benchmarks/public/) contains a 4,096-document multi-jurisdictional evaluation corpus (`256` docs per jurisdiction across 16 jurisdictions, including a 256-document QC-verified sample). Upstream provenance, source attributions, and per-source licensure — including OGL / TNA Open Justice Licence, CC BY / CC BY-SA / CC BY-NC terms, Canadian court reproduction notices, and statutory public-domain bases — are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per document in `benchmarks/public/manifests/*.jsonl`.
 
 ## License
 

@@ -51,7 +51,7 @@ pub enum Extent {
     #[default]
     #[serde(rename = "span")]
     Core,
-    /// Style, core, pinpoints and parentheticals (`fullSpan`).
+    /// Style, core, pinpoints and citation parentheticals (`fullSpan`).
     #[serde(rename = "fullSpan")]
     Full,
 }

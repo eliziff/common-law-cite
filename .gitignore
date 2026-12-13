@@ -29,3 +29,6 @@ crates/legal-citations-wasm/js/source-canlii-routes.json
 eyecite-diff.json
 
 .DS_Store
+
+# Private benchmark inputs and original annotation responses
+/benchmarks/local-data/

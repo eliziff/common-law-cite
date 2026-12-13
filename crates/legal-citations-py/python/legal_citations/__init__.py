@@ -23,8 +23,8 @@ from ._native import call as _native_call
 
 
 class LegalCitationsError(ValueError):
-    """A request the engine rejected. ``code`` is one of ``unknown_method``,
-    ``invalid_request`` or ``invalid_offset``."""
+    """A failed call. ``code`` is one of ``unknown_method``, ``invalid_request``,
+    ``invalid_offset`` or ``internal_error``."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)

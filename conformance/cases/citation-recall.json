@@ -3,6 +3,210 @@
   "source": "Independently invented citations and prose controls; McGill conventions are descriptive and are not engine modes.",
   "cases": [
     {
+      "name": "instrument/separate-year-definitions",
+      "status": "pass",
+      "input": "National Defence Act, R.S.C. 1985, c. N-5 [NDA]. National Defence Act, R.S.C. 1952, c. 184 [NDA 1952]. See sections 140 and 145 of the NDA 1952.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "explicitShortName": "NDA" },
+          { "explicitShortName": "NDA 1952" },
+          { "style": { "text": "NDA 1952" }, "antecedent": 1 }
+        ]
+      }
+    },
+    {
+      "name": "instrument/heading-before-enactment",
+      "status": "pass",
+      "input": "Competition Law\n27.1.1 The Competition Act 2004 (‘the Act’) applies.",
+      "expect": {
+        "citations": [
+          { "fullSpan": { "text": "Competition Act 2004 (‘the Act’)" }, "explicitShortName": "the Act" }
+        ]
+      }
+    },
+    {
+      "name": "instrument/quoted-subject-of-statute",
+      "status": "pass",
+      "input": "A visa under section 23 of the Immigration Act (“transit visa”) may lapse.",
+      "expect": {
+        "citations": [
+          { "form": "reference", "style": { "text": "Immigration Act" }, "fullSpan": { "text": "section 23 of the Immigration Act" } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/republic-act-with-year",
+      "status": "pass",
+      "input": "Republic Act No. 9851 of 2009, section 6.",
+      "expect": {
+        "citations": [
+          { "span": { "text": "Republic Act No. 9851 of 2009" }, "fields": { "pinCite": { "text": "section 6" } } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/schedule-before-title",
+      "status": "pass",
+      "input": "Rule 71 of the Code of Ethics set out in the Third Schedule of the Grenada Legal Profession Act (the “LPA”).",
+      "expect": {
+        "citations": [
+          { "span": { "text": "Grenada Legal Profession Act" }, "fields": { "pinCite": { "text": "Third Schedule" } }, "explicitShortName": "LPA" },
+          { "style": { "text": "Code of Ethics" } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/adjacent-provisions",
+      "status": "pass",
+      "input": "Hong Kong. BL 80, Article 14(1) of the ICCPR.",
+      "expect": {
+        "citations": [
+          { "fullSpan": { "text": "BL 80" } },
+          { "fullSpan": { "text": "Article 14(1) of the ICCPR" } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/inside-journal-title",
+      "status": "pass",
+      "input": "Jane Smith, ‘Courts and the Basic Law’ (2019) 49 Hong Kong Law Journal 239.",
+      "expect": {
+        "citations": [
+          { "authority": "journal", "style": { "text": "Jane Smith, ‘Courts and the Basic Law’" } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/hong-kong-numbered-articles",
+      "status": "pass",
+      "input": "Hong Kong. BL 47(1) applies. BOR 14. BL48.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "form": "full", "style": { "text": "BL" }, "fields": { "pinCite": { "text": "47(1)" } } },
+          { "form": "full", "style": { "text": "BOR" } },
+          { "form": "reference", "style": { "text": "BL" }, "antecedent": 0 }
+        ]
+      }
+    },
+    {
+      "name": "instrument/new-zealand-court-rules",
+      "status": "pass",
+      "input": "New Zealand. High Court Rule 4.24 (HCR 4.24). DCR 4.24. HCR 4.27(g).",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "form": "full", "style": { "text": "High Court Rule" }, "explicitShortName": "HCR 4.24" },
+          { "form": "full", "style": { "text": "DCR" } },
+          { "form": "reference", "style": { "text": "HCR" }, "antecedent": 0 }
+        ]
+      }
+    },
+    {
+      "name": "instrument/unscoped-initials",
+      "status": "pass",
+      "input": "Shipment BL 45. HCR 4.24. BOR 14.",
+      "expect": { "citations": [] }
+    },
+    {
+      "name": "instrument/defined-enactment",
+      "status": "pass",
+      "input": "The Coastal Waters Act (CWA) applies. Under section 4 of the CWA. The CWA governs.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "form": "full", "span": { "text": "Coastal Waters Act" }, "explicitShortName": "CWA" },
+          { "form": "reference", "style": { "text": "CWA" }, "fullSpan": { "text": "section 4 of the CWA" }, "antecedent": 0 },
+          { "form": "reference", "span": { "text": "CWA" }, "antecedent": 0 }
+        ]
+      }
+    },
+    {
+      "name": "instrument/chapter-and-defined-name",
+      "status": "pass",
+      "input": "See Coastal Waters Ordinance (Cap. 573) (“CWO”).",
+      "expect": {
+        "citations": [
+          { "style": { "text": "Coastal Waters Ordinance" }, "span": { "text": "Cap. 573" }, "explicitShortName": "CWO" }
+        ]
+      }
+    },
+    {
+      "name": "instrument/number-and-year",
+      "status": "pass",
+      "input": "Section 20A of the Clear Harbours Act 51 of 1999.",
+      "expect": {
+        "citations": [
+          { "style": { "text": "Clear Harbours Act" }, "span": { "text": "51 of 1999" }, "fields": { "number": "51", "year": "1999" } }
+        ]
+      }
+    },
+    {
+      "name": "instrument/treaty-abbreviation",
+      "status": "pass",
+      "input": "Convention on Open Waters (COW). Article 10 COW applies.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "authority": "treaty", "span": { "text": "Convention on Open Waters" }, "explicitShortName": "COW" },
+          { "style": { "text": "COW" }, "fullSpan": { "text": "Article 10 COW" }, "antecedent": 0 }
+        ]
+      }
+    },
+    {
+      "name": "instrument/competing-abbreviations",
+      "status": "pass",
+      "input": "Public Works Act (PWA). Public Water Act (PWA). See section 3 of the PWA.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "span": { "text": "Public Works Act" } },
+          { "span": { "text": "Public Water Act" } },
+          { "style": { "text": "PWA" }, "antecedent": null }
+        ]
+      }
+    },
+    {
+      "name": "document/authority-section-without-columns",
+      "convention": "mcgill",
+      "status": "pass",
+      "input": "LIST OF AUTHORITIES\n\nAsh v Fen, 2036 ABKB 12\n\nPART I - FACTS\n\nThe court applied Vale v Hill, 2036 ABCA 72.",
+      "options": { "skipAuthorityLists": true },
+      "expect": { "citations": [{ "span": { "text": "2036 ABCA 72" } }] },
+      "note": "The section boundaries identify an entry with no locator or treatment column."
+    },
+    {
+      "name": "document/list-title-does-not-suppress-body",
+      "convention": "mcgill",
+      "status": "pass",
+      "input": "TABLE OF AUTHORITIES\n\nThe court applied Ash v Fen, 2036 ABKB 12.",
+      "options": { "skipAuthorityLists": true },
+      "expect": { "citations": [{ "span": { "text": "2036 ABKB 12" } }] }
+    },
+    {
+      "name": "document/unheaded-case-list",
+      "convention": "aglc",
+      "status": "pass",
+      "input": "Reed v Gull [2003] FCA 89 cited\nBell v Finch [2003] FCA 93 cited\n\nThe court followed Vale v Hill [2004] FCA 72.",
+      "options": { "skipAuthorityLists": true },
+      "expect": { "citations": [{ "span": { "text": "[2004] FCA 72" } }] },
+      "note": "The run of treated cases ends before the reasons. The body citation remains."
+    },
+    {
+      "name": "document/ibid-keeps-its-book",
+      "convention": "oscola",
+      "status": "pass",
+      "input": "Lena Tern, Shore Access (Reed 2018) 54. Ibid.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "authority": "book", "fullSpan": { "text": "Lena Tern, Shore Access (Reed 2018) 54" } },
+          { "form": "ibid", "antecedent": 0 }
+        ]
+      }
+    },
+    {
       "name": "mcgill/book-publisher-and-year-without-city",
       "convention": "mcgill",
       "status": "pass",
@@ -1050,6 +1254,21 @@
           }
         ]
       }
+    },
+    {
+      "name": "document/listed-case-explicit-reference-and-body-id",
+      "convention": "bluebook",
+      "status": "pass",
+      "input": "TABLE OF AUTHORITIES\nSmith v. Jones, 500 U.S. 1 (1991) ...... 4\nSTATEMENT OF JURISDICTION\nId. at 5. See 500 U.S. at 3.",
+      "options": { "resolve": true },
+      "expect": {
+        "citations": [
+          { "span": { "text": "500 U.S. 1" } },
+          { "form": "ibid", "antecedent": null },
+          { "form": "short", "antecedent": 0 }
+        ]
+      },
+      "note": "A reporter reference identifies the listed case. The first Id. in the body has no preceding body citation."
     },
     {
       "name": "document/own-list-of-authorities-skipped-on-request",

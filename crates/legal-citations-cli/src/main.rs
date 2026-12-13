@@ -1,6 +1,6 @@
 //! `legal-citations`: the JSON API on the command line. `legal-citations <method> [files]` calls any API method
 //! (`legal_citations::api::call`) with `--request`, once, or once per input text as the request's `text`;
-//! `legal-citations batch` serves calls as JSON Lines. The CLI, the Python package and the npm package return identical JSON.
+//! `legal-citations batch` serves calls as JSON Lines. The CLI, the Python package and the npm package return identical JSON for equivalent options.
 
 // The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.
 use legal_citations_data as _;
@@ -63,6 +63,22 @@ fn main() -> ExitCode {
     code
 }
 
+fn cli_request(method: &str, mut request: Value) -> Value {
+    let Some(fields) = request.as_object_mut() else { return request };
+    let extracts = match method {
+        "extract" | "keyForText" | "splitSources" => true,
+        "format" | "url" => fields.get("text").is_some_and(|v| !v.is_null()),
+        "annotate" => fields.get("annotations").is_none_or(Value::is_null),
+        _ => false,
+    };
+    if extracts && !fields.contains_key("jurisdictionPriority")
+        && fields.get("options").and_then(|o| o.get("jurisdictionPriority")).is_none()
+    {
+        fields.insert("jurisdictionPriority".into(), json!([]));
+    }
+    request
+}
+
 fn run(cli: Cli) -> Result<(), Failure> {
     if cli.method == "batch" { return batch(); }
     let Value::Object(request) = serde_json::from_str(&cli.request)
@@ -70,13 +86,13 @@ fn run(cli: Cli) -> Result<(), Failure> {
         return Err(Failure::Io("--request must be a JSON object".into()));
     };
     let mut out = io::stdout().lock();
-    if cli.files.is_empty() { return emit(&mut out, &api::call_value(&cli.method, Value::Object(request))?, &cli); }
+    if cli.files.is_empty() { return emit(&mut out, &api::call_value(&cli.method, cli_request(&cli.method, Value::Object(request)))?, &cli); }
     let texts = texts(&cli)?;
     let mut results = Vec::new();
     for (meta, text) in &texts {
         let mut call = request.clone();
         call.insert("text".into(), json!(text));
-        let response = api::call_value(&cli.method, Value::Object(call))?;
+        let response = api::call_value(&cli.method, cli_request(&cli.method, Value::Object(call)))?;
         if cli.raw || (!cli.jsonl && texts.len() == 1) { emit(&mut out, &response, &cli)?; continue; }
         let mut labelled = meta.clone();
         if let Value::Object(fields) = response { labelled.extend(fields); }
@@ -86,27 +102,58 @@ fn run(cli: Cli) -> Result<(), Failure> {
     Ok(())
 }
 
-fn batch() -> Result<(), Failure> {
-    let mut out = io::stdout().lock();
-    for line in io::stdin().lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() { continue; }
-        let response = match serde_json::from_str::<Value>(&line) {
-            Err(error) => json!({"id": null, "error": {"code": "invalid_request", "message": format!("line is not JSON: {error}")}}),
-            Ok(call) => {
-                let id = call.get("id").cloned().unwrap_or(Value::Null);
-                match call.get("method").and_then(Value::as_str) {
-                    None => json!({"id": id, "error": {"code": "invalid_request", "message": "missing \"method\""}}),
-                    Some(method) => match api::call_value(method, call.get("request").cloned().unwrap_or_else(|| json!({}))) {
-                        Ok(result) => json!({"id": id, "result": result}),
-                        Err(error) => json!({"id": id, "error": error}),
-                    },
-                }
+type Call = serde_json::Result<Value>;
+
+fn answer(call: Call) -> String {
+    let response = match call {
+        Err(error) => json!({"id": null, "error": {"code": "invalid_request", "message": format!("line is not JSON: {error}")}}),
+        Ok(mut call) => {
+            let request = call.get_mut("request").map(Value::take).unwrap_or_else(|| json!({}));
+            let id = &call["id"];
+            match call.get("method").and_then(Value::as_str) {
+                None => json!({"id": id, "error": {"code": "invalid_request", "message": "missing \"method\""}}),
+                Some(method) => match api::call_json(method, cli_request(method, request)) {
+                    Ok(result) => return format!("{{\"id\":{id},\"result\":{result}}}"),
+                    Err(error) => json!({"id": id, "error": error}),
+                },
             }
-        };
-        writeln!(out, "{response}")?;
+        }
+    };
+    response.to_string()
+}
+
+fn batch() -> Result<(), Failure> {
+    use std::sync::mpsc::sync_channel;
+    type Reply = Box<dyn FnOnce() -> String + Send>;
+    // Bound both queued documents and completed responses behind a slow read.
+    let (send, replies) = sync_channel::<Reply>(12);
+    let input = std::thread::spawn(move || -> io::Result<()> {
+        for line in io::stdin().lock().lines() {
+            let line = line?;
+            if line.trim().is_empty() { continue; }
+            let call = serde_json::from_str::<Value>(&line);
+            if call.as_ref().is_ok_and(|v| v["method"] == "registerExtents") {
+                // Run the update in output order. Later reads must see the new table.
+                let (done, wait) = sync_channel(0);
+                let update = move || {
+                    let reply = answer(call);
+                    let _ = done.send(());
+                    reply
+                };
+                if send.send(Box::new(update)).is_err() || wait.recv().is_err() { break; }
+            } else {
+                let reply = legal_citations::submit_read(move || answer(call));
+                if send.send(Box::new(reply)).is_err() { break; }
+            }
+        }
+        Ok(())
+    });
+    let mut out = io::stdout().lock();
+    for finish in replies {
+        writeln!(out, "{}", finish())?;
         out.flush()?;
     }
+    input.join().expect("batch input thread")?;
     Ok(())
 }
 

@@ -18,7 +18,7 @@ mod candidates;
 mod readers;
 
 pub(crate) use candidates::{explicit_courts, holds_year, reporter_supports_court, NOT_READ};
-pub(crate) use readers::{from_secondary, is_command_paper, read, reported_fields};
+pub(crate) use readers::{from_form, is_command_paper, read, reported_fields, us_code_fields};
 use readers::instrument_kind;
 use candidates::*;
 
@@ -108,10 +108,10 @@ impl Reading {
 fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Options) -> Option<CourtRef> {
     let registry = registry();
     let mut court = None;
-    let (explicit_opt, explicit_entries) = explicit_courts_info(citation);
+    let courts = explicit_courts_info(citation);
     let core_court = reading.court.is_some();
     if let Some(surface) = reading.court.take() {
-        if let Some(found) = court_for(&surface, reading, true, citation, options, Some((explicit_opt.as_deref(), explicit_entries.as_slice()))) {
+        if let Some(found) = court_for(&surface, reading, true, citation, options, &courts) {
             reading.jurisdiction.get_or_insert_with(|| found.jurisdiction().to_owned());
             court = Some(CourtRef {
                 id: found.id().to_owned(),
@@ -155,7 +155,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             && registry.reporters_by_surface(&surface).is_empty()
         { format!("{surface} No") } else { surface.clone() };
         let (found, observed_alias) = reporter_for(&lookup, reading.open.as_deref(), fields,
-            reading.jurisdiction.as_deref(), citation, options, explicit_opt.as_deref());
+            reading.jurisdiction.as_deref(), citation, options, courts.common.as_deref());
         if let Some((reporter, canonical)) = found {
             if let Some(volume) = fields.volume.as_deref().filter(|volume| volume.len() == 2) {
                 if let Some(edition) = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical) {
@@ -189,7 +189,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
                         .map(str::to_owned).or(fields.year.take());
                 }
             }
-            if court.is_none() && reading.authority == Some(Authority::Case) && explicit_opt.is_none() {
+            if court.is_none() && reading.authority == Some(Authority::Case) && courts.common.is_none() {
                 let observed = observed_alias
                     .filter(|court| reporter_supports_court(reporter, *court));
                 let inferred = observed.map(crate::registry::Court::id).or(reporter.default_court()).or_else(|| {
@@ -240,9 +240,9 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             }
         }
     }
-    if !core_court && explicit_opt.is_some() {
-        if let Some((surface, _)) = explicit_entries.first() {
-            if let Some(found) = court_for(surface, reading, false, citation, options, Some((explicit_opt.as_deref(), explicit_entries.as_slice()))) {
+    if !core_court && courts.common.is_some() {
+        if let Some((surface, _)) = courts.entries.first() {
+            if let Some(found) = court_for(surface, reading, false, citation, options, &courts) {
                 court = Some(CourtRef { id: found.id().to_owned(), text: surface.clone() });
                 // The written court refines a series-wide jurisdiction.
                 if reading.jurisdiction.as_deref().is_none_or(|current| within(found.jurisdiction(), current)) {
@@ -343,7 +343,7 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
 
 pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &crate::Options) {
     reading = competing_family(citation, reading, options);
-    reading.fields.court_text = citation.fields.court_text.clone();
+    reading.fields.court_text = reading.fields.court_text.or_else(|| citation.fields.court_text.clone());
     reading.fields.year = reading.fields.year.or_else(|| citation.fields.year.clone());
     reading.fields.month = reading.fields.month.or_else(|| citation.fields.month.clone());
     reading.fields.day = reading.fields.day.or_else(|| citation.fields.day.clone());

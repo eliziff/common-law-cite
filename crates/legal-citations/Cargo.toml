@@ -11,11 +11,13 @@ include = ["src/**", "registry/**", "Cargo.toml", "LICENSE", "NOTICE"]
 [dependencies]
 flate2 = "1"
 legal-text.workspace = true
+legal-structure = { path = "../../../legal-structure", default-features = false, features = ["structure-inference"] }
 legal-grammar.workspace = true
 legal-citations-model.workspace = true
 fancy-regex.workspace = true
 regex.workspace = true
 aho-corasick = "1"
+memchr = { version = "2", default-features = false, features = ["std"] }
 chrono = "0.4"
 serde.workspace = true
 serde_json.workspace = true

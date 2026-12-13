@@ -17,6 +17,24 @@ fn one(text: &str) -> Citation {
     citations.into_iter().next().unwrap()
 }
 
+#[test]
+fn dois_identify_cited_publications_and_stay_out_of_mastheads() {
+    let text = concat!("Volume 4 (2) 2022 https://doi.org/10.1234/own\n\n",
+        "References\n\n",
+        "Green, J. \u{201c}A New Direction.\u{201d} Legal Review 12, no 2 (2021): 14\u{2013}19. https://doi.org/10.1234/other.");
+    let cited = one(text);
+    assert_eq!(cited.authority, Authority::Journal);
+    assert_eq!(cited.style.as_ref().unwrap().text, "Green, J. \u{201c}A New Direction.\u{201d}");
+    assert_eq!(cited.span.text, "Legal Review 12, no 2 (2021): 14\u{2013}19. https://doi.org/10.1234/other");
+    assert_eq!(cited.fields.url.as_deref(), Some("https://doi.org/10.1234/other"));
+    let wrapped = one(concat!("The previous sentence ends here. Green, Anne. \"A New Direction.\" ",
+        "Legal\n\nReview 12, no 2 (2021): 14\u{2013}19. https://doi.org/10.1234/other."));
+    assert_eq!(wrapped.style.as_ref().unwrap().text, "Green, Anne. \"A New Direction.\"");
+    assert_eq!(wrapped.span.text, "Legal\n\nReview 12, no 2 (2021): 14\u{2013}19. https://doi.org/10.1234/other");
+    let link = one("See <https://dx.doi.org/10.1234/another>.");
+    assert_eq!(link.span.text, "https://dx.doi.org/10.1234/another");
+}
+
 fn cores(citations: &[Citation]) -> Vec<&str> {
     citations.iter().map(|citation| citation.span.text.as_str()).collect()
 }
@@ -100,6 +118,8 @@ fn citation_occurrences_keep_repeated_matches_distinct_and_short_forms_local() {
     assert_eq!(citations.len(), 2);
     assert_eq!(citations[0].short_name.as_deref(), Some("Hansman v Neufeld"));
     assert_eq!(citations[0].explicit_short_name.as_deref(), Some("Hansman"));
+    let definition = citations[0].fields.explicit_short_span.as_ref().unwrap();
+    assert_eq!(&text[definition.start..definition.end], "[Hansman]");
     assert_eq!(citations[0].full_span.text, "Hansman v Neufeld, 2023 SCC 14 [Hansman]");
     assert_eq!(citations[1].span.text, "2023 SCC 14");
     assert_eq!(citations[1].pinpoints[0].first, "9");
@@ -159,6 +179,24 @@ fn article_dates_are_not_authorities() {
         assert!(cite(&format!("Vice, 21 {month} 2016.")).is_empty());
     }
     assert_eq!(cite("123 Mass 456").len(), 1);
+}
+
+#[test]
+fn case_signals_follow_note_labels_and_leave_the_left_party_intact() {
+    let case = one("5 See United States v. Nosal, 676 F.3d 854 (9th Cir. 2012).");
+    assert_eq!(case.full_span.text, "United States v. Nosal, 676 F.3d 854 (9th Cir. 2012)");
+    assert_eq!(case.signal.unwrap().text, "see");
+    let party = one("See v. City of Seattle, 387 U.S. 541, 544 (1967).");
+    assert_eq!(party.style.unwrap().text, "See v. City of Seattle");
+    assert!(party.signal.is_none());
+}
+
+#[test]
+fn en_dash_is_part_of_both_full_and_short_case_names() {
+    let full = one("Mendez–Barrera v. Holder, 602 F.3d 21 (1st Cir. 2010).");
+    assert_eq!(full.style.unwrap().text, "Mendez–Barrera v. Holder");
+    let short = one("Mendez–Barrera, 602 F.3d at 27 (emphases added).");
+    assert_eq!(short.full_span.text, "Mendez–Barrera, 602 F.3d at 27");
 }
 
 #[test]
@@ -408,7 +446,7 @@ fn mcgill_journal_articles() {
 #[test]
 fn books_and_book_chapters() {
     let mod_opts = Options {
-        split_tier: legal_citations::SplitTier::Moderate,
+        detection_tier: legal_citations::Tier::Moderate,
         ..Options::default()
     };
     let book = extract("Peter Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 121.", &mod_opts).pop().unwrap();
@@ -429,7 +467,7 @@ fn webpages() {
     let citation = extract(
         "Supreme Court Act, online: <https://laws-lois.justice.gc.ca/eng/acts/S-26/>.",
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     ).pop().unwrap();
@@ -503,6 +541,24 @@ fn pinpoints_never_swallow_the_next_citation() {
 
 // ---------------------------------------------------------------------------
 // Parentheticals and history.
+
+#[test]
+fn trailing_explanations_are_metadata_outside_the_citation() {
+    let id = one("Id. at 116 (internal quotation marks omitted).");
+    assert_eq!(id.full_span.text, "Id. at 116");
+    assert_eq!(id.parentheticals[0].span.text, "(internal quotation marks omitted)");
+
+    let case = one("Roe v. Wade, 410 U.S. 113, 153 (1973) (cleaned up) (emphasis added).");
+    assert_eq!(case.full_span.text, "Roe v. Wade, 410 U.S. 113, 153 (1973)");
+    assert_eq!(case.parentheticals.len(), 3);
+
+    let named = one("R v Jordan, 2016 SCC 27 [Jordan] (emphasis added).");
+    assert_eq!(named.full_span.text, "R v Jordan, 2016 SCC 27 [Jordan]");
+
+    for text in ["Id. § 222 (a)", "R v Smith, 2015 SCC 34 (Petition No. 6 of 2014)"] {
+        assert_eq!(one(text).full_span.text, text);
+    }
+}
 
 #[test]
 fn explanatory_court_and_source_parentheticals() {
@@ -759,7 +815,7 @@ fn commonwealth_international_and_us_general_fixes() {
         text,
         &Options {
             resolve: true,
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -826,7 +882,7 @@ fn commonwealth_international_and_us_general_fixes() {
     let guarded = extract(
         fp_guards,
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -854,7 +910,7 @@ fn commonwealth_international_and_us_general_fixes() {
     let p2 = extract(
         phase2_additions,
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -1011,7 +1067,7 @@ fn secondary_sources_proper_and_relaxed_tiers() {
         let found = extract(
             sample,
             &Options {
-                split_tier: legal_citations::SplitTier::Moderate,
+                detection_tier: legal_citations::Tier::Moderate,
                 ..Options::default()
             },
         ).pop().unwrap();
@@ -1071,7 +1127,7 @@ fn secondary_sources_proper_and_relaxed_tiers() {
     let online_doc = extract(
         "Rathbones, \"Voting Policy 2024\" (2024) at 39, online (pdf): <example.org/doc.pdf>.",
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..relaxed_opts.clone()
         },
     );
@@ -1119,7 +1175,7 @@ fn international_eu_carib_and_south_african_formal_citations() {
     let found = extract(
         text,
         &Options {
-            split_tier: legal_citations::SplitTier::Moderate,
+            detection_tier: legal_citations::Tier::Moderate,
             ..Options::default()
         },
     );
@@ -1201,4 +1257,199 @@ fn international_eu_carib_and_south_african_formal_citations() {
         "statute span swallowed leading prepositions: {found:#?}"
     );
 }
+
+#[test]
+fn international_keys_preserve_court_division_part_and_numbering_periods() {
+    let scoped = |jur: &str, text: &str| {
+        let mut opts = Options {
+            resolve: true,
+            jurisdiction_priority: vec![jur.to_owned()],
+            ..Options::default()
+        };
+        opts.jurisdictions = Some([jur.to_owned()].into_iter().collect());
+        let req = legal_citations::api::ExtractRequest {
+            text: text.to_owned(),
+            options: opts,
+            ..Default::default()
+        };
+        legal_citations::api::extract(&req).unwrap()
+    };
+
+    // 1. CCJ AJ vs OJ must not collide; bare CCJ without division has no key.
+    let ccj = scoped(
+        "carib",
+        "L.O.P. Investments Ltd v Demerara Bank [2009] CCJ 4 (AJ).\n\n\
+         Trinidad Cement Ltd v The Caribbean Community [2009] CCJ 4 (OJ).",
+    );
+    assert_eq!(ccj.citations.len(), 2);
+    assert_eq!(ccj.citations[0].key.as_deref(), Some("4:neutral:2009:ccj-aj:4"));
+    assert_eq!(ccj.citations[1].key.as_deref(), Some("4:neutral:2009:ccj-oj:4"));
+    assert_eq!(ccj.authorities, vec![vec![0], vec![1]]);
+    let bare_ccj = scoped("carib", "Some Case [2009] CCJ 4.");
+    assert_eq!(bare_ccj.citations.len(), 1);
+    assert_eq!(bare_ccj.citations[0].key, None);
+
+    // 2. AIR keeps court; dotted and undotted Ker agree; SC differs.
+    let air = scoped(
+        "in",
+        "National Thermal Power v Raghul AIR 2005 Ker. 115.\n\n\
+         Other v Party AIR 2005 Ker 115.\n\n\
+         E.T. Sunup v C.A.N.S.S. AIR 2005 SC 115.",
+    );
+    assert_eq!(air.citations.len(), 3);
+    assert_eq!(air.citations[0].key.as_deref(), Some("4:reporter:air-in:air:2005:ker:115"));
+    assert_eq!(air.citations[0].key, air.citations[1].key);
+    assert_eq!(air.citations[2].key.as_deref(), Some("4:reporter:air-in:air:2005:sc:115"));
+    assert_eq!(air.authorities, vec![vec![0, 1], vec![2]]);
+
+    // 3. IR uses annual volume and does not alias [2003] 1 IR 1 to [2017] IESC 9.
+    let ir = scoped("ie", "A.O. and D.L. [2003] 1 IR 1.");
+    assert_eq!(ir.citations.len(), 1);
+    assert_eq!(ir.citations[0].key.as_deref(), Some("4:reporter:mcgill-ir:ir:2003:1:1"));
+
+    // 4. HKCFAR is continuous; HKLRD is annual.
+    let hk = scoped("hk", "(2004) 7 HKCFAR 1 and 7 HKCFAR 1 and [1999] 1 HKLRD 304.");
+    assert_eq!(hk.citations.len(), 3);
+    assert_eq!(hk.citations[0].key.as_deref(), Some("4:reporter:hkcfar-hk:hkcfar:7:1"));
+    assert_eq!(hk.citations[0].key, hk.citations[1].key);
+    assert_eq!(hk.citations[2].key.as_deref(), Some("4:reporter:hklrd-hk:hklrd:1999:1:304"));
+
+    // 5. NZLR uses pre-1916 continuous volumes and 1916+ annual volumes; bare volume is ambiguous.
+    let nz = scoped("nz", "(1902) 22 NZLR 97 (SC) and [1993] 2 NZLR 53 and 22 NZLR 97.");
+    assert_eq!(nz.citations.len(), 3);
+    assert_eq!(nz.citations[0].key.as_deref(), Some("4:reporter:nzlr:nzlr:22:97"));
+    assert_eq!(nz.citations[1].key.as_deref(), Some("4:reporter:nzlr:nzlr:1993:2:53"));
+    assert_eq!(nz.citations[2].key, None);
+
+    // 6. NWLR distinguishes part numbers and does not merge Pt. 3 with Pt. 4.
+    let ng = scoped("ng", "(1985) 1 NWLR (Pt. 3) 470 and (1985) 1 NWLR (Pt. 4) 470.");
+    assert_eq!(ng.citations.len(), 2);
+    assert_eq!(ng.citations[0].key.as_deref(), Some("4:reporter:nwlr-ng:nwlr:pt-3:470"));
+    assert_eq!(ng.citations[1].key.as_deref(), Some("4:reporter:nwlr-ng:nwlr:pt-4:470"));
+    assert_eq!(ng.authorities, vec![vec![0], vec![1]]);
+
+    // 7. ECLI judgment and AG opinion under the same docket keep distinct keys and groups.
+    let ecli = scoped("int", "Lounes, C-165/16, EU:C:2017:862 and Lounes, C-165/16, EU:C:2017:407.");
+    assert_eq!(ecli.citations.len(), 2);
+    assert_eq!(ecli.citations[0].key.as_deref(), Some("4:database:ecli:2017:eu-c-2017-862"));
+    assert_eq!(ecli.citations[1].key.as_deref(), Some("4:database:ecli:2017:eu-c-2017-407"));
+    assert_eq!(ecli.authorities, vec![vec![0], vec![1]]);
+}
+
+#[test]
+fn generalized_currency_ph_statute_title_section_colon_and_style_fixes() {
+    let scoped = |jur: &str, text: &str| {
+        let mut opts = Options::default();
+        opts.jurisdiction_priority = vec![jur.to_owned()];
+        let req = legal_citations::api::ExtractRequest {
+            text: text.to_owned(),
+            options: opts,
+            ..Default::default()
+        };
+        legal_citations::api::extract(&req).unwrap()
+    };
+
+    // 1. Spaced South African Rand currency and bare lowercase `r3` are rejected.
+    let za = scoped("za", "penalties of R 97 988 700.18 and R 9 798 870.00; r3 applies.");
+    assert!(za.citations.is_empty(), "unexpected citations: {:?}", za.citations);
+
+    // 2. Indian Civil Appeals `C.A. No.12640 of 2025` do not fire `ph_statute_grammar`,
+    //    while real Philippine Commonwealth Acts `C.A. No. 141` still match.
+    let in_ca = scoped("in", "respondent No.1 in C.A. No.12640 of 2025 and C.A. No. 123 of 2024.");
+    assert!(
+        in_ca.citations.iter().all(|c| !c.reasons.iter().any(|r| r == "ph_statute_grammar")),
+        "unexpected ph_statute_grammar: {:?}",
+        in_ca.citations
+    );
+    let ph_ca = scoped("ph", "Under C.A. No. 141, public lands are classified.");
+    assert_eq!(ph_ca.citations.len(), 1);
+    assert!(ph_ca.citations[0].reasons.iter().any(|r| r == "ph_statute_grammar"));
+
+    // 3. Full statute titles keep `against` and multi-clause series commas.
+    let ie = scoped("ie", "See Offences against the State Act 1939 and Offences against the State (Amendment) Act, 1972.");
+    let titles: Vec<_> = ie.citations.iter().map(|c| c.span.text.as_str()).collect();
+    assert!(titles.contains(&"Offences against the State Act 1939"), "{titles:?}");
+    let nz = scoped("nz", "Under the Injury Prevention, Rehabilitation and Compensation Act 2001, s. 149.");
+    assert_eq!(nz.citations[0].span.text, "Injury Prevention, Rehabilitation and Compensation Act 2001");
+
+    // 4. Hyphenated section suffix stays attached (`164-A`).
+    let sec = scoped("in", "recorded under Section 164-A of the Code of Criminal Procedure.");
+    assert_eq!(sec.citations.len(), 1);
+    assert_eq!(sec.citations[0].fields.pin_cite.as_ref().unwrap().text, "Section 164-A");
+
+    // 5a. Colon-separated Indian parallel citations group under `parallel_group`.
+    let colon = scoped("in", "I.G. v. Prahalad Mani Tripathi, 2007 INSC 496 : (2007) 6 SCC 162.");
+    assert_eq!(colon.citations.len(), 2);
+    assert_eq!(colon.citations[0].parallel_group, Some(0));
+    assert_eq!(colon.citations[1].parallel_group, Some(0));
+
+    // 5b. Trailing page number before newline is stripped from the next case style.
+    let nl = scoped("au", "at 378\n                       Nocton v Ashburton [1914] AC 932.");
+    assert_eq!(nl.citations.len(), 1);
+    assert_eq!(nl.citations[0].style.as_ref().unwrap().text, "Nocton v Ashburton");
+
+    // 6. SCC (L&S) keeps a distinct key from SCC and groups cleanly in colon parallels.
+    let scc_ls = scoped("in", "State v. Party, (2020) 7 SCC 617 : (2020) 2 SCC (L&S) 861.");
+    assert_eq!(scc_ls.citations.len(), 2);
+    assert_eq!(scc_ls.citations[0].key.as_deref(), Some("4:reporter:scc-in:scc:2020:7:617"));
+    assert_eq!(scc_ls.citations[1].key.as_deref(), Some("4:reporter:scc-ls-in:sccls:2020:2:861"));
+    assert_eq!(scc_ls.authorities, vec![vec![0, 1]]);
+
+    // 7. Malaysian semicolon parallels with trailing unparenthesized court markers group whole.
+    let my_ca = scoped("my", "Ramachandran & Ors v. PP [2004] 4 CLJ 551 CA; [2004] 4 MLJ 489; [2004] 2 MLRA 180; [2004] 6 AMR 189.");
+    assert_eq!(my_ca.citations.len(), 4);
+    assert_eq!(my_ca.authorities, vec![vec![0, 1, 2, 3]]);
+}
+
+#[test]
+fn authority_table_parenthesized_short_forms_and_explicit_act_priority() {
+    let extract_with = |jur: &str, text: &str, tier: legal_citations::Tier| {
+        let opts = Options {
+            detection_tier: tier,
+            resolution_tier: tier,
+            jurisdiction_priority: vec![jur.to_owned()],
+            ..Options::default()
+        };
+        let req = legal_citations::api::ExtractRequest {
+            text: text.to_owned(),
+            options: opts,
+            ..Default::default()
+        };
+        legal_citations::api::extract(&req).unwrap()
+    };
+
+    // 1. Parenthesized unquoted case short form.
+    let za = extract_with(
+        "za",
+        "United Manganese of Kalahari (Pty) Ltd v Commissioner for SARS, 2025 (5) BCLR 530 (CC) (United Manganese). In United Manganese at para 12, the Court held.",
+        legal_citations::Tier::Moderate,
+    );
+    assert_eq!(za.citations.len(), 2, "{:#?}", za.citations);
+    assert_eq!(za.citations[0].explicit_short_name.as_deref(), Some("United Manganese"));
+    assert!(za.citations[0].fields.explicit_short_span.is_some());
+    assert_eq!(za.citations[1].antecedent, Some(za.citations[0].index));
+
+    // 2. Parenthesized French statute short form.
+    let qc = extract_with(
+        "ca",
+        "Loi sur l'accès aux documents des organismes publics, RLRQ, c. A-2.1 (la Loi sur l'accès). Selon l'article 28 de la Loi sur l'accès, la Commission tranche.",
+        legal_citations::Tier::Moderate,
+    );
+    assert_eq!(qc.citations.len(), 2, "{:#?}", qc.citations);
+    assert_eq!(qc.citations[0].explicit_short_name.as_deref(), Some("la Loi sur l'accès"));
+    assert!(qc.citations[0].fields.explicit_short_span.is_some());
+    assert_eq!(qc.citations[1].antecedent, Some(qc.citations[0].index));
+
+    // 3. Explicit ("the Act") definition takes priority over an intervening statute.
+    let act = extract_with(
+        "au",
+        "Under the Migration Act 1958 (\"the Act\"), s. 5 applies. See also the Evidence Act 1995. Under s. 49 of the Act, the Minister decides.",
+        legal_citations::Tier::Moderate,
+    );
+    assert_eq!(act.citations.len(), 3, "{:#?}", act.citations);
+    assert_eq!(act.citations[2].antecedent, Some(act.citations[0].index));
+}
+
+
+
 

@@ -7,7 +7,7 @@ use crate::short_forms;
 use crate::text::decimal;
 use std::collections::HashMap;
 
-impl<'a> Resolver<'a> {
+impl<'a, 't> Resolver<'a, 't> {
     /// A supra's own clause in its part: the whole part where the supra is its one citation and writes no short name;
     /// else its own words where they open it, or else the words from the end of the citation before it (or the part's
     /// start) to its end.
@@ -161,7 +161,8 @@ impl<'a> Resolver<'a> {
                 let kind = self.source_parts[*index].fields.kind.as_str();
                 use crate::PinpointKind as K;
                 match pin.kind {
-                    K::Section | K::Subsection | K::Article | K::Schedule | K::Clause | K::Rule => !matches!(kind, "case" | "journal"),
+                    K::Section | K::Subsection | K::Article | K::Schedule | K::Clause | K::Rule
+                        | K::Order | K::Regulation | K::Recital | K::Division | K::Item | K::Preamble => !matches!(kind, "case" | "journal"),
                     K::Paragraph => kind != "journal",
                     _ => true,
                 }
@@ -198,7 +199,7 @@ impl<'a> Resolver<'a> {
                 }
                 }
             },
-            K::Rule => !case
+            K::Rule | K::Order | K::Regulation => !case
                 && (strict || !article)
                 && (!citation.authority.is_legislation()
                     || matches!(citation.authority, A::CourtRule | A::Regulation)
@@ -208,12 +209,14 @@ impl<'a> Resolver<'a> {
                 && (!citation.authority.is_legislation()
                     || matches!(citation.authority, A::Constitution | A::Treaty)
                     || citation.format == Some(F::Code)
+                    || citation.language.as_deref() == Some("fr")
                     || citation_title_has_any(citation, &[
                         "constitution", "charter", "charte", "convention", "treaty",
                         "protocol", "covenant", "directive", "regulation", "regulations",
-                        "code", "statute", "articles",
+                        "code", "statute", "articles", "loi",
                     ])),
-            K::Schedule | K::Clause => !case && (strict || !article),
+            K::Schedule | K::Clause | K::Division | K::Recital | K::Item | K::Preamble => !case && (strict || !article),
+            K::Part | K::Chapter => !case,
             K::Paragraph => {
                 if article && !strict { return false; }
                 if citation.authority.is_legislation() && citation.authority != A::CourtRule && number.is_some() {
@@ -229,7 +232,7 @@ impl<'a> Resolver<'a> {
                     && (!strict
                         || !matches!(
                             citation.format,
-                            Some(F::StatuteVolume | F::RegulationSeries)
+                            Some(F::StatuteVolume | F::RegulationSeries | F::Code)
                         ))
                 {
                     return false;
@@ -675,26 +678,12 @@ impl<'a> Resolver<'a> {
                 }),
             Target::Source(_) => &[],
         };
-        let mut any_us = false;
-        let mut us_non_reporter_case = false;
-        for &at in target_positions {
-            let target = &self.citations[at];
-            if is_us(target) {
-                any_us = true;
-                if target.authority == crate::Authority::Case && target.format != Some(crate::Format::Reporter) {
-                    us_non_reporter_case = true;
-                }
-            }
-        }
-        if any_us {
+        // The printed first page can only rule out a page pinpoint.
+        // A paragraph or footnote number has an independent sequence.
+        let page_pin = citation.pinpoints.first().is_none_or(|pin| pin.kind == crate::PinpointKind::Page);
+        if page_pin && target_positions.iter().any(|&at| is_us(&self.citations[at])) {
             let pin = citation.fields.pin_cite.as_ref().or_else(|| citation.pinpoints.first().map(|pin| &pin.span));
-            let exempt_pin = match citation.pinpoints.first().map(|pin| pin.kind) {
-                Some(crate::PinpointKind::Footnote) => true,
-                Some(crate::PinpointKind::Paragraph) => us_non_reporter_case,
-                _ => false,
-            };
-            if !exempt_pin
-                && target_positions.iter().filter(|&&at| is_us(&self.citations[at])).all(|&at| {
+            if target_positions.iter().filter(|&&at| is_us(&self.citations[at])).all(|&at| {
                     let target = &self.citations[at];
                     invalid_id_pin(
                         target.authority == crate::Authority::Case
@@ -731,6 +720,7 @@ impl<'a> Resolver<'a> {
             && hint_trimmed.len() <= 5
             && hint_trimmed.chars().all(|c| c.is_ascii_uppercase());
         if !self.linking.short_forms
+            && !self.citations[position].authority.is_legislation()
             && bare_all_caps_abbrev
             && !registry.iter().any(|entry| {
                 entry
@@ -984,6 +974,8 @@ impl<'a> Resolver<'a> {
             if case_name_reference
                 && !self.linking.name_matching
                 && !matches!(reason, "exact_sf" | "bracket_definition" | "verbatim")
+                && !cached_hint_words.as_ref().is_some_and(|hw| hw.len() >= 2 && candidates.iter().any(|&(id, other)|
+                    id == authority && self.name_words(other).iter().any(|name| contains_words(name, hw))))
             {
                 return (None, "safe_name_abstain");
             }
@@ -1023,7 +1015,7 @@ impl<'a> Resolver<'a> {
         // An acronym names the one enactment the document cites in full whose title's words it
         // spells ("CCAA" for the Companies' Creditors Arrangement Act). A brief may give that
         // title only in its heading, in capitals, or in its list of authorities at its end.
-        if self.linking.short_forms && hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
+        if hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
             let mut spelled = Vec::new();
             for (other, citation) in self.citations.iter().enumerate() {
                 let authority = self.full_authority[other];
@@ -1353,7 +1345,7 @@ fn two_party_mismatch(
     hint_words: &[String],
     authority: usize,
     candidates: &[(usize, usize)],
-    resolver: &Resolver<'_>,
+    resolver: &Resolver<'_, '_>,
 ) -> bool {
     let Some(v_pos) = hint_words.iter().position(|w| w == "v") else {
         return false;

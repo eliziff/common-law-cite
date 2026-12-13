@@ -28,7 +28,7 @@ fn extract(notes: &[(u32, u32, &str)]) -> (Value, Value) {
 fn resolve(extracted: &Value, notes: &Value, parts: bool, mode: &str) -> Value {
     call_value("resolve", json!({"citations": extracted["citations"], "notes": notes,
         "sourceParts": if parts { extracted["sourceParts"].clone() } else { json!([]) },
-        "splitTier": match mode { "named" => "moderate", other => other }})).unwrap()
+        "resolutionTier": match mode { "named" => "moderate", other => other }})).unwrap()
 }
 
 #[test]
