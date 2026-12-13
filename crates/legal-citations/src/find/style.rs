@@ -497,9 +497,33 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
     let floor = styled_floor(text, floor, core_start);
     let captures = ANTECEDENT_NAME.captures_screened(&text[floor..core_start])?;
     let name = captures.name("name")?;
-    let start = past_lead_in(text, style_span_start(text, floor + name.start(), core_start)?, core_start);
+    let mut start = past_lead_in(text, style_span_start(text, floor + name.start(), core_start)?, core_start);
     let end = floor + name.end();
     // Removing a signal can consume the entire captured name.
+    if start >= end { return None; }
+    const PROSE_PREAMBLES: &[&str] = &[
+        "In the ", "in the ",
+        "Court in ", "court in ",
+        "Decision in ", "decision in ",
+        "Judgment in ", "judgment in ",
+        "Case of ", "case of ",
+    ];
+    while start < end {
+        let rest = &text[start..end];
+        let Some(stripped) = PROSE_PREAMBLES.iter().find_map(|p| {
+            let tail = rest.strip_prefix(p)?;
+            let first = tail.chars().next()?;
+            (first.is_uppercase()
+                && !tail.starts_with("Matter of ")
+                && !tail.starts_with("the Matter of ")
+                && !tail.starts_with("Re ")
+                && !tail.starts_with("re "))
+            .then_some(p.len())
+        }) else {
+            break;
+        };
+        start += stripped;
+    }
     if start >= end { return None; }
     let end = trim_style_end(text, start, end);
     (start < end).then_some(start..end)

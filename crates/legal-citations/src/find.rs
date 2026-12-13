@@ -1646,7 +1646,13 @@ pub(super) fn walk_backwards_title(
             pos -= 1;
         }
         let w = &before[pos..ws_end];
-        if is_cap(w) {
+        let trimmed = w.trim_start_matches(['(', '[', '"', '“', '‘', '\'']);
+        if trimmed.len() < w.len() {
+            if is_cap(trimmed) {
+                start = ws_end - trimmed.len();
+            }
+            break;
+        } else if is_cap(w) {
             start = pos;
             words += 1;
         } else if is_conn(w) && words > 0 {

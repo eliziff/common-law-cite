@@ -427,9 +427,19 @@ fn match_range_sep(s: &str) -> Option<usize> {
 }
 
 fn match_list_sep(s: &str) -> Option<usize> {
-    let conjunction = |text: &str| ["and/or", "and", "or", "&", "et"].into_iter()
-        .find(|word| text.strip_prefix(word).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic())))
-        .map(str::len);
+    let conjunction = |text: &str| {
+        if let Some(len) = ["read with", "r/w"].into_iter().find_map(|word| {
+            let head = text.get(..word.len())?;
+            (head.eq_ignore_ascii_case(word)
+                && !text[word.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
+            .then_some(word.len())
+        }) {
+            return Some(len);
+        }
+        ["and/or", "and", "or", "&", "et"].into_iter()
+            .find(|word| text.strip_prefix(word).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic())))
+            .map(str::len)
+    };
     if let Some(after_comma) = s.strip_prefix(',') {
         let ws = skip_ws(after_comma);
         return Some(1 + ws + conjunction(&after_comma[ws..]).unwrap_or(0));
