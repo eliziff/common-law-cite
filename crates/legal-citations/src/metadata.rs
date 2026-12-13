@@ -718,15 +718,7 @@ fn is_valid_court_token(tok: &str, idx: usize) -> bool {
         return true;
     }
     let b = tok.as_bytes();
-    if idx == 0
-        && b.len() == 4
-        && b.iter().all(u8::is_ascii_digit)
-        && (tok.starts_with("16")
-            || tok.starts_with("17")
-            || tok.starts_with("18")
-            || tok.starts_with("19")
-            || tok.starts_with("20"))
-    {
+    if idx == 0 && is_four_digit_court_year(tok) {
         return false;
     }
     // `[A-Z][A-Za-z]*\.`
@@ -1269,48 +1261,47 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         // stop at the next citation as well as the paragraph boundary.
         // A window that ends before it starts (the next citation begins first) reads nothing.
         let window = text.get(start..if source == PostCitation::Case { reach } else { reach.min(limit) }).unwrap_or_default();
-        if !window.is_empty() && !matches!(window.as_bytes()[0], b';' | b'\n' | b'\r') {
         let end = window.char_indices().nth(300).map_or(window.len(), |(at, _)| at);
-        let can_run = source != PostCitation::Case || window.as_bytes()[..end].contains(&b'(');
+        let can_run = !window.is_empty()
+            && !matches!(window.as_bytes()[0], b';' | b'\n' | b'\r')
+            && (source != PostCitation::Case || window.as_bytes()[..end].contains(&b'('));
         if can_run {
-        if let Some(captures) = POST_CITATION[source as usize].captures(&window[..end]).expect("post-citation match") {
-            if let Some(extra) = captures.name("extra") {
+            if let Some(captures) = POST_CITATION[source as usize].captures(&window[..end]).expect("post-citation match") {
                 let group = |name| captures.name(name).map(|value| value.as_str().to_owned());
-                result.court_date = Some(CourtReading {
-                    court: group("court").map(|value| value.trim().to_owned()).filter(|value| !value.is_empty()),
-                    date: group("year_2"), year: group("year_3"),
-                    month: group("month_3"), day: group("day"),
-                });
-                let extra_text = extra.as_str().trim_matches(crate::text::python_whitespace);
-                result.extra = (!extra_text.is_empty()).then(|| extra_text.to_owned());
-                let matched_end = start + captures.get(0).unwrap().end();
-                let mut at = start + extra.end();
-                // The source grammar has a court/date parenthetical and at
-                // most one following explanation. Reuse the shared balanced
-                // extent reader so an explanation can contain another cite.
-                for _ in 0..2 {
-                    let Some(range) = citation_parenthetical(text, at, matched_end) else { break };
-                    at = range.end;
-                    if !result.parentheticals.iter().any(|part| part.span.start == range.start) {
-                        let (part, paren_date) = parenthetical(text, range);
-                        if result.paren_date.is_none() {
-                            result.paren_date = paren_date;
+                if let Some(extra) = captures.name("extra") {
+                    result.court_date = Some(CourtReading {
+                        court: group("court").map(|value| value.trim().to_owned()).filter(|value| !value.is_empty()),
+                        date: group("year_2"), year: group("year_3"),
+                        month: group("month_3"), day: group("day"),
+                    });
+                    let extra_text = extra.as_str().trim_matches(crate::text::python_whitespace);
+                    result.extra = (!extra_text.is_empty()).then(|| extra_text.to_owned());
+                    let matched_end = start + captures.get(0).unwrap().end();
+                    let mut at = start + extra.end();
+                    // The source grammar has a court/date parenthetical and at
+                    // most one following explanation. Reuse the shared balanced
+                    // extent reader so an explanation can contain another cite.
+                    for _ in 0..2 {
+                        let Some(range) = citation_parenthetical(text, at, matched_end) else { break };
+                        at = range.end;
+                        if !result.parentheticals.iter().any(|part| part.span.start == range.start) {
+                            let (part, paren_date) = parenthetical(text, range);
+                            if result.paren_date.is_none() {
+                                result.paren_date = paren_date;
+                            }
+                            result.parentheticals.push(part);
                         }
-                        result.parentheticals.push(part);
                     }
+                    cursor = cursor.max(at);
+                } else if source != PostCitation::Case {
+                    result.publisher = group("publisher");
+                    result.court_date = Some(CourtReading {
+                        court: None, date: group("year"), year: group("year"),
+                        month: group("month"), day: group("day"),
+                    });
+                    cursor = cursor.max(start + captures.get(0).unwrap().end());
                 }
-                cursor = cursor.max(at);
-            } else if source != PostCitation::Case {
-                let group = |name| captures.name(name).map(|value| value.as_str().to_owned());
-                result.publisher = group("publisher");
-                result.court_date = Some(CourtReading {
-                    court: None, date: group("year"), year: group("year"),
-                    month: group("month"), day: group("day"),
-                });
-                cursor = cursor.max(start + captures.get(0).unwrap().end());
             }
-        }
-        }
         }
     }
     // A parenthetical that defines the short name the document uses for the citation

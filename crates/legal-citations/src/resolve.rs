@@ -536,21 +536,11 @@ impl<'a, 't> Resolver<'a, 't> {
                             (notes[other].sequence, notes[other].number) < (notes[note].sequence, notes[note].number)
                         } else { other < note }).collect::<Vec<_>>();
                 for other in missing {
-                    if has_anchors {
-                        let mut note_previous = previous;
-                        self.process_note(other, &mut history, &mut note_previous, &mut seen, &mut output);
-                    } else {
-                        self.process_note(other, &mut history, &mut previous, &mut seen, &mut output);
-                    }
+                    self.dispatch_note(other, has_anchors, &mut history, &mut previous, &mut seen, &mut output);
                     handled_notes[other] = true;
                 }
                 if !handled_notes[note] {
-                    if has_anchors {
-                        let mut note_previous = previous;
-                        self.process_note(note, &mut history, &mut note_previous, &mut seen, &mut output);
-                    } else {
-                        self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
-                    }
+                    self.dispatch_note(note, has_anchors, &mut history, &mut previous, &mut seen, &mut output);
                     handled_notes[note] = true;
                 }
             } else {
@@ -563,16 +553,21 @@ impl<'a, 't> Resolver<'a, 't> {
             let remaining = (0..note_count).filter(|&note| !handled_notes[note] && !has_citations[note])
                 .collect::<Vec<_>>();
             for note in remaining {
-                if has_anchors {
-                    let mut note_previous = previous;
-                    self.process_note(note, &mut history, &mut note_previous, &mut seen, &mut output);
-                } else {
-                    self.process_note(note, &mut history, &mut previous, &mut seen, &mut output);
-                }
+                self.dispatch_note(note, has_anchors, &mut history, &mut previous, &mut seen, &mut output);
             }
         }
         output.sort_by_key(|resolution| resolution.index);
         output
+    }
+
+    fn dispatch_note(&mut self, note: usize, has_anchors: bool, history: &mut History,
+        previous: &mut Option<usize>, seen: &mut [bool], output: &mut Vec<Resolution>) {
+        if has_anchors {
+            let mut note_previous = *previous;
+            self.process_note(note, history, &mut note_previous, seen, output);
+        } else {
+            self.process_note(note, history, previous, seen, output);
+        }
     }
 
     fn process_note(&mut self, note: usize, history: &mut History, previous: &mut Option<usize>,
@@ -744,68 +739,7 @@ impl<'a, 't> Resolver<'a, 't> {
         // after the last report. Register that part once, with its definition.
         let parallel = full.len() == positions.len() && matches!(own_target, Some(Target::Authority(_)));
         let several_full = several && !parallel && positions.iter().any(|&(_, position)| self.citations[position].form == Form::Full);
-        // The work of the note before that an ibid opening its part names ("Tham, “Anti-Assignment Clauses”, ibid at
-        // 290", "See also Ktunaxa ibid at para 79"), which the plain "Name, ibid" form does not read. Words that name
-        // no work there leave the ibid to the rules below: they are as often a lead-in as a name.
-        let part_named = positions.first().filter(|_| ref_form == Some(Form::Ibid)).map(|&(_, position)| &self.citations[position])
-            .filter(|citation| citation.form == Form::Ibid)
-            .and_then(|citation| part.text.get(..citation.span.start.saturating_sub(part.start)))
-            .and_then(|prior| {
-                let (start, end) = history.previous_note_records;
-                short_forms::ibid_names(prior).iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
-            });
-        // Each whole part is resolved once.
-        let ibid_hint = (ref_form == Some(Form::Ibid)).then(|| short_forms::ibid_hint(&part.text)).filter(|hint| !hint.is_empty());
-        let part_result: Option<Found> = match (ref_form, ibid_hint.as_deref()) {
-            (Some(Form::Supra), _) if several => None,
-            (Some(Form::Supra), _) => Some(self.part_supra(part, &positions, &history.records[..prior_records], range.sequence, positions.iter().map(|&(_, position)| position)
-                .find(|&position| self.citations[position].form == Form::Supra))),
-            // A named ibid continues the source its name names in the note before, and no other.
-            (Some(Form::Ibid), Some(hint)) => {
-                let (start, end) = history.previous_note_records;
-                let target = short_forms::resolve_named(hint, &history.records[start..end]);
-                Some((target, if target.is_some() { "ibid_named" } else { "ibid_named_unmatched" }, None))
-            }
-            (Some(Form::Ibid), _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
-            (Some(Form::Ibid), _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
-                courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
-                Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
-            (Some(Form::Ibid), _) => {
-                let prior = sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
-                let mut result = if let Some(target) = prior {
-                    let reason = if target.is_none() { "ibid_after_unresolved" }
-                        else if sibling.is_some() { "ibid_previous" } else { "ibid_previous_note" };
-                    (target, reason)
-                } else if self.reading_order.is_some()
-                    && previous.is_some_and(|position| self.note_of[position].is_none()) {
-                    positions.first().map_or((None, "ibid_no_previous"), |&(_, position)|
-                        self.previous_citation(position, *previous))
-                } else { (None, "ibid_no_previous") };
-                let pins = positions.iter().map(|&(_, position)| position)
-                    .find(|&position| self.citations[position].form == Form::Ibid)
-                    .map(|position| self.citations[position].pinpoints.clone()).unwrap_or_default();
-                // An ibid after a note of several works continues the one its pinpoint fits.
-                if result.0.is_none() && sibling.is_none() && !pins.is_empty() && history.last_part_sequence == range.sequence {
-                    let works = history.previous_note_sources.iter().flatten().collect::<std::collections::HashSet<_>>();
-                    let fitting = works.iter().copied().filter(|work| self.locator_fits(&pins, work, false)).collect::<Vec<_>>();
-                    if works.len() > 1 && fitting.len() == 1 { result = (Some(*fitting[0]), "ibid_locator"); }
-                }
-                // A pinpoint the work it would continue cannot hold refuses the link.
-                if self.linking.locators && !pins.is_empty()
-                    && result.0.as_ref().is_some_and(|target| self.source_origins.get(target).is_none_or(|&part| self.citation_part(part))
-                        && !self.locator_fits(&pins, target, true)) {
-                    result = (None, "ibid_locator_conflict");
-                }
-                Some((result.0, result.1, None))
-            }
-            _ => None,
-        };
-        // A reference naming a court of its decision's chain of history continues from that decision.
-        let part_result = part_result.map(|(target, reason, note)|
-            match target.and_then(|target| self.history_named(&target, &part.text)) {
-                Some(named) => (Some(named), "history_court", note),
-                None => (target, reason, note),
-            });
+        let part_result = self.resolve_part_reference(part, range, history, *previous, sibling, &positions, ref_form, prior_records, several);
         for &(_, position) in &positions {
             let citation = &self.citations[position];
             let own = (several && citation.form == Form::Supra).then(|| self.part_supra(part, &positions,
@@ -836,13 +770,84 @@ impl<'a, 't> Resolver<'a, 't> {
             self.process_citation(position, history, previous, output, None, false);
             seen[position] = true;
         }
+        self.record_part(note, part, range, part_index, &positions, &full, ref_form, own_target, part_result, several_full, passing, history);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_part_reference(&self, part: &crate::source::SourcePart, range: &NoteRange, history: &History,
+        previous: Option<usize>, sibling: Option<Option<Target>>, positions: &[(usize, usize)],
+        ref_form: Option<Form>, prior_records: usize, several: bool) -> Option<Found> {
+        // The work of the note before that an ibid opening its part names ("Tham, “Anti-Assignment Clauses”, ibid at
+        // 290", "See also Ktunaxa ibid at para 79"), which the plain "Name, ibid" form does not read. Words that name
+        // no work there leave the ibid to the rules below: they are as often a lead-in as a name.
+        let part_named = positions.first().filter(|_| ref_form == Some(Form::Ibid)).map(|&(_, position)| &self.citations[position])
+            .filter(|citation| citation.form == Form::Ibid)
+            .and_then(|citation| part.text.get(..citation.span.start.saturating_sub(part.start)))
+            .and_then(|prior| {
+                let (start, end) = history.previous_note_records;
+                short_forms::ibid_names(prior).iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
+            });
+        let ibid_hint = (ref_form == Some(Form::Ibid)).then(|| short_forms::ibid_hint(&part.text)).filter(|hint| !hint.is_empty());
+        let part_result: Option<Found> = match (ref_form, ibid_hint.as_deref()) {
+            (Some(Form::Supra), _) if several => None,
+            (Some(Form::Supra), _) => Some(self.part_supra(part, positions, &history.records[..prior_records], range.sequence,
+                positions.iter().map(|&(_, position)| position).find(|&position| self.citations[position].form == Form::Supra))),
+            // A named ibid continues the source its name names in the note before, and no other.
+            (Some(Form::Ibid), Some(hint)) => {
+                let (start, end) = history.previous_note_records;
+                let target = short_forms::resolve_named(hint, &history.records[start..end]);
+                Some((target, if target.is_some() { "ibid_named" } else { "ibid_named_unmatched" }, None))
+            }
+            (Some(Form::Ibid), _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
+            (Some(Form::Ibid), _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
+                courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
+                Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
+            (Some(Form::Ibid), _) => {
+                let prior = sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
+                let mut result = if let Some(target) = prior {
+                    let reason = if target.is_none() { "ibid_after_unresolved" }
+                        else if sibling.is_some() { "ibid_previous" } else { "ibid_previous_note" };
+                    (target, reason)
+                } else if self.reading_order.is_some()
+                    && previous.is_some_and(|position| self.note_of[position].is_none()) {
+                    positions.first().map_or((None, "ibid_no_previous"), |&(_, position)|
+                        self.previous_citation(position, previous))
+                } else { (None, "ibid_no_previous") };
+                let pins = positions.iter().map(|&(_, position)| position)
+                    .find(|&position| self.citations[position].form == Form::Ibid)
+                    .map(|position| self.citations[position].pinpoints.clone()).unwrap_or_default();
+                // An ibid after a note of several works continues the one its pinpoint fits.
+                if result.0.is_none() && sibling.is_none() && !pins.is_empty() && history.last_part_sequence == range.sequence {
+                    let works = history.previous_note_sources.iter().flatten().collect::<std::collections::HashSet<_>>();
+                    let fitting = works.iter().copied().filter(|work| self.locator_fits(&pins, work, false)).collect::<Vec<_>>();
+                    if works.len() > 1 && fitting.len() == 1 { result = (Some(*fitting[0]), "ibid_locator"); }
+                }
+                // A pinpoint the work it would continue cannot hold refuses the link.
+                if self.linking.locators && !pins.is_empty()
+                    && result.0.as_ref().is_some_and(|target| self.source_origins.get(target).is_none_or(|&part| self.citation_part(part))
+                        && !self.locator_fits(&pins, target, true)) {
+                    result = (None, "ibid_locator_conflict");
+                }
+                Some((result.0, result.1, None))
+            }
+            _ => None,
+        };
+        // A reference naming a court of its decision's chain of history continues from that decision.
+        part_result.map(|(target, reason, note)|
+            match target.and_then(|target| self.history_named(&target, &part.text)) {
+                Some(named) => (Some(named), "history_court", note),
+                None => (target, reason, note),
+            })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn record_part(&self, note: usize, part: &crate::source::SourcePart, range: &NoteRange, part_index: usize,
+        positions: &[(usize, usize)], full: &[&Citation], ref_form: Option<Form>, own_target: Option<Target>,
+        part_result: Option<Found>, several_full: bool, passing: bool, history: &mut History) {
+        let fields = &part.fields;
         let part_target = part_result.filter(|_| !passing).map_or_else(|| own_target.or_else(||
             unique_resource(positions.iter().map(|&(_, position)| self.resolved[position]))),
             |(target, _, _)| target);
-        // One emitted source part is registered, after resolving every reference
-        // in its note. Discovered cores remain separate Citation identities, but
-        // must not multiply the source-part registry or make a numbered supra
-        // look ambiguous by counting one part more than once.
         // A part citing one authority is known by that citation's short form when the part names none.
         let mut short_form = (!fields.short_form.is_empty()).then(|| fields.short_form.clone()).or_else(||
             full.first().filter(|_| full.len() == 1).and_then(|citation|
@@ -852,17 +857,12 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         let work_kind = full.first().map_or_else(|| crate::source::kind_authority(&fields.kind).unwrap_or(crate::Authority::Unknown),
             |citation| citation.authority);
-        // Prose, a part inside another part's parentheses ("Criminal Code, …, s 241.2(2) (" | "As amended by …") and a
-        // decision's subsequent history ("rev'g 2022 ONSC 5886") are no source an ibid continues from; the history
-        // stays at hand for an ibid that names its court.
-        // A short form bracketed after a decision's subsequent history or a parenthetical names the citation
-        // they follow ("…, aff'g … 2021 BCSC 2344 [Rooney]"), unless it names the history's court ("[Hak QCCA]").
         let in_parens = self.inside_parentheses(note, part.start);
         let role = if ref_form.is_some() {
             PartRole::Reference
         } else if !full.is_empty() && full.iter().all(|citation| self.is_history(note, part.start, citation.index)) {
             PartRole::SubordinateHistory
-        } else if in_parens || !self.is_source(part, &positions, fields) {
+        } else if in_parens || !self.is_source(part, positions, fields) {
             PartRole::Prose
         } else if full.is_empty() {
             PartRole::OpaqueWork
@@ -870,9 +870,6 @@ impl<'a, 't> Resolver<'a, 't> {
             PartRole::Authority
         };
         let subordinate_or_enclosed = role == PartRole::SubordinateHistory || in_parens;
-        let history_part = role == PartRole::SubordinateHistory;
-        let prose = role == PartRole::Prose && !in_parens;
-        let enclosed = role == PartRole::Prose && in_parens;
         if self.linking.short_forms && subordinate_or_enclosed && !several_full && part.text.contains('[') {
             if let (Some(short), Some(principal)) = (short_form.clone(), history.principal) {
                 let mut said = short.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
@@ -887,9 +884,8 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        // A part of prose names no work a reference could name.
+        let prose = role == PartRole::Prose && !in_parens;
         let record_target = if self.linking.name_matching && prose { None } else { part_target };
-        // Such a part is recorded by its full citations, not as one more source.
         if !several_full {
             history.records.push(self.source_record(Some(range), part.text.clone(), record_target, short_form,
                 Some(part_index), work_kind));
@@ -897,12 +893,12 @@ impl<'a, 't> Resolver<'a, 't> {
                 history.principal = Some(history.records.len() - 1);
             }
         }
-        if history_part {
+        if role == PartRole::SubordinateHistory {
             let courts = full.iter().flat_map(|citation| citation.court.iter().flat_map(court_spellings)).collect();
             history.passed_history = Some((part_target, courts));
             return;
         }
-        if prose || enclosed { return; }
+        if role == PartRole::Prose { return; }
         if ref_form.is_none() { history.passed_history = None; }
         history.note_sources.push(part_target);
     }

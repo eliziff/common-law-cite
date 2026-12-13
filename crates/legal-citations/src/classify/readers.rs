@@ -433,22 +433,16 @@ pub(crate) fn from_form(
                 reading.fields.year = get("committee_sitting").as_deref().and_then(last_year);
                 return Some(reading);
             }
-            if let Some(official_record) = get("official_record") {
-                if let Some(short_bill) = get("short_bill") {
-                    let mut reading = Reading::new(Authority::Bill, Some(Format::Publication), "parliamentary_grammar");
-                    reading.fields.bill = short_bill.split(',').next().map(str::trim).map(str::to_owned);
-                    reading.fields.year = last_year(&short_bill);
-                    return Some(reading);
-                }
-                let mut reading = Reading::new(Authority::Debate, Some(Format::Publication), "parliamentary_grammar");
-                reading.fields.body = Some(official_record);
-                reading.fields.year = get("official_sitting").as_deref().and_then(last_year);
-                return Some(reading);
-            }
             if let Some(short_bill) = get("short_bill") {
                 let mut reading = Reading::new(Authority::Bill, Some(Format::Publication), "parliamentary_grammar");
                 reading.fields.bill = short_bill.split(',').next().map(str::trim).map(str::to_owned);
                 reading.fields.year = last_year(&short_bill);
+                return Some(reading);
+            }
+            if let Some(official_record) = get("official_record") {
+                let mut reading = Reading::new(Authority::Debate, Some(Format::Publication), "parliamentary_grammar");
+                reading.fields.body = Some(official_record);
+                reading.fields.year = get("official_sitting").as_deref().and_then(last_year);
                 return Some(reading);
             }
             let mut reading = Reading::new(Authority::Debate, Some(Format::Publication), "parliamentary_grammar");
@@ -829,13 +823,8 @@ fn parse_ecli(core: &str, reason: &'static str) -> Option<Reading> {
 }
 
 pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
-    let air_reason = match reason {
-        "reporter_grammar" => Some("reporter_grammar"),
-        "in_reports_grammar" => Some("in_reports_grammar"),
-        _ => None,
-    };
-    if let Some(static_reason) = air_reason {
-        if let Some(reading) = parse_air(core, static_reason) {
+    if let Some(air_reason) = ["reporter_grammar", "in_reports_grammar"].into_iter().find(|&r| r == reason) {
+        if let Some(reading) = parse_air(core, air_reason) {
             return Some(reading);
         }
     }
