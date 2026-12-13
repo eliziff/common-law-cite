@@ -171,7 +171,7 @@ impl<'a, 't> Resolver<'a, 't> {
     }
 
     /// Whether one citation of a work can hold the pinpoint ([`Resolver::locator_fits`]).
-    fn citation_fits(&self, pin: &crate::Pinpoint, citation: &Citation, strict: bool) -> bool {
+    pub(super) fn citation_fits(&self, pin: &crate::Pinpoint, citation: &Citation, strict: bool) -> bool {
         use crate::{Authority as A, Format as F, PinpointKind as K};
         let number = pin.first.parse::<u64>().ok();
         let case = citation.authority == A::Case;
@@ -794,33 +794,14 @@ impl<'a, 't> Resolver<'a, 't> {
         // often immediately precedes the footnote anchor that holds its full citation.
         if self.notes.is_some() && self.note_of.get(position).copied().flatten().is_none() {
             let hint_words = words(&hint);
-            if !hint_words.is_empty() {
-                let mut unique: Option<usize> = None;
-                let mut ambiguous = false;
-                for other in 0..self.citations.len() {
-                    if other != position
-                        && self.note_of.get(other).copied().flatten().is_some()
-                        && self.citations[other].form == Form::Full
-                        && !cites_record(&self.citations[other])
-                        && self.name_words(other).contains(&hint_words)
-                    {
-                        let auth = self.full_authority[other];
-                        match unique {
-                            None => unique = Some(auth),
-                            Some(prev) if prev == auth => {}
-                            Some(_) => {
-                                ambiguous = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if !ambiguous {
-                    if let Some(authority) = unique {
-                        if !crate::find::generic_party(&hint_words.join(" ")) {
-                            return (Some(authority), "name_only");
-                        }
-                    }
+            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
+                if let UniqueAuth::One(authority) = collect_unique_auth(
+                    self.citations.iter().enumerate()
+                        .filter(|&(other, c)| other != position && self.note_of.get(other).copied().flatten().is_some()
+                            && c.form == Form::Full && !cites_record(c) && self.name_words(other).contains(&hint_words))
+                        .map(|(other, _)| self.full_authority[other]),
+                ) {
+                    return (Some(authority), "name_only");
                 }
             }
         }
@@ -830,76 +811,26 @@ impl<'a, 't> Resolver<'a, 't> {
     /// Refuse loose token-subset matches where a statute/rule short name drops a core
     /// distinguishing modifier from the target title ("Federal Court Rules" vs "Federal
     /// Magistrates Court (Bankruptcy) Rules 2006", "Criminal Code" vs "Criminal Procedure Code").
-    fn legislation_modifier_mismatch(
-        &self,
-        hint: &str,
-        authority: usize,
-        candidates: &[(usize, usize)],
-    ) -> bool {
+    fn legislation_modifier_mismatch(&self, hint: &str, authority: usize, candidates: &[(usize, usize)]) -> bool {
         let hint_words = words(hint);
-        let is_instrument = |w: &str| {
-            matches!(
-                w,
-                "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
-                    | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution"
-            )
-        };
-        if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_instrument(w)) {
-            return false;
-        }
-        let is_stop = |w: &str| {
-            matches!(
-                w,
-                "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"
-                    | "no" | "cth" | "nsw" | "vic" | "qld" | "sa" | "wa" | "tas" | "act" | "nt"
-                    | "uk" | "can" | "us" | "nz" | "sg" | "hk" | "my" | "za" | "ie"
-            ) || w.bytes().all(|b| b.is_ascii_digit())
-        };
-        let hint_core: Vec<&str> = hint_words
-            .iter()
-            .map(String::as_str)
-            .filter(|w| !is_stop(w) && !is_instrument(w))
-            .collect();
-        if hint_core.is_empty() {
-            return false;
-        }
-        // If ANY candidate member of `authority` has a title whose pre-instrument words
-        // match `hint_core` without unmentioned distinguishing modifiers, allow it.
+        let is_inst = |w: &str| matches!(w,
+            "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
+                | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution");
+        if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_inst(w)) { return false; }
+        let is_stop = |w: &str| w.bytes().all(|b| b.is_ascii_digit()) || matches!(w,
+            "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"
+                | "no" | "cth" | "nsw" | "vic" | "qld" | "sa" | "wa" | "tas" | "act" | "nt"
+                | "uk" | "can" | "us" | "nz" | "sg" | "hk" | "my" | "za" | "ie");
+        let hint_core: Vec<&str> = hint_words.iter().map(String::as_str).filter(|w| !is_stop(w) && !is_inst(w)).collect();
+        if hint_core.is_empty() { return false; }
         let mut saw_titled_leg = false;
-        for &(auth, pos) in candidates {
-            if auth != authority {
-                continue;
-            }
+        for &(_, pos) in candidates.iter().filter(|&&(auth, pos)| auth == authority && self.citations[pos].authority.is_legislation()) {
             let c = &self.citations[pos];
-            if !c.authority.is_legislation() {
-                continue;
-            }
-            if c.explicit_short_name
-                .as_deref()
-                .is_some_and(|sf| words(sf) == hint_words)
-            {
-                return false;
-            }
-            let raw = c
-                .style
-                .as_ref()
-                .map(|s| s.text.as_str())
-                .unwrap_or(c.span.text.as_str());
-            let title_words = words(raw);
-            let Some(inst_idx) = title_words.iter().rposition(|w| is_instrument(w)) else {
-                continue;
-            };
+            if c.explicit_short_name.as_deref().is_some_and(|sf| words(sf) == hint_words) { return false; }
+            let title_words = words(c.style.as_ref().map(|s| s.text.as_str()).unwrap_or(c.span.text.as_str()));
+            let Some(inst_idx) = title_words.iter().rposition(|w| is_inst(w)) else { continue };
             saw_titled_leg = true;
-            // Strip parenthetical qualifiers only? No, keep distinguishing words before the instrument word:
-            let pre_inst: Vec<&str> = title_words[..inst_idx]
-                .iter()
-                .map(String::as_str)
-                .filter(|w| !is_stop(w))
-                .collect();
-            // Reject if target title has extra distinguishing words BEFORE the instrument noun
-            // that are absent from `hint_core` (e.g. "magistrates", "bankruptcy", "procedure").
-            let extra_modifiers = pre_inst.iter().filter(|w| !hint_core.contains(w)).count();
-            if extra_modifiers == 0 {
+            if title_words[..inst_idx].iter().map(String::as_str).filter(|w| !is_stop(w)).all(|w| hint_core.contains(&w)) {
                 return false;
             }
         }
@@ -909,60 +840,30 @@ impl<'a, 't> Resolver<'a, 't> {
     /// `(authority, position)` of every full citation read before `position`
     /// that a reference can name: a record document's citation is not one.
     fn earlier_full(&self, position: usize) -> impl Iterator<Item = (usize, usize)> + '_ {
-        self.done_full
-            .iter()
-            .copied()
-            .filter(move |&(_, other)| other != position)
+        self.done_full.iter().copied().filter(move |&(_, other)| other != position)
     }
 
     /// The registry owns name tiers; the case-name word comparison only
     /// handles actual case-name references after a genuine registry no-match.
     fn name_in_registry(&self, hint: &str, registry: &[ReferenceSource],
         candidates: &[(usize, usize)], case_name_reference: bool) -> (Option<usize>, &'static str) {
-        // A reference written word for word as one earlier citation's own name or bracketed short
-        // form ("U.S. Steel S.C." for "… 2015 ONSC 5103 [U.S. Steel S.C.]") names it, though
-        // another citation shares some of its words ("U.S. Steel Canada Inc. (Re)").
-        let mut cached_hint_words: Option<Vec<String>> = None;
-        let mut cached_is_generic: Option<bool> = None;
-        let hw_check = words(hint);
-        if hw_check.len() == 1
-            && (matches!(
-                hw_check[0].as_str(),
-                "supra" | "infra" | "ibid" | "idem" | "id" | "law" | "act" | "code" | "rule"
-                    | "rules" | "order" | "orders" | "case" | "cases"
-            ) || crate::find::is_non_statute_acronym(hint.trim())
-                || crate::find::generic_party(&hw_check[0]))
+        let hw = words(hint);
+        if hw.len() == 1 && (matches!(hw[0].as_str(),
+            "supra" | "infra" | "ibid" | "idem" | "id" | "law" | "act" | "code" | "rule" | "rules" | "order" | "orders" | "case" | "cases")
+            || crate::find::is_non_statute_acronym(hint.trim())
+            || crate::find::generic_party(&hw[0]))
         {
             return (None, "no_match");
         }
-        if case_name_reference {
-            let hw = hw_check;
-            if !hw.is_empty() {
-                let mut unique: Option<usize> = None;
-                let mut ambiguous = false;
-                for &(authority, other) in candidates {
-                    if self.name_words(other).contains(&hw) {
-                        match unique {
-                            None => unique = Some(authority),
-                            Some(prev) if prev == authority => {}
-                            Some(_) => {
-                                ambiguous = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if !ambiguous {
-                    if let Some(authority) = unique {
-                        let is_gen = crate::find::generic_party(&hw.join(" "));
-                        cached_is_generic = Some(is_gen);
-                        if !is_gen {
-                            return (Some(authority), "name_only");
-                        }
-                    }
-                }
+        let mut cached_is_generic = None;
+        if case_name_reference && !hw.is_empty() {
+            if let UniqueAuth::One(authority) = collect_unique_auth(
+                candidates.iter().filter(|&&(_, other)| self.name_words(other).contains(&hw)).map(|&(a, _)| a),
+            ) {
+                let is_gen = crate::find::generic_party(&hw.join(" "));
+                cached_is_generic = Some(is_gen);
+                if !is_gen { return (Some(authority), "name_only"); }
             }
-            cached_hint_words = Some(hw);
         }
         let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
         let pool = registry.iter().filter(|entry| match entry.target {
@@ -971,23 +872,16 @@ impl<'a, 't> Resolver<'a, 't> {
         }).collect::<Vec<_>>();
         let (resource, reason) = short_forms::resolve_name(hint, &pool);
         if let Some(Target::Authority(authority)) = resource {
-            if case_name_reference
-                && !self.linking.name_matching
+            if case_name_reference && !self.linking.name_matching
                 && !matches!(reason, "exact_sf" | "bracket_definition" | "verbatim")
-                && !cached_hint_words.as_ref().is_some_and(|hw| hw.len() >= 2 && candidates.iter().any(|&(id, other)|
-                    id == authority && self.name_words(other).iter().any(|name| contains_words(name, hw))))
+                && !(hw.len() >= 2 && candidates.iter().any(|&(id, other)| id == authority && self.name_words(other).iter().any(|name| contains_words(name, &hw))))
             {
                 return (None, "safe_name_abstain");
             }
-            if !matches!(reason, "exact_sf" | "bracket_definition")
-                && self.legislation_modifier_mismatch(hint, authority, candidates)
-            {
+            if !matches!(reason, "exact_sf" | "bracket_definition") && self.legislation_modifier_mismatch(hint, authority, candidates) {
                 return (None, "legislation_modifier_mismatch");
             }
-            // A two-party case reference (`Page v Page`) must never resolve to a decision with a
-            // contradicting party (`Page v Hull-Moody`).
-            let hw = cached_hint_words.get_or_insert_with(|| words(hint));
-            if two_party_mismatch(hw, authority, candidates, self) {
+            if two_party_mismatch(&hw, authority, candidates, self) {
                 return (None, "two_party_mismatch");
             }
             return (Some(authority), "name_only");
@@ -995,37 +889,25 @@ impl<'a, 't> Resolver<'a, 't> {
         if reason != "abstain_no_match" || !case_name_reference {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
         }
-        let hint_words = cached_hint_words.unwrap_or_else(|| words(hint));
-        if self.linking.name_matching && !hint_words.is_empty() {
-            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party(&hint_words.join(" ")));
+        if self.linking.name_matching && !hw.is_empty() {
+            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party(&hw.join(" ")));
             if !is_gen {
-                // The exact tier above found no one name: the hint's words within a name, in order.
-                let mut matches = Vec::new();
-                for &(authority, other) in candidates {
-                    if self.name_words(other).iter().any(|name| contains_words(name, &hint_words)) && !matches.contains(&authority) {
-                        matches.push(authority);
-                        if matches.len() > 1 {
-                            return (None, "ambiguous_name");
-                        }
-                    }
+                match collect_unique_auth(candidates.iter().filter(|&&(_, o)| self.name_words(o).iter().any(|n| contains_words(n, &hw))).map(|&(a, _)| a)) {
+                    UniqueAuth::One(authority) => return (Some(authority), "name_only"),
+                    UniqueAuth::Many => return (None, "ambiguous_name"),
+                    UniqueAuth::None => {}
                 }
-                if let [authority] = matches.as_slice() { return (Some(*authority), "name_only"); }
             }
         }
-        // An acronym names the one enactment the document cites in full whose title's words it
-        // spells ("CCAA" for the Companies' Creditors Arrangement Act). A brief may give that
-        // title only in its heading, in capitals, or in its list of authorities at its end.
-        if hint.len() >= 2 && hint.len() <= 8 && hint.chars().all(|character| character.is_ascii_uppercase()) {
-            let mut spelled = Vec::new();
-            for (other, citation) in self.citations.iter().enumerate() {
-                let authority = self.full_authority[other];
-                if citation.form != Form::Full || !citation.authority.is_legislation()
-                    || spelled.contains(&authority) { continue; }
-                if citation.style.as_ref().is_some_and(|style| acronym_of(&style.text) == hint) {
-                    spelled.push(authority);
-                }
+        if (2..=8).contains(&hint.len()) && hint.chars().all(|c| c.is_ascii_uppercase()) {
+            if let UniqueAuth::One(authority) = collect_unique_auth(
+                self.citations.iter().enumerate()
+                    .filter(|&(_, c)| c.form == Form::Full && c.authority.is_legislation()
+                        && c.style.as_ref().is_some_and(|s| acronym_of(&s.text) == hint))
+                    .map(|(other, _)| self.full_authority[other]),
+            ) {
+                return (Some(authority), "acronym");
             }
-            if let [authority] = spelled.as_slice() { return (Some(*authority), "acronym"); }
         }
         (None, "no_match")
     }
@@ -1192,88 +1074,47 @@ fn citation_title_has_any(citation: &Citation, words: &[&str]) -> bool {
     words.iter().any(|word| super::contains_ascii_word(&title, word))
 }
 
-/// Extract an explicit court-level parenthetical tag from a reference (`Kirkinis (SCA)`,
-/// `Oakes (ONCA)`, `Smith (HC)`, `Jones (CA)`) so a reference to an appellate/trial court
-/// decision does not resolve to a decision of a different court in the same litigation.
+enum UniqueAuth { None, One(usize), Many }
+
+fn collect_unique_auth(iter: impl IntoIterator<Item = usize>) -> UniqueAuth {
+    let mut found = UniqueAuth::None;
+    for auth in iter {
+        match found {
+            UniqueAuth::None => found = UniqueAuth::One(auth),
+            UniqueAuth::One(prev) if prev != auth => return UniqueAuth::Many,
+            _ => {}
+        }
+    }
+    found
+}
+
+/// Extract an explicit court-level parenthetical or trailing tag from a reference (`Kirkinis (SCA)`,
+/// `Oakes (ONCA)`, `Kloubakov CA`) so it resolves only to a matching court decision.
 fn explicit_court_tag(text: &str) -> Option<&'static str> {
+    const COURT_TAGS: &[(&str, &str, bool)] = &[
+        ("ZASCA", "SCA", true), ("ZACC", "CC", true), ("ONCA", "ONCA", true), ("ABCA", "ABCA", true),
+        ("BCCA", "BCCA", true), ("QCCA", "QCCA", true), ("NSWCA", "NSWCA", true), ("VSCA", "VSCA", true),
+        ("UKSC", "UKSC", true), ("EWCA", "EWCA", true), ("EWHC", "EWHC", true), ("NZSC", "NZSC", true),
+        ("NZCA", "NZCA", true), ("NZHC", "NZHC", false), ("SGCA", "SGCA", true), ("SGHC", "SGHC", false),
+        ("HKCFA", "HKCFA", true), ("HKCA", "HKCA", true), ("HKCFI", "HKCFI", false), ("SCC", "SCC", true),
+        ("SCA", "SCA", true), ("FCA", "FCA", true), ("HCA", "HCA", true), ("QCA", "QCA", false),
+        ("CC", "CC", false), ("HC", "HC", false), ("CA", "CA", true),
+    ];
     if text.contains('(') {
-        const PAREN_TAGS: &[(&str, &str)] = &[
-            ("(SCA)", "SCA"),
-            ("(ZASCA)", "SCA"),
-            ("(CC)", "CC"),
-            ("(ZACC)", "CC"),
-            ("(SCC)", "SCC"),
-            ("(ONCA)", "ONCA"),
-            ("(ABCA)", "ABCA"),
-            ("(BCCA)", "BCCA"),
-            ("(QCCA)", "QCCA"),
-            ("(FCA)", "FCA"),
-            ("(HCA)", "HCA"),
-            ("(NSWCA)", "NSWCA"),
-            ("(VSCA)", "VSCA"),
-            ("(QCA)", "QCA"),
-            ("(UKSC)", "UKSC"),
-            ("(EWCA)", "EWCA"),
-            ("(EWHC)", "EWHC"),
-            ("(NZSC)", "NZSC"),
-            ("(NZCA)", "NZCA"),
-            ("(NZHC)", "NZHC"),
-            ("(SGCA)", "SGCA"),
-            ("(SGHC)", "SGHC"),
-            ("(HKCFA)", "HKCFA"),
-            ("(HKCA)", "HKCA"),
-            ("(HKCFI)", "HKCFI"),
-            ("(HC)", "HC"),
-            ("(CA)", "CA"),
-        ];
-        if let Some(found) = PAREN_TAGS
-            .iter()
-            .find_map(|&(needle, norm)| text.contains(needle).then_some(norm))
-        {
+        if let Some(found) = COURT_TAGS.iter().find_map(|&(tok, norm, _)| text.contains(&format!("({tok})")).then_some(norm)) {
             return Some(found);
         }
     }
-    // Bare trailing court level tag after a case short name (`Kloubakov CA au para. 54`, `Hansman BCCA`).
-    if !text
-        .as_bytes()
-        .windows(2)
-        .any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase())
-    {
+    if !text.as_bytes().windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) {
         return None;
     }
-    const BARE_TAGS: &[(&str, &str)] = &[
-        ("ZASCA", "SCA"),
-        ("ZACC", "CC"),
-        ("ONCA", "ONCA"),
-        ("ABCA", "ABCA"),
-        ("BCCA", "BCCA"),
-        ("QCCA", "QCCA"),
-        ("NSWCA", "NSWCA"),
-        ("VSCA", "VSCA"),
-        ("UKSC", "UKSC"),
-        ("EWCA", "EWCA"),
-        ("EWHC", "EWHC"),
-        ("NZSC", "NZSC"),
-        ("NZCA", "NZCA"),
-        ("SGCA", "SGCA"),
-        ("HKCFA", "HKCFA"),
-        ("HKCA", "HKCA"),
-        ("SCC", "SCC"),
-        ("SCA", "SCA"),
-        ("FCA", "FCA"),
-        ("HCA", "HCA"),
-        ("CA", "CA"),
-    ];
-    for &(tok, norm) in BARE_TAGS {
+    for &(tok, norm, _) in COURT_TAGS.iter().filter(|&&(_, _, ok)| ok) {
         let mut start = 0;
         while let Some(rel) = text[start..].find(tok) {
-            let abs = start + rel;
-            let end = abs + tok.len();
-            // Must follow a preceding name word (abs > 2) and sit on ASCII word boundaries.
-            let left_ok = abs > 2 && text.as_bytes()[abs - 1] == b' ';
-            let right_ok = end == text.len()
-                || matches!(text.as_bytes()[end], b' ' | b',' | b'.' | b';' | b')' | b':');
-            if left_ok && right_ok {
+            let (abs, end) = (start + rel, start + rel + tok.len());
+            if abs > 2 && text.as_bytes()[abs - 1] == b' '
+                && (end == text.len() || matches!(text.as_bytes()[end], b' ' | b',' | b'.' | b';' | b')' | b':'))
+            {
                 return Some(norm);
             }
             start = end;

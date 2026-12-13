@@ -1138,7 +1138,7 @@ impl<'a, 't> Resolver<'a, 't> {
             return None;
         }
         let matching_authorities: std::collections::BTreeSet<usize> = earlier
-            .filter(|&other| legislation_noun_matches(citation, &self.citations[other]))
+            .filter(|&other| self.legislation_fits(citation, other))
             .map(|other| self.full_authority[other])
             .collect();
         if matching_authorities.is_empty() {
@@ -1148,74 +1148,44 @@ impl<'a, 't> Resolver<'a, 't> {
             let only = *matching_authorities.iter().next().unwrap();
             let same_note_of = self.note_of.get(position).copied().flatten();
             let near_ok = (0..self.citations.len()).any(|other| {
-                if other == position
-                    || !self.done[other]
+                if other == position || !self.done[other]
                     || self.in_authority_list.contains(&self.citations[other].index)
-                    || self.citations[other].reasons.iter().any(|r| {
-                        r == "bare_provision_reference" || r == "bare_act_reference"
-                    })
+                    || self.citations[other].reasons.iter().any(|r| r == "bare_provision_reference" || r == "bare_act_reference")
                 {
                     return false;
                 }
                 let belongs = (self.citations[other].form == Form::Full && self.full_authority[other] == only)
                     || self.resolved[other] == Some(Target::Authority(only));
-                if !belongs {
-                    return false;
-                }
-                match (same_note_of, self.note_of.get(other).copied().flatten()) {
+                belongs && match (same_note_of, self.note_of.get(other).copied().flatten()) {
                     (Some(a), Some(b)) => a == b,
                     (None, None) => {
                         let end = self.citations[other].full_span.end.max(self.citations[other].span.end);
-                        end <= citation.span.start
-                            && citation.span.start.saturating_sub(end) <= 6_000
+                        end <= citation.span.start && citation.span.start.saturating_sub(end) <= 6_000
                     }
                     _ => false,
                 }
             });
             return (near_ok && fits(only)).then_some(only);
         }
-        // Bounded provision-root affinity: if a bare provision (`s 68`, `s 596A`, `s 718.2`)
-        // shares a distinctive root (>= 25 or alphanumeric/dot) paired with only ONE earlier
-        // full legislation citation within 2.5 KB, resolve to that authority.
         if is_bare_prov && !citation.pinpoints.is_empty() {
-            let ref_roots: Vec<(PinpointKind, String)> = citation
-                .pinpoints
-                .iter()
-                .filter_map(provision_root_key)
-                .filter(|(_, root)| {
-                    root.bytes().any(|b| b.is_ascii_alphabetic() || b == b'.')
-                        || root.parse::<u32>().is_ok_and(|n| n >= 25)
-                })
+            let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key)
+                .filter(|(_, root)| root.bytes().any(|b| b.is_ascii_alphabetic() || b == b'.') || root.parse::<u32>().is_ok_and(|n| n >= 25))
                 .collect();
             if !ref_roots.is_empty() {
-                let mut affinity: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
+                let mut affinity = std::collections::BTreeSet::new();
                 for &other in &self.done_leg_full {
-                    if other == position {
-                        continue;
-                    }
                     let other_end = self.citations[other].full_span.end.max(self.citations[other].span.end);
-                    if other_end > citation.span.start
-                        || citation.span.start.saturating_sub(other_end) > 2_500
+                    if other != position && other_end <= citation.span.start
+                        && citation.span.start.saturating_sub(other_end) <= 2_500
+                        && self.legislation_fits(citation, other)
+                        && self.citations[other].pinpoints.iter().filter_map(provision_root_key).any(|k| ref_roots.contains(&k))
                     {
-                        continue;
-                    }
-                    if !legislation_noun_matches(citation, &self.citations[other]) {
-                        continue;
-                    }
-                    let shares_root = self.citations[other]
-                        .pinpoints
-                        .iter()
-                        .filter_map(provision_root_key)
-                        .any(|k| ref_roots.contains(&k));
-                    if shares_root {
                         affinity.insert(self.full_authority[other]);
                     }
                 }
                 if affinity.len() == 1 {
                     let only = *affinity.iter().next().unwrap();
-                    if fits(only) {
-                        return Some(only);
-                    }
+                    if fits(only) { return Some(only); }
                 }
             }
         }
@@ -1223,63 +1193,72 @@ impl<'a, 't> Resolver<'a, 't> {
         let same_note_of = self.note_of.get(position).copied().flatten();
         let mut best: Option<(usize, usize)> = None;
         for other in 0..self.citations.len() {
-            if other == position
-                || !self.done[other]
+            if other == position || !self.done[other]
                 || self.in_authority_list.contains(&self.citations[other].index)
-                || (is_bare_prov
-                    && self.citations[other].reasons.iter().any(|r| {
-                        r == "bare_provision_reference" || r == "bare_act_reference"
-                    }))
+                || (is_bare_prov && self.citations[other].reasons.iter().any(|r| r == "bare_provision_reference" || r == "bare_act_reference"))
             {
                 continue;
             }
             let other_end = self.citations[other].full_span.end.max(self.citations[other].span.end);
-            if other_end > citation.span.start {
-                continue;
-            }
-            let other_note = self.note_of.get(other).copied().flatten();
-            let local = match (same_note_of, other_note) {
+            if other_end > citation.span.start { continue; }
+            let local = match (same_note_of, self.note_of.get(other).copied().flatten()) {
                 (Some(a), Some(b)) => a == b,
-                (None, None) => {
-                    citation.span.start.saturating_sub(other_end) <= max_gap
-                        && self
-                            .text
-                            .and_then(|t| t.get(other_end..citation.span.start))
-                            .is_none_or(|between| {
-                                (!is_bare_prov || !between.contains("\n\n"))
-                                    && !has_intervening_named_statute(
-                                        between,
-                                        citation.pinpoints.first().map(|p| p.kind),
-                                    )
-                            })
-                }
+                (None, None) => citation.span.start.saturating_sub(other_end) <= max_gap
+                    && self.text.and_then(|t| t.get(other_end..citation.span.start)).is_none_or(|between| {
+                        (!is_bare_prov || !between.contains("\n\n"))
+                            && !has_intervening_named_statute(between, citation.pinpoints.first().map(|p| p.kind))
+                    }),
                 _ => false,
             };
-            if !local {
-                continue;
-            }
-            let auth_pos = if self.citations[other].form == Form::Full
-                && self.citations[other].authority.is_legislation()
-            {
+            if !local { continue; }
+            let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
                 Some(other)
             } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
-                self.positions
-                    .get(&auth_idx)
-                    .copied()
-                    .filter(|&p| self.citations[p].authority.is_legislation())
-            } else {
-                None
-            };
-            let Some(auth_pos) = auth_pos else { continue };
-            if !legislation_noun_matches(citation, &self.citations[auth_pos]) {
-                continue;
-            }
+                self.positions.get(&auth_idx).copied().filter(|&p| self.citations[p].authority.is_legislation())
+            } else { None };
+            let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
             let auth = self.full_authority[auth_pos];
             if fits(auth) && best.is_none_or(|(prev_end, _)| other_end >= prev_end) {
                 best = Some((other_end, auth));
             }
         }
         best.map(|(_, auth)| auth)
+    }
+
+    fn legislation_fits(&self, reference: &Citation, candidate_pos: usize) -> bool {
+        let candidate = &self.citations[candidate_pos];
+        let is_bare_act = reference.reasons.iter().any(|r| r == "bare_act_reference");
+        let is_bare_prov = reference.reasons.iter().any(|r| r == "bare_provision_reference");
+        if !is_bare_act && !is_bare_prov { return true; }
+        let title = [
+            candidate.style.as_ref().map(|s| s.text.as_str()),
+            Some(candidate.span.text.as_str()),
+            candidate.fields.instrument_title.as_deref(),
+            candidate.explicit_short_name.as_deref(),
+        ].into_iter().flatten().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
+        let has = |w: &str| contains_ascii_word(&title, w);
+        if is_bare_act {
+            let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
+            return match raw_noun.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase().as_str() {
+                "constitution" => has("constitution"),
+                "charter" => has("charter") || has("charte"),
+                n @ ("treaty" | "convention" | "covenant" | "protocol") => candidate.authority == Authority::Treaty || has(n),
+                "regulation" | "regulations" => candidate.authority == Authority::Regulation || has("regulation") || has("regulations"),
+                "rule" | "rules" => candidate.authority == Authority::CourtRule || has("rule") || has("rules"),
+                "ordinance" => has("ordinance") || has("ordinances"),
+                "code" => candidate.format == Some(Format::Code) || has("code"),
+                "directive" => has("directive"),
+                "act" | "statute" | "law" => candidate.authority == Authority::Statute
+                    && !["directive", "regulation", "regulations", "rule", "rules"].iter().any(|k| has(k)),
+                _ => true,
+            };
+        }
+        if reference.span.text.trim_start().to_ascii_lowercase().starts_with("reg")
+            && !(candidate.authority == Authority::Regulation || has("regulation") || has("regulations"))
+        {
+            return false;
+        }
+        reference.pinpoints.first().is_none_or(|pin| self.citation_fits(pin, candidate, true))
     }
 
 }
@@ -1291,10 +1270,7 @@ fn provision_root_key(pin: &crate::Pinpoint) -> Option<(PinpointKind, String)> {
         _ => return None,
     };
     let root = pin.first.split('(').next().unwrap_or(&pin.first).trim().to_ascii_lowercase();
-    if root.is_empty() || !root.as_bytes()[0].is_ascii_digit() {
-        return None;
-    }
-    Some((kind, root))
+    (!root.is_empty() && root.as_bytes()[0].is_ascii_digit()).then_some((kind, root))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
@@ -1307,101 +1283,14 @@ pub(super) fn contains_ascii_word(haystack: &str, needle: &str) -> bool {
     while let Some(pos) = haystack[start..].find(needle) {
         let abs = start + pos;
         let end = abs + needle.len();
-        let left_ok = abs == 0 || !haystack.as_bytes()[abs - 1].is_ascii_alphabetic();
-        let right_ok = end == haystack.len() || !haystack.as_bytes()[end].is_ascii_alphabetic();
-        if left_ok && right_ok {
+        if (abs == 0 || !haystack.as_bytes()[abs - 1].is_ascii_alphabetic())
+            && (end == haystack.len() || !haystack.as_bytes()[end].is_ascii_alphabetic())
+        {
             return true;
         }
         start = end;
     }
     false
-}
-
-fn legislation_noun_matches(reference: &Citation, candidate: &Citation) -> bool {
-    let is_bare_act = reference.reasons.iter().any(|r| r == "bare_act_reference");
-    let is_bare_prov = reference.reasons.iter().any(|r| r == "bare_provision_reference");
-    if !is_bare_act && !is_bare_prov {
-        return true;
-    }
-    let title = [
-        candidate.style.as_ref().map(|s| s.text.as_str()),
-        Some(candidate.span.text.as_str()),
-        candidate.fields.instrument_title.as_deref(),
-        candidate.explicit_short_name.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" ")
-    .to_ascii_lowercase();
-    let has = |w: &str| contains_ascii_word(&title, w);
-    if is_bare_act {
-        let Some(raw_noun) = reference.span.text.split_whitespace().last() else {
-            return true;
-        };
-        let noun = raw_noun
-            .trim_end_matches(|c: char| !c.is_alphabetic())
-            .to_ascii_lowercase();
-        return match noun.as_str() {
-            "constitution" => has("constitution"),
-            "charter" => has("charter") || has("charte"),
-            "treaty" | "convention" | "covenant" | "protocol" => {
-                candidate.authority == Authority::Treaty || has(&noun)
-            }
-            "regulation" | "regulations" => {
-                candidate.authority == Authority::Regulation || has("regulation") || has("regulations")
-            }
-            "rule" | "rules" => candidate.authority == Authority::CourtRule || has("rule") || has("rules"),
-            "ordinance" => has("ordinance") || has("ordinances"),
-            "code" => candidate.format == Some(Format::Code) || has("code"),
-            "directive" => has("directive"),
-            "act" | "statute" | "law" => {
-                candidate.authority == Authority::Statute
-                    && !has("directive")
-                    && !has("regulation")
-                    && !has("regulations")
-                    && !has("rule")
-                    && !has("rules")
-            }
-            _ => true,
-        };
-    }
-    let lower_ref = reference.span.text.trim_start().to_ascii_lowercase();
-    if lower_ref.starts_with("reg") {
-        return candidate.authority == Authority::Regulation
-            || has("regulation")
-            || has("regulations");
-    }
-    match reference.pinpoints.first().map(|p| p.kind) {
-        Some(PinpointKind::Rule) => {
-            matches!(candidate.authority, Authority::CourtRule | Authority::Regulation)
-                || has("rule")
-                || has("rules")
-                || has("regulation")
-                || has("regulations")
-        }
-        Some(PinpointKind::Article) => {
-            matches!(candidate.authority, Authority::Constitution | Authority::Treaty)
-                || candidate.format == Some(Format::Code)
-                || has("constitution")
-                || has("charter")
-                || has("charte")
-                || has("convention")
-                || has("treaty")
-                || has("protocol")
-                || has("covenant")
-                || has("directive")
-                || has("regulation")
-                || has("regulations")
-                || has("code")
-        }
-        Some(PinpointKind::Section | PinpointKind::Subsection) => {
-            !matches!(candidate.authority, Authority::CourtRule | Authority::Treaty)
-                && !has("directive")
-                && !has("rules")
-        }
-        _ => true,
-    }
 }
 
 /// Whether `between` names another compatible statute/instrument (e.g. "Evidence Act" before a bare
@@ -1411,32 +1300,15 @@ fn has_intervening_named_statute(between: &str, pin_kind: Option<PinpointKind>) 
     for raw in between.split_whitespace() {
         let word = raw.trim_matches(|c: char| !c.is_alphanumeric());
         let compatible = match pin_kind {
-            Some(PinpointKind::Section | PinpointKind::Subsection) => {
-                matches!(word, "Act" | "Code" | "Ordinance" | "Bill" | "Statute" | "Law")
-            }
-            Some(PinpointKind::Article) => matches!(
-                word,
-                "Constitution" | "Charter" | "Treaty" | "Convention" | "Directive" | "Code" | "Protocol"
-            ),
+            Some(PinpointKind::Section | PinpointKind::Subsection) => matches!(word, "Act" | "Code" | "Ordinance" | "Bill" | "Statute" | "Law"),
+            Some(PinpointKind::Article) => matches!(word, "Constitution" | "Charter" | "Treaty" | "Convention" | "Directive" | "Code" | "Protocol"),
             Some(PinpointKind::Rule) => matches!(word, "Rules" | "Regulations" | "Order"),
-            _ => matches!(
-                word,
-                "Act" | "Code" | "Rules" | "Regulations" | "Ordinance" | "Charter" | "Constitution"
-                    | "Treaty" | "Convention" | "Directive" | "Bill"
-            ),
+            _ => matches!(word, "Act" | "Code" | "Rules" | "Regulations" | "Ordinance" | "Charter" | "Constitution" | "Treaty" | "Convention" | "Directive" | "Bill"),
         };
-        if compatible {
-            if let Some(p) = prev {
-                if p.len() >= 2
-                    && p.as_bytes()[0].is_ascii_uppercase()
-                    && !matches!(
-                        p,
-                        "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal"
-                    )
-                {
-                    return true;
-                }
-            }
+        if compatible && prev.is_some_and(|p| p.len() >= 2 && p.as_bytes()[0].is_ascii_uppercase()
+            && !matches!(p, "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal"))
+        {
+            return true;
         }
         prev = (!word.is_empty()).then_some(word);
     }
