@@ -5,6 +5,7 @@
     "reporter_words": "[A-Z][A-Za-z&.'’-]{1,16}(?:\\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}",
     "uk_divisions": "Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile",
     "statute_word": "[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&:-]*",
+    "statute_series_prefix": "(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3}(?:,\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3})*\\s+(?:and|&)\\s+)?",
     "titled_statute": "(?:[A-Z][A-Za-z'’&.:-]*(?:,\\s+[A-Z][A-Za-z'’&.:-]*)*\\s+(?:and|&)\\s+)?[A-Z][A-Za-z'’&.:-]*\\s+(?:[A-Z][A-Za-z'’&.:-]*\\s+|\\([A-Z][^()\\n]{1,60}\\)\\s+|(?:of|the|and|for|to|on|in|against)\\s+){0,11}(?:Acts?|Codes?|Regulations?|Rules|Ordinance|Convention|Treaty|Charter|Protocol|Sanhita|Adhiniyam)",
     "instrument_definition": "(?:\\[(?<short>[A-Z][A-Za-z0-9 '’-]{0,30})\\]|\\((?<term>(?:[A-Z][A-Z0-9]{2,9}(?:\\s+(?:Act|Code|Law|Rules|Order|Regulation))?|(?:the\\s+|hereinafter\\b|hereafter\\b|[\"“'‘])[^()\\n]{1,90}))\\))",
     "us_code_word": "(?:[A-Z][A-Za-z'’]*\\.(?:[A-Z]\\.)*|[A-Z][a-z]+|&)",
@@ -245,27 +246,6 @@
         },
         {
           "input": "A42 U.S.C. § 1983B",
-          "groups": null
-        }
-      ]
-    },
-    {
-      "id": "cite.us.fallback-cue",
-      "pattern": "§|\\b(?:admin\\.|cas\\.|code|comp\\.|gov't|lab\\.|misc\\.?|reg\\.|stat\\.|t\\.?c\\.?m\\.?)\\b",
-      "flags": "i",
-      "canonical": {},
-      "provenance": "Authored.",
-      "vectors": [
-        {
-          "input": "See T.C.M. (RIA) 2004-279.",
-          "groups": {}
-        },
-        {
-          "input": "Under Am. Samoa Code Ann. § 15.4.",
-          "groups": {}
-        },
-        {
-          "input": "ordinary prose without a legal cue",
           "groups": null
         }
       ]
@@ -743,48 +723,6 @@
         {
           "input": "[1951] 1 W.W.R. (N.S.) 271",
           "groups": {}
-        }
-      ]
-    },
-    {
-      "id": "cite.statute.splitter",
-      "pattern": "\\b(?:RSC|RSO|RSA|RSS|RSM|RSQ|RSY|RSBC|RSNL|RSNB|RSNS|RSPEI|RSNWT|SC|SO|SA|SS|SM|SQ|SY|SBC|SNL|SNB|SNS|SNWT|CQLR|CCSM)\\b\\s*[, ]\\s*\\d{4}(?:\\s*,?\\s*c\\s+[A-Za-z0-9.-]+)?",
-      "flags": "i",
-      "canonical": {},
-      "provenance": "Chapter class [A-Za-z0-9.-] — no parentheses.",
-      "vectors": [
-        {
-          "input": "Criminal Code, RSC 1985, c C-46, s 672.54(a)",
-          "groups": {}
-        },
-        {
-          "input": "CQLR c C-12, art 10",
-          "groups": null
-        },
-        {
-          "input": "SO 1990, c H.8",
-          "groups": {}
-        }
-      ]
-    },
-    {
-      "id": "cite.journal.splitter",
-      "pattern": "\\(?(?:17|18|19|20)\\d{2}\\)?\\s+\\d{1,4}(?::\\s*[A-Za-z0-9.-]+)?\\s+[A-Z][A-Za-z&.'’(), -]{1,100}?\\s+\\d{1,5}\\b",
-      "flags": "",
-      "canonical": {},
-      "provenance": "Title class includes U+2019 right single quote.",
-      "vectors": [
-        {
-          "input": "(2019) 97 Can Bar Rev 1 at 12",
-          "groups": {}
-        },
-        {
-          "input": "(2020) 45 Queen’s 221",
-          "groups": {}
-        },
-        {
-          "input": "a paper from 2019 with no volume",
-          "groups": null
         }
       ]
     },
@@ -1544,7 +1482,7 @@
           "nzlsg"
         ]
       },
-      "pattern": "\\b(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3}(?:,\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3})*\\s+(?:and|&)\\s+)?{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|etc|a|an)){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|NT|ACT|NZ|UK|NI|Scot|Wales|Imp)\\))?",
+      "pattern": "\\b{{statute_series_prefix}}{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|etc|an?)){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp)\\))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). A statute, bill or instrument cited by its title and year with no comma, as OSCOLA, the AGLC and the New Zealand guide write it ('Human Rights Act 1998', 'Crimes Act 1958 (Vic)').",
@@ -1878,23 +1816,6 @@
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed): the address after \"online:\" (or \"online (pdf):\") written without its scheme or the angle brackets that cite.url reads (\"online: theconversation.com/rights-for-nature\"). Read only when cite.url finds no address.",
       "vectors": []
-    },
-    {
-      "id": "frame.book",
-      "pattern": "\\([A-Z][A-Za-z .,'-]{1,50}:\\s*[^()]{0,80},?\\s*(?:17|18|19|20)\\d{2}\\)",
-      "flags": "",
-      "canonical": {},
-      "provenance": "Authored.",
-      "vectors": [
-        {
-          "input": "Peter Hogg, Constitutional Law of Canada (Toronto: Carswell, 2007) at 121",
-          "groups": {}
-        },
-        {
-          "input": "(see the discussion below)",
-          "groups": null
-        }
-      ]
     },
     {
       "id": "cite.quoted",

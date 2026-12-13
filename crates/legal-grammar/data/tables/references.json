@@ -2487,30 +2487,6 @@
         { "input": "subsection (4)", "groups": {} },
         { "input": "sections of the Act", "groups": null }
       ]
-    },
-    {
-      "id": "ref.provision.standalone",
-      "pattern": "\\b(?:(?:[Oo]rd(?:er)?\\.?[ \\t\\u00a0]+\\d+[A-Za-z]?(?:,[ \\t\\u00a0]*|[ \\t\\u00a0]+)[Rr](?:ule)?\\.?[ \\t\\u00a0]*\\d+[0-9A-Za-z.()-]*)|(?:(?:[Ss]ubsections?|[Ss]ubs?\\.?|[Ss]ections?|[Ss]ecs?\\.?|[Ss]s?\\.?|[Aa]rticles?|[Aa]rts?\\.?|[Rr]egulations?|[Rr]egs?\\.?|[Rr]ules?|[Ss]chedules?|§§?)[ \\t\\u00a0]+\\d[0-9A-Za-z.:-]*(?:\\([0-9A-Za-z.]+\\))*°?))\\b",
-      "flags": "",
-      "provenance": "Authored: standalone statutory/rule provision references ('section 12(1)', 's 75', 'Article 177', 'Article 40.4.2°', 'Ord 1, r 8'). Excludes standalone Clause (contract/deed noise) and horizontal-only whitespace.",
-      "vectors": [
-        { "input": "section 12(1)", "groups": {} },
-        { "input": "Ord 1, r 8", "groups": {} },
-        { "input": "Article 177", "groups": {} },
-        { "input": "Article 40.4.2°", "groups": {} },
-        { "input": "Clause 3 states:", "groups": null }
-      ]
-    },
-    {
-      "id": "ref.provision.internal-after",
-      "pattern": "^[\\s,]*(?:above|below|hereof|herein|infra|supra|of\\s+(?:this|the\\s+(?:agreement|contract|lease|policy|judgment|decision|order|affidavit|report|brief|submission|memorandum|schedule|will|trust|deed|letter|notice)))\\b",
-      "flags": "i",
-      "provenance": "Authored: trailing context indicating a bare provision refers to the document itself or a contract, not legislation.",
-      "vectors": [
-        { "input": " below", "groups": {} },
-        { "input": " of the Agreement", "groups": {} },
-        { "input": " of the Act", "groups": null }
-      ]
     }
   ]
 }

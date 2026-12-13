@@ -58,35 +58,6 @@
       ]
     },
     {
-      "id": "pinpoint.para.toa",
-      "pattern": "\\bparas?(?:graphs?)?\\.?\\s*({{pin_seq_toa}})",
-      "flags": "i",
-      "canonical": {},
-      "provenance": "Authored.",
-      "vectors": [
-        {
-          "input": "at para 110ff (discussing the test)",
-          "groups": {}
-        },
-        {
-          "input": "at paras 23 to 27",
-          "groups": {}
-        },
-        {
-          "input": "at para 38",
-          "groups": {}
-        },
-        {
-          "input": "see ¶ 12 above",
-          "groups": null
-        },
-        {
-          "input": "comparable paradigms",
-          "groups": null
-        }
-      ]
-    },
-    {
       "id": "pinpoint.section.splitter",
       "pattern": "\\b(?:ss?\\.?|(?:sub)?sections?|rules?|rr?\\.?|articles?|arts?\\.?)\\s*(?<values>{{pin_seq_splitter}})",
       "flags": "i",
@@ -128,35 +99,6 @@
       ]
     },
     {
-      "id": "pinpoint.section.toa",
-      "pattern": "\\b(?:(?:sub)?sections?|ss?\\.?|rules?|rr?\\.?|arts?\\.?|articles?)\\s*({{pin_seq_toa}})",
-      "flags": "i",
-      "canonical": {},
-      "provenance": "Authored.",
-      "vectors": [
-        {
-          "input": "Ibid, s 49.2.",
-          "groups": {}
-        },
-        {
-          "input": "s 672.54(a) applies",
-          "groups": {}
-        },
-        {
-          "input": "DOLA, supra note 13, subsection 4(4).",
-          "groups": {}
-        },
-        {
-          "input": "no provision named",
-          "groups": null
-        },
-        {
-          "input": "les traités 12 pays (accented boundary keeps this clean)",
-          "groups": null
-        }
-      ]
-    },
-    {
       "id": "pinpoint.page.splitter",
       "pattern": "(?:\\bat\\s+(?:(?:pp?\\.?|pages?)\\s+)?|\\b(?:pp?\\.?|pages?)\\s+)(?<values>{{pin_seq_splitter}})",
       "flags": "i",
@@ -178,27 +120,6 @@
         {
           "input": "at p.5 — no space after the period fails this dialect",
           "groups": null
-        },
-        {
-          "input": "we met at noon",
-          "groups": null
-        }
-      ]
-    },
-    {
-      "id": "pinpoint.page.toa",
-      "pattern": "(?:\\bat\\s+(?:(?:pp?|pages?)\\.?\\s*)?|\\b(?:pp?|pages?)\\.?\\s*)({{pin_seq_toa}})",
-      "flags": "i",
-      "canonical": {},
-      "provenance": "Authored.",
-      "vectors": [
-        {
-          "input": "Wills, supra note 2 at 826 [emphasis added].",
-          "groups": {}
-        },
-        {
-          "input": "at p.5 works in this dialect",
-          "groups": {}
         },
         {
           "input": "we met at noon",
@@ -334,98 +255,6 @@
           "groups": {
             "values": "*10"
           }
-        }
-      ]
-    },
-    {
-      "id": "pinpoint.item",
-      "pattern": "(?<first>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z])))(?:\\s*(?<separator>[-–—]|to|à)\\s*(?<last>(?:\\*?\\d+(?:[a-z](?![A-Za-z]))?(?:[.:]\\*?\\d+(?:[a-z](?![A-Za-z]))?)*(?:\\([A-Za-z0-9.]{1,5}\\))*|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv))(?![A-Za-z]))|(?:\\([A-Za-z0-9.]{1,5}\\))+))?(?:\\s?ff(?![A-Za-z]))?",
-      "flags": "",
-      "canonical": {},
-      "provenance": "Authored for the legal-citations extraction stages. One item of a pinpoint.locator value list: a locator or a range with its first and last locator.",
-      "vectors": [
-        {
-          "input": "110ff",
-          "groups": {
-            "first": "110",
-            "last": null
-          }
-        },
-        {
-          "input": "87 ff",
-          "groups": {
-            "first": "87"
-          }
-        },
-        {
-          "input": "62-64",
-          "groups": {
-            "first": "62",
-            "last": "64"
-          }
-        },
-        {
-          "input": "7(2)-(4)",
-          "groups": {
-            "first": "7(2)",
-            "last": "(4)"
-          }
-        },
-        {
-          "input": "23 to 27",
-          "groups": {
-            "first": "23",
-            "separator": "to",
-            "last": "27"
-          }
-        },
-        {
-          "input": "672.54(a)",
-          "groups": {
-            "first": "672.54(a)",
-            "last": null
-          }
-        },
-        {
-          "input": "xii-xiv",
-          "groups": {
-            "first": "xii",
-            "last": "xiv"
-          }
-        },
-        {
-          "input": "*10",
-          "groups": {
-            "first": "*10",
-            "last": null
-          }
-        }
-      ]
-    },
-    {
-      "id": "pinpoint.bracketed-paragraph",
-      "pattern": "^(?<lead>[\\s,]*(?:at\\s+)?)\\[(?<first>\\d{1,4})\\](?:\\s*(?:[-–]|to)\\s*\\[(?<last>\\d{1,4})\\])?",
-      "flags": "",
-      "canonical": {},
-      "provenance": "Authored for the legal-citations extraction stages. The bracketed paragraph pinpoint of UK, Australian and New Zealand judgments ('[2015] UKSC 11 at [87]', '(n 4) [12]', '[87]-[90]'). A bracketed number is never an explicit short form (shortform.splitter rejects digits-only brackets).",
-      "vectors": [
-        {
-          "input": " at [87]",
-          "groups": {
-            "first": "87",
-            "last": null
-          }
-        },
-        {
-          "input": " [87]-[90]",
-          "groups": {
-            "first": "87",
-            "last": "90"
-          }
-        },
-        {
-          "input": " [Jordan]",
-          "groups": null
         }
       ]
     }

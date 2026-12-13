@@ -22,43 +22,39 @@ use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use std::cell::OnceCell;
 use std::sync::{LazyLock, OnceLock};
 
+#[inline]
+fn is_4digit_year(s: &[u8]) -> bool {
+    s.len() >= 4
+        && ((s[0] == b'1' && (b'6'..=b'9').contains(&s[1])) || (s[0] == b'2' && s[1] == b'0'))
+        && s[2].is_ascii_digit()
+        && s[3].is_ascii_digit()
+}
+
 /// Only an instrument word followed by a year, jurisdiction or definition
 /// needs the title grammars. Its position comes from the shared form scan.
 fn instrument_windows(value: &str, words: &[(usize, usize)]) -> Vec<Hit> {
     let bytes = value.as_bytes();
     let mut hits = Vec::new();
     for &(s, e) in words {
-        // ASCII word boundary on both sides
-        if s > 0 && (bytes[s - 1].is_ascii_alphanumeric() || bytes[s - 1] == b'_') {
-            continue;
-        }
-        if e < bytes.len() && (bytes[e].is_ascii_alphanumeric() || bytes[e] == b'_') {
+        if (s > 0 && (bytes[s - 1].is_ascii_alphanumeric() || bytes[s - 1] == b'_'))
+            || (e < bytes.len() && (bytes[e].is_ascii_alphanumeric() || bytes[e] == b'_'))
+        {
             continue;
         }
         let max_end = (e + 96).min(bytes.len());
         let line_end = bytes[e..max_end].iter().position(|&b| b == b'\n').map_or(max_end, |n| e + n);
         let tail = &bytes[e..line_end];
         let mut found_end = None;
-        let mut k = 0usize;
-        while k < tail.len() {
-            let b = tail[k];
-            if (b == b'1' || b == b'2') && k + 4 <= tail.len() {
-                if ((b == b'1' && (b'6'..=b'9').contains(&tail[k + 1]))
-                    || (b == b'2' && tail[k + 1] == b'0'))
-                    && tail[k + 2].is_ascii_digit()
-                    && tail[k + 3].is_ascii_digit()
-                {
-                    found_end = Some(e + k + 4);
-                    break;
-                }
-            } else if matches!(b, b'[' | b'(') && tail.get(k + 1).is_some_and(|c| {
-                c.is_ascii_uppercase() || matches!(c, b'h' | b't' | b'"' | b'\'' | 0xe2)
-            }) {
+        for (k, &b) in tail.iter().enumerate() {
+            if is_4digit_year(&tail[k..]) {
+                found_end = Some(e + k + 4);
+                break;
+            }
+            if matches!(b, b'[' | b'(') && tail.get(k + 1).is_some_and(|c| c.is_ascii_uppercase() || matches!(c, b'h' | b't' | b'"' | b'\'' | 0xe2)) {
                 let close = if b == b'(' { b')' } else { b']' };
                 found_end = tail[k + 1..].iter().position(|&c| c == close).map(|p| e + k + 2 + p);
                 if found_end.is_some() { break; }
             }
-            k += 1;
         }
         if let Some(end) = found_end {
             hits.push(s..end);
@@ -543,7 +539,19 @@ pub(super) fn form_anchors(
         if !form_prefilter_matches(form.id, value) {
             continue;
         }
-        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = match form.id {
+        const SIMPLE_WINDOWS: &[(&str, usize, usize, usize)] = &[
+            ("cite.us.code-section", TRIG_US_CODE, 120, 140),
+            ("cite.foreign.us-legislative", TRIG_US_LEGISLATIVE, 360, 120),
+            ("cite.us.court-rule", TRIG_US_RULE, 80, 120),
+            ("cite.us.named-court-rule", TRIG_US_RULE, 80, 120),
+            ("cite.subsidiary.commonwealth", TRIG_SUBSIDIARY, 48, 96),
+        ];
+        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) =
+            SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id)
+        {
+            run_windowed(value, form, to_windows(value, &trig_hits[bucket], pre, post), &keep)
+        } else {
+        match form.id {
             // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I
             // of", the instrument is the Constitution Act, 1982 or the Canada Act 1982 itself, not the Charter.
             "cite.ca.charter" => form.matches(value).into_iter().filter_map(|(_, groups)| {
@@ -553,77 +561,41 @@ pub(super) fn form_anchors(
                     .then_some((source, groups))
             }).collect(),
             "cite.journal.article" => {
-                // Every branch of `cite.journal.article` opens with either:
-                // (a) `(` followed within 20 bytes by a 4-digit year `(16|17|18|19|20)dd`,
-                // (b) a closing quote (`"`, `”`, `»`) followed by optional `,` + space + ASCII digit, or
-                // (c) Vancouver `. (19|20)dd ... ;` with digits after `;`.
                 let bytes = value.as_bytes();
                 let mut windows: Vec<Hit> = Vec::new();
-                let is_year4 = |slice: &[u8]| -> bool {
-                    slice.len() >= 4
-                        && ((slice[0] == b'1' && (b'6'..=b'9').contains(&slice[1]))
-                            || (slice[0] == b'2' && slice[1] == b'0'))
-                        && slice[2].is_ascii_digit()
-                        && slice[3].is_ascii_digit()
-                };
                 for &(i, after) in &trig_hits[TRIG_JOURNAL] {
                     match bytes[i] {
                         b'(' => {
-                            let probe_end = (i + 15).min(bytes.len());
-                            let sub = &bytes[i + 1..probe_end];
-                            if let Some(y_rel) = sub.windows(4).position(is_year4) {
-                                let valid_lead = y_rel == 0
-                                    || (sub[0].is_ascii_uppercase() && !sub[..y_rel].contains(&b'.'));
-                                let valid_close = sub
-                                    .get(y_rel + 4)
-                                    .is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2));
-                                if valid_lead && valid_close {
+                            let sub = &bytes[i + 1..(i + 15).min(bytes.len())];
+                            if let Some(y_rel) = sub.windows(4).position(is_4digit_year) {
+                                let valid_lead = y_rel == 0 || (sub[0].is_ascii_uppercase() && !sub[..y_rel].contains(&b'.'));
+                                if valid_lead && sub.get(y_rel + 4).is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2)) {
                                     let w_end = crate::text::line_window_end(value, i, 220);
                                     let y_end = i + 1 + y_rel + 4;
                                     if y_end < w_end {
-                                        let paren_close = bytes[y_end..(y_end + 16).min(w_end)]
-                                            .iter()
-                                            .position(|&b| b == b')')
-                                            .map(|rel| y_end + rel + 1);
+                                        let paren_close = bytes[y_end..(y_end + 16).min(w_end)].iter().position(|&b| b == b')').map(|rel| y_end + rel + 1);
                                         let tail_ok = paren_close.is_none_or(|close| {
                                             let tail = &bytes[close..w_end];
-                                            let mut k = 0usize;
-                                            while k < tail.len() && matches!(tail[k], b' ' | b'\t' | b',' | b'.') {
-                                                k += 1;
-                                            }
-                                            let first_ok = tail.get(k).is_none_or(|&b| !b.is_ascii_lowercase());
-                                            first_ok && tail.iter().any(|&b| b.is_ascii_digit() || b == b'[')
+                                            let first = tail.iter().find(|&&b| !matches!(b, b' ' | b'\t' | b',' | b'.'));
+                                            first.is_none_or(|&b| !b.is_ascii_lowercase()) && tail.iter().any(|&b| b.is_ascii_digit() || b == b'[')
                                         });
-                                        if tail_ok {
-                                            windows.push(i..w_end);
-                                        }
+                                        if tail_ok { windows.push(i..w_end); }
                                     }
                                 }
                             }
                         }
                         byte if byte != b'.' => {
-                            let mut k = after;
-                            if bytes.get(k) == Some(&b',') {
-                                k += 1;
-                            }
-                            if bytes.get(k).is_some_and(|c| *c == b' ' || *c == b'\t') {
-                                k += 1;
-                                if bytes.get(k).is_some_and(u8::is_ascii_digit) {
-                                    windows.push(i..crate::text::line_window_end(value, after, 220));
-                                }
+                            let k = after + usize::from(bytes.get(after) == Some(&b','));
+                            if bytes.get(k).is_some_and(|&c| c == b' ' || c == b'\t') && bytes.get(k + 1).is_some_and(u8::is_ascii_digit) {
+                                windows.push(i..crate::text::line_window_end(value, after, 220));
                             }
                         }
                         _ => {
                             let y_start = i + 2;
-                            if y_start + 4 <= bytes.len()
-                                && bytes[y_start + 2].is_ascii_digit()
-                                && bytes[y_start + 3].is_ascii_digit()
-                            {
+                            if y_start + 4 <= bytes.len() && bytes[y_start + 2].is_ascii_digit() && bytes[y_start + 3].is_ascii_digit() {
                                 let semi_end = (y_start + 36).min(bytes.len());
                                 if bytes[y_start + 4..semi_end].contains(&b';') {
-                                    let w_start = crate::text::line_window_start(value, i, 120);
-                                    let w_end = crate::text::line_window_end(value, i, semi_end - i + 48);
-                                    windows.push(w_start..w_end);
+                                    windows.push(crate::text::line_window_start(value, i, 120)..crate::text::line_window_end(value, i, semi_end - i + 48));
                                 }
                             }
                         }
@@ -760,57 +732,26 @@ pub(super) fn form_anchors(
                 }
                 form.matches(value).into_iter().filter(|(hit, groups)| keep(hit, groups)).collect()
             }
-            "cite.us.code-section" => {
-                let windows = to_windows(value, &trig_hits[TRIG_US_CODE], 120, 140);
-                run_windowed(value, form, windows, &keep)
-            }
-            "cite.foreign.us-legislative" => {
-                let windows = to_windows(value, &trig_hits[TRIG_US_LEGISLATIVE], 360, 120);
-                run_windowed(value, form, windows, &keep)
-            }
-            "cite.us.court-rule" | "cite.us.named-court-rule" => {
-                let windows = to_windows(value, &trig_hits[TRIG_US_RULE], 80, 120);
-                run_windowed(value, form, windows, &keep)
-            }
             "cite.journal.colon-page" => {
                 static COLON_PAGE_ANCHOR: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(r"(?-u)\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d").expect("colon page anchor")
                 });
-                let mut out = Vec::new();
                 let mut prev_end = 0usize;
-                for anc in COLON_PAGE_ANCHOR.find_iter(value) {
-                    if anc.start() < prev_end {
-                        continue;
-                    }
-                    let win_start = crate::text::line_window_start(value, anc.start(), 140)
-                        .max(prev_end);
-                    let win_end = crate::text::line_window_end(value, anc.end(), 24);
-                    for (mut hit, mut groups) in form.matches(&value[win_start..win_end]) {
-                        hit.start += win_start;
-                        hit.end += win_start;
-                        for (_, g) in &mut groups {
-                            g.start += win_start;
-                            g.end += win_start;
-                        }
-                        if hit.end > prev_end && keep(&hit, &groups) {
-                            prev_end = hit.end;
-                            out.push((hit, groups));
-                        }
-                    }
-                }
-                out
+                let windows: Vec<_> = COLON_PAGE_ANCHOR.find_iter(value).filter_map(|anc| {
+                    if anc.start() < prev_end { return None; }
+                    let w = crate::text::line_window_start(value, anc.start(), 140).max(prev_end)
+                        ..crate::text::line_window_end(value, anc.end(), 24);
+                    prev_end = w.end;
+                    Some(w)
+                }).collect();
+                run_windowed(value, form, windows, &keep)
             }
             "cite.database" => {
                 static DB_QL_NO: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o")
-                        .expect("database ql no prefilter")
+                    regex::Regex::new(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o").expect("database ql no prefilter")
                 });
                 let mut windows = to_windows(value, &trig_hits[TRIG_DATABASE], 32, 80);
-                windows.extend(
-                    DB_QL_NO
-                        .find_iter(value)
-                        .map(|m| char_window(value, m.start(), m.end(), 16, 48)),
-                );
+                windows.extend(DB_QL_NO.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 16, 48)));
                 run_windowed(value, form, windows, &keep)
             }
             "cite.case.international" => {
@@ -818,32 +759,19 @@ pub(super) fn form_anchors(
                     regex::Regex::new(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(").expect("intl app no")
                 });
                 let mut windows = to_windows(value, &trig_hits[TRIG_INTL], 64, 160);
-                windows.extend(
-                    INTL_NO_APP
-                        .find_iter(value)
-                        .map(|m| char_window(value, m.start(), m.end(), 48, 120)),
-                );
-                run_windowed(value, form, windows, &keep)
-            }
-            "cite.subsidiary.commonwealth" => {
-                let windows = to_windows(value, &trig_hits[TRIG_SUBSIDIARY], 48, 96);
+                windows.extend(INTL_NO_APP.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 48, 120)));
                 run_windowed(value, form, windows, &keep)
             }
             "cite.case.unreported" => {
                 static UNREP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(
                         r"(?-u)\(\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*[ \t]+(?:1[6-9]|20)\d{2}\)|\((?:Case[ \t]+)?No\.?[ \t]+|[A-Z]{1,4}-\d{5,8}|Alberta Human Rights Commission"
-                    )
-                    .expect("unreported prefilter")
+                    ).expect("unreported prefilter")
                 });
-                let windows: Vec<Hit> = UNREP_PRE
-                    .find_iter(value)
-                    .map(|m| char_window(value, m.start(), m.end(), 64, 180))
-                    .collect();
+                let windows = UNREP_PRE.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 64, 180)).collect();
                 run_windowed(value, form, windows, &keep)
             }
             "cite.treaty" if TREATY_LITERALS.is_some() => {
-                // Take the first finishing literal, as a non-overlapping search would.
                 let mut end = 0;
                 let windows = trig_hits[TRIG_TREATY].iter().filter_map(|&(start, after)| {
                     if start < end { return None; }
@@ -856,118 +784,51 @@ pub(super) fn form_anchors(
                 let bytes = value.as_bytes();
                 let mut windows: Vec<Hit> = Vec::new();
                 let has_year_or_forthcoming = |s: &[u8]| -> bool {
-                    if s.windows(4).any(|w| {
-                        ((w[0] == b'1' && (b'6'..=b'9').contains(&w[1])) || (w[0] == b'2' && w[1] == b'0'))
-                            && w[2].is_ascii_digit()
-                            && w[3].is_ascii_digit()
-                    }) {
-                        return true;
-                    }
-                    s.len() >= 11
-                        && s.windows(2).any(|w| {
-                            (w[0] == b'f' || w[0] == b'F') && (w[1] == b'o' || w[1] == b'O')
-                        })
-                        && s.windows(11).any(|w| w.eq_ignore_ascii_case(b"forthcoming"))
+                    s.windows(4).any(is_4digit_year)
+                        || (s.len() >= 11 && s.windows(11).any(|w| w.eq_ignore_ascii_case(b"forthcoming")))
                 };
-                let mut skip_until = 0usize;
-                // Preserve non-overlapping editor cues when consecutive cues share a space.
-                let mut previous_end = 0;
+                let (mut skip_until, mut previous_end) = (0usize, 0usize);
                 for &(i, end) in &trig_hits[TRIG_BOOK] {
                     if i < previous_end { continue; }
                     previous_end = end;
                     if bytes[i] == b'(' {
-                        if i < skip_until {
-                            continue;
-                        }
+                        if i < skip_until { continue; }
                         let max_end = (i + 320).min(bytes.len());
-                        let mut j = i + 1;
-                        let mut found_close = None;
-                        while j < max_end {
-                            let b = bytes[j];
-                            if b == b')' {
-                                found_close = Some(j + 1);
-                                break;
+                        let Some(close) = bytes[i + 1..max_end].iter().position(|&b| b == b')' || b == b'\n' || b == b'(')
+                            .filter(|&rel| bytes[i + 1 + rel] == b')').map(|rel| i + 1 + rel + 1) else { continue };
+                        let inner = &bytes[i + 1..close - 1];
+                        let valid_open = inner.len() >= 6 && (inner[0].is_ascii_uppercase()
+                            || (inner[0].is_ascii_digit() && (inner.windows(4).any(|w| w == b"edn,") || inner.windows(5).any(|w| w == b"Press"))));
+                        let has_colon = inner.iter().position(|&b| b == b':').is_some_and(|p| p <= 60);
+                        let has_sig_prefix = inner.len() >= 6 && [
+                            "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
+                        ].iter().any(|p| inner.starts_with(p.as_bytes()));
+                        let shape_ok = valid_open && !has_sig_prefix && if !has_colon && !inner.windows(4).any(|w| w == b" ed.") {
+                            inner.len() <= 165 && {
+                                let tail_year = is_4digit_year(&inner[inner.len() - 4..])
+                                    || inner.ends_with(b"Press")
+                                    || inner[inner.len().saturating_sub(45)..].iter().rposition(|&b| b == b';').is_some_and(|rel| {
+                                        let before = &inner[..inner.len().saturating_sub(45) + rel];
+                                        let len = before.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1);
+                                        len >= 4 && is_4digit_year(&before[len - 4..len])
+                                    });
+                                tail_year && !inner_looks_like_court_date(&value[i + 1..close - 1]) && !in_case(i)
+                                    && !case_ranges().previous(i).is_some_and(|end| {
+                                        i - end < 32 && value[end..i].chars().filter(|c| c.is_alphabetic()).nth(1).is_none()
+                                            && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed")
+                                    })
                             }
-                            if b == b'\n' || b == b'(' {
-                                break;
-                            }
-                            j += 1;
+                        } else { has_year_or_forthcoming(inner) };
+                        if shape_ok {
+                            let ed = value[..i].trim_end_matches([' ', '\t', '.', ',']);
+                            let w_start = if ed.ends_with("ed") || ed.ends_with("Ed") { crate::text::line_window_start(value, i, 28) } else { i };
+                            windows.push(w_start..crate::text::line_window_end(value, close, 12));
                         }
-                        if let Some(close) = found_close {
-                            let inner = &bytes[i + 1..close - 1];
-                            let valid_open = inner.len() >= 6
-                                && (inner[0].is_ascii_uppercase()
-                                    || (inner[0].is_ascii_digit()
-                                        && (inner.windows(4).any(|w| w == b"edn,")
-                                            || inner.windows(5).any(|w| w == b"Press"))));
-                            let colon_pos = inner.iter().position(|&b| b == b':');
-                            let has_colon = colon_pos.is_some_and(|p| p <= 60);
-                            let has_ed_dot = inner.windows(4).any(|w| w == b" ed.");
-                            let is_year_at = |slice: &[u8]| -> bool {
-                                slice.len() == 4
-                                    && ((slice[0] == b'1' && (b'6'..=b'9').contains(&slice[1]))
-                                        || (slice[0] == b'2' && slice[1] == b'0'))
-                                    && slice[2].is_ascii_digit()
-                                    && slice[3].is_ascii_digit()
-                            };
-                            let has_sig_prefix = inner.len() >= 6
-                                && matches!(
-                                    &inner[..4],
-                                    b"See " | b"See," | b"Cf. " | b"E.g." | b"Comp" | b"Acco" | b"But " | b"Citi" | b"Quot" | b"Cont"
-                                )
-                                && [
-                                    "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
-                                ]
-                                .iter()
-                                .any(|p| inner.starts_with(p.as_bytes()));
-                            let shape_ok = valid_open
-                                && !has_sig_prefix
-                                && if !has_colon && !has_ed_dot {
-                                    if inner.len() > 165 {
-                                        false
-                                    } else {
-                                        let tail_year = is_year_at(&inner[inner.len() - 4..])
-                                            || inner.ends_with(b"Press")
-                                            || inner[inner.len().saturating_sub(45)..]
-                                                .iter()
-                                                .rposition(|&b| b == b';')
-                                                .is_some_and(|semi_rel| {
-                                                    let semi_pos = inner.len().saturating_sub(45) + semi_rel;
-                                                    let before_semi = &inner[..semi_pos];
-                                                    let trimmed = &before_semi[..before_semi.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1)];
-                                                    trimmed.len() >= 4 && is_year_at(&trimmed[trimmed.len() - 4..])
-                                                });
-                                        tail_year
-                                            && !inner_looks_like_court_date(&value[i + 1..close - 1])
-                                            && !in_case(i)
-                                            && !case_ranges().previous(i).is_some_and(|end| {
-                                                i - end < 32
-                                                    && value[end..i].chars().filter(|c| c.is_alphabetic()).nth(1).is_none()
-                                                    && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed")
-                                            })
-                                    }
-                                } else {
-                                    has_year_or_forthcoming(inner)
-                                };
-                            if shape_ok {
-                                let w_start = if value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed")
-                                    || value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("Ed")
-                                {
-                                    crate::text::line_window_start(value, i, 28)
-                                } else {
-                                    i
-                                };
-                                let w_end = crate::text::line_window_end(value, close, 12);
-                                windows.push(w_start..w_end);
-                            }
-                            skip_until = close;
-                        }
+                        skip_until = close;
                     } else {
-                        let idx = i;
-                        let w_start = crate::text::line_window_start(value, idx, 16);
-                        let w_end = crate::text::line_window_end(value, idx, 120);
-                        if has_year_or_forthcoming(&bytes[idx..w_end]) {
-                            windows.push(w_start..w_end);
+                        let w_end = crate::text::line_window_end(value, i, 120);
+                        if has_year_or_forthcoming(&bytes[i..w_end]) {
+                            windows.push(crate::text::line_window_start(value, i, 16)..w_end);
                         }
                     }
                 }
@@ -1084,7 +945,7 @@ pub(super) fn form_anchors(
             }
             _ => form.matches(value).into_iter()
                 .filter(|(hit, groups)| keep(hit, groups)).collect(),
-        };
+        } };
         found.extend(hits.into_iter().filter(|(hit, _)| holds_case(reason) || !in_case(hit.start))
             .filter_map(|(mut hit, groups)| {
                 // Compare the rule itself when two forms match. A sentence
@@ -1168,12 +1029,7 @@ pub(super) fn form_anchors(
             }
             let Some(end) = close else { continue };
             let inner = &bytes[open + 1..end - 1];
-            let has_year = inner.windows(4).any(|w| {
-                ((w[0] == b'1' && (b'8'..=b'9').contains(&w[1])) || (w[0] == b'2' && w[1] == b'0'))
-                    && w[2].is_ascii_digit()
-                    && w[3].is_ascii_digit()
-            });
-            if has_year && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
+            if inner.windows(4).any(is_4digit_year) && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
                 prev_end = end;
                 found.push(Anchor::new(open..end, (Authority::Case, "unreported_grammar")));
             }
