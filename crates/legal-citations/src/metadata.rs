@@ -650,7 +650,7 @@ fn parenthetical_at(text: &str, start: usize, limit: usize) -> Option<Range<usiz
     // already-open parenthetical closes (eyecite.process_parenthetical).
     for (offset, character) in text[open..].char_indices() {
         if offset > MAX_PARENTHETICAL || character == '\n'
-            && !(opening == '(' && text[open + 1..].starts_with(['“', '"', '‘', '\'']))
+            && !(opening == '(' && !text[open + offset + 1..].starts_with('\n'))
         {
             return None;
         }

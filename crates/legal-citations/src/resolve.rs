@@ -1083,6 +1083,12 @@ impl<'a, 't> Resolver<'a, 't> {
                 return Some(target.map_or((None, "ambiguous_name", None), |t| self.fit_target(citation, t, true)));
             }
         }
+        let is_demo = is_leg && citation.short_name.as_deref().is_some_and(|s| {
+            let low = s.to_ascii_lowercase();
+            ["that ", "this ", "such ", "said ", "ce ", "cet ", "cette ", "ledit ", "ladite "]
+                .iter().any(|p| low.starts_with(p))
+        });
+        if is_demo { return None; }
         let is_short_ref = citation.reasons.iter().any(|r| r == "short_form_mention" || r == "short_form_reference");
         if (is_leg && !citation.reasons.iter().any(|r| r == "bare_act_reference")) || is_short_ref {
             let name = citation.short_name.as_deref().filter(|_| !is_leg)
@@ -1129,8 +1135,9 @@ impl<'a, 't> Resolver<'a, 't> {
             self.citations[other].span.start < citation.span.start
                 && self.resolved[other].is_some()
         });
-        // Inference from proximity or frequency requires an explicit opt-in.
-        if !self.linking.principal_statute {
+        // Safe resolution handles unambiguous single-authority bare Act references;
+        // proximity/frequency inference across multiple statutes requires principal_statute.
+        if is_bare_prov && !self.linking.principal_statute {
             return None;
         }
         let matching_authorities: std::collections::BTreeSet<usize> = earlier
@@ -1156,12 +1163,19 @@ impl<'a, 't> Resolver<'a, 't> {
                     (Some(a), Some(b)) => a == b,
                     (None, None) => {
                         let end = self.citations[other].full_span.end.max(self.citations[other].span.end);
-                        end <= citation.span.start && citation.span.start.saturating_sub(end) <= 6_000
+                        end <= citation.span.start
+                            && citation.span.start.saturating_sub(end) <= 6_000
+                            && self.text.and_then(|t| t.get(end..citation.span.start)).is_none_or(|between| {
+                                !has_intervening_named_statute(between, citation.pinpoints.first().map(|p| p.kind))
+                            })
                     }
                     _ => false,
                 }
             });
             return (near_ok && fits(only)).then_some(only);
+        }
+        if !self.linking.principal_statute {
+            return None;
         }
         if is_bare_prov && !citation.pinpoints.is_empty() {
             let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key)

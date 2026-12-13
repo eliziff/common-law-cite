@@ -808,18 +808,41 @@ fn full_citation(
     citation
 }
 
+pub(super) fn title_matches_leg_short(authority: Authority, title: &str, content: &str) -> Option<String> {
+    if title_initials_match(title, content) {
+        return Some(content.to_owned());
+    }
+    if !authority.is_legislation() {
+        return None;
+    }
+    let clean = crate::text::without_article(content.trim().trim_matches(|c: char| "\"'“”‘’«»".contains(c))).trim();
+    let lower = clean.to_ascii_lowercase();
+    let is_noun = matches!(lower.as_str(),
+        "act" | "akta" | "loi" | "statute" | "ordinance" | "code" | "rule" | "rules" | "regulation" | "regulations");
+    (is_noun && legal_text::folded_words(title).iter().any(|w| w == &lower))
+        .then(|| content.trim().to_owned())
+}
+
 fn parenthetical_short_name(citation: &Citation) -> Option<(String, crate::Span)> {
+    let title = citation.style.as_ref().map(|s| s.text.as_str())
+        .or(citation.fields.instrument_title.as_deref())
+        .or_else(|| citation.authority.is_legislation().then_some(citation.span.text.as_str()))?;
+    parenthetical_short_name_for_title(citation, title)
+}
+
+fn parenthetical_short_name_for_title(citation: &Citation, title: &str) -> Option<(String, crate::Span)> {
     if citation.form != Form::Full
         || citation.explicit_short_name.is_some()
         || !matches!(citation.authority, Authority::Case | Authority::Statute | Authority::Regulation | Authority::Treaty | Authority::Constitution)
     {
         return None;
     }
-    let title_words = legal_text::folded_words(
-        citation.style.as_ref().map(|s| s.text.as_str()).or(citation.fields.instrument_title.as_deref())?,
-    );
+    let title_words = legal_text::folded_words(title);
     citation.parentheticals.iter().rev().find_map(|part| {
         let raw = (part.kind == crate::ParentheticalKind::Explanatory).then(|| part.content.trim())?;
+        if let Some(leg_short) = title_matches_leg_short(citation.authority, title, raw) {
+            return Some((leg_short, part.span.clone()));
+        }
         let words: Vec<&str> = raw.split_whitespace().collect();
         let french_art = matches!(words.first().copied(), Some("la" | "le" | "les"))
             || words.first().is_some_and(|w| w.starts_with("l'") || w.starts_with("l\u{2019}"));
@@ -842,7 +865,7 @@ fn parenthetical_short_name(citation: &Citation) -> Option<(String, crate::Span)
 /// Quotation marks can define the subject of the provision ("transit
 /// visa") instead of the enactment. Accept a name for the instrument,
 /// initials or a term drawn from the printed title.
-fn names_instrument(title: &str, label: &str) -> bool {
+pub(super) fn names_instrument(title: &str, label: &str) -> bool {
     let label = crate::text::without_article(label.trim());
     let initials = label.split_whitespace().next().unwrap_or_default();
     if !initials.is_empty() && initials.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
@@ -863,17 +886,18 @@ fn numbered_initials_match(title: &str, raw: &str) -> bool {
         })
 }
 
-fn title_initials_match(title: &str, raw: &str) -> bool {
+pub(super) fn title_initials_match(title: &str, raw: &str) -> bool {
     const SKIP: &[&str] = &[
         "UK", "NZ", "US", "USA", "EU", "UN", "CA", "CAN", "AUS", "CTH", "NSW", "VIC", "QLD",
         "WA", "SA", "TAS", "NT", "ACT", "IMP", "SCOT", "NI", "QC", "ON", "BC", "AB", "MB", "SK",
         "NB", "NS", "PE", "NL", "YT", "NU", "HL", "PC", "SC", "HC", "FC", "CF", "ED", "EDS",
         "SUPRA", "INFRA", "IBID", "ID", "EN", "FR", "CC", "SCA",
     ];
-    let head = [" Act", " Code", " Law", " Rules", " Order", " Regulation"]
-        .iter().find_map(|suffix| raw.strip_suffix(suffix)).unwrap_or(raw).trim();
+    let stripped = crate::text::without_article(raw.trim()).trim();
+    let head = [" Act", " Code", " Law", " Rules", " Order", " Regulation", " Statute", " Ordinance"]
+        .iter().find_map(|suffix| stripped.strip_suffix(suffix)).unwrap_or(stripped).trim();
     if !(2..=10).contains(&head.len())
-        || !head.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        || !head.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
         || head.bytes().filter(u8::is_ascii_uppercase).count() < 2
         || SKIP.contains(&head)
         || head.bytes().all(|b| matches!(b, b'I' | b'V' | b'X'))
@@ -1167,6 +1191,40 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
     }
     });
     let mut citations = join_links(text, join_legislation(text, citations));
+    // Propagate style title across adjacent parallel citations so a trailing parallel carrying a short-form
+    // parenthetical (e.g. `85 SATC 529 (United Manganese I)`) resolves against the cluster style.
+    for i in 0..citations.len() {
+        if citations[i].form != Form::Full || citations[i].explicit_short_name.is_some()
+            || citations[i].style.is_some() || citations[i].parentheticals.is_empty()
+        {
+            continue;
+        }
+        let auth = citations[i].authority;
+        let mut cursor = citations[i].full_span.start;
+        let mut cluster_title: Option<String> = None;
+        for prev in citations[..i].iter().rev() {
+            if prev.form != Form::Full || prev.authority != auth || prev.full_span.end > cursor {
+                break;
+            }
+            let gap = &text[prev.full_span.end..cursor];
+            if !gap.trim_matches(|c: char| matches!(c, ',' | ';' | ' ' | '\t' | '\n')).is_empty()
+                || gap.contains("\n\n")
+            {
+                break;
+            }
+            if let Some(title) = prev.style.as_ref().map(|s| &s.text).or(prev.fields.instrument_title.as_ref()) {
+                cluster_title = Some(title.clone());
+                break;
+            }
+            cursor = prev.full_span.start;
+        }
+        if let Some(title) = cluster_title {
+            if let Some((short, span)) = parenthetical_short_name_for_title(&citations[i], &title) {
+                citations[i].explicit_short_name = Some(short);
+                citations[i].fields.explicit_short_span = Some(span);
+            }
+        }
+    }
     citations = expand_ditto_reporter_id(text, citations);
     if enrich {
         let references = crate::prof::measure(&crate::prof::CASE_NAME_REFS_NS, || {

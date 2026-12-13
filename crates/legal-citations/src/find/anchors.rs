@@ -521,8 +521,9 @@ fn no_report(value: &str, hit: Hit) -> bool {
         && after.strip_prefix(", ").is_some_and(|rest| modern_year(&rest[..digits(rest)]));
     // A group after a thousands separator is three digits; a year after a comma with no space is the next citation's
     // ("2007 CarswellNS 470,2007 NSSM 64").
-    let thousands = value[..hit.start].strip_suffix(',').is_some_and(|rest| rest.ends_with(|c: char| c.is_ascii_digit()))
-            && digits(&value[hit.start..]) == 3
+    let thousands = value[..hit.start].strip_suffix(',').is_some_and(|rest| {
+            (1..=3).contains(&rest.bytes().rev().take_while(u8::is_ascii_digit).count())
+        }) && digits(&value[hit.start..]) == 3
         || after.strip_prefix(',').is_some_and(|rest| digits(rest) == 3);
     let leader = before.ends_with("...") || before.ends_with('\u{2026}');
     let mut parts = value[hit.clone()].split_whitespace();

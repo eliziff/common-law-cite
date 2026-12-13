@@ -69,8 +69,29 @@ fn name_reference(
     citation.style = Some(span(text, title));
     citation.short_name = Some(text[name].to_owned());
     citation.full_span = span(text, written.start..tail.end.max(written.end));
+    let short = tail.short.take();
+    let short_span = tail.short_span.take();
     apply_tail(&mut citation, &mut tail);
+    if short.is_some() {
+        citation.explicit_short_name = short;
+        citation.fields.explicit_short_span = short_span;
+    }
     citation
+}
+
+fn trailing_short_form(
+    text: &str, name_end: usize, name_text: &str, authority: Authority, limit: usize,
+) -> Option<(String, crate::Span)> {
+    let paren_range = metadata::citation_parenthetical(text, name_end, limit)?;
+    if !text[name_end..paren_range.start].trim_matches(|c: char| super::javascript_whitespace(c) || c == ',').is_empty() {
+        return None;
+    }
+    let content = text[paren_range.start + 1..paren_range.end - 1].trim();
+    let short = metadata::defined_short_form(content)
+        .filter(|s| !authority.is_legislation() || super::names_instrument(name_text, s))
+        .map(str::to_owned)
+        .or_else(|| super::title_matches_leg_short(authority, name_text, content))?;
+    Some((short, span(text, paren_range)))
 }
 
 /// A provision linked with "of" owns the title even when a comma and
@@ -83,6 +104,12 @@ fn leading_provision(
     let (pin, pins) = metadata::pre_of_locator(text, floor, name.start)?;
     let mut tail = metadata::Tail { end: name.end, ..Default::default() };
     tail.append_group(text, pin.start, pins, pin.end);
+    let limit = taken.next_start(name.end, crate::text::line_window_end(text, name.end, 120));
+    if let Some((short, short_span)) = trailing_short_form(text, name.end, &text[name.clone()], authority, limit) {
+        tail.end = short_span.end;
+        tail.short = Some(short);
+        tail.short_span = Some(short_span);
+    }
     let written = pin.start..name.end;
     Some(name_reference(text, name, written, authority, "pre_of_named_source", tail))
 }
@@ -830,7 +857,15 @@ fn provision_reference(
         let name_end = name_start + name.len();
         let mut c = blank_citation(text, Form::Reference, authority, start..name_end, reason);
         c.style = Some(span(text, name_start..name_end));
-        if reason != "bare_act_reference" { c.short_name = Some(name.to_owned()); }
+        if reason != "bare_act_reference" {
+            c.short_name = Some(name.to_owned());
+            let short_limit = crate::text::line_window_end(text, name_end, 120).min(limit);
+            if let Some((short, short_span)) = trailing_short_form(text, name_end, name, authority, short_limit) {
+                c.full_span = span(text, start..short_span.end);
+                c.explicit_short_name = Some(short);
+                c.fields.explicit_short_span = Some(short_span);
+            }
+        }
         c
     } else if let Some(title) = title_before_pin(text, start, taken.previous_end(start)) {
         let mut c = blank_citation(text, Form::Reference, Authority::Statute, title.start..end, "short_form_reference");
