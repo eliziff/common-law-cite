@@ -277,6 +277,33 @@ pub(crate) fn from_form(
     };
     let core = &text[span.clone()];
     match reason {
+        "foreign_statute_grammar" if form_id == "cite.foreign.titled-statute" => {
+            if get_raw("chapter").is_some() {
+                return None;
+            }
+            let mut reading = Reading::new(authority, None, reason);
+            reading.fields.year = get("year");
+            reading.jurisdiction = get_raw("jur_code").and_then(|code| {
+                Some(match code.trim() {
+                    "Cth" | "Austl" | "Commonwealth" | "New South Wales" | "NSW"
+                        | "Victoria" | "Vic" | "Queensland" | "Qld"
+                        | "South Australia" | "SA" | "Western Australia" | "WA"
+                        | "Tasmania" | "Tas" | "Northern Territory" | "NT" | "ACT" => "au",
+                    "UK" | "U.K." | "NI" | "N Ireland" | "NIreland" | "Scot" | "Wales" | "Eng" => "uk",
+                    "NZ" => "nz",
+                    "S Afr" | "SAfr" => "za",
+                    "Ire" | "Ireland" => "ie",
+                    "India" => "in",
+                    "HK" => "hk",
+                    "Sing" => "sg",
+                    "Jam" => "carib",
+                    "Kenya" => "ke",
+                    "Nigeria" => "ng",
+                    _ => return None,
+                }.to_owned())
+            });
+            Some(reading)
+        }
         "foreign_statute_grammar" if form_id == "cite.foreign.eu" => {
             let mut reading = Reading::plain(authority, reason, relaxed);
             reading.fields.series = get("eu_series");

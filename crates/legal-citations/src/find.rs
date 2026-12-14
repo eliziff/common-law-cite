@@ -1391,8 +1391,15 @@ fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
         // What a titled Act is enacted as is its source, not another authority ("Constitution Act,
         // 1982, s 35, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"); the short form and
         // parentheticals written after that source are the Act's ("… c 11 [Charter]").
-        let being = gap.trim_matches(javascript_whitespace).strip_prefix(',').map(|rest| rest.trim_start_matches(javascript_whitespace))
-            .is_some_and(|rest| matches!(rest, "being" | "constituant" | "soit"));
+        let being = gap.trim_matches(javascript_whitespace)
+            .strip_prefix(',')
+            .map(|rest| rest.trim_start_matches(javascript_whitespace))
+            .is_some_and(|rest| {
+                matches!(rest, "being" | "constituant" | "soit")
+                    || ((rest.starts_with("being ") || rest.starts_with("constituant ") || rest.starts_with("soit "))
+                        && !rest.contains(['.', ';', '\n'])
+                        && (rest.contains("Schedule") || rest.contains("Appendix") || rest.contains("annexe") || rest.contains("Annexe")))
+            });
         if titled && being {
             previous.full_span = span(text, previous.full_span.start..citation.full_span.end);
             previous.explicit_short_name = previous.explicit_short_name.take().or(citation.explicit_short_name);

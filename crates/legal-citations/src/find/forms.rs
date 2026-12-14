@@ -973,7 +973,7 @@ pub(super) fn form_anchors(
                 // anchored on the shared `STATUTE_SUFFIX_ANCHOR` (avoids 598-char backtracking NFA).
                 static FOREIGN_JUR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
                     regex::Regex::new(
-                        r"^(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?:1[6-9]|20)\d{2})?\s*\((?:UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*\d{1,4})?"
+                        r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
                     ).expect("foreign jur tail")
                 });
                 let mut out = Vec::new();
@@ -991,29 +991,48 @@ pub(super) fn form_anchors(
                     {
                         continue;
                     }
-                    let Some(tm) = FOREIGN_JUR_TAIL.find(tail_slice) else {
+                    let Some(caps) = FOREIGN_JUR_TAIL.captures(tail_slice) else {
                         continue;
                     };
+                    let (Some(tm), Some(noun_m), Some(jc_m)) =
+                        (caps.get(0), caps.name("noun"), caps.name("jur_code"))
+                    else {
+                        continue;
+                    };
+                    let act_end = anchor.start + noun_m.end();
                     let hit_end = anchor.start + tm.end();
                     let floor = crate::text::line_window_start(value, anchor.start, 200)
                         .max(prev_end);
-                    let before = value[floor..anchor.start].trim_end_matches([' ', '\t']);
-                    let rel = super::walk_backwards_title(
-                        before,
-                        15,
-                        true,
-                        |w| {
-                            w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                                && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-'))
-                        },
-                        |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in" | "against"),
-                    );
-                    let title_start = floor + rel;
+                    let styled = statute_style_start_above(value, act_end, floor);
+                    let title_start = if styled < anchor.start {
+                        styled
+                    } else {
+                        let before = value[floor..anchor.start].trim_end_matches([' ', '\t']);
+                        floor + super::walk_backwards_title(
+                            before,
+                            15,
+                            true,
+                            |w| {
+                                w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                                    && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-'))
+                            },
+                            |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in" | "against"),
+                        )
+                    };
                     if title_start < anchor.start {
                         let hit = title_start..hit_end;
-                        if keep(&hit, &[]) {
+                        let mut groups = vec![
+                            ("jur_code", anchor.start + jc_m.start()..anchor.start + jc_m.end()),
+                        ];
+                        if let Some(y) = caps.name("year") {
+                            groups.push(("year", anchor.start + y.start()..anchor.start + y.end()));
+                        }
+                        if let Some(ch) = caps.name("chapter") {
+                            groups.push(("chapter", anchor.start + ch.start()..anchor.start + ch.end()));
+                        }
+                        if keep(&hit, &groups) {
                             prev_end = hit_end;
-                            out.push((hit, Vec::new()));
+                            out.push((hit, groups));
                         }
                     }
                 }
