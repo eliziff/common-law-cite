@@ -13,6 +13,8 @@ use std::{
 };
 
 pub(super) const SCHEMA: &str = include_str!("gold.schema.json");
+#[allow(dead_code)]
+pub(super) const OPENAI_SCHEMA: &str = include_str!("gold.openai.schema.json");
 const PRIMARY: &[&str] = &["name", "cite", "pin", "short"];
 const DETAILS: &[&str] = &[
     "court",

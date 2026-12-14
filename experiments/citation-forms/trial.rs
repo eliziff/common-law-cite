@@ -2,6 +2,7 @@
 use super::{corpus, lines::format_numbered_lines, packet, prompt, responses, types::*, Result};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs, num::NonZeroUsize, path::Path, sync::Mutex};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
 const MODEL: &str = "opus";
 
@@ -82,33 +83,46 @@ pub(super) fn preview(bench: &Path, j: &str, id: &str) -> Result<String> {
     Ok(render(&row, &doc.text))
 }
 
-pub(super) fn opus(bench: &Path, j: String, id: String, effort: &str) -> Result<()> {
+pub(super) fn annotate_one(bench: &Path, j: String, id: String, model: &str, effort: &str) -> Result<()> {
     let (row, doc) = source(bench, &j, &id)?;
     let dir = responses::new_run(&bench.join("local-data/gold-responses"))?;
-    annotate(&dir, &row, &doc, effort)
+    annotate(&dir, &row, &doc, model, effort)
 }
 
-fn annotate(dir: &Path, row: &ManifestRow, doc: &LoadedDoc, effort: &str) -> Result<()> {
+fn annotate(dir: &Path, row: &ManifestRow, doc: &LoadedDoc, model: &str, effort: &str) -> Result<()> {
     let prompt = render(row, &doc.text);
     let run = Run {
         jurisdiction: row.jurisdiction.clone(),
         doc: row.id.clone(),
         sha256: doc.sha256.clone(),
-        model: MODEL.into(),
+        model: model.into(),
         effort: effort.into(),
     };
     eprintln!("Saving to {}", dir.display());
     responses::save(&dir.join("run.json"), &serde_json::to_vec(&run)?)?;
     responses::save(&dir.join("prompt.txt"), prompt.as_bytes())?;
     responses::save(&dir.join("schema.json"), packet::SCHEMA.as_bytes())?;
-    let n = responses::claude(
-        &prompt,
-        &run.model,
-        &run.effort,
-        packet::SCHEMA,
-        &dir.join("gold.json"),
-        |raw| packet::check(&doc.text, raw),
-    )?;
+    let n = if model.starts_with("gpt-") {
+        let schema_path = dir.join("schema.openai.json");
+        responses::save(&schema_path, packet::OPENAI_SCHEMA.as_bytes())?;
+        responses::codex(
+            &prompt,
+            &run.model,
+            &run.effort,
+            &schema_path,
+            &dir.join("gold.json"),
+            |raw| packet::check(&doc.text, raw),
+        )?
+    } else {
+        responses::claude(
+            &prompt,
+            &run.model,
+            &run.effort,
+            packet::SCHEMA,
+            &dir.join("gold.json"),
+            |raw| packet::check(&doc.text, raw),
+        )?
+    };
     println!("{}: {n} checked mentions", run.doc);
     Ok(())
 }
@@ -178,18 +192,29 @@ fn quota_refusal(bytes: &[u8]) -> bool {
             .is_some_and(|s| s.trim_start().starts_with('{'))
 }
 
-pub(super) fn batch(bench: &Path, workers: NonZeroUsize, effort: &str) -> Result<()> {
+pub(super) fn batch(
+    bench: &Path,
+    workers: NonZeroUsize,
+    model: &str,
+    effort: &str,
+    limit: Option<usize>,
+) -> Result<()> {
     let root = bench.join("local-data/gold-responses/version3");
     fs::create_dir_all(&root)?;
     let config = serde_json::json!({
         "origin": "machine_test", "run_id": "common-law-cite-version3",
         "prompt_sha256": corpus::sha256_hex(include_bytes!("prompt.txt")),
         "schema_sha256": corpus::sha256_hex(packet::SCHEMA.as_bytes()),
-        "model": MODEL, "effort": effort
+        "model": model, "effort": effort
     });
-    let meta = root.join("batch.json");
+    let meta_name = if model == MODEL && effort == "high" {
+        "batch.json".to_owned()
+    } else {
+        format!("batch.{model}.{effort}.json")
+    };
+    let meta = root.join(meta_name);
     if meta.try_exists()? {
-        if serde_json::from_slice::<serde_json::Value>(&fs::read(meta)?)? != config {
+        if serde_json::from_slice::<serde_json::Value>(&fs::read(&meta)?)? != config {
             return Err("version3 run configuration changed".into());
         }
     } else {
@@ -198,7 +223,7 @@ pub(super) fn batch(bench: &Path, workers: NonZeroUsize, effort: &str) -> Result
     let existing = existing_rows(&bench.join("public/gold/version3"))?;
     let mut queue = Vec::new();
     let mut deferred = Vec::new();
-    let mut rejected = 0;
+    let mut rejected = 0usize;
     for (j, item) in sample(bench)? {
         let dir = root.join(&item.doc);
         if existing.contains_key(&item.doc) || dir.join("gold.json").try_exists()? {
@@ -207,7 +232,7 @@ pub(super) fn batch(bench: &Path, workers: NonZeroUsize, effort: &str) -> Result
         if !dir.try_exists()? {
             queue.push((j, item, dir, false));
         } else if dir.join("gold.provider.json").try_exists()?
-            && quota_refusal(&fs::read(dir.join("gold.provider.json"))?)
+            && (model != MODEL || quota_refusal(&fs::read(dir.join("gold.provider.json"))?))
         {
             deferred.push((j, item, dir, true));
         } else {
@@ -215,19 +240,31 @@ pub(super) fn batch(bench: &Path, workers: NonZeroUsize, effort: &str) -> Result
         }
     }
     println!(
-        "{} untried, {} rate-limited, {rejected} need review",
+        "{} untried, {} retryable, {rejected} need review (limit={limit:?})",
         queue.len(),
         deferred.len()
     );
     let todo = Mutex::new(queue.into_iter().chain(deferred));
     let failures = Mutex::new(rejected);
-    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let accepted = AtomicUsize::new(0);
+    let reserved = AtomicUsize::new(0);
+    let stopped = AtomicBool::new(false);
     std::thread::scope(|s| {
         for _ in 0..workers.get() {
             s.spawn(|| {
-                use std::sync::atomic::Ordering::Relaxed;
                 while !stopped.load(Relaxed) {
+                    if let Some(cap) = limit {
+                        if reserved
+                            .try_update(Relaxed, Relaxed, |r| (r < cap).then_some(r + 1))
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
                     let Some((j, item, dir, retry)) = todo.lock().unwrap().next() else {
+                        if limit.is_some() {
+                            reserved.fetch_sub(1, Relaxed);
+                        }
                         break;
                     };
                     let attempt = || -> Result<()> {
@@ -240,26 +277,42 @@ pub(super) fn batch(bench: &Path, workers: NonZeroUsize, effort: &str) -> Result
                             fs::rename(&dir, archive.join(&item.doc))?;
                         }
                         fs::create_dir(&dir)?;
-                        annotate(&dir, &row, &doc, effort)
+                        annotate(&dir, &row, &doc, model, effort)
                     };
-                    if let Err(e) = attempt() {
-                        eprintln!("{}: {e}", item.doc);
-                        *failures.lock().unwrap() += 1;
-                        // A rejected annotation is local to the document. Stop issuing
-                        // requests on provider, quota or storage failures.
-                        if fs::read(dir.join("gold.provider.json"))
-                            .ok()
-                            .and_then(|bytes| responses::payload(&bytes).ok())
-                            .is_none()
-                        {
-                            stopped.store(true, Relaxed);
+                    match attempt() {
+                        Ok(()) => {
+                            let done = accepted.fetch_add(1, Relaxed) + 1;
+                            if let Some(cap) = limit.filter(|&cap| done >= cap) {
+                                println!("Reached limit {cap} accepted docs");
+                            }
+                        }
+                        Err(e) => {
+                            if limit.is_some() {
+                                reserved.fetch_sub(1, Relaxed);
+                            }
+                            eprintln!("{}: {e}", item.doc);
+                            *failures.lock().unwrap() += 1;
+                            // A rejected annotation is local to the document. Stop issuing
+                            // requests on provider, quota or storage failures.
+                            if fs::read(dir.join("gold.provider.json"))
+                                .ok()
+                                .and_then(|bytes| responses::payload(&bytes).ok())
+                                .is_none()
+                            {
+                                stopped.store(true, Relaxed);
+                            }
                         }
                     }
                 }
             });
         }
     });
+    let done = accepted.into_inner();
     let n = failures.into_inner().unwrap();
+    println!("Batch summary: {done} accepted, {n} rejected/review");
+    if limit.is_some_and(|cap| done >= cap) {
+        return Ok(());
+    }
     if n != 0 {
         return Err(format!("{n} attempted documents without accepted gold").into());
     }

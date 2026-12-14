@@ -125,20 +125,41 @@ fn files(dir: &Path, ext: &str) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn take_effort(args: impl Iterator<Item = String>) -> Result<(String, Vec<String>)> {
+struct Opts {
+    model: String,
+    effort: String,
+    limit: Option<usize>,
+    rest: Vec<String>,
+}
+
+fn take_opts(mut iter: impl Iterator<Item = String>) -> Result<Opts> {
+    let mut model = "opus".to_owned();
     let mut effort = "high".to_owned();
+    let mut limit = None;
     let mut rest = Vec::new();
-    let mut iter = args;
     while let Some(arg) = iter.next() {
         if arg == "--effort" {
             effort = iter.next().ok_or("missing effort value")?;
         } else if let Some(val) = arg.strip_prefix("--effort=") {
             effort = val.to_owned();
+        } else if arg == "--model" {
+            model = iter.next().ok_or("missing model value")?;
+        } else if let Some(val) = arg.strip_prefix("--model=") {
+            model = val.to_owned();
+        } else if arg == "--limit" {
+            limit = Some(iter.next().ok_or("missing limit value")?.parse()?);
+        } else if let Some(val) = arg.strip_prefix("--limit=") {
+            limit = Some(val.parse()?);
         } else {
             rest.push(arg);
         }
     }
-    Ok((effort, rest))
+    Ok(Opts {
+        model,
+        effort,
+        limit,
+        rest,
+    })
 }
 
 fn main() -> Result<()> {
@@ -154,23 +175,23 @@ fn main() -> Result<()> {
             return Ok(());
         }
         Some("opus") => {
-            let (effort, rest) = take_effort(args)?;
-            let mut it = rest.into_iter();
+            let opts = take_opts(args)?;
+            let mut it = opts.rest.into_iter();
             let jur = it.next().ok_or("missing jurisdiction")?;
             let id = it.next().ok_or("missing document ID")?;
             if it.next().is_some() {
-                return Err("usage: opus <jurisdiction> <document-id> [--effort <level>]".into());
+                return Err("usage: opus <jurisdiction> <document-id> [--model <m>] [--effort <level>]".into());
             }
-            return trial::opus(&bench, jur, id, &effort);
+            return trial::annotate_one(&bench, jur, id, &opts.model, &opts.effort);
         }
-        Some("opus-batch") => {
-            let (effort, rest) = take_effort(args)?;
-            let mut it = rest.into_iter();
+        Some("opus-batch" | "batch") => {
+            let opts = take_opts(args)?;
+            let mut it = opts.rest.into_iter();
             let workers = it.next().ok_or("missing worker count")?.parse()?;
             if it.next().is_some() {
-                return Err("usage: opus-batch <workers> [--effort <level>]".into());
+                return Err("usage: batch <workers> [--model <m>] [--effort <level>] [--limit <n>]".into());
             }
-            return trial::batch(&bench, workers, &effort);
+            return trial::batch(&bench, workers, &opts.model, &opts.effort, opts.limit);
         }
         Some("collect") => return trial::collect(&bench),
         Some("replay") => {
@@ -217,7 +238,7 @@ fn main() -> Result<()> {
         Some("sample") => fs::create_dir_all(&out)?,
         _ => {
             return Err(
-                "choose gold, study, opinions, sample, check, prompt, replay, collect, opus or opus-batch".into(),
+                "choose gold, study, opinions, sample, check, prompt, replay, collect, opus, opus-batch or batch".into(),
             )
         }
     }

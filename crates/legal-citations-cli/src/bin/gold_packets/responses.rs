@@ -54,6 +54,83 @@ fn find_claude_exe() -> PathBuf {
     })
 }
 
+#[allow(dead_code)]
+fn find_codex_command() -> Command {
+    if let Ok(appdata) = env::var("APPDATA") {
+        let js = PathBuf::from(&appdata)
+            .join("npm")
+            .join("node_modules")
+            .join("@openai")
+            .join("codex")
+            .join("bin")
+            .join("codex.js");
+        if js.is_file() {
+            let mut cmd = Command::new("node");
+            cmd.arg(js);
+            return cmd;
+        }
+    }
+    Command::new("codex")
+}
+
+fn strip_null_optionals(raw: &str) -> Result<String, String> {
+    let mut val: serde_json::Value =
+        serde_json::from_str(raw).map_err(|e| format!("parse Codex JSON: {e}"))?;
+    if let Some(mentions) = val.get_mut("mentions").and_then(|v| v.as_array_mut()) {
+        for m in mentions {
+            if let Some(obj) = m.as_object_mut() {
+                if obj.get("role").is_some_and(serde_json::Value::is_null) {
+                    obj.remove("role");
+                }
+                for flag in ["internal", "quoted"] {
+                    if obj.get(flag).is_some_and(|v| v.is_null() || v == false) {
+                        obj.remove(flag);
+                    }
+                }
+            }
+        }
+    }
+    serde_json::to_string(&val).map_err(|e| format!("serialize Codex JSON: {e}"))
+}
+
+#[allow(dead_code)]
+pub(super) fn codex<T>(
+    prompt: &str,
+    m: &str,
+    eff: &str,
+    schema_path: &Path,
+    path: &Path,
+    check: impl FnOnce(&str) -> Result<T, String>,
+) -> Result<T, String> {
+    let mut cmd = find_codex_command();
+    cmd.args([
+        "--no-daemon",
+        "exec",
+        "--ephemeral",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "-s",
+        "read-only",
+        "--skip-git-repo-check",
+        "--json",
+        "-m",
+        m,
+    ]);
+    if !eff.is_empty() {
+        cmd.args(["-c", &format!("model_reasoning_effort={eff}")]);
+    }
+    let schema_arg = schema_path
+        .to_str()
+        .ok_or_else(|| format!("non-UTF8 schema path: {}", schema_path.display()))?;
+    cmd.args(["--output-schema", schema_arg, "-"]);
+    let stdout = capture(cmd, prompt, &path.with_extension("provider.json"))?;
+    let raw = payload(&stdout)?;
+    let checked = check(&raw)?;
+    save(path, raw.as_bytes())?;
+    Ok(checked)
+}
+
+#[allow(dead_code)]
 pub(super) fn claude<T>(
     prompt: &str,
     m: &str,
@@ -123,28 +200,62 @@ pub(super) fn payload(stdout: &[u8]) -> Result<String, String> {
         result: Option<String>,
     }
     if !stdout.trim_ascii_start().starts_with(b"{") {
-        return Err("expected a Claude response object".into());
+        return Err("expected a provider response object".into());
     }
-    let envelope: Envelope<'_> =
-        serde_json::from_slice(stdout).map_err(|e| format!("parse Claude response: {e}"))?;
-    if envelope.is_error {
-        return Err(envelope
-            .result
-            .unwrap_or_else(|| "Claude returned is_error".into()));
-    }
-    if let Some(output) = envelope.structured_output {
-        if let Some(result) = envelope.result.as_deref().map(str::trim) {
-            if result.starts_with('{') && result != output.get() {
-                return Err(
-                    "Claude result and structured output disagree, see archived response".into(),
-                );
-            }
+    if let Ok(envelope) = serde_json::from_slice::<Envelope<'_>>(stdout) {
+        if envelope.is_error {
+            return Err(envelope
+                .result
+                .unwrap_or_else(|| "Claude returned is_error".into()));
         }
-        return Ok(output.get().to_owned());
+        if let Some(output) = envelope.structured_output {
+            if let Some(result) = envelope.result.as_deref().map(str::trim) {
+                if result.starts_with('{') && result != output.get() {
+                    return Err(
+                        "Claude result and structured output disagree, see archived response".into(),
+                    );
+                }
+            }
+            return Ok(output.get().to_owned());
+        }
+        return envelope
+            .result
+            .ok_or_else(|| "missing Claude output".into());
     }
-    envelope
-        .result
-        .ok_or_else(|| "missing Claude output".into())
+    let text = std::str::from_utf8(stdout)
+        .map_err(|e| format!("parse provider response as UTF-8: {e}"))?;
+    let mut message: Option<String> = None;
+    let mut error: Option<String> = None;
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(line) else {
+            return Err("expected a Claude response or Codex JSONL event stream".into());
+        };
+        match event.get("type").and_then(|v| v.as_str()) {
+            Some("item.completed") => {
+                let item = &event["item"];
+                if item.get("type").and_then(|v| v.as_str()) == Some("agent_message") {
+                    if let Some(s) = item.get("text").and_then(|v| v.as_str()) {
+                        message = Some(s.to_owned());
+                    }
+                }
+            }
+            Some("turn.failed") => {
+                if let Some(msg) = event["error"].get("message").and_then(|v| v.as_str()) {
+                    error = Some(msg.to_owned());
+                }
+            }
+            Some("error") => {
+                if let Some(msg) = event.get("message").and_then(|v| v.as_str()) {
+                    error = Some(msg.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(msg) = message {
+        return strip_null_optionals(&msg);
+    }
+    Err(error.unwrap_or_else(|| "missing Codex agent_message output".into()))
 }
 
 #[cfg(test)]
@@ -170,5 +281,25 @@ mod tests {
         ] {
             assert!(payload(raw.as_bytes()).is_err());
         }
+    }
+
+    #[test]
+    fn decodes_codex_jsonl_and_strips_null_optionals() {
+        let jsonl = concat!(
+            r#"{"type":"thread.started","thread_id":"t1"}"#, "\n",
+            r#"{"type":"item.completed","item":{"id":"i1","type":"agent_message","text":"{\"authorities\":[{\"id\":1,\"type\":\"case\"}],\"mentions\":[{\"auth\":1,\"role\":\"intro\",\"internal\":false,\"quoted\":null,\"line\":1,\"text\":\"<cite>2020 SCC 1</cite>\"},{\"auth\":null,\"role\":null,\"internal\":true,\"quoted\":true,\"line\":2,\"text\":\"<pin>at 4</pin>\"}]}"}}"#, "\n",
+            r#"{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":0,"output_tokens":20}}"#, "\n",
+        );
+        let decoded = payload(jsonl.as_bytes()).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&decoded).unwrap();
+        let m0 = v["mentions"][0].as_object().unwrap();
+        assert_eq!(m0.get("role").and_then(|x| x.as_str()), Some("intro"));
+        assert!(!m0.contains_key("internal"));
+        assert!(!m0.contains_key("quoted"));
+        let m1 = v["mentions"][1].as_object().unwrap();
+        assert!(m1.get("auth").is_some_and(|x| x.is_null()));
+        assert!(!m1.contains_key("role"));
+        assert_eq!(m1.get("internal").and_then(|x| x.as_bool()), Some(true));
+        assert_eq!(m1.get("quoted").and_then(|x| x.as_bool()), Some(true));
     }
 }
