@@ -728,7 +728,7 @@ impl<'a, 't> Resolver<'a, 't> {
             "act" | "the act" | "code" | "the code" | "rules" | "the rules" | "rule"
                 | "regulation" | "regulations" | "statute" | "ordinance" | "order" | "bill"
                 | "according to" | "see" | "see also" | "cf" | "compare" | "supra" | "infra"
-                | "above" | "below"
+                | "above" | "below" | "cited above" | "cited below"
         ) {
             return (None, "generic_hint");
         }

@@ -274,22 +274,31 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
     (pos, false, has_comma)
 }
 
-/// Match `(?:\([A-Za-z0-9.]{1,5}\))+` at start of `s`, returning consumed bytes.
+/// Match `(?:\(\s*[A-Za-z0-9.]{1,5}\s*\))+` at start of `s`, returning consumed bytes.
+/// Horizontal whitespace inside parentheses is allowed (e.g. EU `(a )`), never newlines.
 fn parse_paren_subs(s: &str) -> usize {
     let b = s.as_bytes();
     let mut pos = 0usize;
     while b.get(pos) == Some(&b'(') {
-        let mut inner = 0usize;
-        while inner < 5 {
-            let Some(&ch) = b.get(pos + 1 + inner) else { break };
+        let mut cursor = pos + 1;
+        while matches!(b.get(cursor), Some(b' ' | b'\t')) {
+            cursor += 1;
+        }
+        let token_start = cursor;
+        while cursor - token_start < 5 {
+            let Some(&ch) = b.get(cursor) else { break };
             if ch.is_ascii_alphanumeric() || ch == b'.' {
-                inner += 1;
+                cursor += 1;
             } else {
                 break;
             }
         }
-        if inner >= 1 && b.get(pos + 1 + inner) == Some(&b')') {
-            pos += 2 + inner;
+        let token_len = cursor - token_start;
+        while matches!(b.get(cursor), Some(b' ' | b'\t')) {
+            cursor += 1;
+        }
+        if token_len >= 1 && b.get(cursor) == Some(&b')') {
+            pos = cursor + 1;
         } else {
             break;
         }
@@ -347,12 +356,15 @@ fn parse_roman_page(s: &str) -> Option<usize> {
 pub(crate) fn spaced_subdivisions(s: &str) -> usize {
     let mut rest = s;
     while let Some(inner) = rest.trim_start().strip_prefix('(') {
-        let Some(end) = inner.as_bytes().iter().take(5).position(|&c| c == b')') else { break };
-        let item = &inner[..end];
-        if !(end == 1 && item.as_bytes()[0].is_ascii_alphabetic()
-            || (1..=3).contains(&end) && item.as_bytes()[0].is_ascii_digit()
+        let Some(end) = inner.as_bytes().iter().take(8).position(|&c| c == b')') else { break };
+        let raw = &inner[..end];
+        if raw.contains(['\n', '\r']) { break; }
+        let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
+        let len = item.len();
+        if !(len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
+            || (1..=3).contains(&len) && item.as_bytes()[0].is_ascii_digit()
                 && item.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
-            || parse_roman_page(item) == Some(end))
+            || !item.is_empty() && parse_roman_page(item) == Some(len))
         {
             break;
         }

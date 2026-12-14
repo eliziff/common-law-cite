@@ -1027,4 +1027,52 @@ fn round2_statute_si_of_year_and_clustering() {
     assert_eq!(bna_ref.antecedent, None, "must abstain when contrasting with 1930 Act: {ca_out:#?}");
 }
 
+#[test]
+fn round3_spaced_pinpoints_cap_series_and_cited_above() {
+    let eu_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["int".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let eu_text = "Pursuant to Article 13(2)(a ) of Regulation No 1408/71 and Article 73(1 ) of Regulation No 1408/71, see judgment cited above.";
+    let eu_out = legal_citations::extract(eu_text, &eu_opts);
+    assert!(
+        eu_out.iter().any(|c| c.full_span.text == "Article 13(2)(a ) of Regulation No 1408/71"),
+        "expected full pre-of pinpoint for Article 13(2)(a ): {eu_out:#?}"
+    );
+    assert!(
+        eu_out.iter().any(|c| c.full_span.text == "Article 73(1 ) of Regulation No 1408/71"),
+        "expected full pre-of pinpoint for Article 73(1 ): {eu_out:#?}"
+    );
+    assert!(
+        eu_out.iter().filter(|c| c.span.text.contains("cited above")).all(|c| c.antecedent.is_none()),
+        "cited above without footnote number must abstain: {eu_out:#?}"
+    );
+
+    let ng_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["ng".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let ng_text = "Under Section 2(a) of the Public Officers Protection Act, Cap. P41, Laws of the Federation of Nigeria 2004, and Section 5(1) of the Allocation of Revenue Account, etc. Act, Cap. 16, L.F.N. 1990. The provisions of the Evidence Act, Cap. 112.";
+    let ng_out = legal_citations::extract(ng_text, &ng_opts);
+    assert!(
+        ng_out.iter().any(|c| c.full_span.text == "Section 2(a) of the Public Officers Protection Act, Cap. P41, Laws of the Federation of Nigeria 2004"),
+        "expected full NG Cap P41 span: {ng_out:#?}"
+    );
+    assert!(
+        ng_out.iter().any(|c| c.full_span.text == "Section 5(1) of the Allocation of Revenue Account, etc. Act, Cap. 16, L.F.N. 1990"),
+        "expected full NG etc. Act Cap 16 LFN span: {ng_out:#?}"
+    );
+    assert!(
+        ng_out.iter().any(|c| c.style.as_ref().is_some_and(|s| s.text == "Evidence Act")),
+        "expected 'The provisions of the' stripped from statute style: {ng_out:#?}"
+    );
+}
+
+
 

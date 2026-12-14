@@ -1108,6 +1108,16 @@ pub(super) fn form_anchors(
                 }
                 out
             }
+            "cite.statute.cap" => form.matches(value).into_iter()
+                .filter_map(|(mut hit, mut groups)| {
+                    if let Some((ext, year)) = extend_cap_statute_series(value, hit.end) {
+                        hit.end = ext;
+                        if let Some(year) = year {
+                            groups.push(("year", year));
+                        }
+                    }
+                    keep(&hit, &groups).then_some((hit, groups))
+                }).collect(),
             _ => form.matches(value).into_iter()
                 .filter(|(hit, groups)| keep(hit, groups)).collect(),
         } };
@@ -1559,6 +1569,21 @@ fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
     let tail_end = crate::text::line_window_end(value, end, 140);
     let m = SI_SUFFIX.find(value.get(end..tail_end)?)?;
     Some(end + m.end())
+}
+
+fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<std::ops::Range<usize>>)> {
+    static CAP_SERIES: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"^(?:\s*,)?\s+(?:L\.?\s*F\.?\s*N\.?(?:\s*\([^)\n]{1,20}\))?|Laws\s+of\s+(?:the\s+)?(?:Federal\s+Republic\s+of\s+Nigeria|Federation\s+of\s+Nigeria|Northern\s+Nigeria|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+State))(?:\s*,?\s*(?P<year>(?:19|20)\d{2}))?\b").unwrap()
+    });
+    let tail_end = crate::text::line_window_end(value, end, 96);
+    let tail = value.get(end..tail_end)?;
+    if !tail.as_bytes().iter().any(|&b| b == b'L') {
+        return None;
+    }
+    let caps = CAP_SERIES.captures(tail)?;
+    let full = caps.get(0)?;
+    let year = caps.name("year").map(|y| end + y.start()..end + y.end());
+    Some((end + full.end(), year))
 }
 
 /// A core's occurrence family, not its registry identity.
