@@ -138,7 +138,7 @@ impl AuthorityTable {
                 e.1 = e.1.min(after);
                 e.3.push(binding.clone());
             }
-            if valid_kind && head.starts_with(|ch: char| ch.is_ascii_uppercase()) {
+            if valid_kind && c.explicit_short_name.is_none() && head.starts_with(|ch: char| ch.is_ascii_uppercase()) {
                 if let Some(acr) = statute_acronym(head).filter(|a| a.is_ascii() && (2..=6).contains(&a.len()) && !crate::find::is_non_statute_acronym(a)) {
                     let year_opt = trailing_year.or(c.fields.year.as_deref());
                     let title_key = year_opt.map_or_else(|| head.to_ascii_lowercase(), |y| format!("{head}:{y}").to_ascii_lowercase());

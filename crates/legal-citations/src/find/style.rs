@@ -253,7 +253,15 @@ pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph
     statute_title_start(text, start, core_start)
 }
 
-pub(super) fn statute_title_start(text: &str, start: usize, core_start: usize) -> usize {
+pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usize) -> usize {
+    for sep in [" and the said ", " and said "] {
+        if let Some(rel) = text[start..core_start].rfind(sep) {
+            let after = start + rel + sep.len();
+            if after < core_start {
+                start = after;
+            }
+        }
+    }
     let start = core_start - crate::text::without_article(&text[start..core_start]).len();
     let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
     let start = if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start };

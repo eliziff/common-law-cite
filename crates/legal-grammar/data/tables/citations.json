@@ -4,8 +4,8 @@
     "cue_reporter_tokens": "S\\.?\\s*C\\.?\\s*R\\.?|D\\.?\\s*L\\.?\\s*R\\.?|C\\.?\\s*C\\.?\\s*C\\.?|O\\.?\\s*R\\.?|W\\.?\\s*W\\.?\\s*R\\.?|C\\.?\\s*R\\.?|All\\s+E\\.?\\s*R\\.?|A\\.?\\s*C\\.?|K\\.?\\s*B\\.?|Q\\.?\\s*B\\.?|Q\\.?\\s*B\\.?\\s*D\\.?|Ch(?:\\s+D)?\\.?|App\\s+Cas|W\\.?\\s*L\\.?\\s*R\\.?|E\\.?\\s*R\\.?|T\\.?\\s*L\\.?\\s*R\\.?|Cox\\s+C\\.?\\s*C\\.?|Cr\\s+App\\s+R\\.?|Ex\\.?|Eq\\.?|H\\.?\\s*L\\.?\\s*Cas\\.?",
     "reporter_words": "[A-Z][A-Za-z&.'’-]{1,16}(?:\\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}",
     "uk_divisions": "Admin|Admlty|Ch|Comm|Fam|KB|QB|TCC|Pat|IPEC|SCCO|AAC|IAC|LC|GRC|TC|B|Costs|Mercantile",
-    "statute_word": "[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&:-]*",
-    "statute_series_prefix": "(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3}(?:,\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w'’&-]+){0,3})*\\s+(?:and|&)\\s+)?",
+    "statute_word": "[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w\\u00c0-\\u024f'’&:-]*",
+    "statute_series_prefix": "(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w\\u00c0-\\u024f'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w\\u00c0-\\u024f'’&-]+){0,3}(?:,\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w\\u00c0-\\u024f'’&-]+(?:\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][\\w\\u00c0-\\u024f'’&-]+){0,3})*\\s+(?:and|&)\\s+)?",
     "titled_statute": "(?:[A-Z][A-Za-z'’&.:-]*(?:,\\s+[A-Z][A-Za-z'’&.:-]*)*\\s+(?:and|&)\\s+)?[A-Z][A-Za-z'’&.:-]*\\s+(?:[A-Z][A-Za-z'’&.:-]*\\s+|\\([A-Z][^()\\n]{1,60}\\)\\s+|(?:of|the|and|for|to|on|in|against)\\s+){0,11}(?:Acts?|Codes?|Regulations?|Rules|Ordinance|Convention|Treaty|Charter|Protocol|Sanhita|Adhiniyam)",
     "instrument_definition": "(?:\\[(?<short>[A-Z][A-Za-z0-9 '’-]{0,30})\\]|\\((?<term>(?:[A-Z][A-Z0-9]{2,9}(?:\\s+(?:Act|Code|Law|Rules|Order|Regulation))?|(?:the\\s+|hereinafter\\b|hereafter\\b|[\"“'‘])[^()\\n]{1,90}))\\))",
     "us_code_word": "(?:[A-Z][A-Za-z'’]*\\.(?:[A-Z]\\.)*|[A-Z][a-z]+|&)",
@@ -1488,7 +1488,7 @@
       "provenance": "Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). A statute, bill or instrument cited by its title and year with no comma, as OSCOLA, the AGLC and the New Zealand guide write it ('Human Rights Act 1998', 'Crimes Act 1958 (Vic)').",
       "vectors": [
         { "input": "Human Rights Act 1998", "groups": {} },
-        { "input": "M\u0101ori Land Act 1993", "groups": {} },
+        { "input": "Te Ture Whenua M\u0101ori Act 1993", "groups": {} },
         { "input": "the Act 1998", "groups": null }
       ]
     },

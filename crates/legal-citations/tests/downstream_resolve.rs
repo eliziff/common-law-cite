@@ -769,3 +769,63 @@ fn ibid_enforces_locator_and_instrument_invariants_across_jurisdictions() {
     assert_eq!(sec68.antecedent, Some(judiciary.index), "expected provision-root affinity to Judiciary Act: {aff_out:#?}");
 }
 
+#[test]
+fn legislation_disambiguation_and_non_ascii_titles() {
+    let opts = legal_citations::Options {
+        resolve: true,
+        ..Default::default()
+    };
+
+    // Non-ASCII lowercase letters (Māori) match title-year statutes and resolve "the Act" cleanly.
+    let nz_text = "Section 58, Te Ture Whenua Māori Act 1993. See s 18(1)(a) of Te Ture Whenua Māori Act 1993 (the Act) and s 325(1)(c) of the Property Law Act 2007 (PLA). Later, per s 18(1)(a) of the Act, the order stands.";
+    let nz_out = legal_citations::extract(nz_text, &opts);
+    let maori_act = nz_out.iter().find(|c| c.form == Form::Full && c.span.text.contains("Māori Act 1993")).expect("Te Ture Whenua Māori Act 1993");
+    let bare_act = nz_out.iter().find(|c| c.span.text == "s 18(1)(a) of the Act").expect("bare the Act");
+    assert_eq!(bare_act.antecedent, Some(maori_act.index), "got {nz_out:#?}");
+
+    // "the Protocol" does not match a Treaty titled International Covenant.
+    let ke_text = "Under Article 14 of the International Covenant on Civil and Political Rights, 999 UNTS 171, a fair trial is guaranteed. Later, under Article 34(6) of the Protocol, declarations are filed.";
+    let ke_out = legal_citations::extract(ke_text, &opts);
+    let protocol = ke_out.iter().find(|c| c.span.text == "Article 34(6) of the Protocol").expect("Protocol ref");
+    assert_eq!(protocol.antecedent, None, "Protocol must not match Covenant: {ke_out:#?}");
+
+    // An unparsed earlier Act (without year) prevents a later Full Act from claiming bare "the Act".
+    let carib_text = "The rationale of the Employment Rights Act (the Act) appears in section 27. By contrast, Employment Protection Act, 1975, section 99(8) differs. Still, section 31(6)(c) of the Act governs consultation.";
+    let carib_out = legal_citations::extract(carib_text, &opts);
+    let sec31 = carib_out.iter().find(|c| c.span.text == "section 31(6)(c) of the Act").expect("sec 31 of the Act");
+    assert_eq!(sec31.antecedent, None, "must not hijack Employment Protection Act: {carib_out:#?}");
+
+    // Bare all-caps acronym "ERA" in Safe does not hijack a statute with explicit short form "(the Act)".
+    let era_text = "See s 149 of the Employment Relations Act 2000 (the Act). As Silber J observed, s. 203(2) of the ERA permits agreements.";
+    let era_out = legal_citations::extract(era_text, &opts);
+    let era_ref = era_out.iter().find(|c| c.span.text == "s. 203(2) of the ERA").expect("ERA ref");
+    assert_eq!(era_ref.antecedent, None, "ERA must not match (the Act) in Safe: {era_out:#?}");
+
+    // Distinct years (2013 vs 2017) stay separate authorities and force abstention on yearless refs.
+    let rules_text = "See rule 10(1)(c) of the Election Petition Rules 2013. Under rule 8(1)(d) of the Election Petition Rules, 2017. Compare rule 4 of the Election Petition Rules.";
+    for tier in [legal_citations::Tier::Safe, legal_citations::Tier::Moderate] {
+        let check_opts = legal_citations::Options {
+            resolve: true,
+            jurisdiction_priority: vec!["ke".into()],
+            detection_tier: tier,
+            resolution_tier: tier,
+            ..Default::default()
+        };
+        let rules_out = legal_citations::extract(rules_text, &check_opts);
+        if let Some(rule4) = rules_out.iter().find(|c| c.span.text == "rule 4 of the Election Petition Rules") {
+            assert_eq!(rule4.antecedent, None, "ambiguous 2013 vs 2017 Rules must abstain: {rules_out:#?}");
+        }
+        let regs: Vec<_> = rules_out.iter().filter(|c| c.form == Form::Full && c.authority == legal_citations::Authority::Regulation).collect();
+        assert_eq!(regs.len(), 2, "got {rules_out:#?}");
+        let auths = legal_citations::resolve::authorities(&rules_out);
+        assert_eq!(auths.len(), 2, "2013 and 2017 Rules must stay separate authorities: {auths:#?}");
+    }
+
+    // Explicit year mismatch prevents "Act of 1961" from resolving to "RSC 1962".
+    let ie_text = "By virtue of s. 14(2) of the Act of 1961 and the said O. 99 RSC 1962, jurisdiction attached. Under s. 14(2) of the Act of 1961, costs follow.";
+    let ie_out = legal_citations::extract(ie_text, &opts);
+    let act1961 = ie_out.iter().rfind(|c| c.span.text == "s. 14(2) of the Act of 1961").expect("Act of 1961 ref");
+    assert_eq!(act1961.antecedent, None, "Act of 1961 must not resolve to RSC 1962: {ie_out:#?}");
+}
+
+

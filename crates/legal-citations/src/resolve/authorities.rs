@@ -306,11 +306,15 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
         words.remove(0);
     }
     // Truncate trailing pinpoint / chapter / cap tails (`Section 47`, `s 4`, `Cap 129`, `c T-10`)
-    // so repeat full citations of the same statute with different pinpoints cluster together.
+    // so repeat full citations of the same statute with different pinpoints cluster together,
+    // without mistaking a 4-digit enactment year (`Election Petition Rules 2013`) for a pinpoint.
     if let Some(cut) = words.iter().enumerate().skip(2).find_map(|(i, w)| {
         let next_is_num = words
             .get(i + 1)
-            .is_some_and(|n| n.bytes().next().is_some_and(|b| b.is_ascii_digit()));
+            .is_some_and(|n| {
+                n.bytes().next().is_some_and(|b| b.is_ascii_digit())
+                    && !(n.len() == 4 && n.parse::<u16>().is_ok_and(|y| (1600..=2099).contains(&y)))
+            });
         if next_is_num
             && matches!(
                 w.as_str(),

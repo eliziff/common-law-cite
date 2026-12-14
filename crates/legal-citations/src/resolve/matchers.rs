@@ -747,6 +747,35 @@ impl<'a, 't> Resolver<'a, 't> {
             .collect::<Vec<_>>();
         let (target, reason) = self.name_in_registry(&hint, registry, &candidates, true);
         if let Some(authority) = target {
+            let hint_years = explicit_years(&hint);
+            if !hint_years.is_empty() && is_leg_ref {
+                let cand_years: Vec<u16> = candidates.iter()
+                    .filter(|&&(auth, _)| auth == authority)
+                    .flat_map(|&(_, other)| {
+                        let c = &self.citations[other];
+                        explicit_years(c.style.as_ref().map(|s| s.text.as_str()).unwrap_or(""))
+                            .into_iter()
+                            .chain(explicit_years(&c.span.text))
+                    })
+                    .collect();
+                if !cand_years.is_empty() && !hint_years.iter().any(|hy| cand_years.contains(hy)) {
+                    return (None, "legislation_year_mismatch");
+                }
+            }
+            if is_leg_ref && !self.linking.short_forms && bare_all_caps_abbrev {
+                let explicit_sf = candidates.iter()
+                    .filter(|&&(auth, _)| auth == authority)
+                    .any(|&(_, other)| self.citations[other].explicit_short_name.as_deref().is_some_and(|sf| sf.eq_ignore_ascii_case(hint_trimmed)));
+                let style_word = candidates.iter()
+                    .filter(|&&(auth, _)| auth == authority)
+                    .any(|&(_, other)| self.citations[other].style.as_ref().is_some_and(|s| s.text.split_whitespace().any(|w| w.eq_ignore_ascii_case(hint_trimmed))));
+                let has_other_explicit_sf = candidates.iter()
+                    .filter(|&&(auth, _)| auth == authority)
+                    .any(|&(_, other)| self.citations[other].explicit_short_name.is_some());
+                if !explicit_sf && !style_word && has_other_explicit_sf {
+                    return (None, "bare_abbrev_hint");
+                }
+            }
             if !self.linking.name_matching
                 && is_leg_ref
                 && !hint.as_bytes().windows(4).any(|w| {
@@ -1178,6 +1207,15 @@ fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
         i += 1;
     }
     None
+}
+
+/// Four-digit enactment years (1600..=2099) written as whole numeric tokens in `value`.
+fn explicit_years(value: &str) -> Vec<u16> {
+    value.split(|c: char| !c.is_ascii_digit())
+        .filter(|tok| tok.len() == 4)
+        .filter_map(|tok| tok.parse::<u16>().ok())
+        .filter(|&yr| (1600..=2099).contains(&yr))
+        .collect()
 }
 
 /// Whether `hint_words` is a two-party case name (`A v B`) that contradicts every candidate

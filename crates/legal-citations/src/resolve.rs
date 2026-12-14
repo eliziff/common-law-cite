@@ -1172,7 +1172,12 @@ impl<'a, 't> Resolver<'a, 't> {
                     _ => false,
                 }
             });
-            return (near_ok && fits(only)).then_some(only);
+            let pin_kind = citation.pinpoints.first().map(|p| p.kind);
+            let ref_noun = citation.span.text.split_whitespace().last();
+            return (near_ok
+                && !self.has_prior_conflicting_statute(only, citation.span.start, pin_kind, ref_noun)
+                && fits(only))
+            .then_some(only);
         }
         if !self.linking.principal_statute {
             return None;
@@ -1252,7 +1257,8 @@ impl<'a, 't> Resolver<'a, 't> {
             return match raw_noun.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase().as_str() {
                 "constitution" => has("constitution"),
                 "charter" => has("charter") || has("charte"),
-                n @ ("treaty" | "convention" | "covenant" | "protocol") => candidate.authority == Authority::Treaty || has(n),
+                "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
+                n @ ("convention" | "covenant" | "protocol") => has(n),
                 "regulation" | "regulations" => candidate.authority == Authority::Regulation || has("regulation") || has("regulations"),
                 "rule" | "rules" => candidate.authority == Authority::CourtRule || has("rule") || has("rules"),
                 "ordinance" => has("ordinance") || has("ordinances"),
@@ -1271,6 +1277,34 @@ impl<'a, 't> Resolver<'a, 't> {
         reference.pinpoints.first().is_none_or(|pin| self.citation_fits(pin, candidate, true))
     }
 
+    /// Whether text before `before_pos` (outside occurrences belonging to `only`) names a
+    /// compatible statute whose core title does not match `only` — preventing bare "the Act" from
+    /// hijacking a different statute whose own introduction lacked a year.
+    fn has_prior_conflicting_statute(
+        &self,
+        only: usize,
+        before_pos: usize,
+        pin_kind: Option<PinpointKind>,
+        ref_noun: Option<&str>,
+    ) -> bool {
+        let Some(prefix) = self.text.and_then(|t| t.get(..before_pos)) else { return false };
+        let only_spans: Vec<(usize, usize)> = self.citations.iter().enumerate()
+            .filter(|&(idx, c)| !self.in_authority_list.contains(&c.index)
+                && ((c.form == Form::Full && self.full_authority[idx] == only)
+                    || self.resolved[idx] == Some(Target::Authority(only))))
+            .map(|(_, c)| (c.full_span.start.min(c.span.start), c.full_span.end.max(c.span.end)))
+            .collect();
+        let only_words: std::collections::HashSet<String> = self.authority_members.get(&only)
+            .into_iter().flatten()
+            .flat_map(|&pos| [
+                self.citations[pos].style.as_ref().map(|s| s.text.as_str()),
+                Some(self.citations[pos].span.text.as_str()),
+            ])
+            .flatten()
+            .flat_map(words)
+            .collect();
+        named_statute_words_outside(prefix, pin_kind, ref_noun, &only_spans, &only_words)
+    }
 }
 
 fn provision_root_key(pin: &crate::Pinpoint) -> Option<(PinpointKind, String)> {
@@ -1303,26 +1337,62 @@ pub(super) fn contains_ascii_word(haystack: &str, needle: &str) -> bool {
     false
 }
 
+fn named_statute_words_outside(
+    prefix: &str,
+    pin_kind: Option<PinpointKind>,
+    ref_noun: Option<&str>,
+    only_spans: &[(usize, usize)],
+    only_words: &std::collections::HashSet<String>,
+) -> bool {
+    let noun_lower = ref_noun
+        .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
+    let mut prev: Option<(usize, &str)> = None;
+    let mut off = 0usize;
+    for seg in prefix.split_inclusive(char::is_whitespace) {
+        let trimmed = seg.trim_end_matches(char::is_whitespace);
+        let word_start = off + trimmed.len() - trimmed.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
+        let word = trimmed.trim_matches(|c: char| !c.is_alphanumeric());
+        let compatible = match noun_lower.as_deref() {
+            Some("act" | "statute" | "law") => matches!(word, "Act" | "Statute" | "Law" | "Ordinance"),
+            Some("code") => matches!(word, "Code" | "Codes"),
+            Some("ordinance") => matches!(word, "Ordinance" | "Ordinances"),
+            Some("bill") => word == "Bill",
+            Some("constitution") => word == "Constitution",
+            Some("charter") => matches!(word, "Charter" | "Charte"),
+            Some("treaty" | "convention" | "covenant" | "protocol") => matches!(word, "Treaty" | "Convention" | "Covenant" | "Protocol"),
+            Some("regulation" | "regulations") => matches!(word, "Regulation" | "Regulations"),
+            Some("rule" | "rules") => matches!(word, "Rule" | "Rules"),
+            _ => match pin_kind {
+                Some(PinpointKind::Section | PinpointKind::Subsection) => matches!(word, "Act" | "Code" | "Ordinance" | "Bill" | "Statute" | "Law"),
+                Some(PinpointKind::Article) => matches!(word, "Constitution" | "Charter" | "Treaty" | "Convention" | "Directive" | "Code" | "Protocol"),
+                Some(PinpointKind::Rule) => matches!(word, "Rules" | "Regulations" | "Order"),
+                _ => matches!(word, "Act" | "Code" | "Rules" | "Regulations" | "Ordinance" | "Charter" | "Constitution" | "Treaty" | "Convention" | "Directive" | "Bill"),
+            },
+        };
+        if compatible {
+            if let Some((prev_off, prev_word)) = prev {
+                if prev_word.len() >= 2 && prev_word.as_bytes()[0].is_ascii_uppercase()
+                    && !matches!(prev_word, "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal")
+                    && !only_spans.iter().any(|&(s, e)| s <= prev_off && prev_off < e)
+                    && !only_words.contains(&prev_word.to_ascii_lowercase())
+                {
+                    return true;
+                }
+            }
+        }
+        if !word.is_empty() {
+            prev = Some((word_start, word));
+        }
+        off += seg.len();
+    }
+    false
+}
+
 /// Whether `between` names another compatible statute/instrument (e.g. "Evidence Act" before a bare
 /// section `s 55`, or "Geneva Convention" before `Article 7`) rather than an anaphoric "the Act".
 fn has_intervening_named_statute(between: &str, pin_kind: Option<PinpointKind>) -> bool {
-    let mut prev: Option<&str> = None;
-    for raw in between.split_whitespace() {
-        let word = raw.trim_matches(|c: char| !c.is_alphanumeric());
-        let compatible = match pin_kind {
-            Some(PinpointKind::Section | PinpointKind::Subsection) => matches!(word, "Act" | "Code" | "Ordinance" | "Bill" | "Statute" | "Law"),
-            Some(PinpointKind::Article) => matches!(word, "Constitution" | "Charter" | "Treaty" | "Convention" | "Directive" | "Code" | "Protocol"),
-            Some(PinpointKind::Rule) => matches!(word, "Rules" | "Regulations" | "Order"),
-            _ => matches!(word, "Act" | "Code" | "Rules" | "Regulations" | "Ordinance" | "Charter" | "Constitution" | "Treaty" | "Convention" | "Directive" | "Bill"),
-        };
-        if compatible && prev.is_some_and(|p| p.len() >= 2 && p.as_bytes()[0].is_ascii_uppercase()
-            && !matches!(p, "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal"))
-        {
-            return true;
-        }
-        prev = (!word.is_empty()).then_some(word);
-    }
-    false
+    let empty = std::collections::HashSet::new();
+    named_statute_words_outside(between, pin_kind, None, &[], &empty)
 }
 
 // ---------------------------------------------------------------------------
