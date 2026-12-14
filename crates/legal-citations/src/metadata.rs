@@ -554,7 +554,8 @@ pub(crate) fn instrument_provision(
     let written = &text[core.clone()];
     if PinpointKind::read_label(written).is_some() {
         let (pins, phrase) = pinpoint_group(text, core.start, core.end, false)?;
-        let title = text[phrase.end..core.end].trim_start().strip_prefix("of ")?.trim_start();
+        let title = text[phrase.end..core.end].trim_start();
+        let title = title.strip_prefix("of ").or_else(|| title.strip_prefix(", "))?.trim_start();
         let title = crate::text::without_article(title);
         return Some((core.end - title.len()..core.end, phrase, pins));
     }

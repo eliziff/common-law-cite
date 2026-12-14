@@ -1207,6 +1207,40 @@ fn round7_versus_party_expansion_nested_article_par_and_bare_supra() {
     );
 }
 
+#[test]
+fn round8_za_court_codes_in_compact_scc_and_frcp() {
+    let za_out = legal_citations::extract("See 2012(8) BCLR 840 CC and 2017(1) SA 468 SCA.", &legal_citations::Options::default());
+    assert!(
+        za_out.iter().any(|c| c.span.text == "2012(8) BCLR 840 CC"
+            && c.fields.year.as_deref() == Some("2012")
+            && c.fields.page.as_deref() == Some("840")),
+        "expected 2012(8) BCLR 840 CC with parsed fields: {za_out:#?}"
+    );
+    assert!(
+        za_out.iter().any(|c| c.span.text == "2017(1) SA 468 SCA"
+            && c.fields.court_text.as_deref() == Some("SCA")),
+        "expected 2017(1) SA 468 SCA: {za_out:#?}"
+    );
+
+    let in_out = legal_citations::extract("Under (1991)3 SCC 655 and (1991) 3 SCC 655 and JT 2007 (5) SC529.", &legal_citations::Options::default());
+    let scc_first = &in_out[0];
+    let scc_second = &in_out[1];
+    assert_eq!(scc_first.authority, legal_citations::Authority::Case);
+    assert_eq!(scc_first.key, scc_second.key, "compact SCC must cluster with spaced SCC: {in_out:#?}");
+    assert!(
+        in_out.iter().any(|c| c.span.text == "JT 2007 (5) SC529"),
+        "expected space-less JT SC529: {in_out:#?}"
+    );
+
+    let us_out = legal_citations::extract("Pursuant to Rule 65, F.R.Civ.P., relief is denied.", &legal_citations::Options::default());
+    assert!(
+        us_out.iter().any(|c| c.span.text == "Rule 65, F.R.Civ.P."
+            && c.authority == legal_citations::Authority::CourtRule),
+        "expected Rule 65, F.R.Civ.P.: {us_out:#?}"
+    );
+}
+
+
 
 
 

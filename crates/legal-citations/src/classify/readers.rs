@@ -500,6 +500,9 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
+        "za_reports_grammar" => {
+            parse_za_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed)))
+        }
         "in_reports_grammar" => {
             parse_air(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed)))
         }
@@ -635,13 +638,24 @@ pub(crate) fn us_code_fields(captures: &Captures<'_>) -> Option<Reading> {
 }
 
 fn journal_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
-    let mut reading = Reading::new(Authority::Journal, Some(Format::Publication), "article_grammar");
-    let fields = &mut reading.fields;
     let first = |names: &[&str]| names.iter().find_map(|name| get(name));
-    fields.year = first(&["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]);
-    fields.volume = first(&["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]);
-    fields.reporter = first(&["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]);
-    fields.page = first(&["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]);
+    let fields = Fields {
+        year: first(&["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]),
+        volume: first(&["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]),
+        reporter: first(&["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]),
+        page: first(&["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]),
+        ..Fields::default()
+    };
+    let has_issue = get("issue").is_some() || get("bare_issue").is_some();
+    if !has_issue {
+        if let Some(surface) = fields.reporter.as_deref() {
+            if verified_publication(surface) == (true, false) {
+                return reported_fields(fields, true, false, None, None);
+            }
+        }
+    }
+    let mut reading = Reading::new(Authority::Journal, Some(Format::Publication), "article_grammar");
+    reading.fields = fields;
     reading
 }
 
@@ -786,6 +800,25 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
     } else if captures.name("regulation").is_some() && reading.format.is_none() {
         reading.authority = Some(Authority::Regulation);
     }
+}
+
+/// Parse compact South African reports (`2012(8) BCLR 840 CC`, `(2017)(1) SA 468`).
+fn parse_za_reports(core: &str) -> Option<Reading> {
+    static ZA_RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*\((?P<vol>\d{1,2})\)\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+(?P<court>[A-Z]{2,6}))?$"
+        ).expect("za reports re")
+    });
+    let caps = ZA_RE.captures(core.trim())?;
+    let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "za_reports_grammar");
+    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+    reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
+    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
+    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+    reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_owned());
+    reading.court = reading.fields.court_text.clone();
+    reading.jurisdiction = Some("za".to_owned());
+    Some(reading)
 }
 
 /// Parse `AIR <year> <court> [page] <num>` (e.g. `AIR 2005 Ker. 115`, `AIR 2005 SC 115`).

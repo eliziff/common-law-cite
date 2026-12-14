@@ -1141,6 +1141,13 @@ pub(super) fn form_anchors(
                     }
                     keep(&hit, &groups).then_some((hit, groups))
                 }).collect(),
+            "cite.za.reports-compact" => form.matches(value).into_iter()
+                .filter_map(|(mut hit, groups)| {
+                    if let Some(ext) = extend_za_court_code(value, hit.end) {
+                        hit.end = ext;
+                    }
+                    keep(&hit, &groups).then_some((hit, groups))
+                }).collect(),
             _ => form.matches(value).into_iter()
                 .filter(|(hit, groups)| keep(hit, groups)).collect(),
         } };
@@ -1402,6 +1409,53 @@ pub(super) fn form_anchors(
         let before = before[tail..].to_lowercase();
         before.ends_with("repealed") && !before.ends_with(" not repealed")
     });
+    // 10. Space-less Indian Judgment Today (`JT 2007 (5) SC529`) and `Rule 65, F.R.Civ.P.`.
+    if value.contains("JT ") {
+        static IN_JT_COMPACT: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(r"\bJT[ \t]+(?:19|20)\d{2}[ \t]*\(\d{1,2}\)[ \t]*SC[ \t]*\d{1,5}\b")
+                .expect("in jt compact")
+        });
+        for m in IN_JT_COMPACT.find_iter(value) {
+            if !in_case(m.start()) {
+                let hit = m.range();
+                let reading = crate::classify::from_form(
+                    value,
+                    "cite.in.reports-extended",
+                    "in_reports_grammar",
+                    Authority::Case,
+                    false,
+                    &hit,
+                    &[],
+                );
+                found.push(Anchor {
+                    relaxed: false,
+                    reading: reading.map(Box::new),
+                    ..Anchor::new(hit, (Authority::Case, "in_reports_grammar"))
+                });
+            }
+        }
+    }
+    if value.contains("Rule ") && (value.contains("F.R.") || value.contains("Fed. R.")) {
+        static RULE_COMMA_FRCP: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(
+                r"\bRule[ \t]+\d[0-9A-Za-z.:-]*(?:\([^()\n]{1,12}\))*,[ \t]*(?:Fed\.[ \t]*R\.[ \t]*(?:Civ|Crim|App|Evid|Bankr)\.[ \t]*P\.|F\.R\.(?:Civ|Crim|A|Evid|B)\.?P\.|F\.R\.E\.)"
+            )
+            .expect("rule comma frcp")
+        });
+        for m in RULE_COMMA_FRCP.find_iter(value) {
+            if !in_case(m.start()) {
+                found.push(Anchor {
+                    relaxed: false,
+                    reading: Some(Box::new(crate::classify::Reading::plain(
+                        Authority::CourtRule,
+                        "court_rules_grammar",
+                        false,
+                    ))),
+                    ..Anchor::new(m.range(), (Authority::CourtRule, "court_rules_grammar"))
+                });
+            }
+        }
+    }
     if include_relaxed {
         let proper: Vec<Hit> = found.iter().filter(|a| !a.relaxed).map(|a| a.span.clone()).collect();
         found.retain(|a| !a.relaxed || !proper.iter().any(|p| a.span.start < p.end && p.start < a.span.end));
@@ -1623,6 +1677,31 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
                 continue;
             }
             return Some(end + ws + code.len());
+        }
+    }
+    None
+}
+
+/// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`)
+/// over a trailing unparenthesized ZA court code.
+fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
+    let tail_end = crate::text::line_window_end(value, end, 16);
+    let tail = value.get(end..tail_end)?;
+    let ws = tail.len() - tail.trim_start_matches([' ', '\t']).len();
+    if ws == 0 {
+        return None;
+    }
+    let after_ws = &tail[ws..];
+    const ZA_COURTS: &[&str] = &[
+        "SECLD", "NWM", "SCA", "CPD", "WLD", "TPD", "NPD", "ECD", "WCC", "GNP", "GSP",
+        "KZP", "KZD", "KZN", "ECG", "ECP", "ECM", "LAC", "CAC", "CC", "AD", "GJ", "GP",
+        "FB", "NC", "LP", "MP", "LC",
+    ];
+    for code in ZA_COURTS {
+        if let Some(rest) = after_ws.strip_prefix(code) {
+            if !rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
+                return Some(end + ws + code.len());
+            }
         }
     }
     None
