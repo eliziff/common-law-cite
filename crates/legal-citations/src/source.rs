@@ -190,9 +190,22 @@ impl SourcePart {
 
     /// The part's fields, once its text, anchors and jurisdictions are settled. Those fields read the finder's
     /// `citations` inside the part.
-    fn read_fields(&mut self, citations: &[crate::Citation]) {
-        let cited = citations.iter().filter(|citation| citation.form != crate::Form::Unknown
-            && self.start <= citation.span.start && citation.span.end <= self.end).collect::<Vec<_>>();
+    fn read_fields(&mut self, citations: &[crate::Citation], sorted_cites: bool) {
+        let slice = if sorted_cites {
+            let start_idx = citations.partition_point(|citation| citation.span.start < self.start);
+            &citations[start_idx..]
+        } else {
+            citations
+        };
+        let cited = slice
+            .iter()
+            .take_while(|citation| !sorted_cites || citation.span.start <= self.end)
+            .filter(|citation| {
+                citation.form != crate::Form::Unknown
+                    && self.start <= citation.span.start
+                    && citation.span.end <= self.end
+            })
+            .collect::<Vec<_>>();
         self.fields = extract_fields(&self.text, &self.anchors, &cited);
     }
 }
@@ -213,7 +226,8 @@ pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
 /// source ("and …", "as added by …").
 pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     citations: &[crate::Citation], jurisdiction_priority: &[String]) -> Vec<SourcePart> {
-    let cited = cited_extents(citations);
+    let mut cited = cited_extents(citations);
+    cited.sort_unstable_by_key(|c| (c.0, c.1, c.2));
     let mut parts = Vec::new();
     let leads_with_ibid = |note: &crate::NoteRange| text.get(note.start..note.end)
         .is_some_and(|value| value.trim_start().to_ascii_lowercase().starts_with("ibid"));
@@ -228,8 +242,13 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
         let after_ibid = index > 0 && leads_with_ibid(note) && leads_with_ibid(&notes[index - 1]);
         let pure = if after_ibid { None } else { pure_reference_parts(value) };
         let selected = pure.unwrap_or_else(|| {
-            let within = cited.iter().filter(|&&(from, _, end, _)| note.start <= from && end <= note.end)
-                .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind)).collect::<Vec<_>>();
+            let lo = cited.partition_point(|&(from, _, _, _)| from < note.start);
+            let within = cited[lo..]
+                .iter()
+                .take_while(|&&(from, _, _, _)| from <= note.end)
+                .filter(|&&(_, _, end, _)| end <= note.end)
+                .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind))
+                .collect::<Vec<_>>();
             split_with(value, true, us_jurisdiction(jurisdiction_priority), true, &within).parts
         });
         for mut part in selected {
@@ -244,8 +263,9 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
         }
     }
     parts.sort_by_key(|part| (part.start, part.end));
-    merge_split_citations(text, notes, &mut parts, citations);
-    for part in &mut parts { part.read_fields(citations); }
+    let sorted_cites = citations.windows(2).all(|w| w[0].span.start <= w[1].span.start);
+    merge_split_citations(text, notes, &mut parts, citations, sorted_cites);
+    for part in &mut parts { part.read_fields(citations, sorted_cites); }
     parts
 }
 
@@ -265,12 +285,39 @@ fn join_next(text: &str, parts: &mut Vec<SourcePart>, at: usize) {
 }
 
 fn merge_split_citations(text: &str, notes: &[crate::NoteRange], parts: &mut Vec<SourcePart>,
-    citations: &[crate::Citation]) {
+    citations: &[crate::Citation], sorted_cites: bool) {
+    let disjoint_sorted_notes = notes.windows(2).all(|w| w[0].end <= w[1].start);
+    let max_cite_end: Vec<usize> = if sorted_cites {
+        let mut max_end = 0usize;
+        citations.iter().map(|c| { max_end = max_end.max(c.span.end); max_end }).collect()
+    } else {
+        Vec::new()
+    };
     let mut index = 1;
     while index < parts.len() {
         let (left, right) = (&parts[index - 1], &parts[index]);
-        let same_note = notes.iter().any(|note| note.start <= left.start && right.end <= note.end);
-        if same_note && citations.iter().any(|citation| citation.span.start < left.end && right.start < citation.span.end) {
+        let same_note = if disjoint_sorted_notes {
+            let k = notes.partition_point(|note| note.end < right.end);
+            notes.get(k).is_some_and(|note| note.start <= left.start && right.end <= note.end)
+        } else {
+            notes.iter().any(|note| note.start <= left.start && right.end <= note.end)
+        };
+        let crosses_cite = same_note && if sorted_cites {
+            let hi = citations.partition_point(|citation| citation.span.start < left.end);
+            let mut k = hi;
+            let mut found = false;
+            while k > 0 && max_cite_end[k - 1] > right.start {
+                k -= 1;
+                if citations[k].span.end > right.start {
+                    found = true;
+                    break;
+                }
+            }
+            found
+        } else {
+            citations.iter().any(|citation| citation.span.start < left.end && right.start < citation.span.end)
+        };
+        if crosses_cite {
             join_next(text, parts, index - 1);
         } else { index += 1; }
     }
@@ -698,9 +745,10 @@ pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -
 /// [`split`] on the citations read in `text` already.
 pub(crate) fn split_cited(text: &str, recall_first: bool, jurisdiction_priority: &[String], citations: &[crate::Citation]) -> SourceSplit {
     let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(citations));
+    let sorted_cites = citations.windows(2).all(|w| w[0].span.start <= w[1].span.start);
     for part in &mut result.parts {
         part.jurisdiction_priority = jurisdiction_priority.to_vec();
-        part.read_fields(citations);
+        part.read_fields(citations, sorted_cites);
     }
     result
 }

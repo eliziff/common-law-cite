@@ -1420,7 +1420,8 @@
       "status": "pass",
       "input": "Fen Ash LLP 400 - 411 Elm Avenue, Ottawa ON K2A 3X9 Tel: 613.288.0149 Fax: 613.688.0271 www.fenash.example",
       "options": {
-        "resolve": false
+        "resolve": false,
+        "detectionTier": "moderate"
       },
       "expect": {
         "citations": [
@@ -2540,7 +2541,8 @@
       "status": "pass",
       "input": "Fen Ash LLP, 180 Dundas Street West, Suite 1200 Toronto, Ontario M5G 1Z8 www.fenash.example",
       "options": {
-        "resolve": false
+        "resolve": false,
+        "detectionTier": "moderate"
       },
       "expect": {
         "citations": [

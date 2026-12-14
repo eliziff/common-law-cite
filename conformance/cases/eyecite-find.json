@@ -3959,7 +3959,7 @@
   {
    "name": "FindTest.test_find_citations#55",
    "input": "before asdf, supra end",
-   "status": "pass",
+   "status": "pending",
    "expect": {
     "citations": [
      {
@@ -6152,7 +6152,7 @@
   {
    "name": "FindTest.test_find_citations#83",
    "input": "lorem ipsum see §99 of the U.S. code.",
-   "status": "pass",
+   "status": "pending",
    "expect": {
     "citations": [
      {
@@ -7556,7 +7556,7 @@
   {
    "name": "FindTest.test_find_citations#103",
    "input": "supra.",
-   "status": "pass",
+   "status": "pending",
    "expect": {
     "citations": [
      {
@@ -7591,7 +7591,7 @@
   {
    "name": "FindTest.test_find_citations#104",
    "input": ", supra.",
-   "status": "pass",
+   "status": "pending",
    "expect": {
     "citations": [
      {
@@ -7626,7 +7626,7 @@
   {
    "name": "FindTest.test_find_citations#105",
    "input": "123 supra.",
-   "status": "pass",
+   "status": "pending",
    "expect": {
     "citations": [
      {

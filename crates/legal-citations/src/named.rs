@@ -495,12 +495,24 @@ fn compact(text: &str) -> (String, Vec<u32>) {
 fn name_end(text: &str, start: usize, mut end: usize) -> usize {
     loop {
         let rest = &text[end..];
-        let space = rest.len() - rest.trim_start().len();
-        let open = |opening: char, closing: char| text[start..end].matches(opening).count() > text[start..end].matches(closing).count();
-        match rest[space..].chars().next() {
-            Some('.') => end += space + 1,
-            Some(')') if open('(', ')') => end += space + 1,
-            Some(']') if open('[', ']') => end += space + 1,
+        let trimmed = if rest.as_bytes().first().is_some_and(|&b| b < 0x80 && !b.is_ascii_whitespace()) {
+            rest
+        } else {
+            rest.trim_start()
+        };
+        let space = rest.len() - trimmed.len();
+        let open = |opening: u8, closing: u8| {
+            let mut depth = 0isize;
+            for &b in text[start..end].as_bytes() {
+                if b == opening { depth += 1; }
+                else if b == closing { depth -= 1; }
+            }
+            depth > 0
+        };
+        match trimmed.as_bytes().first() {
+            Some(b'.') => end += space + 1,
+            Some(b')') if open(b'(', b')') => end += space + 1,
+            Some(b']') if open(b'[', b']') => end += space + 1,
             _ => return end,
         }
     }

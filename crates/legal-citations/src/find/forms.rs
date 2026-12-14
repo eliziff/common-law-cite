@@ -368,20 +368,6 @@ fn dfa_window_spec(id: &str) -> Option<(&'static aho_corasick::AhoCorasick, usiz
             });
             Some((&PRE, 120, 16))
         }
-        "cite.secondary.paper" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Working Paper", "Working paper", "Research Paper", "Research paper",
-                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
-                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
-                    "delivered at", "delivered to", "delivered for", "delivered before",
-                    "presented at", "presented to", "presented for", "presented before",
-                    "given at", "given to", "given for", "given before",
-                    "prepared at", "prepared to", "prepared for", "prepared before",
-                ])
-            });
-            Some((&PRE, 40, 224))
-        }
         "cite.foreign.us-code" => {
             static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
                 dfa_prefilter(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "])
@@ -403,12 +389,6 @@ fn dfa_window_spec(id: &str) -> Option<(&'static aho_corasick::AhoCorasick, usiz
             static PRE: LazyLock<aho_corasick::AhoCorasick> =
                 LazyLock::new(|| dfa_prefilter(&["Const"]));
             Some((&PRE, 24, 72))
-        }
-        "cite.uk.regnal-statute" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict", " V"])
-            });
-            Some((&PRE, 24, 40))
         }
         "cite.us.state-codes" => {
             static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
@@ -453,6 +433,20 @@ fn form_prefilter_matches(id: &str, value: &str) -> bool {
         "cite.foreign.french-instrument" => {
             static PRE: LazyLock<aho_corasick::AhoCorasick> =
                 LazyLock::new(|| dfa_prefilter(&["Loi ", "Ordonnance ", "cret ", "Arr"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.paper" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Working Paper", "Working paper", "Research Paper", "Research paper",
+                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
+                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+                    "delivered at", "delivered to", "delivered for", "delivered before",
+                    "presented at", "presented to", "presented for", "presented before",
+                    "given at", "given to", "given for", "given before",
+                    "prepared at", "prepared to", "prepared for", "prepared before",
+                ])
+            });
             PRE.is_match(value)
         }
         "cite.journal.bracket-year" => {
