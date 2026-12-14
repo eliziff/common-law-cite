@@ -848,7 +848,19 @@ pub(super) fn form_anchors(
                 });
                 let mut windows = to_windows(value, &trig_hits[TRIG_DATABASE], 32, 80);
                 windows.extend(DB_QL_NO.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 16, 48)));
-                run_windowed(value, form, windows, &keep)
+                let mut hits = run_windowed(value, form, windows, &keep);
+                for (hit, groups) in &mut hits {
+                    if let Some((_, gr_range)) = groups.iter_mut().find(|(k, _)| *k == "ph_gr") {
+                        if let Some((ext, gr_end, year)) = extend_ph_gr_tail(value, hit.end) {
+                            gr_range.end = gr_end;
+                            hit.end = ext;
+                            if let Some(year) = year {
+                                groups.push(("year", year));
+                            }
+                        }
+                    }
+                }
+                hits
             }
             "cite.case.international" => {
                 static INTL_NO_APP: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1621,6 +1633,26 @@ fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<s
     let full = caps.get(0)?;
     let year = caps.name("year").map(|y| end + y.start()..end + y.end());
     Some((end + full.end(), year))
+}
+
+/// Extend Philippine `G.R. No.` / `G.R. Nos.` past docket ranges/conjunctions (`-20 & 108037-39`)
+/// and promulgated date (`, July 22, 2003` or `, 23 March 2022`).
+fn extend_ph_gr_tail(value: &str, end: usize) -> Option<(usize, usize, Option<std::ops::Range<usize>>)> {
+    static PH_GR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(
+            r"^(?P<docket>(?:\s*[-–]\s*\d{1,5})?(?:\s*(?:&|and)\s*(?:L-)?\d{1,6}(?:\s*[-–]\s*\d{1,5})?)*)(?:\s*,\s*(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\s*,\s*|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)(?P<year>(?:19|20)\d{2})\b)?"
+        ).expect("ph gr tail")
+    });
+    let tail_end = crate::text::line_window_end(value, end, 72);
+    let tail = value.get(end..tail_end)?;
+    let caps = PH_GR_TAIL.captures(tail)?;
+    let full = caps.get(0)?;
+    if full.is_empty() {
+        return None;
+    }
+    let gr_end = end + caps.name("docket").map_or(0, |m| m.end());
+    let year = caps.name("year").map(|y| end + y.start()..end + y.end());
+    Some((end + full.end(), gr_end, year))
 }
 
 /// A core's occurrence family, not its registry identity.

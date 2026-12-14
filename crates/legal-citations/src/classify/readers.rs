@@ -162,6 +162,7 @@ fn database_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading
         fields.docket = Some(gr.clone());
         fields.reporter = Some("G.R.".to_owned());
         fields.number = gr.split_whitespace().last().map(str::to_owned);
+        fields.year = get("year");
         reading.jurisdiction = Some("ph".to_owned());
     } else {
         fields.reporter = Some("AZ".to_owned());

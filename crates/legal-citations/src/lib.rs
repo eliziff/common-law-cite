@@ -638,6 +638,18 @@ fn apply_post_extract_filters(
         // imprint has no parsed publisher. Keep the target with the link.
         let targets: std::collections::HashSet<_> =
             citations.iter().filter_map(|c| c.antecedent).collect();
+        // Filter bare homepage URLs and repeated bare header/footer URLs in Safe.
+        let mut bare_url_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for c in citations.iter() {
+            if c.reasons.iter().any(|r| r == "online_bare") {
+                *bare_url_counts.entry(c.span.text.clone()).or_default() += 1;
+            }
+        }
+        let is_pathless_url = |url: &str| {
+            let trimmed = url.trim_end_matches('/');
+            let after_scheme = trimmed.split_once("://").map_or(trimmed, |(_, rest)| rest);
+            !after_scheme.contains('/')
+        };
         citations.retain(|c| {
             !c.reasons.iter().any(|r| {
                 !options.detection_tier.allows_form_reason(r)
@@ -645,6 +657,11 @@ fn apply_post_extract_filters(
                         r.as_str(),
                         "bare_case_style" | "short_form_mention" | "author_year_reference"
                     )
+                    || (r == "online_bare"
+                        && !c.span.text.contains("doi.org/")
+                        && !targets.contains(&c.index)
+                        && (is_pathless_url(&c.span.text)
+                            || bare_url_counts.get(c.span.text.as_str()).copied().unwrap_or(0) >= 3))
                     || (r == "book_grammar" && c.fields.publisher.is_none() && !targets.contains(&c.index))
             })
         });

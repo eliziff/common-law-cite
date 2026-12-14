@@ -1119,6 +1119,40 @@ fn round4_jur_code_sub_s_and_leading_question() {
     );
 }
 
+#[test]
+fn round5_tier_safe_filters_bare_urls_and_ph_gr_dates() {
+    let bare = "See http://tlp.law.pitt.edu for details.\nPage 1. https://example.org/p/1 body.\nPage 2. https://example.org/p/1 body.\nPage 3. https://example.org/p/1 body.";
+    let safe_out = legal_citations::extract(bare, &legal_citations::Options::default());
+    assert!(
+        safe_out.is_empty(),
+        "expected pathless and repeated header bare URLs dropped in Safe: {safe_out:#?}"
+    );
+    let mod_opts = legal_citations::Options {
+        detection_tier: legal_citations::Tier::Moderate,
+        ..Default::default()
+    };
+    let mod_out = legal_citations::extract("See http://tlp.law.pitt.edu for details.", &mod_opts);
+    assert_eq!(mod_out.len(), 1, "expected Moderate to still keep bare URLs: {mod_out:#?}");
+
+    let framed = "Office of the High Commissioner, Fact Sheet No. 7 <https://www.ohchr.org/example> (accessed 8 April 2011).";
+    let framed_out = legal_citations::extract(framed, &legal_citations::Options::default());
+    assert_eq!(framed_out.len(), 1, "expected framed online citation kept in Safe: {framed_out:#?}");
+
+    let ph = "In Pareno v. Sandiganbayan, G.R. Nos. 107110-20 & 108037-39, April 17, 1996, and Suller, G.R. No. 153686, July 22, 2003.";
+    let ph_out = legal_citations::extract(ph, &legal_citations::Options::default());
+    assert!(
+        ph_out.iter().any(|c| c.span.text == "G.R. Nos. 107110-20 & 108037-39, April 17, 1996"
+            && c.fields.year.as_deref() == Some("1996")),
+        "expected full PH G.R. Nos. range and date: {ph_out:#?}"
+    );
+    assert!(
+        ph_out.iter().any(|c| c.span.text == "G.R. No. 153686, July 22, 2003"
+            && c.fields.year.as_deref() == Some("2003")),
+        "expected full PH G.R. No. date: {ph_out:#?}"
+    );
+}
+
+
 
 
 

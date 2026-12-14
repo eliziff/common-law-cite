@@ -531,6 +531,7 @@ fn full_citation(
         let floor = text[previous_end..at].rfind("\n\n").map_or(previous_end, |blank| previous_end + blank + 2);
         Some((case_style_start(text, at, floor), at)).filter(|(start, _)| *start < at)
     }).flatten();
+    let mut online_lead = core.start;
     let styled_start = match kind {
         _ if charter.is_some() => charter.as_ref().unwrap().0,
         // An order or endorsement known by its file number is named by the matter its clause
@@ -569,8 +570,8 @@ fn full_citation(
         // front of the link; every other unclassified span carries no
         // styled prefix.
         _ if kind_reason == "online_grammar" => {
-            let lead = link_lead_start(text, core.start, previous_end);
-            Some(work_style_start(text, lead, previous_end)).filter(|start| *start < lead).unwrap_or(core.start)
+            online_lead = link_lead_start(text, core.start, previous_end);
+            Some(work_style_start(text, online_lead, previous_end)).filter(|start| *start < online_lead).unwrap_or(core.start)
         }
         _ => core.start,
     };
@@ -744,9 +745,13 @@ fn full_citation(
         }
     }
     if kind_reason == "online_grammar" {
+        let closer_end = link_end_with_closer(text, &core);
         tail.end = tail.end.max(online_extent(text, &core, limit));
+        if styled_start == core.start && online_lead == core.start && tail.end <= closer_end {
+            citation.reasons.push("online_bare".to_owned());
+        }
         // An unstyled link keeps the bracket that encloses it whole.
-        if styled_start == core.start && link_end_with_closer(text, &core) > core.end {
+        if styled_start == core.start && closer_end > core.end {
             full_start -= 1;
         }
     }
