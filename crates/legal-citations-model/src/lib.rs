@@ -155,12 +155,13 @@ impl PinpointKind {
         if word.eq_ignore_ascii_case("sub") && s[len..].starts_with(char::is_whitespace) {
             let rest = s[len..].trim_start();
             let noun = rest.split(|c: char| !c.is_ascii_alphabetic()).next()?;
+            let dot = usize::from(rest[noun.len()..].starts_with('.'));
             let kind = match Self::from_label(noun) {
                 Some(Self::Section) => Self::Subsection,
                 Some(k @ (Self::Clause | Self::Paragraph | Self::Rule | Self::Regulation)) => k,
                 _ => return Some((Self::Subsection, len)),
             };
-            return Some((kind, s.len() - rest.len() + noun.len()));
+            return Some((kind, s.len() - rest.len() + noun.len() + dot));
         }
         let dot = s[len..].strip_prefix('.');
         // A full stop before a new paragraph or a superscript flattened to
@@ -188,7 +189,7 @@ impl PinpointKind {
             | b"\xc2\xb6" | b"\xc2\xb6\xc2\xb6" => Self::Paragraph,
             b"p" | b"pp" => Self::Page,
             b"s" | b"ss" | b"sec" | b"secs" | b"\xc2\xa7" | b"\xc2\xa7\xc2\xa7" => Self::Section,
-            b"sub" | b"subs" | b"subsec" | b"subsecs" => Self::Subsection,
+            b"sub" | b"subs" | b"subsec" | b"subsecs" | b"sub-s" | b"sub-ss" | b"sub-sec" | b"sub-secs" => Self::Subsection,
             b"art" | b"arts" => Self::Article,
             b"r" | b"rr" => Self::Rule,
             b"n" | b"nn" | b"fn" | b"fns" => Self::Footnote,

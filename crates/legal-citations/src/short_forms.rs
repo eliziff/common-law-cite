@@ -280,7 +280,7 @@ pub(crate) fn provision_mentions(text: &str) -> Vec<(std::ops::Range<usize>, Opt
     BARE_PROVISION.captures_iter(text).filter_map(|found| {
         let whole = found.get(0)?;
         let before = text[..whole.start()].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '’' | '\'' | '‘')) { return None; }
+        if before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '’' | '\'' | '‘' | '-')) { return None; }
         let name = found.name("name").map(|name| name.as_str().trim().trim_end_matches([',', ';']).to_owned());
         Some((whole.range(), name.filter(|name| !name.is_empty())))
     }).collect()

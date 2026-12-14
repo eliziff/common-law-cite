@@ -1099,6 +1099,9 @@ pub(super) fn form_anchors(
                             if let Some(ext) = extend_statutory_instrument_title(value, hit.end) {
                                 hit.end = ext;
                             }
+                            if let Some(ext) = extend_statute_jur_code(value, hit.end) {
+                                hit.end = ext;
+                            }
                         }
                         if hit.end > prev_end && keep(&hit, &groups) {
                             prev_end = hit.end;
@@ -1569,6 +1572,40 @@ fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
     let tail_end = crate::text::line_window_end(value, end, 140);
     let m = SI_SUFFIX.find(value.get(end..tail_end)?)?;
     Some(end + m.end())
+}
+
+/// Match an unparenthesized trailing jurisdiction qualifier after a statute year
+/// (e.g. `Life Insurance Act 1945 Cth`, `Crimes Act 1958 Vic`).
+fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
+    if value[..end].ends_with(')') {
+        return None;
+    }
+    let tail_end = crate::text::line_window_end(value, end, 24);
+    let tail = value.get(end..tail_end)?;
+    let ws = tail.len() - tail.trim_start_matches([' ', '\t', '\u{a0}']).len();
+    if ws == 0 {
+        return None;
+    }
+    let after_ws = &tail[ws..];
+    const CODES: &[&str] = &[
+        "Cth", "NSW", "Vic", "Qld", "Tas", "ACT", "Scot", "Wales", "Imp", "Ire",
+        "SA", "WA", "NT", "NZ", "NI", "UK",
+    ];
+    for code in CODES {
+        if let Some(rest) = after_ws.strip_prefix(code) {
+            if rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
+                continue;
+            }
+            if code.len() == 2
+                && code.bytes().all(|b| b.is_ascii_uppercase())
+                && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())
+            {
+                continue;
+            }
+            return Some(end + ws + code.len());
+        }
+    }
+    None
 }
 
 fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<std::ops::Range<usize>>)> {

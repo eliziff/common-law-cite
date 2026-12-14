@@ -1074,5 +1074,51 @@ fn round3_spaced_pinpoints_cap_series_and_cited_above() {
     );
 }
 
+#[test]
+fn round4_jur_code_sub_s_and_leading_question() {
+    let au_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["au".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let text = "Under the Life Insurance Act 1945 Cth, sub-s. (1) applies; see also sub-sec. (2) and cl. 4 and reg. 5. Later, sub-s. (1) applies, and see sub-s. (1) of the Act. Should the Native Title Act 1993 (Cth) apply?";
+    let out = legal_citations::extract(text, &au_opts);
+    assert!(
+        out.iter().any(|c| c.span.text == "Life Insurance Act 1945 Cth"
+            && c.full_span.text == "Life Insurance Act 1945 Cth, sub-s. (1)"
+            && c.fields.year.as_deref() == Some("1945")),
+        "expected unparenthesized Cth qualifier, attached sub-s. (1), and year: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.span.text == "Native Title Act 1993 (Cth)"),
+        "expected 'Should the ' stripped from statute title: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.form == Form::Reference && c.span.text == "sub-s. (1)"
+            && c.fields.pin_cite_kind == Some(legal_citations::PinpointKind::Subsection)),
+        "expected standalone 'sub-s. (1)' as Subsection reference: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.form == Form::Reference && c.span.text == "sub-s. (1) of the Act"
+            && c.antecedent == Some(0)),
+        "expected 'sub-s. (1) of the Act' resolved to Life Insurance Act 1945 Cth: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.span.text == "sub-sec. (2)"),
+        "expected 'sub-sec. (2)': {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.span.text == "cl. 4"),
+        "expected 'cl. 4': {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.span.text == "reg. 5"),
+        "expected 'reg. 5': {out:#?}"
+    );
+}
+
+
 
 

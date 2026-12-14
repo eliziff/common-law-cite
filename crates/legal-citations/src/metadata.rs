@@ -1023,7 +1023,7 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
 
 pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?)|secs?|s?)|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
+        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
     ).expect("provision cue regex")
 });
 

@@ -491,6 +491,11 @@ pub(crate) fn from_form(
             reading.fields.year = get("year").or_else(|| get("title_year"));
             Some(reading)
         }
+        "title_year_statute_grammar" => {
+            let mut reading = Reading::new(Authority::Statute, None, "title_year_statute_grammar");
+            reading.fields.year = last_year(core);
+            Some(reading)
+        }
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
