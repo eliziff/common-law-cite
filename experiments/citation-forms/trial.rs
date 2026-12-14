@@ -192,12 +192,126 @@ fn quota_refusal(bytes: &[u8]) -> bool {
             .is_some_and(|s| s.trim_start().starts_with('{'))
 }
 
+#[derive(Deserialize)]
+struct ManifestCandidate {
+    id: String,
+    sha256: String,
+    corpus_path: String,
+    #[serde(default)]
+    bucket: String,
+    #[serde(default)]
+    era: String,
+    #[serde(default)]
+    court: String,
+    #[serde(default)]
+    text_bytes: Option<usize>,
+}
+
+fn diverse_sample(
+    bench: &Path,
+    existing: &HashMap<String, (String, String)>,
+) -> Result<(HashMap<String, Vec<(String, Sample)>>, HashMap<String, usize>)> {
+    use std::collections::BTreeMap;
+    let public = bench.join("public");
+    let mut by_jur = HashMap::new();
+    let mut counts = HashMap::new();
+    for (jur, file) in corpus::jurisdiction_files(&public.join("manifests"))? {
+        let rows = corpus::read_jsonl::<ManifestCandidate>(&file)?;
+        let mut seen_bucket_counts: HashMap<String, usize> = HashMap::new();
+        let mut done_in_jur = 0usize;
+        for row in &rows {
+            if existing.contains_key(&row.id) {
+                done_in_jur += 1;
+                *seen_bucket_counts.entry(row.bucket.clone()).or_default() += 1;
+            }
+        }
+        counts.insert(jur.clone(), done_in_jur);
+
+        let mut by_bucket: BTreeMap<String, Vec<(u8, String, String, usize, Sample)>> = BTreeMap::new();
+        for row in rows {
+            if existing.contains_key(&row.id) {
+                continue;
+            }
+            let bytes = row
+                .text_bytes
+                .or_else(|| fs::metadata(public.join(&row.corpus_path)).ok().map(|m| m.len() as usize))
+                .unwrap_or(50_000);
+            let size_tier = if (2_500..=75_000).contains(&bytes) {
+                0
+            } else if (1_500..=140_000).contains(&bytes) {
+                1
+            } else {
+                2
+            };
+            by_bucket.entry(row.bucket).or_default().push((
+                size_tier,
+                row.era,
+                row.court,
+                bytes,
+                Sample {
+                    doc: row.id,
+                    sha256: row.sha256,
+                    mentions: Vec::new(),
+                },
+            ));
+        }
+
+        // Order each bucket for era & court diversity within size tier, then round-robin across
+        // buckets prioritizing under-represented genres first.
+        let mut bucket_queues: Vec<(usize, std::collections::VecDeque<Sample>)> = Vec::new();
+        for (bucket, mut items) in by_bucket {
+            items.sort_by(|a, b| a.0.cmp(&b.0).then(a.3.cmp(&b.3)));
+            let mut tiers: [BTreeMap<String, std::collections::VecDeque<Sample>>; 3] = Default::default();
+            for x in items {
+                tiers[x.0 as usize].entry(x.1).or_default().push_back(x.4);
+            }
+            let mut ordered = std::collections::VecDeque::new();
+            for mut by_era in tiers {
+                while !by_era.is_empty() {
+                    let keys: Vec<String> = by_era.keys().cloned().collect();
+                    for k in keys {
+                        if let Some(q) = by_era.get_mut(&k) {
+                            if let Some(s) = q.pop_front() {
+                                ordered.push_back(s);
+                            }
+                            if q.is_empty() {
+                                by_era.remove(&k);
+                            }
+                        }
+                    }
+                }
+            }
+            let count = seen_bucket_counts.get(&bucket).copied().unwrap_or(0);
+            bucket_queues.push((count, ordered));
+        }
+        bucket_queues.sort_by_key(|(c, _)| *c);
+
+        let mut jur_ordered = Vec::new();
+        while !bucket_queues.is_empty() {
+            let mut next_round = Vec::with_capacity(bucket_queues.len());
+            for (count, mut q) in bucket_queues {
+                if let Some(s) = q.pop_front() {
+                    jur_ordered.push((jur.clone(), s));
+                }
+                if !q.is_empty() {
+                    next_round.push((count + 1, q));
+                }
+            }
+            next_round.sort_by_key(|(c, _)| *c);
+            bucket_queues = next_round;
+        }
+        by_jur.insert(jur, jur_ordered);
+    }
+    Ok((by_jur, counts))
+}
+
 pub(super) fn batch(
     bench: &Path,
     workers: NonZeroUsize,
     model: &str,
     effort: &str,
     limit: Option<usize>,
+    per_jur: Option<usize>,
 ) -> Result<()> {
     let root = bench.join("local-data/gold-responses/version3");
     fs::create_dir_all(&root)?;
@@ -221,31 +335,81 @@ pub(super) fn batch(
         responses::save(&meta, &serde_json::to_vec_pretty(&config)?)?;
     }
     let existing = existing_rows(&bench.join("public/gold/version3"))?;
-    let mut queue = Vec::new();
+    let mut jur_done: HashMap<String, usize> = HashMap::new();
+    for (j, _) in existing.values() {
+        *jur_done.entry(j.clone()).or_default() += 1;
+    }
+    if per_jur.is_some() {
+        for entry in fs::read_dir(&root)? {
+            let dir = entry?.path();
+            if dir.is_dir() && dir.join("gold.json").try_exists()? && dir.join("run.json").try_exists()? {
+                let run: Run = serde_json::from_slice(&fs::read(dir.join("run.json"))?)?;
+                if !existing.contains_key(&run.doc) {
+                    *jur_done.entry(run.jurisdiction).or_default() += 1;
+                }
+            }
+        }
+    }
+    let mut by_jur_queue: HashMap<String, std::collections::VecDeque<(String, Sample, std::path::PathBuf, bool)>> = HashMap::new();
+    let mut flat_queue = Vec::new();
     let mut deferred = Vec::new();
     let mut rejected = 0usize;
-    for (j, item) in sample(bench)? {
+    let source_items: Vec<(String, Sample)> = if per_jur.is_some() {
+        let (map, _) = diverse_sample(bench, &existing)?;
+        map.into_values().flatten().collect()
+    } else {
+        sample(bench)?
+    };
+    for (j, item) in source_items {
         let dir = root.join(&item.doc);
         if existing.contains_key(&item.doc) || dir.join("gold.json").try_exists()? {
             continue;
         }
-        if !dir.try_exists()? {
-            queue.push((j, item, dir, false));
+        let entry = if !dir.try_exists()? {
+            Some((j.clone(), item, dir, false))
         } else if dir.join("gold.provider.json").try_exists()?
             && (model != MODEL || quota_refusal(&fs::read(dir.join("gold.provider.json"))?))
         {
-            deferred.push((j, item, dir, true));
+            if per_jur.is_none() {
+                deferred.push((j.clone(), item, dir, true));
+                None
+            } else {
+                None
+            }
         } else {
             rejected += 1;
+            None
+        };
+        if let Some(task) = entry {
+            if per_jur.is_some() {
+                by_jur_queue.entry(j).or_default().push_back(task);
+            } else {
+                flat_queue.push(task);
+            }
         }
     }
+    struct QueueState {
+        flat: std::collections::VecDeque<(String, Sample, std::path::PathBuf, bool)>,
+        by_jur: HashMap<String, std::collections::VecDeque<(String, Sample, std::path::PathBuf, bool)>>,
+        done: HashMap<String, usize>,
+        in_flight: HashMap<String, usize>,
+    }
+    let untried_count = if per_jur.is_some() {
+        by_jur_queue.values().map(|q| q.len()).sum::<usize>()
+    } else {
+        flat_queue.len()
+    };
     println!(
-        "{} untried, {} retryable, {rejected} need review (limit={limit:?})",
-        queue.len(),
+        "{untried_count} untried, {} retryable, {rejected} skipped/review (limit={limit:?}, per_jur={per_jur:?})",
         deferred.len()
     );
-    let todo = Mutex::new(queue.into_iter().chain(deferred));
-    let failures = Mutex::new(rejected);
+    let todo = Mutex::new(QueueState {
+        flat: flat_queue.into_iter().chain(deferred).collect(),
+        by_jur: by_jur_queue,
+        done: jur_done,
+        in_flight: HashMap::new(),
+    });
+    let failures = Mutex::new(if per_jur.is_some() { 0 } else { rejected });
     let accepted = AtomicUsize::new(0);
     let reserved = AtomicUsize::new(0);
     let stopped = AtomicBool::new(false);
@@ -261,7 +425,36 @@ pub(super) fn batch(
                             break;
                         }
                     }
-                    let Some((j, item, dir, retry)) = todo.lock().unwrap().next() else {
+                    let next_task = {
+                        let mut st = todo.lock().unwrap();
+                        if let Some(target) = per_jur {
+                            let mut jurs: Vec<String> = st
+                                .by_jur
+                                .iter()
+                                .filter(|(j, q)| {
+                                    !q.is_empty()
+                                        && st.done.get(*j).copied().unwrap_or(0)
+                                            + st.in_flight.get(*j).copied().unwrap_or(0)
+                                            < target
+                                })
+                                .map(|(j, _)| j.clone())
+                                .collect();
+                            jurs.sort_by_key(|j| {
+                                (
+                                    st.done.get(j).copied().unwrap_or(0)
+                                        + st.in_flight.get(j).copied().unwrap_or(0),
+                                    j.clone(),
+                                )
+                            });
+                            jurs.first().cloned().and_then(|j| {
+                                *st.in_flight.entry(j.clone()).or_default() += 1;
+                                st.by_jur.get_mut(&j).and_then(|q| q.pop_front())
+                            })
+                        } else {
+                            st.flat.pop_front()
+                        }
+                    };
+                    let Some((j, item, dir, retry)) = next_task else {
                         if limit.is_some() {
                             reserved.fetch_sub(1, Relaxed);
                         }
@@ -270,7 +463,7 @@ pub(super) fn batch(
                     let attempt = || -> Result<()> {
                         let (row, doc) = source(bench, &j, &item.doc)?;
                         if doc.sha256 != item.sha256 || row.jurisdiction != j {
-                            return Err("version2 source changed".into());
+                            return Err("manifest source changed".into());
                         }
                         if retry {
                             let archive = responses::new_run(&root.join("rate-limited"))?;
@@ -281,12 +474,25 @@ pub(super) fn batch(
                     };
                     match attempt() {
                         Ok(()) => {
+                            if per_jur.is_some() {
+                                let mut st = todo.lock().unwrap();
+                                *st.done.entry(j.clone()).or_default() += 1;
+                                if let Some(v) = st.in_flight.get_mut(&j) {
+                                    *v = v.saturating_sub(1);
+                                }
+                            }
                             let done = accepted.fetch_add(1, Relaxed) + 1;
                             if let Some(cap) = limit.filter(|&cap| done >= cap) {
                                 println!("Reached limit {cap} accepted docs");
                             }
                         }
                         Err(e) => {
+                            if per_jur.is_some() {
+                                let mut st = todo.lock().unwrap();
+                                if let Some(v) = st.in_flight.get_mut(&j) {
+                                    *v = v.saturating_sub(1);
+                                }
+                            }
                             if limit.is_some() {
                                 reserved.fetch_sub(1, Relaxed);
                             }
@@ -310,6 +516,14 @@ pub(super) fn batch(
     let done = accepted.into_inner();
     let n = failures.into_inner().unwrap();
     println!("Batch summary: {done} accepted, {n} rejected/review");
+    if let Some(target) = per_jur {
+        let st = todo.into_inner().unwrap();
+        let short: Vec<_> = st.done.iter().filter(|&(_, &c)| c < target).collect();
+        if short.is_empty() {
+            return Ok(());
+        }
+        return Err(format!("jurisdictions below {target}: {short:?}").into());
+    }
     if limit.is_some_and(|cap| done >= cap) {
         return Ok(());
     }
@@ -347,45 +561,51 @@ pub(super) fn collect(bench: &Path) -> Result<()> {
     use std::io::Write;
     let out = bench.join("public/gold/version3");
     let existing = existing_rows(&out)?;
+    let responses_root = bench.join("local-data/gold-responses/version3");
+    let mut dirs = Vec::new();
+    if responses_root.try_exists()? {
+        for entry in fs::read_dir(&responses_root)? {
+            let dir = entry?.path();
+            if dir.is_dir() && dir.join("gold.json").try_exists()? && dir.join("run.json").try_exists()? {
+                let run: Run = serde_json::from_slice(&fs::read(dir.join("run.json"))?)?;
+                dirs.push((run, dir));
+            }
+        }
+    }
+    dirs.sort_by(|(a, _), (b, _)| a.jurisdiction.cmp(&b.jurisdiction).then(a.doc.cmp(&b.doc)));
     let mut added = 0;
-    for (j, item) in sample(bench)? {
-        if let Some((jur, hash)) = existing.get(&item.doc) {
-            if jur != &j || hash != &item.sha256 {
-                return Err(format!("{}: existing document changed", item.doc).into());
+    for (run, dir) in dirs {
+        let j = &run.jurisdiction;
+        if let Some((jur, hash)) = existing.get(&run.doc) {
+            if jur != j || hash != &run.sha256 {
+                return Err(format!("{}: existing document changed", run.doc).into());
             }
             continue;
         }
-        let dir = bench
-            .join("local-data/gold-responses/version3")
-            .join(&item.doc);
         let accepted = dir.join("gold.json");
-        if !accepted.try_exists()? {
-            continue;
+        let (row, doc) = source(bench, j, &run.doc)?;
+        if doc.sha256 != run.sha256 || row.jurisdiction != *j {
+            return Err(format!("{}: run metadata mismatch", run.doc).into());
         }
-        let run: Run = serde_json::from_slice(&fs::read(dir.join("run.json"))?)?;
-        if run.doc != item.doc || run.jurisdiction != j || run.sha256 != item.sha256 {
-            return Err(format!("{}: run metadata mismatch", item.doc).into());
-        }
-        let (row, doc) = source(bench, &j, &item.doc)?;
         let raw = fs::read(&accepted)?;
         let provider = fs::read(dir.join("gold.provider.json"))?;
         let prompt = fs::read_to_string(dir.join("prompt.txt"))?;
         if prompt != render(&row, &doc.text)
             || fs::read_to_string(dir.join("schema.json"))? != packet::SCHEMA
         {
-            return Err(format!("{}: different prompt or schema", item.doc).into());
+            return Err(format!("{}: different prompt or schema", run.doc).into());
         }
         verify(
             &doc.text,
-            &item.doc,
-            &item.sha256,
+            &run.doc,
+            &run.sha256,
             &prompt,
             &provider,
             Some(&raw),
         )?;
         let mut packet: serde_json::Value = serde_json::from_slice(&raw)?;
         let mut record = serde_json::json!({
-            "doc": item.doc, "sha256": item.sha256, "model": run.model
+            "doc": run.doc, "sha256": run.sha256, "model": run.model
         });
         record["authorities"] = packet["authorities"].take();
         record["mentions"] = packet["mentions"].take();
@@ -525,6 +745,22 @@ mod tests {
             for placeholder in ["{doc_context}", "{local_rules}", "{doc_id}", "{numbered_lines}"] {
                 assert!(!rendered.contains(placeholder), "{placeholder}");
             }
+        }
+    }
+
+    #[test]
+    fn diverse_sample_covers_all_jurisdictions_and_multiple_buckets() {
+        let bench = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../benchmarks");
+        let existing = existing_rows(&bench.join("public/gold/version3")).unwrap();
+        let (by_jur, counts) = diverse_sample(&bench, &existing).unwrap();
+        assert_eq!(by_jur.len(), 16);
+        assert_eq!(counts.len(), 16);
+        for (jur, items) in &by_jur {
+            let have = counts[jur];
+            assert!(
+                have + items.len() >= 250,
+                "{jur} should have ample manifest candidates"
+            );
         }
     }
 }

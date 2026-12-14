@@ -129,6 +129,7 @@ struct Opts {
     model: String,
     effort: String,
     limit: Option<usize>,
+    per_jur: Option<usize>,
     rest: Vec<String>,
 }
 
@@ -136,6 +137,7 @@ fn take_opts(mut iter: impl Iterator<Item = String>) -> Result<Opts> {
     let mut model = "opus".to_owned();
     let mut effort = "high".to_owned();
     let mut limit = None;
+    let mut per_jur = None;
     let mut rest = Vec::new();
     while let Some(arg) = iter.next() {
         if arg == "--effort" {
@@ -150,6 +152,10 @@ fn take_opts(mut iter: impl Iterator<Item = String>) -> Result<Opts> {
             limit = Some(iter.next().ok_or("missing limit value")?.parse()?);
         } else if let Some(val) = arg.strip_prefix("--limit=") {
             limit = Some(val.parse()?);
+        } else if arg == "--per-jur" {
+            per_jur = Some(iter.next().ok_or("missing per-jur value")?.parse()?);
+        } else if let Some(val) = arg.strip_prefix("--per-jur=") {
+            per_jur = Some(val.parse()?);
         } else {
             rest.push(arg);
         }
@@ -158,6 +164,7 @@ fn take_opts(mut iter: impl Iterator<Item = String>) -> Result<Opts> {
         model,
         effort,
         limit,
+        per_jur,
         rest,
     })
 }
@@ -189,9 +196,9 @@ fn main() -> Result<()> {
             let mut it = opts.rest.into_iter();
             let workers = it.next().ok_or("missing worker count")?.parse()?;
             if it.next().is_some() {
-                return Err("usage: batch <workers> [--model <m>] [--effort <level>] [--limit <n>]".into());
+                return Err("usage: batch <workers> [--model <m>] [--effort <level>] [--limit <n>] [--per-jur <n>]".into());
             }
-            return trial::batch(&bench, workers, &opts.model, &opts.effort, opts.limit);
+            return trial::batch(&bench, workers, &opts.model, &opts.effort, opts.limit, opts.per_jur);
         }
         Some("collect") => return trial::collect(&bench),
         Some("replay") => {
