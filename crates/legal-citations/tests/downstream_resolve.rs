@@ -1152,6 +1152,33 @@ fn round5_tier_safe_filters_bare_urls_and_ph_gr_dates() {
     );
 }
 
+#[test]
+fn round6_ecli_wrapper_and_section_of_source() {
+    let eu_text = "15 February 2017, M.I. Industries v EUIPO – Natural Instinct (Natural Instinct Dog and Cat food as nature intended) (T‑30/16, not published, EU:T:2017:77), paragraph 21.";
+    let eu_out = legal_citations::extract(eu_text, &legal_citations::Options::default());
+    assert_eq!(eu_out.len(), 1, "expected single ECLI case citation: {eu_out:#?}");
+    assert_eq!(eu_out[0].authority, legal_citations::Authority::Case);
+    assert_eq!(eu_out[0].span.text, "(T‑30/16, not published, EU:T:2017:77)");
+    assert_eq!(eu_out[0].fields.reporter.as_deref(), Some("ECLI"));
+    assert_eq!(eu_out[0].fields.number.as_deref(), Some("EU:T:2017:77"));
+
+    let sec_text = "Under § 34 of the NIRC, pay tax. See Tax Code, § 248. Also § 1985 applies.";
+    let sec_out = legal_citations::extract(sec_text, &legal_citations::Options::default());
+    assert!(
+        sec_out.iter().any(|c| c.form == Form::Reference && c.full_span.text == "§ 34 of the NIRC"),
+        "expected § 34 of the NIRC extracted as Reference: {sec_out:#?}"
+    );
+    assert!(
+        sec_out.iter().any(|c| c.form == Form::Reference && c.full_span.text == "Tax Code, § 248"),
+        "expected Tax Code, § 248 extracted as Reference: {sec_out:#?}"
+    );
+    assert!(
+        sec_out.iter().any(|c| c.form == Form::Unknown && c.span.text == "§ 1985"),
+        "expected bare § 1985 still extracted as Unknown: {sec_out:#?}"
+    );
+}
+
+
 
 
 

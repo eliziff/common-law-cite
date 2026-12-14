@@ -429,6 +429,31 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
             }) {
                 return None;
             }
+            // Leave `§ N of <Act>` / `<Code>, § N` to `pre_of_locator` and `references`
+            // so it becomes a linked citation/reference rather than a stray `Unknown`.
+            if let Some((_, phrase)) = metadata::pinpoint_group(text, range.start, text.len(), false) {
+                let after = text[phrase.end..].trim_start();
+                if metadata::instrument_after(after).is_some_and(|rest| {
+                    let trimmed = rest.trim_start();
+                    trimmed.starts_with("the ")
+                        || trimmed.starts_with("The ")
+                        || trimmed.starts_with(|c: char| c.is_ascii_uppercase())
+                }) {
+                    return None;
+                }
+            }
+            if let Some(before) = text[taken.previous_end(range.start)..range.start]
+                .rsplit('\n')
+                .next()
+                .map(|line| line.trim_end_matches([' ', '\t']))
+                .and_then(|line| line.strip_suffix(',').map(|s| s.trim_end_matches([' ', '\t'])))
+            {
+                if before.split_whitespace().last().is_some_and(|w| {
+                    matches!(w, "Act" | "Code" | "Law" | "Laws" | "Statute" | "Convention" | "Rules" | "Manual")
+                }) {
+                    return None;
+                }
+            }
             Some(Core::Unknown(range, captures["section"].to_owned()))
         })
         .collect()

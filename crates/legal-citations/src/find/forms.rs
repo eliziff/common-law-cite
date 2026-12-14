@@ -949,7 +949,8 @@ pub(super) fn form_anchors(
                         let has_sig_prefix = inner.len() >= 6 && [
                             "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
                         ].iter().any(|p| inner.starts_with(p.as_bytes()));
-                        let shape_ok = valid_open && !has_sig_prefix && if !has_colon && !inner.windows(4).any(|w| w == b" ed.") {
+                        let has_ecli = inner.windows(3).any(|w| w == b"EU:") || inner.windows(5).any(|w| w == b"ECLI:");
+                        let shape_ok = valid_open && !has_sig_prefix && !has_ecli && if !has_colon && !inner.windows(4).any(|w| w == b" ed.") {
                             inner.len() <= 165 && {
                                 let tail_year = is_4digit_year(&inner[inner.len() - 4..])
                                     || inner.ends_with(b"Press")
@@ -1130,6 +1131,13 @@ pub(super) fn form_anchors(
                         if let Some(year) = year {
                             groups.push(("year", year));
                         }
+                    }
+                    keep(&hit, &groups).then_some((hit, groups))
+                }).collect(),
+            "cite.foreign.eu-case" => form.matches(value).into_iter()
+                .filter_map(|(mut hit, groups)| {
+                    if let Some(ext) = extend_eu_case_ecli(value, &hit) {
+                        hit = ext;
                     }
                     keep(&hit, &groups).then_some((hit, groups))
                 }).collect(),
@@ -1618,6 +1626,32 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
         }
     }
     None
+}
+
+/// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket
+/// (`T‑30/16, not published, `) and paired outer parentheses `(T‑30/16, ..., EU:T:2017:77)`.
+fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
+    static EU_PREFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(
+            r"(?-u:\b)[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR])?,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$"
+        ).expect("eu case prefix")
+    });
+    let matched = &value[hit.clone()];
+    if !matched.starts_with("EU:") && !matched.starts_with("ECLI:") {
+        return None;
+    }
+    let w_start = crate::text::line_window_start(value, hit.start, 72);
+    let mut start = if let Some(m) = EU_PREFIX.find(&value[w_start..hit.start]) {
+        w_start + m.start()
+    } else {
+        hit.start
+    };
+    let mut end = hit.end;
+    if start > 0 && value.as_bytes().get(start - 1) == Some(&b'(') && value.as_bytes().get(end) == Some(&b')') {
+        start -= 1;
+        end += 1;
+    }
+    (start < hit.start || end > hit.end).then_some(start..end)
 }
 
 fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<std::ops::Range<usize>>)> {
