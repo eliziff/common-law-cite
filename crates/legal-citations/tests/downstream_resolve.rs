@@ -828,4 +828,121 @@ fn legislation_disambiguation_and_non_ascii_titles() {
     assert_eq!(act1961.antecedent, None, "Act of 1961 must not resolve to RSC 1962: {ie_out:#?}");
 }
 
+#[test]
+fn round1_ibid_and_distinct_court_clustering() {
+    // Same case name at different court levels (D.D.C. F. Supp. 2d vs SCOTUS U.S.) stay separate authorities.
+    let us_text = "See McConnell v. FEC, 251 F. Supp. 2d 176 (D.D.C. 2003).\nLater, McConnell v. FEC, 540 U.S. 93 (2003), affirmed in part. See 540 U.S. at 137. Id. at 138.";
+    let us_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["us".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let us_out = legal_citations::extract(us_text, &us_opts);
+    let fsupp = us_out.iter().find(|c| c.span.text == "251 F. Supp. 2d 176").expect("F. Supp. 2d");
+    let scot = us_out.iter().find(|c| c.span.text == "540 U.S. 93").expect("540 U.S. 93");
+    let short_us = us_out.iter().find(|c| c.span.text == "540 U.S. at 137").expect("short U.S.");
+    let id_us = us_out.iter().find(|c| c.form == Form::Ibid && c.full_span.text == "Id. at 138").expect("Id. at 138");
+    assert_eq!(short_us.antecedent, Some(scot.index), "short U.S. must link to 540 U.S. 93: {us_out:#?}");
+    assert_eq!(id_us.antecedent, Some(scot.index), "Id. must link to 540 U.S. 93: {us_out:#?}");
+    assert_ne!(fsupp.index, scot.index);
+    let auths = legal_citations::resolve::authorities(&us_out);
+    assert_eq!(auths.len(), 2, "trial and SCOTUS reports must not cluster together: {auths:#?}");
+
+    // "Ibid, fn 1" / "Ibid at note 2" resolve via note number when notes are detected.
+    use legal_citations::api::{extract as api_extract, ExtractRequest};
+    let carib_text = "First sentence here.1 Second sentence here.2 Third sentence here.3 Fourth sentence here.4\n\n1 Alpha v Beta [2012] CCJ 4 (OJ).\n\n2 Gamma v Delta [2013] CCJ 3 (OJ).\n\n3 Ibid, fn 1 at [9].\n\n4 Delta v Epsilon [2014] CCJ 1 (OJ), Ibid at note 2.";
+    let note_spans = [
+        "1 Alpha v Beta [2012] CCJ 4 (OJ).",
+        "2 Gamma v Delta [2013] CCJ 3 (OJ).",
+        "3 Ibid, fn 1 at [9].",
+        "4 Delta v Epsilon [2014] CCJ 1 (OJ), Ibid at note 2.",
+    ];
+    let notes = note_spans
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let start = carib_text.find(s).unwrap();
+            legal_citations::NoteRange {
+                number: (i + 1) as u32,
+                start,
+                end: start + s.len(),
+                anchor: Some(carib_text.find(&format!(".{}", i + 1)).unwrap() + 1),
+                sequence: 0,
+            }
+        })
+        .collect();
+    let carib_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["carib".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        notes: Some(notes),
+        ..Default::default()
+    };
+    let carib_out = api_extract(&ExtractRequest {
+        text: carib_text.into(),
+        options: carib_opts.clone(),
+        offset_unit: Default::default(),
+    })
+    .unwrap()
+    .citations;
+    let fn1_ref = carib_out.iter().find(|c| c.span.text == "Ibid" && c.span.start < carib_text.find("Delta v Epsilon").unwrap()).expect("fn1 ibid");
+    let fn2_ref = carib_out.iter().rfind(|c| c.span.text == "Ibid").expect("fn2 ibid");
+    let c1 = carib_out.iter().find(|c| c.span.text.contains("[2012] CCJ 4")).expect("c1");
+    let c2 = carib_out.iter().find(|c| c.span.text.contains("[2013] CCJ 3")).expect("c2");
+    assert_eq!(fn1_ref.antecedent, Some(c1.index), "Ibid, fn 1 must link to note 1: {carib_out:#?}");
+    assert_eq!(fn2_ref.antecedent, Some(c2.index), "Ibid at note 2 must link to note 2: {carib_out:#?}");
+
+    // Unanchored "Ibid, fn 1" abstains instead of guessing previous citation.
+    let unanchored_ibid = "Alpha v Beta [2012] CCJ 4 (OJ). Gamma v Delta [2013] CCJ 3 (OJ). Ibid, fn 1 at [9].";
+    let mut unanchored_opts = carib_opts.clone();
+    unanchored_opts.notes = None;
+    let unanchored_out = legal_citations::extract(unanchored_ibid, &unanchored_opts);
+    let u_ibid = unanchored_out.iter().find(|c| c.form == Form::Ibid).expect("unanchored ibid");
+    assert_eq!(u_ibid.antecedent, None, "unanchored Ibid, fn 1 must abstain: {unanchored_out:#?}");
+
+    // Unmatched "Head, Id." abstains instead of latching onto the trailing URL in a multi-source note (both anchored and single-newline unanchored).
+    let head_text = "First sentence here.1 Second sentence here.2\n\n1. John Head, Supplementary Materials (2014); The Economist, http://www.economist.com/node/11670305.\n\n2. Head, Id.";
+    let head_note1 = "1. John Head, Supplementary Materials (2014); The Economist, http://www.economist.com/node/11670305.";
+    let head_note2 = "2. Head, Id.";
+    let mut head_opts = us_opts.clone();
+    head_opts.notes = Some(vec![
+        legal_citations::NoteRange {
+            number: 1,
+            start: head_text.find(head_note1).unwrap(),
+            end: head_text.find(head_note1).unwrap() + head_note1.len(),
+            anchor: Some(head_text.find(".1").unwrap() + 1),
+            sequence: 0,
+        },
+        legal_citations::NoteRange {
+            number: 2,
+            start: head_text.find(head_note2).unwrap(),
+            end: head_text.find(head_note2).unwrap() + head_note2.len(),
+            anchor: Some(head_text.find(".2").unwrap() + 1),
+            sequence: 0,
+        },
+    ]);
+    let head_out = api_extract(&ExtractRequest {
+        text: head_text.into(),
+        options: head_opts,
+        offset_unit: Default::default(),
+    })
+    .unwrap()
+    .citations;
+    let head_id = head_out.iter().find(|c| c.form == Form::Ibid).expect("Head, Id.");
+    assert_eq!(head_id.antecedent, None, "Head, Id. must abstain when Head is unmatched: {head_out:#?}");
+
+    let head_unanchored = "18 John Head, Supplementary Materials (2014); The Economist, http://www.economist.com/node/11670305.\n19 Head, Id.";
+    let head_u_out = legal_citations::extract(head_unanchored, &us_opts);
+    let head_u_id = head_u_out.iter().find(|c| c.form == Form::Ibid).expect("unanchored Head, Id.");
+    assert_eq!(head_u_id.antecedent, None, "unanchored Head, Id. must abstain: {head_u_out:#?}");
+
+    // "Second Rule 736" is an ordinal application phrase, not a court rule.
+    let rule_text = "On January 2, Wilmington filed its Second Rule 736 Application for Expedited Foreclosure.";
+    let rule_out = legal_citations::extract(rule_text, &us_opts);
+    assert!(rule_out.is_empty(), "Second Rule 736 must not be extracted as a court rule: {rule_out:#?}");
+}
+
 

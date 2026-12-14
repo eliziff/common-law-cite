@@ -168,8 +168,42 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             return true;
         }
     }
-    if let (Some(left_court), Some(right_court)) = (&left.court, &right.court) {
-        if left_court.id != right_court.id {
+    let reg = registry::registry();
+    fn explicit_or_reporter_courts<'a>(citation: &'a Citation, reg: &registry::Registry) -> (Option<&'a str>, Option<registry::StrSlice>) {
+        if let Some(court) = &citation.court {
+            return (Some(court.id.as_str()), None);
+        }
+        let courts = key::selected_reporter(citation, reg)
+            .map(|(rep, _)| rep)
+            .or_else(|| citation.fields.reporter_id.as_deref().and_then(|id| reg.reporter(id)))
+            .map(|rep| rep.courts())
+            .filter(|courts| !courts.is_empty());
+        (None, courts)
+    }
+    match (explicit_or_reporter_courts(left, reg), explicit_or_reporter_courts(right, reg)) {
+        ((Some(lc), _), (Some(rc), _)) if lc != rc => return true,
+        ((Some(lc), _), (None, Some(rc_list))) if !rc_list.iter().any(|rc| rc == lc) => return true,
+        ((None, Some(lc_list)), (Some(rc), _)) if !lc_list.iter().any(|lc| lc == rc) => return true,
+        ((None, Some(lc_list)), (None, Some(rc_list)))
+            if !lc_list.iter().any(|lc| rc_list.iter().any(|rc| rc == lc)) =>
+        {
+            return true;
+        }
+        _ => {}
+    }
+    fn us_court_tier(citation: &Citation) -> Option<u8> {
+        if citation.court.as_ref().is_some_and(|c| c.id == "scotus") {
+            return Some(3);
+        }
+        match citation.fields.reporter_id.as_deref() {
+            Some("us" | "s-ct" | "l-ed") => Some(3),
+            Some("f-2d" | "f-3d" | "f-4th" | "f-appx") => Some(2),
+            Some("f-supp" | "b-r" | "fed-cl") => Some(1),
+            _ => None,
+        }
+    }
+    if let (Some(lt), Some(rt)) = (us_court_tier(left), us_court_tier(right)) {
+        if lt != rt {
             return true;
         }
     }

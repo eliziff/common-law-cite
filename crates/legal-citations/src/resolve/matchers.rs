@@ -585,6 +585,21 @@ impl<'a, 't> Resolver<'a, 't> {
             if curr_note.sequence != prev_note.sequence || has_intervening_note {
                 return (None, "ibid_note_gap");
             }
+            if curr_note_idx == prev_note_idx {
+                let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
+                if let Some(between) = self
+                    .text
+                    .and_then(|t| t.get(prev_end..self.citations[position].span.start))
+                {
+                    let tail = between.rsplit('\n').next().unwrap_or(between);
+                    let clean_tail = super::strip_note_number(tail);
+                    if !crate::short_forms::ibid_names(between).is_empty()
+                        || !crate::short_forms::ibid_names(clean_tail).is_empty()
+                    {
+                        return (None, "ibid_named_unmatched");
+                    }
+                }
+            }
         } else if self.note_of.get(position).copied().flatten().is_none() {
             if !self.linking.implied_ibid
                 && self.citations[position]
@@ -654,7 +669,11 @@ impl<'a, 't> Resolver<'a, 't> {
                 {
                     return (None, "ibid_intervening_authority");
                 }
-                if !crate::short_forms::ibid_names(between).is_empty() {
+                let tail = between.rsplit('\n').next().unwrap_or(between);
+                let clean_tail = super::strip_note_number(tail);
+                if !crate::short_forms::ibid_names(between).is_empty()
+                    || !crate::short_forms::ibid_names(clean_tail).is_empty()
+                {
                     return (None, "ibid_named_unmatched");
                 }
             }

@@ -1588,13 +1588,14 @@
         "reason": "court_rules_grammar",
         "guides": ["bluebook"]
       },
-      "pattern": "\\b(?!(?:Under|Unlike|Since|Citing|See|Per|By|In|As|Pursuant|Existing|Proposed|The|This|That|Its|Their|Our|Each|Every|Any|New|Former|Current)\\b)(?:[A-Z][a-z]+\\s+){1,3}Rules?\\s+(?:of\\s+Court,\\s+rule\\s+)?\\d[\\w.-]*(?:\\([\\w]+\\))*|\\bRule\\s+\\d[\\w.:-]*(?:\\([\\w]+\\))*\\s+of\\s+the\\s+(?:Federal\\s+Rules\\s+of\\s+(?:Evidence|Civil\\s+Procedure|Criminal\\s+Procedure|Appellate\\s+Procedure|Bankruptcy\\s+Procedure)|[A-Z][a-z]+\\s+Rules\\s+of\\s+(?:Civil|Criminal|Appellate|Evidence)\\s+Procedure)",
+      "pattern": "\\b(?!(?:Under|Unlike|Since|Citing|See|Per|By|In|As|Pursuant|Existing|Proposed|The|This|That|Its|Their|Our|Each|Every|Any|New|Former|Current|First|Second|Third|Fourth|Fifth|Sixth|Prior|Next|Same|Initial|Final|Amended|Revised|Original)\\b)(?:[A-Z][a-z]+\\s+){1,3}Rules?\\s+(?:of\\s+Court,\\s+rule\\s+)?\\d[\\w.-]*(?:\\([\\w]+\\))*|\\bRule\\s+\\d[\\w.:-]*(?:\\([\\w]+\\))*\\s+of\\s+the\\s+(?:Federal\\s+Rules\\s+of\\s+(?:Evidence|Civil\\s+Procedure|Criminal\\s+Procedure|Appellate\\s+Procedure|Bankruptcy\\s+Procedure)|[A-Z][a-z]+\\s+Rules\\s+of\\s+(?:Civil|Criminal|Appellate|Evidence)\\s+Procedure)",
       "flags": "",
       "canonical": {},
       "provenance": "Named rules followed by a number or preceded by a labelled provision, such as Maryland Rule 4-351 or Rule 43 of the Federal Rules of Criminal Procedure.",
       "vectors": [
         { "input": "Maryland Rule 4-351", "groups": {} },
-        { "input": "Unlike Rule 12(b)(6)", "groups": null }
+        { "input": "Unlike Rule 12(b)(6)", "groups": null },
+        { "input": "Second Rule 736", "groups": null }
       ]
     },
     {

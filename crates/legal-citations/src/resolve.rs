@@ -94,6 +94,18 @@ fn prefers_fallback(kind: &str, text: &str) -> bool {
     false
 }
 
+pub(super) fn strip_note_number(words: &str) -> &str {
+    let trimmed = words.trim_start();
+    let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
+    if (1..=4).contains(&digits)
+        && trimmed[digits..].starts_with(|c: char| c.is_whitespace() || c == '.')
+    {
+        trimmed[digits..].trim_start_matches(['.', ' ', '\t'])
+    } else {
+        words
+    }
+}
+
 fn unique_resource<T: PartialEq>(resources: impl IntoIterator<Item = Option<T>>) -> Option<T> {
     let mut resources = resources.into_iter();
     let first = resources.next()?;
@@ -652,19 +664,13 @@ impl<'a, 't> Resolver<'a, 't> {
         let mut ref_form = short_forms::reference_form(&part.text);
         // A part opening with an ibid the finder reads in another spelling (Bluebook "Id. at 9", "See id.", NZLSG "12 At [148]") is an ibid.
         let signal = |words: &str| {
-            let trimmed = words.trim_start();
-            let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
-            let rest = if (1..=4).contains(&digits)
-                && trimmed[digits..].starts_with(|c: char| c.is_whitespace() || c == '.')
-            {
-                trimmed[digits..].trim_start_matches(['.', ' ', '\t'])
-            } else {
-                words
-            };
-            short_forms::strip_signals(rest).trim().is_empty()
+            short_forms::strip_signals(strip_note_number(words)).trim().is_empty()
         };
-        if ref_form.is_none() && positions.first().is_some_and(|&(_, position)| self.citations[position].form == Form::Ibid
-            && part.text.get(..self.citations[position].span.start.saturating_sub(part.start)).is_some_and(signal)) {
+        if ref_form.is_none() && positions.first().is_some_and(|&(_, position)| {
+            self.citations[position].form == Form::Ibid
+                && (part.text.get(..self.citations[position].span.start.saturating_sub(part.start)).is_some_and(signal)
+                    || !short_forms::ibid_hint(strip_note_number(&part.text)).is_empty())
+        }) {
             ref_form = Some(Form::Ibid);
         }
         let full = positions.iter().map(|&(_, position)| &self.citations[position])
@@ -752,11 +758,37 @@ impl<'a, 't> Resolver<'a, 't> {
             let names = before.filter(|_| citation.form == Form::Ibid)
                 .and_then(|other| part.text.get(self.citations[other].full_span.end.saturating_sub(part.start)
                     ..citation.span.start.saturating_sub(part.start)))
-                .map(short_forms::ibid_names).unwrap_or_default();
+                .map(|between| {
+                    let tail = strip_note_number(between.rsplit('\n').next().unwrap_or(between));
+                    let mut n = short_forms::ibid_names(between);
+                    if n.is_empty() {
+                        n = short_forms::ibid_names(tail);
+                    }
+                    n
+                })
+                .unwrap_or_default();
             let own = own.or_else(|| (!names.is_empty()).then(|| {
                 let target = names.iter().find_map(|name| short_forms::resolve_named(name, &history.records));
                 (target, if target.is_some() { "ibid_named" } else { "ibid_named_unmatched" }, None)
             }));
+            let ibid_note_clause = (citation.form == Form::Ibid && before.is_some()).then(|| {
+                let start = citation.span.start.saturating_sub(part.start);
+                let tail = part.text.get(start..).unwrap_or("");
+                let end = positions
+                    .iter()
+                    .filter(|&&(s, _)| s > citation.span.start)
+                    .map(|&(s, _)| s.saturating_sub(part.start))
+                    .min()
+                    .unwrap_or(tail.len())
+                    .min(tail.len());
+                let clause = &tail[..end];
+                (!short_forms::written_notes(clause).is_empty()).then_some(clause)
+            }).flatten();
+            let own = own.or_else(|| {
+                ibid_note_clause.map(|clause| {
+                    self.resolve_supra_text(clause, &history.records[..prior_records], Some(range.sequence), Some(position))
+                })
+            });
             let own = own.or_else(|| before.filter(|_| citation.form == Form::Ibid).map(|other| match self.resolved[other] {
                 Some(target) => (Some(target), "ibid_previous", None),
                 None => (None, "ibid_after_unresolved", None),
@@ -787,7 +819,9 @@ impl<'a, 't> Resolver<'a, 't> {
                 let (start, end) = history.previous_note_records;
                 short_forms::ibid_names(prior).iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
             });
-        let ibid_hint = (ref_form == Some(Form::Ibid)).then(|| short_forms::ibid_hint(&part.text)).filter(|hint| !hint.is_empty());
+        let ibid_hint = (ref_form == Some(Form::Ibid))
+            .then(|| short_forms::ibid_hint(strip_note_number(&part.text)))
+            .filter(|hint| !hint.is_empty());
         let part_result: Option<Found> = match (ref_form, ibid_hint.as_deref()) {
             (Some(Form::Supra), _) if several => None,
             (Some(Form::Supra), _) => Some(self.part_supra(part, positions, &history.records[..prior_records], range.sequence,
@@ -797,6 +831,11 @@ impl<'a, 't> Resolver<'a, 't> {
                 let (start, end) = history.previous_note_records;
                 let target = short_forms::resolve_named(hint, &history.records[start..end]);
                 Some((target, if target.is_some() { "ibid_named" } else { "ibid_named_unmatched" }, None))
+            }
+            (Some(Form::Ibid), _) if !short_forms::written_notes(&part.text).is_empty() => {
+                let ibid_pos = positions.iter().map(|&(_, position)| position)
+                    .find(|&position| self.citations[position].form == Form::Ibid);
+                Some(self.resolve_supra_text(&part.text, &history.records[..prior_records], Some(range.sequence), ibid_pos))
             }
             (Some(Form::Ibid), _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
             (Some(Form::Ibid), _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
@@ -943,6 +982,13 @@ impl<'a, 't> Resolver<'a, 't> {
         let (mut target, mut reason, note) = match found.or_else(|| self.defined_instrument(citation)) {
             Some(found) => found,
             None => match citation.form {
+                Form::Ibid if !short_forms::written_notes(written).is_empty() => {
+                    if self.notes.is_none() {
+                        (None, "supra_no_notes", None)
+                    } else {
+                        self.resolve_supra_text(written, &history.records, range.map(|note| note.sequence), Some(position))
+                    }
+                }
                 Form::Ibid => {
                     let (target, reason) = self.previous_citation(position, *previous);
                     if target.is_none() && reason == "ibid_named_unmatched" {

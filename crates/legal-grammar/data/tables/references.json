@@ -1878,10 +1878,10 @@
     },
     {
       "id": "ref.registry.note",
-      "pattern": "(?:\\b(?:supra|above),?\\s+|\\()(?:note|nn?\\.?|fns?\\.?)\\s+(\\d+)\\b",
+      "pattern": "(?:(?:\\b(?:supra|above),?\\s+(?:at\\s+)?|\\()(?:note|nn?\\.?|fns?\\.?)|\\b(?:ibid\\.?|idem\\.?|id\\.),?\\s+(?:at\\s+)?(?:fns?\\.?|note))\\s+(\\d+)\\b",
       "flags": "i",
       "canonical": {},
-      "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does.",
+      "provenance": "Authored: 'above note N', 'above n N', 'ibid, fn N', 'ibid at note N' and OSCOLA '(n N)' name a note as 'supra note N' does.",
       "vectors": [
         {
           "input": "Jordan, supra note 4 at para 12",
@@ -1893,6 +1893,14 @@
         },
         {
           "input": "above note 26",
+          "groups": {}
+        },
+        {
+          "input": "Ibid, fn 2",
+          "groups": {}
+        },
+        {
+          "input": "Ibid at note 80",
           "groups": {}
         },
         {
@@ -2061,10 +2069,10 @@
     },
     {
       "id": "ref.registry.ibid-hint",
-      "pattern": "^\\s*([^,;]+?)\\s*,\\s*ibid\\b",
+      "pattern": "^\\s*([^,;]+?)\\s*,\\s*(?:ibid|idem|id)\\b",
       "flags": "i",
       "canonical": {},
-      "provenance": "Authored: a named ibid writes the name of the source it continues before it ('Blue, ibid at para 51', 'Cowichan Tribes, ibid'), as a supra writes its short form; the name is read after the reference signals ref.registry.hint-signal strips. A bare ibid names none.",
+      "provenance": "Authored: a named ibid writes the name of the source it continues before it ('Blue, ibid at para 51', 'Cowichan Tribes, ibid', 'Head, Id.'), as a supra writes its short form; the name is read after the reference signals ref.registry.hint-signal strips. A bare ibid names none.",
       "vectors": [
         {
           "input": "Blue, ibid at para 51",
@@ -2076,6 +2084,10 @@
         },
         {
           "input": "PSPPC, ibid",
+          "groups": {}
+        },
+        {
+          "input": "Head, Id.",
           "groups": {}
         },
         {
