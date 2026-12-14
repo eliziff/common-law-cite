@@ -3,6 +3,7 @@
 mod index;
 use index::{
     TRIG_DOCKET, TRIG_COMMONWEALTH_DOCKET, TRIG_AUTHOR_YEAR,
+    TRIG_LAW_REFORM, TRIG_PARL_PAPER, TRIG_ENCYCLOPEDIA, TRIG_DICTIONARY, TRIG_MY_STATUTE,
     TREATY_LITERALS, TRIG_ACT_NO, TRIG_BB_JOUR, TRIG_BOOK, TRIG_CHICAGO_NO, TRIG_DATABASE,
     TRIG_ED_YR, TRIG_INTL, TRIG_JOURNAL, TRIG_PUB, TRIG_QUOTE, TRIG_RSC_YEARLESS, TRIG_SUBSIDIARY,
     TRIG_INSTRUMENT, TRIG_TREATY, TRIG_UNREP_WORD, TRIG_US_CODE, TRIG_US_LEGISLATIVE, TRIG_US_RULE,
@@ -545,6 +546,12 @@ pub(super) fn form_anchors(
             ("cite.us.court-rule", TRIG_US_RULE, 80, 120),
             ("cite.us.named-court-rule", TRIG_US_RULE, 80, 120),
             ("cite.subsidiary.commonwealth", TRIG_SUBSIDIARY, 48, 96),
+            ("cite.secondary.law-reform", TRIG_LAW_REFORM, 48, 160),
+            ("cite.parliamentary.paper", TRIG_PARL_PAPER, 100, 220),
+            ("cite.secondary.encyclopedia", TRIG_ENCYCLOPEDIA, 0, 280),
+            ("cite.secondary.dictionary", TRIG_DICTIONARY, 96, 200),
+            ("cite.my.statute", TRIG_MY_STATUTE, 160, 80),
+            ("cite.secondary.periodical", TRIG_QUOTE, 4, 180),
         ];
         let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) =
             SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id)
@@ -683,7 +690,13 @@ pub(super) fn form_anchors(
                 run_windowed(value, form, windows, &keep)
             }
             "cite.statute.numbered" => {
-                let windows = to_windows(value, &trig_hits[TRIG_ACT_NO], 1, 32);
+                let bytes = value.as_bytes();
+                let filtered: Vec<(usize, usize)> = trig_hits[TRIG_ACT_NO]
+                    .iter()
+                    .copied()
+                    .filter(|&(_, end)| bytes[end..(end + 28).min(bytes.len())].iter().any(u8::is_ascii_digit))
+                    .collect();
+                let windows = to_windows(value, &filtered, 1, 32);
                 let mut numbered = run_windowed(value, form, windows, &keep);
                 for (hit, groups) in &mut numbered {
                     // "Act" belongs to a preceding title if there is one.
@@ -893,6 +906,15 @@ pub(super) fn form_anchors(
                         .max(prev_end);
                     let win_end = crate::text::line_window_end(value, anchor.end, 48);
                     if win_start >= win_end {
+                        continue;
+                    }
+                    let tail = &value.as_bytes()[anchor.start..win_end];
+                    if (form.id == "cite.statute.title-year" && !tail.windows(4).any(is_4digit_year))
+                        || (form.id == "cite.statute.titled"
+                            && !tail.contains(&b'(')
+                            && !tail.contains(&b'[')
+                            && !tail.contains(&b','))
+                    {
                         continue;
                     }
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end]) {

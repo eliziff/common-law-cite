@@ -68,7 +68,12 @@ pub(super) const TRIG_INSTRUMENT: usize = 17;
 pub(super) const TRIG_DOCKET: usize = 18;
 pub(super) const TRIG_COMMONWEALTH_DOCKET: usize = 19;
 pub(super) const TRIG_AUTHOR_YEAR: usize = 20;
-const WINDOW_COUNT: usize = 21;
+pub(super) const TRIG_LAW_REFORM: usize = 21;
+pub(super) const TRIG_PARL_PAPER: usize = 22;
+pub(super) const TRIG_ENCYCLOPEDIA: usize = 23;
+pub(super) const TRIG_DICTIONARY: usize = 24;
+pub(super) const TRIG_MY_STATUTE: usize = 25;
+const WINDOW_COUNT: usize = 26;
 
 pub(super) static TREATY_LITERALS: LazyLock<Option<Vec<&'static str>>> =
     LazyLock::new(|| crate::grammar_literals::entry("cite.treaty").linear());
@@ -128,6 +133,17 @@ static FORM_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
             "Application No", "LPELR", "NWLR", "CA/", "SC/", "CARILAW", "JustisOne",
         ]),
         (TRIG_AUTHOR_YEAR, &["(19", "(20", ", 19", ", 20"]),
+        (TRIG_LAW_REFORM, &[
+            "Report", "Paper", "Bulletin", "Procedures", "Agreement", "Strategy", "Assessment",
+            "Directive", "AUC", "AER", "SOC", "RRA", "Request for Regulatory Appeal", "Budget",
+        ]),
+        (TRIG_PARL_PAPER, &[
+            "Hansard", "Debates", "Evidence", "Minutes of Proceedings",
+            "Votes and Proceedings", "Journals", "Bill ", "BILL ",
+        ]),
+        (TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]),
+        (TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]),
+        (TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta"]),
     ];
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
@@ -139,7 +155,9 @@ type TriggerHits = [Vec<(usize, usize)>; WINDOW_COUNT];
 
 pub(super) fn scan(value: &str, moderate: bool) -> (TriggerHits, impl Iterator<Item = &'static CitationForm>) {
     let mut buckets = TriggerHits::default();
-    let enabled = if moderate { u32::MAX } else { (1 << TRIG_DOCKET) - 1 };
+    const MODERATE_ONLY_MASK: u32 =
+        (1 << TRIG_DOCKET) | (1 << TRIG_COMMONWEALTH_DOCKET) | (1 << TRIG_AUTHOR_YEAR);
+    let enabled = if moderate { u32::MAX } else { !MODERATE_ONLY_MASK };
     let bytes = value.as_bytes();
     let st = &*FORM_TRIGGERS;
     let mut missing = st.missing.clone();
