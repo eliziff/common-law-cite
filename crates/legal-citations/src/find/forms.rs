@@ -268,6 +268,22 @@ fn merge_windows(mut windows: Vec<Hit>) -> Vec<Hit> {
     windows
 }
 
+fn title_year_follows(after: &str) -> bool {
+    let after = after.strip_prefix(',').unwrap_or(after);
+    let trimmed = after.trim_start();
+    if trimmed.len() == after.len() {
+        return false;
+    }
+    let after_of = if let Some(rest) = trimmed.strip_prefix("of") {
+        let r = rest.trim_start();
+        if r.len() < rest.len() { r } else { trimmed }
+    } else {
+        trimmed
+    };
+    let b = after_of.as_bytes();
+    is_4digit_year(b) && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
+}
+
 /// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
 fn run_windowed(
     value: &str,
@@ -344,17 +360,75 @@ fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
         .expect("prefilter DFA")
 }
 
+fn dfa_window_spec(id: &str) -> Option<(&'static aho_corasick::AhoCorasick, usize, usize)> {
+    match id {
+        "cite.secondary.manuscript" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
+            });
+            Some((&PRE, 120, 16))
+        }
+        "cite.secondary.paper" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Working Paper", "Working paper", "Research Paper", "Research paper",
+                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
+                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+                    "delivered at", "delivered to", "delivered for", "delivered before",
+                    "presented at", "presented to", "presented for", "presented before",
+                    "given at", "given to", "given for", "given before",
+                    "prepared at", "prepared to", "prepared for", "prepared before",
+                ])
+            });
+            Some((&PRE, 40, 224))
+        }
+        "cite.foreign.us-code" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "])
+            });
+            Some((&PRE, 140, 96))
+        }
+        "cite.ca.court-file" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
+                    "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
+                    "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
+                    "IMM-", "Order F", "Order P", "Justice ", "Decision No",
+                ])
+            });
+            Some((&PRE, 64, 120))
+        }
+        "cite.foreign.us-constitution" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Const"]));
+            Some((&PRE, 24, 72))
+        }
+        "cite.uk.regnal-statute" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict", " V"])
+            });
+            Some((&PRE, 24, 40))
+        }
+        "cite.us.state-codes" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
+                    "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "AS ", "AS\t", "AS\n",
+                    "AAC", "VAC", "L.P.R.A.", "La.",
+                ])
+            });
+            Some((&PRE, 16, 64))
+        }
+        _ => None,
+    }
+}
+
 fn form_prefilter_matches(id: &str, value: &str) -> bool {
     match id {
         "cite.secondary.coursepack" => {
             static PRE: LazyLock<aho_corasick::AhoCorasick> =
                 LazyLock::new(|| dfa_prefilter(&["Coursepack", "coursepack", "Faculty", "Facult"]));
-            PRE.is_match(value)
-        }
-        "cite.secondary.manuscript" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
-            });
             PRE.is_match(value)
         }
         "cite.parliamentary.record" => {
@@ -381,40 +455,9 @@ fn form_prefilter_matches(id: &str, value: &str) -> bool {
                 LazyLock::new(|| dfa_prefilter(&["Loi ", "Ordonnance ", "cret ", "Arr"]));
             PRE.is_match(value)
         }
-        "cite.secondary.paper" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Working Paper", "Working paper", "Research Paper", "Research paper",
-                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
-                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
-                    "delivered at", "delivered to", "delivered for", "delivered before",
-                    "presented at", "presented to", "presented for", "presented before",
-                    "given at", "given to", "given for", "given before",
-                    "prepared at", "prepared to", "prepared for", "prepared before",
-                ])
-            });
-            PRE.is_match(value)
-        }
         "cite.journal.bracket-year" => {
             static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
                 dfa_prefilter(&["] RTD", "] D", "] JCP", "] Gaz", "] Rev", "] RDI", "] LPA"])
-            });
-            PRE.is_match(value)
-        }
-        "cite.foreign.us-code" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "])
-            });
-            PRE.is_match(value)
-        }
-        "cite.ca.court-file" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
-                    "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
-                    "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
-                    "IMM-", "Order F", "Order P", "Justice ", "Decision No",
-                ])
             });
             PRE.is_match(value)
         }
@@ -626,7 +669,6 @@ pub(super) fn form_anchors(
             ("cite.us.court-rule", TRIG_US_RULE, 80, 120),
             ("cite.us.named-court-rule", TRIG_US_RULE, 80, 120),
             ("cite.subsidiary.commonwealth", TRIG_SUBSIDIARY, 48, 96),
-            ("cite.secondary.law-reform", TRIG_LAW_REFORM, 48, 160),
             ("cite.parliamentary.paper", TRIG_PARL_PAPER, 100, 220),
             ("cite.secondary.encyclopedia", TRIG_ENCYCLOPEDIA, 0, 280),
             ("cite.secondary.dictionary", TRIG_DICTIONARY, 96, 200),
@@ -636,10 +678,25 @@ pub(super) fn form_anchors(
             ("cite.ca.securities", TRIG_CA_SEC, 32, 48),
             ("cite.ca.court-rules", TRIG_CA_RULES, 120, 80),
         ];
-        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) =
+        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(ac, pre, post)) =
+            dfa_window_spec(form.id).as_ref()
+        {
+            let windows = ac
+                .find_iter(value)
+                .map(|m| char_window(value, m.start(), m.end(), pre, post))
+                .collect();
+            run_windowed(value, form, windows, &keep)
+        } else if let Some(&(_, bucket, pre, post)) =
             SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id)
         {
             run_windowed(value, form, to_windows(value, &trig_hits[bucket], pre, post), &keep)
+        } else if form.id == "cite.secondary.law-reform" {
+            let bytes = value.as_bytes();
+            let windows = to_windows(value, &trig_hits[TRIG_LAW_REFORM], 48, 160)
+                .into_iter()
+                .filter(|w| bytes[w.clone()].iter().any(u8::is_ascii_digit))
+                .collect();
+            run_windowed(value, form, windows, &keep)
         } else {
         match form.id {
             // The Charter's enacting instrument is its core; the title before it styles it. Without its title or "Part I
@@ -900,6 +957,22 @@ pub(super) fn form_anchors(
                     })
                     .collect()
             }
+            "cite.uk.employment-tribunal" => {
+                static ET_PRE: LazyLock<aho_corasick::AhoCorasick> =
+                    LazyLock::new(|| dfa_prefilter(&["/19", "/20"]));
+                let bytes = value.as_bytes();
+                let windows = ET_PRE
+                    .find_iter(value)
+                    .filter_map(|m| {
+                        let (s, e) = (m.start(), m.end());
+                        (s >= 6
+                            && bytes[s - 6..s].iter().all(u8::is_ascii_digit)
+                            && bytes.get(e..e + 2).is_some_and(|d| d.iter().all(u8::is_ascii_digit)))
+                        .then(|| char_window(value, s, e, 10, 4))
+                    })
+                    .collect();
+                run_windowed(value, form, windows, &keep)
+            }
             "cite.foreign.uk-instrument" => {
                 static UK_INST_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
                     dfa_prefilter(&["/", "ASP ", "NAWM ", "anaw ", "asc ", " No"])
@@ -909,7 +982,17 @@ pub(super) fn form_anchors(
                     .find_iter(value)
                     .filter_map(|m| {
                         let (s, e) = (m.start(), m.end());
-                        if &bytes[s..e] == b"/" && !(s >= 4 && is_4digit_year(&bytes[s - 4..s])) {
+                        if &bytes[s..e] == b"/" {
+                            if !(s >= 4
+                                && is_4digit_year(&bytes[s - 4..s])
+                                && bytes.get(e).is_some_and(u8::is_ascii_digit))
+                            {
+                                return None;
+                            }
+                        } else if &bytes[s..e] == b" No"
+                            && (bytes.get(e).is_some_and(u8::is_ascii_alphabetic)
+                                || !bytes[e..(e + 24).min(bytes.len())].iter().any(u8::is_ascii_digit))
+                        {
                             return None;
                         }
                         Some(char_window(value, s, e, 24, 32))
@@ -943,14 +1026,24 @@ pub(super) fn form_anchors(
                         let Some(close) = bytes[i + 1..max_end].iter().position(|&b| b == b')' || b == b'\n' || b == b'(')
                             .filter(|&rel| bytes[i + 1 + rel] == b')').map(|rel| i + 1 + rel + 1) else { continue };
                         let inner = &bytes[i + 1..close - 1];
-                        let valid_open = inner.len() >= 6 && (inner[0].is_ascii_uppercase()
-                            || (inner[0].is_ascii_digit() && (inner.windows(4).any(|w| w == b"edn,") || inner.windows(5).any(|w| w == b"Press"))));
-                        let has_colon = inner.iter().position(|&b| b == b':').is_some_and(|p| p <= 60);
+                        let has_edn = inner.windows(4).any(|w| w == b"edn,");
+                        let is_press = is_4digit_year(inner) && inner.ends_with(b"Press");
+                        let valid_open = inner.len() >= 6 && (inner[0].is_ascii_uppercase() || is_press || (inner[0].is_ascii_digit() && has_edn));
+                        let colon_pos = inner.iter().position(|&b| b == b':').filter(|&p| p <= 60);
                         let has_sig_prefix = inner.len() >= 6 && [
                             "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
                         ].iter().any(|p| inner.starts_with(p.as_bytes()));
                         let has_ecli = inner.windows(3).any(|w| w == b"EU:") || inner.windows(5).any(|w| w == b"ECLI:");
-                        let shape_ok = valid_open && !has_sig_prefix && !has_ecli && if !has_colon && !inner.windows(4).any(|w| w == b" ed.") {
+                        let ed_start = crate::text::window_start(value, i, 16);
+                        let ed_before = {
+                            let ed = value[ed_start..i].trim_end_matches([' ', '\t', '.', ',']);
+                            ed.ends_with("ed") || ed.ends_with("Ed")
+                        };
+                        let shape_ok = valid_open && !has_sig_prefix && !has_ecli && if let Some(colon) = colon_pos {
+                            has_year_or_forthcoming(&inner[colon + 1..])
+                        } else if inner.windows(4).any(|w| w == b" ed.") {
+                            has_year_or_forthcoming(inner)
+                        } else {
                             inner.len() <= 165 && {
                                 let tail_year = is_4digit_year(&inner[inner.len() - 4..])
                                     || inner.ends_with(b"Press")
@@ -959,16 +1052,18 @@ pub(super) fn form_anchors(
                                         let len = before.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1);
                                         len >= 4 && is_4digit_year(&before[len - 4..len])
                                     });
-                                tail_year && !inner_looks_like_court_date(&value[i + 1..close - 1]) && !in_case(i)
+                                let par_floor = floors.paragraph_floor(i);
+                                let has_work_marker = ed_before
+                                    || bytes[par_floor..i].iter().any(|&b| matches!(b, b',' | b'"' | b'\'' | 0xE2 | 0xC2));
+                                tail_year && has_work_marker && !inner_looks_like_court_date(&value[i + 1..close - 1]) && !in_case(i)
                                     && !case_ranges().previous(i).is_some_and(|end| {
                                         i - end < 32 && value[end..i].chars().filter(|c| c.is_alphabetic()).nth(1).is_none()
-                                            && !value[..i].trim_end_matches([' ', '\t', '.', ',']).ends_with("ed")
+                                            && !ed_before
                                     })
                             }
-                        } else { has_year_or_forthcoming(inner) };
+                        };
                         if shape_ok {
-                            let ed = value[..i].trim_end_matches([' ', '\t', '.', ',']);
-                            let w_start = if ed.ends_with("ed") || ed.ends_with("Ed") { crate::text::line_window_start(value, i, 28) } else { i };
+                            let w_start = if ed_before { crate::text::line_window_start(value, i, 28) } else { i };
                             windows.push(w_start..crate::text::line_window_end(value, close, 12));
                         }
                         skip_until = close;
@@ -1055,18 +1150,36 @@ pub(super) fn form_anchors(
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
                 for anchor in &instruments {
+                    let word_len = value[anchor.start..]
+                        .bytes()
+                        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                        .count();
+                    let word_end = anchor.start + word_len;
+                    if form.id == "cite.statute.title-year"
+                        && !matches!(
+                            &value[anchor.start..word_end],
+                            "Act" | "Measure" | "Order" | "Regulation" | "Regulations"
+                                | "Rules" | "Bill" | "Ordinance" | "Sanhita" | "Adhiniyam"
+                        )
+                    {
+                        continue;
+                    }
                     let win_start = crate::text::line_window_start(value, anchor.start, 220)
                         .max(prev_end);
-                    let win_end = crate::text::line_window_end(value, anchor.end, 48);
+                    let win_end = if form.id == "cite.statute.title-year" {
+                        crate::text::line_window_end(value, word_end, 32)
+                    } else {
+                        crate::text::line_window_end(value, anchor.end, 48)
+                    };
                     if win_start >= win_end {
                         continue;
                     }
                     let tail = &value.as_bytes()[anchor.start..win_end];
-                    if (form.id == "cite.statute.title-year" && !tail.windows(4).any(is_4digit_year))
+                    if (form.id == "cite.statute.title-year" && !title_year_follows(&value[word_end..win_end]))
                         || (form.id == "cite.statute.titled"
                             && !tail.contains(&b'(')
                             && !tail.contains(&b'[')
-                            && !tail.contains(&b','))
+                            && !(tail.contains(&b',') && tail.windows(4).any(is_4digit_year)))
                     {
                         continue;
                     }
