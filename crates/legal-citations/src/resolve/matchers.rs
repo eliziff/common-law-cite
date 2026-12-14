@@ -826,6 +826,10 @@ impl<'a, 't> Resolver<'a, 't> {
                     if has_competing_version {
                         return (None, "ambiguous_statute_version");
                     }
+                    let end = self.citations[position].full_span.end.max(self.citations[position].span.end);
+                    if contrasts_with_dated_version(self.text, end, &hint) {
+                        return (None, "ambiguous_statute_version");
+                    }
                 }
             }
             if !self.citations[position].pinpoints.is_empty()
@@ -1229,12 +1233,29 @@ fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
 }
 
 /// Four-digit enactment years (1600..=2099) written as whole numeric tokens in `value`.
-fn explicit_years(value: &str) -> Vec<u16> {
+pub(super) fn explicit_years(value: &str) -> Vec<u16> {
     value.split(|c: char| !c.is_ascii_digit())
         .filter(|tok| tok.len() == 4)
         .filter_map(|tok| tok.parse::<u16>().ok())
         .filter(|&yr| (1600..=2099).contains(&yr))
         .collect()
+}
+
+/// Whether a yearless statute reference is immediately contrasted with a dated version of the
+/// same title ("s. 91(24) of the British North America Act or as offending the British North America Act, 1930").
+pub(super) fn contrasts_with_dated_version(text: Option<&str>, end: usize, name: &str) -> bool {
+    let Some(after) = text.and_then(|t| t.get(end..crate::text::line_window_end(t, end, 72))) else {
+        return false;
+    };
+    let after_trim = after.trim_start_matches([' ', '\t', ',']);
+    if !(after_trim.starts_with("or ") || after_trim.starts_with("as opposed to "))
+        || explicit_years(after_trim).is_empty()
+    {
+        return false;
+    }
+    let hw = words(name);
+    let after_words = words(after_trim);
+    hw.len() >= 2 && after_words.windows(hw.len()).any(|w| w == hw.as_slice())
 }
 
 /// Whether `hint_words` is a two-party case name (`A v B`) that contradicts every candidate

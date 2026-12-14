@@ -1096,6 +1096,9 @@ pub(super) fn form_anchors(
                         } else if form.id == "cite.statute.title-year" {
                             let Some(start) = super::style_span_start(value, hit.start, hit.end) else { continue };
                             hit.start = super::style::statute_title_start(value, start, hit.end);
+                            if let Some(ext) = extend_statutory_instrument_title(value, hit.end) {
+                                hit.end = ext;
+                            }
                         }
                         if hit.end > prev_end && keep(&hit, &groups) {
                             prev_end = hit.end;
@@ -1547,6 +1550,15 @@ pub(super) fn online_extent(text: &str, link: &Hit, limit: usize) -> usize {
 /// Whether the journal grammar reads all of a core: the one family [`occurrence_family`] names a journal.
 pub(super) fn journal_core(core: &str) -> bool {
     JOURNAL_PATTERN.find_screened(core).is_some_and(|hit| hit.start() == 0 && hit.end() == core.len())
+}
+
+fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
+    static SI_SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire)\))?").unwrap()
+    });
+    let tail_end = crate::text::line_window_end(value, end, 140);
+    let m = SI_SUFFIX.find(value.get(end..tail_end)?)?;
+    Some(end + m.end())
 }
 
 /// A core's occurrence family, not its registry identity.

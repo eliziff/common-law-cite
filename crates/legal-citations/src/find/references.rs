@@ -700,7 +700,11 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
     if !matches!(word, "of" | "on") { return false; }
     let Some(next) = words.next() else { return false; };
     let next = if next == "the" { words.next().unwrap_or_default() } else { next };
+    let next_clean = next.trim_end_matches([',', '.', ';', ':', ')', ']', '"', '\u{201d}']);
     next.starts_with(char::is_uppercase)
+        || (next_clean.len() == 4
+            && next_clean.bytes().all(|b| b.is_ascii_digit())
+            && matches!(next_clean.get(..2), Some("16" | "17" | "18" | "19" | "20")))
 }
 
 fn instrument_noun(word: &str) -> bool {

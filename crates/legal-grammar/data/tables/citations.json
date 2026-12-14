@@ -1482,7 +1482,7 @@
           "nzlsg"
         ]
       },
-      "pattern": "\\b{{statute_series_prefix}}{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|etc|an?)){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp)\\))?",
+      "pattern": "\\b{{statute_series_prefix}}{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|etc|an?)){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?(?:\\s+of)?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp)\\))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). A statute, bill or instrument cited by its title and year with no comma, as OSCOLA, the AGLC and the New Zealand guide write it ('Human Rights Act 1998', 'Crimes Act 1958 (Vic)').",

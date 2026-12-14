@@ -945,4 +945,86 @@ fn round1_ibid_and_distinct_court_clustering() {
     assert!(rule_out.is_empty(), "Second Rule 736 must not be extracted as a court rule: {rule_out:#?}");
 }
 
+#[test]
+fn round2_statute_si_of_year_and_clustering() {
+    // Parent Act + SI Regulations stay distinct and "the 2017 Regulations" links to the Regulations.
+    let ie_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["ie".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let ie_text = "Pursuant to s. 49(7) of the International Protection Act 2015, the Minister refused permission. Regulation 10(1) of S.I. no. 16/2017, the International Protection Act 2015 (Procedures and Periods for Appeals) Regulations 2017 (\"the 2017 Regulations\"), governs appeals. Regulation 10(2) of the 2017 Regulations applies.";
+    let ie_out = legal_citations::extract(ie_text, &ie_opts);
+    let regs = ie_out
+        .iter()
+        .find(|c| c.form == Form::Full && c.span.text.contains("Regulations 2017"))
+        .expect("2017 Regulations");
+    assert_eq!(regs.authority, legal_citations::Authority::Regulation, "{regs:#?}");
+    let reg_ref = ie_out
+        .iter()
+        .find(|c| c.span.text == "Regulation 10(2) of the 2017 Regulations")
+        .expect("2017 Regulations ref");
+    assert_eq!(reg_ref.antecedent, Some(regs.index), "got {ie_out:#?}");
+
+    // "Data Privacy Act of 2012 (DPA)" is extracted so earlier DPA references match it, not later UK DPA 1998.
+    let ph_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["ph".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let ph_text = "Through the Data Privacy Act of 2012 (DPA), privacy is protected. Section 7 of the DPA applies. Compare the Data Protection Act 1998 (DPA).";
+    let ph_out = legal_citations::extract(ph_text, &ph_opts);
+    let dpa_2012 = ph_out.iter().find(|c| c.span.text.contains("Data Privacy Act of 2012")).expect("Data Privacy Act of 2012");
+    let sec7 = ph_out.iter().find(|c| c.span.text == "Section 7 of the DPA").expect("Section 7 of the DPA");
+    assert_eq!(sec7.antecedent, Some(dpa_2012.index), "got {ph_out:#?}");
+
+    // Bare "(the Act)" does not jump over an intervening Act, and "of the Act of 1854" preserves 1854.
+    let sg_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["sg".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let sg_text = "Pursuant to the Parliament Act (Cap 217) (the Act), action proceeded. Under s 317A of the Local Government Act 1919 of New South Wales, notice issued under s 317A of the Act. Also by s 35 of the Act of 1854 it was enacted.";
+    let sg_out = legal_citations::extract(sg_text, &sg_opts);
+    let cap217 = sg_out.iter().find(|c| c.full_span.text.contains("Cap 217") || c.span.text.contains("Cap 217")).expect("Cap 217");
+    let s317 = sg_out.iter().find(|c| c.span.text == "s 317A of the Act").expect("s 317A of the Act");
+    assert_ne!(s317.antecedent, Some(cap217.index), "s 317A of the Act must not hijack Cap 217 across Local Government Act 1919: {sg_out:#?}");
+    let s35 = sg_out.iter().find(|c| c.span.text == "s 35 of the Act of 1854").expect("s 35 of the Act of 1854");
+    assert_eq!(s35.antecedent, None, "Act of 1854 must not resolve to Cap 217: {sg_out:#?}");
+
+    // "National Credit Act 34 of 2005" and "National Credit Act 2005" merge into one authority.
+    let za_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["za".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let za_text = "Under the National Credit Act 34 of 2005, credit is regulated. Earlier commentary cited the National Credit Act 2005. Section 129 of the National Credit Act applies.";
+    let za_out = legal_citations::extract(za_text, &za_opts);
+    let nca_full: Vec<_> = za_out.iter().filter(|c| c.form == Form::Full).collect();
+    assert_eq!(nca_full.len(), 2, "got {za_out:#?}");
+    let auths = legal_citations::resolve::authorities(&za_out);
+    assert_eq!(auths.len(), 1, "numbered and unnumbered NCA 2005 must cluster together: {auths:#?}");
+
+    // Contrasting "British North America Act or ... British North America Act, 1930" abstains on the yearless mention.
+    let ca_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["ca".into()],
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    let ca_text = "Confirmed by British North America Act, 1930 (Imp.), c. 26. Ultra vires as offending s. 91(24) of the British North America Act or as offending the British North America Act, 1930 (Imp.), c. 26.";
+    let ca_out = legal_citations::extract(ca_text, &ca_opts);
+    let bna_ref = ca_out.iter().find(|c| c.span.text == "s. 91(24) of the British North America Act").expect("BNA ref");
+    assert_eq!(bna_ref.antecedent, None, "must abstain when contrasting with 1930 Act: {ca_out:#?}");
+}
+
 

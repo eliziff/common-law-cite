@@ -262,6 +262,17 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
             }
         }
     }
+    for prefix in ["Under ", "Pursuant to ", "According to ", "In terms of "] {
+        if text[start..core_start].starts_with(prefix)
+            && text[start + prefix.len()..core_start]
+                .split_whitespace()
+                .next()
+                .is_some_and(|w| w.eq_ignore_ascii_case("the"))
+        {
+            start += prefix.len();
+            break;
+        }
+    }
     let start = core_start - crate::text::without_article(&text[start..core_start]).len();
     let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
     let start = if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start };

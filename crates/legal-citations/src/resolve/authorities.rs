@@ -81,6 +81,7 @@ fn cluster_authorities(
     };
     let mut by_key: HashMap<&str, usize> = HashMap::new();
     let mut by_leg_title: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
+    let mut by_leg_title_year: HashMap<(crate::model::Authority, String, u16), Vec<usize>> = HashMap::new();
     let mut definitions: HashMap<_, Vec<usize>> = HashMap::new();
     let mut by_case_core: HashMap<String, usize> = HashMap::new();
     let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
@@ -174,6 +175,12 @@ fn cluster_authorities(
                         }
                     }
                 }
+                if let Some((base, yr)) = legislation_title_year_key(citation) {
+                    by_leg_title_year
+                        .entry((citation.authority, base, yr))
+                        .or_default()
+                        .push(position);
+                }
                 if let Some(style) = citation.style.as_ref().filter(|_| link_early_refs) {
                     let sw = super::names::words(&style.text);
                     if sw.len() >= 2 {
@@ -201,6 +208,23 @@ fn cluster_authorities(
         if numbered.any(|i| find(&mut parent, i) != find(&mut parent, first)) { continue; }
         for &i in positions {
             if citations[i].format.is_none() && citations[i].key.is_none() && citations[i].fields.year.is_none() {
+                union(&mut parent, first, i);
+            }
+        }
+    }
+    // Unite numbered and unnumbered citations of the same titled enactment & year
+    // (e.g. "National Credit Act 34 of 2005" and "National Credit Act 2005") when
+    // no conflicting enactment number shares that title and year.
+    for positions in by_leg_title_year.values().filter(|v| v.len() > 1) {
+        let mut distinct_numbers = std::collections::HashSet::new();
+        for &i in positions {
+            if let Some(num) = citations[i].fields.number.as_deref() {
+                distinct_numbers.insert(num);
+            }
+        }
+        if distinct_numbers.len() <= 1 {
+            let first = positions[0];
+            for &i in &positions[1..] {
                 union(&mut parent, first, i);
             }
         }
@@ -357,4 +381,51 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
     }
     let has_digit = joined.bytes().any(|b| b.is_ascii_digit());
     (words.len() >= 2 || has_digit).then_some(joined)
+}
+
+/// Normalize `"National Credit Act 34 of 2005"` and `"National Credit Act 2005"` to `("national credit act", 2005)`
+/// so numbered and unnumbered citations of the same statute cluster together unless two distinct act numbers exist.
+fn legislation_title_year_key(citation: &crate::model::Citation) -> Option<(String, u16)> {
+    let raw = citation
+        .style
+        .as_ref()
+        .map(|s| s.text.as_str())
+        .unwrap_or(citation.span.text.as_str());
+    let mut words = legal_text::folded_words(raw);
+    if words
+        .first()
+        .is_some_and(|w| matches!(w.as_str(), "the" | "le" | "la" | "l"))
+    {
+        words.remove(0);
+    }
+    while words.len() >= 3
+        && matches!(
+            words.last().map(String::as_str),
+            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
+        )
+    {
+        words.pop();
+    }
+    let year = citation
+        .fields
+        .year_number
+        .and_then(|y| u16::try_from(y).ok())
+        .or_else(|| {
+            words
+                .last()
+                .and_then(|w| (w.len() == 4).then(|| w.parse::<u16>().ok()).flatten())
+                .filter(|y| (1600..=2099).contains(y))
+        })?;
+    if words.last().is_some_and(|w| w.parse::<u16>().ok() == Some(year)) {
+        words.pop();
+    }
+    if words.last().is_some_and(|w| w == "of")
+        && words
+            .get(words.len().saturating_sub(2))
+            .is_some_and(|w| w.bytes().all(|b| b.is_ascii_digit()))
+    {
+        words.truncate(words.len() - 2);
+    }
+    let base = words.join(" ");
+    (words.len() >= 2 && base.len() >= 10).then_some((base, year))
 }

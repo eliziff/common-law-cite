@@ -1124,8 +1124,85 @@ impl<'a, 't> Resolver<'a, 't> {
     fn defined_instrument(&self, citation: &Citation) -> Option<Found> {
         if citation.form != Form::Reference { return None; }
         let is_leg = citation.authority.is_legislation();
+        let ref_years = if is_leg { matchers::explicit_years(&citation.span.text) } else { Vec::new() };
+        let auth_ok = |auth: usize, generic_noun: bool| -> bool {
+            if !is_leg {
+                return true;
+            }
+            if !ref_years.is_empty() {
+                if let Some(members) = self.authority_members.get(&auth) {
+                    let cand_years: Vec<u16> = members
+                        .iter()
+                        .flat_map(|&pos| {
+                            let c = &self.citations[pos];
+                            let mut ys = matchers::explicit_years(&c.span.text);
+                            if let Some(yr) = c.fields.year_number.and_then(|y| u16::try_from(y).ok()) {
+                                ys.push(yr);
+                            }
+                            ys
+                        })
+                        .collect();
+                    if !cand_years.is_empty() && !ref_years.iter().any(|y| cand_years.contains(y)) {
+                        return false;
+                    }
+                }
+            } else if let Some(name) = citation.style.as_ref().map(|s| s.text.as_str()).or(citation.short_name.as_deref()) {
+                let end = citation.full_span.end.max(citation.span.end);
+                if matchers::contrasts_with_dated_version(self.text, end, name) {
+                    return false;
+                }
+            }
+            if generic_noun {
+                // When a bare generic noun like "s 317A of the Act" repeats the exact provision
+                // of a different named statute just cited in the same paragraph/nearby (which the
+                // defined "(the Act)" never cited), don't hijack the reference back to "(the Act)".
+                let auth_latest = self
+                    .authority_members
+                    .get(&auth)
+                    .into_iter()
+                    .flatten()
+                    .filter(|&&pos| self.citations[pos].span.start < citation.span.start)
+                    .map(|&pos| self.citations[pos].span.end)
+                    .max()
+                    .unwrap_or(0);
+                let ref_root = citation.pinpoints.first().and_then(provision_root_key);
+                if let Some(root) = ref_root {
+                    let auth_used_root = self
+                        .citations
+                        .iter()
+                        .enumerate()
+                        .any(|(idx, c)| {
+                            c.span.start < citation.span.start
+                                && ((c.form == Form::Full && self.full_authority[idx] == auth)
+                                    || self.resolved[idx] == Some(Target::Authority(auth)))
+                                && c.pinpoints.iter().any(|p| provision_root_key(p).as_ref() == Some(&root))
+                        });
+                    if !auth_used_root {
+                        let intervening_same_root = self.done_leg_full.iter().any(|&other| {
+                            let c = &self.citations[other];
+                            self.full_authority[other] != auth
+                                && c.span.start > auth_latest
+                                && c.span.end < citation.span.start
+                                && citation.span.start.saturating_sub(c.span.end) <= 1_000
+                                && self.text.and_then(|t| t.get(c.span.end..citation.span.start))
+                                    .is_none_or(|between| !between.contains("\n\n"))
+                                && c.pinpoints.iter().any(|p| provision_root_key(p).as_ref() == Some(&root))
+                        });
+                        if intervening_same_root {
+                            return false;
+                        }
+                    }
+                }
+            }
+            true
+        };
         if is_leg {
             if let Some(target) = instrument_title(citation).and_then(|t| self.instrument_titles.get(t)).copied() {
+                if let Some(Target::Authority(auth)) = target {
+                    if !auth_ok(auth, false) {
+                        return None;
+                    }
+                }
                 return Some(target.map_or((None, "ambiguous_name", None), |t| self.fit_target(citation, t, true)));
             }
         }
@@ -1141,18 +1218,28 @@ impl<'a, 't> Resolver<'a, 't> {
                 .or_else(|| citation.style.as_ref().map(|s| s.text.as_str()))
                 .or(citation.short_name.as_deref());
             if let Some(name) = name {
+                let low = name.trim().to_ascii_lowercase();
+                let generic_noun = matches!(
+                    low.as_str(),
+                    "act" | "the act" | "regulations" | "the regulations" | "regulation" | "the regulation"
+                        | "order" | "the order" | "rules" | "the rules" | "code" | "the code"
+                        | "law" | "the law" | "bill" | "the bill" | "ordinance" | "the ordinance"
+                        | "charter" | "the charter"
+                );
                 match self.resolve_table_alias(name, citation.span.start, is_leg, true) {
                     crate::authority_table::AliasLookup::Ambiguous if is_leg => return Some((None, "ambiguous_name", None)),
-                    crate::authority_table::AliasLookup::Unique(auth) => {
+                    crate::authority_table::AliasLookup::Unique(auth) if auth_ok(auth, generic_noun) => {
                         let found = self.fit_target(citation, Target::Authority(auth), is_leg || self.linking.locators);
                         if is_leg || found.0.is_some() { return Some(found); }
                     }
-                    crate::authority_table::AliasLookup::None if is_leg => {
+                    crate::authority_table::AliasLookup::None if is_leg && !generic_noun => {
                         if let crate::authority_table::AliasLookup::Unique(auth) =
                             self.resolve_table_alias(name, citation.span.start, true, false)
                         {
-                            let found = self.fit_target(citation, Target::Authority(auth), true);
-                            if found.0.is_some() { return Some(found); }
+                            if auth_ok(auth, false) {
+                                let found = self.fit_target(citation, Target::Authority(auth), true);
+                                if found.0.is_some() { return Some(found); }
+                            }
                         }
                     }
                     _ => {}
