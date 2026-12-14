@@ -20,6 +20,28 @@ fn is_ascii_word_boundary(bytes: &[u8], start: usize, end: usize) -> bool {
         && (end >= bytes.len() || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'_'))
 }
 
+/// Expand a right-hand case party match (`Kirkinis` in `Hlumisa v Kirkinis`) backward across `v.`/`c.`.
+fn expand_versus_left(text: &str, matched: Hit, floor: usize) -> Option<Hit> {
+    let before = text.get(floor..matched.start)?;
+    let trimmed = before.trim_end_matches([' ', '\t']);
+    if trimmed.len() == before.len() {
+        return None;
+    }
+    let bytes = trimmed.as_bytes();
+    let has_vs = ["v", "v.", "vs", "vs.", "versus", "c", "c."].iter().any(|sep| {
+        let sb = sep.as_bytes();
+        bytes.len() >= sb.len()
+            && bytes[bytes.len() - sb.len()..].eq_ignore_ascii_case(sb)
+            && (bytes.len() == sb.len()
+                || !bytes[bytes.len() - sb.len() - 1].is_ascii_alphanumeric())
+    });
+    if !has_vs {
+        return None;
+    }
+    let start = super::style::case_style_start(text, matched.end, floor);
+    (start < matched.start).then_some(start..matched.end)
+}
+
 fn legislation_authority_from_title(title: &str) -> Authority {
     if title.ends_with("Regulation") || title.ends_with("Regulations") { Authority::Regulation }
     else if title.ends_with("Rules") { Authority::CourtRule }
@@ -435,7 +457,13 @@ pub(super) fn case_name_references(
                 continue;
             }
             let previous_end = taken.previous_end(start);
-            if let Some(mut citation) = leading_provision(text, matched.clone(), authority, &taken) {
+            let expanded = (authority == Authority::Case && !is_full_case_style)
+                .then(|| expand_versus_left(text, matched.clone(), previous_end))
+                .flatten()
+                .filter(|exp| !taken.overlaps(exp));
+            let matched_span = expanded.unwrap_or_else(|| matched.clone());
+            let (start, end) = (matched_span.start, matched_span.end);
+            if let Some(mut citation) = leading_provision(text, matched_span.clone(), authority, &taken) {
                 citation.signal = signal(text, previous_end, citation.span.start);
                 push_ref(&mut taken, &mut found, citation);
                 continue;
@@ -459,7 +487,7 @@ pub(super) fn case_name_references(
                     }
                 }
             }
-            let mut written = matched.clone();
+            let mut written = matched_span.clone();
             if authority == Authority::Case && tail.pinpoints.is_empty() {
                 if let Some((pin, pins)) = metadata::pre_of_locator(text, previous_end, start).filter(|(p, _)| !taken.overlaps(&(p.start..end))) {
                     written = pin.start..end;
@@ -518,7 +546,7 @@ pub(super) fn case_name_references(
                 else if is_full_case_style { "bare_case_style" }
                 else if context_party { "context_case_party" }
                 else { "bare_case_party" };
-            let mut citation = name_reference(text, matched.clone(), written.clone(), authority, reason, tail);
+            let mut citation = name_reference(text, matched_span, written.clone(), authority, reason, tail);
             citation.signal = signal(text, previous_end, written.start);
             push_ref(&mut taken, &mut found, citation);
         }
@@ -846,6 +874,15 @@ fn provision_reference(
     let order_rule = pins[0].kind == PinpointKind::Order && pins.get(1).is_some_and(|p| p.kind == PinpointKind::Rule);
     let end = phrase.end;
     let suffix = &text[end..limit];
+    let is_paren_art_gloss = pins[0].kind == PinpointKind::Article
+        && pins[0].last.is_some()
+        && text[..start].ends_with('(')
+        && suffix.starts_with(')')
+        && taken.previous_end(start) > 0
+        && start.saturating_sub(taken.previous_end(start)) <= 4;
+    if is_paren_art_gloss {
+        return None;
+    }
     let suffix = if text[..start].ends_with('(') {
         suffix.strip_prefix(')').unwrap_or(suffix)
     } else { suffix };
@@ -905,6 +942,17 @@ fn provision_reference(
         }
         let previous = taken.previous_end(start);
         if pins[0].kind == PinpointKind::Article && pins[0].first == "I" && text[..start].ends_with("this ") {
+            return None;
+        }
+        // Skip ECHR parenthetical restatement glosses like `(art. 5-4)` immediately
+        // following an Article citation (`Article 5 par. 4 (art. 5-4)`).
+        if pins[0].kind == PinpointKind::Article
+            && pins[0].last.is_some()
+            && text[..start].ends_with('(')
+            && text[end..].starts_with(')')
+            && previous > 0
+            && start.saturating_sub(previous) <= 4
+        {
             return None;
         }
         // A comma after a source introduces its own pinpoint. A comma

@@ -1178,6 +1178,36 @@ fn round6_ecli_wrapper_and_section_of_source() {
     );
 }
 
+#[test]
+fn round7_versus_party_expansion_nested_article_par_and_bare_supra() {
+    let za_text = "In Hlumisa Investment Holdings (RF) Ltd v Kirkinis [2020] 3 All SA 650 (SCA), the court ruled. “Kirkinis”—and see Hlumisa v Kirkinis (SCA) para 2, it affirmed. As discussed supra, that holds.";
+    let za_out = legal_citations::extract(za_text, &legal_citations::Options::default());
+    assert!(
+        za_out.iter().any(|c| c.form == Form::Reference && c.full_span.text == "Hlumisa v Kirkinis (SCA) para 2"),
+        "expected left-party expansion across v: {za_out:#?}"
+    );
+    assert!(
+        !za_out.iter().any(|c| c.form == Form::Supra && c.span.text == "supra"),
+        "expected bare prose 'supra' suppressed: {za_out:#?}"
+    );
+
+    let eu_text = "Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221. Breach of Article 5 par. 4 (art. 5-4) and Article 5 par. 1, 2 and 4.";
+    let eu_out = legal_citations::extract(eu_text, &legal_citations::Options::default());
+    assert!(
+        eu_out.iter().any(|c| c.span.text == "Article 5 par. 4"),
+        "expected nested Article + par. 4: {eu_out:#?}"
+    );
+    assert!(
+        eu_out.iter().any(|c| c.span.text == "Article 5 par. 1, 2 and 4"),
+        "expected nested Article + par. list: {eu_out:#?}"
+    );
+    assert!(
+        !eu_out.iter().any(|c| c.span.text.contains("art. 5-4")),
+        "expected redundant (art. 5-4) gloss suppressed: {eu_out:#?}"
+    );
+}
+
+
 
 
 

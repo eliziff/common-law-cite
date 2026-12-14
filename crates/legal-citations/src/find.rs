@@ -1159,16 +1159,30 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                     continue;
                 }
                 let c = back_citation(text, &span, &back, floor, limit);
-                // Bare prose `"supra"` with no authority name, no note number, no pinpoint,
-                // no inline reference, and no enclosing parenthesis (e.g. "as discussed supra")
-                // is an internal prose cross-reference rather than an authority citation.
+                // Bare prose `"supra"` / `"(supra)"` (or discourse-clause fragment like "As discussed supra")
+                // with no note number, no pinpoint, and no real authority name is an internal cross-reference.
                 if c.form == Form::Supra {
-                    if c.style.is_none()
+                    let prose_style = c.style.as_ref().is_some_and(|s| {
+                        let t = s.text.as_str();
+                        !t.contains(" v ")
+                            && !t.contains(" v. ")
+                            && !t.contains(" vs")
+                            && !t.contains(" c ")
+                            && !t.contains(" c. ")
+                            && matches!(
+                                t.split_whitespace().next().unwrap_or(""),
+                                "As" | "It" | "We" | "They" | "This" | "That" | "These"
+                                    | "Those" | "There" | "Here"
+                            )
+                            && t.split_whitespace()
+                                .nth(1)
+                                .is_some_and(|w| w.chars().next().is_some_and(char::is_lowercase))
+                    });
+                    if (c.style.is_none() || prose_style)
                         && c.fields.note.is_none()
                         && c.pinpoints.is_empty()
-                        && c.fields.inline_reference.is_none()
+                        && c.fields.inline_reference.as_ref().is_none_or(|ir| ir.note.is_none())
                         && !back.oscola
-                        && !text[..span.start].ends_with('(')
                     {
                         continue;
                     }

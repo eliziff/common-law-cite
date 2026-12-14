@@ -642,8 +642,10 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         {
             break;
         }
-        // O 46 r 6 and Order 46, rule 6 name the same nested location.
-        let nested = kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule);
+        // O 46 r 6 / Order 46, rule 6 and ECHR Article 5 par. 4 name nested locations.
+        let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
+            || (kind == PinpointKind::Article
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection)));
         if len.is_none() && !nested { break; }
         cursor = next;
         if let Some((next_kind, length)) = label.filter(|(k, _)| *k == kind || nested || of || kind == PinpointKind::Preamble) {
