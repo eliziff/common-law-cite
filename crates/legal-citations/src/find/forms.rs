@@ -4,6 +4,7 @@ mod index;
 use index::{
     TRIG_DOCKET, TRIG_COMMONWEALTH_DOCKET, TRIG_AUTHOR_YEAR,
     TRIG_LAW_REFORM, TRIG_PARL_PAPER, TRIG_ENCYCLOPEDIA, TRIG_DICTIONARY, TRIG_MY_STATUTE,
+    TRIG_CIVIL_COURT, TRIG_CA_SEC, TRIG_CA_RULES,
     TREATY_LITERALS, TRIG_ACT_NO, TRIG_BB_JOUR, TRIG_BOOK, TRIG_CHICAGO_NO, TRIG_DATABASE,
     TRIG_ED_YR, TRIG_INTL, TRIG_JOURNAL, TRIG_PUB, TRIG_QUOTE, TRIG_RSC_YEARLESS, TRIG_SUBSIDIARY,
     TRIG_INSTRUMENT, TRIG_TREATY, TRIG_UNREP_WORD, TRIG_US_CODE, TRIG_US_LEGISLATIVE, TRIG_US_RULE,
@@ -336,8 +337,87 @@ fn scan_trig_regex(
     }
 }
 
+fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
+    aho_corasick::AhoCorasick::builder()
+        .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+        .build(needles)
+        .expect("prefilter DFA")
+}
+
 fn form_prefilter_matches(id: &str, value: &str) -> bool {
     match id {
+        "cite.secondary.coursepack" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Coursepack", "coursepack", "Faculty", "Facult"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.manuscript" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
+            });
+            PRE.is_match(value)
+        }
+        "cite.parliamentary.record" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Journals", "Order Paper", "Notice Paper", "Feuilleton",
+                    "Votes and Proceedings", "s-verbaux", "Sessional Paper",
+                    "Official Report of Debates", "Journal des",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.parliamentary.commonwealth" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "HC ", "HL ", "Parliamentary Debates", "NZPD",
+                    "(Cm ", "(Cmnd ", "(Cmd ", "(Cd ",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.foreign.french-instrument" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> =
+                LazyLock::new(|| dfa_prefilter(&["Loi ", "Ordonnance ", "cret ", "Arr"]));
+            PRE.is_match(value)
+        }
+        "cite.secondary.paper" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Working Paper", "Working paper", "Research Paper", "Research paper",
+                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
+                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+                    "delivered at", "delivered to", "delivered for", "delivered before",
+                    "presented at", "presented to", "presented for", "presented before",
+                    "given at", "given to", "given for", "given before",
+                    "prepared at", "prepared to", "prepared for", "prepared before",
+                ])
+            });
+            PRE.is_match(value)
+        }
+        "cite.journal.bracket-year" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["] RTD", "] D", "] JCP", "] Gaz", "] Rev", "] RDI", "] LPA"])
+            });
+            PRE.is_match(value)
+        }
+        "cite.foreign.us-code" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "])
+            });
+            PRE.is_match(value)
+        }
+        "cite.ca.court-file" => {
+            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                dfa_prefilter(&[
+                    "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
+                    "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
+                    "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
+                    "IMM-", "Order F", "Order P", "Justice ", "Decision No",
+                ])
+            });
+            PRE.is_match(value)
+        }
         "cite.foreign.commonwealth-parliament" => {
             static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
                 regex::Regex::new(
@@ -552,6 +632,9 @@ pub(super) fn form_anchors(
             ("cite.secondary.dictionary", TRIG_DICTIONARY, 96, 200),
             ("cite.my.statute", TRIG_MY_STATUTE, 160, 80),
             ("cite.secondary.periodical", TRIG_QUOTE, 4, 180),
+            ("cite.foreign.civil-court", TRIG_CIVIL_COURT, 64, 64),
+            ("cite.ca.securities", TRIG_CA_SEC, 32, 48),
+            ("cite.ca.court-rules", TRIG_CA_RULES, 120, 80),
         ];
         let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) =
             SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id)
@@ -782,6 +865,44 @@ pub(super) fn form_anchors(
                     ).expect("unreported prefilter")
                 });
                 let windows = UNREP_PRE.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 64, 180)).collect();
+                run_windowed(value, form, windows, &keep)
+            }
+            "cite.neutral.numberless" => {
+                static NUMBERLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                    regex::Regex::new(r"(?-u)\b(?P<year>(?:19|20)\d{2})[ \t]+(?P<court>[A-Z]{2,6}[A-Z0-9]{0,3})\b")
+                        .expect("numberless neutral")
+                });
+                let registry = crate::registry::registry();
+                NUMBERLESS_RE
+                    .captures_iter(value)
+                    .filter_map(|caps| {
+                        let whole = caps.get(0)?;
+                        let y = caps.name("year")?;
+                        let c = caps.name("court")?;
+                        if !registry.has_court_surface(c.as_str()) {
+                            return None;
+                        }
+                        let hit = whole.range();
+                        let groups = vec![("year", y.range()), ("court", c.range())];
+                        keep(&hit, &groups).then_some((hit, groups))
+                    })
+                    .collect()
+            }
+            "cite.foreign.uk-instrument" => {
+                static UK_INST_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+                    dfa_prefilter(&["/", "ASP ", "NAWM ", "anaw ", "asc ", " No"])
+                });
+                let bytes = value.as_bytes();
+                let windows: Vec<Hit> = UK_INST_TRIG
+                    .find_iter(value)
+                    .filter_map(|m| {
+                        let (s, e) = (m.start(), m.end());
+                        if &bytes[s..e] == b"/" && !(s >= 4 && is_4digit_year(&bytes[s - 4..s])) {
+                            return None;
+                        }
+                        Some(char_window(value, s, e, 24, 32))
+                    })
+                    .collect();
                 run_windowed(value, form, windows, &keep)
             }
             "cite.treaty" if TREATY_LITERALS.is_some() => {

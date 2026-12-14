@@ -22,7 +22,7 @@ fn benchmark(label: &str, jurisdictions: &[&str], limit: usize, rounds: usize) {
     let mut docs = Vec::new();
     for &jur in jurisdictions {
         let manifest = fs::read_to_string(root.join(format!("manifests/{jur}.jsonl"))).unwrap();
-        let gold = fs::read_to_string(root.join(format!("gold/version2/{jur}.jsonl"))).unwrap();
+        let gold = fs::read_to_string(root.join(format!("gold/version3/{jur}.jsonl"))).unwrap();
         let paths: HashMap<_, _> = manifest
             .lines()
             .filter(|s| !s.trim().is_empty())

@@ -463,15 +463,22 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
         text: String,
         predictions: Vec<ExternalCitation>,
     }
-    let mut docs: Vec<DocGold> = read_set(path)?;
-    let count = docs.len();
-    let mut pending: HashMap<_, _> = docs.iter_mut().map(|d| (d.doc.clone(), d)).collect();
-    if pending.len() != count {
-        return Err("duplicate document in gold".into());
+    #[derive(serde::Deserialize)]
+    struct DocKey {
+        doc: String,
+    }
+    let raw_rows = read_raw_lines(path)?;
+    let count = raw_rows.len();
+    let mut pending: HashMap<String, String> = HashMap::with_capacity(count);
+    for (_, raw) in raw_rows {
+        let key: DocKey = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+        if pending.insert(key.doc, raw).is_some() {
+            return Err("duplicate document in gold".into());
+        }
     }
     let mut field_totals = std::array::from_fn(|_| SpanFieldStats::default());
     let mut results = BTreeMap::new();
-    let (mut gold, mut pred, mut matched) = (0, 0, 0);
+    let (mut gold, mut pred, mut matched, mut overlap_matched) = (0, 0, 0, 0);
     let mut by_type = BTreeMap::new();
     let mut recall_by_quotation = ByQuotation::<CitationRecall>::default();
     let mut resolution_overall = ResolutionStats::default();
@@ -481,11 +488,13 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
     for line in std::io::stdin().lock().lines() {
         let mut row: Row =
             serde_json::from_str(&line.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        let doc = pending
+        let raw_gold = pending
             .remove(row.doc.as_str())
             .ok_or_else(|| format!("unexpected document {}", row.doc))?;
         let text = CharText::new(row.text);
-        doc.check_source(&text, &super::corpus::sha256_hex(text.text.as_bytes()))?;
+        let sha256 = super::corpus::sha256_hex(text.text.as_bytes());
+        let mut doc = super::v3::load_row(&raw_gold, &text, &sha256)?;
+        doc.check_source(&text, &sha256)?;
         for p in &mut row.predictions {
             if [p.name, p.cite, p.pin, p.short, p.reporter, p.reference, p.target]
                 .into_iter()
@@ -532,12 +541,21 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
         unaligned_links += links;
         pred += row.predictions.len();
         matched += pairs.iter().flatten().count();
+        overlap_matched += overlap_tp_spans(
+            &doc.mentions,
+            row.predictions.iter().filter_map(|p| {
+                [p.name, p.cite, p.pin, p.short, p.reporter, p.reference]
+                    .into_iter()
+                    .flatten()
+                    .reduce(|(as_, ae), (s, e)| (as_.min(s), ae.max(e)))
+            }),
+        );
         for (gi, m) in occurrences(&doc.mentions) {
             let pair = pairs[gi];
             recall_by_quotation.for_mention(m).add(m, pair.is_some());
             gold += 1;
             let counts = by_type
-                .entry(authority_type_label(doc, m).to_owned())
+                .entry(authority_type_label(&doc, m).to_owned())
                 .or_insert([0usize; 2]);
             counts[0] += 1;
             counts[1] += usize::from(pair.is_some());
@@ -556,7 +574,8 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
         "{}",
         serde_json::json!({
             "style":style,"cite":cite,"pinpoint":pinpoint,"short_form":short_form,
-            "detection": detection_stats(docs.len(), gold, pred, matched),
+            "detection": detection_stats(count, gold, pred, matched),
+            "detection_overlap": detection_stats(count, gold, pred, overlap_matched),
             "recall_by_quotation": recall_by_quotation,
             "gold_exact_by_type": by_type,
             "resolution_overall": resolution_overall,
@@ -570,11 +589,14 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
 }
 
 fn overlap_tp(ms: &[Mention], preds: &[Citation]) -> usize {
+    overlap_tp_spans(ms, preds.iter().map(|p| (p.span.start, p.span.end)))
+}
+
+fn overlap_tp_spans(ms: &[Mention], spans: impl Iterator<Item = (usize, usize)>) -> usize {
     let occs: Vec<_> = occurrences(ms).map(|(_, m)| m).collect();
     let mut used = vec![false; occs.len()];
     let mut tp = 0usize;
-    for p in preds {
-        let (ps, pe) = (p.span.start, p.span.end);
+    for (ps, pe) in spans {
         if let Some(pos) = occs.iter().enumerate().position(|(idx, m)| {
             !used[idx]
                 && m.fields()

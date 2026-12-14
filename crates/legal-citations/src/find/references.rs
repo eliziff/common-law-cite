@@ -234,7 +234,7 @@ impl Occurrences {
         let mut starts = vec![Vec::new(); patterns.len()];
         // Small dictionaries cost more to compile than to search directly.
         // Cap the repeated scans on long documents.
-        if patterns.len() <= 3 || (patterns.len() <= 32 && text.len() <= 96 * 1024) {
+        if patterns.len() <= 3 || (patterns.len() <= 8 && text.len() <= 32 * 1024) {
             for (positions, &name) in starts.iter_mut().zip(&patterns) {
                 let search = memchr::memmem::Finder::new(name);
                 if patterns.len() <= 3 {
@@ -251,7 +251,7 @@ impl Occurrences {
             }
         } else {
             let automaton = aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::NoncontiguousNFA))
+                .kind(Some(aho_corasick::AhoCorasickKind::ContiguousNFA))
                 .build(&patterns)
                 .expect("name automaton");
             for matched in automaton.find_overlapping_iter(text) {
@@ -441,9 +441,7 @@ pub(super) fn case_name_references(
                 continue;
             }
             let next_start = taken.next_start(end, text.len());
-            let need_tail = is_full_case_style || is_titled_statute || allow_moderate || allow_aggressive
-                || (previous_end > 0 && start.saturating_sub(previous_end) <= 16)
-                || metadata::tail_can_have_pinpoint_or_paren(text, end, next_start);
+            let need_tail = metadata::tail_can_have_pinpoint_or_paren(text, end, next_start);
             let line_end = if need_tail || is_titled_statute || allow_safe {
                 text[end..].find('\n').map_or(text.len(), |n| end + n)
             } else { next_start };
@@ -1094,7 +1092,9 @@ pub(crate) fn short_form_references(
                     if hit.as_str().starts_with(')') {
                         if trig_s < pre_of_stat_prev { continue; }
                         let w_start = crate::text::window_start(slice, trig_s, 28).max(pre_of_stat_prev);
-                        let Some(caps) = PRE_OF_STATUTE_ACRONYM.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 16)]) else { continue };
+                        let w_end = crate::text::window_end(slice, trig_e, 16);
+                        if !slice.as_bytes()[trig_e..w_end].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) { continue; }
+                        let Some(caps) = PRE_OF_STATUTE_ACRONYM.captures(&slice[w_start..w_end]) else { continue };
                         let (Some(full), Some(pin), Some(acr)) = (caps.name("full"), caps.name("pin"), caps.name("acronym")) else { continue };
                         pre_of_stat_prev = w_start + full.end();
                         if is_non_statute_acronym(acr.as_str()) || (acr.as_str().len() == 2 && !is_known_statute_acronym(acr.as_str())) { continue; }
@@ -1111,23 +1111,25 @@ pub(crate) fn short_form_references(
                     }
                     if trig_s >= abbr_prev {
                         let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
-                        if let Some(caps) = ABBR_STATUTE_PINPOINT.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 12)]) {
-                            abbr_prev = w_start + caps.get(0).unwrap().end();
-                            if let (Some(whole), Some(acr)) = (caps.name("name"), caps.name("acronym")) {
-                                let (start, end) = (range.start + w_start + whole.start(), range.start + w_start + whole.end());
-                                let prev_attach = text[..start].trim_end().ends_with(|c: char| c.is_ascii_digit() || c == ')') && {
-                                    let at = cues.partition_point(|m| range.start + m.start() < start);
-                                    at > 0 && metadata::pinpoint_group(text, range.start + cues[at - 1].start(), start, false).is_some_and(|(_, prior)| text[prior.end..start].trim().is_empty())
-                                };
-                                let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-                                let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
-                                let unknown_short = (2..=3).contains(&acr.as_str().len()) && !whole.as_str().contains(' ')
-                                    && !is_known_statute_acronym(acr.as_str()) && !has_local_legal_context(start, end, &taken);
-                                if !is_non_statute_acronym(acr.as_str()) && !prev_attach && !unknown_short
-                                    && crate::text::whole_words(text, start, end) && !taken.overlaps(&(start..end))
-                                    && !text[line_start..line_end].contains("....")
-                                {
-                                    try_push_tail_reference(text, start..end, range.end, Authority::Statute, "abbreviated_statute_reference", false, is_stat_pin, &mut taken, &mut found);
+                        if slice.as_bytes()[w_start..trig_s].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) {
+                            if let Some(caps) = ABBR_STATUTE_PINPOINT.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 12)]) {
+                                abbr_prev = w_start + caps.get(0).unwrap().end();
+                                if let (Some(whole), Some(acr)) = (caps.name("name"), caps.name("acronym")) {
+                                    let (start, end) = (range.start + w_start + whole.start(), range.start + w_start + whole.end());
+                                    let prev_attach = text[..start].trim_end().ends_with(|c: char| c.is_ascii_digit() || c == ')') && {
+                                        let at = cues.partition_point(|m| range.start + m.start() < start);
+                                        at > 0 && metadata::pinpoint_group(text, range.start + cues[at - 1].start(), start, false).is_some_and(|(_, prior)| text[prior.end..start].trim().is_empty())
+                                    };
+                                    let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
+                                    let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
+                                    let unknown_short = (2..=3).contains(&acr.as_str().len()) && !whole.as_str().contains(' ')
+                                        && !is_known_statute_acronym(acr.as_str()) && !has_local_legal_context(start, end, &taken);
+                                    if !is_non_statute_acronym(acr.as_str()) && !prev_attach && !unknown_short
+                                        && crate::text::whole_words(text, start, end) && !taken.overlaps(&(start..end))
+                                        && !text[line_start..line_end].contains("....")
+                                    {
+                                        try_push_tail_reference(text, start..end, range.end, Authority::Statute, "abbreviated_statute_reference", false, is_stat_pin, &mut taken, &mut found);
+                                    }
                                 }
                             }
                         }

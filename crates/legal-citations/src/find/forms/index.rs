@@ -73,7 +73,10 @@ pub(super) const TRIG_PARL_PAPER: usize = 22;
 pub(super) const TRIG_ENCYCLOPEDIA: usize = 23;
 pub(super) const TRIG_DICTIONARY: usize = 24;
 pub(super) const TRIG_MY_STATUTE: usize = 25;
-const WINDOW_COUNT: usize = 26;
+pub(super) const TRIG_CIVIL_COURT: usize = 26;
+pub(super) const TRIG_CA_SEC: usize = 27;
+pub(super) const TRIG_CA_RULES: usize = 28;
+const WINDOW_COUNT: usize = 29;
 
 pub(super) static TREATY_LITERALS: LazyLock<Option<Vec<&'static str>>> =
     LazyLock::new(|| crate::grammar_literals::entry("cite.treaty").linear());
@@ -144,6 +147,12 @@ static FORM_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
         (TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]),
         (TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]),
         (TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta"]),
+        (TRIG_CIVIL_COURT, &[
+            "Cass ", "Ass pl", "Ch mixte", "Cons const", "CE,", "CE ", "CA ",
+            "Trib ", "T confl", "Tconfl", "Court,", "BGH", "BVerfG", "],",
+        ]),
+        (TRIG_CA_SEC, &["Notice ", "Instrument ", "Policy ", "NI ", "NP ", "MI ", "CP "]),
+        (TRIG_CA_RULES, &["Rules", "Règles", "Regles", "CPR "]),
     ];
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
