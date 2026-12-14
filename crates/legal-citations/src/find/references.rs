@@ -756,7 +756,8 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             continue;
         }
         let year = word.len() == 4 && word.bytes().all(|b| b.is_ascii_digit()) && matches!(word.get(..2), Some("16"|"17"|"18"|"19"|"20"));
-        if word.is_empty() || !(year || word.starts_with(char::is_uppercase)
+        let act_number = legislation && i == 1 && (1..=4).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_digit());
+        if word.is_empty() || !(year || act_number || word.starts_with(char::is_uppercase)
             || i > 0 && matches!(word, "(Amendment)" | "(revised)" | "(Revised)"))
         {
             break;
@@ -799,7 +800,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             }
             break;
         }
-        if !linked || year && legislation { break; }
+        if !linked || (year || act_number) && legislation { break; }
     }
     let title = &raw[..end];
     let acronym = (2..=6).contains(&end) && title.bytes().all(|b| b.is_ascii_uppercase())
@@ -908,6 +909,20 @@ fn provision_reference(
         // after "recital 29 of the Directive" can begin a new provision.
         if previous > 0 && previous_provision != Some(previous)
             && text[previous..start].chars().all(|c| matches!(c, ',' | ')' | ']') || c.is_whitespace())
+        {
+            return None;
+        }
+        let before_trim = text[..start].trim_end_matches([' ', '\t']);
+        let preceded_by_the = (before_trim.ends_with("the") || before_trim.ends_with("The"))
+            && before_trim.len().checked_sub(4).and_then(|idx| before_trim.as_bytes().get(idx))
+                .is_none_or(|&b| !b.is_ascii_alphanumeric() && b != b'_');
+        if preceded_by_the
+            && text[end..].trim_start_matches([' ', '\t']).split(|c: char| !c.is_ascii_alphabetic()).next()
+                .is_some_and(|w| matches!(w,
+                    "Prohibition" | "Exemption" | "Guidelines" | "Notice" | "Test"
+                        | "Threshold" | "Requirement" | "Regime" | "Scheme"
+                        | "Exception" | "Limitation" | "Restriction"
+                        | "Defence" | "Defense" | "Offence" | "Offense"))
         {
             return None;
         }
