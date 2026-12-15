@@ -440,8 +440,19 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
         Some(b'(') if matches!(kind_reason, "cap_statute_grammar" | "ph_statute_grammar") => (open, close),
         Some(b'(') if !core_text.starts_with('(')
             && (matches!(kind_reason, "ca_statute_grammar" | "law_commission_grammar") || air_core) => {
-            *core = open..close;
-            (open, close)
+            let mut end = close;
+            if kind_reason == "law_commission_grammar" {
+                let tail = text.get(close..limit).unwrap_or("");
+                if let Some(m) = crate::text::re_static!(
+                    r"^[ \t]+\((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:19|20)\d{2}\)"
+                )
+                .find(tail)
+                {
+                    end = close + m.end();
+                }
+            }
+            *core = open..end;
+            (open, end)
         }
         _ => (core.start, core.end),
     }

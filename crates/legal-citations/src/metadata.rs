@@ -501,7 +501,12 @@ pub(crate) fn pinpoint_group(
         }).map_or(slice, |(head, _)| head)
     } else { slice };
     let pinpoints = locator_values(slice, text, start, cursor, kind);
-    let end = pinpoints.last()?.span.end;
+    let mut end = pinpoints.last()?.span.end;
+    if !bare_page && pinpoints.first().is_some_and(|p| p.kind == PinpointKind::Article) {
+        if let Some(gloss_end) = echr_art_gloss_end(text, end, limit) {
+            end = gloss_end;
+        }
+    }
     if keyword.is_none() && !led
         && text[end..limit].trim_start().starts_with(char::is_alphabetic)
         && !starts_with_per_judge(&text[end..limit])
@@ -511,6 +516,27 @@ pub(crate) fn pinpoint_group(
         return None;
     }
     Some((pinpoints, clean_pin_cite(text, start..end)?))
+}
+
+/// Attach an ECHR cross-reference parenthetical (`(art. 5-4)`, `(art. 5-1, art. 5-2, art. 5-4)`)
+/// immediately after an `Article` pinpoint so `pin_cite` and following `of the Convention` attach.
+fn echr_art_gloss_end(text: &str, end: usize, limit: usize) -> Option<usize> {
+    let cap = crate::text::window_end(text, end, 96).min(limit);
+    let tail = text.get(end..cap)?;
+    let ws = tail.len() - tail.trim_start_matches([' ', '\t']).len();
+    let after = tail[ws..].strip_prefix('(')?;
+    if !after.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("art."))
+        || !after[4..].trim_start_matches([' ', '\t']).starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    let close = after.find(')')?;
+    let inside = &after[..close];
+    (!inside.contains(['\n', '('])
+        && inside
+            .split(|c: char| !c.is_alphabetic())
+            .all(|w| w.is_empty() || w.eq_ignore_ascii_case("art") || w.eq_ignore_ascii_case("and") || w.len() <= 2))
+        .then_some(end + ws + 1 + close + 1)
 }
 
 /// Legislative values can be Roman part numbers or an individual
@@ -1230,7 +1256,7 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
 
 pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Bb]y-?[Ll]aws?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
+        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|ARTICLES?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Bb]y-?[Ll]aws?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|PAR(?:A(?:GRAPH)?)?S?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
     ).expect("provision cue regex")
 });
 

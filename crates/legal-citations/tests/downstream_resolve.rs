@@ -1194,16 +1194,16 @@ fn round7_versus_party_expansion_nested_article_par_and_bare_supra() {
     let eu_text = "Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221. Breach of Article 5 par. 4 (art. 5-4) and Article 5 par. 1, 2 and 4.";
     let eu_out = legal_citations::extract(eu_text, &legal_citations::Options::default());
     assert!(
-        eu_out.iter().any(|c| c.span.text == "Article 5 par. 4"),
-        "expected nested Article + par. 4: {eu_out:#?}"
+        eu_out.iter().any(|c| c.span.text == "Article 5 par. 4 (art. 5-4)"),
+        "expected nested Article + par. 4 + (art. 5-4) gloss: {eu_out:#?}"
     );
     assert!(
         eu_out.iter().any(|c| c.span.text == "Article 5 par. 1, 2 and 4"),
         "expected nested Article + par. list: {eu_out:#?}"
     );
     assert!(
-        !eu_out.iter().any(|c| c.span.text.contains("art. 5-4")),
-        "expected redundant (art. 5-4) gloss suppressed: {eu_out:#?}"
+        !eu_out.iter().any(|c| c.span.text == "art. 5-4"),
+        "expected redundant (art. 5-4) not emitted standalone: {eu_out:#?}"
     );
 }
 
@@ -1896,4 +1896,51 @@ fn iteration9_law_commission_treaty_qualifiers_and_pdf_footnotes() {
         "{out:#?}"
     );
     assert!(has("(1851) 1 Legge 706", Some("Walton"), Some("at 707")), "{out:#?}");
+}
+
+#[test]
+fn iteration10_echr_eu_law_commission_works_and_signals() {
+    let text = concat!(
+        "Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221. ",
+        "Breach of Article 5 par. 1, 2 and 4 (art. 5-1, art. 5-2, art. 5-4) of the Convention.\n",
+        "I. THE ALLEGED BREACH OF ARTICLE 5 PAR. 1 (art. 5-1)\n",
+        "See Council Regulation No 723/2004, Commission Delegated Regulation 2018/625, and Council Regulation (EEC) No 1408/71.\n",
+        "\u{20ac}0.95\n\nReport on Civil Liability for Animals (LRC 2-1982) (May 1982)\n",
+        "3.17  First (Annual) Report (LRC 1-1981) (March 1981)\n",
+        "(April 1985)\nReport on the Hague Convention on the Civil Aspects of International Child Abduction and Some Related Matters (LRC 12-1985) (June 1985)\n",
+        "Under the Judicial Separation and Family Law Reform Act, 1989 and Moreover the Act of 1961.\n",
+        "21 Eg Gleeson v J Wippell & Co Ltd [1977] 1 WLR 510; Stephen CJ. See R v Cummings (1846) 1 Legge 289."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |span_txt: &str, style_txt: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == span_txt
+                && style_txt.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+        })
+    };
+    assert!(
+        has("Article 5 par. 1, 2 and 4 (art. 5-1, art. 5-2, art. 5-4) of the Convention", Some("Convention")),
+        "{out:#?}"
+    );
+    assert!(has("ARTICLE 5 PAR. 1 (art. 5-1)", None), "{out:#?}");
+    assert!(!out.iter().any(|c| c.span.text == "art. 5-1"), "{out:#?}");
+    assert!(has("Council Regulation No 723/2004", None), "{out:#?}");
+    assert!(has("Commission Delegated Regulation 2018/625", None), "{out:#?}");
+    assert!(has("Council Regulation (EEC) No 1408/71", None), "{out:#?}");
+    assert!(
+        has("(LRC 2-1982) (May 1982)", Some("Report on Civil Liability for Animals")),
+        "{out:#?}"
+    );
+    assert!(has("(LRC 1-1981) (March 1981)", Some("First (Annual) Report")), "{out:#?}");
+    assert!(
+        has(
+            "(LRC 12-1985) (June 1985)",
+            Some("Report on the Hague Convention on the Civil Aspects of International Child Abduction and Some Related Matters")
+        ),
+        "{out:#?}"
+    );
+    assert!(has("Judicial Separation and Family Law Reform Act, 1989", None), "{out:#?}");
+    assert!(has("Act of 1961", None), "{out:#?}");
+    assert!(has("[1977] 1 WLR 510", Some("Gleeson v J Wippell & Co Ltd")), "{out:#?}");
+    assert!(has("(1846) 1 Legge 289", Some("R v Cummings")), "{out:#?}");
 }

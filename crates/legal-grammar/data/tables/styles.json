@@ -635,7 +635,7 @@
     },
     {
       "id": "style.plain-work",
-      "pattern": "(?m)(?<work>[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.:'\\u{2019}&()-]*(?:,?\\s+(?:[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.:'\\u{2019}&()-]*|&|of|the|and|to|for|in|on|a|an|de|la|du|des|et|al|eds?)){0,24})\\s*,?\\s*$",
+      "pattern": "(?<work>[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.:'\\u{2019}&()-]*(?:,?\\s+(?:\\(?[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.:'\\u{2019}&()-]*|&|of|the|and|to|for|in|on|a|an|de|la|du|des|et|al|eds?)){0,24})\\s*,?\\s*$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored.",

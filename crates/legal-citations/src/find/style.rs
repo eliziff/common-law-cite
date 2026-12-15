@@ -40,6 +40,18 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
         }
         start += signal.end();
     }
+    if let Some(dot) = text[start..core_start].find(". ") {
+        let after_dot = &text[start + dot + 2..core_start];
+        if after_dot.starts_with(|c: char| c.is_ascii_uppercase())
+            && INTRODUCTORY_PREFIX.find_screened(after_dot).is_some_and(|m| m.start() == 0)
+            && !CASE_VERSUS.find_screened(after_dot).is_some_and(|v| v.start() == 0)
+        {
+            start += dot + 2;
+            if let Some(sig) = INTRODUCTORY_PREFIX.find_screened(&text[start..core_start]) {
+                start += sig.end();
+            }
+        }
+    }
     // A style of cause must have balanced parentheses: the digit-tolerant
     // name grammar may otherwise start mid-parenthetical ("1998) v. Smith").
     let mut depth = 0i32;
@@ -296,7 +308,15 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
         "Upon ",
         "Through ",
         "Overview of ",
+        "Review of ",
+        "Reform of ",
+        "Operation of ",
         "After ",
+        "Moreover ",
+        "Furthermore ",
+        "However ",
+        "Nevertheless ",
+        "Nonetheless ",
         "Pursuant to ",
         "According to ",
         "In terms of ",
@@ -483,6 +503,10 @@ pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
 pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
+    let floor = crate::text::re_static!(r"\r?\n[ \t]*\r?\n")
+        .find_iter(&text[floor..core_start])
+        .last()
+        .map_or(floor, |m| floor + m.end());
     let floor = blank_note_floor(text, floor, core_start);
     let has_quote = text[floor..core_start].contains(['"', '\u{201c}', '\u{201d}', '\u{00ab}', '\u{00bb}', '\'', '\u{2018}', '\u{2019}']);
     if has_quote {
@@ -513,15 +537,31 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     let mut start = if authored < core_start {
         authored
     } else {
-        matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
+        let plain = matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor);
+        if plain < core_start {
+            plain
+        } else if let Some(nl) = text[floor..core_start].rfind('\n') {
+            matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor + nl + 1)
+        } else {
+            core_start
+        }
     };
     if start < core_start && (start == floor || text[..start].ends_with('\n')) {
-        let digits = text[start..core_start].bytes().take_while(u8::is_ascii_digit).count();
-        if (1..=3).contains(&digits) {
-            let after_digits = text[start + digits..core_start].trim_start_matches([' ', '\t']);
-            let ws = text[start + digits..core_start].len() - after_digits.len();
+        let s = &text[start..core_start];
+        let mut num_end = s.bytes().take_while(u8::is_ascii_digit).count();
+        let plain_note = (1..=3).contains(&num_end);
+        let mut decimal = false;
+        while num_end > 0 && s.as_bytes().get(num_end) == Some(&b'.') {
+            let more = s[num_end + 1..].bytes().take_while(u8::is_ascii_digit).count();
+            if more == 0 { break; }
+            num_end += 1 + more;
+            decimal = true;
+        }
+        if plain_note || decimal {
+            let after_digits = s[num_end..].trim_start_matches([' ', '\t']);
+            let ws = s[num_end..].len() - after_digits.len();
             if ws > 0 && after_digits.starts_with(char::is_uppercase) {
-                start = style_span_start(text, start + digits + ws, core_start).unwrap_or(start + digits + ws);
+                start = style_span_start(text, start + num_end + ws, core_start).unwrap_or(start + num_end + ws);
             }
         }
     }

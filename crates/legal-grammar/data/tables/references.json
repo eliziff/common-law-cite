@@ -1,7 +1,7 @@
 {
   "description": "Reference, short-form, signal and boundary grammars. Dialects that differ are kept side by side, never merged. The defs compose each fragment from shared parts (ref_num, ref_nums, ref_pin) so each keeps one edit point. Authoring rules: JS-style named groups, where an added group wraps an existing subexpression without changing what matches; invisible characters stay \\uXXXX escapes and visible non-ASCII stays literal. Expectations are regex-level.",
   "defs": {
-    "intro_signal": "(?:but\\s+)?see(?:\\s+also|\\s+generally)?(?:,?\\s+e\\.\\s?g\\.)?|e\\.\\s?g\\.|cf\\.?|contra|compare|accord|voir(?:\\s+aussi|\\s+également|\\s+notamment|\\s+toutefois|\\s+cependant|\\s+par\\s+ex(?:emple|\\.))?|comparer",
+    "intro_signal": "(?:but\\s+)?see(?:\\s+also|\\s+generally)?(?:,?\\s+e\\.\\s?g\\.)?|e\\.\\s?g\\.|eg\\b|cf\\.?|contra|compare|accord|voir(?:\\s+aussi|\\s+également|\\s+notamment|\\s+toutefois|\\s+cependant|\\s+par\\s+ex(?:emple|\\.))?|comparer",
     "ref_num": "\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*)?",
     "ref_nums": "{{ref_num}}(?:\\s*(?:,|and|&)\\s*{{ref_num}})*",
     "ref_pin": "(?:at\\s+(?:para(?:graph)?s?\\.?|pp?\\.?|pages?)?\\s*{{ref_nums}}(?:ff)?|(?:para(?:graph)?s?\\.?|ss?\\.?|(?:sub)?sections?|arts?\\.?|articles?)\\s+{{ref_nums}}(?:ff)?)",
@@ -238,7 +238,7 @@
     },
     {
       "id": "signal.prefix.toa",
-      "pattern": "^(?:(?:but\\s+)?see(?:\\s+also|\\s+generally|,?\\s+e\\.?g\\.?)?|e\\.\\s?g\\.?|contra|compare|cf\\.?|citing|cited\\s+(?:in|by)|quoting|quoted\\s+in|discussing|discussed\\s+in|applying|applied\\s+in|relying\\s+on|relied\\s+on|following|followed\\s+in|rev[’']?[dg]|aff[’']?[dg]|and|or)\\s*[:,.]?\\s+",
+      "pattern": "^(?:(?:but\\s+)?see(?:\\s+also|\\s+generally|,?\\s+e\\.?g\\.?)?|e\\.\\s?g\\.?|eg\\b|contra|compare|cf\\.?|citing|cited\\s+(?:in|by)|quoting|quoted\\s+in|discussing|discussed\\s+in|applying|applied\\s+in|relying\\s+on|relied\\s+on|following|followed\\s+in|rev[’']?[dg]|aff[’']?[dg]|and|or)\\s*[:,.]?\\s+",
       "flags": "i",
       "canonical": {},
       "provenance": "Dialect vs signal.prefix.splitter: bare ^ (no leading whitespace tolerated — the indented vector), e.g. alternative ordered last without trailing comma, and the verb list grows the full cited/quoted/applied/relying/followed/rev'd/aff'd set. A bare 'e.g.' (E.g. Tamsin v Reed Estate) is a signal of its own, as it is after 'see'.",

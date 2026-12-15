@@ -1124,17 +1124,20 @@ pub(super) fn form_anchors(
                         // The definition licences the title, but is a separate
                         // field. Leave it to the same tail reader as dated Acts.
                         let field = |key| groups.iter().find(|(name, _)| *name == key).map(|(_, r)| r);
-                        if let Some(title) = field("title") {
+                        let has_def = field("title").is_some();
+                        if let Some(title) = field("title").or_else(|| field("dated_title")) {
                             let Some(start) = super::style_span_start(value, hit.start, title.end) else { continue };
                             let start = super::style::statute_title_start(value, start, title.end);
                             let name = &value[start..title.end];
                             if !name.contains(char::is_whitespace)
-                                || super::references::continues_title(name, &value[hit.end..])
+                                || (has_def && super::references::continues_title(name, &value[hit.end..]))
                             {
                                 continue;
                             }
                             hit.start = start;
-                            hit.end = field("title_year").unwrap_or(title).end;
+                            if has_def {
+                                hit.end = field("title_year").unwrap_or(title).end;
+                            }
                             if let Some(term) = field("term") {
                                 let term = value[term.clone()].trim();
                                 let label = metadata::defined_short_form(term);
