@@ -2316,3 +2316,19 @@ fn iteration22_comma_bracket_same_pre_of_and_at_pre_locator() {
     assert!(has("Religious Discrimination Bill 2022 (Cth)", Some("at cls 12(2)(a)-(c)")), "{out:#?}");
     assert!(has("Evidence Act 1995", Some("s 4")), "{out:#?}");
 }
+
+#[test]
+fn iteration23_in_re_ex_parte_estate_and_short_defs() {
+    let text = concat!(
+        "See In Re Board of Commerce Act, [1922] 1 A.C. 191, Ex parte Argyll [1986] 1 WLR 763, and In the Estate of Grace Geraldine Brown (Deceased), [2010] SASC 90.\n",
+        "Under the Canadian Charter of Rights and Freedoms (the Charter) and Council Directive 77/187/EEC (hereinafter: the Directive).\n",
+        "Voir la Loi sur les normes du travail, RLRQ c N-1.1 (ci-après « LNT »), art 81.18.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    assert!(out.iter().any(|c| c.span.text == "[1922] 1 A.C. 191" && c.style.as_ref().map(|s| s.text.as_str()) == Some("In Re Board of Commerce Act")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[1986] 1 WLR 763" && c.style.as_ref().map(|s| s.text.as_str()) == Some("Ex parte Argyll")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[2010] SASC 90" && c.style.as_ref().map(|s| s.text.as_str()) == Some("In the Estate of Grace Geraldine Brown (Deceased)")), "{out:#?}");
+    assert!(out.iter().any(|c| c.explicit_short_name.as_deref() == Some("the Charter")), "{out:#?}");
+    assert!(out.iter().any(|c| c.explicit_short_name.as_deref() == Some("Directive")), "{out:#?}");
+    assert!(out.iter().any(|c| c.explicit_short_name.as_deref() == Some("LNT")), "{out:#?}");
+}

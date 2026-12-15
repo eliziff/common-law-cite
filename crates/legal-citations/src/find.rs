@@ -963,7 +963,10 @@ pub(super) fn title_matches_leg_short(authority: Authority, title: &str, content
         return None;
     }
     let clean = crate::text::without_article(content.trim().trim_matches(|c: char| "\"'“”‘’«»".contains(c))).trim();
-    ["act", "akta", "loi", "statute", "ordinance", "code", "rule", "rules", "regulation", "regulations"]
+    [
+        "act", "akta", "loi", "statute", "ordinance", "code", "rule", "rules", "regulation", "regulations",
+        "charter", "charte", "constitution", "convention", "treaty", "directive", "protocol", "covenant", "bill",
+    ]
         .into_iter().find(|&n| clean.eq_ignore_ascii_case(n))
         .is_some_and(|noun| legal_text::folded_words(title).iter().any(|w| w == noun))
         .then(|| content.trim().to_owned())

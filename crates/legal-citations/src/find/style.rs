@@ -589,6 +589,9 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
         // v. Dietrich") it is the name's own unless PDF page splitting fused a numbered footnote right after
         // a truncated body word ("can constitute an 44 Batistatos ... \n\n45 PNJ").
         let lead_str = &text[start..start + lead];
+        if lead_str.trim_end() == "In" && crate::text::starts_ascii_ci(&text[start + lead..core_start], &["re ", "re:"]) {
+            break;
+        }
         let number = lead_str.chars().all(|character| character.is_ascii_digit()
             || character.is_whitespace() || ",.-–".contains(character));
         let prev_trimmed = text[..start].trim_end_matches([' ', '\t']);

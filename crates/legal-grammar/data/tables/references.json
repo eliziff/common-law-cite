@@ -408,7 +408,7 @@
     },
     {
       "id": "attach.defined-term",
-      "pattern": "^(?:(?:the|(?:herein|here)after,?(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?)\\s+)?(?:[\"“](?<short>[^\"“”]{2,60}?)[\"”]|['‘](?<single_short>[^'‘’]{2,60}?)['’])$|^(?:herein|here)after(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?\\s+(?<bare_short>(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,45}(?:\\s*\\([A-Za-z]{2,6}\\))?|\\d{4}\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”'‘’,.;:]{1,35}))$|^(?<unquoted_short>(?:the\\s+)?\\d{4}\\s+(?:Act|Code|Law|Regulation|Regulations|Rules|Ordinance|Loi)|(?:Act|Code|Law|Loi)\\s+(?:of|de)\\s+\\d{4})$",
+      "pattern": "^(?:(?:the|(?:(?:herein|here)after|ci-apr[eè]s)[:,]?(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?)\\s+)?(?:[\"“«](?<short>[^\"“”«»]{2,60}?)[\"”»]|['‘](?<single_short>[^'‘’]{2,60}?)['’])$|^(?:(?:herein|here)after|ci-apr[eè]s)[:,]?(?:\\s+(?:referred\\s+to\\s+as|called))?(?:\\s+the)?\\s+(?<bare_short>(?:[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”«»'‘’,.;:]{1,45}(?:\\s*\\([A-Za-z]{2,6}\\))?|\\d{4}\\s+[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n\"“”«»'‘’,.;:]{1,35}))$|^(?<unquoted_short>(?:the\\s+)?\\d{4}\\s+(?:Act|Code|Law|Regulation|Regulations|Rules|Ordinance|Loi)|(?:Act|Code|Law|Loi)\\s+(?:of|de)\\s+\\d{4})$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from filed Canadian briefs: a parenthetical after a citation that defines the short name the brief uses for it, in quotation marks ('(\"Century Services\")', '(the \"CCAA\")', '(hereinafter \"Fen\")'), as the McGill bracket does ('[Fen]'). metadata.rs reads it as the citation's explicit short form.",
