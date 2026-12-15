@@ -368,10 +368,17 @@ pub(crate) fn spaced_subdivisions(s: &str) -> usize {
         let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
         let len = item.len();
         let b = item.as_bytes();
-        let digits_ok = (1..=3).contains(&len)
+        let digits_ok = ((1..=3).contains(&len)
             && b[0].is_ascii_digit()
             && item.bytes().all(|c| c.is_ascii_digit() || (parens && c.is_ascii_uppercase()))
-            && (parens || (len <= 2 && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n))));
+            && (parens || (len <= 2 && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n)))))
+            || (parens
+                && (3..=5).contains(&len)
+                && item.split_once('.').is_some_and(|(a, c)| {
+                    !a.is_empty() && !c.is_empty()
+                        && a.bytes().all(|x| x.is_ascii_digit())
+                        && c.bytes().all(|x| x.is_ascii_digit())
+                }));
         if !(digits_ok
             || len == 1 && b[0].is_ascii_alphabetic()
             || (parens && len == 2 && b[0].is_ascii_lowercase() && (b[0] == b[1] || (b[0] == b'z' && b[1].is_ascii_lowercase())))
@@ -1292,7 +1299,11 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
             && &bytes[bytes.len() - w.len()..] == w
             && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
     };
-    ["of", "the", "amended", "said", "to", "under", "du", "des", "de", "la", "le"]
+    [
+        "of", "the", "amended", "said", "former", "repealed", "principal", "relevant",
+        "applicable", "governing", "revised", "current", "old", "new", "present",
+        "to", "under", "du", "des", "de", "la", "le",
+    ]
         .iter()
         .any(|w| check(w.as_bytes()))
 }
@@ -1304,7 +1315,7 @@ pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s+(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?)(?:(?:amended|said)\s+)?(?:l['\u{2019}])?$")
+    Regex::new(r"\s+(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?)(?:(?:amended|said|former|repealed|principal|relevant|applicable|governing|revised|current|old|new|present)\s+)?(?:l['\u{2019}])?$")
         .expect("instrument connector")
 });
 

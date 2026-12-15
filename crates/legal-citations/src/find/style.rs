@@ -862,6 +862,19 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
         };
         let raw_start = floor + probe_from + left;
         let mut start = extend_nobiliary_particle(text, past_lead_in(text, raw_start, core_start), floor);
+        let s = &text[start..core_start];
+        let num_end = if s.starts_with('[') {
+            s[1..].find(']').filter(|&i| i > 0 && s[1..1 + i].bytes().all(|b| b.is_ascii_digit())).map(|i| i + 2)
+        } else {
+            let n = s.bytes().take_while(|b| b.is_ascii_digit()).count();
+            (n > 0).then_some(n)
+        };
+        if let Some(after_of) = num_end
+            .and_then(|n| s[n..].strip_prefix(" of ").map(|_| start + n + 4))
+            .filter(|&at| crate::metadata::pre_of_locator(text, floor, at).is_some())
+        {
+            start = after_of;
+        }
         if start > floor && matches!(text.as_bytes()[start - 1], b'i' | b'e')
             && text[start..core_start].starts_with(char::is_uppercase)
             && (start - 1 == floor || !text[..start - 1].chars().next_back().is_some_and(char::is_alphanumeric))

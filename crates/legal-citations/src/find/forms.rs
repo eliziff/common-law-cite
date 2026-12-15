@@ -1309,7 +1309,10 @@ pub(super) fn form_anchors(
     // s. 4]", "(e) repealed AR 143/2011 s2 (4)") is that text's note, not a citation.
     found.retain(|anchor| !anchor.family.is_some_and(|(authority, _)| authority == Authority::Statute) || !{
         let before = value[..anchor.span.start].trim_end_matches([' ', ',']);
-        crate::text::ends_ascii_ci(before, &["repealed"]) && !crate::text::ends_ascii_ci(before, &[" not repealed"])
+        crate::text::ends_ascii_ci(before, &["repealed"]) && {
+            let prev = before[..before.len() - 8].trim_end().rsplit(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+            !crate::text::matches_ascii_ci(prev, &["not", "the", "a", "this", "now", "said", "formerly"])
+        }
     });
     if include_relaxed {
         let proper: Vec<Hit> = found.iter().filter(|a| !a.relaxed).map(|a| a.span.clone()).collect();

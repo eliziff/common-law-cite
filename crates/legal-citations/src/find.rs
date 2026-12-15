@@ -921,20 +921,10 @@ fn full_citation(
     // Occurrence-only reading stops at the native occurrence fields.
     // Registry identity and source metadata belong to the full citation API.
     if options.is_none() { return citation; }
-    if citation.form == Form::Full && citation.authority.is_legislation() {
-        if let Some((pin, mut pins)) = metadata::pre_of_locator(text, previous_end, citation.full_span.start) {
-            // A preceding provision is outside the title and its formal citation; keep any
-            // trailing pinpoint (`Schedule 1` after `by-law 5(1) in ...`) within the combined span.
-            let pin_end = citation.fields.pin_cite.as_ref().map_or(pin.end, |p| p.end.max(pin.end));
-            citation.full_span = span(text, pin.start..citation.full_span.end);
-            citation.fields.pin_cite_kind = pins.first().map(|p| p.kind);
-            citation.fields.pin_cite = Some(span(text, pin.start..pin_end));
-            pins.append(&mut citation.pinpoints);
-            citation.pinpoints = pins;
-            if !citation.reasons.iter().any(|r| r == "pinpoint_grammar") {
-                citation.reasons.push("pinpoint_grammar".to_owned());
-            }
-        }
+    let pre_of_leg = citation.form == Form::Full && citation.authority.is_legislation();
+    let pre_of_case = citation.pinpoints.is_empty() && citation.form == Form::Full && citation.authority == Authority::Case;
+    if pre_of_leg || pre_of_case {
+        attach_pre_of_locator(text, previous_end, &mut citation, pre_of_leg);
     }
     citation.fields.extra = tail.extra;
     citation.fields.publisher = citation.fields.publisher.or(tail.publisher);
@@ -1133,7 +1123,31 @@ fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usi
     }
     apply_tail(&mut citation, &mut tail);
     citation.full_span = span(text, start..tail.end);
+    if citation.form == Form::Supra && citation.style.is_some() && citation.pinpoints.is_empty() {
+        attach_pre_of_locator(text, previous_end, &mut citation, false);
+    }
     citation
+}
+
+fn attach_pre_of_locator(text: &str, previous_end: usize, citation: &mut Citation, legislation: bool) {
+    let Some((pin, mut pins)) = metadata::pre_of_locator(text, previous_end, citation.full_span.start)
+        .filter(|(pin, pins)| {
+            legislation
+                || (pins.first().is_some_and(|p| matches!(p.kind, PinpointKind::Paragraph | PinpointKind::Page))
+                    && crate::text::matches_ascii_ci(text[pin.end..citation.full_span.start].trim(), &["of", "of the"]))
+        })
+    else { return; };
+    // A preceding provision is outside the title and its formal citation; keep any
+    // trailing pinpoint (`Schedule 1` after `by-law 5(1) in ...`) within the combined span.
+    let pin_end = citation.fields.pin_cite.as_ref().map_or(pin.end, |p| p.end.max(pin.end));
+    citation.full_span = span(text, pin.start..citation.full_span.end);
+    citation.fields.pin_cite_kind = pins.first().map(|p| p.kind);
+    citation.fields.pin_cite = Some(span(text, pin.start..pin_end));
+    pins.append(&mut citation.pinpoints);
+    citation.pinpoints = pins;
+    if !citation.reasons.iter().any(|r| r == "pinpoint_grammar") {
+        citation.reasons.push("pinpoint_grammar".to_owned());
+    }
 }
 
 /// Every core in document order: full anchors, back references, then bare

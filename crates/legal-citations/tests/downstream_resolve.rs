@@ -2138,3 +2138,24 @@ fn iteration14_compound_legislative_locators_and_ibid_guards() {
     let ibid = out.iter().find(|c| c.span.text == "ibid").unwrap();
     assert_eq!(ibid.antecedent, None, "{out:#?}");
 }
+
+#[test]
+fn iteration15_echr_app_decimal_sub_and_pre_of() {
+    let text = concat!(
+        "See Hirst v United Kingdom (No 2) App No 74025/01 (ECHR, 10 October 2005).\n",
+        "Under s. 170(1), (17.1) and 170(3) of the former Evidence Act 1995 and s 8 of the repealed Companies Act 1985.\n",
+        "As reviewed in paragraphs 28 to 34 of Smith v Jones [2020] UKSC 1 and paragraphs 12 to 15 of Smith v Jones (supra).\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("App No 74025/01", None), "{out:#?}");
+    assert!(has("Evidence Act 1995", Some("s. 170(1), (17.1) and 170(3)")), "{out:#?}");
+    assert!(has("Companies Act 1985", Some("s 8")), "{out:#?}");
+    assert!(has("[2020] UKSC 1", Some("paragraphs 28 to 34")), "{out:#?}");
+    assert!(has("(supra)", Some("paragraphs 12 to 15")), "{out:#?}");
+}
