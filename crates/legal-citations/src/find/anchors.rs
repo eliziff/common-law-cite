@@ -87,33 +87,21 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     for anchor in &mut found {
         anchor.family.get_or_insert_with(|| occurrence_family(&value[anchor.span.clone()]));
     }
-    // English Law Reports written `[(YYYY)] LR <vol> <Series> <page>`, Indian Supreme Court
-    // `Supp.` (`(1995) Supp. 3 SCC 161`), and US/Indian database prefixes (`No. 12-CV-1369,
-    // 2014 WL 4954618`, `(05.03.2004 - GUHC) : MANU/GH/0331/2004`) sit right before the core;
-    // extend `span.start` so `cite` stays whole and prefixes do not leak into the case style.
     let mut lr_extended = false;
     for anchor in &mut found {
         if anchor.is_case() || anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Case) {
             lr_extended |= extend_case_prefix(value, anchor, 0);
         }
     }
-    if lr_extended {
-        found.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
-        found.dedup_by(|a, b| a.span == b.span);
-    }
+    if lr_extended { sort_dedup_anchors(&mut found); }
     let mut form_matches = crate::prof::measure(&crate::prof::FORM_SCAN_NS, || {
         form_anchors(value, &found, options.styles.as_deref(), options.relaxed,
             options.jurisdictions.as_deref(), options.detection_tier)
     });
-    let mut form_extended = false;
-    for anchor in &mut form_matches {
-        if matches!(anchor.family, Some((_, "database_grammar"))) {
-            form_extended |= extend_case_prefix(value, anchor, 0);
-        }
-    }
-    if form_extended {
-        form_matches.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
-        form_matches.dedup_by(|a, b| a.span == b.span);
+    if form_matches.iter_mut().fold(false, |ext, a| {
+        ext | (matches!(a.family, Some((_, "database_grammar"))) && extend_case_prefix(value, a, 0))
+    }) {
+        sort_dedup_anchors(&mut form_matches);
     }
     let cores = crate::prof::measure(&crate::prof::RESOLVE_LOOP_NS, || {
         select_cores(value, found, &mut form_matches)
@@ -634,10 +622,36 @@ fn word_reporter(hit: &str) -> bool {
     })
 }
 
-/// Extend a case core backward over an English Law Reports `[(YYYY)] LR` prefix, an Indian
-/// `[(YYYY)] Supp.` prefix (`[1994] Supp. 4 SCR 67`, `(1995) Supp. 3 SCC 161`), an adjacent
-/// year bracket/angle prefix (`[2020]1`, `[l850] 1 DEN 565`, `< 1996 > 3`), a US docket number
-/// before `WL`/`LEXIS` (`No. 12-CV-1369, 2014 WL 4954618`), or a Manupatra header before `MANU/`.
+fn sort_dedup_anchors(anchors: &mut Vec<Anchor>) {
+    anchors.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
+    anchors.dedup_by(|a, b| a.span == b.span);
+}
+
+fn apply_case_prefix(
+    value: &str,
+    anchor: &mut Anchor,
+    start: usize,
+    year: Option<&str>,
+    docket: Option<&str>,
+    read_first: bool,
+) -> bool {
+    if read_first && anchor.reading.is_none() {
+        anchor.read(value);
+    }
+    if let Some(reading) = anchor.reading.as_deref_mut() {
+        if let Some(y) = year.filter(|_| reading.fields.year.is_none()) {
+            reading.fields.year = Some(if y.starts_with(['l', 'I']) { format!("1{}", &y[1..]) } else { y.to_owned() });
+        }
+        if let Some(d) = docket.filter(|_| reading.fields.docket.is_none()) {
+            reading.fields.docket = Some(d.trim().to_owned());
+        }
+    }
+    anchor.span.start = start;
+    true
+}
+
+/// Extend a case core backward over Law Reports `[(YYYY)] LR`, Indian `[(YYYY)] Supp.`,
+/// bracket/angle years, US `WL`/`LEXIS` dockets, or Manupatra headers before `MANU/`.
 fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
     static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$").expect("lr prefix")
@@ -652,7 +666,7 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
     });
     static DB_DOCKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
-            r"(?:^|[\s(;,])(?P<tok>(?:(?:Case|Civ(?:il)?\.?(?:[ \t]+A\.?)?|Crim(?:inal)?\.?|Docket|App(?:eal)?\.?)[ \t]+)?Nos?\.?[ \t]+(?P<docket>[A-Za-z0-9:./-]*\d[A-Za-z0-9:./-]*(?:[ \t]*(?:,|&)?[ \t]*(?:[A-Z]{1,6}|[A-Za-z0-9().:/-]*\d[A-Za-z0-9().:/-]*)){0,4})[ \t]*,[ \t]+)$"
+            r"(?:^|[\s(;,])(?P<tok>(?:(?:Case|Civ(?:il)?\.?(?:[ \t]+A\.?)?|Crim(?:inal)?\.?|Docket|App(?:eal)?\.?)[ \t]+)?Nos?\.?[ \t]+(?P<docket>(?:(?:CIV|CRIM|Misc)\.?[ \t]*(?:A\.?[ \t]+)?)?[A-Za-z0-9:./-]*\d[A-Za-z0-9:./-]*(?:[ \t]*(?:,|&)?[ \t]*(?:[A-Z]{1,6}|[A-Za-z0-9().:/-]*\d[A-Za-z0-9().:/-]*)){0,4})[ \t]*,[ \t]+)$"
         )
         .expect("db docket prefix")
     });
@@ -662,81 +676,33 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
     });
     let core = &value[anchor.span.clone()];
     let before_start = crate::text::line_window_start(value, anchor.span.start, 48).max(floor);
-    let prefix_slice = &value[before_start..anchor.span.start];
+    let prefix = &value[before_start..anchor.span.start];
     if core.starts_with("MANU/") {
-        if let Some(caps) = MANU_PREFIX.captures(prefix_slice) {
-            if let Some(tok) = caps.name("tok") {
-                if anchor.reading.is_none() {
-                    anchor.read(value);
-                }
-                anchor.span.start = before_start + tok.start();
-                return true;
-            }
-        }
-        return false;
+        return MANU_PREFIX.captures(prefix).and_then(|c| c.name("tok"))
+            .is_some_and(|tok| apply_case_prefix(value, anchor, before_start + tok.start(), None, None, true));
     }
-    if !core.starts_with(|c: char| c.is_ascii_digit()) {
-        return false;
-    }
+    if !core.starts_with(|c: char| c.is_ascii_digit()) { return false; }
     if core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t") {
-        if let Some(caps) = DB_DOCKET_PREFIX.captures(prefix_slice) {
+        if let Some(caps) = DB_DOCKET_PREFIX.captures(prefix) {
             if let Some(tok) = caps.name("tok") {
-                if anchor.reading.is_none() {
-                    anchor.read(value);
-                }
-                if let Some(reading) = anchor.reading.as_deref_mut() {
-                    if reading.fields.docket.is_none() {
-                        reading.fields.docket = caps.name("docket").map(|m| m.as_str().trim().to_owned());
-                    }
-                }
-                anchor.span.start = before_start + tok.start();
-                return true;
+                return apply_case_prefix(value, anchor, before_start + tok.start(), None, caps.name("docket").map(|m| m.as_str()), true);
             }
         }
     }
-    if let Some(m) = LR_PREFIX.find(prefix_slice) {
-        if let Some(reading) = anchor.reading.as_deref_mut() {
-            if reading.fields.year.is_none() {
-                if let Some(y) = m
-                    .as_str()
-                    .strip_prefix('(')
-                    .and_then(|s| s.get(..4))
-                    .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
-                {
-                    reading.fields.year = Some(y.to_owned());
-                }
-            }
-        }
-        anchor.span.start = before_start + m.start();
-        return true;
+    if let Some(m) = LR_PREFIX.find(prefix) {
+        let yr = m.as_str().strip_prefix('(').and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
+        return apply_case_prefix(value, anchor, before_start + m.start(), yr, None, false);
     }
-    if let Some(caps) = SUPP_PREFIX.captures(prefix_slice) {
+    if let Some(caps) = SUPP_PREFIX.captures(prefix) {
         if let Some(tok) = caps.name("tok") {
-            if let Some(reading) = anchor.reading.as_deref_mut() {
-                if reading.fields.year.is_none() {
-                    reading.fields.year = caps.name("y").map(|m| m.as_str().to_owned());
-                }
-            }
-            anchor.span.start = before_start + tok.start();
-            return true;
+            return apply_case_prefix(value, anchor, before_start + tok.start(), caps.name("y").map(|m| m.as_str()), None, false);
         }
     }
-    let no_year_yet = anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none());
-    if no_year_yet {
-        if let Some(caps) = YEAR_BRACKET_PREFIX.captures(prefix_slice) {
+    if anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none()) {
+        if let Some(caps) = YEAR_BRACKET_PREFIX.captures(prefix) {
             if let Some(tok) = caps.name("tok") {
-                if let Some(reading) = anchor.reading.as_deref_mut() {
-                    reading.fields.year = caps.name("y1").or_else(|| caps.name("y2")).map(|m| {
-                        let s = m.as_str();
-                        if s.starts_with(['l', 'I']) {
-                            format!("1{}", &s[1..])
-                        } else {
-                            s.to_owned()
-                        }
-                    });
-                }
-                anchor.span.start = before_start + tok.start();
-                return true;
+                let yr = caps.name("y1").or_else(|| caps.name("y2")).map(|m| m.as_str());
+                return apply_case_prefix(value, anchor, before_start + tok.start(), yr, None, false);
             }
         }
     }

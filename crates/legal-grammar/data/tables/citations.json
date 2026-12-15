@@ -1575,7 +1575,7 @@
           "bluebook"
         ]
       },
-      "pattern": "\\b(?:(?:(?:FED|[A-Z][a-z]{1,6}|UTAH)\\.?\\s*|[A-Z]\\.[A-Z]\\.\\s+|F\\.\\s*)(?:(?:S\\.|Sup\\.|Super\\.|Ct\\.|Civ\\.|Crim\\.|App\\.|Evid\\.|Bankr\\.|CIV\\.)\\s*)*R\\.\\s*(?:(?:Civ|Crim|App|Evid|Bankr|Juv|CIV|CRIM|APP)\\.\\s*)?(?:P\\.?\\s*)?\\d[\\w.:-]*(?:\\([\\w]+\\))*|\\b(?:MCR|SDCL|HRCP\\s+Rule|M\\.R\\.C\\.P\\.|N\\.D\\.R\\.Civ\\.P\\.|Pa\\.R\\.C\\.P\\.)\\s*\\d[\\w.:-]*(?:\\([\\w]+\\))*)",
+      "pattern": "\\b(?:(?:(?:FED|[A-Z][a-z]{1,6}|UTAH)\\.?\\s*|[A-Z]\\.[A-Z]\\.\\s+|F\\.\\s*)(?:(?:S\\.|Sup\\.|Super\\.|Ct\\.|Civ\\.|Crim\\.|App\\.|Evid\\.|Bankr\\.|CIV\\.)\\s*)*R\\.\\s*(?:(?:Civ|Crim|App|Evid|Bankr|Juv|CIV|CRIM|APP)\\.\\s*)?(?:P\\.?\\s*)?\\d[\\w.:-]*(?:\\([\\w]+\\))*|\\b(?:MCR|SDCL|HRCP\\s+Rule|M\\.R\\.C\\.P\\.|N\\.D\\.R\\.Civ\\.P\\.|Pa\\.R\\.C\\.P\\.)\\s*\\d[\\w.:-]*(?:\\([\\w]+\\))*|Rule\\s+\\d[\\w.:-]*(?:\\([^()\\n]{1,12}\\))*,\\s*(?:Fed\\.\\s*R\\.\\s*(?:Civ|Crim|App|Evid|Bankr)\\.\\s*P\\.|F\\.R\\.(?:Civ|Crim|A|Evid|B)\\.?P\\.|F\\.R\\.E\\.))",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the Bluebook forms in Cornell LII's Introduction to Basic Legal Citation. Federal and state rules of court ('Fed. R. Civ. P. 12(b)(6)', 'N.J. Ct. R. 3:8-3')."
@@ -4879,7 +4879,7 @@
         "reason": "in_reports_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:A\\.?I\\.?R\\.?\\s+(?:19|20)\\d{2}\\s+(?:Supreme\\s+Court|SC|S\\.C\\.|SCW|Rajasthan|Madras|Patna|Calcutta|Bombay|Delhi|Kerala|Karnataka|Gujarat|Allahabad|Punjab|Haryana|Orissa|Andhra|Gauhati|Mad\\.?|Bom\\.?|Cal\\.?|Ker\\.?|All\\.?|Del\\.?|Pat\\.?|Raj\\.?|Kar\\.?|Guj\\.?|Ori\\.?)\\s+(?:[Pp]age\\s+)?\\d{1,5}|(?:19|20)\\d{2}\\s+(?:\\(\\d{1,2}\\)\\s+(?:SCC|P\\.?L\\.?J\\.?R\\.?|BLJR)|AIR\\s+SCW?|SCC\\s+Online\\s+[A-Z]{2,6}|SCC\\s*\\((?:Cri|Civ|L&S|Tax)\\)|Supp\\s+SCC|LiveLaw\\s*\\([A-Z]{2,6}\\)|Crl\\.?\\s*L\\.?J\\.?)\\s+\\d{1,5}|JT\\s+(?:19|20)\\d{2}\\s*\\(\\d{1,2}\\)\\s*SC\\s+\\d{1,5})\\b",
+      "pattern": "\\b(?:A\\.?I\\.?R\\.?\\s+(?:19|20)\\d{2}\\s+(?:Supreme\\s+Court|SC|S\\.C\\.|SCW|Rajasthan|Madras|Patna|Calcutta|Bombay|Delhi|Kerala|Karnataka|Gujarat|Allahabad|Punjab|Haryana|Orissa|Andhra|Gauhati|Mad\\.?|Bom\\.?|Cal\\.?|Ker\\.?|All\\.?|Del\\.?|Pat\\.?|Raj\\.?|Kar\\.?|Guj\\.?|Ori\\.?)\\s+(?:[Pp]age\\s+)?\\d{1,5}|(?:19|20)\\d{2}\\s+(?:\\(\\d{1,2}\\)\\s+(?:SCC|P\\.?L\\.?J\\.?R\\.?|BLJR)|AIR\\s+SCW?|SCC\\s+Online\\s+[A-Z]{2,6}|SCC\\s*\\((?:Cri|Civ|L&S|Tax)\\)|Supp\\s+SCC|LiveLaw\\s*\\([A-Z]{2,6}\\)|Crl\\.?\\s*L\\.?J\\.?)\\s+\\d{1,5}|JT\\s+(?:19|20)\\d{2}\\s*\\(\\d{1,2}\\)\\s*SC\\s*\\d{1,5})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Extended Indian reporters ('AIR 1977 Rajasthan 46', 'AIR 2006 Supreme Court 2432', 'AIR 2002 SC page 3652', '2009 (1) SCC 768', '2011 (3) PLJR 547', '2022 SCC Online SC 392', '1974 SCC (Cri) 727', '2023 LiveLaw (SC) 604', 'JT 2013 (3) SC 444').",

@@ -168,28 +168,16 @@ pub(super) fn contact_line(text: &str) -> bool {
     // Postal codes, suite numbers, and phone/fax labels all require at least one ASCII digit.
     if !trimmed.bytes().any(|b| b.is_ascii_digit()) { return false; }
     // An address: a suite and a Canadian postal code ("Suite 1200 Toronto, Ontario M5G 1Z8").
-    let postal = if trimmed.is_ascii() {
-        trimmed.as_bytes().windows(7).any(|code| {
-            code[0].is_ascii_uppercase()
-                && code[1].is_ascii_digit()
-                && code[2].is_ascii_uppercase()
-                && code[3] == b' '
-                && code[4].is_ascii_digit()
-                && code[5].is_ascii_uppercase()
-                && code[6].is_ascii_digit()
-        })
-    } else {
-        let characters = trimmed.chars().collect::<Vec<_>>();
-        characters.windows(7).any(|code| {
-            code[0].is_ascii_uppercase()
-                && code[1].is_ascii_digit()
-                && code[2].is_ascii_uppercase()
-                && code[3] == ' '
-                && code[4].is_ascii_digit()
-                && code[5].is_ascii_uppercase()
-                && code[6].is_ascii_digit()
-        })
-    };
+    // Every byte checked is ASCII (< 0x80), so UTF-8 byte windows are exact char windows.
+    let postal = trimmed.as_bytes().windows(7).any(|code| {
+        code[0].is_ascii_uppercase()
+            && code[1].is_ascii_digit()
+            && code[2].is_ascii_uppercase()
+            && code[3] == b' '
+            && code[4].is_ascii_digit()
+            && code[5].is_ascii_uppercase()
+            && code[6].is_ascii_digit()
+    });
     let mut prev_word = "";
     let has_suite = trimmed.split_whitespace().any(|word| {
         let hit = prev_word == "Suite" && word.starts_with(|c: char| c.is_ascii_digit());
@@ -319,6 +307,21 @@ fn char_window(value: &str, start: usize, end: usize, pre: usize, post: usize) -
 enum Window {
     Line(usize, usize),
     Text(usize, usize),
+}
+
+fn find_paren_bound(bytes: &[u8], start: usize, bound: usize, step: isize) -> Option<usize> {
+    let (push, pop, mut depth, mut i) = if step < 0 { (b')', b'(', 0i32, start) } else { (b'(', b')', 0i32, start) };
+    while (step < 0 && i > bound) || (step > 0 && i < bound) {
+        if step < 0 { i -= 1; }
+        match bytes[i] {
+            b'\n' => return None,
+            b if b == push => depth += 1,
+            b if b == pop => if depth == 0 { return Some(if step > 0 { i + 1 } else { i }); } else { depth -= 1; },
+            _ => {}
+        }
+        if step > 0 { i += 1; }
+    }
+    None
 }
 
 fn scan_trig_regex(
@@ -1298,7 +1301,9 @@ pub(super) fn form_anchors(
             .filter_map(|(mut hit, groups)| {
                 // Compare the rule itself when two forms match. A sentence
                 // stop is never a reason to prefer a more general grammar.
-                if reason == "court_rules_grammar" && value[hit.clone()].ends_with('.') {
+                if reason == "court_rules_grammar" && value[hit.clone()].ends_with('.')
+                    && !matches!(value[..hit.end].as_bytes(), [.., b'.' | b' ', b'P' | b'E', b'.'])
+                {
                     hit.end -= 1;
                 }
                 let reading = crate::classify::from_form(
@@ -1329,55 +1334,10 @@ pub(super) fn form_anchors(
         let bytes = value.as_bytes();
         let mut prev_end = 0usize;
         for &(m_start, m_end) in &trig_hits[TRIG_UNREP_WORD] {
-            if m_start < prev_end {
-                continue;
-            }
-            let scan_start = crate::text::window_start(value, m_start, 180);
-            // Walk backwards tracking paren depth so nested `(NSW)` / `(Vic)` don't stop us.
-            let mut open = None;
-            let mut depth = 0i32;
-            let mut k = m_start;
-            while k > scan_start {
-                k -= 1;
-                match bytes[k] {
-                    b'\n' => break,
-                    b')' => depth += 1,
-                    b'(' => {
-                        if depth == 0 {
-                            open = Some(k);
-                            break;
-                        }
-                        depth -= 1;
-                    }
-                    _ => {}
-                }
-            }
-            let Some(open) = open else { continue };
-            if open < prev_end {
-                continue;
-            }
-            let max_end = (m_end + 180).min(bytes.len());
-            let mut close = None;
-            let mut j = m_end;
-            let mut fdepth = 0i32;
-            while j < max_end {
-                match bytes[j] {
-                    b'\n' => break,
-                    b'(' => fdepth += 1,
-                    b')' => {
-                        if fdepth == 0 {
-                            close = Some(j + 1);
-                            break;
-                        }
-                        fdepth -= 1;
-                    }
-                    _ => {}
-                }
-                j += 1;
-            }
-            let Some(end) = close else { continue };
-            let inner = &bytes[open + 1..end - 1];
-            if inner.windows(4).any(is_4digit_year) && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
+            if m_start < prev_end { continue; }
+            let Some(open) = find_paren_bound(bytes, m_start, crate::text::window_start(value, m_start, 180).max(prev_end), -1) else { continue };
+            let Some(end) = find_paren_bound(bytes, m_end, (m_end + 180).min(bytes.len()), 1) else { continue };
+            if bytes[open + 1..end - 1].windows(4).any(is_4digit_year) && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
                 prev_end = end;
                 found.push(Anchor::new(open..end, (Authority::Case, "unreported_grammar")));
             }
@@ -1607,29 +1567,17 @@ pub(super) fn form_anchors(
         );
         if value.contains(" BPR ") {
             static BPR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+(?P<reporter>BPR)[ \t]+(?P<page>\d{4,6})\b")
+                regex::Regex::new(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+BPR[ \t]+(?P<page>\d{4,6})\b")
                     .expect("bpr reporter re")
             });
-            for caps in BPR_RE.captures_iter(value) {
-                let Some(whole) = caps.get(0) else { continue };
-                if in_case(whole.start()) {
-                    continue;
-                }
-                let mut reading = crate::classify::Reading::new(
-                    Authority::Case,
-                    Some(crate::model::Format::Reporter),
-                    "reporter_grammar",
-                );
+            for caps in BPR_RE.captures_iter(value).filter(|c| c.get(0).is_some_and(|w| !in_case(w.start()))) {
+                let mut reading = crate::classify::Reading::new(Authority::Case, Some(crate::model::Format::Reporter), "reporter_grammar");
                 reading.jurisdiction = Some("au".to_owned());
                 reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
                 reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
-                reading.fields.reporter = caps.name("reporter").map(|m| m.as_str().to_owned());
+                reading.fields.reporter = Some("BPR".to_owned());
                 reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-                found.push(Anchor {
-                    relaxed: false,
-                    reading: Some(Box::new(reading)),
-                    ..Anchor::new(whole.range(), (Authority::Case, "reporter_grammar"))
-                });
+                found.push(Anchor { reading: Some(Box::new(reading)), ..Anchor::new(caps.get(0).unwrap().range(), (Authority::Case, "reporter_grammar")) });
             }
         }
     }
@@ -1649,53 +1597,6 @@ pub(super) fn form_anchors(
         let before = before[tail..].to_lowercase();
         before.ends_with("repealed") && !before.ends_with(" not repealed")
     });
-    // 10. Space-less Indian Judgment Today (`JT 2007 (5) SC529`) and `Rule 65, F.R.Civ.P.`.
-    if value.contains("JT ") {
-        static IN_JT_COMPACT: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(r"\bJT[ \t]+(?:19|20)\d{2}[ \t]*\(\d{1,2}\)[ \t]*SC[ \t]*\d{1,5}\b")
-                .expect("in jt compact")
-        });
-        for m in IN_JT_COMPACT.find_iter(value) {
-            if !in_case(m.start()) {
-                let hit = m.range();
-                let reading = crate::classify::from_form(
-                    value,
-                    "cite.in.reports-extended",
-                    "in_reports_grammar",
-                    Authority::Case,
-                    false,
-                    &hit,
-                    &[],
-                );
-                found.push(Anchor {
-                    relaxed: false,
-                    reading: reading.map(Box::new),
-                    ..Anchor::new(hit, (Authority::Case, "in_reports_grammar"))
-                });
-            }
-        }
-    }
-    if value.contains("Rule ") && (value.contains("F.R.") || value.contains("Fed. R.")) {
-        static RULE_COMMA_FRCP: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"\bRule[ \t]+\d[0-9A-Za-z.:-]*(?:\([^()\n]{1,12}\))*,[ \t]*(?:Fed\.[ \t]*R\.[ \t]*(?:Civ|Crim|App|Evid|Bankr)\.[ \t]*P\.|F\.R\.(?:Civ|Crim|A|Evid|B)\.?P\.|F\.R\.E\.)"
-            )
-            .expect("rule comma frcp")
-        });
-        for m in RULE_COMMA_FRCP.find_iter(value) {
-            if !in_case(m.start()) {
-                found.push(Anchor {
-                    relaxed: false,
-                    reading: Some(Box::new(crate::classify::Reading::plain(
-                        Authority::CourtRule,
-                        "court_rules_grammar",
-                        false,
-                    ))),
-                    ..Anchor::new(m.range(), (Authority::CourtRule, "court_rules_grammar"))
-                });
-            }
-        }
-    }
     if include_relaxed {
         let proper: Vec<Hit> = found.iter().filter(|a| !a.relaxed).map(|a| a.span.clone()).collect();
         found.retain(|a| !a.relaxed || !proper.iter().any(|p| a.span.start < p.end && p.start < a.span.end));
@@ -1888,19 +1789,24 @@ fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
     Some(end + m.end())
 }
 
+fn tail_after_ws(value: &str, end: usize, max_len: usize, allow_nbsp: bool) -> Option<(usize, &str)> {
+    let tail = value.get(end..crate::text::line_window_end(value, end, max_len))?;
+    let trimmed = if allow_nbsp {
+        tail.trim_start_matches([' ', '\t', '\u{a0}'])
+    } else {
+        tail.trim_start_matches([' ', '\t'])
+    };
+    let ws = tail.len() - trimmed.len();
+    (ws > 0).then_some((end + ws, trimmed))
+}
+
 /// Match an unparenthesized trailing jurisdiction qualifier after a statute year
 /// (e.g. `Life Insurance Act 1945 Cth`, `Crimes Act 1958 Vic`).
 fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
     if value[..end].ends_with(')') {
         return None;
     }
-    let tail_end = crate::text::line_window_end(value, end, 24);
-    let tail = value.get(end..tail_end)?;
-    let ws = tail.len() - tail.trim_start_matches([' ', '\t', '\u{a0}']).len();
-    if ws == 0 {
-        return None;
-    }
-    let after_ws = &tail[ws..];
+    let (start, after_ws) = tail_after_ws(value, end, 24, true)?;
     const CODES: &[&str] = &[
         "N.S.W.", "C.T.H.", "Q.L.D.", "V.I.C.", "T.A.S.", "A.C.T.",
         "N.Z.", "N.I.", "U.K.", "S.A.", "W.A.", "N.T.",
@@ -1919,7 +1825,7 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
             {
                 continue;
             }
-            return Some(end + ws + code.len());
+            return Some(start + code.len());
         }
     }
     None
@@ -1928,35 +1834,22 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
 /// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`, `2015 6 SA 388 (WCC)`)
 /// over a trailing bare or parenthesized ZA court code.
 fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
-    let tail_end = crate::text::line_window_end(value, end, 16);
-    let tail = value.get(end..tail_end)?;
-    let ws = tail.len() - tail.trim_start_matches([' ', '\t']).len();
-    if ws == 0 {
-        return None;
-    }
-    let after_ws = &tail[ws..];
+    let (start, after_ws) = tail_after_ws(value, end, 16, false)?;
     const ZA_COURTS: &[&str] = &[
         "SECLD", "NWM", "SCA", "CPD", "WLD", "TPD", "NPD", "ECD", "WCC", "GNP", "GSP",
         "KZP", "KZD", "KZN", "ECG", "ECP", "ECM", "LAC", "CAC", "CC", "AD", "GJ", "GP",
         "FB", "NC", "LP", "MP", "LC",
     ];
     if let Some(inside) = after_ws.strip_prefix('(') {
-        for code in ZA_COURTS {
-            if let Some(rest) = inside.get(..code.len()).filter(|s| s.eq_ignore_ascii_case(code)).map(|_| &inside[code.len()..]) {
-                if rest.starts_with(')') {
-                    return Some(end + ws + 1 + code.len() + 1);
-                }
-            }
+        if let Some(code) = ZA_COURTS.iter().find(|c| {
+            inside.get(..c.len()).is_some_and(|s| s.eq_ignore_ascii_case(c) && inside[c.len()..].starts_with(')'))
+        }) {
+            return Some(start + 1 + code.len() + 1);
         }
     }
-    for code in ZA_COURTS {
-        if let Some(rest) = after_ws.strip_prefix(code) {
-            if !rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
-                return Some(end + ws + code.len());
-            }
-        }
-    }
-    None
+    ZA_COURTS.iter()
+        .find(|c| after_ws.strip_prefix(*c).is_some_and(|r| !r.starts_with(|ch: char| ch.is_ascii_alphanumeric())))
+        .map(|c| start + c.len())
 }
 
 /// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket

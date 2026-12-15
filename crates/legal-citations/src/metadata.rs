@@ -363,43 +363,30 @@ pub(crate) fn spaced_subdivisions(s: &str) -> usize {
     let mut rest = s;
     loop {
         let trimmed = rest.trim_start();
-        if let Some(inner) = trimmed.strip_prefix('(') {
-            let Some(end) = inner.as_bytes().iter().take(8).position(|&c| c == b')') else { break };
-            let raw = &inner[..end];
-            if raw.contains(['\n', '\r']) { break; }
-            let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
-            let len = item.len();
-            if !(len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
-                || (1..=3).contains(&len) && item.as_bytes()[0].is_ascii_digit()
-                    && item.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
-                || !item.is_empty() && parse_roman_page(item) == Some(len))
-            {
-                break;
-            }
-            rest = &inner[end + 1..];
-        } else {
-            let ws = rest.len() - trimmed.len();
-            let Some(inner) = (ws <= 1 && !rest.starts_with(['\n', '\r', '\t']))
-                .then(|| trimmed.strip_prefix('['))
-                .flatten()
-            else {
-                break;
-            };
-            let Some(end) = inner.as_bytes().iter().take(5).position(|&c| c == b']') else { break };
-            let item = &inner[..end];
-            if item.is_empty() || item.contains(['\n', '\r', ' ', '\t']) { break; }
-            let len = item.len();
-            let small_digits = (1..=2).contains(&len)
-                && item.bytes().all(|b| b.is_ascii_digit())
-                && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n));
-            if !(small_digits
-                || len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
-                || len <= 3 && parse_roman_page(item) == Some(len))
-            {
-                break;
-            }
-            rest = &inner[end + 1..];
+        let ws = rest.len() - trimmed.len();
+        let (close, max_scan, parens) = match trimmed.as_bytes().first() {
+            Some(b'(') => (b')', 8, true),
+            Some(b'[') if ws <= 1 && !rest.starts_with(['\n', '\r', '\t']) => (b']', 5, false),
+            _ => break,
+        };
+        let inner = &trimmed[1..];
+        let Some(end) = inner.as_bytes().iter().take(max_scan).position(|&c| c == close) else { break };
+        let raw = &inner[..end];
+        if raw.contains(['\n', '\r']) || (!parens && raw.contains([' ', '\t'])) { break; }
+        let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
+        let len = item.len();
+        let b = item.as_bytes();
+        let digits_ok = (1..=3).contains(&len)
+            && b[0].is_ascii_digit()
+            && item.bytes().all(|c| c.is_ascii_digit() || (parens && c.is_ascii_uppercase()))
+            && (parens || (len <= 2 && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n))));
+        if !(digits_ok
+            || len == 1 && b[0].is_ascii_alphabetic()
+            || !item.is_empty() && (!parens && len <= 3 || parens) && parse_roman_page(item) == Some(len))
+        {
+            break;
         }
+        rest = &inner[end + 1..];
     }
     s.len() - rest.len()
 }
@@ -622,6 +609,17 @@ pub(crate) fn instrument_provision(
 
 /// Read a list after its introduction. An unlabelled page in a note and
 /// an explicit "at" use the same syntax for ranges and lists.
+fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
+    let after = matches!(kind, PinpointKind::Section | PinpointKind::Article | PinpointKind::Rule
+        | PinpointKind::Regulation | PinpointKind::Clause | PinpointKind::Paragraph)
+        .then(|| s.strip_prefix('/'))??;
+    let rest = &after[skip_ws(after)..];
+    let n = locator_value(rest, kind)?;
+    let tok = &rest[..n];
+    let year = tok.len() == 4 && tok.bytes().all(|b| b.is_ascii_digit()) && matches!(&tok[..2], "17" | "18" | "19" | "20");
+    (!rest[n..].starts_with('/') && !year).then_some(1)
+}
+
 fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut kind: PinpointKind) -> Vec<Pinpoint> {
     let implicit = cursor == 0 && matches!(kind, PinpointKind::Article | PinpointKind::Rule);
     let mut pinpoints = Vec::new();
@@ -670,33 +668,7 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         // locator. Stop before "of" introducing the name of the instrument.
         let of = slice[separator..].strip_prefix("of").is_some_and(|s| s.starts_with(char::is_whitespace))
             && !matches!(kind, PinpointKind::Page | PinpointKind::Footnote);
-        let slash = matches!(
-            kind,
-            PinpointKind::Section
-                | PinpointKind::Article
-                | PinpointKind::Rule
-                | PinpointKind::Regulation
-                | PinpointKind::Clause
-                | PinpointKind::Paragraph
-        ) && slice[separator..].starts_with('/');
-        let len = if of {
-            Some(2)
-        } else if slash {
-            let after = &slice[separator + 1..];
-            let aws = skip_ws(after);
-            let rest = &after[aws..];
-            locator_value(rest, kind)
-                .filter(|&n| {
-                    let tok = &rest[..n];
-                    !rest[n..].starts_with('/')
-                        && !(tok.len() == 4
-                            && tok.bytes().all(|b| b.is_ascii_digit())
-                            && matches!(&tok[..2], "17" | "18" | "19" | "20"))
-                })
-                .map(|_| 1)
-        } else {
-            match_list_sep(&slice[separator..])
-        };
+        let len = if of { Some(2) } else { match_slash_sep(&slice[separator..], kind).or_else(|| match_list_sep(&slice[separator..])) };
         let next = separator + len.unwrap_or(0);
         let next = next + skip_ws(&slice[next..]);
         let label = PinpointKind::read_label(&slice[next..]);
@@ -1731,35 +1703,17 @@ fn skip_per_judge_before_pin(text: &str, cursor: usize, limit: usize, result: &m
         ).expect("per judge regex")
     });
     let cap = crate::text::line_window_end(text, cursor, 96).min(limit);
-    let slice = text.get(cursor..cap)?;
-    let caps = PER_JUDGE.captures(slice)?;
-    let after_per = cursor + caps.name("judge")?.end();
-    if after_per >= limit {
-        return None;
+    let after_per = cursor + PER_JUDGE.captures(text.get(cursor..cap)?)?.name("judge")?.end();
+    let has_page = result.pin_cite_kind == Some(PinpointKind::Page);
+    if after_per >= limit || (result.pin_cite.is_some() && !has_page) { return None; }
+    let clean_after = if has_page { after_per } else {
+        after_per + text[after_per..limit].len() - text[after_per..limit].trim_start_matches(|c: char| c == ',' || c.is_whitespace()).len()
+    };
+    if clean_after >= limit { return None; }
+    let prev_phrase = has_page.then(|| result.pin_cite.as_ref().map(|p| p.start)).flatten();
+    let end = result.read_group(text, clean_after, limit, has_page)?;
+    if let (Some(ps), Some(phrase)) = (prev_phrase, &mut result.pin_cite) {
+        *phrase = span(text, ps..end);
     }
-    if result.pin_cite.is_none() {
-        let rest = &text[after_per..limit];
-        let clean_after = after_per + rest.len() - rest.trim_start_matches(|c: char| c == ',' || c.is_whitespace()).len();
-        if clean_after >= limit {
-            return None;
-        }
-        let mut probe = Tail::default();
-        let end = probe.read_group(text, clean_after, limit, false)?;
-        result.pin_cite = probe.pin_cite;
-        result.pin_cite_kind = probe.pin_cite_kind;
-        result.pinpoints = probe.pinpoints;
-        return Some(end);
-    }
-    if result.pin_cite_kind == Some(PinpointKind::Page) {
-        let (pins, end) = pinpoint_group(text, after_per, limit, true)
-            .map(|(p, ph)| (p, ph.end))
-            .or_else(|| bracketed_paragraphs(text, after_per, limit))?;
-        if let Some(phrase) = &mut result.pin_cite {
-            phrase.text = text[phrase.start..end].to_owned();
-            phrase.end = end;
-        }
-        result.pinpoints.extend(pins);
-        return Some(end);
-    }
-    None
+    Some(end)
 }

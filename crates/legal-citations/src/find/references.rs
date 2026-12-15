@@ -702,6 +702,12 @@ pub(crate) fn note_at_ibids(text: &str, notes: &[crate::NoteRange], citations: &
     found
 }
 
+fn is_year_digits(bytes: &[u8]) -> bool {
+    bytes.len() == 4
+        && matches!(&bytes[..2], b"16" | b"17" | b"18" | b"19" | b"20")
+        && bytes[2..].iter().all(u8::is_ascii_digit)
+}
+
 /// Don't let "RTTE" in "RTTE Directive" inherit the definition of
 /// "RTTE" alone, or truncate a treaty title at "Charter".
 pub(super) fn continues_title(name: &str, after: &str) -> bool {
@@ -714,10 +720,7 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
     let word = first.trim_end_matches([',', '.', ';', ':']);
     let acronym = name.len() >= 2 && name.bytes().all(|b| b.is_ascii_uppercase());
     if (acronym || name.split_whitespace().next_back().is_some_and(instrument_noun))
-        && rest.as_bytes().get(..4).is_some_and(|year| {
-            matches!(&year[..2], b"16" | b"17" | b"18" | b"19" | b"20")
-                && year[2..].iter().all(u8::is_ascii_digit)
-        })
+        && rest.as_bytes().get(..4).is_some_and(is_year_digits)
     {
         return true;
     }
@@ -785,7 +788,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             }
             continue;
         }
-        let year = word.len() == 4 && word.bytes().all(|b| b.is_ascii_digit()) && matches!(word.get(..2), Some("16"|"17"|"18"|"19"|"20"));
+        let year = is_year_digits(word.as_bytes());
         let act_number = legislation && i == 1 && (1..=4).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_digit());
         if word.is_empty() || !(year || act_number || word.starts_with(char::is_uppercase)
             || i > 0 && matches!(word, "(Amendment)" | "(revised)" | "(Revised)"))
@@ -794,9 +797,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         }
         let next_year = i == 0
             && rest.as_bytes().get(..4).is_some_and(|y| {
-                matches!(&y[..2], b"17" | b"18" | b"19" | b"20")
-                    && y[2..].iter().all(u8::is_ascii_digit)
-                    && !rest[4..].starts_with(char::is_alphanumeric)
+                is_year_digits(y) && !rest.starts_with("16") && !rest[4..].starts_with(char::is_alphanumeric)
             });
         let acronym_year = i == 0
             && next_year
@@ -1017,38 +1018,12 @@ fn provision_reference(
         {
             return None;
         }
-        let mut span_start = start;
-        let mut pin_start = phrase.start;
-        let before = &text[previous..start];
-        if !before.contains('\n') {
-            let trimmed = before.trim_end_matches([' ', '\t']);
-            if trimmed.len() < before.len() {
-                if let Some(prefix) = trimmed.strip_suffix("at").or_else(|| trimmed.strip_suffix("At")) {
-                    let at_start = previous + prefix.len();
-                    let word_boundary = at_start == 0
-                        || !text[..at_start].chars().next_back().is_some_and(char::is_alphanumeric);
-                    let prev_word = text[..at_start]
-                        .trim_end_matches([' ', '\t'])
-                        .rsplit(|c: char| !c.is_ascii_alphabetic())
-                        .next()
-                        .unwrap_or("")
-                        .to_ascii_lowercase();
-                    let verb_before_at = matches!(
-                        prev_word.as_str(),
-                        "look" | "looks" | "looked" | "looking"
-                            | "aim" | "aimed" | "aiming"
-                            | "direct" | "directed" | "directing"
-                            | "point" | "pointed" | "pointing"
-                            | "stare" | "glance" | "guess"
-                    );
-                    if word_boundary && !verb_before_at {
-                        span_start = at_start;
-                        pin_start = at_start;
-                    }
-                }
-            }
-        }
-        phrase.start = pin_start;
+        let span_start = if let Some(at_start) = leading_at_start(text, previous, start) {
+            phrase.start = at_start;
+            at_start
+        } else {
+            start
+        };
         blank_citation(text, Form::Reference, Authority::Statute, span_start..end, "bare_provision_reference")
     };
     if order_rule {
@@ -1059,6 +1034,29 @@ fn provision_reference(
     citation.pinpoints = pins;
     citation.reasons.push("pinpoint_grammar".to_owned());
     Some(citation)
+}
+
+fn leading_at_start(text: &str, previous: usize, start: usize) -> Option<usize> {
+    const VERBS: &[&str] = &[
+        "look", "looks", "looked", "looking", "aim", "aimed", "aiming",
+        "direct", "directed", "directing", "point", "pointed", "pointing",
+        "stare", "glance", "guess",
+    ];
+    let before = &text[previous..start];
+    if before.contains('\n') { return None; }
+    let trimmed = before.trim_end_matches([' ', '\t']);
+    if trimmed.len() == before.len() { return None; }
+    let prefix = trimmed.strip_suffix("at").or_else(|| trimmed.strip_suffix("At"))?;
+    let at_start = previous + prefix.len();
+    if at_start > 0 && text[..at_start].chars().next_back().is_some_and(char::is_alphanumeric) {
+        return None;
+    }
+    let prev_word = text[..at_start]
+        .trim_end_matches([' ', '\t'])
+        .rsplit(|c: char| !c.is_ascii_alphabetic())
+        .next()
+        .unwrap_or("");
+    (!VERBS.iter().any(|v| prev_word.eq_ignore_ascii_case(v))).then_some(at_start)
 }
 
 /// References to a work by the short form a note part defines for it ("… Report (2019) [IBP]" … "IBP, at 21"):

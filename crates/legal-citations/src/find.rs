@@ -31,8 +31,8 @@ pub(crate) use anchors::citation_hits;
 use forms::{contact_line, link_end_with_closer, link_lead_start, online_extent};
 pub(crate) use forms::{linear_form, form_for_reason};
 use style::{
-    antecedent_name, case_style_start_above, matched_style_above, scope_floor,
-    signal, statute_style_start_above, style_span_start, treaty_style_start,
+    antecedent_name, case_style_start_above, matched_style_above, online_style_bounds,
+    scope_floor, signal, statute_style_start_above, style_span_start, treaty_style_start,
     trim_style_end, work_style_start, work_style_start_above, CaseFloors, StyledFloors,
 };
 pub(crate) use style::{case_style_start, span, statute_style_start, styled_floor, top_level};
@@ -406,6 +406,45 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
     }).collect()
 }
 
+fn gap_allows_section_pin(gap: &str) -> bool {
+    let trimmed = gap.trim_end_matches(javascript_whitespace);
+    trimmed.is_empty() || trimmed == "at" || trimmed.strip_suffix("at").is_some_and(|before| {
+        let tail = before.trim_end_matches(|c: char| c.is_whitespace() || c == ',').split(',').next_back().unwrap_or("").trim_start();
+        (tail.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("per ")) || tail.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("coram ")))
+            && tail.len() <= 80 && !tail.contains([';', '\n', '(', '[', ':']) && !tail.bytes().any(|b| b.is_ascii_digit())
+    })
+}
+
+fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_end: usize, limit: usize) -> (usize, usize) {
+    if core.start <= previous_end { return (core.start, core.end); }
+    let trim_chars: &[char] = if kind_reason == "cap_statute_grammar" { &[' ', '\t', '\r', '\n'] } else { &[' ', '\t'] };
+    let left = text[previous_end..core.start].trim_end_matches(trim_chars);
+    let raw_right = text.get(core.end..limit).unwrap_or("");
+    let right = raw_right.trim_start_matches(trim_chars);
+    let core_text = &text[core.clone()];
+    let bracket_year = core_text.as_bytes().get(..5).is_some_and(|b|
+        matches!(&b[..2], b"18" | b"19" | b"20") && b[2..4].iter().all(u8::is_ascii_digit) && b[4] == b' ');
+    let air_core = core_text.starts_with("AIR ") || core_text.starts_with("A.I.R.");
+    let enclosing = (left.ends_with('(') && right.starts_with(')'))
+        || (left.ends_with('[') && right.starts_with(']'))
+        || (left.ends_with('{') && right.starts_with('}'));
+    if !enclosing { return (core.start, core.end); }
+    let open = previous_end + left.len() - 1;
+    let close = core.end + (raw_right.len() - right.len()) + 1;
+    match left.as_bytes().last() {
+        Some(b'{') => { *core = open..close; (open, close) }
+        Some(b'[') if air_core || bracket_year => { *core = open..close; (open, close) }
+        // Strip stray `[` before `[(1964)...]` from `style` without changing `core` or `tail`.
+        Some(b'[') if core_text.starts_with('(') => (open, core.end),
+        Some(b'(') if kind_reason == "cap_statute_grammar" => (open, close),
+        Some(b'(') if !core_text.starts_with('(') && (kind_reason == "ca_statute_grammar" || air_core) => {
+            *core = open..close;
+            (open, close)
+        }
+        _ => (core.start, core.end),
+    }
+}
+
 /// eyecite's unknown citation: a bare `§ 1983` that is neither inside a
 /// citation nor the pinpoint of the reference right in front of it.
 fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
@@ -425,18 +464,7 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
                 let gap = text[end..range.start].trim_start_matches(|character: char| {
                     javascript_whitespace(character) || character == ','
                 });
-                let trimmed = gap.trim_end_matches(javascript_whitespace);
-                trimmed.is_empty()
-                    || trimmed == "at"
-                    || trimmed.strip_suffix("at").is_some_and(|before| {
-                        let before = before.trim_end_matches(|c: char| c.is_whitespace() || c == ',');
-                        let tail = before.split(',').next_back().unwrap_or(before).trim_start();
-                        (tail.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("per "))
-                            || tail.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("coram ")))
-                            && tail.len() <= 80
-                            && !tail.contains([';', '\n', '(', '[', ':'])
-                            && !tail.bytes().any(|b| b.is_ascii_digit())
-                    })
+                gap_allows_section_pin(gap)
             }) {
                 return None;
             }
@@ -483,48 +511,7 @@ fn full_citation(
     if kind.is_legislation() {
         core.start = core.end - crate::text::without_article(&text[core.clone()]).len();
     }
-    // In "Companies Ordinance (Cap 622) (“CO”)" or "Ordinance (\nCap 60\n)" the parentheses
-    // enclose the chapter, while tight `{...}`, `[...]` around non-bracketed cores, and
-    // `(AIR ...)` / `(R.S.C., ...)` enclose the citation itself. Keep the wrapper out of `style`.
-    let (title_end, cap_end) = if core.start > previous_end {
-        let trim_chars: &[char] = if kind_reason == "cap_statute_grammar" {
-            &[' ', '\t', '\r', '\n']
-        } else {
-            &[' ', '\t']
-        };
-        let left = text[previous_end..core.start].trim_end_matches(trim_chars);
-        let raw_right = text.get(core.end..limit).unwrap_or("");
-        let right = raw_right.trim_start_matches(trim_chars);
-        let core_text = &text[core.clone()];
-        let wrapped = if kind_reason == "cap_statute_grammar" {
-            left.ends_with('(') && right.starts_with(')')
-        } else {
-            (left.ends_with('{') && right.starts_with('}'))
-                || (left.ends_with('[')
-                    && right.starts_with(']')
-                    && (core_text.starts_with('(')
-                        || core_text.starts_with("AIR ")
-                        || core_text.starts_with("A.I.R.")))
-                || (left.ends_with('(')
-                    && right.starts_with(')')
-                    && !core_text.starts_with('(')
-                    && (kind_reason == "ca_statute_grammar"
-                        || core_text.starts_with("AIR ")
-                        || core_text.starts_with("A.I.R.")))
-        };
-        if wrapped {
-            let open = previous_end + left.len() - 1;
-            let close = core.end + (raw_right.len() - right.len()) + 1;
-            if kind_reason != "cap_statute_grammar" {
-                core = open..close;
-            }
-            (open, close)
-        } else {
-            (core.start, core.end)
-        }
-    } else {
-        (core.start, core.end)
-    };
+    let (title_end, cap_end) = unwrap_enclosed_core(text, kind_reason, &mut core, previous_end, limit);
     let enclosed_chapter = cap_end > core.end;
     let provision = match kind_reason {
         "court_rules_grammar" | "nz_rule_grammar" => metadata::instrument_provision(text, core.clone(), limit, PinpointKind::Rule),
@@ -1807,122 +1794,4 @@ fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
         trim_span(text, &mut c.span);
         trim_span(text, &mut c.full_span);
     }
-}
-
-/// Resolve conservative style and pre-link pinpoint bounds for an `online_grammar` URL citation
-/// (`Author. "Title". <url>`, `Author (YYYY) Title <url>`, `Title (2020) at 3. <url>`).
-fn online_style_bounds(
-    text: &str,
-    core_start: usize,
-    mut lead: usize,
-    floor: usize,
-) -> (usize, usize, Option<(usize, usize)>) {
-    let mut inner = None;
-    let win_start = floor.max(crate::text::line_window_start(text, lead, 48));
-    if let Some(rel_at) = text[win_start..lead].rfind(" at ") {
-        let at_start = win_start + rel_at + 1;
-        let before_at = text[win_start..win_start + rel_at].trim_end();
-        if before_at.ends_with([')', ',', ']']) || before_at.ends_with(|c: char| c.is_ascii_digit()) {
-            if let Some((pins, phrase)) = metadata::pinpoint_group(text, at_start, lead, false) {
-                if !pins.is_empty()
-                    && text[phrase.end..lead]
-                        .trim_matches(|c: char| matches!(c, '.' | ',' | ')') || c.is_whitespace())
-                        .is_empty()
-                {
-                    inner = Some((at_start, phrase.end));
-                    lead = at_start;
-                }
-            }
-        }
-    }
-    let direct = work_style_start(text, lead, floor);
-    if direct < lead {
-        return (extend_quoted_author_prefix(text, direct, floor), lead, inner);
-    }
-    if let Some(probe_end) = online_style_probe_end(text, lead, floor, lead == core_start) {
-        let probed = work_style_start(text, probe_end, floor);
-        if probed < probe_end {
-            return (extend_quoted_author_prefix(text, probed, floor), probe_end, inner);
-        }
-        if let Some(ay_start) = author_year_title_start(text, probe_end, floor) {
-            return (ay_start, probe_end, inner);
-        }
-    }
-    let clean_lead = floor + text.get(floor..lead).map_or(0, |s| s.trim_end_matches([' ', '\t']).len());
-    if let Some(ay_start) = author_year_title_start(text, clean_lead, floor) {
-        return (ay_start, clean_lead, inner);
-    }
-    (core_start, core_start, inner)
-}
-
-fn online_style_probe_end(text: &str, lead: usize, floor: usize, at_core: bool) -> Option<usize> {
-    let raw = text.get(floor..lead)?;
-    let trimmed = raw.trim_end_matches([' ', '\t']);
-    if at_core && trimmed.ends_with('(') {
-        let before = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
-        return (!before.is_empty()).then_some(floor + before.len());
-    }
-    let last = trimmed.chars().next_back()?;
-    if last == ':' {
-        let body = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
-        let ok = body.chars().next_back().is_some_and(|c| c.is_alphanumeric() || matches!(c, ')' | '"' | '\u{201d}' | '\u{2019}'));
-        return ok.then_some(floor + body.len());
-    }
-    if matches!(last, '.' | ',') {
-        let body = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
-        let prev = body.chars().next_back()?;
-        if matches!(prev, '"' | '\u{201d}' | '\u{2019}' | '\'' | ')') {
-            return Some(floor + body.len());
-        }
-    }
-    None
-}
-
-/// Extend a quoted work style back across `"Author, First. "` on the same line.
-fn extend_quoted_author_prefix(text: &str, style_start: usize, floor: usize) -> usize {
-    if !text[style_start..].starts_with(['"', '\u{201c}', '\u{2018}', '\'']) {
-        return style_start;
-    }
-    let line_floor = floor.max(crate::text::line_window_start(text, style_start, 80));
-    let before = &text[line_floor..style_start];
-    let trimmed = before.trim_end_matches([' ', '\t']);
-    let Some(author_body) = trimmed.strip_suffix('.') else {
-        return style_start;
-    };
-    let candidate_rel = author_body
-        .rfind([';', '\n'])
-        .map_or(0, |i| i + 1);
-    let mut candidate = author_body[candidate_rel..].trim_start_matches(|c: char| !c.is_alphanumeric());
-    for lead in ["See also ", "See, e.g., ", "See ", "Compare ", "Cf. ", "Cf ", "Citing ", "Following ", "In ", "Per ", "Under ", "After "] {
-        if let Some(rest) = candidate.strip_prefix(lead) {
-            candidate = rest.trim_start();
-            break;
-        }
-    }
-    let words: Vec<&str> = candidate.split_whitespace().collect();
-    if !(1..=5).contains(&words.len()) {
-        return style_start;
-    }
-    let ok = words.iter().all(|w| {
-        let w = w.trim_end_matches([',', '.']);
-        !w.is_empty()
-            && (w.starts_with(char::is_uppercase)
-                || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
-    });
-    if ok {
-        line_floor + author_body.len() - candidate.len()
-    } else {
-        style_start
-    }
-}
-
-/// Match `Author (YYYY) Title` directly before a URL on a single line.
-fn author_year_title_start(text: &str, probe_end: usize, floor: usize) -> Option<usize> {
-    static AUTHOR_YEAR_TITLE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-        Regex::new(r"(?m)(?:^|[;\n])\s*(?P<work>[A-Z][\p{L}'’.-]+(?:[,\s]+(?:[A-Z][\p{L}'’.-]*|et\s+al\.?|&|and)){0,4}\s*\((?:18|19|20)\d{2}\)\s+[A-Z][^;\n.]{2,180})$")
-            .expect("author year title")
-    });
-    let line_floor = floor.max(crate::text::line_window_start(text, probe_end, 220));
-    let cap = AUTHOR_YEAR_TITLE.captures(text.get(line_floor..probe_end)?)?;
-    cap.name("work").map(|m| line_floor + m.start())
 }

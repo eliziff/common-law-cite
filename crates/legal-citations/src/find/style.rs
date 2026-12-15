@@ -441,6 +441,70 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     found_start
 }
 
+/// Resolve conservative style and pre-link pinpoint bounds for an `online_grammar` URL citation.
+pub(super) fn online_style_bounds(
+    text: &str,
+    core_start: usize,
+    mut lead: usize,
+    floor: usize,
+) -> (usize, usize, Option<(usize, usize)>) {
+    static AUTHOR_YEAR_TITLE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?m)(?:^|[;\n])\s*(?P<work>[A-Z][\p{L}'’.-]+(?:[,\s]+(?:[A-Z][\p{L}'’.-]*|et\s+al\.?|&|and)){0,4}\s*\((?:18|19|20)\d{2}\)\s+[A-Z][^;\n.]{2,180})$")
+            .expect("author year title")
+    });
+    let mut inner = None;
+    let win_start = floor.max(crate::text::line_window_start(text, lead, 48));
+    if let Some(rel_at) = text[win_start..lead].rfind(" at ") {
+        let at_start = win_start + rel_at + 1;
+        if text[win_start..win_start + rel_at].trim_end().ends_with([')', ',', ']', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) {
+            if let Some((pins, phrase)) = crate::metadata::pinpoint_group(text, at_start, lead, false) {
+                if !pins.is_empty() && text[phrase.end..lead].trim_matches(|c: char| matches!(c, '.' | ',' | ')') || c.is_whitespace()).is_empty() {
+                    inner = Some((at_start, phrase.end));
+                    lead = at_start;
+                }
+            }
+        }
+    }
+    let extend_author = |style_start: usize| -> usize {
+        if !text[style_start..].starts_with(['"', '\u{201c}', '\u{2018}', '\'']) { return style_start; }
+        let lf = floor.max(crate::text::line_window_start(text, style_start, 80));
+        let Some(body) = text[lf..style_start].trim_end_matches([' ', '\t']).strip_suffix('.') else { return style_start; };
+        let rel = body.rfind([';', '\n']).map_or(0, |i| i + 1);
+        let mut cand = body[rel..].trim_start_matches(|c: char| !c.is_alphanumeric());
+        if let Some(sig) = SIGNAL_PREFIX.find_screened(cand).or_else(|| INTRODUCTORY_PREFIX.find_screened(cand)).filter(|m| m.start() == 0) {
+            cand = cand[sig.end()..].trim_start();
+        }
+        let words: Vec<&str> = cand.split_whitespace().collect();
+        let ok = (1..=5).contains(&words.len()) && words.iter().all(|w| {
+            let w = w.trim_end_matches([',', '.']);
+            !w.is_empty() && (w.starts_with(char::is_uppercase) || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
+        });
+        if ok { lf + body.len() - cand.len() } else { style_start }
+    };
+    let direct = work_style_start(text, lead, floor);
+    if direct < lead { return (extend_author(direct), lead, inner); }
+    let trimmed = text.get(floor..lead).map_or("", |s| s.trim_end_matches([' ', '\t']));
+    let probe_end = if trimmed.is_empty() { None } else {
+        let body = trimmed[..trimmed.len() - trimmed.chars().next_back().unwrap().len_utf8()].trim_end_matches([' ', '\t']);
+        match trimmed.chars().next_back().unwrap() {
+            '(' if lead == core_start && !body.is_empty() => Some(floor + body.len()),
+            ':' if body.chars().next_back().is_some_and(|c| c.is_alphanumeric() || matches!(c, ')' | '"' | '\u{201d}' | '\u{2019}')) => Some(floor + body.len()),
+            '.' | ',' if body.chars().next_back().is_some_and(|c| matches!(c, '"' | '\u{201d}' | '\u{2019}' | '\'' | ')')) => Some(floor + body.len()),
+            _ => None,
+        }
+    };
+    if let Some(pe) = probe_end {
+        let probed = work_style_start(text, pe, floor);
+        if probed < pe { return (extend_author(probed), pe, inner); }
+    }
+    let end = probe_end.unwrap_or(floor + trimmed.len());
+    let lf = floor.max(crate::text::line_window_start(text, end, 220));
+    if let Some(m) = text.get(lf..end).and_then(|s| AUTHOR_YEAR_TITLE.captures(s)).and_then(|c| c.name("work")) {
+        return (lf + m.start(), end, inner);
+    }
+    (core_start, core_start, inner)
+}
+
 /// Past the label of a numbered paragraph and a leading "In" that open the
 /// sentence a case is cited in ("In R v Oak-Elm, 2030 BCPC 512", "12. Smith
 /// v Jones"): neither is part of its style of cause.
