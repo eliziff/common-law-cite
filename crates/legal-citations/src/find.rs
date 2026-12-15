@@ -557,6 +557,7 @@ fn full_citation(
         Some((case_style_start(text, at, floor), at)).filter(|(start, _)| *start < at)
     }).flatten();
     let mut online_lead = core.start;
+    let mut online_inner: Option<(usize, usize)> = None;
     let styled_start = match kind {
         _ if charter.is_some() => charter.as_ref().unwrap().0,
         // An order or endorsement known by its file number is named by the matter its clause
@@ -596,7 +597,10 @@ fn full_citation(
         // styled prefix.
         _ if kind_reason == "online_grammar" => {
             online_lead = link_lead_start(text, core.start, previous_end);
-            Some(work_style_start(text, online_lead, previous_end)).filter(|start| *start < online_lead).unwrap_or(core.start)
+            let (start, lead, inner) = online_style_bounds(text, core.start, online_lead, previous_end);
+            online_lead = lead;
+            online_inner = inner;
+            start
         }
         _ => core.start,
     };
@@ -642,8 +646,13 @@ fn full_citation(
             bare_page,
             oscola: false,
             // An online work's pinpoint precedes its link: "(2022) at 2, 13 online: <...>".
-            inner: (kind_reason == "online_grammar").then(|| text[styled_start..core.start]
-                .rfind(" at ").map(|at| (styled_start + at + 1, core.start))).flatten(),
+            inner: (kind_reason == "online_grammar").then(|| {
+                online_inner.or_else(|| {
+                    text[styled_start..core.start]
+                        .rfind(" at ")
+                        .map(|at| (styled_start + at + 1, core.start))
+                })
+            }).flatten(),
         },
     ) };
     if let Some(pin) = charter.as_ref().and_then(|(_, _, pin)| pin.clone()) {
@@ -675,7 +684,7 @@ fn full_citation(
     let name_end = if let Some((_, title_end, _)) = &charter { *title_end }
         else if let Some(end) = dated_style.filter(|(start, _)| *start == styled_start).map(|(_, end)| end) { end }
         else if kind_reason == "online_grammar" {
-        let lead = link_lead_start(text, core.start, styled_start);
+        let lead = link_lead_start(text, core.start, styled_start).min(online_lead).max(styled_start);
         text[styled_start..lead].rfind(" at ").filter(|at| text[styled_start + at + 4..].starts_with(|c: char| c.is_ascii_digit()))
             .map_or(lead, |at| styled_start + at)
     } else { title_end };
@@ -1748,4 +1757,122 @@ fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
         trim_span(text, &mut c.span);
         trim_span(text, &mut c.full_span);
     }
+}
+
+/// Resolve conservative style and pre-link pinpoint bounds for an `online_grammar` URL citation
+/// (`Author. "Title". <url>`, `Author (YYYY) Title <url>`, `Title (2020) at 3. <url>`).
+fn online_style_bounds(
+    text: &str,
+    core_start: usize,
+    mut lead: usize,
+    floor: usize,
+) -> (usize, usize, Option<(usize, usize)>) {
+    let mut inner = None;
+    let win_start = floor.max(crate::text::line_window_start(text, lead, 48));
+    if let Some(rel_at) = text[win_start..lead].rfind(" at ") {
+        let at_start = win_start + rel_at + 1;
+        let before_at = text[win_start..win_start + rel_at].trim_end();
+        if before_at.ends_with([')', ',', ']']) || before_at.ends_with(|c: char| c.is_ascii_digit()) {
+            if let Some((pins, phrase)) = metadata::pinpoint_group(text, at_start, lead, false) {
+                if !pins.is_empty()
+                    && text[phrase.end..lead]
+                        .trim_matches(|c: char| matches!(c, '.' | ',' | ')') || c.is_whitespace())
+                        .is_empty()
+                {
+                    inner = Some((at_start, phrase.end));
+                    lead = at_start;
+                }
+            }
+        }
+    }
+    let direct = work_style_start(text, lead, floor);
+    if direct < lead {
+        return (extend_quoted_author_prefix(text, direct, floor), lead, inner);
+    }
+    if let Some(probe_end) = online_style_probe_end(text, lead, floor, lead == core_start) {
+        let probed = work_style_start(text, probe_end, floor);
+        if probed < probe_end {
+            return (extend_quoted_author_prefix(text, probed, floor), probe_end, inner);
+        }
+        if let Some(ay_start) = author_year_title_start(text, probe_end, floor) {
+            return (ay_start, probe_end, inner);
+        }
+    }
+    let clean_lead = floor + text.get(floor..lead).map_or(0, |s| s.trim_end_matches([' ', '\t']).len());
+    if let Some(ay_start) = author_year_title_start(text, clean_lead, floor) {
+        return (ay_start, clean_lead, inner);
+    }
+    (core_start, core_start, inner)
+}
+
+fn online_style_probe_end(text: &str, lead: usize, floor: usize, at_core: bool) -> Option<usize> {
+    let raw = text.get(floor..lead)?;
+    let trimmed = raw.trim_end_matches([' ', '\t']);
+    if at_core && trimmed.ends_with('(') {
+        let before = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
+        return (!before.is_empty()).then_some(floor + before.len());
+    }
+    let last = trimmed.chars().next_back()?;
+    if last == ':' {
+        let body = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
+        let ok = body.chars().next_back().is_some_and(|c| c.is_alphanumeric() || matches!(c, ')' | '"' | '\u{201d}' | '\u{2019}'));
+        return ok.then_some(floor + body.len());
+    }
+    if matches!(last, '.' | ',') {
+        let body = trimmed[..trimmed.len() - 1].trim_end_matches([' ', '\t']);
+        let prev = body.chars().next_back()?;
+        if matches!(prev, '"' | '\u{201d}' | '\u{2019}' | '\'' | ')') {
+            return Some(floor + body.len());
+        }
+    }
+    None
+}
+
+/// Extend a quoted work style back across `"Author, First. "` on the same line.
+fn extend_quoted_author_prefix(text: &str, style_start: usize, floor: usize) -> usize {
+    if !text[style_start..].starts_with(['"', '\u{201c}', '\u{2018}', '\'']) {
+        return style_start;
+    }
+    let line_floor = floor.max(crate::text::line_window_start(text, style_start, 80));
+    let before = &text[line_floor..style_start];
+    let trimmed = before.trim_end_matches([' ', '\t']);
+    let Some(author_body) = trimmed.strip_suffix('.') else {
+        return style_start;
+    };
+    let candidate_rel = author_body
+        .rfind([';', '\n'])
+        .map_or(0, |i| i + 1);
+    let mut candidate = author_body[candidate_rel..].trim_start_matches(|c: char| !c.is_alphanumeric());
+    for lead in ["See also ", "See, e.g., ", "See ", "Compare ", "Cf. ", "Cf ", "Citing ", "Following ", "In ", "Per ", "Under ", "After "] {
+        if let Some(rest) = candidate.strip_prefix(lead) {
+            candidate = rest.trim_start();
+            break;
+        }
+    }
+    let words: Vec<&str> = candidate.split_whitespace().collect();
+    if !(1..=5).contains(&words.len()) {
+        return style_start;
+    }
+    let ok = words.iter().all(|w| {
+        let w = w.trim_end_matches([',', '.']);
+        !w.is_empty()
+            && (w.starts_with(char::is_uppercase)
+                || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
+    });
+    if ok {
+        line_floor + author_body.len() - candidate.len()
+    } else {
+        style_start
+    }
+}
+
+/// Match `Author (YYYY) Title` directly before a URL on a single line.
+fn author_year_title_start(text: &str, probe_end: usize, floor: usize) -> Option<usize> {
+    static AUTHOR_YEAR_TITLE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+        Regex::new(r"(?m)(?:^|[;\n])\s*(?P<work>[A-Z][\p{L}'’.-]+(?:[,\s]+(?:[A-Z][\p{L}'’.-]*|et\s+al\.?|&|and)){0,4}\s*\((?:18|19|20)\d{2}\)\s+[A-Z][^;\n.]{2,180})$")
+            .expect("author year title")
+    });
+    let line_floor = floor.max(crate::text::line_window_start(text, probe_end, 220));
+    let cap = AUTHOR_YEAR_TITLE.captures(text.get(line_floor..probe_end)?)?;
+    cap.name("work").map(|m| line_floor + m.start())
 }

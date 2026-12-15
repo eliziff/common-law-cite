@@ -1332,6 +1332,85 @@ fn batch_a_lr_style_prefixes_and_article_ranges() {
     );
 }
 
+#[test]
+fn batch_b_pinpoints_and_online_styles() {
+    let opts = legal_citations::Options::default();
+
+    let chained = legal_citations::extract("See Smith v Jones (2015) 254 CLR 1 at 179 [12], 181 [21].", &opts);
+    assert!(
+        chained.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 179 [12], 181 [21]")),
+        "expected chained comma pinpoint: {chained:#?}"
+    );
+
+    let at_cl = legal_citations::extract(
+        "Under the Workplace Act 2009 (Cth), see s 5; compare at cl 14 and Pt 40 rr9 and 10.",
+        &opts,
+    );
+    assert!(
+        at_cl.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at cl 14")
+            && c.span.text == "at cl 14"),
+        "expected leading 'at cl 14' in bare_provision_reference: {at_cl:#?}"
+    );
+    assert!(
+        at_cl.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Pt 40 rr9 and 10")),
+        "expected compound Pt 40 rr9 and 10: {at_cl:#?}"
+    );
+
+    let para_br = legal_citations::extract("See [2024] EWHC 123 (KB) para [53] and paras [12]-[15].", &opts);
+    assert!(
+        para_br.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("para [53] and paras [12]-[15]")),
+        "expected para [53] and paras [12]-[15] pinpoint: {para_br:#?}"
+    );
+
+    let pre_of = legal_citations::extract(
+        "Consider s 82A of the amended Equal Opportunity Act 2010 (Vic) and sec 245 [of the Customs Act 1901 (Cth)].",
+        &opts,
+    );
+    assert!(
+        pre_of.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("s 82A")
+            && c.span.text == "Equal Opportunity Act 2010 (Vic)"),
+        "expected s 82A on amended foreign statute: {pre_of:#?}"
+    );
+    assert!(
+        pre_of.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("sec 245")
+            && c.span.text == "Customs Act 1901 (Cth)"),
+        "expected sec 245 [of the ...] on foreign statute: {pre_of:#?}"
+    );
+
+    let online_pin = legal_citations::extract(
+        "Exposure Drafts Consultation (29 January 2020) at 3. https://doi.org/10.55803/Z910U",
+        &opts,
+    );
+    assert!(
+        online_pin.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 3")),
+        "expected 'at 3' pinpoint on online_grammar: {online_pin:#?}"
+    );
+
+    let online_author = legal_citations::extract(
+        "Surden, Harry. “ChatGPT, Artificial Intelligence (AI) Large Language Models, and Law.” https://example.com/surden.pdf\n\nThe court dismissed the appeal. https://example.org/prose",
+        &opts,
+    );
+    assert!(
+        online_author.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str())
+            == Some("Surden, Harry. “ChatGPT, Artificial Intelligence (AI) Large Language Models, and Law.”")),
+        "expected Author. \"Title\". on online_grammar: {online_author:#?}"
+    );
+    assert!(
+        !online_author.iter().any(|c| c.style.as_ref().is_some_and(|s| s.text.contains("dismissed the appeal"))),
+        "must not attach prose sentence as style on bare URL: {online_author:#?}"
+    );
+
+    let online_ay = legal_citations::extract(
+        "Jane Smith (2020) Privacy and Data Protection Law https://example.com/privacy",
+        &opts,
+    );
+    assert!(
+        online_ay.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str())
+            == Some("Jane Smith (2020) Privacy and Data Protection Law")),
+        "expected Author (YYYY) Title on online_grammar: {online_ay:#?}"
+    );
+}
+
 
 
 

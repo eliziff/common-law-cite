@@ -533,6 +533,17 @@ fn locator_value(s: &str, kind: PinpointKind) -> Option<usize> {
         let len = spaced_subdivisions(s);
         return (len > 0).then_some(len);
     }
+    if s.starts_with('[') && kind == Paragraph {
+        let after = &s[1..];
+        if after.starts_with(|c: char| c.is_ascii_digit()) {
+            if let Some((len, _)) = parse_locator_atom(after, false) {
+                if len <= 20 && after[len..].starts_with(']') {
+                    return Some(len + 2);
+                }
+            }
+        }
+        return None;
+    }
     let (len, roman) = parse_locator_atom(s, provision)?;
     if roman && !matches!(kind, Page | Part | Chapter | Division | Schedule | Article | Order) {
         return None;
@@ -637,14 +648,19 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         if implicit && label.is_some() { break; }
         if of && label.is_none() { break; }
         if label.is_some() && slice[separator..next].trim() == ","
-            && !matches!(kind, PinpointKind::Order | PinpointKind::Preamble)
-            && !(pinpoints[0].kind == PinpointKind::Order && kind == PinpointKind::Rule
+            && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
+            && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
+                && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
                 && label.is_some_and(|(k, _)| k == kind))
         {
             break;
         }
-        // O 46 r 6 / Order 46, rule 6 and ECHR Article 5 par. 4 name nested locations.
+        // O 46 r 6 / Pt 40 rr 9 and 10 / Order 46, rule 6 and ECHR Article 5 par. 4 name nested locations.
         let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
+            || (kind == PinpointKind::Part
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Division | PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
+            || (kind == PinpointKind::Division
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Article
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection)));
         if len.is_none() && !nested { break; }
@@ -1015,6 +1031,8 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
     };
     check(b"of")
         || check(b"the")
+        || check(b"amended")
+        || check(b"said")
         || check(b"to")
         || check(b"under")
         || check(b"du")
@@ -1031,7 +1049,7 @@ pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s+(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:the\s+|la\s+|le\s+|l['\u{2019}])?$")
+    Regex::new(r"\s+(?:\[\s*)?(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+(?:(?:amended|said)\s+)?|l['\u{2019}])?$")
         .expect("instrument connector")
 });
 
@@ -1243,7 +1261,10 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         }
     }
     while cursor < limit {
-        if let Some(end) = result.read_group(text, cursor, limit, bare_page) {
+        let bare_page_now = bare_page
+            || (result.pin_cite_kind == Some(PinpointKind::Page)
+                && result.pinpoints.last().is_some_and(|p| p.kind == PinpointKind::Paragraph));
+        if let Some(end) = result.read_group(text, cursor, limit, bare_page_now) {
             cursor = end;
             bare_page = false;
             continue;

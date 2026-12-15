@@ -881,8 +881,9 @@ fn provision_reference(
 ) -> Option<Citation> {
     let start = range.start;
     let limit = taken.next_start(start, range.end).min(range.end);
-    let (pins, phrase) = metadata::pinpoint_group(text, start, limit, false)?;
-    let order_rule = pins[0].kind == PinpointKind::Order && pins.get(1).is_some_and(|p| p.kind == PinpointKind::Rule);
+    let (pins, mut phrase) = metadata::pinpoint_group(text, start, limit, false)?;
+    let order_rule = matches!(pins[0].kind, PinpointKind::Order | PinpointKind::Part)
+        && pins.get(1).is_some_and(|p| p.kind == PinpointKind::Rule);
     let end = phrase.end;
     let suffix = &text[end..limit];
     let is_paren_art_gloss = pins[0].kind == PinpointKind::Article
@@ -1000,7 +1001,39 @@ fn provision_reference(
         {
             return None;
         }
-        blank_citation(text, Form::Reference, Authority::Statute, start..end, "bare_provision_reference")
+        let mut span_start = start;
+        let mut pin_start = phrase.start;
+        let before = &text[previous..start];
+        if !before.contains('\n') {
+            let trimmed = before.trim_end_matches([' ', '\t']);
+            if trimmed.len() < before.len() {
+                if let Some(prefix) = trimmed.strip_suffix("at").or_else(|| trimmed.strip_suffix("At")) {
+                    let at_start = previous + prefix.len();
+                    let word_boundary = at_start == 0
+                        || !text[..at_start].chars().next_back().is_some_and(char::is_alphanumeric);
+                    let prev_word = text[..at_start]
+                        .trim_end_matches([' ', '\t'])
+                        .rsplit(|c: char| !c.is_ascii_alphabetic())
+                        .next()
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
+                    let verb_before_at = matches!(
+                        prev_word.as_str(),
+                        "look" | "looks" | "looked" | "looking"
+                            | "aim" | "aimed" | "aiming"
+                            | "direct" | "directed" | "directing"
+                            | "point" | "pointed" | "pointing"
+                            | "stare" | "glance" | "guess"
+                    );
+                    if word_boundary && !verb_before_at {
+                        span_start = at_start;
+                        pin_start = at_start;
+                    }
+                }
+            }
+        }
+        phrase.start = pin_start;
+        blank_citation(text, Form::Reference, Authority::Statute, span_start..end, "bare_provision_reference")
     };
     if order_rule {
         citation.authority = Authority::CourtRule;
