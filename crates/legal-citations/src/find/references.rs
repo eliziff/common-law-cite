@@ -532,9 +532,7 @@ pub(super) fn case_name_references(
                     ", the applicant", ", the petitioner", ", the claimant", ", the accused",
                 ])
             };
-            let followed_by_v = ["v ", "v. ", "vs ", "vs. ", "versus ", "c ", "c. "]
-                .iter()
-                .any(|sep| after_trim.get(..sep.len()).is_some_and(|head| head.eq_ignore_ascii_case(sep)));
+            let followed_by_v = crate::text::starts_ascii_ci(after_trim, &["v ", "v. ", "vs ", "vs. ", "versus ", "c ", "c. "]);
             let context_party = allow_moderate && is_distinctive_party && !person_or_litigant
                 && !followed_by_v && tail.pinpoints.is_empty() && has_case_context_before(text, previous_end, start);
             let bare_known = is_full_case_style || (allow_moderate && (is_titled_statute_hit || context_party))
@@ -659,9 +657,9 @@ pub(crate) fn note_at_ibids(text: &str, notes: &[crate::NoteRange], citations: &
                 '(' | '[' => depth += 1,
                 ')' | ']' => depth = (depth - 1).max(0),
                 '.' | ';' if depth == 0 => {
-                    let after = &slice[idx + ch.len_utf8()..];
+                    let after = &slice[idx + 1..];
                     let ws = after.len() - after.trim_start().len();
-                    if ws > 0 { starts.push(note.start + idx + ch.len_utf8() + ws); }
+                    if ws > 0 { starts.push(note.start + idx + 1 + ws); }
                 }
                 _ => {}
             }
@@ -682,13 +680,11 @@ pub(crate) fn note_at_ibids(text: &str, notes: &[crate::NoteRange], citations: &
                 }
             }
             let Some(after_at) = rest.strip_prefix("At") else { continue };
-            let ws = after_at.len() - after_at.trim_start_matches([' ', '\t']).len();
+            let ws = after_at.bytes().take_while(|&b| matches!(b, b' ' | b'\t')).count();
             if ws == 0 { continue; }
             let Some((pinpoints, span_end)) = metadata::note_at_locator(text, at_pos + 2 + ws, note.end) else { continue };
             let range = at_pos..span_end;
-            if text.get(span_end..note.end).is_some_and(|a| a.trim_start().starts_with("of ")) || overlaps_existing(&range, &found) {
-                continue;
-            }
+            if text.get(span_end..note.end).is_some_and(|a| a.trim_start().starts_with("of ")) || overlaps_existing(&range, &found) { continue; }
             let mut citation = blank_citation(text, Form::Ibid, Authority::Unknown, range, "reference_grammar");
             citation.fields.pin_cite = Some(citation.span.clone());
             citation.fields.pin_cite_kind = pinpoints.first().map(|pin| pin.kind);
@@ -908,15 +904,18 @@ fn provision_reference(
     phrase.start = metadata::leading_provision_prefix(text, taken.previous_end(start), phrase.start);
     let order_rule = matches!(pins[0].kind, PinpointKind::Order | PinpointKind::Part)
         && pins.get(1).is_some_and(|p| p.kind == PinpointKind::Rule);
+    let previous = taken.previous_end(start);
     let end = phrase.end;
     let suffix = &text[end..limit];
-    let is_paren_art_gloss = pins[0].kind == PinpointKind::Article
+    // Skip ECHR parenthetical restatement glosses like `(art. 5-4)` immediately
+    // following an Article citation (`Article 5 par. 4 (art. 5-4)`).
+    if pins[0].kind == PinpointKind::Article
         && pins[0].last.is_some()
         && text[..start].ends_with('(')
         && suffix.starts_with(')')
-        && taken.previous_end(start) > 0
-        && start.saturating_sub(taken.previous_end(start)) <= 4;
-    if is_paren_art_gloss {
+        && previous > 0
+        && start.saturating_sub(previous) <= 4
+    {
         return None;
     }
     let suffix = if text[..start].ends_with('(') {
@@ -983,19 +982,7 @@ fn provision_reference(
         {
             return None;
         }
-        let previous = taken.previous_end(start);
         if pins[0].kind == PinpointKind::Article && pins[0].first == "I" && text[..start].ends_with("this ") {
-            return None;
-        }
-        // Skip ECHR parenthetical restatement glosses like `(art. 5-4)` immediately
-        // following an Article citation (`Article 5 par. 4 (art. 5-4)`).
-        if pins[0].kind == PinpointKind::Article
-            && pins[0].last.is_some()
-            && text[..start].ends_with('(')
-            && text[end..].starts_with(')')
-            && previous > 0
-            && start.saturating_sub(previous) <= 4
-        {
             return None;
         }
         // A comma after a source introduces its own pinpoint. A comma
@@ -1006,27 +993,19 @@ fn provision_reference(
             return None;
         }
         let before_trim = text[..start].trim_end_matches([' ', '\t']);
-        let preceded_by_the = before_trim
-            .strip_suffix("the")
-            .or_else(|| before_trim.strip_suffix("The"))
+        let preceded_by_the = before_trim.strip_suffix("the").or_else(|| before_trim.strip_suffix("The"))
             .is_some_and(|head| !head.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'));
         if preceded_by_the
             && text[end..].trim_start_matches([' ', '\t']).split(|c: char| !c.is_ascii_alphabetic()).next()
                 .is_some_and(|w| matches!(w,
-                    "Prohibition" | "Exemption" | "Guidelines" | "Notice" | "Test"
-                        | "Threshold" | "Requirement" | "Regime" | "Scheme"
-                        | "Exception" | "Limitation" | "Restriction"
-                        | "Defence" | "Defense" | "Offence" | "Offense"))
+                    "Prohibition" | "Exemption" | "Guidelines" | "Notice" | "Test" | "Threshold"
+                        | "Requirement" | "Regime" | "Scheme" | "Exception" | "Limitation"
+                        | "Restriction" | "Defence" | "Defense" | "Offence" | "Offense"))
         {
             return None;
         }
-        let span_start = if let Some(at_start) = leading_at_start(text, previous, phrase.start) {
-            phrase.start = at_start;
-            at_start
-        } else {
-            phrase.start
-        };
-        blank_citation(text, Form::Reference, Authority::Statute, span_start..end, "bare_provision_reference")
+        if let Some(at_start) = leading_at_start(text, previous, phrase.start) { phrase.start = at_start; }
+        blank_citation(text, Form::Reference, Authority::Statute, phrase.start..end, "bare_provision_reference")
     };
     if order_rule {
         citation.authority = Authority::CourtRule;
@@ -1039,29 +1018,21 @@ fn provision_reference(
 }
 
 fn is_attributive_acronym_use(text: &str, start: usize, end: usize, name: &str) -> bool {
-    if !name.bytes().all(|b| b.is_ascii_uppercase()) {
-        return false;
-    }
+    if !name.bytes().all(|b| b.is_ascii_uppercase()) { return false; }
     let after = &text[end..];
-    if text[..start].trim_end_matches([' ', '\t']).ends_with('(') {
-        let trimmed_after = after.strip_prefix(',').map(|s| s.trim_start_matches([' ', '\t']));
-        if trimmed_after.is_some_and(|s| {
+    if text[..start].trim_end_matches([' ', '\t']).ends_with('(')
+        && after.strip_prefix(',').map(|s| s.trim_start_matches([' ', '\t'])).is_some_and(|s| {
             (s.starts_with(|c: char| c.is_ascii_digit()) && (s.contains("19") || s.contains("20")))
-                || matches!(s.split_whitespace().next(), Some("January" | "February" | "March" | "April"
-                    | "May" | "June" | "July" | "August" | "September" | "October" | "November" | "December"))
-        }) {
-            return true;
-        }
+                || s.split_whitespace().next().is_some_and(|w| w.len() >= 3 && metadata::is_english_month(w, false))
+        })
+    {
+        return true;
     }
     let rest = after.trim_start_matches([' ', '\t']);
-    if rest.len() == after.len() {
-        return false;
-    }
+    if rest.len() == after.len() { return false; }
     let word = rest.split(|c: char| !(c.is_ascii_lowercase() || matches!(c, '\'' | '\u{2019}'))).next().unwrap_or("");
     let base = word.split(['\'', '\u{2019}']).next().unwrap_or("");
-    if base.is_empty() || !base.bytes().all(|b| b.is_ascii_lowercase()) {
-        return false;
-    }
+    if base.is_empty() || !base.bytes().all(|b| b.is_ascii_lowercase()) { return false; }
     let after_base = &rest[base.len()..];
     if !after_base.is_empty()
         && !after_base.starts_with(|c: char| matches!(c, ' ' | '\t' | ',' | '.' | ';' | ':' | ')' | '(' | '\'' | '\u{2019}' | '\r' | '\n'))
@@ -1091,15 +1062,9 @@ fn leading_at_start(text: &str, previous: usize, start: usize) -> Option<usize> 
     if trimmed.len() == before.len() { return None; }
     let prefix = trimmed.strip_suffix("at").or_else(|| trimmed.strip_suffix("At"))?;
     let at_start = previous + prefix.len();
-    if at_start > 0 && text[..at_start].chars().next_back().is_some_and(char::is_alphanumeric) {
-        return None;
-    }
-    let prev_word = text[..at_start]
-        .trim_end_matches([' ', '\t'])
-        .rsplit(|c: char| !c.is_ascii_alphabetic())
-        .next()
-        .unwrap_or("");
-    (!VERBS.iter().any(|v| prev_word.eq_ignore_ascii_case(v))).then_some(at_start)
+    if at_start > 0 && text[..at_start].chars().next_back().is_some_and(char::is_alphanumeric) { return None; }
+    let prev_word = text[..at_start].trim_end_matches([' ', '\t']).rsplit(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+    (!crate::text::matches_ascii_ci(prev_word, VERBS)).then_some(at_start)
 }
 
 /// References to a work by the short form a note part defines for it ("… Report (2019) [IBP]" … "IBP, at 21"):

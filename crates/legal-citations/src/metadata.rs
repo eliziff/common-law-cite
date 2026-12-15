@@ -1523,27 +1523,13 @@ pub(crate) fn native_tail(text: &str, start: usize, limit: usize) -> Tail {
 
 #[inline]
 fn locator_word_can_start(trimmed: &str, bare_page: bool) -> bool {
-    let Some(&first) = trimmed.as_bytes().first() else {
-        return false;
-    };
-    if first >= 0x80 {
-        return true;
-    }
-    if bare_page && (first.is_ascii_digit() || first == b'*') {
-        return true;
-    }
-    if first == b'@' {
-        return at_pin_lead(trimmed).is_some();
-    }
-    if !first.is_ascii_alphabetic() {
-        return false;
-    }
+    let Some(&first) = trimmed.as_bytes().first() else { return false };
+    if first >= 0x80 || (bare_page && (first.is_ascii_digit() || first == b'*')) { return true; }
+    if first == b'@' { return at_pin_lead(trimmed).is_some(); }
+    if !first.is_ascii_alphabetic() { return false; }
     let word = trimmed.split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or_default();
-    if bare_page && word.len() <= 8 && word.bytes().all(|b| b"ivxlcIVXLC".contains(&b)) {
-        return true;
-    }
-    word.eq_ignore_ascii_case("at") || word.eq_ignore_ascii_case("au")
-        || word.eq_ignore_ascii_case("aux") || word.eq_ignore_ascii_case("preamble")
+    (bare_page && word.len() <= 8 && word.bytes().all(|b| b"ivxlcIVXLC".contains(&b)))
+        || crate::text::matches_ascii_ci(word, &["at", "au", "aux", "preamble"])
         || (word.eq_ignore_ascii_case("op") && trimmed[2..].trim_start().starts_with(|c: char| c.is_ascii_digit()))
         || PinpointKind::read_label(trimmed).is_some()
 }
@@ -1552,19 +1538,10 @@ fn locator_word_can_start(trimmed: &str, bare_page: bool) -> bool {
 /// pinpoint, parenthetical, bracketed paragraph, editorial bracket, or bracketed short form.
 fn tail_cannot_start(rest: &str, bare_page: bool, oscola: bool) -> bool {
     let trimmed = rest.trim_start_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | ':'));
-    let Some(&first) = trimmed.as_bytes().first() else {
-        return true;
-    };
-    if first >= 0x80 || matches!(first, b'(' | b'[' | b'@') {
-        return false;
-    }
-    if (bare_page || oscola) && (first.is_ascii_digit() || first == b'*') {
-        return false;
-    }
-    if trimmed
-        .split(|c: char| !c.is_ascii_alphabetic())
-        .next()
-        .is_some_and(|w| w.eq_ignore_ascii_case("per") || w.eq_ignore_ascii_case("coram"))
+    let Some(&first) = trimmed.as_bytes().first() else { return true };
+    if first >= 0x80 || matches!(first, b'(' | b'[' | b'@')
+        || ((bare_page || oscola) && (first.is_ascii_digit() || first == b'*'))
+        || trimmed.split(|c: char| !c.is_ascii_alphabetic()).next().is_some_and(|w| crate::text::matches_ascii_ci(w, &["per", "coram"]))
     {
         return false;
     }
