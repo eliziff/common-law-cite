@@ -857,11 +857,16 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
 }
 
 fn jur_paren_len(s: &str) -> Option<usize> {
-    re_static!(
-        r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp|HK|SG)\)"
-    )
-    .find(s)
-    .map(|m| m.end())
+    const CODES: &[&str] = &[
+        "Cth", "NSW", "N.S.W.", "Vic", "V.I.C.", "Qld", "Q.L.D.", "SA", "S.A.", "WA", "W.A.",
+        "Tas", "T.A.S.", "NT", "N.T.", "ACT", "A.C.T.", "UK", "U.K.", "NZ", "N.Z.", "Ire",
+        "Can", "US", "U.S.", "Austl", "Imp", "HK", "SG",
+    ];
+    let trimmed = s.trim_start_matches([' ', '\t']);
+    let ws = s.len() - trimmed.len();
+    let inside = (ws > 0).then(|| trimmed.strip_prefix('('))??;
+    let code = super::forms::match_code(inside, CODES, false)?;
+    inside[code.len()..].starts_with(')').then_some(ws + 1 + code.len() + 1)
 }
 
 fn extend_jur_paren(text: &str, start: usize, end: usize) -> usize {
@@ -1356,13 +1361,14 @@ pub(crate) fn short_form_references(
                         };
                         let first_end = slice[cite_start_rel..year_start].find(|c: char| c.is_whitespace()).map_or(year_start, |i| cite_start_rel + i);
                         const BAD_FIRST: &[&str] = &[
-                            "january", "february", "march", "april", "may", "june", "july", "august", "september",
-                            "october", "november", "december", "spring", "summer", "fall", "autumn", "winter", "budget",
-                            "act", "order", "report", "notice", "bill", "part", "section", "chapter", "rule", "canada",
-                            "alberta", "ontario", "quebec", "manitoba", "saskatchewan", "since", "until", "after",
-                            "before", "between", "around", "circa",
+                            "spring", "summer", "fall", "autumn", "winter", "budget", "act", "order", "report",
+                            "notice", "bill", "part", "section", "chapter", "rule", "canada", "alberta", "ontario",
+                            "quebec", "manitoba", "saskatchewan", "since", "until", "after", "before", "between",
+                            "around", "circa",
                         ];
-                        let bad_first = crate::text::matches_ascii_ci(&slice[cite_start_rel..first_end], BAD_FIRST);
+                        let first = &slice[cite_start_rel..first_end];
+                        let bad_first = crate::metadata::is_english_month(first, false)
+                            || crate::text::matches_ascii_ci(first, BAD_FIRST);
                         let (start, end) = (range.start + cite_start_rel, range.start + year_end);
                         if !bad_first && !taken.overlaps(&(start..end)) && has_local_legal_context(start, end, &taken) {
                             try_push_tail_reference(text, start..end, range.end, Authority::Journal, "author_year_reference", false, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);

@@ -400,7 +400,7 @@ impl<'a, 't> Resolver<'a, 't> {
     fn party_named(&self, text: &str, _at: Option<usize>) -> Option<usize> {
         let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_else(|| short_forms::supra_hint(text, true));
         let wanted = words(&hint);
-        if wanted.is_empty() || crate::find::generic_party(&wanted.join(" ")) { return None; }
+        if wanted.is_empty() || crate::find::generic_party_words(&wanted) { return None; }
         let mut found = Vec::new();
         for (position, citation) in self.citations.iter().enumerate() {
             if citation.form != Form::Full || citation.authority != crate::Authority::Case || !self.done[position] { continue; }
@@ -817,7 +817,7 @@ impl<'a, 't> Resolver<'a, 't> {
         // often immediately precedes the footnote anchor that holds its full citation.
         if self.notes.is_some() && self.note_of.get(position).copied().flatten().is_none() {
             let hint_words = words(&hint);
-            if !hint_words.is_empty() && !crate::find::generic_party(&hint_words.join(" ")) {
+            if !hint_words.is_empty() && !crate::find::generic_party_words(&hint_words) {
                 if let UniqueAuth::One(authority) = collect_unique_auth(
                     self.citations.iter().enumerate()
                         .filter(|&(other, c)| other != position && self.note_of.get(other).copied().flatten().is_some()
@@ -876,7 +876,7 @@ impl<'a, 't> Resolver<'a, 't> {
         if hw.len() == 1 && (matches!(hw[0].as_str(),
             "supra" | "infra" | "ibid" | "idem" | "id" | "law" | "act" | "code" | "rule" | "rules" | "order" | "orders" | "case" | "cases")
             || crate::find::is_non_statute_acronym(hint.trim())
-            || crate::find::generic_party(&hw[0]))
+            || crate::find::generic_party_words(&hw))
         {
             return (None, "no_match");
         }
@@ -885,7 +885,7 @@ impl<'a, 't> Resolver<'a, 't> {
             if let UniqueAuth::One(authority) = collect_unique_auth(
                 candidates.iter().filter(|&&(_, other)| self.name_words(other).contains(&hw)).map(|&(a, _)| a),
             ) {
-                let is_gen = crate::find::generic_party(&hw.join(" "));
+                let is_gen = crate::find::generic_party_words(&hw);
                 cached_is_generic = Some(is_gen);
                 if !is_gen { return (Some(authority), "name_only"); }
             }
@@ -915,7 +915,7 @@ impl<'a, 't> Resolver<'a, 't> {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
         }
         if self.linking.name_matching && !hw.is_empty() {
-            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party(&hw.join(" ")));
+            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party_words(&hw));
             if !is_gen {
                 match collect_unique_auth(candidates.iter().filter(|&&(_, o)| self.name_words(o).iter().any(|n| contains_words(n, &hw))).map(|&(a, _)| a)) {
                     UniqueAuth::One(authority) => return (Some(authority), "name_only"),

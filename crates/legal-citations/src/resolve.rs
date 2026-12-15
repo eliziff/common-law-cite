@@ -684,7 +684,7 @@ impl<'a, 't> Resolver<'a, 't> {
         // Explicit URLs on reference parts are cleared before the part's
         // link is resolved.
         let explicit = ref_form.is_none() && !fields.link_candidate.is_empty()
-            && fields.link_candidate.to_lowercase() != "other"
+            && !fields.link_candidate.eq_ignore_ascii_case("other")
             && !(fallback.is_some() && prefers_fallback(&fields.kind, &part.text));
         #[cfg_attr(not(feature = "canada"), allow(unused_mut))]
         let mut own_url = part.resolved_url.clone().or_else(|| if explicit { Some(fields.link_candidate.clone()) }
@@ -1502,8 +1502,7 @@ pub(super) fn has_wrapped_ascii(haystack: &str, open: u8, needle: &str, close: u
 }
 
 pub(super) fn has_substr_ci(haystack: &str, needle: &str) -> bool {
-    let (hb, nb) = (haystack.as_bytes(), needle.as_bytes());
-    !nb.is_empty() && hb.len() >= nb.len() && hb.windows(nb.len()).any(|w| w.eq_ignore_ascii_case(nb))
+    crate::text::contains_ascii_ci(haystack, needle.as_bytes())
 }
 
 fn named_statute_words_outside(

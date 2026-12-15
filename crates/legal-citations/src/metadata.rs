@@ -1835,12 +1835,8 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
 /// Quebec`, `Renvoi relatif à ...`, `Moore (Re)`, `Ex parte Smith`.
 pub(crate) fn single_party(style: &str) -> bool {
     let trimmed = style.trim();
-    ["re ", "reference re", "renvoi", "in re ", "in the matter of", "ex parte", "ex p "]
-        .iter()
-        .any(|lead| trimmed.get(..lead.len()).is_some_and(|h| h.eq_ignore_ascii_case(lead)))
-        || ["(re)", "(renvoi)"].iter().any(|tail| {
-            trimmed.get(trimmed.len().saturating_sub(tail.len())..).is_some_and(|t| t.eq_ignore_ascii_case(tail))
-        })
+    crate::text::starts_ascii_ci(trimmed, &["re ", "reference re", "renvoi", "in re ", "in the matter of", "ex parte", "ex p "])
+        || crate::text::ends_ascii_ci(trimmed, &["(re)", "(renvoi)"])
 }
 
 /// Split a two-party style of cause on its last `v`/`v.`/`c.`/`vs`.

@@ -322,7 +322,7 @@ fn find_paren_bound(bytes: &[u8], start: usize, bound: usize, step: isize) -> Op
 
 fn scan_trig_regex(
     value: &str,
-    hits: &[(usize, usize)],
+    hits: impl IntoIterator<Item = (usize, usize)>,
     re: &regex::Regex,
     window: Window,
     family: Family,
@@ -330,43 +330,22 @@ fn scan_trig_regex(
     found: &mut Vec<Anchor>,
 ) {
     let mut prev_end = 0usize;
-    for &(m_start, m_end) in hits {
-        if m_start < prev_end {
-            continue;
-        }
+    for (m_start, m_end) in hits {
+        if m_start < prev_end { continue; }
         let span = match window {
             Window::Line(pre, post) => crate::text::line_window_start(value, m_start, pre)
                 ..crate::text::line_window_end(value, m_end, post),
             Window::Text(pre, post) => char_window(value, m_start, m_end, pre, post),
         };
         let w_start = span.start.max(prev_end);
-        let w_end = span.end;
-        if let Some(hit) = re.find(&value[w_start..w_end]) {
-            let s = w_start + hit.start();
-            let e = w_start + hit.end();
+        if let Some(hit) = re.find(&value[w_start..span.end]) {
+            let (s, e) = (w_start + hit.start(), w_start + hit.end());
             if accept(s, &value[s..e]) {
                 prev_end = e;
                 found.push(Anchor::new(s..e, family));
             }
         }
     }
-}
-
-fn scan_dfa_regex(
-    value: &str,
-    ac: &aho_corasick::AhoCorasick,
-    re: &regex::Regex,
-    window: Window,
-    family: Family,
-    accept: impl FnMut(usize, &str) -> bool,
-    found: &mut Vec<Anchor>,
-) {
-    let mut iter = ac.find_iter(value).peekable();
-    if iter.peek().is_none() {
-        return;
-    }
-    let hits: Vec<(usize, usize)> = iter.map(|m| (m.start(), m.end())).collect();
-    scan_trig_regex(value, &hits, re, window, family, accept, found);
 }
 
 fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
@@ -496,9 +475,9 @@ pub(super) fn form_anchors(
         value[style_start..start].chars().filter(|c| c.is_alphabetic()).nth(1).is_some()
     };
     let instruments = instrument_windows(value, &trig_hits[TRIG_INSTRUMENT]);
-    // Single pass for closing-quote + parenthetical windows shared by `dated`, `news`, and `periodical`.
-    // Tuple: `(quote_start, is_single_quote, immediate_paren, window_end)`.
-    let quote_paren_hits: OnceCell<Vec<(usize, bool, bool, usize)>> = OnceCell::new();
+    // Single pass for closing-quote + parenthetical windows shared by `dated` and `news`.
+    // Tuple: `(quote_start, immediate_paren, window_end)`.
+    let quote_paren_hits: OnceCell<Vec<(usize, bool, usize)>> = OnceCell::new();
     for form in candidates {
         if (form.source.relaxed && !include_relaxed)
             || (!form.source.jurisdictions.is_empty()
@@ -536,20 +515,15 @@ pub(super) fn form_anchors(
                 // court/date tail is no publisher's imprint, and an authored work cannot claim a case core as its title.
                 "book_grammar" => !crate::classify::is_command_paper(matched)
                     && !ACCESS_DATE.is_match_screened(matched)
-                    && (![
-                        "publisher_imprint", "city_comma_imprint", "oscola_imprint", "aglc_imprint",
-                        "collection_year", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
-                    ].into_iter().any(read) || {
-                        let court_date_ok = {
-                            let pre_window = &value[crate::text::window_start(value, start, 120)..start];
-                            !looks_like_court_date_imprint(matched, pre_window)
-                        };
-                        court_date_ok && {
-                            let allow_quoted = ["publisher_imprint", "collection_year", "city_comma_imprint", "bare_ed_imprint", "bb_book_imprint", "year_press_imprint"]
-                                .into_iter().any(read);
-                            has_work_prefix(start, true, allow_quoted)
-                        }
-                    }),
+                    && {
+                        let allow_quoted = [
+                            "publisher_imprint", "city_comma_imprint", "collection_year",
+                            "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
+                        ].into_iter().any(read);
+                        !(allow_quoted || read("oscola_imprint") || read("aglc_imprint"))
+                            || (!looks_like_court_date_imprint(matched, &value[crate::text::window_start(value, start, 120)..start])
+                                && has_work_prefix(start, true, allow_quoted))
+                    },
                 // The Charter's name before its enacting instrument styles that citation; it is no other.
                 "constitution_name_grammar" => !CHARTER.captures(&value[start..]).is_some_and(|captures|
                     captures.name("title").is_some_and(|title| title.start() == 0) && captures.name("source").is_some()),
@@ -727,10 +701,10 @@ pub(super) fn form_anchors(
                     let address = &value[link.clone()];
                     let bare = address.split_once("://").map_or(address, |(_, url)| url);
                     let host = bare.strip_prefix("www.").unwrap_or(bare);
-                    if ["orcid.org/", "creativecommons.org/licenses/"].into_iter().any(|p| prefix(host, p)) {
+                    if crate::text::starts_ascii_ci(host, &["orcid.org/", "creativecommons.org/licenses/"]) {
                         continue;
                     }
-                    let doi = ["doi.org/", "dx.doi.org/", "doi:"].into_iter().any(|p| prefix(host, p));
+                    let doi = crate::text::starts_ascii_ci(host, &["doi.org/", "dx.doi.org/", "doi:"]);
                     if doi && publication_metadata(value, link.start) {
                         continue;
                     }
@@ -756,35 +730,24 @@ pub(super) fn form_anchors(
                 }
                 links
             }
-            "cite.secondary.dated" | "cite.secondary.news" | "cite.secondary.periodical" => {
-                let allow_single = form.id == "cite.secondary.periodical";
+            "cite.secondary.dated" | "cite.secondary.news" => {
                 let require_immediate_paren = form.id == "cite.secondary.dated";
                 let quote_hits = quote_paren_hits.get_or_init(|| {
                     let bytes = value.as_bytes();
-                    let mut out = Vec::new();
-                    for &(i, after) in &trig_hits[TRIG_QUOTE] {
-                        let is_single = matches!(&value[i..after], "'" | "\u{2019}");
+                    trig_hits[TRIG_QUOTE].iter().filter_map(|&(i, after)| {
+                        if matches!(&value[i..after], "'" | "\u{2019}") { return None; }
+                        let after_comma = after + 2 * usize::from(bytes.get(after..after + 2) == Some(b", "));
+                        let spaced_lead = after_comma > after || bytes.get(after) == Some(&b' ');
                         let immediate_paren = bytes.get(after) == Some(&b'(')
                             || (bytes.get(after) == Some(&b' ') && bytes.get(after + 1) == Some(&b'('))
-                            || (bytes.get(after) == Some(&b',')
-                                && bytes.get(after + 1) == Some(&b' ')
-                                && bytes.get(after + 2) == Some(&b'('));
-                        let spaced_lead = bytes.get(after) == Some(&b' ')
-                            || (bytes.get(after) == Some(&b',') && bytes.get(after + 1) == Some(&b' '));
-                        if immediate_paren || spaced_lead {
-                            let w_end = crate::text::window_end(value, after, 260);
-                            if immediate_paren || (spaced_lead && bytes[after..w_end].contains(&b'(')) {
-                                out.push((i, is_single, immediate_paren, w_end));
-                            }
-                        }
-                    }
-                    out
+                            || (after_comma > after && bytes.get(after_comma) == Some(&b'('));
+                        if !immediate_paren && !spaced_lead { return None; }
+                        let w_end = crate::text::window_end(value, after, 260);
+                        (immediate_paren || bytes[after..w_end].contains(&b'(')).then_some((i, immediate_paren, w_end))
+                    }).collect()
                 });
-                let windows: Vec<Hit> = quote_hits
-                    .iter()
-                    .filter_map(|&(start, is_single, immediate_paren, end)| {
-                        ((!is_single || allow_single) && (!require_immediate_paren || immediate_paren)).then_some(start..end)
-                    })
+                let windows: Vec<Hit> = quote_hits.iter()
+                    .filter_map(|&(start, immediate_paren, end)| (!require_immediate_paren || immediate_paren).then_some(start..end))
                     .collect();
                 run_windowed(value, form, windows, &keep)
             }
@@ -1236,64 +1199,25 @@ pub(super) fn form_anchors(
             }
         }
     }
-    // 2. US federal dockets (`No 22-cv-1461`), AU Federal Court dockets (`VID 111 of 2005`),
-    //    and lowercase/joined CJEU dockets (`Case C-6&9/90`, `c-398/09`).
+    // 2-6, 8, 10-12. Trigger- and DFA-windowed post-form citation passes.
+    let dfa_hits = |ac: &'static aho_corasick::AhoCorasick| ac.find_iter(value).map(|m| (m.start(), m.end()));
     if moderate {
         static DOCKET_RE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.docket.numbered"));
-        scan_trig_regex(value, &trig_hits[TRIG_DOCKET], &DOCKET_RE, Window::Text(24, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
-    }
-    // 3. Bluebook law review / journal articles & Chicago `Vol, no N (YYYY): P`.
-    scan_trig_regex(
-        value,
-        &trig_hits[TRIG_CHICAGO_NO],
-        re_static!(r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"),
-        Window::Text(12, 36),
-        (Authority::Journal, "article_grammar"),
-        |s, _| !in_case(s) && has_work_prefix(s, true, true),
-        &mut found,
-    );
-    scan_trig_regex(
-        value,
-        &trig_hits[TRIG_BB_JOUR],
-        re_static!(r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"),
-        Window::Line(64, 64),
-        (Authority::Journal, "article_grammar"),
-        |s, _| !in_case(s),
-        &mut found,
-    );
-    // 4. Yearless R.S.C. chapter (`R.S.C. c. T-10`).
-    scan_trig_regex(
-        value,
-        &trig_hits[TRIG_RSC_YEARLESS],
-        re_static!(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b"),
-        Window::Text(0, 24),
-        (Authority::Statute, "ca_statute_grammar"),
-        |s, _| !in_case(s),
-        &mut found,
-    );
-    // 5. Unparenthesized `City: <Known Legal/Academic Publisher>, YYYY` & `(& City, ... Press, YYYY)` book imprints.
-    scan_trig_regex(
-        value,
-        &trig_hits[TRIG_PUB],
-        re_static!(r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"),
-        Window::Line(48, 28),
-        (Authority::Book, "book_grammar"),
-        |s, _| !in_case(s) && has_work_prefix(s, true, true),
-        &mut found,
-    );
-    // 6. Commonwealth / African / Caribbean / NZ dockets, appeals, LPELR, NWLR, and CARILAW.
-    if moderate {
-        scan_trig_regex(
-            value,
-            &trig_hits[TRIG_COMMONWEALTH_DOCKET],
+        scan_trig_regex(value, trig_hits[TRIG_DOCKET].iter().copied(), &DOCKET_RE, Window::Text(24, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
+        scan_trig_regex(value, trig_hits[TRIG_COMMONWEALTH_DOCKET].iter().copied(),
             re_static!(r"(?-u:\b)(?:(?:(?:Criminal|Civil|Misc\.?|Election|Constitutional|HCA|HCMP|CACV|SCCivApp)[ \t]+)?(?:[Ss]uit|[Cc]ase|Appeal|Petition|Application)[ \t]+No\.?[ \t]+[A-Z0-9./-]{2,24}(?:[ \t]+of[ \t]+(?:19|20)\d{2})?|\((?:19|20)\d{2}\)[ \t]+LPELR[ \t]*[-\u{2013}][ \t]*\d{3,7}|\d{1,2}[ \t]+NWLR[ \t]*\(Pt\.?[ \t]*\d{1,4}\)[ \t]*\d{1,4}|(?:CA|SC)/[A-Z]{1,4}/\d{1,5}[A-Z]?/\d{2,4}|(?:AG|AI|BB|BM|BS|BZ|DM|GD|GY|JM|KN|KY|LC|MS|TT|VC|VG)[ \t]+(?:19|20)\d{2}[ \t]+(?:CA|HC|SC|PC)[ \t]+\d{1,4}(?:[ \t]+\((?:CARILAW|JustisOne)\))?)\b"),
-            Window::Line(32, 56),
-            (Authority::Case, "court_file_grammar"),
-            |s, _| !in_case(s),
-            &mut found,
-        );
+            Window::Line(32, 56), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
     }
-    // 7. Parenthesized-year statutes and chapters, anchored on the same instrument words.
+    let trig_passes: [(usize, &regex::Regex, Window, Family, bool); 4] = [
+        (TRIG_CHICAGO_NO, re_static!(r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"), Window::Text(12, 36), (Authority::Journal, "article_grammar"), true),
+        (TRIG_BB_JOUR, re_static!(r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"), Window::Line(64, 64), (Authority::Journal, "article_grammar"), false),
+        (TRIG_RSC_YEARLESS, re_static!(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b"), Window::Text(0, 24), (Authority::Statute, "ca_statute_grammar"), false),
+        (TRIG_PUB, re_static!(r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"), Window::Line(48, 28), (Authority::Book, "book_grammar"), true),
+    ];
+    for (bucket, re, win, fam, need_work) in trig_passes {
+        scan_trig_regex(value, trig_hits[bucket].iter().copied(), re, win, fam, |s, _| !in_case(s) && (!need_work || has_work_prefix(s, true, true)), &mut found);
+    }
+    // Parenthesized-year statutes and chapters, anchored on the same instrument words.
     {
         let mut py_prev = 0usize;
         for anchor in &instruments {
@@ -1301,8 +1225,7 @@ pub(super) fn form_anchors(
             let w_end = crate::text::line_window_end(value, anchor.end, 24);
             if let Some(tail_m) = re_static!(r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)").find(&value[anchor.start..w_end]) {
                 let hit_end = anchor.start + tail_m.end();
-                let floor = floors.paragraph_floor(anchor.start).max(py_prev);
-                let title_start = statute_style_start_above(value, anchor.start, floor);
+                let title_start = statute_style_start_above(value, anchor.start, floors.paragraph_floor(anchor.start).max(py_prev));
                 if title_start < anchor.start && !in_case(title_start) {
                     py_prev = hit_end;
                     found.push(Anchor::new(title_start..hit_end, (Authority::Statute, "statute_grammar")));
@@ -1310,67 +1233,36 @@ pub(super) fn form_anchors(
             }
         }
     }
-    // 8. Edition+year and flexible publisher-first book parentheticals.
-    scan_trig_regex(
-        value,
-        &trig_hits[TRIG_ED_YR],
+    // Edition+year and flexible publisher-first book parentheticals.
+    scan_trig_regex(value, trig_hits[TRIG_ED_YR].iter().copied(),
         re_static!(r"(?:\(\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*(?:1[89]|20)\d{2}\)|\b\d{1,2}(?:st|nd|rd|th)?[ \t]+ed\.?[ \t]+\((?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,36},[ \t]*(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*)?(?:[A-Z][A-Za-z' -]{2,24},?[ \t]*)?(?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,44}[ \t]+(?:Press|Publishing|Publishers|Maxwell|Butterworths|LexisNexis)[ \t]+(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?[ \t]+)?(?:1[89]|20)\d{2}\))"),
-        Window::Line(56, 48),
-        (Authority::Book, "book_grammar"),
-        |s, matched| {
-            let pre = &value[crate::text::window_start(value, s, 120)..s];
-            !in_case(s) && !looks_like_court_date_imprint(matched, pre) && has_work_prefix(s, true, true)
-        },
-        &mut found,
-    );
-    // 9. Harvard / APA author-year inline citations:
-    //    `Zedner (2007: 262)`, `(Smith, 2019)`, `(Smith & Jones, 2020, p. 14)`, `Smith et al. (2018)`.
+        Window::Line(56, 48), (Authority::Book, "book_grammar"),
+        |s, matched| !in_case(s) && !looks_like_court_date_imprint(matched, &value[crate::text::window_start(value, s, 120)..s]) && has_work_prefix(s, true, true),
+        &mut found);
+    // Harvard / APA author-year inline citations: `Zedner (2007: 262)`, `(Smith, 2019)`, `Smith et al. (2018)`.
     if moderate {
-        let colon_re = re_static!(
-            r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?)?[ \t]+\((?:19|20)\d{2}[a-z]?(?::[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|,[ \t]*pp?\.?[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)\)"
-        );
-        let et_al_re = re_static!(
-            r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}[ \t]+et[ \t]+al\.?[ \t]+\((?:19|20)\d{2}[a-z]?\)"
-        );
-        let paren_re = re_static!(
-            r"\([A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?),[ \t]*(?:19|20)\d{2}[a-z]?(?:(?:,[ \t]*pp?\.?|:[ \t]*)[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?\)"
-        );
+        let colon_re = re_static!(r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?)?[ \t]+\((?:19|20)\d{2}[a-z]?(?::[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|,[ \t]*pp?\.?[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)\)");
+        let et_al_re = re_static!(r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}[ \t]+et[ \t]+al\.?[ \t]+\((?:19|20)\d{2}[a-z]?\)");
+        let paren_re = re_static!(r"\([A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?),[ \t]*(?:19|20)\d{2}[a-z]?(?:(?:,[ \t]*pp?\.?|:[ \t]*)[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?\)");
         let mut prev_end = 0usize;
         for &(m_start, m_end) in &trig_hits[TRIG_AUTHOR_YEAR] {
-            if m_start < prev_end {
-                continue;
-            }
+            if m_start < prev_end { continue; }
             let w_start = crate::text::line_window_start(value, m_start, 48).max(prev_end);
-            let w_end = crate::text::line_window_end(value, m_end, 28);
-            let slice = &value[w_start..w_end];
+            let slice = &value[w_start..crate::text::line_window_end(value, m_end, 28)];
             let hit = if matches!(&value.as_bytes()[m_start..m_end], b"(19" | b"(20") {
                 colon_re.find(slice).or_else(|| et_al_re.find(slice))
-            } else if include_relaxed {
-                paren_re.find(slice)
-            } else {
-                None
-            };
+            } else if include_relaxed { paren_re.find(slice) } else { None };
             if let Some(hit) = hit {
-                let s = w_start + hit.start();
-                let e = w_start + hit.end();
-                let matched = &value[s..e];
-                let first_word = matched
-                    .trim_start_matches('(')
-                    .split(|c: char| !c.is_ascii_alphabetic())
-                    .next()
-                    .unwrap_or("");
-                let is_non_author = matches!(
-                    first_word,
-                    "January" | "February" | "March" | "April" | "May" | "June" | "July" | "August"
-                        | "September" | "October" | "November" | "December"
-                        | "Spring" | "Summer" | "Fall" | "Autumn" | "Winter"
+                let (s, e) = (w_start + hit.start(), w_start + hit.end());
+                let first_word = value[s..e].trim_start_matches('(').split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+                let is_non_author = crate::metadata::is_english_month(first_word, false) || matches!(first_word,
+                    "Spring" | "Summer" | "Fall" | "Autumn" | "Winter"
                         | "Act" | "Bill" | "Code" | "Order" | "Rule" | "Rules" | "Section" | "Article"
                         | "Chapter" | "Part" | "Table" | "Figure" | "Report" | "Budget" | "Notice"
                         | "Canada" | "Australia" | "England" | "Wales" | "Scotland" | "Ireland"
                         | "India" | "Kenya" | "Nigeria" | "Singapore" | "Malaysia" | "Philippines"
                         | "Alberta" | "Ontario" | "Quebec" | "Victoria" | "Queensland"
-                        | "See" | "Also" | "Compare" | "Since" | "After" | "Before" | "Between" | "Under"
-                );
+                        | "See" | "Also" | "Compare" | "Since" | "After" | "Before" | "Between" | "Under");
                 if !is_non_author && !in_case(s) {
                     prev_end = e;
                     found.push(Anchor::new(s..e, (Authority::Journal, "article_grammar")));
@@ -1378,54 +1270,33 @@ pub(super) fn form_anchors(
             }
         }
     }
-    // 10. Yearless Nth Edition / Release N treatises with pinpoints (`Winfield & Jolowicz on Tort, 16th Edition, at pages 595-596`).
-    scan_dfa_regex(
-        value,
-        dfa_pre!(&["Edition", "Release "]),
+    // Yearless Nth Edition / Release N treatises, `Journal, Vol. N No. M, pp. X-Y`, and UKEAT/SCCA/BPR.
+    scan_trig_regex(value, dfa_hits(dfa_pre!(&["Edition", "Release "])),
         re_static!(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+Edition|Release[ \t]+\d{1,4})\b"),
-        Window::Line(16, 4),
-        (Authority::Book, "book_edition_grammar"),
+        Window::Line(16, 4), (Authority::Book, "book_edition_grammar"),
         |s, matched| {
             let after = s + matched.len();
-            let tail_end = crate::text::line_window_end(value, after, 32);
             !in_case(s)
                 && re_static!(r"^(?:[ \t]*,)?[ \t]*(?:at[ \t]+)?(?:p(?:p|ages?)?\.?|para(?:graph)?s?\.?)[ \t]*\d")
-                    .is_match(&value[after..tail_end])
+                    .is_match(&value[after..crate::text::line_window_end(value, after, 32)])
                 && value[work_style_start_above(value, s, styled.floor(s))..s].chars().any(char::is_alphabetic)
-        },
-        &mut found,
-    );
-    // 11. `Journal, Vol. N[,] No. M, pp. X-Y` articles (`Pace Environmental Law Review, Vol. 7, No. 1, pp. 3-22`).
-    scan_dfa_regex(
-        value,
-        dfa_pre!(&["Vol.", "Vol "]),
+        }, &mut found);
+    scan_trig_regex(value, dfa_hits(dfa_pre!(&["Vol.", "Vol "])),
         re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"),
-        Window::Line(80, 48),
-        (Authority::Journal, "article_grammar"),
-        |s, _| !in_case(s),
-        &mut found,
-    );
-    // 12. UK/Caribbean/AU tribunal dockets and reporters (`UKEAT/0023/15`, `SCCA 15 of 2010`, `(1993) 6 BPR 97457`).
-    scan_dfa_regex(
-        value,
-        dfa_pre!(&["UKEAT/", "SCCA "]),
+        Window::Line(80, 48), (Authority::Journal, "article_grammar"), |s, _| !in_case(s), &mut found);
+    scan_trig_regex(value, dfa_hits(dfa_pre!(&["UKEAT/", "SCCA "])),
         re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}(?:/[A-Z]{2,4})?|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"),
-        Window::Line(4, 24),
-        (Authority::Case, "court_file_grammar"),
-        |s, _| !in_case(s),
-        &mut found,
-    );
+        Window::Line(4, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
     if value.contains(" BPR ") {
         for caps in re_static!(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+BPR[ \t]+(?P<page>\d{4,6})\b")
             .captures_iter(value).filter(|c| c.get(0).is_some_and(|w| !in_case(w.start())))
         {
-            let mut reading = crate::classify::Reading::new(Authority::Case, Some(crate::model::Format::Reporter), "reporter_grammar");
-            reading.jurisdiction = Some("au".to_owned());
-            reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
-            reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
-            reading.fields.reporter = Some("BPR".to_owned());
-            reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-            found.push(Anchor { reading: Some(Box::new(reading)), ..Anchor::new(caps.get(0).unwrap().range(), (Authority::Case, "reporter_grammar")) });
+            let mut r = crate::classify::Reading::new(Authority::Case, Some(crate::model::Format::Reporter), "reporter_grammar");
+            r.jurisdiction = Some("au".to_owned());
+            (r.fields.year, r.fields.volume, r.fields.reporter, r.fields.page) = (
+                caps.name("year").map(|m| m.as_str().to_owned()), caps.name("volume").map(|m| m.as_str().to_owned()),
+                Some("BPR".to_owned()), caps.name("page").map(|m| m.as_str().to_owned()));
+            found.push(Anchor { reading: Some(Box::new(r)), ..Anchor::new(caps.get(0).unwrap().range(), (Authority::Case, "reporter_grammar")) });
         }
     }
     // A year in parentheses right after a report and closing its sentence is that report's date ("410 U.S. 113
@@ -1545,24 +1416,18 @@ fn looks_like_court_date_imprint(matched: &str, style_slice: &str) -> bool {
     inner_looks_like_court_date(inner)
 }
 
-fn prefix(value: &str, prefix: &str) -> bool {
-    value.get(..prefix.len()).is_some_and(|s| s.eq_ignore_ascii_case(prefix))
-}
-
 /// A journal's masthead and its recommended citation identify the document itself.
 fn publication_metadata(text: &str, start: usize) -> bool {
     let before = &text[crate::text::window_start(text, start, 384)..start];
     let previous = before.trim_end().rsplit('\n').next().unwrap_or_default().trim();
-    if prefix(previous, "Volume ") || previous.contains(" - Volume ") {
+    if crate::text::starts_ascii_ci(previous, &["Volume "]) || previous.contains(" - Volume ") {
         return true;
     }
-    const METADATA_CUES: &[&str] = &[
-        "cite this article", "suggested citation", "published reference",
-        "recommended citation", "article reuse guidelines", "issn ",
+    const METADATA_CUES: &[&[u8]] = &[
+        b"cite this article", b"suggested citation", b"published reference",
+        b"recommended citation", b"article reuse guidelines", b"issn ",
     ];
-    if METADATA_CUES.iter().any(|&cue| {
-        before.as_bytes().windows(cue.len()).any(|w| w.eq_ignore_ascii_case(cue.as_bytes()))
-    }) {
+    if METADATA_CUES.iter().any(|&cue| crate::text::contains_ascii_ci(before, cue)) {
         return true;
     }
     // A journal line with volume and pages on the first page, without an
@@ -1747,7 +1612,7 @@ const ZA_COURT_CODES: &[&str] = &[
     "FB", "NC", "LP", "MP", "LC",
 ];
 
-fn match_code<'a>(s: &str, codes: &[&'a str], case_insensitive: bool) -> Option<&'a str> {
+pub(super) fn match_code<'a>(s: &str, codes: &[&'a str], case_insensitive: bool) -> Option<&'a str> {
     codes.iter().copied().find(|&c| {
         let ok = if case_insensitive {
             s.get(..c.len()).is_some_and(|p| p.eq_ignore_ascii_case(c))

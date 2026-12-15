@@ -57,10 +57,7 @@ pub(super) fn neutral(core: &str) -> Option<Reading> {
             continue;
         };
         let mut surface = group(&captures, "court")?;
-        if surface.eq_ignore_ascii_case("ISSN")
-            || surface.eq_ignore_ascii_case("ISBN")
-            || surface.eq_ignore_ascii_case("ISMN")
-        {
+        if crate::text::matches_ascii_ci(&surface, &["ISSN", "ISBN", "ISMN"]) {
             return None;
         }
         // A year written in parentheses, as a report's is, or with colons ("2023:DHC:4512"), leaves only

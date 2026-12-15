@@ -137,14 +137,25 @@ pub(crate) fn reporter_parts(core: &str) -> Option<regex::Captures<'_>> {
     REPORTER_PARTS.captures(core)
 }
 
+fn generic_party_folded(folded: &str) -> bool {
+    CROWN.is_match(folded)
+        || GENERIC_PARTY.is_match(folded)
+        || is_geographic_party(folded)
+        || is_institutional_party(folded)
+}
+
 /// A party that names no case of its own: the Crown, a state or people prosecuting, an attorney general,
 /// a geographic/country name, or a court/government institution.
 pub(crate) fn generic_party(name: &str) -> bool {
-    let folded = legal_text::folded_words(name).join(" ");
-    crown(name)
-        || GENERIC_PARTY.is_match(&folded)
-        || is_geographic_party(&folded)
-        || is_institutional_party(&folded)
+    generic_party_folded(&legal_text::folded_words(name).join(" "))
+}
+
+pub(crate) fn generic_party_words(words: &[String]) -> bool {
+    match words {
+        [] => false,
+        [only] => generic_party_folded(only),
+        _ => generic_party_folded(&words.join(" ")),
+    }
 }
 
 fn is_institutional_party(folded: &str) -> bool {
