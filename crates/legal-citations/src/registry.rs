@@ -243,469 +243,207 @@ impl<T: From<u32> + Copy> TableSlice<T> {
     }
 }
 
-/// Where a public source publishes a court's or series' decisions.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CanLiiRoute(u32);
+macro_rules! row_handle {
+    ($(#[$m:meta])* $name:ident) => {
+        $(#[$m])*
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        pub struct $name(u32);
+        impl From<u32> for $name {
+            fn from(v: u32) -> Self { Self(v) }
+        }
+    };
+}
 
+macro_rules! row_fields {
+    ($rows:ident; $($(#[$m:meta])* $name:ident : $kind:ident $args:tt),* $(,)?) => {
+        $(row_fields!(@one $rows; $(#[$m])* $name : $kind $args);)*
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : str ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> &'static str { let r = registry(); r.strings.get(r.$rows.get(self.0 as usize, $col)) }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : opt_str ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> Option<&'static str> { let r = registry(); r.opt_str(r.$rows.get(self.0 as usize, $col)) }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : names ($en:expr, $fr:expr)) => {
+        $(#[$m])* pub fn $name(self) -> Names {
+            let r = registry();
+            Names { en: r.strings.get(r.$rows.get(self.0 as usize, $en)), fr: r.opt_str(r.$rows.get(self.0 as usize, $fr)) }
+        }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : bool ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> bool { registry().$rows.get(self.0 as usize, $col) != 0 }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : u32 ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> u32 { registry().$rows.get(self.0 as usize, $col) }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : u16 ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> u16 { registry().$rows.get(self.0 as usize, $col) as u16 }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : opt_u16 ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> Option<u16> { opt_u16(registry().$rows.get(self.0 as usize, $col)) }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : str_slice ($s:expr, $l:expr)) => {
+        $(#[$m])* pub fn $name(self) -> StrSlice {
+            let r = registry();
+            StrSlice { start: r.$rows.get(self.0 as usize, $s), len: r.$rows.get(self.0 as usize, $l) }
+        }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : variations ($s:expr, $l:expr)) => {
+        $(#[$m])* pub fn $name(self) -> VariationsSlice {
+            let r = registry();
+            VariationsSlice { start: r.$rows.get(self.0 as usize, $s), len: r.$rows.get(self.0 as usize, $l) }
+        }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : table_slice ($ty:ty; $s:expr, $l:expr)) => {
+        $(#[$m])* pub fn $name(self) -> TableSlice<$ty> {
+            let r = registry();
+            TableSlice::new(r.$rows.get(self.0 as usize, $s), r.$rows.get(self.0 as usize, $l))
+        }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : canlii ($col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> Option<CanLiiRoute> {
+            let idx = registry().$rows.get(self.0 as usize, $col);
+            (idx != NONE).then_some(CanLiiRoute(idx))
+        }
+    };
+    (@one $rows:ident; $(#[$m:meta])* $name:ident : enum_u32 ($ty:ty; $col:expr)) => {
+        $(#[$m])* pub fn $name(self) -> $ty { <$ty>::from_u32(registry().$rows.get(self.0 as usize, $col)) }
+    };
+}
+
+row_handle!(
+    /// Where a public source publishes a court's or series' decisions.
+    CanLiiRoute
+);
 impl CanLiiRoute {
-    /// CanLII jurisdiction path segment (`ca`, `on`, `yk`).
-    pub fn jurisdiction(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.canlii_routes.get(self.0 as usize, 0))
-    }
-
-    /// CanLII database id with its exact casing (`scc`, `fct`, `NBQB`).
-    pub fn database(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.canlii_routes.get(self.0 as usize, 1))
-    }
-
-    /// A series CanLII files under another's abbreviation (`SOR` for the federal regulations a territory kept).
-    pub fn series(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 2))
-    }
-
-    /// How CanLII writes a series' regulation years (`four`, `two`, or `written`).
-    pub fn year(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 3))
-    }
-
-    /// The first year CanLII holds an annual series as enacted.
-    pub fn as_enacted_from(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 4))
-    }
-
-    /// The year of the revision a series' current consolidation replaced.
-    pub fn historical_before(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 5))
-    }
-
-    /// The revision whose own chapters are lettered and whose one supplement's are numbered.
-    pub fn numbered_supplement(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 6))
-    }
-
-    /// Where CanLII files a series' statutes' schedules where not with the statutes (`regu`).
-    pub fn schedules(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.canlii_routes.get(self.0 as usize, 7))
-    }
+    row_fields!(canlii_routes;
+        /// CanLII jurisdiction path segment (`ca`, `on`, `yk`).
+        jurisdiction: str(0),
+        /// CanLII database id with its exact casing (`scc`, `fct`, `NBQB`).
+        database: str(1),
+        /// A series CanLII files under another's abbreviation (`SOR` for the federal regulations a territory kept).
+        series: opt_str(2),
+        /// How CanLII writes a series' regulation years (`four`, `two`, or `written`).
+        year: opt_str(3),
+        /// The first year CanLII holds an annual series as enacted.
+        as_enacted_from: opt_str(4),
+        /// The year of the revision a series' current consolidation replaced.
+        historical_before: opt_str(5),
+        /// The revision whose own chapters are lettered and whose one supplement's are numbered.
+        numbered_supplement: opt_str(6),
+        /// Where CanLII files a series' statutes' schedules where not with the statutes (`regu`).
+        schedules: opt_str(7),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Jurisdiction(u32);
-
-impl From<u32> for Jurisdiction {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Jurisdiction);
 impl Jurisdiction {
-    pub fn id(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.jurisdictions_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn name(self) -> Names {
-        let reg = registry();
-        Names {
-            en: reg.strings.get(reg.jurisdictions_rows.get(self.0 as usize, 1)),
-            fr: reg.opt_str(reg.jurisdictions_rows.get(self.0 as usize, 2)),
-        }
-    }
-
-    pub fn parent(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.jurisdictions_rows.get(self.0 as usize, 3))
-    }
+    row_fields!(jurisdictions_rows;
+        id: str(0),
+        name: names(1, 2),
+        parent: opt_str(3),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Court(u32);
-
-impl From<u32> for Court {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Court);
 impl Court {
-    pub fn id(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.courts_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn name(self) -> Names {
-        let reg = registry();
-        Names {
-            en: reg.strings.get(reg.courts_rows.get(self.0 as usize, 1)),
-            fr: reg.opt_str(reg.courts_rows.get(self.0 as usize, 2)),
-        }
-    }
-
-    pub fn jurisdiction(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.courts_rows.get(self.0 as usize, 3))
-    }
-
-    pub fn level(self) -> CourtLevel {
-        let reg = registry();
-        CourtLevel::from_u32(reg.courts_rows.get(self.0 as usize, 4))
-    }
-
-    pub fn neutral(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.courts_rows.get(self.0 as usize, 5),
-            len: reg.courts_rows.get(self.0 as usize, 6),
-        }
-    }
-
-    pub fn aliases(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.courts_rows.get(self.0 as usize, 7),
-            len: reg.courts_rows.get(self.0 as usize, 8),
-        }
-    }
-
-    pub fn citation_string(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.courts_rows.get(self.0 as usize, 9))
-    }
-
-    pub fn canlii(self) -> Option<CanLiiRoute> {
-        let reg = registry();
-        let idx = reg.courts_rows.get(self.0 as usize, 10);
-        (idx != NONE).then_some(CanLiiRoute(idx))
-    }
-
-    pub fn canlii_fr(self) -> Option<CanLiiRoute> {
-        let reg = registry();
-        let idx = reg.courts_rows.get(self.0 as usize, 11);
-        (idx != NONE).then_some(CanLiiRoute(idx))
-    }
-
-    pub fn canlii_french(self) -> bool {
-        registry().courts_rows.get(self.0 as usize, 12) != 0
-    }
-
-    pub fn canlii_codes(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.courts_rows.get(self.0 as usize, 13),
-            len: reg.courts_rows.get(self.0 as usize, 14),
-        }
-    }
-
-    pub fn canlii_codes_fr(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.courts_rows.get(self.0 as usize, 15),
-            len: reg.courts_rows.get(self.0 as usize, 16),
-        }
-    }
-
-    pub fn canlii_id_code(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.courts_rows.get(self.0 as usize, 17))
-    }
-
-    pub fn caselaw(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.courts_rows.get(self.0 as usize, 18))
-    }
-
-    pub fn start(self) -> Option<u16> {
-        opt_u16(registry().courts_rows.get(self.0 as usize, 19))
-    }
-
-    pub fn end(self) -> Option<u16> {
-        opt_u16(registry().courts_rows.get(self.0 as usize, 20))
-    }
-
-    pub fn parent(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.courts_rows.get(self.0 as usize, 21))
-    }
+    row_fields!(courts_rows;
+        id: str(0),
+        name: names(1, 2),
+        jurisdiction: str(3),
+        level: enum_u32(CourtLevel; 4),
+        neutral: str_slice(5, 6),
+        aliases: str_slice(7, 8),
+        citation_string: opt_str(9),
+        canlii: canlii(10),
+        canlii_fr: canlii(11),
+        canlii_french: bool(12),
+        canlii_codes: str_slice(13, 14),
+        canlii_codes_fr: str_slice(15, 16),
+        canlii_id_code: opt_str(17),
+        caselaw: opt_str(18),
+        start: opt_u16(19),
+        end: opt_u16(20),
+        parent: opt_str(21),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Edition(u32);
-
-impl From<u32> for Edition {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Edition);
 impl Edition {
-    pub fn abbreviation(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.editions_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn start(self) -> Option<u16> {
-        opt_u16(registry().editions_rows.get(self.0 as usize, 1))
-    }
-
-    pub fn end(self) -> Option<u16> {
-        opt_u16(registry().editions_rows.get(self.0 as usize, 2))
-    }
-
-    pub fn numbering(self) -> TableSlice<Numbering> {
-        let reg = registry();
-        TableSlice::new(
-            reg.editions_rows.get(self.0 as usize, 3),
-            reg.editions_rows.get(self.0 as usize, 4),
-        )
-    }
+    row_fields!(editions_rows;
+        abbreviation: str(0),
+        start: opt_u16(1),
+        end: opt_u16(2),
+        numbering: table_slice(Numbering; 3, 4),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Numbering(u32);
-
-impl From<u32> for Numbering {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Numbering);
 impl Numbering {
-    pub fn start(self) -> Option<u16> {
-        opt_u16(registry().numberings_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn end(self) -> Option<u16> {
-        opt_u16(registry().numberings_rows.get(self.0 as usize, 1))
-    }
-
-    pub fn year_volume(self) -> bool {
-        registry().numberings_rows.get(self.0 as usize, 2) != 0
-    }
-
-    pub fn short_year_century(self) -> Option<u16> {
-        opt_u16(registry().numberings_rows.get(self.0 as usize, 3))
-    }
-
-    pub fn edition(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.numberings_rows.get(self.0 as usize, 4))
-    }
-
-    pub fn evidence(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.numberings_rows.get(self.0 as usize, 5))
-    }
+    row_fields!(numberings_rows;
+        start: opt_u16(0),
+        end: opt_u16(1),
+        year_volume: bool(2),
+        short_year_century: opt_u16(3),
+        edition: opt_str(4),
+        evidence: str(5),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Reporter(u32);
-
-impl From<u32> for Reporter {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Reporter);
 impl Reporter {
-    pub fn id(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.reporters_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn name(self) -> Names {
-        let reg = registry();
-        Names {
-            en: reg.strings.get(reg.reporters_rows.get(self.0 as usize, 1)),
-            fr: reg.opt_str(reg.reporters_rows.get(self.0 as usize, 2)),
-        }
-    }
-
-    pub fn kind(self) -> ReporterKind {
-        ReporterKind::from_u32(registry().reporters_rows.get(self.0 as usize, 3))
-    }
-
-    pub fn jurisdiction(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.reporters_rows.get(self.0 as usize, 4))
-    }
-
-    pub fn courts(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.reporters_rows.get(self.0 as usize, 5),
-            len: reg.reporters_rows.get(self.0 as usize, 6),
-        }
-    }
-
-    pub fn default_court(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.reporters_rows.get(self.0 as usize, 7))
-    }
-
-    pub fn editions(self) -> TableSlice<Edition> {
-        let reg = registry();
-        TableSlice::new(
-            reg.reporters_rows.get(self.0 as usize, 8),
-            reg.reporters_rows.get(self.0 as usize, 9),
-        )
-    }
-
-    pub fn variations(self) -> VariationsSlice {
-        let reg = registry();
-        VariationsSlice {
-            start: reg.reporters_rows.get(self.0 as usize, 10),
-            len: reg.reporters_rows.get(self.0 as usize, 11),
-        }
-    }
-
-    pub fn year_volume(self) -> bool {
-        registry().reporters_rows.get(self.0 as usize, 12) != 0
-    }
-
-    pub fn source(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.reporters_rows.get(self.0 as usize, 13))
-    }
-
-    pub fn verified(self) -> bool {
-        registry().reporters_rows.get(self.0 as usize, 14) != 0
-    }
+    row_fields!(reporters_rows;
+        id: str(0),
+        name: names(1, 2),
+        kind: enum_u32(ReporterKind; 3),
+        jurisdiction: opt_str(4),
+        courts: str_slice(5, 6),
+        default_court: opt_str(7),
+        editions: table_slice(Edition; 8, 9),
+        variations: variations(10, 11),
+        year_volume: bool(12),
+        source: str(13),
+        verified: bool(14),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Series(u32);
-
-impl From<u32> for Series {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Series);
 impl Series {
-    pub fn id(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.series_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn name(self) -> Names {
-        let reg = registry();
-        Names {
-            en: reg.strings.get(reg.series_rows.get(self.0 as usize, 1)),
-            fr: reg.opt_str(reg.series_rows.get(self.0 as usize, 2)),
-        }
-    }
-
-    pub fn kind(self) -> SeriesKind {
-        SeriesKind::from_u32(registry().series_rows.get(self.0 as usize, 3))
-    }
-
-    pub fn jurisdiction(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.series_rows.get(self.0 as usize, 4))
-    }
-
-    pub fn abbreviation(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.series_rows.get(self.0 as usize, 5))
-    }
-
-    pub fn variations(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.series_rows.get(self.0 as usize, 6),
-            len: reg.series_rows.get(self.0 as usize, 7),
-        }
-    }
-
-    pub fn language(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.series_rows.get(self.0 as usize, 8))
-    }
-
-    pub fn canlii(self) -> Option<CanLiiRoute> {
-        let reg = registry();
-        let idx = reg.series_rows.get(self.0 as usize, 9);
-        (idx != NONE).then_some(CanLiiRoute(idx))
-    }
+    row_fields!(series_rows;
+        id: str(0),
+        name: names(1, 2),
+        kind: enum_u32(SeriesKind; 3),
+        jurisdiction: str(4),
+        abbreviation: str(5),
+        variations: str_slice(6, 7),
+        language: opt_str(8),
+        canlii: canlii(9),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct VolumeYear(u32);
-
-impl From<u32> for VolumeYear {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(VolumeYear);
 impl VolumeYear {
-    pub fn volume(self) -> u32 {
-        registry().volume_years_rows.get(self.0 as usize, 0)
-    }
-
-    pub fn year(self) -> u16 {
-        registry().volume_years_rows.get(self.0 as usize, 1) as u16
-    }
-
-    pub fn last_year(self) -> Option<u16> {
-        opt_u16(registry().volume_years_rows.get(self.0 as usize, 2))
-    }
+    row_fields!(volume_years_rows;
+        volume: u32(0),
+        year: u16(1),
+        last_year: opt_u16(2),
+    );
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Journal(u32);
-
-impl From<u32> for Journal {
-    fn from(v: u32) -> Self { Self(v) }
-}
-
+row_handle!(Journal);
 impl Journal {
-    pub fn id(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.journals_rows.get(self.0 as usize, 0))
-    }
-
-    pub fn name(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.journals_rows.get(self.0 as usize, 1))
-    }
-
-    pub fn abbreviation(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.journals_rows.get(self.0 as usize, 2))
-    }
-
-    pub fn variations(self) -> StrSlice {
-        let reg = registry();
-        StrSlice {
-            start: reg.journals_rows.get(self.0 as usize, 3),
-            len: reg.journals_rows.get(self.0 as usize, 4),
-        }
-    }
-
-    pub fn jurisdiction(self) -> Option<&'static str> {
-        let reg = registry();
-        reg.opt_str(reg.journals_rows.get(self.0 as usize, 5))
-    }
-
-    pub fn source(self) -> &'static str {
-        let reg = registry();
-        reg.strings.get(reg.journals_rows.get(self.0 as usize, 6))
-    }
-
-    pub fn verified(self) -> bool {
-        registry().journals_rows.get(self.0 as usize, 7) != 0
-    }
-
-    pub fn start(self) -> Option<u16> {
-        opt_u16(registry().journals_rows.get(self.0 as usize, 8))
-    }
-
-    pub fn end(self) -> Option<u16> {
-        opt_u16(registry().journals_rows.get(self.0 as usize, 9))
-    }
-
-    pub fn anchors(self) -> TableSlice<VolumeYear> {
-        let reg = registry();
-        TableSlice::new(
-            reg.journals_rows.get(self.0 as usize, 10),
-            reg.journals_rows.get(self.0 as usize, 11),
-        )
-    }
+    row_fields!(journals_rows;
+        id: str(0),
+        name: opt_str(1),
+        abbreviation: str(2),
+        variations: str_slice(3, 4),
+        jurisdiction: opt_str(5),
+        source: str(6),
+        verified: bool(7),
+        start: opt_u16(8),
+        end: opt_u16(9),
+        anchors: table_slice(VolumeYear; 10, 11),
+    );
 
     /// Whether the journal can have published `volume` in `year`.
     pub fn holds(self, volume: Option<u32>, year: u16) -> bool {
