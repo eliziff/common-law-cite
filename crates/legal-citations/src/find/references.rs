@@ -865,6 +865,15 @@ fn jur_paren_len(s: &str) -> Option<usize> {
     .map(|m| m.end())
 }
 
+fn extend_jur_paren(text: &str, start: usize, end: usize) -> usize {
+    if !text[start..end].ends_with(')') {
+        if let Some(ext) = jur_paren_len(&text[end..]) {
+            return end + ext;
+        }
+    }
+    end
+}
+
 /// "Basic Law, art 104", "Code of Criminal Procedure, art. 627".
 /// Stay on the same line and outside the previous citation.
 fn title_before_pin(text: &str, pos: usize, floor: usize) -> Option<Hit> {
@@ -1000,9 +1009,10 @@ fn provision_reference(
             return None;
         }
         let before_trim = text[..start].trim_end_matches([' ', '\t']);
-        let preceded_by_the = (before_trim.ends_with("the") || before_trim.ends_with("The"))
-            && before_trim.len().checked_sub(4).and_then(|idx| before_trim.as_bytes().get(idx))
-                .is_none_or(|&b| !b.is_ascii_alphanumeric() && b != b'_');
+        let preceded_by_the = before_trim
+            .strip_suffix("the")
+            .or_else(|| before_trim.strip_suffix("The"))
+            .is_some_and(|head| !head.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'));
         if preceded_by_the
             && text[end..].trim_start_matches([' ', '\t']).split(|c: char| !c.is_ascii_alphabetic()).next()
                 .is_some_and(|w| matches!(w,
@@ -1122,10 +1132,8 @@ pub(crate) fn short_form_references(
                 let start = matched.start;
                 if start < min_next { continue; }
                 let mut matched = matched;
-                if ref_authority.is_legislation() && !instrument_noun(name) && !text[start..matched.end].ends_with(')') {
-                    if let Some(ext) = jur_paren_len(&text[matched.end..]) {
-                        matched.end += ext;
-                    }
+                if ref_authority.is_legislation() && !instrument_noun(name) {
+                    matched.end = extend_jur_paren(text, start, matched.end);
                 }
                 let matched_end = matched.end + if text.get(matched.end..).is_some_and(|r| r.starts_with(" case")) { 5 } else { 0 };
                 min_next = matched_end;
@@ -1303,20 +1311,20 @@ pub(crate) fn short_form_references(
                     if w_end > reg_win_end {
                         let before_raw = slice[crate::text::window_start(slice, w_end, 24).max(reg_win_end)..w_end].trim_end();
                         let raw_prev = before_raw.trim_end_matches(|c: char| !c.is_ascii_alphanumeric()).rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or("");
-                        let ok_prev = !raw_prev.is_empty() && (before_raw.ends_with(')') || !raw_prev.as_bytes()[0].is_ascii_lowercase())
-                            && !matches!(raw_prev.to_ascii_lowercase().as_str(),
-                                "the" | "of" | "in" | "to" | "for" | "with" | "by" | "from" | "on" | "at" | "this"
-                                    | "that" | "these" | "those" | "such" | "a" | "an" | "and" | "or" | "under"
-                                    | "pursuant" | "section" | "subsection" | "article" | "rule" | "clause" | "paragraph" | "part");
+                        const STOP_PREV: &[&str] = &[
+                            "the", "of", "in", "to", "for", "with", "by", "from", "on", "at", "this", "that", "these",
+                            "those", "such", "a", "an", "and", "or", "under", "pursuant", "section", "subsection",
+                            "article", "rule", "clause", "paragraph", "part",
+                        ];
+                        let ok_prev = !raw_prev.is_empty()
+                            && (before_raw.ends_with(')') || !raw_prev.as_bytes()[0].is_ascii_lowercase())
+                            && !STOP_PREV.iter().any(|w| raw_prev.eq_ignore_ascii_case(w));
                         if ok_prev {
                             let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);
                             reg_win_end = w_end;
                             crate::reference_names::for_each_registry_title(&slice[w_start..w_end], |rel_s, rel_e| {
                                 let start = range.start + w_start + rel_s;
-                                let mut end = range.start + w_start + rel_e;
-                                if let Some(ext) = (!text[start..end].ends_with(')')).then(|| jur_paren_len(&text[end..])).flatten() {
-                                    end += ext;
-                                }
+                                let end = extend_jur_paren(text, start, range.start + w_start + rel_e);
                                 if text[start..end].as_bytes().iter().any(|&b| matches!(b, b' ' | b'\t' | b'\n')) && !taken.overlaps(&(start..end)) {
                                     try_push_tail_reference(text, start..end, range.end, Authority::Statute, "short_form_reference", false, is_stat_pin, &mut taken, &mut found);
                                 }
@@ -1331,26 +1339,30 @@ pub(crate) fn short_form_references(
                         let before = slice[line_start..year_start].trim_end_matches([' ', '\t']);
                         let is_author_word = |w: &str| w.chars().count() >= 3 && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
                             && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'));
-                        let (mut pos, mut words_rev) = (before.len(), Vec::new());
-                        while pos > 0 && words_rev.len() < 4 {
+                        let (mut pos, mut words_rev, mut nw) = (before.len(), [(0usize, 0usize); 4], 0usize);
+                        while pos > 0 && nw < 4 {
                             let w_end = pos;
                             while pos > 0 && !matches!(before.as_bytes()[pos - 1], b' ' | b'\t') { pos -= 1; }
-                            words_rev.push((pos, w_end));
+                            words_rev[nw] = (pos, w_end);
+                            nw += 1;
                             while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') { pos -= 1; }
                         }
-                        let cite_start_rel = match words_rev.as_slice() {
+                        let cite_start_rel = match &words_rev[..nw] {
                             [(s0, e0), (s1, e1), (s2, e2), ..] if matches!(&before[*s0..*e0], "al." | "al") && &before[*s1..*e1] == "et" && is_author_word(&before[*s2..*e2]) => line_start + *s2,
                             [(s0, e0), (s1, e1), (s2, e2), ..] if is_author_word(&before[*s0..*e0]) && matches!(&before[*s1..*e1], "and" | "&" | "et") && is_author_word(&before[*s2..*e2]) => line_start + *s2,
                             [(s0, e0), ..] if is_author_word(&before[*s0..*e0]) => line_start + *s0,
                             _ => continue,
                         };
                         let first_end = slice[cite_start_rel..year_start].find(|c: char| c.is_whitespace()).map_or(year_start, |i| cite_start_rel + i);
-                        let bad_first = matches!(slice[cite_start_rel..first_end].to_ascii_lowercase().as_str(),
-                            "january" | "february" | "march" | "april" | "may" | "june" | "july" | "august" | "september"
-                                | "october" | "november" | "december" | "spring" | "summer" | "fall" | "autumn" | "winter"
-                                | "budget" | "act" | "order" | "report" | "notice" | "bill" | "part" | "section" | "chapter"
-                                | "rule" | "canada" | "alberta" | "ontario" | "quebec" | "manitoba" | "saskatchewan"
-                                | "since" | "until" | "after" | "before" | "between" | "around" | "circa");
+                        const BAD_FIRST: &[&str] = &[
+                            "january", "february", "march", "april", "may", "june", "july", "august", "september",
+                            "october", "november", "december", "spring", "summer", "fall", "autumn", "winter", "budget",
+                            "act", "order", "report", "notice", "bill", "part", "section", "chapter", "rule", "canada",
+                            "alberta", "ontario", "quebec", "manitoba", "saskatchewan", "since", "until", "after",
+                            "before", "between", "around", "circa",
+                        ];
+                        let first_word = &slice[cite_start_rel..first_end];
+                        let bad_first = BAD_FIRST.iter().any(|w| first_word.eq_ignore_ascii_case(w));
                         let (start, end) = (range.start + cite_start_rel, range.start + year_end);
                         if !bad_first && !taken.overlaps(&(start..end)) && has_local_legal_context(start, end, &taken) {
                             try_push_tail_reference(text, start..end, range.end, Authority::Journal, "author_year_reference", false, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);

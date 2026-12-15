@@ -370,7 +370,7 @@ fn air_court(fields: &crate::model::Fields, span: &str) -> Option<String> {
             if middle.len() >= 2
                 && middle
                     .last()
-                    .is_some_and(|w| matches!(w.to_ascii_lowercase().as_str(), "page" | "p." | "p"))
+                    .is_some_and(|w| ["page", "p.", "p"].iter().any(|k| w.eq_ignore_ascii_case(k)))
             {
                 middle = &middle[..middle.len() - 1];
             }
@@ -432,8 +432,7 @@ fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
             Some(finish_key(&["reporter", &component, &y, &page]))
         }
     } else {
-        let v = volume?;
-        Some(finish_key(&["reporter", &component, &v, &page]))
+        Some(finish_key(&["reporter", &component, &volume?, &page]))
     }
 }
 

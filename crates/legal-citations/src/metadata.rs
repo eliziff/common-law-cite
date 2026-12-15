@@ -1275,17 +1275,18 @@ pub(crate) fn parenthesized_pinpoints(
     let inner_end = part.span.end.saturating_sub(1);
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
-    let lower = trimmed.to_ascii_lowercase();
-    let tail_ok = ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"].iter().any(|p| lower.starts_with(p))
-        || (allow_leg && ["section ", "sec ", "sec.", "article ", "art ", "art.", "s ", "s."].iter().any(|p| lower.starts_with(p)));
+    let starts_ci = |p: &str| trimmed.get(..p.len()).is_some_and(|head| head.eq_ignore_ascii_case(p));
+    let starts_any = |prefixes: &[&str]| prefixes.iter().any(|p| starts_ci(p));
+    let tail_ok = starts_any(&["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"])
+        || (allow_leg && starts_any(&["section ", "sec ", "sec.", "article ", "art ", "art.", "s ", "s."]));
     let any_ok = tail_ok || (!strict_tail
-        && ["s ", "ss ", "sec", "art", "[", "see [", "see at "].iter().any(|p| lower.starts_with(p)));
+        && starts_any(&["s ", "ss ", "sec", "art", "[", "see [", "see at "]));
     if !any_ok {
         return None;
     }
     let trimmed_start = inner_start + (inner.len() - trimmed.len());
-    let saw_see = lower.starts_with("see ");
-    let lead = ["see ", "at "].into_iter().find(|p| lower.starts_with(p)).map_or(0, |p| p.trim_end().len());
+    let saw_see = starts_ci("see ");
+    let lead = if saw_see { 3 } else if starts_ci("at ") { 2 } else { 0 };
     let scan_start = trimmed_start + lead;
     let (pinpoints, phrase_start, end) = pinpoint_group(text, scan_start, inner_end, true)
         .map(|(pins, phrase)| (pins, if saw_see { phrase.start } else { trimmed_start }, phrase.end))

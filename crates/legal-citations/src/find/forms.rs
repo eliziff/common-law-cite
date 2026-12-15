@@ -1720,18 +1720,11 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
         "Cth", "NSW", "Vic", "Qld", "Tas", "ACT", "Scot", "Wales", "Imp", "Ire",
         "SA", "WA", "NT", "NZ", "NI", "UK",
     ];
-    for code in CODES {
-        if let Some(rest) = after_ws.strip_prefix(code) {
-            if rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
-                continue;
-            }
-            let two_ascii_upper = code.bytes().filter(|b| b.is_ascii_alphabetic()).count() == 2
-                && code.bytes().all(|b| b.is_ascii_uppercase() || b == b'.');
-            if two_ascii_upper
-                && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())
-            {
-                continue;
-            }
+    if let Some(code) = match_code(after_ws, CODES, false) {
+        let rest = &after_ws[code.len()..];
+        let two_ascii_upper = code.bytes().filter(|b| b.is_ascii_alphabetic()).count() == 2
+            && code.bytes().all(|b| b.is_ascii_uppercase() || b == b'.');
+        if !(two_ascii_upper && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())) {
             return Some(start + code.len());
         }
     }
@@ -1775,10 +1768,10 @@ pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usiz
     let Some(reading) = anchor.reading.as_mut() else { return };
     let tail = value.get(anchor.span.end..limit.min(crate::text::line_window_end(value, anchor.span.end, 16))).unwrap_or("");
     if reading.format == Some(crate::Format::Neutral) {
-        let Some(series) = reading.fields.series.clone() else { return };
         let after = tail.trim_start_matches([' ', '\t']);
         let ws = tail.len() - after.len();
         if ws == 0 { return; }
+        let Some(series) = reading.fields.series.clone() else { return };
         const DIVS: &[&str] = &[
             "Admin", "Admlty", "Ch", "Comm", "Fam", "KB", "QB", "TCC", "Pat",
             "IPEC", "SCCO", "AAC", "IAC", "LC", "GRC", "TC", "B", "Costs", "Mercantile",

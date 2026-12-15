@@ -157,10 +157,9 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         anchors.extend(additional);
         anchors.sort_by_key(|anchor| anchor.span.start);
     }
-    let ends: Vec<usize> = anchors.iter().map(|a| a.span.start).collect();
-    for (idx, anchor) in anchors.iter_mut().enumerate() {
-        let next_start = ends.get(idx + 1).copied().unwrap_or(value.len());
-        super::forms::extend_cw_court_code(value, anchor, next_start);
+    for idx in 0..anchors.len() {
+        let next_start = anchors.get(idx + 1).map_or(value.len(), |a| a.span.start);
+        super::forms::extend_cw_court_code(value, &mut anchors[idx], next_start);
     }
     // A (year) volume publication page block keeps the family its publication
     // names, as one holding a citation core does above, so it is styled as that

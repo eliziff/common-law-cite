@@ -350,17 +350,10 @@ pub(crate) fn from_form(
         }
         "court_file_grammar" if form_id == "cite.ca.court-file" => {
             let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "court_file_grammar");
-            reading.fields.docket = get("docket")
-                .or_else(|| get("commercial_docket"))
-                .or_else(|| get("tribunal_docket"))
-                .or_else(|| get("fc_docket"))
-                .or_else(|| get("action_docket"))
-                .or_else(|| get("estate_docket"))
-                .or_else(|| get("auc_docket"))
-                .or_else(|| get("soquij"))
-                .or_else(|| get("decision"))
-                .or_else(|| get("order_docket"))
-                .or_else(|| get("oipc_order"));
+            reading.fields.docket = [
+                "docket", "commercial_docket", "tribunal_docket", "fc_docket", "action_docket",
+                "estate_docket", "auc_docket", "soquij", "decision", "order_docket", "oipc_order",
+            ].into_iter().find_map(&get);
             reading.jurisdiction = Some("ca".to_owned());
             Some(reading)
         }
@@ -449,23 +442,22 @@ pub(crate) fn from_form(
                     .and_then(|head| head.split_whitespace().nth(1)).map(str::to_owned);
                 return Some(reading);
             }
-            if let Some(committee) = get("committee") {
-                let mut reading = parl(Authority::ParliamentaryPaper);
-                reading.fields.body = Some(committee);
-                reading.fields.year = get("committee_sitting").as_deref().and_then(last_year);
-                return Some(reading);
-            }
             if let Some(short_bill) = get("short_bill") {
                 let mut reading = parl(Authority::Bill);
                 reading.fields.bill = short_bill.split(',').next().map(str::trim).map(str::to_owned);
                 reading.fields.year = last_year(&short_bill);
                 return Some(reading);
             }
-            if let Some(official_record) = get("official_record") {
-                let mut reading = parl(Authority::Debate);
-                reading.fields.body = Some(official_record);
-                reading.fields.year = get("official_sitting").as_deref().and_then(last_year);
-                return Some(reading);
+            for (body_key, sit_key, auth) in [
+                ("committee", "committee_sitting", Authority::ParliamentaryPaper),
+                ("official_record", "official_sitting", Authority::Debate),
+            ] {
+                if let Some(body) = get(body_key) {
+                    let mut reading = parl(auth);
+                    reading.fields.body = Some(body);
+                    reading.fields.year = get(sit_key).as_deref().and_then(last_year);
+                    return Some(reading);
+                }
             }
             let mut reading = parl(Authority::Debate);
             let body = format!("{}{}", get_raw("body").unwrap_or(""), get_raw("record").unwrap_or(""));
@@ -797,15 +789,12 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
 /// Shared reading builder for regional report regexes capturing `year`, `vol`/`vol_bare`, `rep`, `page`, and optional `open`.
 fn report_caps_reading(caps: &Captures<'_>, year_group: &str, reason: &'static str, jurisdiction: &str) -> Reading {
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
-    reading.open = caps.name("open").map(|m| m.as_str().to_owned());
+    reading.open = group(caps, "open");
     reading.bracketed = reading.open.as_deref() == Some("[");
-    reading.fields.year = caps.name(year_group).or_else(|| caps.name("year2")).map(|m| m.as_str().to_owned());
-    reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());
-    reading.fields.reporter = caps
-        .name("rep")
-        .map(|m| m.as_str().to_owned())
-        .or_else(|| caps.name("ilr_court").map(|m| format!("ILR {}", m.as_str().trim())));
-    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+    reading.fields.year = group(caps, year_group).or_else(|| group(caps, "year2"));
+    reading.fields.volume = group(caps, "vol").or_else(|| group(caps, "vol_bare"));
+    reading.fields.reporter = group(caps, "rep").or_else(|| group(caps, "ilr_court").map(|c| format!("ILR {c}")));
+    reading.fields.page = group(caps, "page");
     reading.jurisdiction = Some(jurisdiction.to_owned());
     reading
 }
@@ -852,7 +841,7 @@ fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     if middle.len() >= 2
         && middle
             .last()
-            .is_some_and(|w| matches!(w.to_ascii_lowercase().as_str(), "page" | "p." | "p"))
+            .is_some_and(|w| ["page", "p.", "p"].iter().any(|k| w.eq_ignore_ascii_case(k)))
     {
         middle = &middle[..middle.len() - 1];
     }
@@ -876,9 +865,9 @@ fn parse_ph_statute(core: &str, authority: Authority, reason: &'static str) -> O
         r"^(?P<series>R\.?A\.?|Republic\s+Act|E\.?O\.?|Executive\s+Order|P\.?D\.?|Presidential\s+Decree|B\.?P\.?|C\.?A\.?)\s*(?:Blg\.?\s*)?(?:No\.?\s*)?(?P<chapter>\d{1,6})(?:\s+of\s+(?P<year>(?:19|20)\d{2}))?$"
     ).captures(core.trim())?;
     let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);
-    reading.fields.series = caps.name("series").map(|m| m.as_str().to_owned());
-    reading.fields.chapter = caps.name("chapter").map(|m| m.as_str().to_owned());
-    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+    reading.fields.series = group(&caps, "series");
+    reading.fields.chapter = group(&caps, "chapter");
+    reading.fields.year = group(&caps, "year");
     reading.jurisdiction = Some("ph".to_owned());
     Some(reading)
 }

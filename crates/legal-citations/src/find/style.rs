@@ -374,19 +374,17 @@ pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) ->
     if start < title_end {
         return start;
     }
-    let slice = &text[floor..title_end];
-    let trimmed = slice.trim_end_matches(|c: char| c == ',' || javascript_whitespace(c));
-    if trimmed.is_empty() {
+    let trimmed_end = floor + text[floor..title_end].trim_end_matches(|c: char| c == ',' || javascript_whitespace(c)).len();
+    if trimmed_end == floor {
         return core_start;
     }
-    let local_floor = styled_floor(text, floor, floor + trimmed.len());
-    let tail = &trimmed[local_floor - floor..];
+    let local_floor = styled_floor(text, floor, trimmed_end);
+    let tail = &text[local_floor..trimmed_end];
     let treaty_re = crate::text::re_static!(
         r"\b(?:(?:International|Optional|Additional|United\s+Nations|European|Inter-American|American|African|Revised|Universal)\s+)?(?:Covenant|Convention|Treaty|Protocol|Charter|Agreement|Accord|Declaration)\s+(?:of|on|for|to|between|concerning|[Ee]stablishing|relating\s+to|regarding)\s+(?:(?:\p{Lu}[\p{L}\p{M}'’-]*|of|the|and|&|for|to|on|in|all|forms|establishing|including|between)(?:,\s+|\s+|$)){1,18}$"
     );
     if let Some(m) = treaty_re.find_iter(tail).last() {
-        let cand = local_floor + m.start();
-        if let Some(clean) = style_span_start(text, cand, floor + trimmed.len()) {
+        if let Some(clean) = style_span_start(text, local_floor + m.start(), trimmed_end) {
             if clean < title_end {
                 return clean;
             }
