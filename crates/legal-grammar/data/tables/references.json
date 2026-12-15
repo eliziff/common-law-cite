@@ -2027,10 +2027,10 @@
     },
     {
       "id": "ref.registry.hint-start",
-      "pattern": "^\\s*([^,;]+?)(?:\\s*,?\\s*(?:supra|above)\\s+|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
+      "pattern": "^\\s*([^,;]+?)(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
       "flags": "i",
       "canonical": {},
-      "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
+      "provenance": "Authored: 'above note N', 'above n N' (AGLC), OSCOLA '(n N)', 'op. cit. n.N', 'loc. cit. n.N', and French 'précité, note N' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
       "vectors": [
         {
           "input": "Stratas 2017, above note 6 at 7",
@@ -2049,6 +2049,14 @@
           "groups": {}
         },
         {
+          "input": "Rackley, op. cit. n.10",
+          "groups": {}
+        },
+        {
+          "input": "Dupont, précité, note 4",
+          "groups": {}
+        },
+        {
           "input": "Jordan, supra",
           "groups": null
         }
@@ -2056,10 +2064,10 @@
     },
     {
       "id": "ref.registry.hint-any",
-      "pattern": "([^,;]+?)(?:\\s*,?\\s*(?:supra|above)\\s+|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
+      "pattern": "([^,;]+?)(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
       "flags": "i",
       "canonical": {},
-      "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
+      "provenance": "Authored: 'above note N', 'above n N' (AGLC), OSCOLA '(n N)', 'op. cit. n.N', 'loc. cit. n.N', and French 'précité, note N' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
       "vectors": [
         {
           "input": "See also Wiliams & Bizup, above note 6 at 42",
@@ -2071,6 +2079,10 @@
         },
         {
           "input": "See also Prest (n 6) at [12]",
+          "groups": {}
+        },
+        {
+          "input": "Hunter, McGlynn and Rackley, op. cit. n.10",
           "groups": {}
         }
       ]

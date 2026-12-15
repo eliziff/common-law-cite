@@ -686,6 +686,15 @@ impl<'a, 't> Resolver<'a, 't> {
             })
             .collect::<Vec<_>>();
         let (target, reason) = self.name_in_registry(&hint, registry, &candidates, true);
+        let (target, reason) = if target.is_none() && is_leg_ref && matches!(reason, "no_match" | "safe_name_abstain" | "ambiguous_name") {
+            match self.year_qualified_legislation(position, &hint, &candidates) {
+                UniqueAuth::One(auth) => (Some(auth), "name_only"),
+                UniqueAuth::Many => (None, "ambiguous_name"),
+                UniqueAuth::None => (target, reason),
+            }
+        } else {
+            (target, reason)
+        };
         if let Some(authority) = target {
             let hint_years = explicit_years(&hint);
             if !hint_years.is_empty() && is_leg_ref {
@@ -831,17 +840,19 @@ impl<'a, 't> Resolver<'a, 't> {
         }).collect::<Vec<_>>();
         let (resource, reason) = short_forms::resolve_name(hint, &pool);
         if let Some(Target::Authority(authority)) = resource {
+            let two_party = two_party_status(&hw, authority, candidates, self);
+            if two_party == TwoParty::Mismatch {
+                return (None, "two_party_mismatch");
+            }
             if case_name_reference && !self.linking.name_matching
                 && !matches!(reason, "exact_sf" | "bracket_definition" | "verbatim")
+                && two_party != TwoParty::Match
                 && !(hw.len() >= 2 && candidates.iter().any(|&(id, other)| id == authority && self.name_words(other).iter().any(|name| contains_words(name, &hw))))
             {
                 return (None, "safe_name_abstain");
             }
             if !matches!(reason, "exact_sf" | "bracket_definition") && self.legislation_modifier_mismatch(hint, authority, candidates) {
                 return (None, "legislation_modifier_mismatch");
-            }
-            if two_party_mismatch(&hw, authority, candidates, self) {
-                return (None, "two_party_mismatch");
             }
             return (Some(authority), "name_only");
         }
@@ -998,7 +1009,85 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         (!matches_reporter(prev_cite, reporters)).then_some(authority)
     }
+
+    /// Resolve a year-qualified generic legislative short form ("1972 Act", "Act of 1939",
+    /// "2010 Regulations", "1998 Rules") to the unique earlier legislative authority of that year
+    /// and compatible instrument kind.
+    fn year_qualified_legislation(&self, position: usize, hint: &str, candidates: &[(usize, usize)]) -> UniqueAuth {
+        let years = explicit_years(hint);
+        let [year] = years.as_slice() else { return UniqueAuth::None };
+        let hw = words(hint);
+        let core: Vec<&str> = hw.iter().map(String::as_str)
+            .filter(|w| !matches!(*w, "the" | "of" | "in" | "no") && !w.bytes().all(|b| b.is_ascii_digit()))
+            .collect();
+        let [noun] = core.as_slice() else { return UniqueAuth::None };
+        let matches_noun = |c: &Citation| match *noun {
+            "act" | "statute" | "law" => c.authority == crate::Authority::Statute
+                && !citation_title_has_any(c, &["acts", "directive", "regulation", "regulations", "rule", "rules"]),
+            "regulation" | "regulations" => c.authority == crate::Authority::Regulation
+                || citation_title_has_any(c, &["regulation", "regulations"]),
+            "rule" | "rules" => c.authority == crate::Authority::CourtRule
+                || citation_title_has_any(c, &["rule", "rules"]),
+            "order" => citation_title_has_any(c, &["order"]),
+            "ordinance" => citation_title_has_any(c, &["ordinance", "ordinances"]),
+            "code" => c.format == Some(crate::Format::Code) || citation_title_has_any(c, &["code"]),
+            "constitution" => c.authority == crate::Authority::Constitution || citation_title_has_any(c, &["constitution"]),
+            "charter" | "charte" => citation_title_has_any(c, &["charter", "charte"]),
+            "directive" => citation_title_has_any(c, &["directive"]),
+            "bill" => citation_title_has_any(c, &["bill"]),
+            _ => false,
+        };
+        let has_year = |c: &Citation| {
+            c.fields.year_number.and_then(|y| u16::try_from(y).ok()) == Some(*year)
+                || explicit_years(&c.span.text).contains(year)
+                || c.style.as_ref().is_some_and(|s| explicit_years(&s.text).contains(year))
+        };
+        let found = collect_unique_auth(
+            candidates.iter().copied()
+                .filter(|&(_, other)| {
+                    let c = &self.citations[other];
+                    c.authority.is_legislation() && has_year(c) && matches_noun(c)
+                })
+                .map(|(auth, _)| auth),
+        );
+        let UniqueAuth::One(auth) = found else { return found };
+        // Guard against an earlier unparsed statute of the same year and noun in the prefix
+        // (e.g. another "… Act, 1935" or "… Rules, 1965" cited without formal chapter/number).
+        if let Some(prefix) = self.text.and_then(|t| t.get(..self.citations[position].span.start)) {
+            let year_str = year.to_string();
+            let auth_words: std::collections::HashSet<String> = self.authority_members.get(&auth)
+                .into_iter().flatten()
+                .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
+                .flatten().flat_map(words).collect();
+            let mut off = 0usize;
+            while let Some(rel) = prefix[off..].find(&year_str) {
+                let at = off + rel;
+                let before = &prefix[crate::text::window_start(prefix, at, 48)..at];
+                let mut toks = before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).rev();
+                let maybe_noun = toks.next().filter(|w| w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no")).and_then(|_| toks.next())
+                    .or_else(|| before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).next_back());
+                if maybe_noun.is_some_and(|w| w.eq_ignore_ascii_case(noun)) {
+                    let prev_cap = before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).rev()
+                        .skip_while(|w| w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no") || w.eq_ignore_ascii_case(noun))
+                        .next();
+                    if let Some(cap) = prev_cap {
+                        if cap.len() >= 3 && cap.as_bytes()[0].is_ascii_uppercase()
+                            && !matches!(cap, "The" | "This" | "That" | "Said" | "Same" | "Amended" | "Principal")
+                            && !auth_words.contains(&cap.to_ascii_lowercase())
+                        {
+                            return UniqueAuth::Many;
+                        }
+                    }
+                }
+                off = at + year_str.len();
+            }
+        }
+        UniqueAuth::One(auth)
+    }
 }
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum TwoParty { None, Match, Mismatch }
 
 fn matches_reporter(citation: &Citation, reporters: &[(Option<&str>, String)]) -> bool {
     reporter_readings(citation).iter().any(|(id, surface)| {
@@ -1140,14 +1229,15 @@ pub(super) fn contrasts_with_dated_version(text: Option<&str>, end: usize, name:
     hw.len() >= 2 && after_words.windows(hw.len()).any(|w| w == hw.as_slice())
 }
 
-/// Whether `hint_words` is a two-party case name (`A v B`) that contradicts every candidate
-/// member of `authority` (e.g. `Page v Page` vs `Page v Hull-Moody`).
-fn two_party_mismatch(
+/// Compare a two-party case name (`A v B`) against every case candidate of `authority`:
+/// `Match` when both sides match a candidate's left/right of `v`, `Mismatch` when every two-party
+/// candidate contradicts it, and `None` otherwise.
+fn two_party_status(
     hint_words: &[String], authority: usize, candidates: &[(usize, usize)], resolver: &Resolver<'_, '_>,
-) -> bool {
-    let Some(v_pos) = hint_words.iter().position(|w| w == "v") else { return false };
+) -> TwoParty {
+    let Some(v_pos) = hint_words.iter().position(|w| w == "v") else { return TwoParty::None };
     let (left, right) = (&hint_words[..v_pos], &hint_words[v_pos + 1..]);
-    if left.is_empty() || right.is_empty() { return false; }
+    if left.is_empty() || right.is_empty() { return TwoParty::None; }
     let side_ok = |q: &[String], c: &[String]| q.iter().any(|w| w.len() >= 2 && c.contains(w)) || (q.len() == 1 && c.contains(&q[0]));
     let mut saw_two_party_case = false;
     for &(_, pos) in candidates.iter().filter(|&&(auth, pos)| auth == authority && resolver.citations[pos].authority == crate::Authority::Case) {
@@ -1155,9 +1245,9 @@ fn two_party_mismatch(
             let Some(cv) = name_w.iter().position(|w| w == "v") else { continue };
             saw_two_party_case = true;
             if side_ok(left, &name_w[..cv]) && side_ok(right, &name_w[cv + 1..]) {
-                return false;
+                return TwoParty::Match;
             }
         }
     }
-    saw_two_party_case
+    if saw_two_party_case { TwoParty::Mismatch } else { TwoParty::None }
 }

@@ -1038,12 +1038,25 @@ impl<'a, 't> Resolver<'a, 't> {
                     }
                 }
                 Form::Supra => self.resolve_supra_text(written, &history.records, range.map(|note| note.sequence), Some(position)),
-                // A work's own short form written after it: the work that defines it, whatever kind of work.
+                // A work's own short form written after it: the work that defines it, whatever kind of work;
+                // fall back to general name and undated-legislation resolution when no explicit short form matched.
                 Form::Reference if citation.reasons.iter().any(|reason| reason.starts_with("short_form_")) => {
                     let target = citation.short_name.as_deref()
                         .and_then(|name| short_forms::resolve_named(name, &history.records))
                         .filter(|target| !self.linking.locators || self.locator_fits(&citation.pinpoints, target, true));
-                    (target, if target.is_some() { "short_form" } else { "short_form_unmatched" }, None)
+                    if target.is_some() {
+                        (target, "short_form", None)
+                    } else {
+                        let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
+                        if authority.is_some() {
+                            (authority.map(Target::Authority), reason, None)
+                        } else if matches!(reason, "no_match" | "ambiguous_name") {
+                            let (intro, intro_reason, note) = self.resolve_named_leg_intro(position, "short_form_unmatched");
+                            (intro, intro_reason, note)
+                        } else {
+                            (None, "short_form_unmatched", None)
+                        }
+                    }
                 }
                 Form::Reference if is_bare_locator(citation) => {
                     let (target, reason) = self.bare_locator_target(position, history);
@@ -1252,7 +1265,13 @@ impl<'a, 't> Resolver<'a, 't> {
             .then(|| specific_legislation_key(citation)).flatten()
         else { return (None, reason, None); };
         let key_words: Vec<&str> = key.split_whitespace().collect();
-        if self.done_leg_full.iter().any(|&other| self.name_words(other).iter().any(|nw| key_words.iter().all(|kw| nw.iter().any(|w| w == kw)))) {
+        let key_has_act = key_words.iter().any(|&w| matches!(w, "act" | "acts" | "bill" | "statute" | "statutes"));
+        if self.done_leg_full.iter().any(|&other| {
+            self.name_words(other).iter().any(|nw| {
+                key_words.iter().all(|kw| nw.iter().any(|w| w == kw))
+                    && (key_has_act || !nw.iter().any(|w| matches!(w.as_str(), "act" | "acts" | "bill")))
+            })
+        }) {
             return (None, reason, None);
         }
         let Some(&(first_idx, first_pos)) = self.named_leg_intros.get(&key) else {
@@ -1340,7 +1359,12 @@ impl<'a, 't> Resolver<'a, 't> {
                     if no_conflict {
                         if let Some(&(first_idx, first_pos)) = self.bare_foundational_intros.get(key) {
                             let first_cite = &self.citations[first_pos];
-                            let loc_ok = citation.pinpoints.first()
+                            let same_prov_family = match (citation.pinpoints.first().map(|p| p.kind), first_cite.pinpoints.first().map(|p| p.kind)) {
+                                (Some(PinpointKind::Article), Some(PinpointKind::Section | PinpointKind::Subsection))
+                                | (Some(PinpointKind::Section | PinpointKind::Subsection), Some(PinpointKind::Article)) => false,
+                                _ => true,
+                            };
+                            let loc_ok = same_prov_family && citation.pinpoints.first()
                                 .is_none_or(|p| self.citation_fits(p, first_cite, true));
                             if loc_ok && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), key) {
                                 return (Some(first_idx), "foundational_legislation_first");
@@ -1540,6 +1564,16 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
     }
     let ws = names::words(trimmed);
     if ws.len() < 2 { return None; }
+    // Subdivision phrases ("Sixth Schedule to the Constitution", "Part IV of the Act")
+    // locate a part of another instrument rather than naming a distinct statute.
+    if ws.windows(2).any(|pair| {
+        matches!(pair[1].as_str(), "to" | "of")
+            && matches!(pair[0].as_str(),
+                "schedule" | "schedules" | "part" | "parts" | "chapter" | "chapters"
+                    | "division" | "subdivision" | "appendix" | "annex" | "annexure" | "preamble")
+    }) {
+        return None;
+    }
     let is_leg_noun = |w: &str| matches!(w,
         "act" | "acts" | "code" | "codes" | "constitution" | "charter" | "charte"
             | "convention" | "treaty" | "covenant" | "protocol" | "rules" | "rule"

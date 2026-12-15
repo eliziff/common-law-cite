@@ -663,6 +663,39 @@ fn repeated_undated_named_legislation_resolves_to_first_mention() {
     let e0 = out3.iter().find(|c| c.span.text.contains("Article 6")).expect("first ECHR");
     let e1 = out3.iter().find(|c| c.span.text.contains("Article 8")).expect("bare Convention");
     assert_eq!(e1.antecedent, Some(e0.index));
+
+    // Incompatible provision families ("Article" vs "section") on bare Constitution do not cross-link.
+    let text4 = "Article 24 of the Constitution applies. Under section 82 of the Constitution, the rule differed.";
+    let out4 = legal_citations::extract(text4, &opts);
+    let k1 = out4.iter().find(|c| c.span.text.contains("section 82")).expect("section 82");
+    assert_eq!(k1.antecedent, None);
+}
+
+#[test]
+fn year_qualified_statutes_and_two_party_case_names_resolve_safely() {
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let text = concat!(
+        "See the European Communities Act 1972 and the Offences Against the State Act 1939. ",
+        "Section 3(2) of the 1972 Act and s. 21 of the Act of 1939 apply. ",
+        "In Bone and Another v Seale [1975] 1 WLR 797, damages were assessed. ",
+        "See Bone v Seale at 803."
+    );
+    let out = legal_citations::extract(text, &opts);
+    let act72 = out.iter().find(|c| c.full_span.text.contains("European Communities Act 1972")).expect("1972 Act full");
+    let act39 = out.iter().find(|c| c.full_span.text.contains("Offences Against the State Act 1939")).expect("1939 Act full");
+    let ref72 = out.iter().find(|c| c.full_span.text.contains("3(2)")).expect("ref 1972");
+    let ref39 = out.iter().find(|c| c.full_span.text.contains("21")).expect("ref 1939");
+    assert_eq!(ref72.antecedent, Some(act72.index));
+    assert_eq!(ref39.antecedent, Some(act39.index));
+    let bone_full = out.iter().find(|c| c.full_span.text.contains("WLR 797")).expect("Bone full");
+    let bone_ref = out.iter().find(|c| c.full_span.text.contains("Bone v Seale")).expect("Bone ref");
+    assert_eq!(bone_ref.antecedent, Some(bone_full.index));
+
+    // Ambiguous when two statutes share the same year.
+    let ambig = "See the Finance Act 1972 and the European Communities Act 1972. Section 3 of the 1972 Act applies.";
+    let out_ambig = legal_citations::extract(ambig, &opts);
+    let ref_ambig = out_ambig.iter().find(|c| c.full_span.text.contains("Section 3")).expect("ambig 1972 ref");
+    assert_eq!(ref_ambig.antecedent, None);
 }
 
 #[test]
