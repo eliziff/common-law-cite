@@ -790,9 +790,31 @@ impl<'a, 't> Resolver<'a, 't> {
                     self.resolve_supra_text(clause, &history.records[..prior_records], Some(range.sequence), Some(position))
                 })
             });
-            let own = own.or_else(|| before.filter(|_| citation.form == Form::Ibid).map(|other| match self.resolved[other] {
-                Some(target) => (Some(target), "ibid_previous", None),
-                None => (None, "ibid_after_unresolved", None),
+            let own = own.or_else(|| before.filter(|_| citation.form == Form::Ibid).map(|other| {
+                let between = part.text.get(
+                    self.citations[other].full_span.end.saturating_sub(part.start)
+                        ..citation.span.start.saturating_sub(part.start),
+                ).unwrap_or("");
+                let intervening_semi = between.split_once(';').is_some_and(|(_, after)| {
+                    let b = after.as_bytes();
+                    crate::text::has_year_bytes(b)
+                        || after.split(['"', '\u{201c}', '\u{2018}']).nth(1).is_some_and(|q| q.len() >= 10)
+                });
+                if intervening_semi {
+                    return (None, "ibid_intervening_authority", None);
+                }
+                match self.resolved[other] {
+                    Some(target)
+                        if self.linking.locators
+                            && !citation.pinpoints.is_empty()
+                            && self.source_origins.get(&target).is_none_or(|&p| self.citation_part(p))
+                            && !self.locator_fits(&citation.pinpoints, &target, true) =>
+                    {
+                        (None, "ibid_locator_conflict", None)
+                    }
+                    Some(target) => (Some(target), "ibid_previous", None),
+                    None => (None, "ibid_after_unresolved", None),
+                }
             }));
             let found = own.or_else(|| matches!(citation.form, Form::Supra | Form::Ibid).then_some(part_result).flatten());
             let record = several_full && citation.form == Form::Full;

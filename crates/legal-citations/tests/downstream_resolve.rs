@@ -2120,3 +2120,21 @@ fn iteration13_uk_si_cw_bracket_dockets_and_nobiliary_particles() {
     assert!(has("R (Preservation Ltd) v Greater Manchester Magistrates’ Court", Some("R (Preservation Ltd) v Greater Manchester Magistrates’ Court"), None), "{out:#?}");
     assert!(has("[1979] HKLR 214", Some("de Lasala v de Lasala"), None), "{out:#?}");
 }
+
+#[test]
+fn iteration14_compound_legislative_locators_and_ibid_guards() {
+    let text = concat!(
+        "See section 252(2) and Schedule 9 of the Securities Ordinance 1995.\n",
+        "Under Annex VIII, Art. 11(2) of the Staff Regulations and Schedules 3, 4 and 5 and Part 1 of the Companies Act 1985.\n",
+        "Also section 58[2] and [5] of the Criminal Code 1995.\n",
+        "1. Smith v Jones [2020] UKSC 1; Doe, Unpublished Notes (2022); ibid at 12.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has_pin = |pin: &str| out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some(pin));
+    assert!(has_pin("section 252(2) and Schedule 9"), "{out:#?}");
+    assert!(has_pin("Annex VIII, Art. 11(2)"), "{out:#?}");
+    assert!(has_pin("Schedules 3, 4 and 5 and Part 1"), "{out:#?}");
+    assert!(has_pin("section 58[2] and [5]"), "{out:#?}");
+    let ibid = out.iter().find(|c| c.span.text == "ibid").unwrap();
+    assert_eq!(ibid.antecedent, None, "{out:#?}");
+}

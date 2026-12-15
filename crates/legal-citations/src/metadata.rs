@@ -614,6 +614,10 @@ fn locator_value(s: &str, kind: PinpointKind) -> Option<usize> {
         }
         return None;
     }
+    if s.starts_with('[') && !matches!(kind, Page | Footnote) {
+        let len = spaced_subdivisions(s);
+        return (len > 0).then_some(len);
+    }
     let (len, roman) = parse_locator_atom(s, provision)?;
     if roman && !matches!(kind, Page | Part | Chapter | Division | Schedule | Article | Order) {
         return None;
@@ -891,7 +895,7 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         // another citation. "BL 26 and 27" is one locator list.
         if implicit && label.is_some() { break; }
         if of && label.is_none() { break; }
-        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I / Art 6 § 1 / para 28 Sched 6.
+        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I / Art 6 § 1 / para 28 Sched 6 / Annex VIII, Art. 11(2) / Ch. III, Art. 12.
         let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
             || (kind == PinpointKind::Page && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Footnote | PinpointKind::Paragraph)))
             || (kind == PinpointKind::Section && label.is_some_and(|(k, _)| k == PinpointKind::Part))
@@ -901,7 +905,18 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             || (kind == PinpointKind::Division
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Article
-                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection | PinpointKind::Section)));
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection | PinpointKind::Section)))
+            || (kind == PinpointKind::Schedule
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Article | PinpointKind::Section | PinpointKind::Paragraph | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause | PinpointKind::Part | PinpointKind::Item)))
+            || (kind == PinpointKind::Chapter
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Article | PinpointKind::Section | PinpointKind::Part | PinpointKind::Division | PinpointKind::Rule | PinpointKind::Clause | PinpointKind::Paragraph)));
+        let is_unit = |k: PinpointKind| matches!(k, PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article | PinpointKind::Clause | PinpointKind::Regulation | PinpointKind::Rule);
+        let is_struct = |k: PinpointKind| matches!(k, PinpointKind::Schedule | PinpointKind::Part | PinpointKind::Division | PinpointKind::Chapter | PinpointKind::Preamble);
+        let at_led = text[..start].ends_with("at ") || text[..start].ends_with("At ")
+            || slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'))
+                .get(..3).is_some_and(|w| w.eq_ignore_ascii_case("at ") || w.eq_ignore_ascii_case("au "));
+        let conj_leg_pair = !at_led && !of && len.is_some() && slice[separator..next].trim() != ","
+            && label.is_some_and(|(k, _)| (is_unit(kind) && is_struct(k)) || (is_struct(kind) && is_unit(k)) || (is_struct(kind) && is_struct(k)));
         if label.is_some() && slice[separator..next].trim() == ","
             && !nested
             && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
@@ -922,6 +937,7 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         if let Some((next_kind, length)) = label.filter(|(k, _)| {
             *k == kind
                 || nested
+                || conj_leg_pair
                 || of
                 || kind == PinpointKind::Preamble
                 || (*k == pinpoints[0].kind && matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division))
@@ -1307,7 +1323,7 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
 
 pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|ARTICLES?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Bb]y-?[Ll]aws?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|PAR(?:A(?:GRAPH)?)?S?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
+        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|ARTICLES?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Bb]y-?[Ll]aws?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Aa]nnex(?:es?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|PAR(?:A(?:GRAPH)?)?S?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
     ).expect("provision cue regex")
 });
 
