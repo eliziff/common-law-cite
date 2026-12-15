@@ -2294,3 +2294,25 @@ fn iteration21_op_cit_loc_cit_title_appendix_amend() {
     let loc = out.iter().find(|c| c.span.text == "loc. cit.").expect("loc. cit.");
     assert_eq!(loc.antecedent, Some(zamir.index), "{out:#?}");
 }
+
+#[test]
+fn iteration22_comma_bracket_same_pre_of_and_at_pre_locator() {
+    let text = concat!(
+        "See s. 7, of the Companies Act 2006 and s 5 of the same Act.\n",
+        "Also s 12 [of the Customs Act 1901 (Cth)] and s 3 of its Game Act, 1967.\n",
+        "Compare, at cls 12(2)(a)-(c) Religious Discrimination Bill 2022 (Cth), and we look at s 4 of the Evidence Act 1995.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Companies Act 2006", Some("s. 7")), "{out:#?}");
+    assert!(has("Act", Some("s 5")), "{out:#?}");
+    assert!(has("Customs Act 1901 (Cth)", Some("s 12")), "{out:#?}");
+    assert!(has("Game Act, 1967", Some("s 3")), "{out:#?}");
+    assert!(has("Religious Discrimination Bill 2022 (Cth)", Some("at cls 12(2)(a)-(c)")), "{out:#?}");
+    assert!(has("Evidence Act 1995", Some("s 4")), "{out:#?}");
+}

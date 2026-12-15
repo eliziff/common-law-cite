@@ -1322,9 +1322,9 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
             && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
     };
     [
-        "of", "the", "amended", "said", "former", "repealed", "principal", "relevant",
-        "applicable", "governing", "revised", "current", "old", "new", "present",
-        "to", "under", "du", "des", "de", "la", "le",
+        "of", "the", "its", "our", "same", "amended", "said", "former", "repealed",
+        "principal", "relevant", "applicable", "governing", "revised", "current", "old", "new",
+        "present", "to", "under", "du", "des", "de", "la", "le",
     ]
         .iter()
         .any(|w| check(w.as_bytes()))
@@ -1337,7 +1337,7 @@ pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s+(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?)(?:(?:amended|said|former|repealed|principal|relevant|applicable|governing|revised|current|old|new|present)\s+)?(?:l['\u{2019}])?$")
+    Regex::new(r"(?:,\s*|\s+)(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|its|our|la|le)\s+)?)(?:(?:same|amended|said|former|repealed|principal|relevant|applicable|governing|revised|current|old|new|present)\s+)?(?:l['\u{2019}])?$")
         .expect("instrument connector")
 });
 
@@ -1413,6 +1413,14 @@ pub(crate) fn pre_locator(text: &str, floor: usize, start: usize, allow_direct: 
             return None;
         }
         phrase.start = leading_provision_prefix(text, floor, phrase.start);
+        let before_pin = text[floor..phrase.start].trim_end_matches([' ', '\t']);
+        if before_pin.len() < phrase.start - floor {
+            if let Some(pre) = before_pin.strip_suffix("at").or_else(|| before_pin.strip_suffix("At")) {
+                if pre.trim_end_matches([' ', '\t']).ends_with([',', ';', '(', '[', '\n']) {
+                    phrase.start = floor + pre.len();
+                }
+            }
+        }
         Some((phrase, pins))
     })
 }
@@ -1519,6 +1527,7 @@ impl Tail {
 }
 
 pub(crate) fn instrument_after(after: &str) -> Option<&str> {
+    let after = after.strip_prefix([',', '[']).map_or(after, str::trim_start);
     ["of", "to", "under"].into_iter().find_map(|word| after.strip_prefix(word)
         .filter(|rest| rest.starts_with(char::is_whitespace)))
 }

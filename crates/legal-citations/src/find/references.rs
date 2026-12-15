@@ -693,7 +693,7 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
 }
 
 const ACT_MODIFIERS: &[&str] = &[
-    "this", "that", "those", "these", "said", "amended", "principal", "relevant", "governing", "applicable",
+    "this", "that", "those", "these", "said", "same", "amended", "principal", "relevant", "governing", "applicable",
 ];
 
 fn starts_with_post_1700_year(s: &str) -> Option<&str> {
@@ -902,7 +902,7 @@ fn provision_reference(
     let title = window.split_once('\n').map_or(window, |(line, rest)| {
         if rest.starts_with("(Amendment)") { window } else { line }
     });
-    let named = (suffix.len() > after.len()).then(|| provision_title(title, linked.is_some(), known)).flatten();
+    let named = (suffix.len() > after.len() || linked.is_some()).then(|| provision_title(title, linked.is_some(), known)).flatten();
     let mut citation = if let Some((name, authority, reason)) = named {
         let name_start = limit - raw.len();
         let name_end = name_start + name.len();
