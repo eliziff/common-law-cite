@@ -114,16 +114,15 @@ fn cluster_authorities(
     let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
     let mut by_full_style_exact: HashMap<(crate::model::Authority, Vec<String>), Vec<usize>> = HashMap::new();
     let mut by_book_prefix: HashMap<String, usize> = HashMap::new();
-    for (position, citation) in citations.iter().enumerate() {
-        if !member(citation) {
-            continue;
+    let mut record_full_style = |auth: crate::model::Authority, sw: Vec<String>, pos: usize| {
+        if link_early_refs && sw.len() >= 2 {
+            by_full_style_exact.entry((auth, sw)).or_default().push(pos);
         }
+    };
+    for (position, citation) in citations.iter().enumerate() {
+        if !member(citation) { continue; }
         if citation.form == Form::Full && !citation.is_ambiguous() {
-            if let Some(group) = citation
-                .parallel_group
-                .and_then(position_of)
-                .filter(|&position| !citations[position].is_ambiguous())
-            {
+            if let Some(group) = citation.parallel_group.and_then(position_of).filter(|&p| !citations[p].is_ambiguous()) {
                 union(&mut parent, position, group);
             }
             if let Some(identity) = citation.key.as_deref() {
@@ -132,15 +131,11 @@ fn cluster_authorities(
                 // A year and a reporter alone ("[2013] eKLR") identify an entire
                 // volume. Require a number beyond the year before grouping by text.
                 let norm = legal_text::folded_words(&citation.span.text).join(" ");
-                let numbered = norm.split(' ').any(|w| {
-                    w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()
-                });
-                if numbered && norm.len() >= 8 {
+                if norm.len() >= 8 && norm.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
                     union_first(&mut by_case_core, norm, &mut parent, position);
                 }
             } else if citation.authority == crate::model::Authority::Book {
-                let before_imprint = citation_raw_text(citation).split('(').next().unwrap_or_default();
-                let norm = legal_text::folded_words(before_imprint).join(" ");
+                let norm = legal_text::folded_words(citation_raw_text(citation).split('(').next().unwrap_or_default()).join(" ");
                 if norm.len() >= 16 && norm.split_whitespace().count() >= 4 {
                     union_first(&mut by_book_prefix, norm, &mut parent, position);
                 }
@@ -159,12 +154,7 @@ fn cluster_authorities(
                         }
                         entry.push(position);
                     }
-                    if sw.len() >= 2 && link_early_refs {
-                        by_full_style_exact
-                            .entry((crate::model::Authority::Case, sw))
-                            .or_default()
-                            .push(position);
-                    }
+                    record_full_style(crate::model::Authority::Case, sw, position);
                 }
             }
             if citation.authority.is_legislation() {
@@ -176,26 +166,13 @@ fn cluster_authorities(
                     union_first(&mut by_leg_title, (citation.authority, title), &mut parent, position);
                 }
                 if let Some((base, yr)) = legislation_title_year_key(citation) {
-                    by_leg_title_year
-                        .entry((citation.authority, base, yr))
-                        .or_default()
-                        .push(position);
+                    by_leg_title_year.entry((citation.authority, base, yr)).or_default().push(position);
                 }
                 if let Some(style) = citation.style.as_ref().filter(|_| link_early_refs) {
-                    let sw = super::names::words(&style.text);
-                    if sw.len() >= 2 {
-                        by_full_style_exact
-                            .entry((citation.authority, sw))
-                            .or_default()
-                            .push(position);
-                    }
+                    record_full_style(citation.authority, super::names::words(&style.text), position);
                 }
             }
-        } else if let Some(target) = citation
-            .antecedent
-            .and_then(position_of)
-            .filter(|&position| !citations[position].is_ambiguous())
-        {
+        } else if let Some(target) = citation.antecedent.and_then(position_of).filter(|&p| !citations[p].is_ambiguous()) {
             union(&mut parent, position, target);
         }
     }

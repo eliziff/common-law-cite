@@ -44,29 +44,22 @@ impl FastRegex {
         into: &mut Vec<(String, Range<usize>)>,
         marker_name: &str,
     ) -> Option<(Range<usize>, Option<usize>)> {
+        macro_rules! read_caps {
+            ($re:expr, $caps:expr) => {{
+                let caps = $caps?;
+                let marker = caps.name(marker_name)?.range();
+                let short_at = caps.name("__short_at").map(|m| m.start());
+                for name in $re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                    if let Some(m) = caps.name(name) {
+                        into.push((name.to_owned(), offset + m.start()..offset + m.end()));
+                    }
+                }
+                Some((marker, short_at))
+            }};
+        }
         match self {
-            Self::Linear(re) => {
-                let caps = re.captures(text)?;
-                let marker = caps.name(marker_name)?.range();
-                let short_at = caps.name("__short_at").map(|m| m.start());
-                for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
-                    if let Some(m) = caps.name(name) {
-                        into.push((name.to_owned(), offset + m.start()..offset + m.end()));
-                    }
-                }
-                Some((marker, short_at))
-            }
-            Self::Backtracking(re) => {
-                let caps = re.captures(text).ok().flatten()?;
-                let marker = caps.name(marker_name)?.range();
-                let short_at = caps.name("__short_at").map(|m| m.start());
-                for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
-                    if let Some(m) = caps.name(name) {
-                        into.push((name.to_owned(), offset + m.start()..offset + m.end()));
-                    }
-                }
-                Some((marker, short_at))
-            }
+            Self::Linear(re) => read_caps!(re, re.captures(text)),
+            Self::Backtracking(re) => read_caps!(re, re.captures(text).ok().flatten()),
         }
     }
 
@@ -75,33 +68,21 @@ impl FastRegex {
         text: &str,
         mut on_match: impl FnMut(Range<usize>, Option<Range<usize>>, Vec<(String, Range<usize>)>),
     ) {
+        macro_rules! scan_caps {
+            ($re:expr, $iter:expr) => {
+                for caps in $iter {
+                    let core = caps.name("__core").unwrap().range();
+                    let rep = caps.name("reporter").map(|m| m.range());
+                    let read = $re.capture_names().flatten().filter(|n| !n.starts_with("__"))
+                        .filter_map(|name| caps.name(name).map(|m| (name.to_owned(), m.start()..m.end())))
+                        .collect();
+                    on_match(core, rep, read);
+                }
+            };
+        }
         match self {
-            Self::Linear(re) => {
-                for caps in re.captures_iter(text) {
-                    let core = caps.name("__core").unwrap().range();
-                    let rep = caps.name("reporter").map(|m| m.range());
-                    let mut read = Vec::new();
-                    for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
-                        if let Some(m) = caps.name(name) {
-                            read.push((name.to_owned(), m.start()..m.end()));
-                        }
-                    }
-                    on_match(core, rep, read);
-                }
-            }
-            Self::Backtracking(re) => {
-                for caps in re.captures_iter(text).flatten() {
-                    let core = caps.name("__core").unwrap().range();
-                    let rep = caps.name("reporter").map(|m| m.range());
-                    let mut read = Vec::new();
-                    for name in re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
-                        if let Some(m) = caps.name(name) {
-                            read.push((name.to_owned(), m.start()..m.end()));
-                        }
-                    }
-                    on_match(core, rep, read);
-                }
-            }
+            Self::Linear(re) => scan_caps!(re, re.captures_iter(text)),
+            Self::Backtracking(re) => scan_caps!(re, re.captures_iter(text).flatten()),
         }
     }
 }
@@ -409,10 +390,6 @@ impl Index {
     }
 }
 
-fn compile_shape_regex(pattern: &str) -> FastRegex {
-    FastRegex::compile(pattern)
-}
-
 /// A shape in reporters-db's dialect as a reading reads it: loosely spaced ([`legal_grammar::spaced`]).
 fn compile(index: usize, selection: &Selection) -> Shape {
     let shape = DATA.shape(index);
@@ -439,11 +416,11 @@ fn compile(index: usize, selection: &Selection) -> Shape {
     let (head, tail) = (legal_grammar::spaced(&head), legal_grammar::spaced(tail));
     // Eyecite's short form: "at" (and "p.", "page") before the page.
     let short_tail = tail.replace("(?P<page>", r"(?P<__short_at>at)\s?(?:p(?:\.|age)?)? (?P<page>");
-    let tail_of = |tail: &str| compile_shape_regex(&format!(r"^(?P<__tail>{tail})(?:[^A-Za-z0-9]|$)"));
+    let tail_of = |tail: &str| FastRegex::compile(&format!(r"^(?P<__tail>{tail})(?:[^A-Za-z0-9]|$)"));
     Shape::Slot {
         // A head that opens with a bracket opens at it whatever precedes it ("1[1942] 1 D.L.R. 81", a note's number).
         // Compile without lookahead when possible; boundary is verified in `read_name`.
-        head: (!head.is_empty()).then(|| compile_shape_regex(&format!(r"(?:^|[^A-Za-z0-9])(?P<__head>{head})$"))),
+        head: (!head.is_empty()).then(|| FastRegex::compile(&format!(r"(?:^|[^A-Za-z0-9])(?P<__head>{head})$"))),
         head_needs_digit,
         short: (selection.short && short_tail != tail).then(|| tail_of(&short_tail)),
         tail: tail_of(&tail),
@@ -600,14 +577,11 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
                 }
             }
         };
-        if let Some(ac) = &index.small_automaton {
-            for hit in ac.find_overlapping_iter(&compacted) {
-                handle_hit(index.small_pos[hit.pattern().as_usize()], hit.start(), hit.end());
-            }
-        }
-        if let Some(ac) = &index.large_automaton {
-            for hit in ac.find_overlapping_iter(&compacted) {
-                handle_hit(index.large_pos[hit.pattern().as_usize()], hit.start(), hit.end());
+        for (ac, pos_map) in [(&index.small_automaton, &index.small_pos), (&index.large_automaton, &index.large_pos)] {
+            if let Some(ac) = ac {
+                for hit in ac.find_overlapping_iter(&compacted) {
+                    handle_hit(pos_map[hit.pattern().as_usize()], hit.start(), hit.end());
+                }
             }
         }
     }
@@ -615,7 +589,7 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
         let Some(Shape::Whole { source, pattern, literals }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
         if literals.as_ref().is_some_and(|literals| !literals.is_match(text)) { continue; }
-        let pattern = pattern.get_or_init(|| compile_shape_regex(source));
+        let pattern = pattern.get_or_init(|| FastRegex::compile(source));
         pattern.captures_iter_into(text, |core, rep, read| {
             if !selection.roman_pages && !arabic(text, &read) { return; }
             let name = rep.unwrap_or_else(|| core.clone());
@@ -764,7 +738,7 @@ pub(crate) fn warm() {
     let index = index(&selection);
     for (&shape, held) in &index.shapes {
         if let Shape::Whole { source, pattern, .. } = held.get_or_init(|| compile(shape, &selection)) {
-            pattern.get_or_init(|| compile_shape_regex(source));
+            pattern.get_or_init(|| FastRegex::compile(source));
         }
     }
 }

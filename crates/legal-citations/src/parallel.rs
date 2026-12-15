@@ -99,48 +99,22 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
     let Some(gap) = text.get(end..start) else {
         return false;
     };
-    let gap_ok = if gap.chars().all(|character| character == ',' || character.is_whitespace()) {
-        // Comma-separated parallel (`2015 SCC 5, [2015] 1 SCR 331`) or same-line space-separated
-        // parallel (`[2003] FCAFC 272 (2003) 135 FCR 273`, `Case C-299/95 EU:C:1997:254`).
+    let gap_ok = if gap.chars().all(|c| c == ',' || c.is_whitespace()) {
+        // Comma-separated (`2015 SCC 5, [2015] 1 SCR 331`) or same-line space-separated parallel.
         gap.contains(',')
             || previous.full_span.text.trim_end().ends_with(',')
             || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
-    } else if !gap.contains('\n')
-        && (previous.style.is_some() || previous.parallel_group.is_some())
-        && gap.split_once(';').is_some_and(|(before, after)| {
-            after.trim().is_empty()
-                && !after.contains(';')
-                && matches!(before.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")
-        })
-    {
-        // Commonwealth/AGLC/Malaysian semicolon parallel (`Wilson v Alexander [2003] FCAFC 272; (2003) 135 FCR 273`,
-        // `Ramachandran & Ors v. PP [2004] 4 CLJ 551 CA; [2004] 4 MLJ 489`).
-        true
-    } else if !gap.contains('\n')
-        && gap.chars().all(|character| character == ':' || character.is_whitespace())
-    {
-        // Indian colon parallel (`2007 INSC 496 : (2007) 6 SCC 162`).
-        true
-    } else if !gap.contains('\n')
-        && gap.chars().all(|character| character == '/' || character.is_whitespace())
-    {
-        // Slash-separated parallel (`[2003] 1 SLR(R) 1 / [2003] SGCA 1`).
-        true
-    } else if !gap.contains('\n')
-        && gap.trim() == "("
-        && text
-            .get(current.full_span.end..)
-            .is_some_and(|after| after.trim_start().starts_with(')'))
-    {
-        // Parenthesized parallel (`(2005) 145 FCR 176 ([2005] FCAFC 114)`).
-        true
-    } else {
+    } else if gap.contains('\n') {
         false
+    } else {
+        // Same-line semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), slash, or parenthesized parallel.
+        ((previous.style.is_some() || previous.parallel_group.is_some())
+            && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';') && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
+            || gap.chars().all(|c| c == ':' || c.is_whitespace())
+            || gap.chars().all(|c| c == '/' || c.is_whitespace())
+            || (gap.trim() == "(" && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(')')))
     };
-    if !gap_ok {
-        return false;
-    }
-    !distinct(previous, current)
+    gap_ok && !distinct(previous, current)
 }
 
 /// Readings that always name two different decisions.
@@ -274,31 +248,22 @@ fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
     let jurisdiction = members.iter().find_map(|&at| citations[at].jurisdiction.clone());
     let year = members.iter().find_map(|&at| citations[at].fields.year.clone());
     let year_number = members.iter().find_map(|&at| citations[at].fields.year.as_ref().map(|_| citations[at].fields.year_number)).flatten();
+    fn fill<T: Clone>(slot: &mut Option<T>, src: &Option<T>) {
+        if slot.is_none() { slot.clone_from(src); }
+    }
     for (rank, &at) in members.iter().enumerate() {
         let member = &mut citations[at];
-        if member.court.is_none() {
-            member.court.clone_from(&court);
-        }
-        if member.jurisdiction.is_none() {
-            member.jurisdiction.clone_from(&jurisdiction);
-        }
+        fill(&mut member.court, &court);
+        fill(&mut member.jurisdiction, &jurisdiction);
         if member.fields.year.is_none() {
             member.fields.year.clone_from(&year);
             member.fields.year_number = year_number;
         }
         if rank == 0 { continue; }
-        if member.parties.is_none() {
-            member.parties.clone_from(&parties);
-        }
-        if member.style.is_none() {
-            member.style.clone_from(&style);
-        }
-        if member.short_name.is_none() {
-            member.short_name.clone_from(&short_name);
-        }
-        if member.explicit_short_name.is_none() {
-            member.explicit_short_name.clone_from(&explicit_short_name);
-        }
+        fill(&mut member.parties, &parties);
+        fill(&mut member.style, &style);
+        fill(&mut member.short_name, &short_name);
+        fill(&mut member.explicit_short_name, &explicit_short_name);
     }
 }
 
