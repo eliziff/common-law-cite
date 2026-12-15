@@ -18,18 +18,21 @@ fn whole<'t>(pattern: &CompiledEcmascriptGrammar, core: &'t str) -> Option<Captu
         .flatten()
 }
 
-fn group(captures: &Captures<'_>, name: &str) -> Option<String> {
-    captures
-        .name(name)
-        .map(|value| value.as_str().trim().to_owned())
-        .filter(|value| !value.is_empty())
+fn trim_nonempty(value: Option<&str>) -> Option<String> {
+    value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
 }
 
-fn fancy_group(captures: &legal_grammar::GrammarCaptures<'_>, name: &str) -> Option<String> {
-    captures
-        .name(name)
-        .map(|value| value.as_str().trim().to_owned())
-        .filter(|value| !value.is_empty())
+fn group(captures: &Captures<'_>, name: &str) -> Option<String> {
+    trim_nonempty(captures.name(name).map(|m| m.as_str()))
+}
+
+fn with_whole<T>(
+    pattern: &CompiledEcmascriptGrammar,
+    core: &str,
+    read: impl FnOnce(&dyn Fn(&str) -> Option<String>) -> T,
+) -> Option<T> {
+    let captures = whole(pattern, core)?;
+    Some(read(&|name| group(&captures, name)))
 }
 
 /// The last four-digit year in `value`.
@@ -171,8 +174,7 @@ fn database_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading
 }
 
 fn database(core: &str) -> Option<Reading> {
-    let captures = whole(linear_form("cite.database"), core)?;
-    database_from_groups(&|name| group(&captures, name))
+    with_whole(linear_form("cite.database"), core, |g| database_from_groups(&g)).flatten()
 }
 
 fn treaty_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
@@ -201,8 +203,7 @@ fn treaty_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
 }
 
 fn treaty(core: &str) -> Option<Reading> {
-    let captures = whole(linear_form("cite.treaty"), core)?;
-    Some(treaty_from_groups(&|name| group(&captures, name)))
+    with_whole(linear_form("cite.treaty"), core, |g| treaty_from_groups(&g))
 }
 
 fn unreported_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
@@ -226,8 +227,7 @@ fn unreported_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
 }
 
 fn unreported(core: &str) -> Option<Reading> {
-    let captures = whole(&UNREPORTED, core)?;
-    Some(unreported_from_groups(&|name| group(&captures, name)))
+    with_whole(&UNREPORTED, core, |g| unreported_from_groups(&g))
 }
 
 fn numberless_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading> {
@@ -244,8 +244,7 @@ fn numberless_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Readi
 
 /// A neutral citation written without its decision number: a registered court's year, an unreported decision.
 fn numberless(core: &str) -> Option<Reading> {
-    let captures = whole(&NUMBERLESS, core)?;
-    numberless_from_groups(&|name| group(&captures, name))
+    with_whole(&NUMBERLESS, core, |g| numberless_from_groups(&g)).flatten()
 }
 
 pub(crate) fn is_command_paper(text: &str) -> bool {
@@ -315,20 +314,18 @@ pub(crate) fn from_form(
             reading.jurisdiction = Some("uk".to_owned());
             Some(reading)
         }
-        "foreign_statute_grammar" if get_raw("session").is_some() => {
-            let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);
-            reading.fields.series = get("session");
+        "foreign_statute_grammar" if get_raw("session").is_some() || get_raw("series").is_some() => {
+            let is_session = get_raw("session").is_some();
+            let format = if is_session { Format::StatuteVolume } else { Format::Code };
+            let mut reading = Reading::new(authority, Some(format), reason);
+            reading.fields.series = get(if is_session { "session" } else { "series" });
             reading.fields.volume = get("volume");
-            reading.fields.page = get("page");
-            reading.jurisdiction = Some("us".to_owned());
-            Some(reading)
-        }
-        "foreign_statute_grammar" if get_raw("series").is_some() => {
-            let mut reading = Reading::new(authority, Some(Format::Code), reason);
-            reading.fields.series = get("series");
-            reading.fields.volume = get("volume");
-            reading.fields.chapter = get("chapter");
-            reading.fields.section = get("section");
+            if is_session {
+                reading.fields.page = get("page");
+            } else {
+                reading.fields.chapter = get("chapter");
+                reading.fields.section = get("section");
+            }
             reading.jurisdiction = Some("us".to_owned());
             Some(reading)
         }
@@ -494,25 +491,15 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar" | "ph_statute_grammar" | "foreign_court_grammar" => match reason {
-            "za_reports_grammar" => parse_za_reports(core),
-            "ng_part_reports_grammar" => parse_ng_part_reports(core),
-            "in_reports_grammar" => parse_in_reports(core, reason),
-            "ph_statute_grammar" => parse_ph_statute(core, authority, reason),
-            _ => parse_ecli(core, reason),
-        }.or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "za_reports_grammar" => parse_za_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "ng_part_reports_grammar" => parse_ng_part_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "in_reports_grammar" => parse_in_reports(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "ph_statute_grammar" => parse_ph_statute(core, authority, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "foreign_court_grammar" => parse_ecli(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
         // Forms that still read from core/registry in `read()`:
-        "reporter_grammar"
-        | "journal_grammar"
-        | "neutral_grammar"
-        | "neutral_colon_grammar"
-        | "ca_statute_grammar"
-        | "database_grammar"
-        | "treaty_grammar"
-        | "constitution_name_grammar"
-        | "unreported_grammar"
-        | "article_grammar"
-        | "us_journal_grammar" => None,
+        "reporter_grammar" | "journal_grammar" | "neutral_grammar" | "neutral_colon_grammar"
+        | "ca_statute_grammar" | "database_grammar" | "treaty_grammar" | "constitution_name_grammar"
+        | "unreported_grammar" | "article_grammar" | "us_journal_grammar" => None,
         _ => Some(Reading::plain(authority, reason, relaxed)),
     }
 }
@@ -661,13 +648,12 @@ fn journal_article(core: &str) -> Option<Reading> {
     }
     let quoted = format!("\u{201d} {core}");
     let captures = ending(core, core).or_else(|| ending(&quoted, core))?;
-    Some(journal_from_groups(&|name| fancy_group(&captures, name)))
+    Some(journal_from_groups(&|name| trim_nonempty(captures.name(name).map(|m| m.as_str()))))
 }
 
 /// A book read from its imprint; one a chapter of a collection is found so from its style ([`apply`]).
 fn book(core: &str) -> Option<Reading> {
-    let captures = whole(&BOOK, core)?;
-    Some(book_from_groups(&|name| group(&captures, name)))
+    with_whole(&BOOK, core, |g| book_from_groups(&g))
 }
 
 fn ca_statute_from_groups(get: &impl Fn(&str) -> Option<String>, has_schedule_label: bool) -> Option<Reading> {
@@ -759,18 +745,20 @@ fn ca_statute_from_groups(get: &impl Fn(&str) -> Option<String>, has_schedule_la
     Some(reading)
 }
 
+fn titled_statute(core: &str) -> Option<Reading> {
+    let captures = whole(&STATUTE_TITLED, core)?;
+    let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
+    reading.fields.year = group(&captures, "year").or_else(|| group(&captures, "title_year"));
+    Some(reading)
+}
+
 /// The Canadian statute and regulation citation shapes.
 fn legislation(core: &str) -> Option<Reading> {
     if let Some(captures) = whole(&STATUTE, core) {
         return ca_statute_from_groups(&|name| group(&captures, name), captures.name("schedule_label").is_some());
     }
-    if let Some(captures) = whole(&STATUTE_TITLED, core) {
-        let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
-        reading.fields.year = group(&captures, "year").or_else(|| group(&captures, "title_year"));
-        return Some(reading);
-    }
-    let captures = whole(&ROUTING, core).filter(|captures| captures.name("ca_statute").is_some())?;
-    let statute = group(&captures, "ca_statute")?;
+    if let Some(reading) = titled_statute(core) { return Some(reading); }
+    let statute = whole(&ROUTING, core).and_then(|captures| group(&captures, "ca_statute"))?;
     let (series, year) = statute.rsplit_once(char::is_whitespace)?;
     let mut reading = Reading::new(Authority::Statute, Some(Format::StatuteVolume), "statute_grammar");
     reading.fields.series = Some(series.trim().to_owned());
@@ -838,16 +826,9 @@ fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     if !parts.next().is_some_and(|w| w.eq_ignore_ascii_case("air")) { return None; }
     let year = parts.next().filter(|y| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()))?;
     let page = parts.next_back().filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))?;
-    let mut court = String::new();
-    for w in parts {
-        if !court.is_empty() { court.push(' '); }
-        court.push_str(w);
-    }
-    for s in [" page", " p.", " p"] {
-        if court.len() > s.len() && court[court.len() - s.len()..].eq_ignore_ascii_case(s) {
-            court.truncate(court.len() - s.len());
-            break;
-        }
+    let mut court = parts.collect::<Vec<_>>().join(" ");
+    if let Some(s) = [" page", " p.", " p"].into_iter().find(|s| court.len() > s.len() && crate::text::ends_ascii_ci(&court, &[s])) {
+        court.truncate(court.len() - s.len());
     }
     if court.is_empty() { return None; }
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
@@ -878,20 +859,12 @@ fn parse_ph_statute(core: &str, authority: Authority, reason: &'static str) -> O
 fn parse_ecli(core: &str, reason: &'static str) -> Option<Reading> {
     for raw in core.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '(' | ')')) {
         let token = raw.strip_prefix("ECLI:").unwrap_or(raw);
-        let Some(rest) = token.strip_prefix("EU:") else {
-            continue;
-        };
+        let Some(rest) = token.strip_prefix("EU:") else { continue };
         let mut parts = rest.split(':');
-        let (Some(court), Some(year), Some(num)) = (parts.next(), parts.next(), parts.next()) else {
-            continue;
-        };
-        if parts.next().is_some()
-            || !(1..=4).contains(&court.len())
-            || !court.bytes().all(|b| b.is_ascii_uppercase())
-            || year.len() != 4
-            || !year.bytes().all(|b| b.is_ascii_digit())
-            || num.is_empty()
-            || !num.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        let (Some(court), Some(year), Some(num), None) = (parts.next(), parts.next(), parts.next(), parts.next()) else { continue };
+        if !(1..=4).contains(&court.len()) || !court.bytes().all(|b| b.is_ascii_uppercase())
+            || year.len() != 4 || !year.bytes().all(|b| b.is_ascii_digit())
+            || num.is_empty() || !num.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         {
             continue;
         }
@@ -955,13 +928,7 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
         "treaty_grammar" => return treaty(core),
         "database_grammar" => return database(core),
         "ca_statute_grammar" => return legislation(core),
-        "titled_statute_grammar" => {
-            if let Some(captures) = whole(&STATUTE_TITLED, core) {
-                let mut reading = Reading::new(Authority::Statute, None, "titled_statute_grammar");
-                reading.fields.year = group(&captures, "year").or_else(|| group(&captures, "title_year"));
-                return Some(reading);
-            }
-        }
+        "titled_statute_grammar" => if let Some(reading) = titled_statute(core) { return Some(reading); },
         "statute_grammar" => return us_code(core).or_else(|| legislation(core)),
         _ => {}
     }

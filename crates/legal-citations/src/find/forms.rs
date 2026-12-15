@@ -502,9 +502,7 @@ pub(super) fn form_anchors(
                 "ph_statute_grammar" => !(matched.starts_with("C.A.")
                     && value[hit.end..].trim_start().strip_prefix("of").is_some_and(|rest| {
                         let r = rest.trim_start();
-                        r.len() >= 4
-                            && r.as_bytes()[..4].iter().all(u8::is_ascii_digit)
-                            && (r.starts_with("19") || r.starts_with("20"))
+                        r.as_bytes().get(..4).is_some_and(is_year_bytes) && (r.starts_with("19") || r.starts_with("20"))
                     })),
                 // A revised volume and year without a chapter ("RSA 2000") cites nothing unless an Act's title leads it
                 // ("Companies' Creditors Arrangement Act, R.S.C. 1985") or it is cited for its appendix ("RSC 1985, App II, No 5").
@@ -539,13 +537,7 @@ pub(super) fn form_anchors(
                     })),
                 "book_edition_grammar" => value[work_style_start_above(value, start, styled.floor(start))..start]
                     .chars().any(char::is_alphabetic),
-                "news_grammar" => {
-                    let prefix = value[..start].trim_end();
-                    let plural_possessive = (prefix.ends_with('\u{2019}') || prefix.ends_with('\''))
-                        && prefix[..prefix.len() - prefix.chars().next_back().map_or(0, char::len_utf8)]
-                            .ends_with(['s', 'S']);
-                    !plural_possessive
-                }
+                "news_grammar" => !value[..start].trim_end().strip_suffix(['\'', '\u{2019}']).is_some_and(|p| p.ends_with(['s', 'S'])),
                 "report_grammar" => {
                     let after = &value[hit.end..];
                     let line_before = &value[value[..start].rfind('\n').map_or(0, |n| n + 1)..start];
@@ -982,56 +974,28 @@ pub(super) fn form_anchors(
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
                 for anchor in &instruments {
-                    if anchor.start < prev_end {
-                        continue;
-                    }
-                    let win_end = crate::text::line_window_end(value, anchor.end, 48);
-                    let tail_slice = &value[anchor.start..win_end];
-                    if !tail_slice
-                        .as_bytes()
-                        .windows(2)
-                        .any(|w| w[0] == b'(' && w[1].is_ascii_uppercase())
-                    {
-                        continue;
-                    }
-                    let Some(caps) = foreign_tail.captures(tail_slice) else {
-                        continue;
-                    };
-                    let (Some(tm), Some(noun_m), Some(jc_m)) =
-                        (caps.get(0), caps.name("noun"), caps.name("jur_code"))
-                    else {
-                        continue;
-                    };
-                    let act_end = anchor.start + noun_m.end();
-                    let hit_end = anchor.start + tm.end();
-                    let floor = crate::text::line_window_start(value, anchor.start, 200)
-                        .max(prev_end);
+                    if anchor.start < prev_end { continue; }
+                    let tail_slice = &value[anchor.start..crate::text::line_window_end(value, anchor.end, 48)];
+                    if !tail_slice.as_bytes().windows(2).any(|w| w[0] == b'(' && w[1].is_ascii_uppercase()) { continue; }
+                    let Some(caps) = foreign_tail.captures(tail_slice) else { continue };
+                    let (Some(tm), Some(noun_m), Some(jc_m)) = (caps.get(0), caps.name("noun"), caps.name("jur_code")) else { continue };
+                    let (act_end, hit_end) = (anchor.start + noun_m.end(), anchor.start + tm.end());
+                    let floor = crate::text::line_window_start(value, anchor.start, 200).max(prev_end);
                     let styled = statute_style_start_above(value, act_end, floor);
-                    let title_start = if styled < anchor.start {
-                        styled
-                    } else {
+                    let title_start = if styled < anchor.start { styled } else {
                         let before = value[floor..anchor.start].trim_end_matches([' ', '\t']);
                         floor + super::walk_backwards_title(
-                            before,
-                            15,
-                            true,
-                            |w| {
-                                w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                                    && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-'))
-                            },
+                            before, 15, true,
+                            |w| w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                                && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-')),
                             |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in" | "against"),
                         )
                     };
                     if title_start < anchor.start {
                         let hit = title_start..hit_end;
-                        let mut groups = vec![
-                            ("jur_code", anchor.start + jc_m.start()..anchor.start + jc_m.end()),
-                        ];
-                        if let Some(y) = caps.name("year") {
-                            groups.push(("year", anchor.start + y.start()..anchor.start + y.end()));
-                        }
-                        if let Some(ch) = caps.name("chapter") {
-                            groups.push(("chapter", anchor.start + ch.start()..anchor.start + ch.end()));
+                        let mut groups = vec![("jur_code", anchor.start + jc_m.start()..anchor.start + jc_m.end())];
+                        for key in ["year", "chapter"] {
+                            if let Some(m) = caps.name(key) { groups.push((key, anchor.start + m.start()..anchor.start + m.end())); }
                         }
                         if keep(&hit, &groups) {
                             prev_end = hit_end;
@@ -1045,36 +1009,17 @@ pub(super) fn form_anchors(
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
                 for anchor in &instruments {
-                    let word_len = value[anchor.start..]
-                        .bytes()
-                        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
-                        .count();
-                    let word_end = anchor.start + word_len;
-                    if form.id == "cite.statute.title-year"
-                        && !matches!(
-                            &value[anchor.start..word_end],
-                            "Act" | "Measure" | "Order" | "Regulation" | "Regulations"
-                                | "Rules" | "Bill" | "Ordinance" | "Sanhita" | "Adhiniyam"
-                        )
-                    {
+                    let word_end = anchor.start + value[anchor.start..].bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').count();
+                    let is_ty = form.id == "cite.statute.title-year";
+                    if is_ty && !matches!(&value[anchor.start..word_end], "Act" | "Measure" | "Order" | "Regulation" | "Regulations" | "Rules" | "Bill" | "Ordinance" | "Sanhita" | "Adhiniyam") {
                         continue;
                     }
-                    let win_start = crate::text::line_window_start(value, anchor.start, 220)
-                        .max(prev_end);
-                    let win_end = if form.id == "cite.statute.title-year" {
-                        crate::text::line_window_end(value, word_end, 32)
-                    } else {
-                        crate::text::line_window_end(value, anchor.end, 48)
-                    };
-                    if win_start >= win_end {
-                        continue;
-                    }
+                    let win_start = crate::text::line_window_start(value, anchor.start, 220).max(prev_end);
+                    let win_end = crate::text::line_window_end(value, if is_ty { word_end } else { anchor.end }, if is_ty { 32 } else { 48 });
+                    if win_start >= win_end { continue; }
                     let tail = &value.as_bytes()[anchor.start..win_end];
-                    if (form.id == "cite.statute.title-year" && !title_year_follows(&value[word_end..win_end]))
-                        || (form.id == "cite.statute.titled"
-                            && !tail.contains(&b'(')
-                            && !tail.contains(&b'[')
-                            && !(tail.contains(&b',') && has_year_bytes(tail)))
+                    if (is_ty && !title_year_follows(&value[word_end..win_end]))
+                        || (form.id == "cite.statute.titled" && !tail.contains(&b'(') && !tail.contains(&b'[') && !(tail.contains(&b',') && has_year_bytes(tail)))
                     {
                         continue;
                     }
@@ -1094,33 +1039,21 @@ pub(super) fn form_anchors(
                                 continue;
                             }
                             hit.start = start;
-                            if has_def {
-                                hit.end = field("title_year").unwrap_or(title).end;
-                            }
+                            if has_def { hit.end = field("title_year").unwrap_or(title).end; }
                             if let Some(term) = field("term") {
                                 let term = value[term.clone()].trim();
                                 let label = metadata::defined_short_form(term);
-                                if label.is_some_and(|label| !super::names_instrument(name, label)) {
-                                    continue;
-                                }
-                                // An article or protocol number can abbreviate a
-                                // provision of the treaty, not the treaty itself.
-                                let numbered = label.is_some_and(|s| s.bytes().any(|b| b.is_ascii_digit())
-                                    && s.bytes().all(|b| b.is_ascii_alphanumeric()));
+                                if label.is_some_and(|label| !super::names_instrument(name, label)) { continue; }
+                                // An article or protocol number can abbreviate a provision of the treaty, not the treaty itself.
+                                let numbered = label.is_some_and(|s| s.bytes().any(|b| b.is_ascii_digit()) && s.bytes().all(|b| b.is_ascii_alphanumeric()));
                                 let initials = crate::text::without_article(label.unwrap_or(term));
-                                if (label.is_none() || numbered) && !super::title_initials_match(name, initials) {
-                                    continue;
-                                }
+                                if (label.is_none() || numbered) && !super::title_initials_match(name, initials) { continue; }
                             }
-                        } else if form.id == "cite.statute.title-year" {
+                        } else if is_ty {
                             let Some(start) = super::style_span_start(value, hit.start, hit.end) else { continue };
                             hit.start = super::style::statute_title_start(value, start, hit.end);
-                            if let Some(ext) = extend_statutory_instrument_title(value, hit.end) {
-                                hit.end = ext;
-                            }
-                            if let Some(ext) = extend_statute_jur_code(value, hit.end) {
-                                hit.end = ext;
-                            }
+                            if let Some(ext) = extend_statutory_instrument_title(value, hit.end) { hit.end = ext; }
+                            if let Some(ext) = extend_statute_jur_code(value, hit.end) { hit.end = ext; }
                         }
                         if hit.end > prev_end && keep(&hit, &groups) {
                             prev_end = hit.end;
@@ -1163,21 +1096,11 @@ pub(super) fn form_anchors(
                     hit.end -= 1;
                 }
                 let reading = crate::classify::from_form(
-                    value,
-                    form.id,
-                    reason,
-                    form.authority,
-                    form.source.relaxed,
-                    &hit,
-                    &groups,
+                    value, form.id, reason, form.authority, form.source.relaxed, &hit, &groups,
                 );
                 // A year and capitals alone require a registered court, verified by the reader.
                 if form.id == "cite.neutral.numberless" && reading.is_none() { return None; }
-                Some(Anchor {
-                    relaxed: form.source.relaxed,
-                    reading: reading.map(Box::new),
-                    ..Anchor::new(hit, (form.authority, reason))
-                })
+                Some(Anchor { relaxed: form.source.relaxed, reading: reading.map(Box::new), ..Anchor::new(hit, (form.authority, reason)) })
             }));
         if let Some(t0) = t_form {
             crate::prof::record_form(form.id, t0.elapsed().as_nanos() as u64);
@@ -1578,11 +1501,7 @@ fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
 
 fn tail_after_ws(value: &str, end: usize, max_len: usize, allow_nbsp: bool) -> Option<(usize, &str)> {
     let tail = value.get(end..crate::text::line_window_end(value, end, max_len))?;
-    let trimmed = if allow_nbsp {
-        tail.trim_start_matches([' ', '\t', '\u{a0}'])
-    } else {
-        tail.trim_start_matches([' ', '\t'])
-    };
+    let trimmed = tail.trim_start_matches(|c: char| matches!(c, ' ' | '\t') || (allow_nbsp && c == '\u{a0}'));
     let ws = tail.len() - trimmed.len();
     (ws > 0).then_some((end + ws, trimmed))
 }
@@ -1754,14 +1673,21 @@ fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<s
 /// and promulgated date (`, July 22, 2003` or `, 23 March 2022`).
 fn extend_ph_gr_tail(value: &str, end: usize) -> Option<(usize, usize, Option<std::ops::Range<usize>>)> {
     let tail = value.get(end..crate::text::line_window_end(value, end, 72))?;
-    let caps = re_static!(
-        r"^(?P<docket>(?:\s*[-–]\s*\d{1,5})?(?:\s*(?:&|and)\s*(?:L-)?\d{1,6}(?:\s*[-–]\s*\d{1,5})?)*)(?:\s*,\s*(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\s*,\s*|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)(?P<year>(?:19|20)\d{2})\b)?"
-    ).captures(tail)?;
+    let caps = re_static!(concat!(
+        r"^(?P<docket>(?:\s*[-–]\s*\d{1,5})?(?:\s*(?:&|and)\s*(?:L-)?\d{1,6}(?:\s*[-–]\s*\d{1,5})?)*)",
+        r"(?:\s*,\s*(?:(?:",
+        r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?",
+        r")\.?\s+\d{1,2}\s*,\s*|\d{1,2}\s+(?:",
+        r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?",
+        r")\.?\s+)(?P<year>(?:19|20)\d{2})\b)?"
+    )).captures(tail)?;
     let full = caps.get(0)?;
     if full.is_empty() { return None; }
-    let gr_end = end + caps.name("docket").map_or(0, |m| m.end());
-    let year = caps.name("year").map(|y| end + y.start()..end + y.end());
-    Some((end + full.end(), gr_end, year))
+    Some((
+        end + full.end(),
+        end + caps.name("docket").map_or(0, |m| m.end()),
+        caps.name("year").map(|y| end + y.start()..end + y.end()),
+    ))
 }
 
 /// A core's occurrence family, not its registry identity.
