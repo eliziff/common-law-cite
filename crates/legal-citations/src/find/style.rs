@@ -550,16 +550,19 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
                 .is_some_and(|w| w.eq_ignore_ascii_case("an"))
                 && !trimmed_num.starts_with('8')
                 && !matches!(trimmed_num, "11" | "18");
+            let three_digits = (1..=3).contains(&trimmed_num.len())
+                && trimmed_num.bytes().all(|b| b.is_ascii_digit());
             let tail = &text[core_start..crate::text::window_end(text, core_start, 320)];
-            let next_note = trimmed_num.parse::<u32>().ok().is_some_and(|n| {
-                let target = format!("{} ", n + 1);
-                tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start_matches([' ', '\t']).starts_with(&target))
+            let after_break = tail.find("\n\n").map(|p| &tail[p + 2..]);
+            let next_note = after_break.is_some_and(|after| {
+                let s = after.trim_start_matches([' ', '\t']);
+                let (head, rest) = s.split_at(s.bytes().take_while(|b| b.is_ascii_digit()).count());
+                !head.is_empty() && !head.starts_with('0') && rest.starts_with(' ')
+                    && trimmed_num.parse::<u32>().ok().is_some_and(|n| head.parse::<u32>().ok() == Some(n + 1))
             });
-            let broken_sentence = (1..=3).contains(&trimmed_num.len())
-                && trimmed_num.bytes().all(|b| b.is_ascii_digit())
-                && tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start().starts_with(char::is_lowercase));
-            let body_callout = (1..=3).contains(&trimmed_num.len())
-                && trimmed_num.bytes().all(|b| b.is_ascii_digit())
+            let broken_sentence = three_digits
+                && after_break.is_some_and(|after| after.trim_start().starts_with(char::is_lowercase));
+            let body_callout = three_digits
                 && {
                     let pre = &text[crate::text::window_start(text, start, 700)..start];
                     pre.match_indices(trimmed_num).any(|(idx, _)| {

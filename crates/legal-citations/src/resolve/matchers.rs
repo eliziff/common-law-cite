@@ -568,13 +568,19 @@ impl<'a, 't> Resolver<'a, 't> {
     pub(super) fn previous_citation(&self, position: usize, previous: Option<usize>) -> (Option<Target>, &'static str) {
         let Some(previous) = previous else { return (None, "ibid_no_previous"); };
         let Some(link) = self.resolved[previous] else { return (None, "ibid_after_unresolved"); };
+        let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
+        let between = self.text.and_then(|t| t.get(prev_end..self.citations[position].span.start));
+        let between_named = |b: &str| {
+            let tail = b.rsplit('\n').next().unwrap_or(b);
+            !crate::short_forms::ibid_names(b).is_empty()
+                || !crate::short_forms::ibid_names(super::strip_note_number(tail)).is_empty()
+        };
         if let (Some(curr_note_idx), Some(prev_note_idx), Some(notes)) = (
             self.note_of.get(position).copied().flatten(),
             self.note_of.get(previous).copied().flatten(),
             self.notes,
         ) {
-            let curr_note = &notes[curr_note_idx];
-            let prev_note = &notes[prev_note_idx];
+            let (curr_note, prev_note) = (&notes[curr_note_idx], &notes[prev_note_idx]);
             let has_intervening_note = curr_note.number != u32::MAX
                 && prev_note.number != u32::MAX
                 && curr_note.number > prev_note.number.saturating_add(1)
@@ -586,42 +592,21 @@ impl<'a, 't> Resolver<'a, 't> {
             if curr_note.sequence != prev_note.sequence || has_intervening_note {
                 return (None, "ibid_note_gap");
             }
-            if curr_note_idx == prev_note_idx {
-                let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
-                if let Some(between) = self
-                    .text
-                    .and_then(|t| t.get(prev_end..self.citations[position].span.start))
-                {
-                    let tail = between.rsplit('\n').next().unwrap_or(between);
-                    let clean_tail = super::strip_note_number(tail);
-                    if !crate::short_forms::ibid_names(between).is_empty()
-                        || !crate::short_forms::ibid_names(clean_tail).is_empty()
-                    {
-                        return (None, "ibid_named_unmatched");
-                    }
-                }
+            if curr_note_idx == prev_note_idx && between.is_some_and(between_named) {
+                return (None, "ibid_named_unmatched");
             }
         } else if self.note_of.get(position).copied().flatten().is_none() {
             if !self.linking.implied_ibid
-                && self.citations[position]
-                    .span
-                    .text
-                    .trim()
-                    .trim_end_matches('.')
-                    .eq_ignore_ascii_case("as above")
+                && self.citations[position].span.text.trim().trim_end_matches('.').eq_ignore_ascii_case("as above")
             {
                 return (None, "ibid_prose_as_above");
             }
-            let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
             let gap = self.citations[position].span.start.saturating_sub(prev_end);
             let max_gap = if !self.linking.implied_ibid { 600 } else { 1_200 };
             if gap > max_gap {
                 return (None, "ibid_too_far");
             }
-            if let Some(between) = self
-                .text
-                .and_then(|t| t.get(prev_end..self.citations[position].span.start))
-            {
+            if let Some(between) = between {
                 if gap > 400 && between.contains("\n\n") {
                     return (None, "ibid_paragraph_gap");
                 }
@@ -629,39 +614,30 @@ impl<'a, 't> Resolver<'a, 't> {
                 // plain-text footnote `138 App no 20834/92 ...` between note 137 and note 139 `Ibid.`)
                 // breaks `ibid` continuity even when `gap <= 400`.
                 let has_intervening_para = |sep: &str| {
-                    let mut parts = between.split(sep);
-                    let _first = parts.next();
                     let mut last_non_empty = false;
-                    let mut interior_non_empty = false;
-                    for seg in parts {
+                    between.split(sep).skip(1).any(|seg| {
                         if last_non_empty {
-                            interior_non_empty = true;
-                            break;
+                            return true;
                         }
                         if !seg.trim().is_empty() {
                             last_non_empty = true;
                         }
-                    }
-                    interior_non_empty
+                        false
+                    })
                 };
                 if has_intervening_para("\n\n") || has_intervening_para("\r\n\r\n") {
                     return (None, "ibid_intervening_paragraph");
                 }
                 // Single-newline intervening numbered footnote (`\n138 Some citation.\n139 Ibid.`).
-                let mut lines = between.split('\n');
-                let _first_line = lines.next();
                 let mut prev_numbered_line = false;
-                for line in lines {
+                for line in between.split('\n').skip(1) {
                     if prev_numbered_line {
                         return (None, "ibid_intervening_note_line");
                     }
                     let t = line.trim();
                     let digits = t.bytes().take_while(u8::is_ascii_digit).count();
-                    if (1..=4).contains(&digits) {
-                        let rest = t[digits..].trim_start_matches(['.', ')', ' ', '\t']);
-                        if rest.len() >= 8 {
-                            prev_numbered_line = true;
-                        }
+                    if (1..=4).contains(&digits) && t[digits..].trim_start_matches(['.', ')', ' ', '\t']).len() >= 8 {
+                        prev_numbered_line = true;
                     }
                 }
                 if !self.linking.implied_ibid
@@ -670,11 +646,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 {
                     return (None, "ibid_intervening_authority");
                 }
-                let tail = between.rsplit('\n').next().unwrap_or(between);
-                let clean_tail = super::strip_note_number(tail);
-                if !crate::short_forms::ibid_names(between).is_empty()
-                    || !crate::short_forms::ibid_names(clean_tail).is_empty()
-                {
+                if between_named(between) {
                     return (None, "ibid_named_unmatched");
                 }
             }
@@ -723,14 +695,13 @@ impl<'a, 't> Resolver<'a, 't> {
         let Some(hint) = hint else {
             return (None, "no_hint");
         };
-        let hint_lower = hint.trim().to_ascii_lowercase();
-        if matches!(
-            hint_lower.as_str(),
-            "act" | "the act" | "code" | "the code" | "rules" | "the rules" | "rule"
-                | "regulation" | "regulations" | "statute" | "ordinance" | "order" | "bill"
-                | "according to" | "see" | "see also" | "cf" | "compare" | "supra" | "infra"
-                | "above" | "below" | "cited above" | "cited below"
-        ) {
+        const GENERIC_HINTS: &[&str] = &[
+            "act", "the act", "code", "the code", "rules", "the rules", "rule",
+            "regulation", "regulations", "statute", "ordinance", "order", "bill",
+            "according to", "see", "see also", "cf", "compare", "supra", "infra",
+            "above", "below", "cited above", "cited below",
+        ];
+        if GENERIC_HINTS.iter().any(|g| hint.trim().eq_ignore_ascii_case(g)) {
             return (None, "generic_hint");
         }
         // A bare all-caps 2-5 letter token ("SCC", "CLR", "FCR") is a reporter/court abbreviation,

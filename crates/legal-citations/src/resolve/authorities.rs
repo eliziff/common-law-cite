@@ -35,6 +35,47 @@ pub(crate) fn full_clusters(citations: &[Citation], links: &[(usize, usize)]) ->
     cluster_authorities(citations, links, &[], false)
 }
 
+fn find_root(parent: &mut [usize], mut node: usize) -> usize {
+    while parent[node] != node {
+        parent[node] = parent[parent[node]];
+        node = parent[node];
+    }
+    node
+}
+
+fn union(parent: &mut [usize], left: usize, right: usize) {
+    let (left, right) = (find_root(parent, left), find_root(parent, right));
+    if left != right {
+        let (low, high) = if left < right { (left, right) } else { (right, left) };
+        parent[high] = low;
+    }
+}
+
+fn union_first<K: Eq + std::hash::Hash>(
+    map: &mut HashMap<K, usize>,
+    key: K,
+    parent: &mut [usize],
+    position: usize,
+) {
+    match map.entry(key) {
+        std::collections::hash_map::Entry::Occupied(entry) => union(parent, position, *entry.get()),
+        std::collections::hash_map::Entry::Vacant(entry) => {
+            entry.insert(position);
+        }
+    }
+}
+
+fn four_digit_year(word: &str, min: u16) -> Option<u16> {
+    (word.len() == 4)
+        .then(|| word.parse::<u16>().ok())
+        .flatten()
+        .filter(|year| (min..=2099).contains(year))
+}
+
+fn citation_raw_text(citation: &Citation) -> &str {
+    citation.style.as_ref().map(|s| s.text.as_str()).unwrap_or(citation.span.text.as_str())
+}
+
 fn cluster_authorities(
     citations: &[Citation],
     links: &[(usize, usize)],
@@ -56,20 +97,6 @@ fn cluster_authorities(
         }
     };
     let mut parent = (0..citations.len()).collect::<Vec<_>>();
-    fn find(parent: &mut [usize], mut node: usize) -> usize {
-        while parent[node] != node {
-            parent[node] = parent[parent[node]];
-            node = parent[node];
-        }
-        node
-    }
-    fn union(parent: &mut [usize], left: usize, right: usize) {
-        let (left, right) = (find(parent, left), find(parent, right));
-        if left != right {
-            let (low, high) = if left < right { (left, right) } else { (right, left) };
-            parent[high] = low;
-        }
-    }
     let source_parts = resolutions
         .iter()
         .filter_map(|resolution| resolution.source_part.map(|source| (resolution.index, source)))
@@ -100,43 +127,22 @@ fn cluster_authorities(
                 union(&mut parent, position, group);
             }
             if let Some(identity) = citation.key.as_deref() {
-                match by_key.get(identity) {
-                    Some(&other) => union(&mut parent, position, other),
-                    None => {
-                        by_key.insert(identity, position);
-                    }
-                }
+                union_first(&mut by_key, identity, &mut parent, position);
             } else if citation.authority == crate::model::Authority::Case {
                 // A year and a reporter alone ("[2013] eKLR") identify an entire
                 // volume. Require a number beyond the year before grouping by text.
                 let norm = legal_text::folded_words(&citation.span.text).join(" ");
                 let numbered = norm.split(' ').any(|w| {
-                    w.bytes().any(|c| c.is_ascii_digit())
-                        && !(w.len() == 4 && w.parse::<u16>().is_ok_and(|n| (1500..=2099).contains(&n)))
+                    w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()
                 });
                 if numbered && norm.len() >= 8 {
-                    match by_case_core.get(&norm) {
-                        Some(&other) => union(&mut parent, position, other),
-                        None => {
-                            by_case_core.insert(norm, position);
-                        }
-                    }
+                    union_first(&mut by_case_core, norm, &mut parent, position);
                 }
             } else if citation.authority == crate::model::Authority::Book {
-                let raw = citation
-                    .style
-                    .as_ref()
-                    .map(|s| s.text.as_str())
-                    .unwrap_or(citation.span.text.as_str());
-                let before_imprint = raw.split('(').next().unwrap_or(raw);
+                let before_imprint = citation_raw_text(citation).split('(').next().unwrap_or_default();
                 let norm = legal_text::folded_words(before_imprint).join(" ");
                 if norm.len() >= 16 && norm.split_whitespace().count() >= 4 {
-                    match by_book_prefix.get(&norm) {
-                        Some(&other) => union(&mut parent, position, other),
-                        None => {
-                            by_book_prefix.insert(norm, position);
-                        }
-                    }
+                    union_first(&mut by_book_prefix, norm, &mut parent, position);
                 }
             }
             if citation.authority == crate::model::Authority::Case {
@@ -167,13 +173,7 @@ fn cluster_authorities(
                     definitions.entry((citation.authority, title.text.as_str(), short)).or_default().push(position);
                 }
                 if let Some(title) = keyless_legislation_cluster_key(citation) {
-                    let leg_key = (citation.authority, title);
-                    match by_leg_title.get(&leg_key) {
-                        Some(&other) => union(&mut parent, position, other),
-                        None => {
-                            by_leg_title.insert(leg_key, position);
-                        }
-                    }
+                    union_first(&mut by_leg_title, (citation.authority, title), &mut parent, position);
                 }
                 if let Some((base, yr)) = legislation_title_year_key(citation) {
                     by_leg_title_year
@@ -205,7 +205,7 @@ fn cluster_authorities(
     for positions in definitions.values().filter(|v| v.len() > 1) {
         let mut numbered = positions.iter().copied().filter(|&i| citations[i].fields.number.is_some());
         let Some(first) = numbered.next() else { continue };
-        if numbered.any(|i| find(&mut parent, i) != find(&mut parent, first)) { continue; }
+        if numbered.any(|i| find_root(&mut parent, i) != find_root(&mut parent, first)) { continue; }
         for &i in positions {
             if citations[i].format.is_none() && citations[i].key.is_none() && citations[i].fields.year.is_none() {
                 union(&mut parent, first, i);
@@ -229,24 +229,58 @@ fn cluster_authorities(
             }
         }
     }
-    // Link unresolved full-name references (`bare_case_style` / `statute_short_name`) that appear
-    // before their full citation (e.g. body-text `Cain v Doyle` before footnote `Cain v Doyle (1946) 72 CLR 409`)
-    // when they match a unique full authority cluster in the document.
-    let mut linked_early_refs = Vec::new();
-    if link_early_refs && !by_full_style_exact.is_empty() {
-    linked_early_refs.resize(citations.len(), false);
+    let linked_early_refs = link_early_references(citations, &mut parent, &by_full_style_exact, &source_parts, link_early_refs);
+    for (left, right) in links {
+        if let (Some(left), Some(right)) = (position_of(*left), position_of(*right)) {
+            union(&mut parent, left, right);
+        }
+    }
+    let mut by_source: HashMap<usize, usize> = HashMap::new();
+    for (index, source) in &source_parts {
+        if let Some(position) = position_of(*index).filter(|&position| !citations[position].is_ambiguous()) {
+            union_first(&mut by_source, *source, &mut parent, position);
+        }
+    }
+    let mut clusters: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut cluster_of: HashMap<usize, usize> = HashMap::new();
+    for (position, citation) in citations.iter().enumerate() {
+        if !member(citation) && !linked_early_refs.get(position).copied().unwrap_or(false) {
+            continue;
+        }
+        let root = find_root(&mut parent, position);
+        let slot = *cluster_of.entry(root).or_insert_with(|| {
+            clusters.push((position, Vec::new()));
+            clusters.len() - 1
+        });
+        clusters[slot].1.push(citation.index);
+    }
+    clusters.sort_by_key(|(first, _)| *first);
+    clusters.into_iter().map(|(_, members)| members).collect()
+}
+
+/// Link unresolved full-name references (`bare_case_style` / `statute_short_name`) that appear
+/// before their full citation (e.g. body-text `Cain v Doyle` before footnote `Cain v Doyle (1946) 72 CLR 409`)
+/// when they match a unique full authority cluster in the document.
+fn link_early_references(
+    citations: &[Citation],
+    parent: &mut [usize],
+    by_full_style_exact: &HashMap<(crate::model::Authority, Vec<String>), Vec<usize>>,
+    source_parts: &HashMap<usize, usize>,
+    enabled: bool,
+) -> Vec<bool> {
+    if !enabled || by_full_style_exact.is_empty() {
+        return Vec::new();
+    }
+    let mut linked = vec![false; citations.len()];
     for (position, citation) in citations.iter().enumerate() {
         if citation.form != Form::Reference
             || citation.antecedent.is_some()
             || source_parts.contains_key(&citation.index)
+            || !citation
+                .reasons
+                .iter()
+                .any(|r| matches!(r.as_str(), "bare_case_style" | "statute_short_name"))
         {
-            continue;
-        }
-        let is_early_full_name = citation
-            .reasons
-            .iter()
-            .any(|r| matches!(r.as_str(), "bare_case_style" | "statute_short_name"));
-        if !is_early_full_name {
             continue;
         }
         let Some(name_text) = citation
@@ -262,49 +296,39 @@ fn cluster_authorities(
             continue;
         }
         if let Some(targets) = by_full_style_exact.get(&(citation.authority, sw)) {
-            let mut roots: Vec<usize> = targets.iter().map(|&t| find(&mut parent, t)).collect();
+            let mut roots: Vec<usize> = targets.iter().map(|&t| find_root(parent, t)).collect();
             roots.sort_unstable();
             roots.dedup();
             if roots.len() == 1 {
-                union(&mut parent, position, roots[0]);
-                linked_early_refs[position] = true;
+                union(parent, position, roots[0]);
+                linked[position] = true;
             }
         }
     }
+    linked
+}
+
+fn statute_words(citation: &Citation) -> Vec<String> {
+    let mut words = legal_text::folded_words(citation_raw_text(citation));
+    if words
+        .first()
+        .is_some_and(|w| matches!(w.as_str(), "the" | "le" | "la" | "l"))
+    {
+        words.remove(0);
     }
-    for (left, right) in links {
-        if let (Some(left), Some(right)) = (position_of(*left), position_of(*right)) {
-            union(&mut parent, left, right);
-        }
+    words
+}
+
+/// Strip trailing jurisdiction parenthetical tags (`(Cth)`, `(Can.)`, `(UK)`, `(NSW)`, etc.).
+fn strip_trailing_jurisdiction(words: &mut Vec<String>) {
+    while words.len() >= 3
+        && matches!(
+            words.last().map(String::as_str),
+            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
+        )
+    {
+        words.pop();
     }
-    let mut by_source: HashMap<usize, usize> = HashMap::new();
-    for (index, source) in &source_parts {
-        if let Some(position) = position_of(*index)
-            .filter(|&position| !citations[position].is_ambiguous())
-        {
-            match by_source.get(source) {
-                Some(&other) => union(&mut parent, position, other),
-                None => {
-                    by_source.insert(*source, position);
-                }
-            }
-        }
-    }
-    let mut clusters: Vec<(usize, Vec<usize>)> = Vec::new();
-    let mut cluster_of: HashMap<usize, usize> = HashMap::new();
-    for (position, citation) in citations.iter().enumerate() {
-        if !member(citation) && !linked_early_refs.get(position).copied().unwrap_or(false) {
-            continue;
-        }
-        let root = find(&mut parent, position);
-        let slot = *cluster_of.entry(root).or_insert_with(|| {
-            clusters.push((position, Vec::new()));
-            clusters.len() - 1
-        });
-        clusters[slot].1.push(citation.index);
-    }
-    clusters.sort_by_key(|(first, _)| *first);
-    clusters.into_iter().map(|(_, members)| members).collect()
 }
 
 fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
@@ -317,51 +341,25 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
     if let (Some(series), Some(number)) = (&citation.fields.series, &citation.fields.number) {
         return Some(format!("{series} {number}"));
     }
-    let raw = citation
-        .style
-        .as_ref()
-        .map(|style| style.text.as_str())
-        .unwrap_or(citation.span.text.as_str());
-    let mut words = legal_text::folded_words(raw);
-    if words
-        .first()
-        .is_some_and(|w| matches!(w.as_str(), "the" | "le" | "la" | "l"))
-    {
-        words.remove(0);
-    }
+    let mut words = statute_words(citation);
     // Truncate trailing pinpoint / chapter / cap tails (`Section 47`, `s 4`, `Cap 129`, `c T-10`)
     // so repeat full citations of the same statute with different pinpoints cluster together,
     // without mistaking a 4-digit enactment year (`Election Petition Rules 2013`) for a pinpoint.
     if let Some(cut) = words.iter().enumerate().skip(2).find_map(|(i, w)| {
-        let next_is_num = words
-            .get(i + 1)
-            .is_some_and(|n| {
-                n.bytes().next().is_some_and(|b| b.is_ascii_digit())
-                    && !(n.len() == 4 && n.parse::<u16>().is_ok_and(|y| (1600..=2099).contains(&y)))
-            });
-        if next_is_num
+        let next_is_num = words.get(i + 1).is_some_and(|n| {
+            n.bytes().next().is_some_and(|b| b.is_ascii_digit()) && four_digit_year(n, 1600).is_none()
+        });
+        (next_is_num
             && matches!(
                 w.as_str(),
                 "section" | "sections" | "sec" | "s" | "ss" | "article" | "articles" | "art" | "arts"
                     | "rule" | "rules" | "r" | "rr" | "cap" | "chapter" | "ch" | "part" | "schedule"
-            )
-        {
-            Some(i)
-        } else {
-            None
-        }
+            ))
+        .then_some(i)
     }) {
         words.truncate(cut);
     }
-    // Strip trailing jurisdiction parenthetical tags (`(Cth)`, `(Can.)`, `(UK)`, `(NSW)`, etc.).
-    while words.len() >= 3
-        && matches!(
-            words.last().map(String::as_str),
-            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
-        )
-    {
-        words.pop();
-    }
+    strip_trailing_jurisdiction(&mut words);
     if words.is_empty() {
         return None;
     }
@@ -386,36 +384,13 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
 /// Normalize `"National Credit Act 34 of 2005"` and `"National Credit Act 2005"` to `("national credit act", 2005)`
 /// so numbered and unnumbered citations of the same statute cluster together unless two distinct act numbers exist.
 fn legislation_title_year_key(citation: &crate::model::Citation) -> Option<(String, u16)> {
-    let raw = citation
-        .style
-        .as_ref()
-        .map(|s| s.text.as_str())
-        .unwrap_or(citation.span.text.as_str());
-    let mut words = legal_text::folded_words(raw);
-    if words
-        .first()
-        .is_some_and(|w| matches!(w.as_str(), "the" | "le" | "la" | "l"))
-    {
-        words.remove(0);
-    }
-    while words.len() >= 3
-        && matches!(
-            words.last().map(String::as_str),
-            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
-        )
-    {
-        words.pop();
-    }
+    let mut words = statute_words(citation);
+    strip_trailing_jurisdiction(&mut words);
     let year = citation
         .fields
         .year_number
         .and_then(|y| u16::try_from(y).ok())
-        .or_else(|| {
-            words
-                .last()
-                .and_then(|w| (w.len() == 4).then(|| w.parse::<u16>().ok()).flatten())
-                .filter(|y| (1600..=2099).contains(y))
-        })?;
+        .or_else(|| words.last().and_then(|w| four_digit_year(w, 1600)))?;
     if words.last().is_some_and(|w| w.parse::<u16>().ok() == Some(year)) {
         words.pop();
     }

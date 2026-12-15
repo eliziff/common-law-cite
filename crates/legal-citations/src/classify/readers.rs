@@ -799,9 +799,12 @@ fn report_caps_reading(caps: &Captures<'_>, year_group: &str, reason: &'static s
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
     reading.open = caps.name("open").map(|m| m.as_str().to_owned());
     reading.bracketed = reading.open.as_deref() == Some("[");
-    reading.fields.year = caps.name(year_group).map(|m| m.as_str().to_owned());
+    reading.fields.year = caps.name(year_group).or_else(|| caps.name("year2")).map(|m| m.as_str().to_owned());
     reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());
-    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
+    reading.fields.reporter = caps
+        .name("rep")
+        .map(|m| m.as_str().to_owned())
+        .or_else(|| caps.name("ilr_court").map(|m| format!("ILR {}", m.as_str().trim())));
     reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
     reading.jurisdiction = Some(jurisdiction.to_owned());
     reading
@@ -829,16 +832,9 @@ fn parse_ng_part_reports(core: &str) -> Option<Reading> {
 /// Parse `AIR <year> <court> [page] <num>` and `[(YYYY)] ILR [vol] <Court> <page>` reports.
 fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     if let Some(caps) = crate::text::re_static!(
-        r"^(?:\((?P<year>(?:18|19|20)\d{2})\)\s+)?I\.?L\.?R\.?\s+(?:\((?P<year2>(?:18|19|20)\d{2})\)\s+|(?P<vol>\d{1,4})\s+)?(?P<court>[A-Za-z. ]{2,16})\s+(?P<page>\d{1,5})$"
+        r"^(?:\((?P<year>(?:18|19|20)\d{2})\)\s+)?I\.?L\.?R\.?\s+(?:\((?P<year2>(?:18|19|20)\d{2})\)\s+|(?P<vol>\d{1,4})\s+)?(?P<ilr_court>[A-Za-z. ]{2,16})\s+(?P<page>\d{1,5})$"
     ).captures(core.trim()) {
-        let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
-        reading.fields.year = caps.name("year").or_else(|| caps.name("year2")).map(|m| m.as_str().to_owned());
-        reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
-        let court = caps.name("court")?.as_str().trim();
-        reading.fields.reporter = Some(format!("ILR {court}"));
-        reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-        reading.jurisdiction = Some("in".to_owned());
-        return Some(reading);
+        return Some(report_caps_reading(&caps, "year", reason, "in"));
     }
     let tokens: Vec<&str> = core.split_whitespace().collect();
     if tokens.len() < 4 || fold(tokens[0]) != "air" {

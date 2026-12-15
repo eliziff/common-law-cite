@@ -657,16 +657,19 @@ pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&Referenc
 pub fn reanchor_reference(origin_link: &str, text: &str) -> String {
     let link = origin_link.split(crate::text::python_whitespace)
         .filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
-    if link.is_empty() || link.to_lowercase() == "other" || !link.to_lowercase().contains("canlii.org") {
+    let has_ascii_ci = |haystack: &str, needle: &[u8]| {
+        haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
+    };
+    if link.is_empty() || link.eq_ignore_ascii_case("other") || !has_ascii_ci(&link, b"canlii.org") {
         return link;
     }
     let base = link.split('#').next().unwrap_or("").trim();
     let scope = ANCHOR_SCOPE.split(text).find(|scope| REFERENCE.is_match(scope))
         .unwrap_or_else(|| ANCHOR_SCOPE.split(text).next().unwrap_or(""));
-    if base.to_lowercase().contains("/doc/") {
+    if has_ascii_ci(base, b"/doc/") {
         if let Some(pin) = ANCHOR_PARAGRAPH.captures(scope) { return format!("{base}#par{}", &pin[1]); }
     }
-    if base.to_lowercase().contains("/laws/") {
+    if has_ascii_ci(base, b"/laws/") {
         if let Some(pin) = ANCHOR_PROVISION.captures(scope) {
             if let Some(number) = pin.name("section").or_else(|| pin.name("rule")).or_else(|| pin.name("article")) {
                 return format!("{base}#sec{}", number.as_str());
