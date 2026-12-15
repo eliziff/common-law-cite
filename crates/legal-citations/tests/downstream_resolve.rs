@@ -2074,3 +2074,49 @@ Jordan v Sol Barbados Ltd (12 August 2021); Jupiter General Insurance Co Ltd v S
     let utf8_pad = format!("{} online: <https://example.org/a>.", "‘".repeat(70));
     assert!(!legal_citations::extract(&utf8_pad, &legal_citations::Options::default()).is_empty());
 }
+
+#[test]
+fn iteration13_uk_si_cw_bracket_dockets_and_nobiliary_particles() {
+    let text = concat!(
+        "Value Added Tax (Tour Operators) Order 1987 (SI 1987/1806), as amended by Value Added Tax (Tour Operators) (Amendment) (EU Exit) Regulations 2019 (SI 2019/73) (‘the TOMS Order’).\n",
+        "Articles 306 to 310 of Council Directive 2006/112/EC (the Principal VAT Directive or ‘PVD’). See Articles 306 to 310 PVD.\n",
+        "Revised Treaty of Chaguaramas (‘RTC’ or ‘the Treaty’).\n",
+        "Under the second paragraph of Article 8 and point (c) of the first paragraph of Article 79. See Article 270 quater 1.\n",
+        "Under Article 706-53-9, I consider that 4 & 5 Will & Mar c 18, 1 & 2 Geo. V. c. 57, and Supreme Court Rules 1979 (S.I. 1979 No. 807) apply.\n",
+        "In De Hayney v Ali (1986) Mag. App. No 169 of 1984 and Alexander v Rampersad (1998) Civ. App. No 11 of 1989.\n",
+        "See R (Preservation Ltd) v Greater Manchester Magistrates’ Court. He appealed. de Lasala v de Lasala [1979] HKLR 214.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, style: Option<&str>, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("(SI 1987/1806)", Some("Value Added Tax (Tour Operators) Order 1987"), None), "{out:#?}");
+    assert!(
+        out.iter().find(|c| c.span.text == "(SI 2019/73)").unwrap().explicit_short_name.is_none(),
+        "{out:#?}"
+    );
+    assert_eq!(
+        out.iter().find(|c| c.span.text == "Council Directive 2006/112/EC").unwrap().explicit_short_name.as_deref(),
+        Some("PVD")
+    );
+    assert_eq!(
+        out.iter().find(|c| c.span.text == "Revised Treaty of Chaguaramas").unwrap().explicit_short_name.as_deref(),
+        Some("RTC")
+    );
+    assert!(has("Articles 306 to 310 PVD", Some("PVD"), Some("Articles 306 to 310")), "{out:#?}");
+    assert!(has("second paragraph of Article 8", None, Some("second paragraph of Article 8")), "{out:#?}");
+    assert!(has("point (c) of the first paragraph of Article 79", None, Some("point (c) of the first paragraph of Article 79")), "{out:#?}");
+    assert!(has("Article 270 quater 1", None, Some("Article 270 quater 1")), "{out:#?}");
+    assert!(has("Article 706-53-9", None, Some("Article 706-53-9")), "{out:#?}");
+    assert!(has("4 & 5 Will & Mar c 18", None, None), "{out:#?}");
+    assert!(has("1 & 2 Geo. V. c. 57", None, None), "{out:#?}");
+    assert!(has("(S.I. 1979 No. 807)", Some("Supreme Court Rules 1979"), None), "{out:#?}");
+    assert!(has("(1986) Mag. App. No 169 of 1984", Some("De Hayney v Ali"), None), "{out:#?}");
+    assert!(has("(1998) Civ. App. No 11 of 1989", Some("Alexander v Rampersad"), None), "{out:#?}");
+    assert!(has("R (Preservation Ltd) v Greater Manchester Magistrates’ Court", Some("R (Preservation Ltd) v Greater Manchester Magistrates’ Court"), None), "{out:#?}");
+    assert!(has("[1979] HKLR 214", Some("de Lasala v de Lasala"), None), "{out:#?}");
+}

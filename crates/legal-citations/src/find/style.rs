@@ -167,7 +167,7 @@ fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
     }
     let after_trim = after.trim_start();
     matched.ends_with('.')
-        && (after.starts_with(|character: char| character == '(' || character.is_lowercase())
+        && (after.starts_with(|character: char| character == '(' || (character.is_lowercase() && !starts_with_nobiliary_particle(after_trim)))
             || after_trim.starts_with("& ")
             || starts_with_versus(after_trim)
             || (ABBREVIATION_PERIODS
@@ -699,7 +699,7 @@ fn extend_nobiliary_particle(text: &str, start: usize, floor: usize) -> usize {
             let prev = text[floor..p_start].trim_end_matches(|c: char| c.is_whitespace());
             let prev_word = prev.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
             let valid_prev = prev.is_empty()
-                || prev.ends_with(['(', '[', ';', ',', '\n', '\u{2014}', '\u{2013}'])
+                || prev.ends_with(['(', '[', ';', ',', '.', ':', '\n', '\u{2014}', '\u{2013}'])
                 || crate::text::matches_ascii_ci(prev_word, &["in", "see", "cf", "citing", "following", "after", "since", "per", "by", "like", "unlike", "also", "and", "or"]);
             if valid_prev {
                 return p_start;
@@ -732,7 +732,8 @@ fn floor_after(text: &str, floor: usize, core_start: usize, found: Hit) -> Optio
     }
     // A paragraph that goes on in lower case ("… Inc." then "v 1905393 …") is one name broken across
     // a page, not a new start.
-    (!text[at..core_start].trim().is_empty() && !text[at..].starts_with(char::is_lowercase)).then_some(at)
+    (!text[at..core_start].trim().is_empty()
+        && (!text[at..].starts_with(char::is_lowercase) || starts_with_nobiliary_particle(&text[at..core_start]))).then_some(at)
 }
 
 /// A text's `style.case-floor` matches, found once for the many styles read back to its start.
@@ -801,7 +802,7 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
             let after_trim = after_slice.trim_start();
             (raw.starts_with(';') && !starts_with_case_sub_style(after_slice))
                 || (trimmed.ends_with('.')
-                    && !after_slice.starts_with(char::is_lowercase)
+                    && (!after_slice.starts_with(char::is_lowercase) || starts_with_nobiliary_particle(after_trim))
                     && !after_trim.starts_with("& ")
                     && !starts_with_versus(after_trim)
                     && ({

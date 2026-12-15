@@ -601,6 +601,8 @@ pub(super) fn form_anchors(
                     && has_trailing_pinpoint(&value[hit.end..])
                     && !follows_online(&value[hit.end..]),
                 "relaxed_book_grammar" => value[..start].trim_end().ends_with(','),
+                "title_year_statute_grammar" => !(matched.ends_with(|c: char| c.is_ascii_digit())
+                    && value[hit.end..].strip_prefix('/').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))),
                 _ => true,
             };
             reason_ok && match form.source.prefix {
@@ -1477,7 +1479,30 @@ pub(super) fn form_anchors(
         let mut iter = keep_anchor.into_iter();
         found.retain(|_| iter.next().unwrap_or(true));
     }
-    resolve(found, |anchor| &anchor.span)
+    let mut found = resolve(found, |anchor| &anchor.span);
+    let mut merged = vec![false; found.len()];
+    for i in 1..found.len() {
+        if found[i].family.is_some_and(|(_, r)| r == "foreign_statute_grammar")
+            && found[i].reading.as_ref().is_some_and(|r| {
+                r.format == Some(crate::model::Format::StatuteVolume) && r.jurisdiction.as_deref() == Some("uk")
+            })
+            && found[i - 1].family.is_some_and(|(_, r)| matches!(r, "title_year_statute_grammar" | "titled_statute_grammar"))
+            && found[i - 1].span.end <= found[i].span.start
+        {
+            let gap = &value[found[i - 1].span.end..found[i].span.start];
+            if gap.trim_matches(|c: char| c.is_whitespace() || c == ',') == "("
+                && value[found[i].span.end..].trim_start().starts_with(')')
+            {
+                found[i].claimed_style = Some((found[i - 1].span.start, found[i - 1].span.end));
+                merged[i - 1] = true;
+            }
+        }
+    }
+    if merged.iter().any(|&m| m) {
+        let mut iter = merged.into_iter();
+        found.retain(|_| !iter.next().unwrap_or(false));
+    }
+    found
 }
 
 fn inner_looks_like_court_date(inner: &str) -> bool {

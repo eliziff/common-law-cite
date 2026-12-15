@@ -310,6 +310,14 @@ pub(crate) fn from_form(
             reading.fields.number = get("eu_number");
             Some(reading)
         }
+        "foreign_statute_grammar" if form_id == "cite.foreign.uk-instrument"
+            && ["SI ", "S.I. ", "SSI ", "WSI ", "SR ", "SR&O ", "ASP ", "NAWM ", "anaw ", "asc "]
+                .iter().any(|p| core.starts_with(p)) =>
+        {
+            let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);
+            reading.jurisdiction = Some("uk".to_owned());
+            Some(reading)
+        }
         "foreign_statute_grammar" if get_raw("session").is_some() => {
             let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);
             reading.fields.series = get("session");

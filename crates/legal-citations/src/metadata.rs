@@ -108,11 +108,24 @@ pub(crate) fn defined_short_form(text: &str) -> Option<&str> {
     } else {
         text
     };
-    let captures = DEFINED_TERM.captures(primary)?;
-    ["short", "single_short", "bare_short", "unquoted_short"]
-        .into_iter()
-        .find_map(|name| captures.name(name))
-        .map(|matched| matched.as_str().trim())
+    fn read(candidate: &str) -> Option<&str> {
+        let captures = DEFINED_TERM.captures(candidate)?;
+        ["short", "single_short", "bare_short", "unquoted_short"]
+            .into_iter()
+            .find_map(|name| captures.name(name))
+            .map(|matched| matched.as_str().trim())
+    }
+    read(primary).or_else(|| {
+        let (left, right) = text.split_once(" or ")?;
+        let is_quoted = |s: &str| s.starts_with(['"', '\'', '\u{2018}', '\u{201c}']);
+        let left = left.trim();
+        let right = right.trim();
+        (is_quoted(left)).then(|| read(left)).flatten()
+            .or_else(|| is_quoted(right).then(|| read(right)).flatten().filter(|s| {
+                let bare = crate::text::without_article(s);
+                bare.contains(char::is_whitespace) || bare.bytes().all(|b| b.is_ascii_uppercase())
+            }))
+    })
 }
 
 pub(crate) fn defined_short_form_suffix(text: &str) -> Option<&str> {
@@ -423,6 +436,25 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
         }
         pos += parse_paren_subs(&s[pos..]);
         if provision {
+            // Latin ordinal provision modifiers ("Article 270 quater 1", "Art. 43 bis (2)").
+            let ws = s[pos..].bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count();
+            if ws > 0 {
+                let tail = &s[pos + ws..];
+                if let Some(ord) = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies"]
+                    .into_iter()
+                    .find(|w| tail.get(..w.len()).is_some_and(|h| h.eq_ignore_ascii_case(w))
+                        && !tail[w.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
+                {
+                    pos += ws + ord.len();
+                    let sub_ws = s[pos..].bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count();
+                    if sub_ws > 0 {
+                        if let Some(sub_end) = parse_seg(pos + sub_ws) {
+                            pos = sub_end;
+                        }
+                    }
+                    pos += parse_paren_subs(&s[pos..]);
+                }
+            }
             pos += spaced_subdivisions(&s[pos..]);
         }
         if b.get(pos) == Some(&b'%') {
@@ -847,6 +879,14 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         let next = separator + len.unwrap_or(0);
         let next = next + skip_ws(&slice[next..]);
         let label = PinpointKind::read_label(&slice[next..]);
+        // Don't swallow the English pronoun `I` after a numeric provision ("Article 706-53-9, I consider").
+        if label.is_none()
+            && pinpoints.last().is_some_and(|p| p.first.starts_with(|c: char| c.is_ascii_digit()))
+            && slice[next..].starts_with('I')
+            && !slice[next + 1..].starts_with(|c: char| c.is_ascii_alphabetic())
+        {
+            break;
+        }
         // In "BL 26 and Article 21 of the BoR" the label begins
         // another citation. "BL 26 and 27" is one locator list.
         if implicit && label.is_some() { break; }
@@ -1276,6 +1316,27 @@ static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("instrument connector")
 });
 
+/// Walk backward across chained ordinal/point provision prefixes immediately before a locator:
+/// `second paragraph of Article 8`, `first and second paragraphs of Article 2110`,
+/// `point (c) of the first paragraph of Article 79`, `second sentence of Article 34 (6)`.
+pub(crate) fn leading_provision_prefix(text: &str, floor: usize, mut start: usize) -> usize {
+    static PREFIX: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?i)(?:^|[^\p{L}\p{N}])(?P<head>(?:(?:first|second|third|fourth|fifth|sixth|last|final)(?:[ \t]+(?:and|or)[ \t]+(?:first|second|third|fourth|fifth|sixth|last|final))?[ \t]+(?:sub-?)?(?:paragraph|subparagraph|sentence|clause|limb|indent|part|recital|item)s?|points?[ \t]+(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3})(?:[ \t]*(?:,|and|or)[ \t]*(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3}))*))[ \t]+of[ \t]+(?:the[ \t]+)?$"
+        ).expect("leading provision prefix")
+    });
+    for _ in 0..3 {
+        let base = floor.max(crate::text::line_window_start(text, start, 96));
+        let Some(before) = text.get(base..start) else { break };
+        if !crate::text::ends_ascii_ci(before.trim_end_matches([' ', '\t']), &["of", "the"]) {
+            break;
+        }
+        let Some(head) = PREFIX.captures(before).and_then(|c| c.name("head")) else { break };
+        start = base + head.start();
+    }
+    start
+}
+
 /// An already recognised title may have its provision in front. Require the
 /// entire intervening text to be the locator plus its connector. Use the
 /// same reader as the forward scan, including all list and range syntax.
@@ -1297,8 +1358,10 @@ pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(
     }
     PROVISION_CUE.find_iter(&before[..end]).find_map(|cue| {
         if cue.as_str().starts_with(')') { return None; }
-        let (pins, phrase) = pinpoint_group(text, base + cue.start(), base + end, false)?;
-        (phrase.end == base + end).then_some((phrase, pins))
+        let (pins, mut phrase) = pinpoint_group(text, base + cue.start(), base + end, false)?;
+        if phrase.end != base + end { return None; }
+        phrase.start = leading_provision_prefix(text, floor, phrase.start);
+        Some((phrase, pins))
     })
 }
 

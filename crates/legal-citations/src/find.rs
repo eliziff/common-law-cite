@@ -439,7 +439,10 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
         Some(b'[') if core_text.starts_with('(') => (open, core.end),
         Some(b'(') if matches!(kind_reason, "cap_statute_grammar" | "ph_statute_grammar") => (open, close),
         Some(b'(') if !core_text.starts_with('(')
-            && (matches!(kind_reason, "ca_statute_grammar" | "law_commission_grammar") || air_core) => {
+            && (matches!(kind_reason, "ca_statute_grammar" | "law_commission_grammar")
+                || air_core
+                || (kind_reason == "foreign_statute_grammar"
+                    && ["SI ", "S.I. ", "SSI ", "WSI ", "SR "].iter().any(|p| core_text.starts_with(p)))) => {
             let mut end = close;
             if kind_reason == "law_commission_grammar" {
                 let tail = text.get(close..limit).unwrap_or("");
@@ -652,6 +655,9 @@ fn full_citation(
         // These forms already contain their title. A separate title on
         // the preceding line belongs to a different source.
         _ if matches!(kind_reason, "title_year_statute_grammar" | "titled_statute_grammar" | "titled_treaty_grammar") => core.start,
+        Authority::Statute if anchor.claimed_style.is_some_and(|(s, _)| s >= previous_end) => {
+            anchor.claimed_style.unwrap().0
+        }
         Authority::Statute => statute_style_start(text, title_end, previous_end),
         Authority::Treaty => treaty_style_start(text, core.start, previous_end),
         // A dictionary or encyclopedia entry opens with its own title.
@@ -764,6 +770,7 @@ fn full_citation(
     // pinpoint, begin: “Title” (22 October 2024) online: [...], “Title” (2022) at 2, 13 online: <...>.
     let name_end = if let Some((_, title_end, _)) = &charter { *title_end }
         else if let Some(end) = dated_style.filter(|(start, _)| *start == styled_start).map(|(_, end)| end) { end }
+        else if let Some((_, end)) = anchor.claimed_style.filter(|&(s, _)| kind == Authority::Statute && s == styled_start) { end }
         else if kind_reason == "online_grammar" {
         let lead = link_lead_start(text, core.start, styled_start).min(online_lead).max(styled_start);
         text[styled_start..lead].rfind(" at ").filter(|at| text[styled_start + at + 4..].starts_with(|c: char| c.is_ascii_digit()))
@@ -792,9 +799,10 @@ fn full_citation(
         Some(observed_name.to_owned())
     };
     let authority = if kind_reason == "online_grammar" { Authority::Webpage } else { kind };
-    if kind_reason == "title_year_statute_grammar" && tail.short.as_deref().is_some_and(|label| {
-        !names_instrument(&text[styled_start..core.end], label)
-    }) {
+    if (kind_reason == "title_year_statute_grammar"
+        || (kind_reason == "foreign_statute_grammar" && anchor.claimed_style.is_some()))
+        && tail.short.as_deref().is_some_and(|label| !names_instrument(&text[styled_start..core.end], label))
+    {
         tail.short = None;
         tail.short_span = None;
     }
@@ -998,8 +1006,22 @@ fn parenthetical_short_name_for_title(citation: &Citation, title: &str) -> Optio
 /// initials or a term drawn from the printed title.
 pub(super) fn names_instrument(title: &str, label: &str) -> bool {
     let label = crate::text::without_article(label.trim());
-    let initials = label.split_whitespace().next().unwrap_or_default();
-    if !initials.is_empty() && initials.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
+    let mut words = label.split_whitespace();
+    let first = words.next().unwrap_or_default();
+    let last = words.last();
+    // If a multi-word short form ends in a specific legislative kind ("TOMS Order"),
+    // reject it when the title names a different kind ("... Regulations 2019").
+    if let Some(kind_word) = last.filter(|w| matches!(
+        *w,
+        "Act" | "Order" | "Regulations" | "Regulation" | "Rules" | "Rule" | "Code"
+            | "Directive" | "Convention" | "Treaty" | "Ordinance" | "Bill"
+    )) {
+        let title_has = |w: &str| title.split(|c: char| !c.is_alphanumeric()).any(|p| p == w);
+        if !title_has(kind_word) {
+            return false;
+        }
+    }
+    if !first.is_empty() && first.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
         return true;
     }
     label.split_whitespace().filter(|word| word.starts_with(char::is_uppercase)).any(|word| {

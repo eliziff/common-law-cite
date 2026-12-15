@@ -1216,7 +1216,7 @@
           "nzlsg"
         ]
       },
-      "pattern": "\\b(?:SI|SR(?:\\s*&\\s*O)?|SSI|WSI|ASP|NAWM|SR)\\s+(?:1[6-9]|20)\\d{2}/\\d{1,5}\\b|\\b(?:ASP|NAWM|anaw|asc)\\s+\\d{1,4}\\b(?=\\s*(?:,|$|\\(|\\.))|\\b(?:1[6-9]|20)\\d{2}/\\d{1,4}\\b(?=,\\s*(?:s|r|reg|cl|\\d+\\s+RS)\\b)|\\b(?:Act|Ordinance|Law|Regulation|Bill|Order|Notice|Rule|Decree)\\s+No\\.?\\s+\\d{1,4}\\s+of\\s+(?:1[6-9]|20)\\d{2}\\b",
+      "pattern": "\\b(?:S\\.?I\\.?|SR(?:\\s*&\\s*O)?|SSI|WSI|ASP|NAWM|SR)\\s+(?:1[6-9]|20)\\d{2}(?:/|\\s+No\\.?\\s+)\\d{1,5}\\b|\\b(?:ASP|NAWM|anaw|asc)\\s+\\d{1,4}\\b(?=\\s*(?:,|$|\\(|\\.))|\\b(?:1[6-9]|20)\\d{2}/\\d{1,4}\\b(?=,\\s*(?:s|r|reg|cl|\\d+\\s+RS)\\b)|\\b(?:Act|Ordinance|Law|Regulation|Bill|Order|Notice|Rule|Decree)\\s+No\\.?\\s+\\d{1,4}\\s+of\\s+(?:1[6-9]|20)\\d{2}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). UK statutory instruments and devolved acts ('SI 2004/3166', 'ASP 7') and Australian and New Zealand numbered instruments ('1987/299, s 53')."
@@ -4234,7 +4234,7 @@
         "reason": "uk_regnal_statute_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:St\\.?\\s+\\d{1,2}\\s+(?:Hen\\.?|Edw\\.?|Rich\\.?|Eliz\\.?|Jac\\.?|Car\\.?|Chas\\.?|Will\\.?|Anne|Geo(?:rge)?\\.?|Vict\\.?|V\\.?)\\s*(?:[IVX]{1,4}|[1-9])?|\\d{1,2}(?:\\s*&\\s*\\d{1,2})?\\s+(?:Hen\\.?|Edw\\.?|Rich\\.?|Eliz\\.?|Jac\\.?|Car\\.?|Chas\\.?|Will\\.?|Anne|Geo(?:rge)?\\.?|Vict\\.?|V\\.?)\\s*(?:[IVX]{1,4}|[1-9])?,?\\s*[Cc](?:ap)?\\.?\\s*\\d{1,3})\\b",
+      "pattern": "\\b(?:St\\.?\\s+\\d{1,2}\\s+(?:Hen\\.?|Edw\\.?|Rich\\.?|Eliz\\.?|Jac\\.?|Car\\.?|Chas\\.?|Will\\.?(?:\\s*&\\s*Mar\\.?)?|Anne|Geo(?:rge)?\\.?|Vict\\.?|V\\.?)\\s*(?:[IVX]{1,4}\\.?|[1-9])?|\\d{1,2}(?:\\s*&\\s*\\d{1,2})?\\s+(?:Hen\\.?|Edw\\.?|Rich\\.?|Eliz\\.?|Jac\\.?|Car\\.?|Chas\\.?|Will\\.?(?:\\s*&\\s*Mar\\.?)?|Anne|Geo(?:rge)?\\.?|Vict\\.?|V\\.?)\\s*(?:[IVX]{1,4}\\.?|[1-9])?,?\\s*[Cc](?:ap)?\\.?\\s*\\d{1,3})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Historical UK regnal-year statutes ('6 George IV, C. 129', '5 Eliz., C. 4', 'St. 7 Hen. V').",
@@ -4870,6 +4870,33 @@
         },
         {
           "input": "SLP (Civil) No. 11967 of 2016",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.docket.cw-bracket-year",
+      "source": {
+        "jurisdictions": ["uk", "carib", "hk", "sg", "ng"],
+        "authority": "case",
+        "reason": "commonwealth_docket_grammar",
+        "linear": true
+      },
+      "pattern": "\\((?:1[89]|20)\\d{2}\\)[ \\t]+(?:[A-Z]{2,6},[ \\t]*)?(?:(?:Civ|Crim|Mag|Fam|Com|Adm)\\.[ \\t]*App\\.?|CJA|M\\.A\\.|O\\.S\\.|HCA|HCAL)[ \\t]+No\\.?[ \\t]*\\d{1,6}[ \\t]+of[ \\t]+(?:1[89]|20)\\d{2}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Commonwealth bracket-year unreported appellate/trial dockets ('(1998) Civ. App. No 11 of 1989', '(1986) Mag. App. No 169 of 1984', '(1981) VDCT, CJA No 5506 of 1980').",
+      "vectors": [
+        {
+          "input": "(1998) Civ. App. No 11 of 1989",
+          "groups": {}
+        },
+        {
+          "input": "(1986) Mag. App. No 169 of 1984",
+          "groups": {}
+        },
+        {
+          "input": "(1981) VDCT, CJA No 5506 of 1980",
           "groups": {}
         }
       ]

@@ -554,7 +554,7 @@ pub(super) fn case_name_references(
             r"(?-u:\b)(?P<case>(?:R\.?[ \t]+v\.?|R\.?[ \t]+c\.?|Attorney[ \t]+General(?:[ \t]+\([^()\n]{2,40}\))?[ \t]+v\.?)[ \t]+[A-Z][A-Za-z'’-]+(?:[ \t]+(?:of|the|and|de|du|des|la|le|[A-Z][A-Za-z'’-]+)){0,3})(?:[, \t]+(?:at[ \t]+)?(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\]|at[ \t]+\d))"
         );
         let r_paren_v = re_static!(
-            r"(?-u)\b(?P<case>R\.?[ \t]*\([A-Z][A-Za-z0-9'&., -]{1,60}\)[ \t]+v\.?[ \t]+[A-Z][A-Za-z0-9'&-]+(?:[ \t]+(?:of|the|for|and|&|in|on|to|at|de|du|des|la|le|[A-Z][A-Za-z0-9'&-]+)){0,8})"
+            r"(?-u:\b)(?P<case>R\.?[ \t]*\([A-Z][A-Za-z0-9'\u{2019}&., -]{1,60}\)[ \t]+v\.?[ \t]+[A-Z][A-Za-z0-9'\u{2019}&-]+(?:[ \t]+(?:of|the|for|and|&|in|on|to|at|de|du|des|la|le|[A-Z][A-Za-z0-9'\u{2019}&-]+)){0,8})"
         );
         let dash_leg_anchor = re_static!(
             r"^(?P<kind>Act|Code|Regulation|Regulations|Rules|Ordinance|Charter|Constitution|Treaty|Convention|Directive)[ \t]*[-–—](?P<pin>[ \t]*(?:[Cc]lauses?|[Ss]ections?|[Ss]ubsections?|[Aa]rticles?|[Rr]ules?|[Rr]egulations?|[Ss]chedules?|[Pp]arts?|[Ss]s?\.?|[Aa]rts?\.?|[Rr]r?\.?|[Cc]ls?\.?)[ \t]*[0-9][0-9A-Za-z.:()-]*(?:[ \t]*(?:,|and|&|to|–|-)[ \t]*[0-9][0-9A-Za-z.:()-]*)*)"
@@ -902,6 +902,7 @@ fn provision_reference(
     let start = range.start;
     let limit = taken.next_start(start, range.end).min(range.end);
     let (pins, mut phrase) = metadata::pinpoint_group(text, start, limit, false)?;
+    phrase.start = metadata::leading_provision_prefix(text, taken.previous_end(start), phrase.start);
     let order_rule = matches!(pins[0].kind, PinpointKind::Order | PinpointKind::Part)
         && pins.get(1).is_some_and(|p| p.kind == PinpointKind::Rule);
     let end = phrase.end;
@@ -947,19 +948,19 @@ fn provision_reference(
                 }
             }
         }
-        let mut c = blank_citation(text, Form::Reference, authority, start..name_end, reason);
+        let mut c = blank_citation(text, Form::Reference, authority, phrase.start..name_end, reason);
         c.style = Some(span(text, style_start..name_end));
         if reason != "bare_act_reference" {
             c.short_name = Some(name.to_owned());
             let short_limit = crate::text::line_window_end(text, name_end, 120).min(limit);
             if let Some((short, short_span)) = trailing_short_form(text, name_end, name, authority, short_limit) {
-                c.full_span = span(text, start..short_span.end);
+                c.full_span = span(text, phrase.start..short_span.end);
                 c.explicit_short_name = Some(short);
                 c.fields.explicit_short_span = Some(short_span);
             }
         }
         c
-    } else if let Some(title) = title_before_pin(text, start, taken.previous_end(start)) {
+    } else if let Some(title) = title_before_pin(text, phrase.start, taken.previous_end(phrase.start)) {
         let mut c = blank_citation(text, Form::Reference, Authority::Statute, title.start..end, "short_form_reference");
         c.style = Some(span(text, title.clone()));
         if !instrument_noun(&text[title.clone()]) {
@@ -1022,11 +1023,11 @@ fn provision_reference(
         {
             return None;
         }
-        let span_start = if let Some(at_start) = leading_at_start(text, previous, start) {
+        let span_start = if let Some(at_start) = leading_at_start(text, previous, phrase.start) {
             phrase.start = at_start;
             at_start
         } else {
-            start
+            phrase.start
         };
         blank_citation(text, Form::Reference, Authority::Statute, span_start..end, "bare_provision_reference")
     };
