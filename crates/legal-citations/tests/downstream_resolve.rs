@@ -2149,7 +2149,7 @@ fn iteration15_echr_app_decimal_sub_and_pre_of() {
     let out = legal_citations::extract(text, &legal_citations::Options::default());
     let has = |cite: &str, pin: Option<&str>| {
         out.iter().any(|c| {
-            c.span.text == cite
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
                 && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
         })
     };
@@ -2158,4 +2158,30 @@ fn iteration15_echr_app_decimal_sub_and_pre_of() {
     assert!(has("Companies Act 1985", Some("s 8")), "{out:#?}");
     assert!(has("[2020] UKSC 1", Some("paragraphs 28 to 34")), "{out:#?}");
     assert!(has("(supra)", Some("paragraphs 12 to 15")), "{out:#?}");
+}
+
+#[test]
+fn iteration16_direct_pre_locator_and_statute_lead_in() {
+    let text = concat!(
+        "See s 35 Age Discrimination Act 2004 (Cth) and section 5[3] Terrorism Act 2006.\n",
+        "Under s.7A Defamation Act 1974 and ss.352 and 195 Crimes Act 1900.\n",
+        "The Sex Discrimination Act 1984 (Cth) ('SDA') applies; compare Section 37 SDA and s. 7 Charter.\n",
+        "As the Evidence Act 1995 provides, compare s. 12\nCrimes Act 1900 and In paragraph 12 Companies Act 1995.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Age Discrimination Act 2004 (Cth)", Some("s 35")), "{out:#?}");
+    assert!(has("Terrorism Act 2006", Some("section 5[3]")), "{out:#?}");
+    assert!(has("Defamation Act 1974", Some("s.7A")), "{out:#?}");
+    assert!(has("Crimes Act 1900", Some("ss.352 and 195")), "{out:#?}");
+    assert!(has("SDA", Some("Section 37")), "{out:#?}");
+    assert!(has("Charter", Some("s. 7")), "{out:#?}");
+    assert!(has("Evidence Act 1995", None), "{out:#?}");
+    assert!(!out.iter().any(|c| c.span.text.starts_with("As the ")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Companies Act 1995" && c.fields.pin_cite.is_none()), "{out:#?}");
 }

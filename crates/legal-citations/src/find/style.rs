@@ -305,8 +305,9 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
     let mut work = core_start - crate::text::without_article(&text[start..core_start]).len();
     for prefix in [
         "Under ", "By ", "From ", "Upon ", "Through ", "Overview of ", "Review of ", "Reform of ",
-        "Operation of ", "After ", "Moreover ", "Furthermore ", "However ", "Nevertheless ",
-        "Nonetheless ", "Pursuant to ", "According to ", "In terms of ", "Provisions of ",
+        "Operation of ", "After ", "As ", "Before ", "Beyond ", "Despite ", "During ", "Except ",
+        "For ", "In ", "On ", "Over ", "With ", "Without ", "Moreover ", "Furthermore ", "However ",
+        "Nevertheless ", "Nonetheless ", "Pursuant to ", "According to ", "In terms of ", "Provisions of ",
         "provisions of ", "Should ", "Whether ", "Where ", "When ", "Does ", "Did ", "Do ",
         "Can ", "Could ", "Will ", "Would ", "Must ", "May ", "Had ", "Has ", "Have ", "Were ",
         "Was ", "Is ", "Are ", "If ", "Although ", "Because ", "Since ", "While ", "Until ",

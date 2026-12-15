@@ -1340,32 +1340,72 @@ pub(crate) fn leading_provision_prefix(text: &str, floor: usize, mut start: usiz
     start
 }
 
-/// An already recognised title may have its provision in front. Require the
-/// entire intervening text to be the locator plus its connector. Use the
-/// same reader as the forward scan, including all list and range syntax.
-pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(Range<usize>, Vec<Pinpoint>)> {
+/// Fast byte guard for direct juxtaposed legislative locators (`s 35 Act`, `s.7A Act`, `s 5[3] Act`, `Part IV Act`).
+fn ends_like_locator_value(s: &str) -> bool {
+    let b = s.as_bytes();
+    let Some(&last) = b.last() else { return false };
+    if last.is_ascii_digit() || matches!(last, b')' | b']') {
+        return true;
+    }
+    if last.is_ascii_alphabetic() {
+        let letters = b.iter().rev().take_while(|c| c.is_ascii_alphabetic()).count();
+        if (1..=2).contains(&letters) && b.len() > letters && b[b.len() - letters - 1].is_ascii_digit() {
+            return true;
+        }
+        let word = &b[b.len() - letters..];
+        if (1..=5).contains(&word.len())
+            && (b.len() == letters || !b[b.len() - letters - 1].is_ascii_alphanumeric())
+            && word.iter().all(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C'))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// An already recognised title may have its provision in front, either joined by a connector
+/// (`s. 7 of the Charter`) or, when `allow_direct` is set, directly juxtaposed on the same line
+/// (`s 35 Age Discrimination Act 2004`, `section 5[3] Terrorism Act 2006`, `Section 37 SDA`).
+pub(crate) fn pre_locator(text: &str, floor: usize, start: usize, allow_direct: bool) -> Option<(Range<usize>, Vec<Pinpoint>)> {
     let base = floor.max(crate::text::window_start(text, start, 256));
     let before = text.get(base..start)?;
-    if !ends_with_pre_of_connector(before) { return None; }
-    let end = OF_TITLE.find(before)?.start();
-    if before[end..].contains("\n\n") { return None; }
-    if let Some(lead) = before[..end].strip_suffix(" Schedule") {
-        let ordinal = lead.split_whitespace().next_back()?;
-        let at = lead.len() - ordinal.len();
-        if crate::find::STATUTE_PART.is_match_screened(&before[at..]) {
-            let range = base + at..base + end;
-            let pin = Pinpoint { kind: PinpointKind::Schedule, span: span(text, range.clone()),
-                first: ordinal.to_owned(), last: None };
-            return Some((range, vec![pin]));
+    let (end, direct) = if ends_with_pre_of_connector(before) {
+        let Some(m) = OF_TITLE.find(before) else { return None };
+        if before[m.start()..].contains("\n\n") { return None; }
+        (m.start(), false)
+    } else if allow_direct {
+        let trimmed = before.trim_end_matches([' ', '\t', '\u{a0}']);
+        if trimmed.len() == before.len() || !ends_like_locator_value(trimmed) { return None; }
+        (trimmed.len(), true)
+    } else {
+        return None;
+    };
+    if !direct {
+        if let Some(lead) = before[..end].strip_suffix(" Schedule") {
+            let ordinal = lead.split_whitespace().next_back()?;
+            let at = lead.len() - ordinal.len();
+            if crate::find::STATUTE_PART.is_match_screened(&before[at..]) {
+                let range = base + at..base + end;
+                let pin = Pinpoint { kind: PinpointKind::Schedule, span: span(text, range.clone()),
+                    first: ordinal.to_owned(), last: None };
+                return Some((range, vec![pin]));
+            }
         }
     }
     PROVISION_CUE.find_iter(&before[..end]).find_map(|cue| {
         if cue.as_str().starts_with(')') { return None; }
         let (pins, mut phrase) = pinpoint_group(text, base + cue.start(), base + end, false)?;
         if phrase.end != base + end { return None; }
+        if direct && pins.first().is_some_and(|p| matches!(p.kind, PinpointKind::Page | PinpointKind::Paragraph | PinpointKind::Footnote)) {
+            return None;
+        }
         phrase.start = leading_provision_prefix(text, floor, phrase.start);
         Some((phrase, pins))
     })
+}
+
+pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(Range<usize>, Vec<Pinpoint>)> {
+    pre_locator(text, floor, start, false)
 }
 
 pub(crate) fn parenthesized_pinpoints(

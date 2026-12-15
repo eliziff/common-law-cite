@@ -1130,7 +1130,8 @@ fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usi
 }
 
 fn attach_pre_of_locator(text: &str, previous_end: usize, citation: &mut Citation, legislation: bool) {
-    let Some((pin, mut pins)) = metadata::pre_of_locator(text, previous_end, citation.full_span.start)
+    let allow_direct = legislation && citation.pinpoints.is_empty();
+    let Some((pin, mut pins)) = metadata::pre_locator(text, previous_end, citation.full_span.start, allow_direct)
         .filter(|(pin, pins)| {
             legislation
                 || (pins.first().is_some_and(|p| matches!(p.kind, PinpointKind::Paragraph | PinpointKind::Page))

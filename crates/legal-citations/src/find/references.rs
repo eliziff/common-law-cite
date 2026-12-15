@@ -120,7 +120,8 @@ fn leading_provision(
 ) -> Option<Citation> {
     if !authority.is_legislation() { return None; }
     let floor = taken.previous_end(name.start);
-    let (pin, pins) = metadata::pre_of_locator(text, floor, name.start)?;
+    let allow_direct = !instrument_noun(&text[name.clone()]);
+    let (pin, pins) = metadata::pre_locator(text, floor, name.start, allow_direct)?;
     let mut tail = metadata::Tail { end: name.end, ..Default::default() };
     tail.append_group(text, pin.start, pins, pin.end);
     let limit = taken.next_start(name.end, crate::text::line_window_end(text, name.end, 120));
@@ -1174,7 +1175,7 @@ pub(crate) fn short_form_references(
                     continue;
                 }
                 if let Some((pin, pins)) = (!ref_authority.is_legislation() || !instrument_noun(name))
-                    .then(|| metadata::pre_of_locator(text, taken.previous_end(start), start)).flatten()
+                    .then(|| metadata::pre_locator(text, taken.previous_end(start), start, ref_authority.is_legislation())).flatten()
                     .filter(|(pin, _)| !taken.overlaps(&(pin.start..matched_end)))
                 {
                     let mut tail = cached_tail.unwrap_or_else(|| metadata::tail(text, matched_end, limit, TailRules::default()));
