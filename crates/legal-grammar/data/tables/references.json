@@ -68,7 +68,7 @@
     },
     {
       "id": "ref.inline.toa",
-      "pattern": "\\b(?:ibid|supra(?:\\s+(?:note|n\\.?|nn\\.?|fn\\.?)\\s+\\d+)?)\\b\\.?",
+      "pattern": "\\b(?:ibid|supra(?:\\s+(?:note\\s+|(?:nn?|fn)(?:\\.\\s*|\\s+))\\d+)?)\\b\\.?",
       "flags": "i",
       "canonical": {},
       "provenance": "Mid-text reference finder; note spelling (?:note|n\\.?|nn\\.?) differs from the splitter lineage's (?:note|nn?\\.?). Trailing \\b rejects 'supranational' (contrast ref.supra-note.linking).",
@@ -93,7 +93,7 @@
     },
     {
       "id": "ref.supra-note.linking",
-      "pattern": "\\bsupra(?:\\s+(?:note|nn?\\.?|fns?\\.?)\\s+(?<note>\\d+))?",
+      "pattern": "\\bsupra(?:\\s+(?:note\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<note>\\d+))?",
       "flags": "i",
       "canonical": {},
       "provenance": "No trailing \\b in the source, so 'supranational' matches here and nowhere else in this family — kept verbatim. On a draft blank ('supra note ___') the optional group fails and the match is bare 'supra' with note unset.",
@@ -565,7 +565,7 @@
     },
     {
       "id": "ref.back",
-      "pattern": "(?<ibid>\\bibid(?:em)?\\b(?!\\s+(?:Ltd|Limited|Inc|Corporation|Corp)\\b)\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra\\.?)\\s*\\)|\\[\\s*(?<bracket_supra>supra\\.?)\\s*\\]|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?!\\s+(?:orbital|(?:Part|Section)\\s+[IVXLCDM]+\\b))(?:,?\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:notes?|nn?\\.?|fns?\\.?)\\s+(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)\\s+(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\b(?:notes?|nn?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\bop\\.?\\s*cit\\.?)(?:,?\\s+(?:note|n\\.?|fns?\\.?)\\s+(?<opcit_note>\\d+))?",
+      "pattern": "(?<ibid>\\bibid(?:em)?\\b(?!\\s+(?:Ltd|Limited|Inc|Corporation|Corp)\\b)\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra\\.?)\\s*\\)|\\[\\s*(?<bracket_supra>supra\\.?)\\s*\\]|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?!\\s+(?:orbital|(?:Part|Section)\\s+[IVXLCDM]+\\b))(?:,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)(?:\\.\\s*|\\s+)(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\((?:notes?|nn?\\.?)\\s+(?<paren_note_above>\\d+)\\s+above\\)|\\b(?:notes?|nn?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\bop\\.?\\s*cit\\.?)(?:,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<opcit_note>\\d+))?",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Superset of ref.inline.toa and ref.supra-note.linking: Ibid/ibidem, eyecite's Id./id., McGill/Commonwealth (supra)/supra (with or without a note), International 'cited above', AGLC 'above n 4', OSCOLA '(n 4)', French précité and op. cit.",
@@ -1884,7 +1884,7 @@
     },
     {
       "id": "ref.registry.note",
-      "pattern": "(?:(?:\\b(?:supra|above),?\\s+(?:at\\s+)?|\\()(?:note|nn?\\.?|fns?\\.?)|\\b(?:ibid\\.?|idem\\.?|id\\.),?\\s+(?:at\\s+)?(?:fns?\\.?|note))\\s+(\\d+)\\b",
+      "pattern": "(?:(?:\\b(?:supra|above),?\\s+(?:at\\s+)?|\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))|\\b(?:ibid\\.?|idem\\.?|id\\.),?\\s+(?:at\\s+)?(?:notes?\\s+|fns?(?:\\.\\s*|\\s+)))(\\d+)\\b",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N', 'above n N', 'ibid, fn N', 'ibid at note N' and OSCOLA '(n N)' name a note as 'supra note N' does.",
@@ -1921,7 +1921,7 @@
     },
     {
       "id": "ref.registry.supra",
-      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:note|nn?\\.?|fns?\\.?)\\s+\\d|\\((?:note|nn?\\.?|fns?\\.?)\\s+\\d+(?:\\s+above)?\\)",
+      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d|\\((?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+(?:\\s+above)?\\)",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. Above alone, as prose uses it, is no reference.",
@@ -2025,7 +2025,7 @@
     },
     {
       "id": "ref.registry.hint-start",
-      "pattern": "^\\s*([^,;]+?)(?:\\s*,\\s*(?:supra|above)\\s+|\\s*\\()(?:note|nn?\\.?|fns?\\.?)\\s+\\d+\\b",
+      "pattern": "^\\s*([^,;]+?)(?:\\s*,?\\s*(?:supra|above)\\s+|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
@@ -2054,7 +2054,7 @@
     },
     {
       "id": "ref.registry.hint-any",
-      "pattern": "([^,;]+?)(?:\\s*,\\s*(?:supra|above)\\s+|\\s*\\()(?:note|nn?\\.?|fns?\\.?)\\s+\\d+\\b",
+      "pattern": "([^,;]+?)(?:\\s*,?\\s*(?:supra|above)\\s+|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",

@@ -2245,3 +2245,29 @@ fn iteration19_paren_leg_pins_and_spaceless_comma_pin() {
     assert!(has("(1992) 175 CLR 1", Some("425")), "{out:#?}");
     assert!(!out.iter().any(|c| c.span.text.contains("Foster")), "{out:#?}");
 }
+
+#[test]
+fn iteration20_et_seq_oscola_and_paren_cite_pin() {
+    let text = concat!(
+        "See Article 92 et seq. of the Companies Act 2006.\n",
+        "Under Article 400 combined with Article 386 of the Companies Act 2006, and s. 12 together with s. 15 of the Evidence Act 1995.\n",
+        "This was endorsed by the Court of Appeal ([2002] NSWCA 419) at [61] and Smith v Jones [2020] UKSC 1 at p 73 et seq.\n",
+        "See Edoho v State (n.13) pp. 1287-1288, Above (fn. 1), para. 75, R v Joseph & Boyce (note 1 above) at 41, and Supra n.7, pp. 61-63.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Companies Act 2006", Some("Article 92 et seq.")), "{out:#?}");
+    assert!(has("Companies Act 2006", Some("Article 400 combined with Article 386")), "{out:#?}");
+    assert!(has("Evidence Act 1995", Some("s. 12 together with s. 15")), "{out:#?}");
+    assert!(has("[2002] NSWCA 419", Some("at [61]")), "{out:#?}");
+    assert!(has("[2020] UKSC 1", Some("at p 73 et seq.")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "(n.13)" && c.fields.note == Some(13) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("pp. 1287-1288")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "(fn. 1)" && c.fields.note == Some(1) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("para. 75")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "(note 1 above)" && c.fields.note == Some(1) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 41")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Supra n.7" && c.fields.note == Some(7) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("pp. 61-63")), "{out:#?}");
+}

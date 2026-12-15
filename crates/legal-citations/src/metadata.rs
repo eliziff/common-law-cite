@@ -495,7 +495,10 @@ fn match_range_sep(s: &str) -> Option<usize> {
 
 fn match_list_sep(s: &str) -> Option<usize> {
     let conjunction = |text: &str| {
-        if let Some(len) = ["as well as", "read together with", "read with", "in conjunction with", "r/w"].into_iter().find_map(|word| {
+        if let Some(len) = [
+            "as well as", "read together with", "read with", "in conjunction with",
+            "combined with", "together with", "along with", "r/w",
+        ].into_iter().find_map(|word| {
             let head = text.get(..word.len())?;
             (head.eq_ignore_ascii_case(word)
                 && !text[word.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
@@ -851,15 +854,29 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
                 cursor = save_after_first;
             }
         }
-        let ff_ws = slice[cursor..].chars().next().filter(|c| c.is_whitespace()).map_or(0, char::len_utf8);
-        if slice[cursor + ff_ws..].starts_with("ff")
-            && !slice[cursor + ff_ws + 2..].chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+        let suf_ws = skip_ws(&slice[cursor..]);
+        let after_ws = &slice[cursor + suf_ws..];
+        if after_ws.starts_with("ff")
+            && !after_ws[2..].starts_with(|c: char| c.is_ascii_alphabetic())
         {
-            cursor = cursor + ff_ws + 2;
+            cursor = cursor + suf_ws + 2;
             if slice.as_bytes().get(cursor) == Some(&b'.')
                 && slice.as_bytes().get(cursor + 1).is_some_and(|&b| matches!(b, b',' | b';' | b')' | b']'))
             {
                 cursor += 1;
+            }
+        } else if suf_ws > 0
+            && after_ws.get(..2).is_some_and(|h| h.eq_ignore_ascii_case("et"))
+        {
+            let mid = skip_ws(&after_ws[2..]);
+            if mid > 0
+                && after_ws[2 + mid..].get(..3).is_some_and(|h| h.eq_ignore_ascii_case("seq"))
+                && !after_ws[2 + mid + 3..].starts_with(|c: char| c.is_ascii_alphabetic())
+            {
+                cursor = cursor + suf_ws + 2 + mid + 3;
+                if slice.as_bytes().get(cursor) == Some(&b'.') {
+                    cursor += 1;
+                }
             }
         }
         pinpoints.push(Pinpoint {

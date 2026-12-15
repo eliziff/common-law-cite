@@ -405,14 +405,14 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
             return None;
         }
         let range = open_range(whole.start(), whole.end(), taken)?;
-        let note = ["supra_note", "above_note", "note_above", "oscola_note", "etal_note", "precite_note", "opcit_note"]
+        let note = ["supra_note", "above_note", "paren_note_above", "note_above", "oscola_note", "etal_note", "precite_note", "opcit_note"]
             .iter()
             .find_map(|name| captures.name(name))
             .and_then(|value| value.as_str().parse().ok());
         Some(Core::Back(range, BackReference {
             form: if captures.name("ibid").is_some() { Form::Ibid } else { Form::Supra },
             note,
-            oscola: captures.name("oscola").is_some(),
+            oscola: captures.name("oscola").is_some() || captures.name("paren_note_above").is_some(),
             french: captures.name("precite").is_some(),
         }))
     }).collect()
@@ -741,6 +741,21 @@ fn full_citation(
             }).flatten(),
         },
     ) };
+    if tail.pinpoints.is_empty()
+        && tail.end == tail_start
+        && options.is_some()
+        && core.start > previous_end
+        && text[previous_end..core.start].trim_end_matches([' ', '\t']).ends_with('(')
+        && text.get(tail_start..limit).is_some_and(|s| s.starts_with(')'))
+    {
+        let after = metadata::tail(text, tail_start + 1, limit, TailRules {
+            leg_parens: kind.is_legislation(),
+            ..TailRules::default()
+        });
+        if !after.pinpoints.is_empty() {
+            tail = after;
+        }
+    }
     if tail.pinpoints.is_empty() && matches!(kind_reason, "foreign_court_grammar" | "eu_case_grammar") {
         let base = tail.end.max(cap_end);
         if let Some(m) = crate::text::re_static!(r"^,\s*(?P<pin>points?\s+\d+(?:\.\d+)?(?:\s*(?:[-–]|to|and)\s*\d+(?:\.\d+)?)*)")
