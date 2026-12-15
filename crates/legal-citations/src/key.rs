@@ -387,33 +387,21 @@ fn air_court(fields: &crate::model::Fields, span: &str) -> Option<String> {
 }
 
 fn nwlr_part(text: &str) -> Option<&str> {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i + 4 < bytes.len() {
-        if bytes[i] == b'(' && bytes[i + 1].eq_ignore_ascii_case(&b'p') {
-            let mut j = if bytes[i + 2].eq_ignore_ascii_case(&b't') {
-                i + 3
-            } else if bytes.get(i + 2..i + 5).is_some_and(|w| w.eq_ignore_ascii_case(b"art")) {
-                i + 5
-            } else {
-                i += 1;
-                continue;
-            };
-            if bytes.get(j) == Some(&b'.') {
-                j += 1;
-            }
-            while bytes.get(j).is_some_and(u8::is_ascii_whitespace) {
-                j += 1;
-            }
-            let start = j;
-            while bytes.get(j).is_some_and(u8::is_ascii_digit) {
-                j += 1;
-            }
-            if j > start && bytes.get(j) == Some(&b')') {
-                return Some(&text[start..j]);
-            }
+    let mut rest = text;
+    while let Some(open) = rest.find('(') {
+        rest = &rest[open + 1..];
+        let body = if rest.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("part")) {
+            &rest[4..]
+        } else if rest.get(..2).is_some_and(|w| w.eq_ignore_ascii_case("pt")) {
+            rest[2..].strip_prefix('.').unwrap_or(&rest[2..])
+        } else {
+            continue;
+        };
+        let digits = body.trim_start();
+        let len = digits.bytes().take_while(u8::is_ascii_digit).count();
+        if len > 0 && digits.as_bytes().get(len) == Some(&b')') {
+            return Some(&digits[..len]);
         }
-        i += 1;
     }
     None
 }

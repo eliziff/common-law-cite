@@ -429,11 +429,11 @@ pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Sty
             else { format!("{base}, {label}") }
         }
         Nzlsg => attach(&format!("{short}, above n {note}"), label),
+        Mcgill | Coal => attach(&format!("{short}, supra note {note}"), label),
         Bluebook => {
             let base = format!("{short}, supra note {note}");
             if label.is_empty() { base } else { format!("{base}, {label}") }
         }
-        Mcgill | Coal => attach(&format!("{short}, supra note {note}"), label),
     }
 }
 
@@ -469,43 +469,31 @@ pub fn party(value: &str, language: Language) -> String {
         return "R".into();
     }
     let ag = if language == Language::Fr { "PG" } else { "AG" };
+    let replace_lead = |s: &str, re: &Regex, role: &str| {
+        re.replace(s, |c: &regex::Captures| {
+            format!("{} ({role}){}", c[1].trim(), c.get(2).map_or("", |r| r.as_str()))
+        }).into_owned()
+    };
     let mut party = ET_AL.replace(&party, "").into_owned();
     party = AG_BARE.replace_all(&party, format!("({ag})").as_str()).into_owned();
     party = AG_OF
         .replace_all(&party, |captures: &regex::Captures| format!("({ag} {})", &captures[1]))
         .into_owned();
-    party = AG_LEAD
-        .replace(&party, |captures: &regex::Captures| {
-            format!(
-                "{} ({ag}){}",
-                captures[1].trim(),
-                captures.get(2).map_or("", |rest| rest.as_str())
-            )
-        })
-        .into_owned();
+    party = replace_lead(&party, &AG_LEAD, ag);
     party = PG_PAREN
         .replace_all(&party, |captures: &regex::Captures| match (captures.get(1), captures.get(2)) {
             (Some(article), Some(place)) => format!("(PG {} {})", article.as_str(), place.as_str()),
             _ => "(PG)".into(),
         })
         .into_owned();
-    party = PG_LEAD
-        .replace(&party, |captures: &regex::Captures| {
-            format!(
-                "{} (PG){}",
-                captures[1].trim(),
-                captures.get(2).map_or("", |rest| rest.as_str())
-            )
-        })
-        .into_owned();
-    party = UPPER_INITIALS
-        .replace_all(&party, |captures: &legal_grammar::GrammarCaptures| captures[1].replace('.', ""))
-        .into_owned();
+    party = replace_lead(&party, &PG_LEAD, "PG");
+    let strip_dots = |s: &str, re: &legal_grammar::CompiledGrammar| {
+        re.replace_all(s, |c: &legal_grammar::GrammarCaptures| c[1].replace('.', "")).into_owned()
+    };
+    party = strip_dots(&party, &UPPER_INITIALS);
     party = SINGLE_INITIAL.replace_all(&party, "${1}").into_owned();
     party = ABBREVIATION.replace_all(&party, "$1").into_owned();
-    party = LOWER_INITIALS
-        .replace_all(&party, |captures: &legal_grammar::GrammarCaptures| captures[1].replace('.', ""))
-        .into_owned();
+    party = strip_dots(&party, &LOWER_INITIALS);
     crate::text::normalize_javascript_whitespace(&party)
 }
 
@@ -523,10 +511,7 @@ fn case_name_language(style: &str, language: Option<Language>) -> String {
     let name = COURT_SUFFIX.replace(&name, "").into_owned();
     let has_versus = VERSUS.is_match(&name);
     if !has_versus {
-        if let Some(captures) = MATTER_SUFFIX.captures(&name) {
-            return format!("Re {}", party(&captures[1], language.unwrap_or_default()));
-        }
-        if let Some(captures) = MATTER_PREFIX.captures(&name) {
+        if let Some(captures) = MATTER_SUFFIX.captures(&name).or_else(|| MATTER_PREFIX.captures(&name)) {
             return format!("Re {}", party(&captures[1], language.unwrap_or_default()));
         }
         return party(&name, language.unwrap_or_default());

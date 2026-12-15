@@ -1,7 +1,8 @@
 use super::names::*;
 use super::{
-    court_spellings, unique_resource, Citation, Form, Found, History, NoteRange, ReferenceSource,
-    Resolver, SourcePart, Target, LONGEST_REPORT,
+    citation_title_has_any, court_spellings, has_substr_ci, has_wrapped_ascii, unique_resource,
+    Citation, Form, Found, History, NoteRange, ReferenceSource, Resolver, SourcePart, Target,
+    LONGEST_REPORT,
 };
 use crate::short_forms;
 use crate::text::decimal;
@@ -556,7 +557,7 @@ impl<'a, 't> Resolver<'a, 't> {
             .filter(|&position| histories(position).iter().any(|other| own.contains(other))).collect::<Vec<_>>();
         let chain = own.iter().chain(&heads).flat_map(|&position| std::iter::once(position).chain(histories(position)));
         let named = |citation: &Citation| citation.court.iter().flat_map(court_spellings)
-            .any(|court| !court.is_empty() && text.contains(&format!("({court})")));
+            .any(|court| has_wrapped_ascii(text, b'(', &court, b')', false));
         let mut found = chain.filter(|&position| named(&self.citations[position]))
             .map(|position| self.full_authority[position]).collect::<Vec<_>>();
         found.sort_unstable();
@@ -1107,25 +1108,6 @@ impl<'a, 't> Resolver<'a, 't> {
     }
 }
 
-fn citation_title_lower(citation: &Citation) -> String {
-    [
-        citation.style.as_ref().map(|s| s.text.as_str()),
-        Some(citation.span.text.as_str()),
-        citation.fields.instrument_title.as_deref(),
-        citation.explicit_short_name.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" ")
-    .to_ascii_lowercase()
-}
-
-fn citation_title_has_any(citation: &Citation, words: &[&str]) -> bool {
-    let title = citation_title_lower(citation);
-    words.iter().any(|word| super::contains_ascii_word(&title, word))
-}
-
 enum UniqueAuth { None, One(usize), Many }
 
 fn collect_unique_auth(iter: impl IntoIterator<Item = usize>) -> UniqueAuth {
@@ -1153,7 +1135,7 @@ fn explicit_court_tag(text: &str) -> Option<&'static str> {
         ("CC", "CC", false), ("HC", "HC", false), ("CA", "CA", true),
     ];
     if text.contains('(') {
-        if let Some(found) = COURT_TAGS.iter().find_map(|&(tok, norm, _)| text.contains(&format!("({tok})")).then_some(norm)) {
+        if let Some(found) = COURT_TAGS.iter().find_map(|&(tok, norm, _)| has_wrapped_ascii(text, b'(', tok, b')', false).then_some(norm)) {
             return Some(found);
         }
     }
@@ -1184,29 +1166,21 @@ fn candidate_matches_court_tag(candidate: &Citation, tag: &str) -> bool {
     let core = candidate.span.text.as_str();
     let court_text = candidate.fields.court_text.as_deref().unwrap_or("");
     let is_neutral = candidate.format == Some(crate::Format::Neutral);
-    let full_court_tag = parenthetical_court_abbrev(full);
-    let has_explicit_court =
-        !court_text.is_empty() || candidate.court.is_some() || is_neutral || full_court_tag.is_some();
-    if !has_explicit_court {
+    if court_text.is_empty() && candidate.court.is_none() && !is_neutral && parenthetical_court_abbrev(full).is_none() {
         return true;
     }
     let matches_str = |s: &str| {
-        let up = s.to_ascii_uppercase();
-        up == tag
-            || up.ends_with(tag)
-            || up.contains(&format!("({tag})"))
-            || up.contains(&format!(" {tag} "))
-            || (tag == "CA" && up.contains("CA"))
-            || (tag == "HC" && (up.contains("HC") || up.contains("HIGH COURT")))
+        s.as_bytes().get(s.len().saturating_sub(tag.len())..).is_some_and(|t| t.eq_ignore_ascii_case(tag.as_bytes()))
+            || has_wrapped_ascii(s, b'(', tag, b')', true)
+            || has_wrapped_ascii(s, b' ', tag, b' ', true)
+            || (tag == "CA" && has_substr_ci(s, "CA"))
+            || (tag == "HC" && (has_substr_ci(s, "HC") || has_substr_ci(s, "HIGH COURT")))
     };
     matches_str(court_text)
-        || candidate
-            .court
-            .as_ref()
-            .is_some_and(|c| matches_str(&c.id) || matches_str(&c.text))
-        || (is_neutral && core.to_ascii_uppercase().contains(tag))
-        || full.to_ascii_uppercase().contains(&format!("({tag})"))
-        || full.to_ascii_uppercase().contains(&format!(" {tag} "))
+        || candidate.court.as_ref().is_some_and(|c| matches_str(&c.id) || matches_str(&c.text))
+        || (is_neutral && has_substr_ci(core, tag))
+        || has_wrapped_ascii(full, b'(', tag, b')', true)
+        || has_wrapped_ascii(full, b' ', tag, b' ', true)
 }
 
 /// Detect a parenthetical court abbreviation like `(GP)`, `(WCC)`, `(SCA)`, `(ONCA)` in a full citation.

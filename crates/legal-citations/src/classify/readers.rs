@@ -793,19 +793,27 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
     }
 }
 
+/// Shared reading builder for regional report regexes capturing `year`, `vol`/`vol_bare`, `rep`, `page`, and optional `open`.
+fn report_caps_reading(caps: &Captures<'_>, year_group: &str, reason: &'static str, jurisdiction: &str) -> Reading {
+    let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
+    reading.open = caps.name("open").map(|m| m.as_str().to_owned());
+    reading.bracketed = reading.open.as_deref() == Some("[");
+    reading.fields.year = caps.name(year_group).map(|m| m.as_str().to_owned());
+    reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());
+    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
+    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+    reading.jurisdiction = Some(jurisdiction.to_owned());
+    reading
+}
+
 /// Parse compact South African reports (`2012(8) BCLR 840 CC`, `(2017)(1) SA 468`, `2015 6 SA 388 (WCC)`).
 fn parse_za_reports(core: &str) -> Option<Reading> {
     let caps = crate::text::re_static!(
         r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*(?:\((?P<vol>\d{1,2})\)|(?P<vol_bare>\d{1,2}))\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+\(?(?P<court>[A-Za-z]{2,6})\)?)?$"
     ).captures(core.trim())?;
-    let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "za_reports_grammar");
-    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
-    reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());
-    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
-    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+    let mut reading = report_caps_reading(&caps, "year", "za_reports_grammar", "za");
     reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_ascii_uppercase());
     reading.court = reading.fields.court_text.clone();
-    reading.jurisdiction = Some("za".to_owned());
     Some(reading)
 }
 
@@ -814,15 +822,7 @@ fn parse_ng_part_reports(core: &str) -> Option<Reading> {
     let caps = crate::text::re_static!(
         r"^(?P<open>[\[(])(?P<year>(?:19|20)\d{2})[\])]\s*(?:(?P<vol>\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s+)?(?P<rep>(?:All|ALL)\s+FWLR|FWLR|NWLR|N\.?L\.?L\.?R\.?|S\.?C\.?N\.?J\.?|All\s+NLR|MJSC|S\.?C\.?)\s*\((?:[Pp][Tt]\.?|[Pp]art)\s*(?:\d{1,4}|[IVX]{1,4})\)\s*(?:(?:[Pp]g?|[Pp]age)\.?\s*)?(?P<page>\d{1,5})$"
     ).captures(core.trim())?;
-    let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "ng_part_reports_grammar");
-    reading.open = caps.name("open").map(|m| m.as_str().to_owned());
-    reading.bracketed = reading.open.as_deref() == Some("[");
-    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
-    reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
-    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
-    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-    reading.jurisdiction = Some("ng".to_owned());
-    Some(reading)
+    Some(report_caps_reading(&caps, "year", "ng_part_reports_grammar", "ng"))
 }
 
 /// Parse `AIR <year> <court> [page] <num>` (e.g. `AIR 2005 Ker. 115`, `AIR 2005 SC 115`).

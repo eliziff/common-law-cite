@@ -40,24 +40,26 @@ pub fn matches_reporter_header(text: &str, citations: &[crate::Citation]) -> boo
 
 /// Original legal-pdf-support abbreviation spelling rules, including editions,
 /// punctuation, apostrophes and spaced capital abbreviations.
-/// A cue grammar, read with its table's defs.
-fn layout_cue(id: &str) -> CompiledEcmascriptGrammar {
-    legal_grammar::compile_rust_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
+macro_rules! cue_entries {
+    ($($name:ident => $entry:expr),* $(,)?) => {
+        $(static $name: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(||
+            legal_grammar::compile_rust_table_entry($entry).unwrap_or_else(|e| panic!("{e}")));)*
+    };
 }
-
-static LAYOUT_CITATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.citation"));
-static LAYOUT_CONTINUATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.continuation"));
+cue_entries! {
+    LAYOUT_CITATION => "cue.citation",
+    LAYOUT_CONTINUATION => "cue.continuation",
+    LAYOUT_SIGNAL_CASED => "cue.signal.cased",
+    LAYOUT_SIGNAL_FOLDED => "cue.signal.folded",
+    CITATION_TAIL => "cue.citation-tail",
+    COUNTER_NOUN => "cue.counter-noun",
+}
 static LAYOUT_PROTECTED: LazyLock<[CompiledEcmascriptGrammar; 6]> = LazyLock::new(|| {
     [
         "cue.protected.reporter", "cue.protected.neutral", "cue.protected.statute",
         "cue.protected.journal", "cue.protected.pinpoint", "cue.protected.code",
-    ].map(layout_cue)
+    ].map(|id| legal_grammar::compile_rust_table_entry(id).unwrap_or_else(|e| panic!("{e}")))
 });
-static LAYOUT_SIGNAL_CASED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.cased"));
-static LAYOUT_SIGNAL_FOLDED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.signal.folded"));
-static CITATION_TAIL: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| layout_cue("cue.citation-tail"));
-static COUNTER_NOUN: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| layout_cue("cue.counter-noun"));
 
 /// Whether a line carries or starts a legal citation: a reference or pinpoint word, a signal, a versus token, a court
 /// code, a report series, a bracketed or parenthesized year, or a U.S. Code section. The frozen PDF layout cue uses the

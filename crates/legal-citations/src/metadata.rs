@@ -1255,25 +1255,23 @@ pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(
 pub(crate) fn parenthesized_pinpoints(
     text: &str,
     part: &Parenthetical,
+    strict_tail: bool,
 ) -> Option<(Range<usize>, Vec<Pinpoint>, usize)> {
-    let content = part.content.trim_start();
-    let lower = content.to_ascii_lowercase();
-    if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶", "[", "see [", "see at "]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
-    {
-        return None;
-    }
     let inner_start = part.span.start + 1;
     let inner_end = part.span.end.saturating_sub(1);
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
-    let trimmed_start = inner_start + (inner.len() - trimmed.len());
-    let mut scan_start = trimmed_start;
-    let saw_see = trimmed.starts_with("see ") || trimmed.starts_with("See ");
-    if let Some(lead) = ["see ", "See ", "at ", "At ", "AT "].into_iter().find(|p| trimmed.starts_with(p)) {
-        scan_start += lead.trim_end().len();
+    let lower = trimmed.to_ascii_lowercase();
+    let tail_ok = ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"].iter().any(|p| lower.starts_with(p));
+    let any_ok = tail_ok || (!strict_tail
+        && ["s ", "ss ", "sec", "art", "[", "see [", "see at "].iter().any(|p| lower.starts_with(p)));
+    if !any_ok {
+        return None;
     }
+    let trimmed_start = inner_start + (inner.len() - trimmed.len());
+    let saw_see = lower.starts_with("see ");
+    let lead = ["see ", "at "].into_iter().find(|p| lower.starts_with(p)).map_or(0, |p| p.trim_end().len());
+    let scan_start = trimmed_start + lead;
     let (pinpoints, phrase_start, end) = pinpoint_group(text, scan_start, inner_end, true)
         .map(|(pins, phrase)| (pins, if saw_see { phrase.start } else { trimmed_start }, phrase.end))
         .or_else(|| {
@@ -1284,8 +1282,7 @@ pub(crate) fn parenthesized_pinpoints(
     if pinpoints.is_empty() || end + 1 < inner_end.saturating_sub(1) {
         return None;
     }
-    let phrase = clean_pin_cite(text, phrase_start..end)?;
-    Some((phrase, pinpoints, part.span.end))
+    Some((clean_pin_cite(text, phrase_start..end)?, pinpoints, part.span.end))
 }
 
 pub(crate) fn note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
@@ -1490,13 +1487,8 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             }
             cursor = range.end;
             let (part, paren_date) = parenthetical(text, range);
-            if result.pinpoints.is_empty()
-                && part.kind == crate::ParentheticalKind::Explanatory
-                && ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"]
-                    .iter()
-                    .any(|prefix| part.content.trim_start().to_ascii_lowercase().starts_with(prefix))
-            {
-                if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part) {
+            if result.pinpoints.is_empty() && part.kind == crate::ParentheticalKind::Explanatory {
+                if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part, true) {
                     result.append_group(text, phrase.start, pins, phrase.end);
                     judge_pin_parens = 0;
                     continue;
@@ -1617,52 +1609,50 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
 /// Normalized relation of a history phrase.
 fn relation(phrase: &str) -> &'static str {
     let lower = phrase.to_lowercase().replace('’', "'");
-    let words = lower.split_whitespace().collect::<Vec<_>>();
+    let first = lower.split_whitespace().next().unwrap_or_default();
+    let last = lower.split_whitespace().next_back();
     if lower.starts_with("leave") || lower.starts_with("autorisation") {
-        return match words.last().copied() {
+        return match last {
             Some("granted" | "allowed" | "accordée") => "leave_granted",
             _ => "leave_refused",
         };
     }
     if lower.starts_with("appeal") {
-        return match words.last().copied() {
-            Some("allowed") => "appeal_allowed",
-            Some("quashed") => "appeal_quashed",
-            Some("abandoned") => "appeal_abandoned",
+        return match last {
+            Some("allowed" | "quashed" | "abandoned") => match last.unwrap() {
+                "allowed" => "appeal_allowed",
+                "quashed" => "appeal_quashed",
+                _ => "appeal_abandoned",
+            },
             _ => "appeal_dismissed",
         };
     }
     if lower.starts_with("cert") {
-        return match words.last().copied() {
+        return match last {
             Some("granted") => "cert_granted",
             Some("dismissed") => "cert_dismissed",
             _ => "cert_denied",
         };
     }
-    let stem = words.first().copied().unwrap_or_default();
-    let ing = stem.ends_with('g') || stem.ends_with("ing");
-    if stem.starts_with("vacat") {
-        return if ing { "vacating" } else { "vacated" };
+    let ing = first.ends_with('g') || first.ends_with("ing");
+    for &(prefix, active, passive) in &[
+        ("vacat", "vacating", "vacated"),
+        ("remand", "remanding", "remanded"),
+        ("abrogat", "abrogating", "abrogated"),
+        ("supersed", "superseding", "superseded"),
+    ] {
+        if first.starts_with(prefix) {
+            return if ing { active } else { passive };
+        }
     }
-    if stem.starts_with("remand") {
-        return if ing { "remanding" } else { "remanded" };
-    }
-    if stem.starts_with("abrogat") {
-        return if ing { "abrogating" } else { "abrogated" };
-    }
-    if stem.starts_with("supersed") {
-        return if ing { "superseding" } else { "superseded" };
-    }
-    match stem.chars().next() {
-        Some('a') if ing => "affirming",
-        Some('a') => "affirmed",
+    match first.chars().next() {
+        Some('a') => if ing { "affirming" } else { "affirmed" },
         Some('c') => "affirmed",
-        Some('r') if ing => "reversing",
-        Some('r') | Some('i') => "reversed",
-        Some('v') if ing => "varying",
-        Some('v') | Some('m') => "varied",
-        Some('o') if ing => "overruling",
-        Some('o') => "overruled",
+        Some('r') => if ing { "reversing" } else { "reversed" },
+        Some('i') => "reversed",
+        Some('v') => if ing { "varying" } else { "varied" },
+        Some('m') => "varied",
+        Some('o') => if ing { "overruling" } else { "overruled" },
         _ => "related",
     }
 }

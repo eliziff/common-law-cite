@@ -1387,32 +1387,29 @@ impl<'a, 't> Resolver<'a, 't> {
         let is_bare_act = reference.reasons.iter().any(|r| r == "bare_act_reference");
         let is_bare_prov = reference.reasons.iter().any(|r| r == "bare_provision_reference");
         if !is_bare_act && !is_bare_prov { return true; }
-        let title = [
-            candidate.style.as_ref().map(|s| s.text.as_str()),
-            Some(candidate.span.text.as_str()),
-            candidate.fields.instrument_title.as_deref(),
-            candidate.explicit_short_name.as_deref(),
-        ].into_iter().flatten().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
-        let has = |w: &str| contains_ascii_word(&title, w);
+        let has = |w: &str| citation_title_has_any(candidate, &[w]);
         if is_bare_act {
             let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
             return match raw_noun.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase().as_str() {
                 "constitution" => has("constitution"),
-                "charter" => has("charter") || has("charte"),
+                "charter" => citation_title_has_any(candidate, &["charter", "charte"]),
                 "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
                 n @ ("convention" | "covenant" | "protocol") => has(n),
-                "regulation" | "regulations" => candidate.authority == Authority::Regulation || has("regulation") || has("regulations"),
-                "rule" | "rules" => candidate.authority == Authority::CourtRule || has("rule") || has("rules"),
-                "ordinance" => has("ordinance") || has("ordinances"),
+                "regulation" | "regulations" => candidate.authority == Authority::Regulation
+                    || citation_title_has_any(candidate, &["regulation", "regulations"]),
+                "rule" | "rules" => candidate.authority == Authority::CourtRule
+                    || citation_title_has_any(candidate, &["rule", "rules"]),
+                "ordinance" => citation_title_has_any(candidate, &["ordinance", "ordinances"]),
                 "code" => candidate.format == Some(Format::Code) || has("code"),
                 "directive" => has("directive"),
                 "act" | "statute" | "law" => candidate.authority == Authority::Statute
-                    && !["directive", "regulation", "regulations", "rule", "rules"].iter().any(|k| has(k)),
+                    && !citation_title_has_any(candidate, &["directive", "regulation", "regulations", "rule", "rules"]),
                 _ => true,
             };
         }
         if reference.span.text.trim_start().to_ascii_lowercase().starts_with("reg")
-            && !(candidate.authority == Authority::Regulation || has("regulation") || has("regulations"))
+            && !(candidate.authority == Authority::Regulation
+                || citation_title_has_any(candidate, &["regulation", "regulations"]))
         {
             return false;
         }
@@ -1465,18 +1462,42 @@ pub(crate) fn warm() {
 }
 
 pub(super) fn contains_ascii_word(haystack: &str, needle: &str) -> bool {
-    let mut start = 0;
-    while let Some(pos) = haystack[start..].find(needle) {
-        let abs = start + pos;
-        let end = abs + needle.len();
-        if (abs == 0 || !haystack.as_bytes()[abs - 1].is_ascii_alphabetic())
-            && (end == haystack.len() || !haystack.as_bytes()[end].is_ascii_alphabetic())
+    let (hb, nb) = (haystack.as_bytes(), needle.as_bytes());
+    if nb.is_empty() || nb.len() > hb.len() { return false; }
+    let mut i = 0;
+    while i + nb.len() <= hb.len() {
+        if hb[i..i + nb.len()].eq_ignore_ascii_case(nb)
+            && (i == 0 || !hb[i - 1].is_ascii_alphabetic())
+            && (i + nb.len() == hb.len() || !hb[i + nb.len()].is_ascii_alphabetic())
         {
             return true;
         }
-        start = end;
+        i += 1;
     }
     false
+}
+
+pub(super) fn citation_title_has_any(citation: &Citation, words: &[&str]) -> bool {
+    let parts = [
+        citation.style.as_ref().map(|s| s.text.as_str()),
+        Some(citation.span.text.as_str()),
+        citation.fields.instrument_title.as_deref(),
+        citation.explicit_short_name.as_deref(),
+    ];
+    words.iter().any(|word| parts.iter().flatten().any(|p| contains_ascii_word(p, word)))
+}
+
+pub(super) fn has_wrapped_ascii(haystack: &str, open: u8, needle: &str, close: u8, ci: bool) -> bool {
+    let (hb, nb) = (haystack.as_bytes(), needle.as_bytes());
+    !nb.is_empty() && hb.len() >= nb.len() + 2 && hb.windows(nb.len() + 2).any(|w| {
+        w[0] == open && w[1 + nb.len()] == close
+            && if ci { w[1..1 + nb.len()].eq_ignore_ascii_case(nb) } else { &w[1..1 + nb.len()] == nb }
+    })
+}
+
+pub(super) fn has_substr_ci(haystack: &str, needle: &str) -> bool {
+    let (hb, nb) = (haystack.as_bytes(), needle.as_bytes());
+    !nb.is_empty() && hb.len() >= nb.len() && hb.windows(nb.len()).any(|w| w.eq_ignore_ascii_case(nb))
 }
 
 fn named_statute_words_outside(
