@@ -129,8 +129,16 @@ const ABBREVIATION_PERIODS: &[&str] = &[
     "Ry.", "R.R.", "Mfg.", "Ins.", "Dist.", "Cnty.", "Hosp.", "Ware.", "Bros.",
     "Univ.", "Immigr.", "Enters.", "Indem.", "Transp.", "Int'l.", "Fin.", "Inv.",
     "Mgmt.", "Elec.", "Educ.", "Crim.", "Const.", "App.", "Supp.", "Mun.", "Admin.",
-    "Envtl.", "Gov't.", "etc.",
+    "Envtl.", "Gov't.", "Ors.", "Anr.", "Pvt.", "etc.",
 ];
+
+fn starts_with_versus(s: &str) -> bool {
+    [
+        "v.", "v ", "vs.", "vs ", "Vs.", "Vs ", "Vrs.", "Vrs ",
+    ]
+    .iter()
+    .any(|prefix| s.starts_with(prefix))
+}
 
 fn starts_with_case_sub_style(s: &str) -> bool {
     let trimmed = s.trim_start();
@@ -154,8 +162,7 @@ fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
     matched.ends_with('.')
         && (after.starts_with(|character: char| character == '(' || character.is_lowercase())
             || after_trim.starts_with("& ")
-            || after_trim.starts_with("v.")
-            || after_trim.starts_with("v ")
+            || starts_with_versus(after_trim)
             || (ABBREVIATION_PERIODS
                 .iter()
                 .any(|abbr| matched.eq_ignore_ascii_case(abbr))
@@ -580,8 +587,7 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
                 || (trimmed.ends_with('.')
                     && !after_slice.starts_with(char::is_lowercase)
                     && !after_trim.starts_with("& ")
-                    && !after_trim.starts_with("v.")
-                    && !after_trim.starts_with("v ")
+                    && !starts_with_versus(after_trim)
                     && ({
                         let sig_start = floor + matched.end();
                         let mut sig_end = core_start.min(sig_start + 48);

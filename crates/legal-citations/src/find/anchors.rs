@@ -87,13 +87,14 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     for anchor in &mut found {
         anchor.family.get_or_insert_with(|| occurrence_family(&value[anchor.span.clone()]));
     }
-    // English Law Reports written `[(YYYY)] LR <vol> <Series> <page>` place the `(YYYY) LR`
-    // prefix immediately before the volume/series core; include it so `cite` stays whole and
-    // `(YYYY) LR` does not leak into the case style.
+    // English Law Reports written `[(YYYY)] LR <vol> <Series> <page>`, Indian Supreme Court
+    // `Supp.` (`(1995) Supp. 3 SCC 161`), and US/Indian database prefixes (`No. 12-CV-1369,
+    // 2014 WL 4954618`, `(05.03.2004 - GUHC) : MANU/GH/0331/2004`) sit right before the core;
+    // extend `span.start` so `cite` stays whole and prefixes do not leak into the case style.
     let mut lr_extended = false;
     for anchor in &mut found {
         if anchor.is_case() || anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Case) {
-            lr_extended |= extend_lr_prefix(value, &mut anchor.span, anchor.reading.as_deref_mut(), 0);
+            lr_extended |= extend_case_prefix(value, anchor, 0);
         }
     }
     if lr_extended {
@@ -104,6 +105,16 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         form_anchors(value, &found, options.styles.as_deref(), options.relaxed,
             options.jurisdictions.as_deref(), options.detection_tier)
     });
+    let mut form_extended = false;
+    for anchor in &mut form_matches {
+        if matches!(anchor.family, Some((_, "database_grammar"))) {
+            form_extended |= extend_case_prefix(value, anchor, 0);
+        }
+    }
+    if form_extended {
+        form_matches.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
+        form_matches.dedup_by(|a, b| a.span == b.span);
+    }
     let cores = crate::prof::measure(&crate::prof::RESOLVE_LOOP_NS, || {
         select_cores(value, found, &mut form_matches)
     });
@@ -135,7 +146,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 .last()
                 .map_or(0, |a| a.span.end)
                 .max(additional.last().map_or(0, |a: &Anchor| a.span.end));
-            extend_lr_prefix(value, &mut source.span, source.reading.as_deref_mut(), prev_end);
+            extend_case_prefix(value, &mut source, prev_end);
             additional.push(source);
         }
     }
@@ -623,28 +634,68 @@ fn word_reporter(hit: &str) -> bool {
     })
 }
 
-/// Extend a digit-led case core backward over an English Law Reports `[(YYYY)] LR` prefix
-/// or an adjacent year bracket/angle prefix (`[2020]1`, `[1973–1976] 1`, `< 1996 > 3`).
-fn extend_lr_prefix(
-    value: &str,
-    span: &mut std::ops::Range<usize>,
-    reading: Option<&mut crate::classify::Reading>,
-    floor: usize,
-) -> bool {
+/// Extend a case core backward over an English Law Reports `[(YYYY)] LR` prefix, an Indian
+/// `[(YYYY)] Supp.` prefix (`[1994] Supp. 4 SCR 67`, `(1995) Supp. 3 SCC 161`), an adjacent
+/// year bracket/angle prefix (`[2020]1`, `[l850] 1 DEN 565`, `< 1996 > 3`), a US docket number
+/// before `WL`/`LEXIS` (`No. 12-CV-1369, 2014 WL 4954618`), or a Manupatra header before `MANU/`.
+fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
     static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?[ \t]+$").expect("lr prefix")
+        regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$").expect("lr prefix")
+    });
+    static SUPP_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>(?:\(|\[)(?P<y>(?:1[89]|20)\d{2})(?:\)|\])[ \t]+Supp\.?[ \t]+)$")
+            .expect("supp prefix")
     });
     static YEAR_BRACKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>\[(?P<y1>(?:1[89]|20)\d{2})(?:[-\u{2013}]\d{2,4})?\][ \t]*|<\s*(?P<y2>(?:1[89]|20)\d{2})\s*>[ \t]+)$")
+        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>\[(?P<y1>(?:[1lI][789]|20)\d{2})(?:[-\u{2013}]\d{2,4})?\][ \t]*|<\s*(?P<y2>(?:1[89]|20)\d{2})\s*>[ \t]+)$")
             .expect("year bracket prefix")
     });
-    if !value[span.clone()].starts_with(|c: char| c.is_ascii_digit()) {
+    static DB_DOCKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"(?:^|[\s(;,])(?P<tok>(?:(?:Case|Civ(?:il)?\.?(?:[ \t]+A\.?)?|Crim(?:inal)?\.?|Docket|App(?:eal)?\.?)[ \t]+)?Nos?\.?[ \t]+(?P<docket>[A-Za-z0-9:./-]*\d[A-Za-z0-9:./-]*(?:[ \t]*(?:,|&)?[ \t]*(?:[A-Z]{1,6}|[A-Za-z0-9().:/-]*\d[A-Za-z0-9().:/-]*)){0,4})[ \t]*,[ \t]+)$"
+        )
+        .expect("db docket prefix")
+    });
+    static MANU_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?P<tok>\(\d{2}\.\d{2}\.\d{4}[ \t]*-[ \t]*[A-Z]{2,10}\)[ \t]*:[ \t]*)$")
+            .expect("manu prefix")
+    });
+    let core = &value[anchor.span.clone()];
+    let before_start = crate::text::line_window_start(value, anchor.span.start, 48).max(floor);
+    let prefix_slice = &value[before_start..anchor.span.start];
+    if core.starts_with("MANU/") {
+        if let Some(caps) = MANU_PREFIX.captures(prefix_slice) {
+            if let Some(tok) = caps.name("tok") {
+                if anchor.reading.is_none() {
+                    anchor.read(value);
+                }
+                anchor.span.start = before_start + tok.start();
+                return true;
+            }
+        }
         return false;
     }
-    let before_start = crate::text::line_window_start(value, span.start, 24).max(floor);
-    let prefix_slice = &value[before_start..span.start];
+    if !core.starts_with(|c: char| c.is_ascii_digit()) {
+        return false;
+    }
+    if core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t") {
+        if let Some(caps) = DB_DOCKET_PREFIX.captures(prefix_slice) {
+            if let Some(tok) = caps.name("tok") {
+                if anchor.reading.is_none() {
+                    anchor.read(value);
+                }
+                if let Some(reading) = anchor.reading.as_deref_mut() {
+                    if reading.fields.docket.is_none() {
+                        reading.fields.docket = caps.name("docket").map(|m| m.as_str().trim().to_owned());
+                    }
+                }
+                anchor.span.start = before_start + tok.start();
+                return true;
+            }
+        }
+    }
     if let Some(m) = LR_PREFIX.find(prefix_slice) {
-        if let Some(reading) = reading {
+        if let Some(reading) = anchor.reading.as_deref_mut() {
             if reading.fields.year.is_none() {
                 if let Some(y) = m
                     .as_str()
@@ -656,17 +707,35 @@ fn extend_lr_prefix(
                 }
             }
         }
-        span.start = before_start + m.start();
+        anchor.span.start = before_start + m.start();
         return true;
     }
-    let no_year_yet = reading.as_ref().is_none_or(|r| r.fields.year.is_none());
+    if let Some(caps) = SUPP_PREFIX.captures(prefix_slice) {
+        if let Some(tok) = caps.name("tok") {
+            if let Some(reading) = anchor.reading.as_deref_mut() {
+                if reading.fields.year.is_none() {
+                    reading.fields.year = caps.name("y").map(|m| m.as_str().to_owned());
+                }
+            }
+            anchor.span.start = before_start + tok.start();
+            return true;
+        }
+    }
+    let no_year_yet = anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none());
     if no_year_yet {
         if let Some(caps) = YEAR_BRACKET_PREFIX.captures(prefix_slice) {
             if let Some(tok) = caps.name("tok") {
-                if let Some(reading) = reading {
-                    reading.fields.year = caps.name("y1").or_else(|| caps.name("y2")).map(|m| m.as_str().to_owned());
+                if let Some(reading) = anchor.reading.as_deref_mut() {
+                    reading.fields.year = caps.name("y1").or_else(|| caps.name("y2")).map(|m| {
+                        let s = m.as_str();
+                        if s.starts_with(['l', 'I']) {
+                            format!("1{}", &s[1..])
+                        } else {
+                            s.to_owned()
+                        }
+                    });
                 }
-                span.start = before_start + tok.start();
+                anchor.span.start = before_start + tok.start();
                 return true;
             }
         }

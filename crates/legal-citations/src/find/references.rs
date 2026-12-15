@@ -792,8 +792,19 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         {
             break;
         }
+        let next_year = i == 0
+            && rest.as_bytes().get(..4).is_some_and(|y| {
+                matches!(&y[..2], b"17" | b"18" | b"19" | b"20")
+                    && y[2..].iter().all(u8::is_ascii_digit)
+                    && !rest[4..].starts_with(char::is_alphanumeric)
+            });
+        let acronym_year = i == 0
+            && next_year
+            && (2..=6).contains(&word.len())
+            && word.bytes().all(|b| b.is_ascii_uppercase())
+            && !is_non_statute_acronym(word);
         if i == 0 && !linked {
-            if !instrument_noun(word) && !known(word) { return None; }
+            if !instrument_noun(word) && !known(word) && !acronym_year { return None; }
             // "ss. 50, 18.2 Rule 398" starts a new provision at Rule.
             if PinpointKind::from_label(word).is_some()
                 && rest.starts_with(|c: char| c.is_ascii_digit() || c == '(')
@@ -802,7 +813,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             }
         }
         end = offset + word.len();
-        legislation |= instrument_noun(word) || i == 0 && known(word);
+        legislation |= instrument_noun(word) || i == 0 && (known(word) || acronym_year);
         other |= matches!(word, "Order" | "Judgment" | "Decision" | "Resolution" | "Ruling"
             | "Affidavit" | "Affirmation" | "Exhibit" | "Exh" | "Transcript" | "Statement" | "Claim"
             | "Defence" | "Defense" | "Complaint" | "Petition" | "Motion" | "Brief" | "Factum"
@@ -830,7 +841,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             }
             break;
         }
-        if !linked || (year || act_number) && legislation { break; }
+        if (!linked && !(next_year && legislation)) || (year || act_number) && legislation { break; }
     }
     if linked && legislation && end > 0 {
         static PROVISION_JUR_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -844,8 +855,13 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         }
     }
     let title = &raw[..end];
-    let acronym = (2..=6).contains(&end) && title.bytes().all(|b| b.is_ascii_uppercase())
-        && (known(title) || !is_non_statute_acronym(title));
+    let acronym_head = title
+        .split_once(' ')
+        .filter(|(_, y)| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(title, |(head, _)| head);
+    let acronym = (2..=6).contains(&acronym_head.len())
+        && acronym_head.bytes().all(|b| b.is_ascii_uppercase())
+        && (known(acronym_head) || !is_non_statute_acronym(acronym_head));
     if instrument_noun(title) {
         return Some((title, Authority::Statute, "bare_act_reference"));
     }

@@ -1513,6 +1513,76 @@ fn iteration1_us_footnotes_case_styles_hk_za_and_per_judge() {
     );
 }
 
+#[test]
+fn iteration2_wl_dockets_manu_wrapped_cites_india_supp_and_slash_pins() {
+    let opts = legal_citations::Options {
+        resolve: true,
+        ..Default::default()
+    };
+    let text = concat!(
+        "See Bijay Kumar Panigrahi and others Vrs. State of Orissa (AIR 2011 Orissa 174). ",
+        "In Sapam Ongbi Loidang Devi and Ors. vs. Takhelkumbam Devi and Ors. (05.03.2004 - GUHC) : MANU/GH/0331/2004. ",
+        "Matter of H.A.Y., 45 N.Y.3d 123 (2025). ",
+        "Matter of D\u{2013}S\u{2013}, 12 F.4th 1 (2d Cir. 2021). ",
+        "Tsolumba v. SelectQuote Ins. Servs., No. 5:22-CV-00712, 2023 WL 6146644, at *5 n.3 (N.D. Ohio Sept. 20, 2023). ",
+        "In re Refco, Inc. Sec. Litig., No. 07 MDL 1902 GEL, 2009 WL 7242548, at *8 (S.D.N.Y. Nov. 13, 2009). ",
+        "Union of India and Others v. Dr. J K Goel (1995) Supp. 3 SCC 161. ",
+        "State v. X [1994] Supp. 4 SCR 67. ",
+        "State v. Y [1963] Supp. 1 S.C.R. 439. ",
+        "R v Z [l850] 1 DEN 565. ",
+        "Datar Switchgears Ltd. v. Tata Finance Ltd. & another {(2000) 8 SCC 151}. ",
+        "Vidyacharan Shukla v. Khubchand Baghel [AIR 1964 SC 1099]. ",
+        "Privacy Act (R.S.C., 1985, c. P-21). ",
+        "Smith v Jones [2020] UKSC 1, per Lord Neuberger, at \u{00a7}21-26. ",
+        "Brown v Green [2020] UKSC 2 at 706 para 13. ",
+        "Under Section 304, Part I and Section 304, Part-I of the Penal Code, Articles 226/227 of the Constitution, ",
+        "Sections 306/498-A of the Act, Section 11 [6] of the Arbitration Act, and Section 11 of VATA 1994 and s 11 VATA 1994."
+    );
+    let out = legal_citations::extract(text, &opts);
+
+    let has = |style: &str, cite: &str| {
+        out.iter().any(|c| {
+            c.style.as_ref().map(|s| s.text.as_str()) == Some(style) && c.span.text == cite
+        })
+    };
+    assert!(has("Bijay Kumar Panigrahi and others Vrs. State of Orissa", "(AIR 2011 Orissa 174)"), "{out:#?}");
+    assert!(has("Sapam Ongbi Loidang Devi and Ors. vs. Takhelkumbam Devi and Ors.", "(05.03.2004 - GUHC) : MANU/GH/0331/2004"), "{out:#?}");
+    assert!(has("Matter of H.A.Y.", "45 N.Y.3d 123"), "{out:#?}");
+    assert!(has("Matter of D\u{2013}S\u{2013}", "12 F.4th 1"), "{out:#?}");
+    assert!(has("Tsolumba v. SelectQuote Ins. Servs.", "No. 5:22-CV-00712, 2023 WL 6146644"), "{out:#?}");
+    assert!(has("In re Refco, Inc. Sec. Litig.", "No. 07 MDL 1902 GEL, 2009 WL 7242548"), "{out:#?}");
+    assert!(has("Union of India and Others v. Dr. J K Goel", "(1995) Supp. 3 SCC 161"), "{out:#?}");
+    assert!(has("State v. X", "[1994] Supp. 4 SCR 67"), "{out:#?}");
+    assert!(has("State v. Y", "[1963] Supp. 1 S.C.R. 439"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[l850] 1 DEN 565"), "{out:#?}");
+    assert!(has("Datar Switchgears Ltd. v. Tata Finance Ltd. & another", "{(2000) 8 SCC 151}"), "{out:#?}");
+    assert!(has("Vidyacharan Shukla v. Khubchand Baghel", "[AIR 1964 SC 1099]"), "{out:#?}");
+    assert!(has("Privacy Act", "(R.S.C., 1985, c. P-21)"), "{out:#?}");
+
+    assert!(!out.iter().any(|c| c.form == Form::Unknown && c.span.text.contains("21")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[2020] UKSC 1"
+        && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at \u{00a7}21-26")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[2020] UKSC 2"
+        && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 706 para 13")), "{out:#?}");
+
+    let pins: Vec<&str> = out.iter().filter_map(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str())).collect();
+    for expected in [
+        "Section 304, Part I and Section 304, Part-I",
+        "Articles 226/227",
+        "Sections 306/498-A",
+        "Section 11 [6]",
+        "Section 11",
+        "s 11",
+    ] {
+        assert!(pins.contains(&expected), "missing pin `{expected}` in {pins:?}");
+    }
+    assert!(
+        out.iter().filter(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("VATA 1994")).count() == 2,
+        "expected both VATA 1994 provisions: {out:#?}"
+    );
+}
+
+
 
 
 

@@ -425,7 +425,18 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
                 let gap = text[end..range.start].trim_start_matches(|character: char| {
                     javascript_whitespace(character) || character == ','
                 });
-                gap.is_empty() || gap.trim_end_matches(javascript_whitespace) == "at"
+                let trimmed = gap.trim_end_matches(javascript_whitespace);
+                trimmed.is_empty()
+                    || trimmed == "at"
+                    || trimmed.strip_suffix("at").is_some_and(|before| {
+                        let before = before.trim_end_matches(|c: char| c.is_whitespace() || c == ',');
+                        let tail = before.split(',').next_back().unwrap_or(before).trim_start();
+                        (tail.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("per "))
+                            || tail.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("coram ")))
+                            && tail.len() <= 80
+                            && !tail.contains([';', '\n', '(', '[', ':'])
+                            && !tail.bytes().any(|b| b.is_ascii_digit())
+                    })
             }) {
                 return None;
             }
@@ -473,14 +484,40 @@ fn full_citation(
         core.start = core.end - crate::text::without_article(&text[core.clone()]).len();
     }
     // In "Companies Ordinance (Cap 622) (“CO”)" or "Ordinance (\nCap 60\n)" the parentheses
-    // enclose the chapter. Read the title and definition outside them.
-    let (title_end, cap_end) = if kind_reason == "cap_statute_grammar" && core.start > previous_end {
-        let left = text[previous_end..core.start].trim_end_matches([' ', '\t', '\r', '\n']);
+    // enclose the chapter, while tight `{...}`, `[...]` around non-bracketed cores, and
+    // `(AIR ...)` / `(R.S.C., ...)` enclose the citation itself. Keep the wrapper out of `style`.
+    let (title_end, cap_end) = if core.start > previous_end {
+        let trim_chars: &[char] = if kind_reason == "cap_statute_grammar" {
+            &[' ', '\t', '\r', '\n']
+        } else {
+            &[' ', '\t']
+        };
+        let left = text[previous_end..core.start].trim_end_matches(trim_chars);
         let raw_right = text.get(core.end..limit).unwrap_or("");
-        let right = raw_right.trim_start_matches([' ', '\t', '\r', '\n']);
-        if left.ends_with('(') && right.starts_with(')') {
+        let right = raw_right.trim_start_matches(trim_chars);
+        let core_text = &text[core.clone()];
+        let wrapped = if kind_reason == "cap_statute_grammar" {
+            left.ends_with('(') && right.starts_with(')')
+        } else {
+            (left.ends_with('{') && right.starts_with('}'))
+                || (left.ends_with('[')
+                    && right.starts_with(']')
+                    && (core_text.starts_with('(')
+                        || core_text.starts_with("AIR ")
+                        || core_text.starts_with("A.I.R.")))
+                || (left.ends_with('(')
+                    && right.starts_with(')')
+                    && !core_text.starts_with('(')
+                    && (kind_reason == "ca_statute_grammar"
+                        || core_text.starts_with("AIR ")
+                        || core_text.starts_with("A.I.R.")))
+        };
+        if wrapped {
             let open = previous_end + left.len() - 1;
             let close = core.end + (raw_right.len() - right.len()) + 1;
+            if kind_reason != "cap_statute_grammar" {
+                core = open..close;
+            }
             (open, close)
         } else {
             (core.start, core.end)
@@ -584,14 +621,15 @@ fn full_citation(
             }).unwrap_or(core.start),
         Authority::Case => match anchor.claimed_style {
             Some((cached_floor, cached_start))
-                if cached_floor == previous_end
-                    || (cached_floor <= previous_end
-                        && previous_end <= cached_start
-                        && cached_start <= core.start) =>
+                if title_end == anchor.span.start
+                    && (cached_floor == previous_end
+                        || (cached_floor <= previous_end
+                            && previous_end <= cached_start
+                            && cached_start <= core.start)) =>
             {
                 cached_start
             }
-            _ => case_style_start(text, core.start, previous_end),
+            _ => case_style_start(text, title_end, previous_end),
         },
         // These forms already contain their title. A separate title on
         // the preceding line belongs to a different source.

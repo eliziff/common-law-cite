@@ -1298,7 +1298,7 @@
     },
     {
       "id": "party.versus",
-      "pattern": "\\b(?<versus>[vV]|c|vs|versus)\\.?\\s+",
+      "pattern": "\\b(?<versus>[vV]|c|[vV]rs|[vV]s|versus)\\.?\\s+",
       "flags": "",
       "canonical": {},
       "provenance": "Moved from legal-citations find.rs CASE_VERSUS ((?i)\\b(?:v|c)\\.?\\s+) and widened to vs/versus: the token that divides a style of cause into its parties, French 'c.' included. A capital V divides too; a capital C never does, being an initial ('J. C. Smith'). The McGill formatter splits parties by it as well.",

@@ -170,7 +170,17 @@ impl PinpointKind {
         let abbreviation_only = dot.is_some_and(|rest| {
             !rest.starts_with([' ', '\t']) || rest.trim_start_matches([' ', '\t']).starts_with(['\r', '\n'])
         });
-        Self::parse_label(word, abbreviation_only).map(|k| (k, len + usize::from(dot.is_some())))
+        Self::parse_label(word, abbreviation_only)
+            .map(|k| (k, len + usize::from(dot.is_some())))
+            .or_else(|| {
+                let (head, tail) = word.split_once('-')?;
+                (head.eq_ignore_ascii_case("Part")
+                    && (1..=4).contains(&tail.len())
+                    && tail
+                        .bytes()
+                        .all(|b| matches!(b, b'I' | b'V' | b'X') || b.is_ascii_uppercase()))
+                .then_some((Self::Part, head.len() + 1))
+            })
     }
 
     /// The kind explicitly written before a locator value. No defaults for

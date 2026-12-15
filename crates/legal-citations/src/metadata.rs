@@ -361,20 +361,45 @@ fn parse_roman_page(s: &str) -> Option<usize> {
 /// spaced subdivisions. Do not consume a year, court or explanatory prose.
 pub(crate) fn spaced_subdivisions(s: &str) -> usize {
     let mut rest = s;
-    while let Some(inner) = rest.trim_start().strip_prefix('(') {
-        let Some(end) = inner.as_bytes().iter().take(8).position(|&c| c == b')') else { break };
-        let raw = &inner[..end];
-        if raw.contains(['\n', '\r']) { break; }
-        let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
-        let len = item.len();
-        if !(len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
-            || (1..=3).contains(&len) && item.as_bytes()[0].is_ascii_digit()
-                && item.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
-            || !item.is_empty() && parse_roman_page(item) == Some(len))
-        {
-            break;
+    loop {
+        let trimmed = rest.trim_start();
+        if let Some(inner) = trimmed.strip_prefix('(') {
+            let Some(end) = inner.as_bytes().iter().take(8).position(|&c| c == b')') else { break };
+            let raw = &inner[..end];
+            if raw.contains(['\n', '\r']) { break; }
+            let item = raw.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\u{a0}'));
+            let len = item.len();
+            if !(len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
+                || (1..=3).contains(&len) && item.as_bytes()[0].is_ascii_digit()
+                    && item.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
+                || !item.is_empty() && parse_roman_page(item) == Some(len))
+            {
+                break;
+            }
+            rest = &inner[end + 1..];
+        } else {
+            let ws = rest.len() - trimmed.len();
+            let Some(inner) = (ws <= 1 && !rest.starts_with(['\n', '\r', '\t']))
+                .then(|| trimmed.strip_prefix('['))
+                .flatten()
+            else {
+                break;
+            };
+            let Some(end) = inner.as_bytes().iter().take(5).position(|&c| c == b']') else { break };
+            let item = &inner[..end];
+            if item.is_empty() || item.contains(['\n', '\r', ' ', '\t']) { break; }
+            let len = item.len();
+            let small_digits = (1..=2).contains(&len)
+                && item.bytes().all(|b| b.is_ascii_digit())
+                && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n));
+            if !(small_digits
+                || len == 1 && item.as_bytes()[0].is_ascii_alphabetic()
+                || len <= 3 && parse_roman_page(item) == Some(len))
+            {
+                break;
+            }
+            rest = &inner[end + 1..];
         }
-        rest = &inner[end+1..];
     }
     s.len() - rest.len()
 }
@@ -645,7 +670,33 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         // locator. Stop before "of" introducing the name of the instrument.
         let of = slice[separator..].strip_prefix("of").is_some_and(|s| s.starts_with(char::is_whitespace))
             && !matches!(kind, PinpointKind::Page | PinpointKind::Footnote);
-        let len = if of { Some(2) } else { match_list_sep(&slice[separator..]) };
+        let slash = matches!(
+            kind,
+            PinpointKind::Section
+                | PinpointKind::Article
+                | PinpointKind::Rule
+                | PinpointKind::Regulation
+                | PinpointKind::Clause
+                | PinpointKind::Paragraph
+        ) && slice[separator..].starts_with('/');
+        let len = if of {
+            Some(2)
+        } else if slash {
+            let after = &slice[separator + 1..];
+            let aws = skip_ws(after);
+            let rest = &after[aws..];
+            locator_value(rest, kind)
+                .filter(|&n| {
+                    let tok = &rest[..n];
+                    !rest[n..].starts_with('/')
+                        && !(tok.len() == 4
+                            && tok.bytes().all(|b| b.is_ascii_digit())
+                            && matches!(&tok[..2], "17" | "18" | "19" | "20"))
+                })
+                .map(|_| 1)
+        } else {
+            match_list_sep(&slice[separator..])
+        };
         let next = separator + len.unwrap_or(0);
         let next = next + skip_ws(&slice[next..]);
         let label = PinpointKind::read_label(&slice[next..]);
@@ -658,13 +709,15 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
                 && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
                 && label.is_some_and(|(k, _)| k == kind))
-            && !(kind == PinpointKind::Page && label.is_some_and(|(k, _)| k == PinpointKind::Footnote))
+            && !(kind == PinpointKind::Page && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Footnote | PinpointKind::Paragraph)))
+            && !(kind == PinpointKind::Section && label.is_some_and(|(k, _)| k == PinpointKind::Part))
         {
             break;
         }
-        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 and ECHR Article 5 par. 4 name nested locations.
+        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I name nested locations.
         let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
-            || (kind == PinpointKind::Page && label.is_some_and(|(k, _)| k == PinpointKind::Footnote))
+            || (kind == PinpointKind::Page && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Footnote | PinpointKind::Paragraph)))
+            || (kind == PinpointKind::Section && label.is_some_and(|(k, _)| k == PinpointKind::Part))
             || (kind == PinpointKind::Part
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Division | PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Division
