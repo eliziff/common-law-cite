@@ -199,9 +199,26 @@ pub(super) fn scope_floor(scopes: &[usize], at: usize) -> usize {
 /// start ([`styled_floor`] from 0). The grammar reads nothing past a match's end, so each whole-text match that ends
 /// before a core is one `&text[..core]` holds; only the text after the last of them is read again. Quotation marks are
 /// read left to right, so the quotations closed before a core are the ones `&text[..core]` holds.
+/// Collect matches from `pattern` between the last indexed hit ending before `core_start` and `core_start`.
+fn tail_hits(
+    pattern: &impl Fn(&str, usize) -> Option<Hit>,
+    text: &str,
+    found: &[Hit],
+    core_start: usize,
+) -> (usize, Vec<Hit>) {
+    let kept = found.partition_point(|hit| hit.end < core_start);
+    let mut at = kept.checked_sub(1).map_or(0, |i| found[i].end);
+    let mut after = Vec::new();
+    while let Some(next) = pattern(&text[..core_start], at).filter(|r| !r.is_empty()) {
+        at = next.end;
+        after.push(next);
+    }
+    (kept, after)
+}
+
 pub(super) struct StyledFloors<'t> {
     text: &'t str,
-    calls: std::cell::Cell<usize>,
+    calls: std::cell::Cell<u32>,
     found: OnceLock<(Vec<Hit>, Vec<Hit>)>,
 }
 
@@ -212,25 +229,14 @@ impl<'t> StyledFloors<'t> {
 
     /// [`styled_floor`] from the text's start.
     pub(super) fn floor(&self, core_start: usize) -> usize {
-        // Avoid scanning an entire 100 KB+ document for `STYLED_FLOOR` + `quotations` when
-        // only a handful of work titles query the floor; fall back to the whole-doc index
-        // once a document exceeds 16 queries.
-        let n = self.calls.get() + 1;
-        self.calls.set(n);
-        if n <= 16 && self.found.get().is_none() {
+        if self.found.get().is_none() && self.calls.get() < 16 {
+            self.calls.set(self.calls.get() + 1);
             return styled_floor(self.text, 0, core_start);
         }
         let (found, quotes) = self.found.get_or_init(||
             (STYLED_FLOOR.find_all(self.text).map(|found| found.range()).collect(), quotations(self.text)));
         let window = &self.text[..core_start];
-        let kept = found.partition_point(|hit| hit.end < core_start);
-        let mut after = Vec::new();
-        let mut at = kept.checked_sub(1).map_or(0, |i| found[i].end);
-        // The grammar matches no empty text (it ends on a space), so each search starts where the last match ended.
-        while let Some(next) = STYLED_FLOOR.find_at(window, at) {
-            at = next.end();
-            after.push(next.range());
-        }
+        let (kept, after) = tail_hits(&|s, at| STYLED_FLOOR.find_at(s, at).map(|m| m.range()), self.text, found, core_start);
         // Quotations close in order, so those `window` holds are a prefix and disjoint outer spans.
         let quoted = &quotes[..quotes.partition_point(|quote| quote.end < core_start)];
         after.iter().rev().chain(found[..kept].iter().rev())
@@ -663,26 +669,24 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
     start
 }
 
+const NOBILIARY_PARTICLES: &[&str] = &["van der ", "van den ", "de la ", "van ", "von ", "de ", "du "];
+
 fn starts_with_nobiliary_particle(s: &str) -> bool {
-    ["de la ", "de ", "van der ", "van den ", "van ", "von ", "du "]
-        .into_iter()
-        .any(|p| s.starts_with(p) && s[p.len()..].starts_with(char::is_uppercase))
+    NOBILIARY_PARTICLES.iter().any(|p| s.starts_with(p) && s[p.len()..].starts_with(char::is_uppercase))
 }
 
 fn extend_nobiliary_particle(text: &str, start: usize, floor: usize) -> usize {
-    if start <= floor {
-        return start;
-    }
+    if start <= floor { return start; }
     let before = &text[floor..start];
-    for p in ["van der ", "van den ", "de la ", "van ", "von ", "de ", "du "] {
+    for p in NOBILIARY_PARTICLES {
         if before.ends_with(p) {
             let p_start = start - p.len();
-            let prev = text[floor..p_start].trim_end_matches(|c: char| c.is_whitespace());
+            let prev = text[floor..p_start].trim_end_matches(char::is_whitespace);
             let prev_word = prev.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
-            let valid_prev = prev.is_empty()
+            if prev.is_empty()
                 || prev.ends_with(['(', '[', ';', ',', '.', ':', '\n', '\u{2014}', '\u{2013}'])
-                || crate::text::matches_ascii_ci(prev_word, &["in", "see", "cf", "citing", "following", "after", "since", "per", "by", "like", "unlike", "also", "and", "or"]);
-            if valid_prev {
+                || crate::text::matches_ascii_ci(prev_word, &["in", "see", "cf", "citing", "following", "after", "since", "per", "by", "like", "unlike", "also", "and", "or"])
+            {
                 return p_start;
             }
         }
@@ -734,22 +738,12 @@ impl<'t> CaseFloors<'t> {
 
     /// [`paragraph_floor`] from the text's start.
     pub(super) fn paragraph_floor(&self, core_start: usize) -> usize {
-        if self.found.get().is_none() {
-            let n = self.queries.get();
-            if n < 16 {
-                self.queries.set(n + 1);
-                return paragraph_floor(self.text, 0, core_start);
-            }
+        if self.found.get().is_none() && self.queries.get() < 16 {
+            self.queries.set(self.queries.get() + 1);
+            return paragraph_floor(self.text, 0, core_start);
         }
         let found = self.found.get_or_init(|| CASE_FLOOR.find_all(self.text).map(|found| found.range()).collect());
-        let kept = found.partition_point(|hit| hit.end < core_start);
-        let mut at = found[..kept].last().map_or(0, |hit| hit.end);
-        let mut after = Vec::new();
-        // The grammar matches no empty text, so each search starts where the last match ended.
-        while let Some(next) = CASE_FLOOR.find_at(&self.text[..core_start], at).filter(|next| !next.is_empty()) {
-            after.push(next.range());
-            at = next.end();
-        }
+        let (kept, after) = tail_hits(&|s, at| CASE_FLOOR.find_at(s, at).map(|m| m.range()), self.text, found, core_start);
         after.into_iter().rev().chain(found[..kept].iter().rev().cloned())
             .find_map(|found| floor_after(self.text, 0, core_start, found)).unwrap_or(0)
     }
@@ -805,7 +799,7 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
                                 })
                                 || (head.chars().count() >= 5
                                     && head.chars().all(char::is_alphabetic)
-                                    && !ABBREVIATION_PERIODS.iter().any(|abbr| trimmed.eq_ignore_ascii_case(abbr)))
+                                    && !crate::text::matches_ascii_ci(trimmed, ABBREVIATION_PERIODS))
                         })))
         })
         .last()
@@ -829,12 +823,9 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
         if style.strip_suffix(", Re").is_some_and(|name| COMPANY_FORM.is_match(name)) { return core_start; }
         let mut start = if start < core_start { past_lead_in(text, start, core_start) } else { start };
         if start < core_start && depth < 2 && starts_with_case_sub_style(&text[start..core_start]) {
-            if let Some(before_semi) = text[orig_floor..start].trim_end_matches(javascript_whitespace).strip_suffix(';') {
-                let prev_end = orig_floor + before_semi.trim_end_matches(javascript_whitespace).len();
+            if let Some(prev_end) = prev_before_semicolon(text, orig_floor, start) {
                 let cand = case_style_at(text, prev_end, orig_floor, depth + 1);
-                if cand < prev_end {
-                    start = cand;
-                }
+                if cand < prev_end { start = cand; }
             }
         }
         return start;
@@ -874,31 +865,27 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
         }
         if let Some(clean_start) = style_span_start(text, start, core_start) {
             let mut result = clean_start;
-            let before_semi = text[orig_floor..result].trim_end_matches(javascript_whitespace);
-            if let Some(before_party) = before_semi.strip_suffix(';') {
-                let prev_end = orig_floor + before_party.trim_end_matches(javascript_whitespace).len();
-                if prev_end > orig_floor {
-                    if starts_with_case_sub_style(&text[result..core_start]) {
-                        if let Some(left) = CASE_LEFT.group_start("left", &text[orig_floor..prev_end]) {
-                            let raw = extend_nobiliary_particle(text, past_lead_in(text, orig_floor + left, prev_end), orig_floor);
-                            if let Some(joined) = style_span_start(text, raw, core_start) {
-                                result = joined;
-                            }
+            if let Some(prev_end) = prev_before_semicolon(text, orig_floor, result).filter(|&p| p > orig_floor) {
+                if starts_with_case_sub_style(&text[result..core_start]) {
+                    if let Some(left) = CASE_LEFT.group_start("left", &text[orig_floor..prev_end]) {
+                        let raw = extend_nobiliary_particle(text, past_lead_in(text, orig_floor + left, prev_end), orig_floor);
+                        if let Some(joined) = style_span_start(text, raw, core_start) {
+                            result = joined;
                         }
-                    } else if depth < 2 && SIGNAL_PREFIX.find_screened(&text[result..core_start]).is_none() {
-                        let cand = case_style_at(text, prev_end, orig_floor, depth + 1);
-                        let prev = text.get(cand..prev_end).unwrap_or("").trim_end();
-                        let bad_paren = prev.ends_with(')')
-                            && prev.rsplit_once('(').is_some_and(|(_, p)| p.contains(',') || p.bytes().any(|b| b.is_ascii_digit()));
-                        if cand < prev_end
-                            && (CASE_VERSUS.is_match_screened(prev) || prev.starts_with("Re ") || prev.starts_with("In re"))
-                            && !prev.ends_with(|c: char| c.is_ascii_digit())
-                            && !prev.ends_with("unreported)")
-                            && !crate::text::has_year_bytes(prev.as_bytes())
-                            && !bad_paren
-                        {
-                            result = cand;
-                        }
+                    }
+                } else if depth < 2 && SIGNAL_PREFIX.find_screened(&text[result..core_start]).is_none() {
+                    let cand = case_style_at(text, prev_end, orig_floor, depth + 1);
+                    let prev = text.get(cand..prev_end).unwrap_or("").trim_end();
+                    let bad_paren = prev.ends_with(')')
+                        && prev.rsplit_once('(').is_some_and(|(_, p)| p.contains(',') || p.bytes().any(|b| b.is_ascii_digit()));
+                    if cand < prev_end
+                        && (CASE_VERSUS.is_match_screened(prev) || prev.starts_with("Re ") || prev.starts_with("In re"))
+                        && !prev.ends_with(|c: char| c.is_ascii_digit())
+                        && !prev.ends_with("unreported)")
+                        && !crate::text::has_year_bytes(prev.as_bytes())
+                        && !bad_paren
+                    {
+                        result = cand;
                     }
                 }
             }
@@ -910,6 +897,11 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
         probe_from += left + sep + 1;
     }
     core_start
+}
+
+fn prev_before_semicolon(text: &str, orig_floor: usize, end: usize) -> Option<usize> {
+    let before = text[orig_floor..end].trim_end_matches(javascript_whitespace).strip_suffix(';')?;
+    Some(orig_floor + before.trim_end_matches(javascript_whitespace).len())
 }
 
 /// The case name or author written in front of a `supra`, `(n 4)` or U.S.

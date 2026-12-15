@@ -29,6 +29,23 @@ fn has_open_paren(s: &str) -> bool {
     s.bytes().filter(|&b| b == b'(').count() > s.bytes().filter(|&b| b == b')').count()
 }
 
+#[inline]
+fn has_adjacent_uppercase(bytes: &[u8]) -> bool {
+    bytes.windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase())
+}
+
+#[inline]
+fn is_upper_acronym(s: &str, min: usize, max: usize) -> bool {
+    (min..=max).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_uppercase())
+}
+
+#[inline]
+fn is_cap_word(w: &str, min_chars: usize, allow_amp: bool) -> bool {
+    w.chars().count() >= min_chars
+        && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+        && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-') || (allow_amp && c == '&'))
+}
+
 /// Expand a right-hand case party match (`Kirkinis` in `Hlumisa v Kirkinis`) backward across `v.`/`c.`.
 fn expand_versus_left(text: &str, matched: Hit, floor: usize) -> Option<Hit> {
     let before = text.get(floor..matched.start)?;
@@ -421,7 +438,7 @@ pub(super) fn case_name_references(
                     let ws = after.len() - after.trim_start_matches([' ', '\t']).len();
                     if let Some(inside) = (ws > 0).then(|| after[ws..].strip_prefix('(')).flatten()
                         .and_then(|s| s.split_once(')').map(|(c, _)| c))
-                        .filter(|c| (2..=6).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_uppercase())
+                        .filter(|c| is_upper_acronym(c, 2, 6)
                             && (crate::registry::registry().has_court_surface(c) || crate::resolve::is_court_tag(c)))
                     {
                         let cand_end = matched_span.end + ws + inside.len() + 2;
@@ -562,7 +579,7 @@ pub(super) fn case_name_references(
             let line_start = line_start_of(text, kind_start);
             let title_start = line_start + super::walk_backwards_title(
                 text[line_start..kind_start].trim_end_matches([' ', '\t']), 6, false,
-                |w| w.as_bytes().first().is_some_and(u8::is_ascii_uppercase) && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '&' | '-')),
+                |w| is_cap_word(w, 1, true),
                 |w| matches!(w, "of" | "the" | "for" | "and" | "&" | "in" | "on" | "to"),
             );
             let full = title_start..pin_end;
@@ -584,7 +601,7 @@ pub(super) fn case_name_references(
             let end = line_start + before.len();
             let start = line_start + super::walk_backwards_title(
                 before, 5, false,
-                |w| w.len() >= 3 && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase) && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-')),
+                |w| is_cap_word(w, 3, false),
                 |w| matches!(w, "v" | "v." | "c" | "c." | "of" | "the" | "and" | "for" | "on" | "de" | "du" | "des" | "la" | "le"),
             );
             let Some(written) = (start < end).then(|| trim_leading_case_signals(text, start, end)).flatten() else { continue };
@@ -758,11 +775,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             break;
         }
         let next_year = i == 0 && starts_with_post_1700_year(rest).is_some();
-        let acronym_year = i == 0
-            && next_year
-            && (2..=6).contains(&word.len())
-            && word.bytes().all(|b| b.is_ascii_uppercase())
-            && !is_non_statute_acronym(word);
+        let acronym_year = i == 0 && next_year && is_upper_acronym(word, 2, 6) && !is_non_statute_acronym(word);
         if i == 0 && !linked {
             if !instrument_noun(word) && !known(word) && !acronym_year { return None; }
             // "ss. 50, 18.2 Rule 398" starts a new provision at Rule.
@@ -811,8 +824,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         .split_once(' ')
         .filter(|(_, y)| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()))
         .map_or(title, |(head, _)| head);
-    let acronym = (2..=6).contains(&acronym_head.len())
-        && acronym_head.bytes().all(|b| b.is_ascii_uppercase())
+    let acronym = is_upper_acronym(acronym_head, 2, 6)
         && (known(acronym_head) || !is_non_statute_acronym(acronym_head));
     if instrument_noun(title) {
         return Some((title, Authority::Statute, "bare_act_reference"));
@@ -1200,7 +1212,7 @@ pub(crate) fn short_form_references(
                         if trig_s < pre_of_stat_prev { continue; }
                         let w_start = crate::text::window_start(slice, trig_s, 28).max(pre_of_stat_prev);
                         let w_end = crate::text::window_end(slice, trig_e, 16);
-                        if !slice.as_bytes()[trig_e..w_end].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) { continue; }
+                        if !has_adjacent_uppercase(&slice.as_bytes()[trig_e..w_end]) { continue; }
                         let Some(caps) = pre_of_statute_acr.captures(&slice[w_start..w_end]) else { continue };
                         let (Some(full), Some(pin), Some(acr)) = (caps.name("full"), caps.name("pin"), caps.name("acronym")) else { continue };
                         pre_of_stat_prev = w_start + full.end();
@@ -1218,7 +1230,7 @@ pub(crate) fn short_form_references(
                     }
                     if trig_s >= abbr_prev {
                         let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
-                        if slice.as_bytes()[w_start..trig_s].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) {
+                        if has_adjacent_uppercase(&slice.as_bytes()[w_start..trig_s]) {
                             if let Some(caps) = abbr_statute_pin.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 12)]) {
                                 abbr_prev = w_start + caps.get(0).unwrap().end();
                                 if let (Some(whole), Some(acr)) = (caps.name("name"), caps.name("acronym")) {
@@ -1271,22 +1283,16 @@ pub(crate) fn short_form_references(
                         let (year_start, year_end) = (m_full.start(), m_full.start() + 4);
                         let line_start = line_start_of(slice, year_start);
                         let before = slice[line_start..year_start].trim_end_matches([' ', '\t']);
-                        let is_author_word = |w: &str| w.chars().count() >= 3 && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                            && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'));
-                        let (mut pos, mut words_rev, mut nw) = (before.len(), [(0usize, 0usize); 4], 0usize);
-                        while pos > 0 && nw < 4 {
-                            let w_end = pos;
-                            while pos > 0 && !matches!(before.as_bytes()[pos - 1], b' ' | b'\t') { pos -= 1; }
-                            words_rev[nw] = (pos, w_end);
-                            nw += 1;
-                            while pos > 0 && matches!(before.as_bytes()[pos - 1], b' ' | b'\t') { pos -= 1; }
-                        }
-                        let cite_start_rel = match &words_rev[..nw] {
-                            [(s0, e0), (s1, e1), (s2, e2), ..] if matches!(&before[*s0..*e0], "al." | "al") && &before[*s1..*e1] == "et" && is_author_word(&before[*s2..*e2]) => line_start + *s2,
-                            [(s0, e0), (s1, e1), (s2, e2), ..] if is_author_word(&before[*s0..*e0]) && matches!(&before[*s1..*e1], "and" | "&" | "et") && is_author_word(&before[*s2..*e2]) => line_start + *s2,
-                            [(s0, e0), ..] if is_author_word(&before[*s0..*e0]) => line_start + *s0,
+                        let is_author_word = |w: &str| is_cap_word(w, 3, false);
+                        let mut rev = before.split(|c: char| matches!(c, ' ' | '\t')).filter(|w| !w.is_empty()).rev();
+                        let (w0, w1, w2) = (rev.next(), rev.next(), rev.next());
+                        let chosen = match (w0, w1, w2) {
+                            (Some("al." | "al"), Some("et"), Some(w)) if is_author_word(w) => w,
+                            (Some(a), Some("and" | "&" | "et"), Some(b)) if is_author_word(a) && is_author_word(b) => b,
+                            (Some(w), ..) if is_author_word(w) => w,
                             _ => continue,
                         };
+                        let cite_start_rel = line_start + (chosen.as_ptr() as usize - before.as_ptr() as usize);
                         let first_end = slice[cite_start_rel..year_start].find(|c: char| c.is_whitespace()).map_or(year_start, |i| cite_start_rel + i);
                         const BAD_FIRST: &[&str] = &[
                             "spring", "summer", "fall", "autumn", "winter", "budget", "act", "order", "report",
