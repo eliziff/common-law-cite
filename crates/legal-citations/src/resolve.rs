@@ -256,7 +256,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         in_authority_list, history_targets, parallel_heads,
         ambiguous_indices, note_citations, note_parts,
         done_full: Vec::new(), done_leg_full: Vec::new(), authority_table, instrument_titles: HashMap::new(),
-        named_leg_intros: HashMap::new(),
+        named_leg_intros: HashMap::new(), bare_foundational_intros: HashMap::new(),
         resolved: vec![None; citations.len()], done: vec![false; citations.len()],
         source_urls: HashMap::new(), source_origins: HashMap::new(), renumbered: false, drift: None,
         names: citations.iter().map(|_| OnceCell::new()).collect(),
@@ -338,6 +338,9 @@ struct Resolver<'a, 't> {
     /// First unresolved mention `(citation_index, position)` of a specific named legislative
     /// instrument that has no earlier formal `Form::Full` citation in the document.
     named_leg_intros: HashMap<String, (usize, usize)>,
+    /// First unresolved mention `(citation_index, position)` of a bare foundational instrument
+    /// (`"constitution"`, `"charter"`) when no formal or named counterpart precedes it.
+    bare_foundational_intros: HashMap<&'static str, (usize, usize)>,
     /// Each citation's position by its index.
     positions: HashMap<usize, usize>,
 }
@@ -1047,8 +1050,8 @@ impl<'a, 't> Resolver<'a, 't> {
                     (target, reason, None)
                 }
                 Form::Reference if is_bare_ref(citation) => {
-                    let authority = self.resolve_bare_legislation(position);
-                    (authority.map(Target::Authority), if authority.is_some() { "bare_act_legislation" } else { "no_match" }, None)
+                    let (authority, reason) = self.resolve_bare_legislation(position);
+                    (authority.map(Target::Authority), reason, None)
                 }
                 Form::Reference => {
                     let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
@@ -1278,7 +1281,7 @@ impl<'a, 't> Resolver<'a, 't> {
         }
     }
 
-    fn resolve_bare_legislation(&self, position: usize) -> Option<usize> {
+    fn resolve_bare_legislation(&mut self, position: usize) -> (Option<usize>, &'static str) {
         let citation = &self.citations[position];
         let is_bare_prov = has_reason(citation, "bare_provision_reference");
         let fits = |auth: usize| self.locator_fits(&citation.pinpoints, &Target::Authority(auth), true);
@@ -1300,40 +1303,91 @@ impl<'a, 't> Resolver<'a, 't> {
                     if let crate::authority_table::AliasLookup::Unique(auth) =
                         self.resolve_table_alias(candidate_name, citation.span.start, true, true)
                     {
-                        if fits(auth) { return Some(auth); }
+                        if fits(auth) { return (Some(auth), "bare_act_legislation"); }
                     }
                 }
             }
         }
         // Safe resolution handles unambiguous single-authority bare Act references;
         // proximity/frequency inference across multiple statutes requires principal_statute.
-        if is_bare_prov && !self.linking.principal_statute { return None; }
-        let matching_authorities: std::collections::BTreeSet<usize> = self.done_leg_full.iter().copied()
+        if is_bare_prov && !self.linking.principal_statute { return (None, "no_match"); }
+        let mut matching_authorities: std::collections::BTreeSet<usize> = self.done_leg_full.iter().copied()
             .filter(|&other| self.citations[other].span.start < citation.span.start
                 && self.resolved[other].is_some() && self.legislation_fits(citation, other))
             .map(|other| self.full_authority[other]).collect();
-        if matching_authorities.is_empty() { return None; }
-        if !is_bare_prov && matching_authorities.len() == 1 {
+        // Also include undated named legislative introductions (e.g. "Constitution of Kenya" for
+        // "the Constitution", "European Convention on Human Rights" for "the Convention",
+        // "Penal Code" for "the Code") when they fit the bare noun.
+        if !is_bare_prov {
+            for &(intro_idx, intro_pos) in self.named_leg_intros.values() {
+                if self.citations[intro_pos].span.start < citation.span.start
+                    && self.legislation_fits(citation, intro_pos)
+                {
+                    matching_authorities.insert(intro_idx);
+                }
+            }
+        }
+        let pin_kind = citation.pinpoints.first().map(|p| p.kind);
+        let ref_noun = citation.span.text.split_whitespace().last();
+        let ref_noun_clean = ref_noun
+            .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
+        let is_foundational = matches!(
+            ref_noun_clean.as_deref(),
+            Some("constitution" | "charter" | "convention" | "covenant" | "treaty")
+        );
+        if matching_authorities.is_empty() {
+            // Bare foundational instrument ("s 109 of the Constitution", "s 7 of the Charter")
+            // with no earlier formal/named counterpart in the document: link repeats to first mention
+            // provided no distinct named Constitution/Charter appears earlier in the text.
+            if !is_bare_prov && !is_demonstrative && !self.in_authority_list.contains(&citation.index) {
+                let key = match ref_noun_clean.as_deref() {
+                    Some("constitution") => Some("constitution"),
+                    Some("charter") => Some("charter"),
+                    _ => None,
+                };
+                if let Some(key) = key {
+                    let prefix = self.text.and_then(|t| t.get(..citation.span.start)).unwrap_or("");
+                    let no_conflict = !named_statute_words_outside(
+                        prefix, pin_kind, ref_noun, &[], &std::collections::HashSet::new(),
+                    );
+                    if no_conflict {
+                        if let Some(&(first_idx, first_pos)) = self.bare_foundational_intros.get(key) {
+                            let first_cite = &self.citations[first_pos];
+                            let loc_ok = citation.pinpoints.first()
+                                .is_none_or(|p| self.citation_fits(p, first_cite, true));
+                            if loc_ok && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), key) {
+                                return (Some(first_idx), "foundational_legislation_first");
+                            }
+                        } else {
+                            self.bare_foundational_intros.insert(key, (citation.index, position));
+                        }
+                    }
+                }
+            }
+            return (None, "no_match");
+        }
+        if !is_bare_prov && !is_demonstrative && matching_authorities.len() == 1 {
             let only = *matching_authorities.iter().next().unwrap();
-            let near_ok = (0..self.citations.len()).any(|other| {
+            let near_ok = is_foundational || (0..self.citations.len()).any(|other| {
                 other != position && self.done[other]
                     && !self.in_authority_list.contains(&self.citations[other].index)
                     && !is_bare_ref(&self.citations[other])
                     && self.belongs_to_authority(other, only)
                     && self.local_preceding(position, other, 6_000, false)
             });
-            let pin_kind = citation.pinpoints.first().map(|p| p.kind);
-            let ref_noun = citation.span.text.split_whitespace().last();
-            return (near_ok && !self.has_prior_conflicting_statute(only, citation.span.start, pin_kind, ref_noun) && fits(only))
-                .then_some(only);
+            let ok = near_ok
+                && !self.has_prior_conflicting_statute(only, citation.span.start, pin_kind, ref_noun)
+                && fits(only);
+            return (ok.then_some(only), if ok { "bare_act_legislation" } else { "no_match" });
         }
         if !self.linking.principal_statute {
             // An explicit demonstrative ("s 151C of that Act", "Art. 82 of that Regulation")
             // is a local anaphor pointing to the immediately preceding compatible legislation
             // in the same paragraph/note when unambiguous.
-            return (!is_bare_prov && is_demonstrative)
+            let found = (!is_bare_prov && is_demonstrative)
                 .then(|| self.nearest_local_legislation(position, 350, true, true, true, fits))
                 .flatten();
+            return (found, if found.is_some() { "bare_act_legislation" } else { "no_match" });
         }
         if is_bare_prov && !citation.pinpoints.is_empty() {
             let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key)
@@ -1353,11 +1407,14 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
                 if affinity.len() == 1 {
                     let only = *affinity.iter().next().unwrap();
-                    if fits(only) { return Some(only); }
+                    if fits(only) { return (Some(only), "bare_act_legislation"); }
                 }
             }
         }
-        self.nearest_local_legislation(position, if is_bare_prov { 120 } else { 350 }, is_bare_prov, is_bare_prov, false, fits)
+        let found = self.nearest_local_legislation(
+            position, if is_bare_prov { 120 } else { 350 }, is_bare_prov, is_bare_prov, false, fits,
+        );
+        (found, if found.is_some() { "bare_act_legislation" } else { "no_match" })
     }
 
     fn nearest_local_legislation(
@@ -1447,11 +1504,13 @@ impl<'a, 't> Resolver<'a, 't> {
     ) -> bool {
         let Some(prefix) = self.text.and_then(|t| t.get(..before_pos)) else { return false };
         let only_spans: Vec<(usize, usize)> = self.citations.iter().enumerate()
-            .filter(|&(idx, c)| !self.in_authority_list.contains(&c.index) && self.belongs_to_authority(idx, only))
+            .filter(|&(idx, c)| !self.in_authority_list.contains(&c.index) && (c.index == only || self.belongs_to_authority(idx, only)))
             .map(|(_, c)| (c.full_span.start.min(c.span.start), cite_end(c)))
             .collect();
-        let only_words: std::collections::HashSet<String> = self.authority_members.get(&only)
-            .into_iter().flatten()
+        let fallback_pos = self.positions.get(&only).copied();
+        let member_positions = self.authority_members.get(&only).map(Vec::as_slice)
+            .unwrap_or_else(|| fallback_pos.as_slice());
+        let only_words: std::collections::HashSet<String> = member_positions.iter()
             .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
             .flatten().flat_map(words).collect();
         named_statute_words_outside(prefix, pin_kind, ref_noun, &only_spans, &only_words)

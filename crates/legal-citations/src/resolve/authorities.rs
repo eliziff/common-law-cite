@@ -134,10 +134,33 @@ fn cluster_authorities(
                 if norm.len() >= 8 && norm.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
                     union_first(&mut by_case_core, norm, &mut parent, position);
                 }
-            } else if matches!(citation.authority, crate::model::Authority::Book | crate::model::Authority::Journal) {
+            } else if matches!(
+                citation.authority,
+                crate::model::Authority::Book
+                    | crate::model::Authority::BookChapter
+                    | crate::model::Authority::Journal
+                    | crate::model::Authority::GovernmentDocument
+                    | crate::model::Authority::ParliamentaryPaper
+                    | crate::model::Authority::Treaty
+            ) {
                 let norm = legal_text::folded_words(citation_raw_text(citation).split('(').next().unwrap_or_default()).join(" ");
                 if norm.len() >= 16 && norm.split_whitespace().count() >= 4 {
                     union_first(&mut by_work_prefix, (citation.authority, norm), &mut parent, position);
+                } else if matches!(
+                    citation.authority,
+                    crate::model::Authority::GovernmentDocument
+                        | crate::model::Authority::ParliamentaryPaper
+                        | crate::model::Authority::Treaty
+                ) {
+                    let core = legal_text::folded_words(&citation.span.text).join(" ");
+                    if core.len() >= 8 && core.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
+                        union_first(&mut by_work_prefix, (citation.authority, core), &mut parent, position);
+                    }
+                }
+            } else if citation.authority == crate::model::Authority::Webpage {
+                let url = citation.span.text.trim().trim_end_matches(['.', ',', ';', ')', '>']).to_ascii_lowercase();
+                if url.starts_with("http://") || url.starts_with("https://") {
+                    union_first(&mut by_work_prefix, (citation.authority, url), &mut parent, position);
                 }
             }
             if citation.authority == crate::model::Authority::Case {

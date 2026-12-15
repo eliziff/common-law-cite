@@ -649,6 +649,20 @@ fn repeated_undated_named_legislation_resolves_to_first_mention() {
     let second_ipc = out.iter().find(|c| c.span.text.contains("304")).expect("second IPC");
     assert_eq!(first_ipc.antecedent, None);
     assert_eq!(second_ipc.antecedent, Some(first_ipc.index));
+
+    // Bare foundational instrument ("Constitution" / "Charter") and bare noun after named intro
+    let text2 = "Section 109 of the Constitution applies. Later, s. 51 of the Constitution also applies.";
+    let out2 = legal_citations::extract(text2, &opts);
+    let c0 = out2.iter().find(|c| c.span.text.contains("109")).expect("first Constitution");
+    let c1 = out2.iter().find(|c| c.span.text.contains("51")).expect("second Constitution");
+    assert_eq!(c0.antecedent, None);
+    assert_eq!(c1.antecedent, Some(c0.index));
+
+    let text3 = "Article 6 of the European Convention on Human Rights applies. Article 8 of the Convention also applies.";
+    let out3 = legal_citations::extract(text3, &opts);
+    let e0 = out3.iter().find(|c| c.span.text.contains("Article 6")).expect("first ECHR");
+    let e1 = out3.iter().find(|c| c.span.text.contains("Article 8")).expect("bare Convention");
+    assert_eq!(e1.antecedent, Some(e0.index));
 }
 
 #[test]
