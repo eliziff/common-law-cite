@@ -759,7 +759,26 @@ pub(super) fn form_anchors(
                         }
                     }
                 }
-                run_windowed(value, form, windows, &keep)
+                static ART_PAGE_RANGE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                    regex::Regex::new(r"^[-\u{2013}]\d{1,5}\b").expect("article page range")
+                });
+                let mut art_hits = run_windowed(value, form, windows, &keep);
+                for (hit, groups) in &mut art_hits {
+                    if value[hit.clone()].ends_with(|c: char| c.is_ascii_digit()) {
+                        let tail_end = crate::text::line_window_end(value, hit.end, 12);
+                        if let Some(m) = ART_PAGE_RANGE.find(&value[hit.end..tail_end]) {
+                            let old_end = hit.end;
+                            let new_end = old_end + m.end();
+                            hit.end = new_end;
+                            for (name, span) in groups.iter_mut() {
+                                if span.end == old_end && matches!(*name, "page" | "bare_page" | "postyear_page") {
+                                    span.end = new_end;
+                                }
+                            }
+                        }
+                    }
+                }
+                art_hits
             }
             // An alternate or archived link written right after another one is that source's, not a source of its own.
             "cite.url" => {

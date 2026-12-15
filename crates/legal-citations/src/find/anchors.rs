@@ -87,6 +87,19 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     for anchor in &mut found {
         anchor.family.get_or_insert_with(|| occurrence_family(&value[anchor.span.clone()]));
     }
+    // English Law Reports written `[(YYYY)] LR <vol> <Series> <page>` place the `(YYYY) LR`
+    // prefix immediately before the volume/series core; include it so `cite` stays whole and
+    // `(YYYY) LR` does not leak into the case style.
+    let mut lr_extended = false;
+    for anchor in &mut found {
+        if anchor.is_case() || anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Case) {
+            lr_extended |= extend_lr_prefix(value, &mut anchor.span, anchor.reading.as_deref_mut(), 0);
+        }
+    }
+    if lr_extended {
+        found.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
+        found.dedup_by(|a, b| a.span == b.span);
+    }
     let mut form_matches = crate::prof::measure(&crate::prof::FORM_SCAN_NS, || {
         form_anchors(value, &found, options.styles.as_deref(), options.relaxed,
             options.jurisdictions.as_deref(), options.detection_tier)
@@ -118,6 +131,11 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
             anchor.source_span = Some(span);
             anchor.reading = source.reading;
         } else {
+            let prev_end = anchors[..next]
+                .last()
+                .map_or(0, |a| a.span.end)
+                .max(additional.last().map_or(0, |a: &Anchor| a.span.end));
+            extend_lr_prefix(value, &mut source.span, source.reading.as_deref_mut(), prev_end);
             additional.push(source);
         }
     }
@@ -484,9 +502,23 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
 }
 
 fn core_ranges(value: &str) -> (Vec<Hit>, Vec<Hit>) {
+    static LOOSELEAF_SUFFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^(?:-0\d{1,4}|-\d{3,5})\b").expect("looseleaf page suffix")
+    });
     let mut found = CITATION_PATTERN.find_all(value)
         .filter(|matched| !month_reporter(matched.as_str()) && !word_reporter(matched.as_str()))
-        .map(|matched| matched.start()..matched.end())
+        .map(|matched| {
+            let mut end = matched.end();
+            if matched.as_str().ends_with(|c: char| c.is_ascii_digit()) {
+                if let Some(m) = LOOSELEAF_SUFFIX.find(&value[end..]) {
+                    let digits = &m.as_str()[1..];
+                    if !(digits.len() == 4 && (digits.starts_with("19") || digits.starts_with("20"))) {
+                        end += m.end();
+                    }
+                }
+            }
+            matched.start()..end
+        })
         .collect::<Vec<_>>();
     // Reports are completed only at an already recognized start.
     let reporters = find_reporter_splitter_hits(value);
@@ -587,5 +619,38 @@ fn word_reporter(hit: &str) -> bool {
         !(year && word.chars().all(|character| character.is_ascii_uppercase()) && !unnamed)
             && !written_reporter(word)
     })
+}
+
+/// Extend a digit-led case core backward over an English Law Reports `[(YYYY)] LR` prefix.
+fn extend_lr_prefix(
+    value: &str,
+    span: &mut std::ops::Range<usize>,
+    reading: Option<&mut crate::classify::Reading>,
+    floor: usize,
+) -> bool {
+    static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?[ \t]+$").expect("lr prefix")
+    });
+    if !value[span.clone()].starts_with(|c: char| c.is_ascii_digit()) {
+        return false;
+    }
+    let before_start = crate::text::line_window_start(value, span.start, 20).max(floor);
+    let Some(m) = LR_PREFIX.find(&value[before_start..span.start]) else {
+        return false;
+    };
+    if let Some(reading) = reading {
+        if reading.fields.year.is_none() {
+            if let Some(y) = m
+                .as_str()
+                .strip_prefix('(')
+                .and_then(|s| s.get(..4))
+                .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
+            {
+                reading.fields.year = Some(y.to_owned());
+            }
+        }
+    }
+    span.start = before_start + m.start();
+    true
 }
 

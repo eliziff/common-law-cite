@@ -1288,6 +1288,50 @@ fn gold_audit_dotted_jur_spaced_ecli_edition_vol_and_tribunal_cites() {
     assert!(cases.iter().any(|c| c.span.text == "(1993) 6 BPR 97457"), "expected BPR report: {cases:#?}");
 }
 
+#[test]
+fn batch_a_lr_style_prefixes_and_article_ranges() {
+    let opts = legal_citations::Options::default();
+
+    let lr = legal_citations::extract("See Spencer v Williams (1871) LR 2 P & D 230 at 231.", &opts);
+    assert!(
+        lr.iter().any(|c| c.span.text == "(1871) LR 2 P & D 230"
+            && c.style.as_ref().map(|s| s.text.as_str()) == Some("Spencer v Williams")),
+        "expected (1871) LR core & clean style: {lr:#?}"
+    );
+
+    let act_ref = legal_citations::extract("Under s. 5 of that Act and s. 10 of the Criminal Code (Cth).", &opts);
+    assert!(
+        act_ref.iter().any(|c| c.span.text == "s. 5 of that Act"
+            && c.style.as_ref().map(|s| s.text.as_str()) == Some("Act")),
+        "expected style \"Act\" without \"that \": {act_ref:#?}"
+    );
+    assert!(
+        act_ref.iter().any(|c| c.span.text == "s. 10 of the Criminal Code (Cth)"
+            && c.style.as_ref().map(|s| s.text.as_str()) == Some("Criminal Code (Cth)")),
+        "expected Criminal Code (Cth) style: {act_ref:#?}"
+    );
+
+    let stat = legal_citations::extract("Under the Commonwealth Racial Discrimination Act 1975, s. 9.", &opts);
+    assert!(
+        stat.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Racial Discrimination Act 1975")
+            || c.span.text == "Racial Discrimination Act 1975"),
+        "expected Racial Discrimination Act 1975 without leading Commonwealth: {stat:#?}"
+    );
+
+    let art = legal_citations::extract(
+        "See also (2022) 1 Australian Journal of Law & Religion 116-17 and (1986) CCH Strata Titles Cases 30-068.",
+        &opts,
+    );
+    assert!(
+        art.iter().any(|c| c.span.text == "(2022) 1 Australian Journal of Law & Religion 116-17"),
+        "expected article page range 116-17: {art:#?}"
+    );
+    assert!(
+        art.iter().any(|c| c.span.text == "(1986) CCH Strata Titles Cases 30-068"),
+        "expected looseleaf page 30-068: {art:#?}"
+    );
+}
+
 
 
 

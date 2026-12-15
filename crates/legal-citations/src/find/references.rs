@@ -832,6 +832,17 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         }
         if !linked || (year || act_number) && legislation { break; }
     }
+    if linked && legislation && end > 0 {
+        static PROVISION_JUR_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(
+                r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp)\)"
+            )
+            .expect("provision jur code")
+        });
+        if let Some(m) = PROVISION_JUR_CODE.find(&raw[end..]) {
+            end += m.end();
+        }
+    }
     let title = &raw[..end];
     let acronym = (2..=6).contains(&end) && title.bytes().all(|b| b.is_ascii_uppercase())
         && (known(title) || !is_non_statute_acronym(title));
@@ -902,8 +913,21 @@ fn provision_reference(
     let mut citation = if let Some((name, authority, reason)) = named {
         let name_start = limit - raw.len();
         let name_end = name_start + name.len();
+        let mut style_start = name_start;
+        if reason == "bare_act_reference" {
+            if let Some(first_word) = name.split_whitespace().next() {
+                if matches!(
+                    first_word,
+                    "this" | "that" | "those" | "these" | "said" | "amended" | "principal"
+                        | "relevant" | "governing" | "applicable"
+                ) {
+                    let after_word = &name[first_word.len()..];
+                    style_start = name_start + (name.len() - after_word.trim_start().len());
+                }
+            }
+        }
         let mut c = blank_citation(text, Form::Reference, authority, start..name_end, reason);
-        c.style = Some(span(text, name_start..name_end));
+        c.style = Some(span(text, style_start..name_end));
         if reason != "bare_act_reference" {
             c.short_name = Some(name.to_owned());
             let short_limit = crate::text::line_window_end(text, name_end, 120).min(limit);

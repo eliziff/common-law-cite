@@ -1253,7 +1253,16 @@ impl<'a, 't> Resolver<'a, 't> {
         let citation = &self.citations[position];
         let is_bare_prov = citation.reasons.iter().any(|r| r == "bare_provision_reference");
         let fits = |auth: usize| self.locator_fits(&citation.pinpoints, &Target::Authority(auth), true);
-        if !is_bare_prov {
+        let is_demonstrative = citation.style.as_ref().is_some_and(|s| {
+            s.start > citation.span.start
+                && citation
+                    .span
+                    .text
+                    .get(..s.start - citation.span.start)
+                    .and_then(|lead| lead.split_whitespace().last())
+                    .is_some_and(|w| matches!(w, "that" | "those"))
+        });
+        if !is_bare_prov && !is_demonstrative {
             if let Some(style) = citation.style.as_ref() {
                 if let crate::authority_table::AliasLookup::Unique(auth) =
                     self.resolve_table_alias(&style.text, citation.span.start, true, true)

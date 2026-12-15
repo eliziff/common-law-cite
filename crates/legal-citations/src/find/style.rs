@@ -265,6 +265,7 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
     let mut work = core_start - crate::text::without_article(&text[start..core_start]).len();
     for prefix in [
         "Under ",
+        "After ",
         "Pursuant to ",
         "According to ",
         "In terms of ",
@@ -311,7 +312,22 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
             break;
         }
     }
-    let start = core_start - crate::text::without_article(&text[work..core_start]).len();
+    let mut start = core_start - crate::text::without_article(&text[work..core_start]).len();
+    if let Some(after_cw) = text[start..core_start].strip_prefix("Commonwealth ") {
+        if let Some(next_word) = after_cw.split_whitespace().next() {
+            if next_word.starts_with(char::is_uppercase)
+                && !matches!(
+                    next_word,
+                    "of" | "Act" | "Bill" | "Code" | "Constitution" | "Electoral" | "Elections"
+                        | "Powers" | "Places" | "Bank" | "Grants" | "Inscribed" | "Salaries"
+                        | "Superannuation" | "Members" | "Aid" | "Employees" | "Serum"
+                        | "Railways" | "Parliament" | "Government"
+                )
+            {
+                start += "Commonwealth ".len();
+            }
+        }
+    }
     let part = STATUTE_PART.find_screened(&text[start..core_start]).filter(|found| found.start() == 0).map_or(0, |found| found.end());
     let start = if part > 0 && text[start + part..core_start].starts_with(char::is_uppercase) { start + part } else { start };
     start
@@ -386,10 +402,18 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     // reads its quotations from here.
     let floor = styled_floor(text, floor, core_start);
     let authored = matched_style_above(&*AUTHORED_WORK, "work", text, core_start, floor);
-    if authored < core_start {
-        return authored;
+    let found_start = if authored < core_start {
+        authored
+    } else {
+        matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
+    };
+    if let Some(after_word) = text[found_start..core_start].strip_prefix("After ") {
+        let trimmed = after_word.trim_start();
+        if trimmed.starts_with(char::is_uppercase) {
+            return found_start + (text[found_start..core_start].len() - trimmed.len());
+        }
     }
-    matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
+    found_start
 }
 
 /// Past the label of a numbered paragraph and a leading "In" that open the
