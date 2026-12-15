@@ -702,12 +702,6 @@ pub(crate) fn note_at_ibids(text: &str, notes: &[crate::NoteRange], citations: &
     found
 }
 
-fn is_year_digits(bytes: &[u8]) -> bool {
-    bytes.len() == 4
-        && matches!(&bytes[..2], b"16" | b"17" | b"18" | b"19" | b"20")
-        && bytes[2..].iter().all(u8::is_ascii_digit)
-}
-
 /// Don't let "RTTE" in "RTTE Directive" inherit the definition of
 /// "RTTE" alone, or truncate a treaty title at "Charter".
 pub(super) fn continues_title(name: &str, after: &str) -> bool {
@@ -720,7 +714,7 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
     let word = first.trim_end_matches([',', '.', ';', ':']);
     let acronym = name.len() >= 2 && name.bytes().all(|b| b.is_ascii_uppercase());
     if (acronym || name.split_whitespace().next_back().is_some_and(instrument_noun))
-        && rest.as_bytes().get(..4).is_some_and(is_year_digits)
+        && rest.as_bytes().get(..4).is_some_and(crate::text::is_year_bytes)
     {
         return true;
     }
@@ -788,7 +782,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             }
             continue;
         }
-        let year = is_year_digits(word.as_bytes());
+        let year = crate::text::is_year_bytes(word.as_bytes());
         let act_number = legislation && i == 1 && (1..=4).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_digit());
         if word.is_empty() || !(year || act_number || word.starts_with(char::is_uppercase)
             || i > 0 && matches!(word, "(Amendment)" | "(revised)" | "(Revised)"))
@@ -797,7 +791,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         }
         let next_year = i == 0
             && rest.as_bytes().get(..4).is_some_and(|y| {
-                is_year_digits(y) && !rest.starts_with("16") && !rest[4..].starts_with(char::is_alphanumeric)
+                crate::text::is_year_bytes(y) && !rest.starts_with("16") && !rest[4..].starts_with(char::is_alphanumeric)
             });
         let acronym_year = i == 0
             && next_year

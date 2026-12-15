@@ -118,10 +118,7 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
             if let Some(acronym) = statute_acronym(title) {
                 add(&acronym);
                 let after_title = clean[captures.get(0).unwrap().end()..].trim_start_matches([',', ' ']);
-                if after_title.len() >= 4
-                    && after_title.as_bytes()[..4].iter().all(u8::is_ascii_digit)
-                    && matches!(&after_title.as_bytes()[..2], b"16" | b"17" | b"18" | b"19" | b"20")
-                {
+                if after_title.get(..4).is_some_and(|y| crate::text::is_year_bytes(y.as_bytes())) {
                     add(&format!("{acronym} {}", &after_title[..4]));
                 }
             }

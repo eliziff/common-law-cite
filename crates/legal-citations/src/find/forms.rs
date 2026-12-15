@@ -380,125 +380,71 @@ fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
         .expect("prefilter DFA")
 }
 
+macro_rules! dfa_pre {
+    ($words:expr) => {{
+        static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| dfa_prefilter($words));
+        &PRE
+    }};
+}
+
+macro_rules! re_static {
+    ($pat:expr) => {{
+        static RE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new($pat).expect("form regex"));
+        &RE
+    }};
+}
+
 fn dfa_window_spec(id: &str) -> Option<(&'static aho_corasick::AhoCorasick, usize, usize)> {
-    match id {
-        "cite.secondary.manuscript" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"])
-            });
-            Some((&PRE, 120, 16))
-        }
-        "cite.foreign.us-code" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "])
-            });
-            Some((&PRE, 140, 96))
-        }
-        "cite.ca.court-file" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
-                    "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
-                    "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
-                    "IMM-", "Order F", "Order P", "Justice ", "Decision No",
-                ])
-            });
-            Some((&PRE, 64, 120))
-        }
-        "cite.foreign.us-constitution" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> =
-                LazyLock::new(|| dfa_prefilter(&["Const"]));
-            Some((&PRE, 24, 72))
-        }
-        "cite.us.state-codes" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
-                    "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "AS ", "AS\t", "AS\n",
-                    "AAC", "VAC", "L.P.R.A.", "La.",
-                ])
-            });
-            Some((&PRE, 16, 64))
-        }
-        _ => None,
-    }
+    Some(match id {
+        "cite.secondary.manuscript" => (dfa_pre!(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"]), 120, 16),
+        "cite.foreign.us-code" => (dfa_pre!(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "]), 140, 96),
+        "cite.ca.court-file" => (dfa_pre!(&[
+            "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
+            "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
+            "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
+            "IMM-", "Order F", "Order P", "Justice ", "Decision No",
+        ]), 64, 120),
+        "cite.foreign.us-constitution" => (dfa_pre!(&["Const"]), 24, 72),
+        "cite.us.state-codes" => (dfa_pre!(&[
+            "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
+            "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "AS ", "AS\t", "AS\n",
+            "AAC", "VAC", "L.P.R.A.", "La.",
+        ]), 16, 64),
+        _ => return None,
+    })
 }
 
 fn form_prefilter_matches(id: &str, value: &str) -> bool {
     match id {
-        "cite.secondary.coursepack" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> =
-                LazyLock::new(|| dfa_prefilter(&["Coursepack", "coursepack", "Faculty", "Facult"]));
-            PRE.is_match(value)
-        }
-        "cite.parliamentary.record" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Journals", "Order Paper", "Notice Paper", "Feuilleton",
-                    "Votes and Proceedings", "s-verbaux", "Sessional Paper",
-                    "Official Report of Debates", "Journal des",
-                ])
-            });
-            PRE.is_match(value)
-        }
-        "cite.parliamentary.commonwealth" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "HC ", "HL ", "Parliamentary Debates", "NZPD",
-                    "(Cm ", "(Cmnd ", "(Cmd ", "(Cd ",
-                ])
-            });
-            PRE.is_match(value)
-        }
-        "cite.foreign.french-instrument" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> =
-                LazyLock::new(|| dfa_prefilter(&["Loi ", "Ordonnance ", "cret ", "Arr"]));
-            PRE.is_match(value)
-        }
-        "cite.secondary.paper" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&[
-                    "Working Paper", "Working paper", "Research Paper", "Research paper",
-                    "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
-                    "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
-                    "delivered at", "delivered to", "delivered for", "delivered before",
-                    "presented at", "presented to", "presented for", "presented before",
-                    "given at", "given to", "given for", "given before",
-                    "prepared at", "prepared to", "prepared for", "prepared before",
-                ])
-            });
-            PRE.is_match(value)
-        }
-        "cite.journal.bracket-year" => {
-            static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                dfa_prefilter(&["] RTD", "] D", "] JCP", "] Gaz", "] Rev", "] RDI", "] LPA"])
-            });
-            PRE.is_match(value)
-        }
-        "cite.foreign.commonwealth-parliament" => {
-            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r"(?-u:\b)(?:Parliamentary\s+Debates|Hansard|Parl(?:iamentary)?\s+Paper\s+No|H[CL]\s+Deb|Ministerial\s+Document\s+Service|B\d{1,3}-(?:1[6-9]|20)\d{2}\b)"
-                ).expect("foreign cw parliament prefilter")
-            });
-            PRE.is_match(value)
-        }
-        "cite.secondary.intellectual-property" => {
-            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r"(?-u:\b)(?:Patent\s+|(?:Can|USA|US|UK|EU)\s+(?:No\s+)?(?:TMA)?\d{5}|USA\s+[A-Za-z]{2,4}\d{6})"
-                ).expect("ip prefilter")
-            });
-            PRE.is_match(value)
-        }
-        "cite.secondary.report" => {
-            static PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(
-                    r#"(?-u:\b)(?:Report\s+\(|Project\s+No\s+\d|Gazette\s+(?:1[6-9]|20)\d{2}|Hansard,)|[”"],\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"#
-                ).expect("secondary report prefilter")
-            });
-            PRE.is_match(value)
-        }
+        "cite.secondary.coursepack" => dfa_pre!(&["Coursepack", "coursepack", "Faculty", "Facult"]).is_match(value),
+        "cite.parliamentary.record" => dfa_pre!(&[
+            "Journals", "Order Paper", "Notice Paper", "Feuilleton",
+            "Votes and Proceedings", "s-verbaux", "Sessional Paper",
+            "Official Report of Debates", "Journal des",
+        ]).is_match(value),
+        "cite.parliamentary.commonwealth" => dfa_pre!(&[
+            "HC ", "HL ", "Parliamentary Debates", "NZPD", "(Cm ", "(Cmnd ", "(Cmd ", "(Cd ",
+        ]).is_match(value),
+        "cite.foreign.french-instrument" => dfa_pre!(&["Loi ", "Ordonnance ", "cret ", "Arr"]).is_match(value),
+        "cite.secondary.paper" => dfa_pre!(&[
+            "Working Paper", "Working paper", "Research Paper", "Research paper",
+            "Discussion Paper", "Discussion paper", "Occasional Paper", "Occasional paper",
+            "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+            "delivered at", "delivered to", "delivered for", "delivered before",
+            "presented at", "presented to", "presented for", "presented before",
+            "given at", "given to", "given for", "given before",
+            "prepared at", "prepared to", "prepared for", "prepared before",
+        ]).is_match(value),
+        "cite.journal.bracket-year" => dfa_pre!(&["] RTD", "] D", "] JCP", "] Gaz", "] Rev", "] RDI", "] LPA"]).is_match(value),
+        "cite.foreign.commonwealth-parliament" => re_static!(
+            r"(?-u:\b)(?:Parliamentary\s+Debates|Hansard|Parl(?:iamentary)?\s+Paper\s+No|H[CL]\s+Deb|Ministerial\s+Document\s+Service|B\d{1,3}-(?:1[6-9]|20)\d{2}\b)"
+        ).is_match(value),
+        "cite.secondary.intellectual-property" => re_static!(
+            r"(?-u:\b)(?:Patent\s+|(?:Can|USA|US|UK|EU)\s+(?:No\s+)?(?:TMA)?\d{5}|USA\s+[A-Za-z]{2,4}\d{6})"
+        ).is_match(value),
+        "cite.secondary.report" => re_static!(
+            r#"(?-u:\b)(?:Report\s+\(|Project\s+No\s+\d|Gazette\s+(?:1[6-9]|20)\d{2}|Hansard,)|[”"],\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"#
+        ).is_match(value),
         _ => true,
     }
 }
@@ -1350,65 +1296,63 @@ pub(super) fn form_anchors(
         scan_trig_regex(value, &trig_hits[TRIG_DOCKET], &DOCKET_RE, Window::Text(24, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
     }
     // 3. Bluebook law review / journal articles & Chicago `Vol, no N (YYYY): P`.
-    {
-        static CHICAGO_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"
-            )
-            .expect("chicago no re")
-        });
-        static BB_JOUR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"
-            )
-            .expect("bb journal re")
-        });
-        scan_trig_regex(value, &trig_hits[TRIG_CHICAGO_NO], &CHICAGO_NO_RE, Window::Text(12, 36), (Authority::Journal, "article_grammar"), |s, _| !in_case(s) && has_work_prefix(s, true, true), &mut found);
-        scan_trig_regex(value, &trig_hits[TRIG_BB_JOUR], &BB_JOUR_RE, Window::Line(64, 64), (Authority::Journal, "article_grammar"), |s, _| !in_case(s), &mut found);
-    }
+    scan_trig_regex(
+        value,
+        &trig_hits[TRIG_CHICAGO_NO],
+        re_static!(r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"),
+        Window::Text(12, 36),
+        (Authority::Journal, "article_grammar"),
+        |s, _| !in_case(s) && has_work_prefix(s, true, true),
+        &mut found,
+    );
+    scan_trig_regex(
+        value,
+        &trig_hits[TRIG_BB_JOUR],
+        re_static!(r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"),
+        Window::Line(64, 64),
+        (Authority::Journal, "article_grammar"),
+        |s, _| !in_case(s),
+        &mut found,
+    );
     // 4. Yearless R.S.C. chapter (`R.S.C. c. T-10`).
-    {
-        static RSC_YEARLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b")
-                .expect("rsc yearless re")
-        });
-        scan_trig_regex(value, &trig_hits[TRIG_RSC_YEARLESS], &RSC_YEARLESS_RE, Window::Text(0, 24), (Authority::Statute, "ca_statute_grammar"), |s, _| !in_case(s), &mut found);
-    }
+    scan_trig_regex(
+        value,
+        &trig_hits[TRIG_RSC_YEARLESS],
+        re_static!(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b"),
+        Window::Text(0, 24),
+        (Authority::Statute, "ca_statute_grammar"),
+        |s, _| !in_case(s),
+        &mut found,
+    );
     // 5. Unparenthesized `City: <Known Legal/Academic Publisher>, YYYY` & `(& City, ... Press, YYYY)` book imprints.
-    {
-        static PUB_IMPRINT_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"
-            )
-            .expect("book pub imprint re")
-        });
-        scan_trig_regex(value, &trig_hits[TRIG_PUB], &PUB_IMPRINT_RE, Window::Line(48, 28), (Authority::Book, "book_grammar"), |s, _| !in_case(s) && has_work_prefix(s, true, true), &mut found);
-    }
+    scan_trig_regex(
+        value,
+        &trig_hits[TRIG_PUB],
+        re_static!(r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"),
+        Window::Line(48, 28),
+        (Authority::Book, "book_grammar"),
+        |s, _| !in_case(s) && has_work_prefix(s, true, true),
+        &mut found,
+    );
     // 6. Commonwealth / African / Caribbean / NZ dockets, appeals, LPELR, NWLR, and CARILAW.
     if moderate {
-        static CW_DOCKET_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)(?:(?:(?:Criminal|Civil|Misc\.?|Election|Constitutional|HCA|HCMP|CACV|SCCivApp)[ \t]+)?(?:[Ss]uit|[Cc]ase|Appeal|Petition|Application)[ \t]+No\.?[ \t]+[A-Z0-9./-]{2,24}(?:[ \t]+of[ \t]+(?:19|20)\d{2})?|\((?:19|20)\d{2}\)[ \t]+LPELR[ \t]*[-\u{2013}][ \t]*\d{3,7}|\d{1,2}[ \t]+NWLR[ \t]*\(Pt\.?[ \t]*\d{1,4}\)[ \t]*\d{1,4}|(?:CA|SC)/[A-Z]{1,4}/\d{1,5}[A-Z]?/\d{2,4}|(?:AG|AI|BB|BM|BS|BZ|DM|GD|GY|JM|KN|KY|LC|MS|TT|VC|VG)[ \t]+(?:19|20)\d{2}[ \t]+(?:CA|HC|SC|PC)[ \t]+\d{1,4}(?:[ \t]+\((?:CARILAW|JustisOne)\))?)\b"
-            )
-            .expect("cw docket re")
-        });
-        scan_trig_regex(value, &trig_hits[TRIG_COMMONWEALTH_DOCKET], &CW_DOCKET_RE, Window::Line(32, 56), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
+        scan_trig_regex(
+            value,
+            &trig_hits[TRIG_COMMONWEALTH_DOCKET],
+            re_static!(r"(?-u:\b)(?:(?:(?:Criminal|Civil|Misc\.?|Election|Constitutional|HCA|HCMP|CACV|SCCivApp)[ \t]+)?(?:[Ss]uit|[Cc]ase|Appeal|Petition|Application)[ \t]+No\.?[ \t]+[A-Z0-9./-]{2,24}(?:[ \t]+of[ \t]+(?:19|20)\d{2})?|\((?:19|20)\d{2}\)[ \t]+LPELR[ \t]*[-\u{2013}][ \t]*\d{3,7}|\d{1,2}[ \t]+NWLR[ \t]*\(Pt\.?[ \t]*\d{1,4}\)[ \t]*\d{1,4}|(?:CA|SC)/[A-Z]{1,4}/\d{1,5}[A-Z]?/\d{2,4}|(?:AG|AI|BB|BM|BS|BZ|DM|GD|GY|JM|KN|KY|LC|MS|TT|VC|VG)[ \t]+(?:19|20)\d{2}[ \t]+(?:CA|HC|SC|PC)[ \t]+\d{1,4}(?:[ \t]+\((?:CARILAW|JustisOne)\))?)\b"),
+            Window::Line(32, 56),
+            (Authority::Case, "court_file_grammar"),
+            |s, _| !in_case(s),
+            &mut found,
+        );
     }
     // 7. Parenthesized-year statutes and chapters, anchored on the same instrument words.
     {
-        static PAREN_YR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)"
-            )
-            .expect("paren yr statute tail")
-        });
         let mut py_prev = 0usize;
         for anchor in &instruments {
-            if anchor.start < py_prev {
-                continue;
-            }
+            if anchor.start < py_prev { continue; }
             let w_end = crate::text::line_window_end(value, anchor.end, 24);
-            if let Some(tail_m) = PAREN_YR_TAIL.find(&value[anchor.start..w_end]) {
+            if let Some(tail_m) = re_static!(r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)").find(&value[anchor.start..w_end]) {
                 let hit_end = anchor.start + tail_m.end();
                 let floor = floors.paragraph_floor(anchor.start).max(py_prev);
                 let title_start = statute_style_start_above(value, anchor.start, floor);
@@ -1420,18 +1364,18 @@ pub(super) fn form_anchors(
         }
     }
     // 8. Edition+year and flexible publisher-first book parentheticals.
-    {
-        static ED_YR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?:\(\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*(?:1[89]|20)\d{2}\)|\b\d{1,2}(?:st|nd|rd|th)?[ \t]+ed\.?[ \t]+\((?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,36},[ \t]*(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*)?(?:[A-Z][A-Za-z' -]{2,24},?[ \t]*)?(?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,44}[ \t]+(?:Press|Publishing|Publishers|Maxwell|Butterworths|LexisNexis)[ \t]+(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?[ \t]+)?(?:1[89]|20)\d{2}\))"
-            )
-            .expect("ed yr book re")
-        });
-        scan_trig_regex(value, &trig_hits[TRIG_ED_YR], &ED_YR_RE, Window::Line(56, 48), (Authority::Book, "book_grammar"), |s, matched| {
+    scan_trig_regex(
+        value,
+        &trig_hits[TRIG_ED_YR],
+        re_static!(r"(?:\(\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*(?:1[89]|20)\d{2}\)|\b\d{1,2}(?:st|nd|rd|th)?[ \t]+ed\.?[ \t]+\((?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,36},[ \t]*(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?,?[ \t]*)?(?:[A-Z][A-Za-z' -]{2,24},?[ \t]*)?(?:1[89]|20)\d{2}\)|\([A-Z][A-Za-z&'. -]{2,44}[ \t]+(?:Press|Publishing|Publishers|Maxwell|Butterworths|LexisNexis)[ \t]+(?:\d{1,2}(?:st|nd|rd|th)[ \t]+ed\.?[ \t]+)?(?:1[89]|20)\d{2}\))"),
+        Window::Line(56, 48),
+        (Authority::Book, "book_grammar"),
+        |s, matched| {
             let pre = &value[crate::text::window_start(value, s, 120)..s];
             !in_case(s) && !looks_like_court_date_imprint(matched, pre) && has_work_prefix(s, true, true)
-        }, &mut found);
-    }
+        },
+        &mut found,
+    );
     // 9. Harvard / APA author-year inline citations:
     //    `Zedner (2007: 262)`, `(Smith, 2019)`, `(Smith & Jones, 2020, p. 14)`, `Smith et al. (2018)`.
     if moderate {
@@ -1497,88 +1441,53 @@ pub(super) fn form_anchors(
         }
     }
     // 10. Yearless Nth Edition / Release N treatises with pinpoints (`Winfield & Jolowicz on Tort, 16th Edition, at pages 595-596`).
-    {
-        static ED_REL_AC: LazyLock<aho_corasick::AhoCorasick> =
-            LazyLock::new(|| dfa_prefilter(&["Edition", "Release "]));
-        static ED_REL_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+Edition|Release[ \t]+\d{1,4})\b")
-                .expect("yearless book edition re")
-        });
-        static ED_REL_TAIL_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(r"^(?:[ \t]*,)?[ \t]*(?:at[ \t]+)?(?:p(?:p|ages?)?\.?|para(?:graph)?s?\.?)[ \t]*\d")
-                .expect("yearless book edition tail re")
-        });
-        scan_dfa_regex(
-            value,
-            &ED_REL_AC,
-            &ED_REL_RE,
-            Window::Line(16, 4),
-            (Authority::Book, "book_edition_grammar"),
-            |s, matched| {
-                let after = s + matched.len();
-                let tail_end = crate::text::line_window_end(value, after, 32);
-                !in_case(s)
-                    && ED_REL_TAIL_RE.is_match(&value[after..tail_end])
-                    && value[work_style_start_above(value, s, styled.floor(s))..s]
-                        .chars()
-                        .any(char::is_alphabetic)
-            },
-            &mut found,
-        );
-    }
+    scan_dfa_regex(
+        value,
+        dfa_pre!(&["Edition", "Release "]),
+        re_static!(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+Edition|Release[ \t]+\d{1,4})\b"),
+        Window::Line(16, 4),
+        (Authority::Book, "book_edition_grammar"),
+        |s, matched| {
+            let after = s + matched.len();
+            let tail_end = crate::text::line_window_end(value, after, 32);
+            !in_case(s)
+                && re_static!(r"^(?:[ \t]*,)?[ \t]*(?:at[ \t]+)?(?:p(?:p|ages?)?\.?|para(?:graph)?s?\.?)[ \t]*\d")
+                    .is_match(&value[after..tail_end])
+                && value[work_style_start_above(value, s, styled.floor(s))..s].chars().any(char::is_alphabetic)
+        },
+        &mut found,
+    );
     // 11. `Journal, Vol. N[,] No. M, pp. X-Y` articles (`Pace Environmental Law Review, Vol. 7, No. 1, pp. 3-22`).
-    {
-        static VOL_NO_AC: LazyLock<aho_corasick::AhoCorasick> =
-            LazyLock::new(|| dfa_prefilter(&["Vol.", "Vol "]));
-        static VOL_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"
-            )
-            .expect("journal vol no pp re")
-        });
-        scan_dfa_regex(
-            value,
-            &VOL_NO_AC,
-            &VOL_NO_RE,
-            Window::Line(80, 48),
-            (Authority::Journal, "article_grammar"),
-            |s, _| !in_case(s),
-            &mut found,
-        );
-    }
+    scan_dfa_regex(
+        value,
+        dfa_pre!(&["Vol.", "Vol "]),
+        re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"),
+        Window::Line(80, 48),
+        (Authority::Journal, "article_grammar"),
+        |s, _| !in_case(s),
+        &mut found,
+    );
     // 12. UK/Caribbean/AU tribunal dockets and reporters (`UKEAT/0023/15`, `SCCA 15 of 2010`, `(1993) 6 BPR 97457`).
-    {
-        static TRIB_AC: LazyLock<aho_corasick::AhoCorasick> =
-            LazyLock::new(|| dfa_prefilter(&["UKEAT/", "SCCA "]));
-        static TRIB_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"
-            )
-            .expect("uk carib tribunal docket re")
-        });
-        scan_dfa_regex(
-            value,
-            &TRIB_AC,
-            &TRIB_RE,
-            Window::Line(4, 24),
-            (Authority::Case, "court_file_grammar"),
-            |s, _| !in_case(s),
-            &mut found,
-        );
-        if value.contains(" BPR ") {
-            static BPR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                regex::Regex::new(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+BPR[ \t]+(?P<page>\d{4,6})\b")
-                    .expect("bpr reporter re")
-            });
-            for caps in BPR_RE.captures_iter(value).filter(|c| c.get(0).is_some_and(|w| !in_case(w.start()))) {
-                let mut reading = crate::classify::Reading::new(Authority::Case, Some(crate::model::Format::Reporter), "reporter_grammar");
-                reading.jurisdiction = Some("au".to_owned());
-                reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
-                reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
-                reading.fields.reporter = Some("BPR".to_owned());
-                reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-                found.push(Anchor { reading: Some(Box::new(reading)), ..Anchor::new(caps.get(0).unwrap().range(), (Authority::Case, "reporter_grammar")) });
-            }
+    scan_dfa_regex(
+        value,
+        dfa_pre!(&["UKEAT/", "SCCA "]),
+        re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"),
+        Window::Line(4, 24),
+        (Authority::Case, "court_file_grammar"),
+        |s, _| !in_case(s),
+        &mut found,
+    );
+    if value.contains(" BPR ") {
+        for caps in re_static!(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+BPR[ \t]+(?P<page>\d{4,6})\b")
+            .captures_iter(value).filter(|c| c.get(0).is_some_and(|w| !in_case(w.start())))
+        {
+            let mut reading = crate::classify::Reading::new(Authority::Case, Some(crate::model::Format::Reporter), "reporter_grammar");
+            reading.jurisdiction = Some("au".to_owned());
+            reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+            reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
+            reading.fields.reporter = Some("BPR".to_owned());
+            reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+            found.push(Anchor { reading: Some(Box::new(reading)), ..Anchor::new(caps.get(0).unwrap().range(), (Authority::Case, "reporter_grammar")) });
         }
     }
     // A year in parentheses right after a report and closing its sentence is that report's date ("410 U.S. 113
@@ -1781,11 +1690,8 @@ pub(super) fn journal_core(core: &str) -> bool {
 }
 
 fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
-    static SI_SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire)\))?").unwrap()
-    });
     let tail_end = crate::text::line_window_end(value, end, 140);
-    let m = SI_SUFFIX.find(value.get(end..tail_end)?)?;
+    let m = re_static!(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire)\))?").find(value.get(end..tail_end)?)?;
     Some(end + m.end())
 }
 
@@ -1856,27 +1762,16 @@ fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
 /// (`T‑30/16, not published, `), or extend a CJEU docket forward across a trailing ECLI
 /// (including spaced `EU:C: 2024: 72`) and paired outer parentheses.
 fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
-    static EU_PREFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(
-            r"(?-u:\b)[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR])?,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$"
-        ).expect("eu case prefix")
-    });
-    static EU_ECLI_SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(
-            r"^,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?(?:ECLI:)?EU:[CTFP]:\s*\d{4}:\s*\d{1,5}\b"
-        ).expect("eu ecli suffix")
-    });
     let matched = &value[hit.clone()];
-    let mut start = hit.start;
-    let mut end = hit.end;
+    let (mut start, mut end) = (hit.start, hit.end);
     if matched.starts_with("EU:") || matched.starts_with("ECLI:") {
         let w_start = crate::text::line_window_start(value, hit.start, 72);
-        if let Some(m) = EU_PREFIX.find(&value[w_start..hit.start]) {
+        if let Some(m) = re_static!(r"(?-u:\b)[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR])?,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$").find(&value[w_start..hit.start]) {
             start = w_start + m.start();
         }
     } else {
         let w_end = crate::text::line_window_end(value, hit.end, 72);
-        if let Some(m) = EU_ECLI_SUFFIX.find(&value[hit.end..w_end]) {
+        if let Some(m) = re_static!(r"^,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?(?:ECLI:)?EU:[CTFP]:\s*\d{4}:\s*\d{1,5}\b").find(&value[hit.end..w_end]) {
             end = hit.end + m.end();
         }
     }
@@ -1888,35 +1783,21 @@ fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
 }
 
 fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<std::ops::Range<usize>>)> {
-    static CAP_SERIES: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"^(?:\s*,)?\s+(?:L\.?\s*F\.?\s*N\.?(?:\s*\([^)\n]{1,20}\))?|Laws\s+of\s+(?:the\s+)?(?:Federal\s+Republic\s+of\s+Nigeria|Federation\s+of\s+Nigeria|Northern\s+Nigeria|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+State))(?:\s*,?\s*(?P<year>(?:19|20)\d{2}))?\b").unwrap()
-    });
-    let tail_end = crate::text::line_window_end(value, end, 96);
-    let tail = value.get(end..tail_end)?;
-    if !tail.as_bytes().iter().any(|&b| b == b'L') {
-        return None;
-    }
-    let caps = CAP_SERIES.captures(tail)?;
-    let full = caps.get(0)?;
-    let year = caps.name("year").map(|y| end + y.start()..end + y.end());
-    Some((end + full.end(), year))
+    let tail = value.get(end..crate::text::line_window_end(value, end, 96))?;
+    if !tail.as_bytes().contains(&b'L') { return None; }
+    let caps = re_static!(r"^(?:\s*,)?\s+(?:L\.?\s*F\.?\s*N\.?(?:\s*\([^)\n]{1,20}\))?|Laws\s+of\s+(?:the\s+)?(?:Federal\s+Republic\s+of\s+Nigeria|Federation\s+of\s+Nigeria|Northern\s+Nigeria|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+State))(?:\s*,?\s*(?P<year>(?:19|20)\d{2}))?\b").captures(tail)?;
+    Some((end + caps.get(0)?.end(), caps.name("year").map(|y| end + y.start()..end + y.end())))
 }
 
 /// Extend Philippine `G.R. No.` / `G.R. Nos.` past docket ranges/conjunctions (`-20 & 108037-39`)
 /// and promulgated date (`, July 22, 2003` or `, 23 March 2022`).
 fn extend_ph_gr_tail(value: &str, end: usize) -> Option<(usize, usize, Option<std::ops::Range<usize>>)> {
-    static PH_GR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(
-            r"^(?P<docket>(?:\s*[-–]\s*\d{1,5})?(?:\s*(?:&|and)\s*(?:L-)?\d{1,6}(?:\s*[-–]\s*\d{1,5})?)*)(?:\s*,\s*(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\s*,\s*|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)(?P<year>(?:19|20)\d{2})\b)?"
-        ).expect("ph gr tail")
-    });
-    let tail_end = crate::text::line_window_end(value, end, 72);
-    let tail = value.get(end..tail_end)?;
-    let caps = PH_GR_TAIL.captures(tail)?;
+    let tail = value.get(end..crate::text::line_window_end(value, end, 72))?;
+    let caps = re_static!(
+        r"^(?P<docket>(?:\s*[-–]\s*\d{1,5})?(?:\s*(?:&|and)\s*(?:L-)?\d{1,6}(?:\s*[-–]\s*\d{1,5})?)*)(?:\s*,\s*(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\s*,\s*|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)(?P<year>(?:19|20)\d{2})\b)?"
+    ).captures(tail)?;
     let full = caps.get(0)?;
-    if full.is_empty() {
-        return None;
-    }
+    if full.is_empty() { return None; }
     let gr_end = end + caps.name("docket").map_or(0, |m| m.end());
     let year = caps.name("year").map(|y| end + y.start()..end + y.end());
     Some((end + full.end(), gr_end, year))

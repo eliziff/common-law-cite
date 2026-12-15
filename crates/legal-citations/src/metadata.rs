@@ -67,68 +67,21 @@ pub(crate) fn is_explanation(text: &str) -> bool {
 }
 
 pub(crate) fn is_date_bracket(text: &str) -> bool {
+    const MONTHS: &[&str] = &[
+        "january", "jan", "february", "feb", "march", "mar", "april", "apr", "may", "june", "jun",
+        "july", "jul", "august", "aug", "september", "sep", "sept", "october", "oct",
+        "november", "nov", "december", "dec", "janvier", "févr", "février", "fevrier", "mars",
+        "avril", "mai", "juin", "juillet", "août", "aout", "septembre", "octobre", "novembre",
+        "décembre", "decembre",
+    ];
     let words: Vec<&str> = text.split_whitespace().collect();
-    if words.len() > 4 {
-        return false;
-    }
-    let has_year = words.iter().any(|word| {
-        let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-        w.len() == 4
-            && w.bytes().all(|b| b.is_ascii_digit())
-            && matches!(&w.as_bytes()[..2], b"16" | b"17" | b"18" | b"19" | b"20")
-    });
-    let has_day = words.iter().any(|word| {
-        let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+    if words.len() > 4 { return false; }
+    let has_year = words.iter().any(|w| crate::text::is_year_bytes(w.trim_matches(|c: char| !c.is_ascii_alphanumeric()).as_bytes()));
+    let has_day = words.iter().any(|w| {
+        let w = w.trim_matches(|c: char| !c.is_ascii_alphanumeric());
         (1..=2).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_digit())
     });
-    let has_month = words.iter().any(|word| {
-        let lower = word
-            .trim_matches(|c: char| !c.is_alphabetic())
-            .to_lowercase();
-        matches!(
-            lower.as_str(),
-            "january"
-                | "jan"
-                | "february"
-                | "feb"
-                | "march"
-                | "mar"
-                | "april"
-                | "apr"
-                | "may"
-                | "june"
-                | "jun"
-                | "july"
-                | "jul"
-                | "august"
-                | "aug"
-                | "september"
-                | "sep"
-                | "sept"
-                | "october"
-                | "oct"
-                | "november"
-                | "nov"
-                | "december"
-                | "dec"
-                | "janvier"
-                | "févr"
-                | "février"
-                | "fevrier"
-                | "mars"
-                | "avril"
-                | "mai"
-                | "juin"
-                | "juillet"
-                | "août"
-                | "aout"
-                | "septembre"
-                | "octobre"
-                | "novembre"
-                | "décembre"
-                | "decembre"
-        )
-    });
+    let has_month = words.iter().any(|w| MONTHS.contains(&w.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase().as_str()));
     has_year && has_day && has_month
 }
 
@@ -762,7 +715,7 @@ fn parenthetical_at(text: &str, start: usize, limit: usize) -> Option<Range<usiz
                         // year alone does not turn initials into a court.
                         if let Some((abbr, year)) = body.split_once(' ') {
                             if abbr.len() >= 2 && abbr.bytes().all(|c| c.is_ascii_uppercase())
-                                && is_four_digit_court_year(year)
+                                && crate::text::is_year_bytes(year.as_bytes())
                                 && !crate::registry::registry().has_court_surface(abbr)
                             {
                                 return None;
@@ -813,7 +766,7 @@ fn is_valid_court_token(tok: &str, idx: usize) -> bool {
         return true;
     }
     let b = tok.as_bytes();
-    if idx == 0 && is_four_digit_court_year(tok) {
+    if idx == 0 && crate::text::is_year_bytes(tok.as_bytes()) {
         return false;
     }
     // `[A-Z][A-Za-z]*\.`
@@ -874,21 +827,12 @@ fn is_valid_court(court: &str) -> bool {
     }
     count > 0
 }
-
-#[inline]
-fn is_four_digit_court_year(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() == 4
-        && b.iter().all(u8::is_ascii_digit)
-        && ((b[0] == b'1' && matches!(b[1], b'6'..=b'9')) || (b[0] == b'2' && b[1] == b'0'))
-}
-
 pub(crate) fn read_court(content: &str) -> Option<CourtReading> {
     let trimmed = content.trim();
     if trimmed.is_empty() {
         return None;
     }
-    if is_four_digit_court_year(trimmed) {
+    if crate::text::is_year_bytes(trimmed.as_bytes()) {
         return Some(CourtReading {
             court: None,
             date: Some(trimmed.to_owned()),
@@ -945,7 +889,7 @@ fn parenthetical(text: &str, range: Range<usize>) -> (Parenthetical, Option<Cour
         ParentheticalKind::Record
     } else if !content.is_empty() && content.bytes().all(|byte| byte.is_ascii_digit()) {
         // A bare numbered subdivision after a pinpoint is not a court; a bare year is the decision's date.
-        if is_four_digit_court_year(&content) {
+        if crate::text::is_year_bytes(content.as_bytes()) {
             paren_date = Some(CourtReading {
                 court: None,
                 date: Some(content.clone()),

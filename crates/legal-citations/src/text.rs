@@ -7,6 +7,12 @@ pub(crate) fn modern_year(number: &str) -> bool {
     number.len() == 4 && (number.starts_with("19") || number.starts_with("20")) && number.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+pub(crate) fn is_year_bytes(bytes: &[u8]) -> bool {
+    bytes.len() == 4
+        && matches!(&bytes[..2], b"16" | b"17" | b"18" | b"19" | b"20")
+        && bytes[2..].iter().all(u8::is_ascii_digit)
+}
+
 pub(crate) fn without_article(title: &str) -> &str {
     if title.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("the")) {
         let rest = title[3..].trim_start();
