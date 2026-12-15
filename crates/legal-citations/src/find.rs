@@ -438,7 +438,8 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
         // Strip stray `[` before `[(1964)...]` from `style` without changing `core` or `tail`.
         Some(b'[') if core_text.starts_with('(') => (open, core.end),
         Some(b'(') if matches!(kind_reason, "cap_statute_grammar" | "ph_statute_grammar") => (open, close),
-        Some(b'(') if !core_text.starts_with('(') && (kind_reason == "ca_statute_grammar" || air_core) => {
+        Some(b'(') if !core_text.starts_with('(')
+            && (matches!(kind_reason, "ca_statute_grammar" | "law_commission_grammar") || air_core) => {
             *core = open..close;
             (open, close)
         }

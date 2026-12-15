@@ -1848,3 +1848,52 @@ fn iteration8_treaties_eu_styles_footnotes_and_short_jur() {
         "{out:#?}"
     );
 }
+
+#[test]
+fn iteration9_law_commission_treaty_qualifiers_and_pdf_footnotes() {
+    let text = concat!(
+        "1 See Law Reform Commission Consultation Paper Legislation Directory: Towards a Best Practice Model (LRC CP 49-2008), at paragraph 1.30. ",
+        "Also Law Reform Commission Report on Land Law (LRC 70 \u{2013} 2003) at 50. ",
+        "Compare Revised Treaty of Chaguaramas establishing the Caribbean Community (adopted 5 July 2001, entered into force 1 January 2006) 2259 UNTS 293 ",
+        "and Vienna Convention on the Law of Treaties (adopted 23 May 1969, entered into force 27 January 1980) 1155 UNTS 331, art 27.\n",
+        "was liable under the Workers\n\n133 Sharrment Pty Ltd v Official Trustee in Bankruptcy (1988) 18 FCR 449.\n",
+        "But as was stated in R v Shanahan:\n\n77 Walton (1851) 1 Legge 706 at 707."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, style: Option<&str>, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(
+        has("(LRC CP 49-2008)", Some("Law Reform Commission Consultation Paper Legislation Directory: Towards a Best Practice Model"), Some("at paragraph 1.30")),
+        "{out:#?}"
+    );
+    assert!(
+        has("(LRC 70 \u{2013} 2003)", Some("Law Reform Commission Report on Land Law"), Some("at 50")),
+        "{out:#?}"
+    );
+    assert!(
+        has(
+            "(adopted 5 July 2001, entered into force 1 January 2006) 2259 UNTS 293",
+            Some("Revised Treaty of Chaguaramas establishing the Caribbean Community"),
+            None,
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has(
+            "(adopted 23 May 1969, entered into force 27 January 1980) 1155 UNTS 331",
+            Some("Vienna Convention on the Law of Treaties"),
+            Some("art 27"),
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has("(1988) 18 FCR 449", Some("Sharrment Pty Ltd v Official Trustee in Bankruptcy"), None),
+        "{out:#?}"
+    );
+    assert!(has("(1851) 1 Legge 706", Some("Walton"), Some("at 707")), "{out:#?}");
+}

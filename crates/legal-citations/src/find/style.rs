@@ -364,6 +364,20 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
     start
 }
 
+/// Advance `floor` past a blank line followed by a standalone 1–3 digit footnote number
+/// (`"Workers\n\n133 Sharrment..."`, `"R v Shanahan:\n\n77 Walton..."`) so a PDF-split
+/// preceding paragraph and footnote marker never bleed into the style.
+fn blank_note_floor(text: &str, floor: usize, core_start: usize) -> usize {
+    let window = &text[floor..core_start];
+    if let Some(m) = crate::text::re_static!(r"\r?\n[ \t]*\r?\n[ \t]*\d{1,3}[ \t]+").find_iter(window).last() {
+        let after = floor + m.end();
+        if text[after..core_start].starts_with(|c: char| c.is_uppercase() || matches!(c, '\u{201c}' | '"')) {
+            return after;
+        }
+    }
+    floor
+}
+
 /// A treaty's title, read past its signature date ("Convention ..., 4 November
 /// 1950, 213 UNTS 221") or over multi-clause titles with internal commas
 /// ("International Covenant on Economic, Social and Cultural Rights").
@@ -372,6 +386,26 @@ pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) ->
         .map_or(core_start, |date| floor + date.start());
     let start = statute_style_start(text, title_end, floor);
     if start < title_end {
+        let nouns = ["Treaty", "Convention", "Protocol", "Charter", "Covenant", "Agreement", "Accord", "Declaration", "Statute"];
+        let quals = [
+            "United Nations", "Revised", "Consolidated", "Draft", "Amended", "Uniform", "Model", "Additional",
+            "Vienna", "Geneva", "Hague", "Paris", "Berne", "Rome", "Warsaw", "Chicago", "Montreal", "Kyoto",
+            "Stockholm", "Aarhus", "Maastricht", "Lisbon", "Amsterdam",
+        ];
+        let head = text[start..title_end].split_whitespace().next().unwrap_or("");
+        if nouns.contains(&head) {
+            let before = text[floor..start].trim_end_matches([' ', '\t']);
+            if let Some(q) = quals.iter().find(|&&q| {
+                before.strip_suffix(q).is_some_and(|pre| !pre.ends_with(|c: char| c.is_alphanumeric()))
+            }) {
+                let q_start = floor + before.len() - q.len();
+                if let Some(clean) = style_span_start(text, q_start, title_end) {
+                    if clean < start {
+                        return clean;
+                    }
+                }
+            }
+        }
         return start;
     }
     let trimmed_end = floor + text[floor..title_end].trim_end_matches(|c: char| c == ',' || javascript_whitespace(c)).len();
@@ -381,7 +415,7 @@ pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) ->
     let local_floor = styled_floor(text, floor, trimmed_end);
     let tail = &text[local_floor..trimmed_end];
     let treaty_re = crate::text::re_static!(
-        r"\b(?:(?:International|Optional|Additional|United\s+Nations|European|Inter-American|American|African|Revised|Universal)\s+)?(?:Covenant|Convention|Treaty|Protocol|Charter|Agreement|Accord|Declaration)\s+(?:of|on|for|to|between|concerning|[Ee]stablishing|relating\s+to|regarding)\s+(?:(?:\p{Lu}[\p{L}\p{M}'’-]*|of|the|and|&|for|to|on|in|all|forms|establishing|including|between)(?:,\s+|\s+|$)){1,18}$"
+        r"\b(?:(?:International|Optional|Additional|United\s+Nations|Revised|Consolidated|European|Inter-American|American|African|Universal|Vienna|Geneva|Hague|Paris|Berne|Rome)\s+)?(?:Covenant|Convention|Treaty|Protocol|Charter|Agreement|Accord|Declaration)\s+(?:of|on|for|to|between|concerning|[Ee]stablishing|relating\s+to|regarding)\s+(?:(?:\p{Lu}[\p{L}\p{M}'’-]*|of|the|and|&|for|to|on|in|all|forms|establishing|including|between)(?:,\s+|\s+|$)){1,18}$"
     );
     if let Some(m) = treaty_re.find_iter(tail).last() {
         if let Some(clean) = style_span_start(text, local_floor + m.start(), trimmed_end) {
@@ -449,6 +483,7 @@ pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
 pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
+    let floor = blank_note_floor(text, floor, core_start);
     let has_quote = text[floor..core_start].contains(['"', '\u{201c}', '\u{201d}', '\u{00ab}', '\u{00bb}', '\'', '\u{2018}', '\u{2019}']);
     if has_quote {
         let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
@@ -475,18 +510,28 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     // reads its quotations from here.
     let floor = styled_floor(text, floor, core_start);
     let authored = matched_style_above(&*AUTHORED_WORK, "work", text, core_start, floor);
-    let found_start = if authored < core_start {
+    let mut start = if authored < core_start {
         authored
     } else {
         matched_style_above(&*PLAIN_WORK, "work", text, core_start, floor)
     };
-    if let Some(after_word) = text[found_start..core_start].strip_prefix("After ") {
-        let trimmed = after_word.trim_start();
-        if trimmed.starts_with(char::is_uppercase) {
-            return found_start + (text[found_start..core_start].len() - trimmed.len());
+    if start < core_start && (start == floor || text[..start].ends_with('\n')) {
+        let digits = text[start..core_start].bytes().take_while(u8::is_ascii_digit).count();
+        if (1..=3).contains(&digits) {
+            let after_digits = text[start + digits..core_start].trim_start_matches([' ', '\t']);
+            let ws = text[start + digits..core_start].len() - after_digits.len();
+            if ws > 0 && after_digits.starts_with(char::is_uppercase) {
+                start = style_span_start(text, start + digits + ws, core_start).unwrap_or(start + digits + ws);
+            }
         }
     }
-    found_start
+    if let Some(after_word) = ["After ", "Also "].into_iter().find_map(|p| text[start..core_start].strip_prefix(p)) {
+        let trimmed = after_word.trim_start();
+        if trimmed.starts_with(char::is_uppercase) {
+            return core_start - trimmed.len();
+        }
+    }
+    start
 }
 
 /// Extend a quoted work title backward across an author byline separated by `. `
@@ -796,6 +841,7 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
         })
         .last()
         .map_or(floor, |matched| floor + matched.end());
+    let floor = blank_note_floor(text, floor, core_start);
     let prefix = text[floor..core_start]
         .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',');
     let Some(versus) = CASE_VERSUS.find_all(prefix).last() else {
