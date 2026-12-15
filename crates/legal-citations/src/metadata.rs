@@ -590,39 +590,129 @@ fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
     (!rest[n..].starts_with('/') && !year).then_some(1)
 }
 
+/// Match a trailing judicial attribution ending in a judicial title (`Deane and Toohey JJ `,
+/// `Mason CJ `) immediately before a valid locator on the same line.
+fn judge_prefix_len(s: &str, kind: PinpointKind) -> Option<usize> {
+    if !matches!(kind, PinpointKind::Paragraph | PinpointKind::Page) {
+        return None;
+    }
+    let cap = crate::text::window_end(s, 0, 72);
+    let line_end = s[..cap].find('\n').unwrap_or(cap);
+    let win = &s[..line_end];
+    if !win.starts_with(|c: char| c.is_ascii_uppercase()) {
+        return None;
+    }
+    let mut pos = 0usize;
+    let mut words = 0usize;
+    while pos < win.len() && words < 8 {
+        let tok_len = win[pos..].find(|c: char| matches!(c, ' ' | '\t')).unwrap_or(win.len() - pos);
+        let raw = &win[pos..pos + tok_len];
+        let tok = raw.trim_end_matches([',', ':']);
+        if tok.is_empty()
+            || tok.contains(|c: char| c.is_ascii_digit() || matches!(c, ';' | '(' | ')' | '[' | ']'))
+            || matches!(tok, "v" | "v." | "vs" | "vs.")
+        {
+            return None;
+        }
+        let ok_word = tok.starts_with(|c: char| c.is_ascii_uppercase())
+            || matches!(tok, "and" | "&" | "of" | "the" | "de" | "la" | "van" | "von");
+        if !ok_word {
+            return None;
+        }
+        words += 1;
+        pos += tok_len;
+        let ws = win[pos..].len() - win[pos..].trim_start_matches([' ', '\t']).len();
+        if ws == 0 {
+            break;
+        }
+        pos += ws;
+        if words >= 2
+            && matches!(
+                tok,
+                "J" | "JJ" | "CJ" | "ACJ" | "LJ" | "LJJ" | "JA" | "JJA" | "MR" | "VC"
+                    | "P" | "CB" | "JSC" | "JJSC" | "DCJ" | "J." | "JJ." | "C.J." | "L.J." | "L.JJ."
+            )
+            && locator_value(&s[pos..], kind).is_some()
+        {
+            return Some(pos);
+        }
+    }
+    None
+}
+
+fn marginal_letter_range<'a>(after: &'a str, first: &str) -> Option<(usize, String, &'a str)> {
+    let is_margin = |b: u8| matches!(b, b'A'..=b'J');
+    let margin_pair = |rest: &'a str| -> Option<(usize, &'a str)> {
+        let b = rest.as_bytes();
+        let ws1 = b.iter().take_while(|&&c| matches!(c, b' ' | b'\t')).count();
+        let sep_len = rest[ws1..].chars().next().filter(|&c| matches!(c, '-' | '\u{2013}')).map(char::len_utf8)?;
+        let ws2 = rest[ws1 + sep_len..].bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count();
+        let l2_at = ws1 + sep_len + ws2;
+        if rest.as_bytes().get(l2_at).copied().is_some_and(is_margin)
+            && !rest.as_bytes().get(l2_at + 1).is_some_and(|&c| c.is_ascii_alphanumeric() || c == b'-')
+        {
+            Some((l2_at + 1, &rest[l2_at..l2_at + 1]))
+        } else {
+            None
+        }
+    };
+    let fb = first.as_bytes();
+    if fb.len() >= 2 && fb[fb.len() - 2].is_ascii_digit() && is_margin(fb[fb.len() - 1]) {
+        let (consumed, l2) = margin_pair(after)?;
+        return Some((consumed, first.to_owned(), l2));
+    }
+    if fb.last().is_some_and(u8::is_ascii_digit) {
+        let ws = after.bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count();
+        if ws > 0 && after.as_bytes().get(ws).copied().is_some_and(is_margin) {
+            let (consumed, l2) = margin_pair(&after[ws + 1..])?;
+            return Some((ws + 1 + consumed, format!("{first} {}", &after[ws..ws + 1]), l2));
+        }
+    }
+    None
+}
+
 fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut kind: PinpointKind) -> Vec<Pinpoint> {
     let implicit = cursor == 0 && matches!(kind, PinpointKind::Article | PinpointKind::Rule);
     let mut pinpoints = Vec::new();
     loop {
         let item_start = cursor;
         let Some(first_len) = locator_value(&slice[cursor..], kind) else { break };
-        let first = slice[cursor..cursor + first_len].to_owned();
+        let mut first = slice[cursor..cursor + first_len].to_owned();
         cursor += first_len;
         let save_after_first = cursor;
         cursor += skip_ws(&slice[cursor..]);
         let mut last = None;
-        if let Some(rsep) = match_range_sep(&slice[cursor..]) {
-            cursor += rsep;
-            cursor += skip_ws(&slice[cursor..]);
-            if let Some((_, rlen)) = PinpointKind::read_label(&slice[cursor..]).filter(|(k, _)| *k == kind) {
-                cursor += rlen;
-                cursor += skip_ws(&slice[cursor..]);
+        if kind == PinpointKind::Page {
+            if let Some((consumed, next_first, l2)) = marginal_letter_range(&slice[save_after_first..], &first) {
+                first = next_first;
+                last = Some(l2.to_owned());
+                cursor = save_after_first + consumed;
             }
-            let last_start = cursor;
-            if let Some(last_len) = locator_value(&slice[cursor..], kind) {
-                cursor += last_len;
-                last = Some(range_end(&first, &slice[last_start..cursor]));
-            } else {
-                let parens = parse_paren_subs(&slice[cursor..]);
-                if parens > 0 {
-                    cursor += parens;
+        }
+        if last.is_none() {
+            if let Some(rsep) = match_range_sep(&slice[cursor..]) {
+                cursor += rsep;
+                cursor += skip_ws(&slice[cursor..]);
+                if let Some((_, rlen)) = PinpointKind::read_label(&slice[cursor..]).filter(|(k, _)| *k == kind) {
+                    cursor += rlen;
+                    cursor += skip_ws(&slice[cursor..]);
+                }
+                let last_start = cursor;
+                if let Some(last_len) = locator_value(&slice[cursor..], kind) {
+                    cursor += last_len;
                     last = Some(range_end(&first, &slice[last_start..cursor]));
                 } else {
-                    cursor = save_after_first;
+                    let parens = parse_paren_subs(&slice[cursor..]);
+                    if parens > 0 {
+                        cursor += parens;
+                        last = Some(range_end(&first, &slice[last_start..cursor]));
+                    } else {
+                        cursor = save_after_first;
+                    }
                 }
+            } else {
+                cursor = save_after_first;
             }
-        } else {
-            cursor = save_after_first;
         }
         let ff_ws = slice[cursor..].chars().next().filter(|c| c.is_whitespace()).map_or(0, char::len_utf8);
         if slice[cursor + ff_ws..].starts_with("ff")
@@ -643,9 +733,18 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         let of = slice[separator..].strip_prefix("of").is_some_and(|s| s.starts_with(char::is_whitespace))
             && !matches!(kind, PinpointKind::Page | PinpointKind::Footnote);
         let len = if of { Some(2) } else { match_slash_sep(&slice[separator..], kind).or_else(|| match_list_sep(&slice[separator..])) };
-        let next = separator + len.unwrap_or(0);
+        let colon_judge = (len.is_none() && matches!(kind, PinpointKind::Paragraph | PinpointKind::Page)
+            && slice[separator..].starts_with(':')).then_some(1);
+        let next = separator + len.or(colon_judge).unwrap_or(0);
         let next = next + skip_ws(&slice[next..]);
         let label = PinpointKind::read_label(&slice[next..]);
+        if colon_judge.is_some() {
+            if let Some(jlen) = judge_prefix_len(&slice[next..], kind) {
+                cursor = next + jlen;
+                continue;
+            }
+            break;
+        }
         // In "BL 26 and Article 21 of the BoR" the label begins
         // another citation. "BL 26 and 27" is one locator list.
         if implicit && label.is_some() { break; }
@@ -671,6 +770,12 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             break;
         }
         if len.is_none() && !nested { break; }
+        if label.is_none() {
+            if let Some(jlen) = judge_prefix_len(&slice[next..], kind) {
+                cursor = next + jlen;
+                continue;
+            }
+        }
         cursor = next;
         if let Some((next_kind, length)) = label.filter(|(k, _)| *k == kind || nested || of || kind == PinpointKind::Preamble) {
             kind = next_kind;
@@ -1004,9 +1109,21 @@ fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<P
             last,
         });
         cursor += skip_ws(&slice[cursor..]);
-        let Some(len) = match_list_sep(&slice[cursor..]) else { break };
-        cursor += len;
-        cursor += skip_ws(&slice[cursor..]);
+        if let Some(len) = match_list_sep(&slice[cursor..]) {
+            cursor += len;
+            cursor += skip_ws(&slice[cursor..]);
+            if read(cursor).is_none() {
+                let Some(jlen) = judge_prefix_len(&slice[cursor..], PinpointKind::Paragraph) else { break };
+                cursor += jlen;
+            }
+        } else if slice[cursor..].starts_with(':') {
+            cursor += 1;
+            cursor += skip_ws(&slice[cursor..]);
+            let Some(jlen) = judge_prefix_len(&slice[cursor..], PinpointKind::Paragraph) else { break };
+            cursor += jlen;
+        } else {
+            break;
+        }
     }
     let end = pins.last()?.span.end;
     Some((pins, end))
@@ -1042,12 +1159,12 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
 
 pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
+        r"(?:(?-u:\b)(?:[Ss]ub(?:[- \t]?(?:[Ss]ections?|[Ss]ecs?|[Ss]s?|[Cc]l(?:ause)?s?|[Rr]ules?|[Rr]eg(?:ulation)?s?|[Pp]ara(?:graph)?s?))?|[Ss]ections?|[Ss]ecs?|[Ss]s?|[Aa]rticles?|[Aa]rts?|[Rr]egulations?|[Rr]egs?|[Rr]ules?|[Rr]r?|[Bb]y-?[Ll]aws?|[Cc]lauses?|[Cc]ls?|[Ss]ch(?:edules?)?|[Pp]arts?|[Pp]ts?|[Cc]hapters?|[Cc]hs?|[Oo](?:rd(?:ers?)?)?|[Pp]ar(?:a(?:graph)?)?s?|[Rr]ecitals?|[Dd]ivisions?|[Ii]tems?)\.?|\u{00a7}\u{00a7}?|\u{00b6}\u{00b6}?)[ \t\r\n]*(?:[0-9]|\(|[IVXLCD]+(?-u:\b))|(?-u:\b)[Pp]reamble(?-u:\b)|\)[ \t\r\n]+of[ \t\r\n]+"
     ).expect("provision cue regex")
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s+(?:\[\s*)?(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?(?:(?:amended|said)\s+)?(?:l['\u{2019}])?$")
+    Regex::new(r"\s+(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?)(?:(?:amended|said)\s+)?(?:l['\u{2019}])?$")
         .expect("instrument connector")
 });
 

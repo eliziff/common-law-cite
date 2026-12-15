@@ -144,6 +144,11 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         anchors.extend(additional);
         anchors.sort_by_key(|anchor| anchor.span.start);
     }
+    let ends: Vec<usize> = anchors.iter().map(|a| a.span.start).collect();
+    for (idx, anchor) in anchors.iter_mut().enumerate() {
+        let next_start = ends.get(idx + 1).copied().unwrap_or(value.len());
+        super::forms::extend_cw_court_code(value, anchor, next_start);
+    }
     // A (year) volume publication page block keeps the family its publication
     // names, as one holding a citation core does above, so it is styled as that
     // family is: a law report or a court's identifier by the parties ("Lark v
@@ -183,7 +188,7 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
                     && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
                     || (auth == Authority::Case
                         && matches!(reason, "reporter_grammar" | "za_reports_grammar")
-                        && block.span.start < anchor.span.start)
+                        && (block.span.start < anchor.span.start || anchor.span.end < block.span.end))
             }) && block.span.start <= anchor.span.start && end <= block.span.end
         }) {
             if matches!(block.family, Some((_, "article_grammar"))) {

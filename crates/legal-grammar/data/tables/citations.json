@@ -973,7 +973,7 @@
           "coal"
         ]
       },
-      "pattern": "\\b(?:[Rr]evised\\s+)?[Bb]y-?[Ll]aw\\s+(?:[Nn]o\\.?\\s+)?(?:[A-Z]\\s+)?[A-Z0-9][\\w.]*(?:[-/][\\w.]+)*\\d[\\w.]*",
+      "pattern": "\\b(?:[Rr]evised\\s+[Bb]y-?[Ll]aw\\s+(?:[Nn]o\\.?\\s+)?(?:[A-Z]\\s+)?[A-Z0-9][\\w.]*(?:[-/][\\w.]+)*\\d[\\w.]*|[Bb]y-?[Ll]aw\\s+(?:[Nn]o\\.?\\s+(?:[A-Z]\\s+)?[A-Z0-9][\\w.-]*\\d[\\w.-]*|(?:[A-Z]\\s+)?(?:[A-Z][\\w.]*(?:[-/][\\w.]+)+\\d[\\w.]*|\\d+(?:[-/][\\w.]+)+[\\w.]*|[A-Z][\\w.]*\\d[\\w.]*)))",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed). A municipal by-law by its number ('by-law No 97-42', 'revised by-law C S-0.1.1')."

@@ -1030,6 +1030,47 @@ fn provision_reference(
     Some(citation)
 }
 
+fn is_attributive_acronym_use(text: &str, start: usize, end: usize, name: &str) -> bool {
+    if !name.bytes().all(|b| b.is_ascii_uppercase()) {
+        return false;
+    }
+    let after = &text[end..];
+    if text[..start].trim_end_matches([' ', '\t']).ends_with('(') {
+        let trimmed_after = after.strip_prefix(',').map(|s| s.trim_start_matches([' ', '\t']));
+        if trimmed_after.is_some_and(|s| {
+            (s.starts_with(|c: char| c.is_ascii_digit()) && (s.contains("19") || s.contains("20")))
+                || matches!(s.split_whitespace().next(), Some("January" | "February" | "March" | "April"
+                    | "May" | "June" | "July" | "August" | "September" | "October" | "November" | "December"))
+        }) {
+            return true;
+        }
+    }
+    let rest = after.trim_start_matches([' ', '\t']);
+    if rest.len() == after.len() {
+        return false;
+    }
+    let word = rest.split(|c: char| !(c.is_ascii_lowercase() || matches!(c, '\'' | '\u{2019}'))).next().unwrap_or("");
+    let base = word.split(['\'', '\u{2019}']).next().unwrap_or("");
+    if base.is_empty() || !base.bytes().all(|b| b.is_ascii_lowercase()) {
+        return false;
+    }
+    let after_base = &rest[base.len()..];
+    if !after_base.is_empty()
+        && !after_base.starts_with(|c: char| matches!(c, ' ' | '\t' | ',' | '.' | ';' | ':' | ')' | '(' | '\'' | '\u{2019}' | '\r' | '\n'))
+    {
+        return false;
+    }
+    // Person/party nouns modified by an acronym ("evicted ESTA occupiers", "an ERISA claimant")
+    // name people rather than the statute; keep framework/relief nouns ("PLA regime", "CCAA orders").
+    matches!(base,
+        "occupier" | "occupiers" | "claimant" | "claimants" | "plaintiff" | "plaintiffs"
+            | "defendant" | "defendants" | "applicant" | "applicants" | "respondent" | "respondents"
+            | "petitioner" | "petitioners" | "employee" | "employees" | "employer" | "employers"
+            | "worker" | "workers" | "offender" | "offenders" | "debtor" | "debtors"
+            | "creditor" | "creditors" | "tenant" | "tenants" | "landlord" | "landlords"
+    )
+}
+
 fn leading_at_start(text: &str, previous: usize, start: usize) -> Option<usize> {
     const VERBS: &[&str] = &[
         "look", "looks", "looked", "looking", "aim", "aimed", "aiming",
@@ -1130,7 +1171,7 @@ pub(crate) fn short_form_references(
                     push_ref(&mut taken, &mut found, name_reference(text, matched.clone(), pin.start..matched_end, ref_authority, "short_form_reference", tail));
                     continue;
                 }
-                if defined_here {
+                if defined_here && !is_attributive_acronym_use(text, start, matched_end, name) {
                     standalone.push((matched, ref_authority));
                 } else if pinless_kept {
                     push_ref(&mut taken, &mut found, name_reference(text, matched.clone(), start..matched_end, ref_authority, "short_form_mention", cached_tail.unwrap()));

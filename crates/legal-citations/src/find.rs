@@ -869,10 +869,12 @@ fn full_citation(
     if options.is_none() { return citation; }
     if citation.form == Form::Full && citation.authority.is_legislation() {
         if let Some((pin, mut pins)) = metadata::pre_of_locator(text, previous_end, citation.full_span.start) {
-            // A preceding provision is outside the title and its formal citation.
+            // A preceding provision is outside the title and its formal citation; keep any
+            // trailing pinpoint (`Schedule 1` after `by-law 5(1) in ...`) within the combined span.
+            let pin_end = citation.fields.pin_cite.as_ref().map_or(pin.end, |p| p.end.max(pin.end));
             citation.full_span = span(text, pin.start..citation.full_span.end);
             citation.fields.pin_cite_kind = pins.first().map(|p| p.kind);
-            citation.fields.pin_cite = Some(span(text, pin));
+            citation.fields.pin_cite = Some(span(text, pin.start..pin_end));
             pins.append(&mut citation.pinpoints);
             citation.pinpoints = pins;
             if !citation.reasons.iter().any(|r| r == "pinpoint_grammar") {

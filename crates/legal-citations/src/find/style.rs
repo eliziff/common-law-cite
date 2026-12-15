@@ -509,18 +509,42 @@ pub(super) fn online_style_bounds(
 /// sentence a case is cited in ("In R v Oak-Elm, 2030 BCPC 512", "12. Smith
 /// v Jones"): neither is part of its style of cause.
 fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
-    let lead = CASE_LEAD_IN.find_screened(&text[start..core_start]).map_or(0, |matched| matched.end());
-    // A number alone is a list's paragraph column where a line begins or the row's citation before
-    // it ends ("…, [2035] 2 SCR 91 12 Safilo Canada Inc. v. …"); after a word ("See 40 Days for Life
-    // v. Dietrich") it is the name's own.
-    let number = text[start..start + lead].chars().all(|character| character.is_ascii_digit()
-        || character.is_whitespace() || ",.-–".contains(character));
-    let after_word = text[..start].trim_end_matches([' ', '\t']).ends_with(char::is_alphabetic);
-    if lead > 0 && !(number && after_word)
-        && (text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
-            || starts_with_nobiliary_particle(&text[start + lead..]))
-    {
-        start += lead;
+    for _ in 0..3 {
+        let Some(matched) = CASE_LEAD_IN.find_screened(&text[start..core_start]) else { break };
+        let lead = matched.end();
+        if lead == 0 { break; }
+        // A number alone is a list's paragraph column where a line begins or the row's citation before
+        // it ends ("…, [2035] 2 SCR 91 12 Safilo Canada Inc. v. …"); after a word ("See 40 Days for Life
+        // v. Dietrich") it is the name's own unless PDF page splitting fused a numbered footnote right after
+        // a truncated body word ("can constitute an 44 Batistatos ... \n\n45 PNJ").
+        let lead_str = &text[start..start + lead];
+        let number = lead_str.chars().all(|character| character.is_ascii_digit()
+            || character.is_whitespace() || ",.-–".contains(character));
+        let prev_trimmed = text[..start].trim_end_matches([' ', '\t']);
+        let after_word = prev_trimmed.ends_with(char::is_alphabetic);
+        let split_footnote = number && after_word && {
+            let trimmed_num = lead_str.trim();
+            let an_mismatch = prev_trimmed
+                .rsplit(|c: char| !c.is_ascii_alphabetic())
+                .next()
+                .is_some_and(|w| w.eq_ignore_ascii_case("an"))
+                && !trimmed_num.starts_with('8')
+                && !matches!(trimmed_num, "11" | "18");
+            let next_note = trimmed_num.parse::<u32>().ok().is_some_and(|n| {
+                let tail = &text[core_start..crate::text::window_end(text, core_start, 320)];
+                let target = format!("{} ", n + 1);
+                tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start_matches([' ', '\t']).starts_with(&target))
+            });
+            an_mismatch || next_note
+        };
+        if !(number && after_word && !split_footnote)
+            && (text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
+                || starts_with_nobiliary_particle(&text[start + lead..]))
+        {
+            start += lead;
+        } else {
+            break;
+        }
     }
     if let Some(after_word_lead) = ["After ", "Since "].into_iter().find_map(|p| text[start..core_start].strip_prefix(p).map(|_| p.len())) {
         let rest = text[start + after_word_lead..core_start].trim_start();
@@ -661,11 +685,17 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
                         SIGNAL_PREFIX.find_screened(&text[sig_start..sig_end]).is_some()
                     }
                         || trimmed.strip_suffix('.').is_some_and(|head| {
-                            head.ends_with(|character: char| {
-                                character.is_ascii_digit() || matches!(character, ')' | ']')
-                            }) || (head.chars().count() >= 5
-                                && head.chars().all(char::is_alphabetic)
-                                && !ABBREVIATION_PERIODS.iter().any(|abbr| trimmed.eq_ignore_ascii_case(abbr)))
+                            let hb = head.as_bytes();
+                            let margin = hb.len() >= 3 && hb[hb.len() - 2] == b'-'
+                                && matches!(hb[hb.len() - 3], b'A'..=b'J')
+                                && matches!(hb[hb.len() - 1], b'A'..=b'J');
+                            margin
+                                || head.ends_with(|character: char| {
+                                    character.is_ascii_digit() || matches!(character, ')' | ']')
+                                })
+                                || (head.chars().count() >= 5
+                                    && head.chars().all(char::is_alphabetic)
+                                    && !ABBREVIATION_PERIODS.iter().any(|abbr| trimmed.eq_ignore_ascii_case(abbr)))
                         })))
         })
         .last()
@@ -701,7 +731,13 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
             return core_start;
         };
         let raw_start = floor + probe_from + left;
-        let start = extend_nobiliary_particle(text, past_lead_in(text, raw_start, core_start), floor);
+        let mut start = extend_nobiliary_particle(text, past_lead_in(text, raw_start, core_start), floor);
+        if start > floor && matches!(text.as_bytes()[start - 1], b'i' | b'e')
+            && text[start..core_start].starts_with(char::is_uppercase)
+            && (start - 1 == floor || !text[..start - 1].chars().next_back().is_some_and(char::is_alphanumeric))
+        {
+            start -= 1;
+        }
         if let Some(clean_start) = style_span_start(text, start, core_start) {
             return clean_start;
         }

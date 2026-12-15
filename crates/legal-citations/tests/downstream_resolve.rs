@@ -1469,8 +1469,9 @@ fn iteration1_us_footnotes_case_styles_hk_za_and_per_judge() {
     assert!(
         hk_sg.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Rules of the High Court")
             && c.span.text == "Cap. 4 sub. leg. A"
-            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Order 62")),
-        "expected HK Cap sub. leg. with style and pre_of pin: {hk_sg:#?}"
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Order 62 of the Rules of the High Court (Cap. 4 sub. leg. A), s 12")
+            && c.pinpoints.len() == 2),
+        "expected HK Cap sub. leg. with style and pre_of + trailing pin: {hk_sg:#?}"
     );
     assert!(
         hk_sg.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Import and Export Ordinance")
@@ -1641,4 +1642,40 @@ fn iteration3_lr_pinpoints_supra_and_ca_chapter() {
     );
     assert!(has("Human Rights Code", "R.S.O. 1990, CHAPTER E.2"), "{out:#?}");
     assert!(out.iter().any(|c| c.span.text == "Joined cases C-308/96 and C-94/97"), "{out:#?}");
+}
+
+#[test]
+fn iteration4_pinpoints_court_suffixes_and_styles() {
+    let text = concat!(
+        "1. In Nationwide News v Wills (1992) 177 CLR 1 [19]: Deane and Toohey JJ [20] and Mason CJ [19].\n\n",
+        "2. See also 1991 (4) SA 603 (D) at 608 E-H.\n",
+        "29 Cohen v Cohen 2003 (1) SA 103 (C) at para 14. See 1952 (3) SA 809 (A) at 822D-F; ",
+        "Pienaar Brothers Pty (Ltd) v Commissioner 2017 (6) SA 435 GP at par 110.\n\n",
+        "3. In iRiver Hong Kong Ltd v Thakral Corporation (HK) Ltd [2008] 6 HKC 43, the court agreed; ",
+        "see [1982] 1 MLJ 112 CA; [1960] MLJ 52 , PC; [1960] MLJ 67 at p 69A-D.\n\n",
+        "4. The defendant relied upon by-law 5(1) in the Strata Schemes Management Act 1996, Schedule 1. ",
+        "By-law 21.1(e) applies under that Act.\n\n",
+        "5. See Section 13(1)(zd) and (ze).\n\n",
+        "6. Making such a claim can constitute an 44 Batistatos v Roads and Traffic Authority (NSW) (2006) 226 CLR 256.\n\n",
+        "45 PNJ v The Queen (2009) 83 ALJR 384.\n\n",
+        "7. Under the Extension of Security of Tenure Act 62 of 1997 (\"ESTA\"), evicted ESTA occupiers differ from rights under ESTA.\n\n",
+        "8. See Case [2020] HCA 5 [1]: Some Very Long Judicial Discussion Without Title Preceding Quotation \u{201c}Quoted text here\u{201d}."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let pins: Vec<&str> = out.iter().filter_map(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str())).collect();
+    assert!(pins.contains(&"[19]: Deane and Toohey JJ [20] and Mason CJ [19]"), "{pins:?}");
+    assert!(pins.contains(&"at 608 E-H"), "{pins:?}");
+    assert!(pins.contains(&"at 822D-F"), "{pins:?}");
+    assert!(pins.contains(&"at p 69A-D"), "{pins:?}");
+    assert!(pins.contains(&"by-law 5(1) in the Strata Schemes Management Act 1996, Schedule 1"), "{pins:?}");
+    assert!(pins.contains(&"Section 13(1)(zd) and (ze)"), "{pins:?}");
+    assert!(pins.contains(&"By-law 21.1(e)"), "{pins:?}");
+    assert!(pins.contains(&"at par 110"), "{pins:?}");
+    assert!(out.iter().any(|c| c.span.text == "2017 (6) SA 435 GP"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[1982] 1 MLJ 112 CA"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "[1960] MLJ 52 , PC"), "{out:#?}");
+    assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Cohen v Cohen")), "{out:#?}");
+    assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("iRiver Hong Kong Ltd v Thakral Corporation (HK) Ltd")), "{out:#?}");
+    assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Batistatos v Roads and Traffic Authority (NSW)")), "{out:#?}");
+    assert_eq!(out.iter().filter(|c| c.span.text == "ESTA").count(), 1, "{out:#?}");
 }

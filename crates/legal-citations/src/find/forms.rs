@@ -1737,25 +1737,65 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
     None
 }
 
+const ZA_COURT_CODES: &[&str] = &[
+    "SECLD", "NWM", "SCA", "CPD", "WLD", "TPD", "NPD", "ECD", "WCC", "GNP", "GSP",
+    "KZP", "KZD", "KZN", "ECG", "ECP", "ECM", "LAC", "CAC", "CC", "AD", "GJ", "GP",
+    "FB", "NC", "LP", "MP", "LC",
+];
+
 /// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`, `2015 6 SA 388 (WCC)`)
 /// over a trailing bare or parenthesized ZA court code.
 fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
     let (start, after_ws) = tail_after_ws(value, end, 16, false)?;
-    const ZA_COURTS: &[&str] = &[
-        "SECLD", "NWM", "SCA", "CPD", "WLD", "TPD", "NPD", "ECD", "WCC", "GNP", "GSP",
-        "KZP", "KZD", "KZN", "ECG", "ECP", "ECM", "LAC", "CAC", "CC", "AD", "GJ", "GP",
-        "FB", "NC", "LP", "MP", "LC",
-    ];
     if let Some(inside) = after_ws.strip_prefix('(') {
-        if let Some(code) = ZA_COURTS.iter().find(|c| {
+        if let Some(code) = ZA_COURT_CODES.iter().find(|c| {
             inside.get(..c.len()).is_some_and(|s| s.eq_ignore_ascii_case(c) && inside[c.len()..].starts_with(')'))
         }) {
             return Some(start + 1 + code.len() + 1);
         }
     }
-    ZA_COURTS.iter()
+    ZA_COURT_CODES.iter()
         .find(|c| after_ws.strip_prefix(*c).is_some_and(|r| !r.starts_with(|ch: char| ch.is_ascii_alphanumeric())))
         .map(|c| start + c.len())
+}
+
+/// Extend year-led Commonwealth/South African reporter hits (`[1982] 1 MLJ 112 CA`,
+/// `[1960] MLJ 52 , PC`, `2017 (6) SA 435 GP`) across a trailing unparenthesized court suffix.
+pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usize) {
+    let Some((_, reason)) = anchor.family else { return };
+    if reason != "reporter_grammar" || anchor.span.end >= limit { return; }
+    let Some(reading) = anchor.reading.as_mut() else { return };
+    let is_target_rep = reading.fields.reporter.as_deref().is_some_and(|r| {
+        matches!(
+            r,
+            "MLJ" | "CLJ" | "AMR" | "MLRA" | "SLR" | "IRLR" | "ICR"
+                | "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch"
+                | "SA" | "SALR" | "SACR" | "BCLR" | "All SA"
+        )
+    });
+    if !is_target_rep || reading.court.is_some() || reading.fields.court_text.is_some() {
+        return;
+    }
+    let tail = value.get(anchor.span.end..limit.min(crate::text::line_window_end(value, anchor.span.end, 16))).unwrap_or("");
+    let no_comma = tail.trim_start_matches([' ', '\t']);
+    let (after, has_comma) = if let Some(after_comma) = no_comma.strip_prefix(',') {
+        (after_comma.trim_start_matches([' ', '\t']), true)
+    } else {
+        (no_comma, false)
+    };
+    let ws_before = tail.len() - after.len();
+    if ws_before == 0 { return; }
+    const EXTRA_CW_COURTS: &[&str] = &["F. C.", "F.C.", "EAT", "JSC", "CA", "PC", "FC", "SC", "HC", "HL"];
+    let Some((new_end, code)) = ZA_COURT_CODES.iter().chain(EXTRA_CW_COURTS.iter()).find_map(|&code| {
+        if has_comma && !matches!(code, "PC" | "EAT" | "F.C." | "F. C.") {
+            return None;
+        }
+        let rest = after.strip_prefix(code)?;
+        (!rest.starts_with(|c: char| c.is_ascii_alphanumeric())).then_some((anchor.span.end + ws_before + code.len(), code))
+    }) else { return };
+    anchor.span.end = new_end;
+    reading.fields.court_text = Some(code.to_owned());
+    reading.court = Some(code.to_owned());
 }
 
 /// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket

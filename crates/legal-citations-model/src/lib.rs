@@ -219,7 +219,8 @@ impl PinpointKind {
             b"section" | b"sections" => Self::Section,
             b"subsection" | b"subsections" | b"sub-section" | b"sub-sections" => Self::Subsection,
             b"article" | b"articles" => Self::Article,
-            b"rule" | b"rules" | b"subrule" | b"subrules" | b"sub-rule" | b"sub-rules" => Self::Rule,
+            b"rule" | b"rules" | b"subrule" | b"subrules" | b"sub-rule" | b"sub-rules"
+            | b"by-law" | b"by-laws" | b"bylaw" | b"bylaws" => Self::Rule,
             b"note" | b"notes" | b"footnote" | b"footnotes" => Self::Footnote,
             b"clause" | b"clauses" | b"subclause" | b"subclauses" | b"sub-clause" | b"sub-clauses" => Self::Clause,
             b"schedule" | b"schedules" | b"annex" | b"annexe" | b"annexes" => Self::Schedule,
