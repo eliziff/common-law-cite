@@ -104,7 +104,7 @@ pub(crate) fn defined_short_form(text: &str) -> Option<&str> {
     let text = text.trim();
     // "hereinafter the X or Y (Z) ..." defines X first, and the whole
     // parenthetical remains the printed definition.
-    let primary = if text.starts_with("hereinafter ") || text.starts_with("hereafter ") {
+    let primary = if crate::text::starts_ascii_ci(text, &["hereinafter ", "hereafter ", "referred to as ", "cited as "]) {
         text.split_once(" or ").map_or(text, |(first, _)| first)
     } else {
         text

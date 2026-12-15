@@ -1254,10 +1254,18 @@ impl<'a, 't> Resolver<'a, 't> {
         });
         if !is_bare_prov && !is_demonstrative {
             if let Some(style) = citation.style.as_ref() {
-                if let crate::authority_table::AliasLookup::Unique(auth) =
-                    self.resolve_table_alias(&style.text, citation.span.start, true, true)
-                {
-                    if fits(auth) { return Some(auth); }
+                let stripped = style.text.split_once(char::is_whitespace).and_then(|(head, rest)| {
+                    crate::text::matches_ascii_ci(head, &[
+                        "said", "same", "amended", "principal", "relevant", "governing",
+                        "applicable", "impugned", "present", "current",
+                    ]).then_some(rest.trim_start())
+                });
+                for candidate_name in std::iter::once(style.text.as_str()).chain(stripped) {
+                    if let crate::authority_table::AliasLookup::Unique(auth) =
+                        self.resolve_table_alias(candidate_name, citation.span.start, true, true)
+                    {
+                        if fits(auth) { return Some(auth); }
+                    }
                 }
             }
         }

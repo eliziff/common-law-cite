@@ -1473,6 +1473,32 @@ fn ascending_legislative_pins_pre_of_modifiers_and_re_ex_parte_styles() {
     assert_eq!(smith.fields.pin_cite.as_ref().map(|p| p.text.as_str()), Some("at para 5"));
 }
 
+#[test]
+fn defined_term_leadins_statute_acronyms_and_modified_bare_act_resolution() {
+    let text = concat!(
+        "Under the Fair Work Act 2009 (Cth), relief is available. ",
+        "Section 385 of the FWA governs unfair dismissal. ",
+        "See also Arbitration and Conciliation Act, 1996 (Hereinafter referred to as \"the Act\"). ",
+        "Section 34 of the said Act limits judicial intervention. ",
+        "See Malenki v. State, 2020 SCC 12 (cited as \"Malenki\"). ",
+        "In Malenki at para 4, the Court agreed."
+    );
+    let cites = cite(text);
+    let fwa_full = cites.iter().find(|c| c.span.text.contains("Fair Work Act 2009")).expect("FWA full");
+    let fwa_ref = cites.iter().find(|c| c.span.text == "Section 385 of the FWA").expect("FWA ref");
+    assert_eq!(fwa_ref.antecedent, Some(fwa_full.index), "FWA acronym should resolve to Fair Work Act 2009: {cites:#?}");
+
+    let arb_full = cites.iter().find(|c| c.span.text.contains("Arbitration and Conciliation Act")).expect("Arb full");
+    assert_eq!(arb_full.explicit_short_name.as_deref(), Some("the Act"));
+    let said_ref = cites.iter().find(|c| c.span.text == "Section 34 of the said Act").expect("said Act ref");
+    assert_eq!(said_ref.antecedent, Some(arb_full.index), "said Act should resolve to explicitly defined Act: {cites:#?}");
+
+    let malenki_full = cites.iter().find(|c| c.span.text == "2020 SCC 12").expect("Malenki full");
+    assert_eq!(malenki_full.explicit_short_name.as_deref(), Some("Malenki"));
+    let malenki_ref = cites.iter().find(|c| c.span.text.starts_with("Malenki")).expect("Malenki ref");
+    assert_eq!(malenki_ref.antecedent, Some(malenki_full.index));
+}
+
 
 
 

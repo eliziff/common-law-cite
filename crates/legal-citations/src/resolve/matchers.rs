@@ -714,7 +714,8 @@ impl<'a, 't> Resolver<'a, 't> {
                         has_other_sf = true;
                         explicit_sf |= sf.eq_ignore_ascii_case(hint_trimmed);
                     }
-                    style_word |= c.style.as_ref().is_some_and(|s| s.text.split_whitespace().any(|w| w.eq_ignore_ascii_case(hint_trimmed)));
+                    let title = c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str());
+                    style_word |= title.split_whitespace().any(|w| w.eq_ignore_ascii_case(hint_trimmed));
                 }
                 if !explicit_sf && !style_word && has_other_sf {
                     return (None, "bare_abbrev_hint");
@@ -862,11 +863,15 @@ impl<'a, 't> Resolver<'a, 't> {
             }
         }
         if (2..=8).contains(&hint.len()) && hint.chars().all(|c| c.is_ascii_uppercase()) {
+            let matches_acronym = |c: &Citation| {
+                c.authority.is_legislation()
+                    && (acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == hint
+                        || c.fields.instrument_title.as_deref().is_some_and(|t| acronym_of(t) == hint))
+            };
             if let UniqueAuth::One(authority) = collect_unique_auth(
-                self.citations.iter().enumerate()
-                    .filter(|&(_, c)| c.form == Form::Full && c.authority.is_legislation()
-                        && c.style.as_ref().is_some_and(|s| acronym_of(&s.text) == hint))
-                    .map(|(other, _)| self.full_authority[other]),
+                candidates.iter().copied()
+                    .filter(|&(_, other)| matches_acronym(&self.citations[other]))
+                    .map(|(auth, _)| auth),
             ) {
                 return (Some(authority), "acronym");
             }
