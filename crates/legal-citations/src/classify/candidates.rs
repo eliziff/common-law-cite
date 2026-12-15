@@ -9,6 +9,14 @@ pub(super) fn within(jurisdiction: &str, parent: &str) -> bool {
     jurisdiction == parent || jurisdiction.strip_prefix(parent).is_some_and(|rest| rest.starts_with('-'))
 }
 
+pub(super) fn compatible_jurisdiction(a: &str, b: &str) -> bool {
+    within(a, b) || within(b, a)
+}
+
+pub(super) fn interpretation(kind: &str, id: &str, canonical: String, jurisdiction: Option<String>) -> crate::Interpretation {
+    crate::Interpretation { kind: kind.into(), id: id.into(), canonical, jurisdiction, selected: false, reason: String::new() }
+}
+
 pub(super) fn priority(jurisdiction: Option<&str>, options: &crate::Options) -> usize {
     options.jurisdiction_priority.iter().position(|preferred| {
         jurisdiction.is_some_and(|jurisdiction| within(jurisdiction, preferred))
@@ -61,9 +69,7 @@ pub(crate) fn reporter_supports_court(reporter: Reporter, court: Court) -> bool 
     if !reporter.courts().is_empty() {
         return reporter.courts().iter().any(|id| id == court.id());
     }
-    reporter.jurisdiction().is_none_or(|jurisdiction| {
-        within(court.jurisdiction(), jurisdiction) || within(jurisdiction, court.jurisdiction())
-    })
+    reporter.jurisdiction().is_none_or(|jurisdiction| compatible_jurisdiction(court.jurisdiction(), jurisdiction))
 }
 
 /// The reason a citation the registry places only in jurisdictions the reading leaves out carries; it is not read
@@ -96,7 +102,6 @@ pub(super) fn select(
         reading.reason = if scores[at].is_none() { match context {
             Some("explicit_court") => "court_conflict",
             Some("observed_alias") => "observed_alias_conflict",
-            Some("citation_grammar") => "citation_form_conflict",
             _ => "jurisdiction_conflict",
         } }
             else if !reading.selected { "alternative" }
@@ -124,9 +129,10 @@ pub(super) fn court_score(court: Court, surface: &str, reading: &Reading, neutra
     explicit: Option<&[Court]>, reporter: Option<Reporter>, options: &crate::Options) -> Option<Score> {
     if !options.reads_jurisdiction(Some(court.jurisdiction())) { return None; }
     if explicit.is_some_and(|written| !written.iter().any(|candidate| candidate.id() == court.id())) { return None; }
-    if reporter.map_or_else(|| reading.jurisdiction.as_deref().is_some_and(|jurisdiction|
-        !within(court.jurisdiction(), jurisdiction) && !within(jurisdiction, court.jurisdiction())),
-        |reporter| !reporter_supports_court(reporter, court)) { return None; }
+    if reporter.map_or_else(
+        || reading.jurisdiction.as_deref().is_some_and(|j| !compatible_jurisdiction(court.jurisdiction(), j)),
+        |reporter| !reporter_supports_court(reporter, court),
+    ) { return None; }
     // A neutral citation is written as its court's jurisdiction writes them: a Canadian one never brackets its year
     // ("2020 FCA 5"), a Commonwealth one does ("[2020] FCA 5"). Where the identifier is several courts' and one
     // of them writes the form, a court that does not is no reading of it, whatever the jurisdictions' order.
@@ -173,10 +179,11 @@ pub(super) fn court_for(
             return Some(*only);
         }
     }
-    let readings = candidates.iter().map(|court| crate::Interpretation {
-        kind: "court".into(), id: court.id().to_owned(), canonical: court.neutral().first().map_or_else(|| surface.to_owned(), str::to_owned),
-        jurisdiction: Some(court.jurisdiction().to_owned()), selected: false, reason: String::new(),
-    }).collect();
+    let readings = candidates.iter().map(|court| interpretation(
+        "court", court.id(),
+        court.neutral().first().map_or_else(|| surface.to_owned(), str::to_owned),
+        Some(court.jurisdiction().to_owned()),
+    )).collect();
     let mut scores = candidates.iter().map(|court| court_score(*court, surface, reading, neutral,
         explicit, reporter, options)).collect::<Vec<_>>();
     // A neutral citation names its court. A parenthetical after it that names none of its courts belongs to
@@ -193,10 +200,6 @@ pub(super) fn court_for(
     select(citation, readings, scores, context).map(|at| candidates[at])
 }
 
-pub(super) fn reporter_candidates(surface: &str, _fields: &Fields) -> Vec<(Reporter, &'static str)> {
-    registry().reporters_by_surface(surface)
-}
-
 /// `surface` without a trailing ordinal series ("SCLR (2d)" -> "SCLR"), or all of it where it has none.
 pub(super) fn journal_base(surface: &str) -> &str {
     static SERIES: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
@@ -209,10 +212,6 @@ pub(super) fn series_journal(surface: &str) -> Option<Journal> {
     let base = journal_base(surface);
     let journals = if base.len() < surface.len() { registry().journals_by_surface(base) } else { Default::default() };
     (journals.len() == 1).then(|| journals[0])
-}
-
-pub(super) fn journal_candidates(surface: &str, _fields: &Fields) -> Vec<Journal> {
-    registry().journals_by_surface(surface)
 }
 
 /// Whether a reporter ran in `year`: from its first edition's start, where every edition gives one, to its last
@@ -318,8 +317,7 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
     // Prefer an exact dotted reporter to its undotted homonym when no year brackets are present.
     let variant = fold(canonical) != fold(surface);
     let punctuation_mismatch = open.is_none() && surface.contains('.') && (variant || !canonical.contains('.'));
-    if jurisdiction.zip(reporter.jurisdiction()).is_some_and(|(written, candidate)|
-        !within(written, candidate) && !within(candidate, written)) { return None; }
+    if jurisdiction.zip(reporter.jurisdiction()).is_some_and(|(w, c)| !compatible_jurisdiction(w, c)) { return None; }
     if explicit.is_some_and(|courts| !courts.iter().any(|court| reporter_supports_court(reporter, *court))) { return None; }
     if observed.is_some_and(|court| !reporter_supports_court(reporter, court)) { return None; }
     if !options.reads_jurisdiction(reporter.jurisdiction()) { return None; }
@@ -348,60 +346,34 @@ pub(super) fn reporter_for(
     options: &crate::Options,
     precomputed_explicit: Option<&[Court]>,
 ) -> (Option<(Reporter, String)>, Option<crate::registry::Court>) {
-    // Custom source grammars can recognize spellings beyond a literal alias.
-    // Their edition records identify candidates without parsing the text again.
-    let candidates = reporter_candidates(surface, fields);
+    let candidates = registry().reporters_by_surface(surface);
     mark_not_read(citation, options, candidates.iter().map(|(reporter, _)| reporter.jurisdiction()));
-    let source_captured = false;
     // A written court rules reporters out only where it is one of theirs: one the registry places with none of them
     // ("(C.A.)", read only as US courts, after "79 B.C.L.R. (2d) 360") says nothing of which it is.
     let explicit = precomputed_explicit.filter(|courts| candidates.iter()
         .any(|(reporter, _)| courts.iter().any(|court| reporter_supports_court(*reporter, *court))));
     let ca_possible = options.reads_jurisdiction(Some("ca"))
         || candidates.iter().any(|(reporter, _)| reporter.jurisdiction().is_some_and(|j| within(j, "ca")));
-    let raw_observed = if ca_possible {
-        crate::aliases::observed_court(citation)
-    } else {
-        None
-    };
-    let observed = raw_observed.filter(|court| {
+    let observed = ca_possible.then(|| crate::aliases::observed_court(citation)).flatten().filter(|court| {
         let supported = candidates.iter().any(|(reporter, _)| reporter_supports_court(*reporter, *court));
         if !supported { citation.reasons.push("observed_alias_conflict".to_owned()); }
         supported
     });
-    let bracketed = open == Some("[") || citation.span.text.trim_start().starts_with('[');
+    let ctx = ReporterScoreContext {
+        surface, open, fields, jurisdiction, explicit, observed, options,
+        bracketed: open == Some("[") || citation.span.text.trim_start().starts_with('['),
+    };
     if let [(reporter, canonical)] = candidates.as_slice() {
-        let ctx = ReporterScoreContext {
-            surface,
-            open,
-            fields,
-            jurisdiction,
-            explicit,
-            observed,
-            bracketed,
-            options,
-        };
         if reporter_score(*reporter, canonical, &ctx).is_some() {
             return (Some((*reporter, (*canonical).to_owned())), observed);
         }
     }
-    let readings = candidates.iter().map(|(reporter, canonical)| crate::Interpretation {
-        kind: "reporter".into(), id: reporter.id().to_owned(), canonical: (*canonical).to_owned(),
-        jurisdiction: reporter.jurisdiction().map(str::to_owned), selected: false, reason: String::new(),
-    }).collect();
-    let mut scores = candidates.iter().map(|(reporter, canonical)| {
-        let ctx = ReporterScoreContext {
-            surface,
-            open,
-            fields,
-            jurisdiction,
-            explicit,
-            observed,
-            bracketed,
-            options,
-        };
-        reporter_score(*reporter, canonical, &ctx)
-    }).collect::<Vec<_>>();
+    let readings = candidates.iter().map(|(reporter, canonical)| interpretation(
+        "reporter", reporter.id(), (*canonical).to_owned(), reporter.jurisdiction().map(str::to_owned),
+    )).collect();
+    let mut scores = candidates.iter()
+        .map(|(reporter, canonical)| reporter_score(*reporter, canonical, &ctx))
+        .collect::<Vec<_>>();
     // The citation's year is the text's own evidence and outranks the setting: a reporter whose run (all its editions)
     // does not hold it is no reading where another's does ("12 B.R. 45 (1981)" is not Quebec's King's Bench reports,
     // which ended in 1966).
@@ -414,8 +386,7 @@ pub(super) fn reporter_for(
     let by_year: Vec<String> = candidates.iter().filter(|(reporter, canonical)| options.year_runs
         && year_contradicts(*reporter, canonical, fields)).map(|(reporter, _)| reporter.id().to_owned()).collect();
     let chosen = select(citation, readings, scores, explicit.as_ref().map(|_| "explicit_court")
-        .or(observed.map(|_| "observed_alias"))
-        .or(source_captured.then_some("citation_grammar"))).map(|at| (candidates[at].0, candidates[at].1.to_owned()));
+        .or(observed.map(|_| "observed_alias"))).map(|at| (candidates[at].0, candidates[at].1.to_owned()));
     for reading in citation.interpretations.iter_mut().filter(|reading| reading.kind == "reporter" && by_year.contains(&reading.id)) {
         reading.reason = "year_outside_run".to_owned();
     }
@@ -423,8 +394,7 @@ pub(super) fn reporter_for(
 }
 
 pub(super) fn journal_score(entry: Journal, fields: &Fields, jurisdiction: Option<&str>, options: &crate::Options) -> Option<Score> {
-    if jurisdiction.zip(entry.jurisdiction()).is_some_and(|(written, candidate)|
-        !within(written, candidate) && !within(candidate, written)) { return None; }
+    if jurisdiction.zip(entry.jurisdiction()).is_some_and(|(w, c)| !compatible_jurisdiction(w, c)) { return None; }
     if !options.reads_jurisdiction(entry.jurisdiction()) { return None; }
     // An article's year is its volume's ([`crate::Options::year_runs`]).
     if options.year_runs && year_of(fields).is_some_and(|year|

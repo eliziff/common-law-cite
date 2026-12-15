@@ -84,11 +84,11 @@ impl Reading {
         }
     }
     pub(super) fn new(authority: Authority, format: Option<Format>, reason: &'static str) -> Self {
-        Self {
-            authority: Some(authority),
-            format,
-            reason,
-            ..Self::default()
+        Self { authority: Some(authority), format, reason, ..Self::default() }
+    }
+    pub(super) fn set_jurisdiction(&mut self, jurisdiction: Option<&str>) {
+        if let Some(jurisdiction) = jurisdiction {
+            self.jurisdiction.get_or_insert_with(|| jurisdiction.to_owned());
         }
     }
 }
@@ -102,52 +102,43 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
     let core_court = reading.court.is_some();
     if let Some(surface) = reading.court.take() {
         if let Some(found) = court_for(&surface, reading, true, citation, options, &courts) {
-            reading.jurisdiction.get_or_insert_with(|| found.jurisdiction().to_owned());
-            court = Some(CourtRef {
-                id: found.id().to_owned(),
-                text: surface,
-            });
+            reading.set_jurisdiction(Some(found.jurisdiction()));
+            court = Some(CourtRef { id: found.id().to_owned(), text: surface });
         } else if registry.courts_by_surface(&surface).is_empty() {
             citation.reasons.push("unverified_court".to_owned());
         }
     }
-    let fields = &mut reading.fields;
     if reading.authority == Some(Authority::Journal) {
-        let surface = fields.reporter.clone().unwrap_or_default();
-        let candidates = journal_candidates(&surface, fields);
+        let surface = reading.fields.reporter.clone().unwrap_or_default();
+        let candidates = registry.journals_by_surface(&surface);
         // A journal printed with its series ("(2012), 57 SCLR (2d) 111"): the journal the registry knows without the
         // series, the series kept in its name.
         if candidates.is_empty() {
             if let Some(journal) = series_journal(&surface) {
-                fields.reporter_canonical = Some(format!("{} {}", journal.abbreviation(), surface[journal_base(&surface).len()..].trim()));
-                if let Some(jurisdiction) = journal.jurisdiction() {
-                    reading.jurisdiction.get_or_insert_with(|| jurisdiction.to_owned());
-                }
+                reading.fields.reporter_canonical = Some(format!("{} {}", journal.abbreviation(), surface[journal_base(&surface).len()..].trim()));
+                reading.set_jurisdiction(journal.jurisdiction());
             }
         }
         mark_not_read(citation, options, candidates.iter().map(|entry| entry.jurisdiction()));
-        let readings = candidates.iter().map(|entry| crate::Interpretation {
-            kind: "journal".into(), id: entry.id().to_owned(), canonical: entry.abbreviation().to_owned(),
-            jurisdiction: entry.jurisdiction().map(str::to_owned), selected: false, reason: String::new(),
-        }).collect();
-        let scores = candidates.iter().map(|entry| journal_score(*entry, fields,
+        let readings = candidates.iter().map(|entry| interpretation(
+            "journal", entry.id(), entry.abbreviation().to_owned(), entry.jurisdiction().map(str::to_owned),
+        )).collect();
+        let scores = candidates.iter().map(|entry| journal_score(*entry, &reading.fields,
             reading.jurisdiction.as_deref(), options)).collect();
         if let Some(journal) = select(citation, readings, scores,
             reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at]) {
-            fields.reporter_canonical = Some(journal.abbreviation().to_owned());
-            if let Some(jurisdiction) = journal.jurisdiction() {
-                reading.jurisdiction.get_or_insert_with(|| jurisdiction.to_owned());
-            }
+            reading.fields.reporter_canonical = Some(journal.abbreviation().to_owned());
+            reading.set_jurisdiction(journal.jurisdiction());
         }
-    } else if let Some(surface) = fields.reporter.clone() {
+    } else if let Some(surface) = reading.fields.reporter.clone() {
         // Quicklaw is catalogued with its number marker (`OJ No`).
         let lookup = if reading.format == Some(Format::Database)
             && registry.reporters_by_surface(&surface).is_empty()
         { format!("{surface} No") } else { surface.clone() };
-        let (found, observed_alias) = reporter_for(&lookup, reading.open.as_deref(), fields,
+        let (found, observed_alias) = reporter_for(&lookup, reading.open.as_deref(), &reading.fields,
             reading.jurisdiction.as_deref(), citation, options, courts.common.as_deref());
         if let Some((reporter, canonical)) = found {
-            if let Some(volume) = fields.volume.as_deref().filter(|volume| volume.len() == 2) {
+            if let Some(volume) = reading.fields.volume.as_deref().filter(|volume| volume.len() == 2) {
                 if let Some(edition) = reporter.editions().iter().find(|edition| edition.abbreviation() == canonical) {
                     let years: std::collections::BTreeSet<_> = edition.numbering().iter().filter_map(|period| {
                         let year = period.short_year_century()? + volume.parse::<u16>().ok()?;
@@ -155,28 +146,26 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
                             && period.end().is_some_and(|end| year <= end)).then_some(year)
                     }).collect();
                     if years.len() == 1 {
-                        fields.year = years.first().map(u16::to_string);
-                        fields.volume = None;
+                        reading.fields.year = years.first().map(u16::to_string);
+                        reading.fields.volume = None;
                     }
                 }
             }
-            fields.reporter_canonical = Some(canonical);
-            fields.reporter_id = Some(reporter.id().to_owned());
-            if let Some(jurisdiction) = reporter.jurisdiction() {
-                reading.jurisdiction.get_or_insert_with(|| jurisdiction.to_owned());
-            }
+            reading.fields.reporter_canonical = Some(canonical);
+            reading.fields.reporter_id = Some(reporter.id().to_owned());
+            reading.set_jurisdiction(reporter.jurisdiction());
             if reporter.kind() == ReporterKind::Database {
                 if reading.format == Some(Format::Reporter) {
                     reading.format = Some(Format::Database);
-                    fields.number = fields.number.take().or_else(|| fields.page.clone());
+                    reading.fields.number = reading.fields.number.take().or_else(|| reading.fields.page.clone());
                 }
                 // The reporter grammar captures a database's written citation
                 // year as its volume. Keep that year before a later decision-
                 // date parenthetical (which may name a different year).
                 if reading.format == Some(Format::Database) {
-                    fields.year = fields.volume.as_deref()
+                    reading.fields.year = reading.fields.volume.as_deref()
                         .filter(|volume| volume.len() == 4 && volume.bytes().all(|byte| byte.is_ascii_digit()))
-                        .map(str::to_owned).or(fields.year.take());
+                        .map(str::to_owned).or(reading.fields.year.take());
                 }
             }
             if court.is_none() && reading.authority == Some(Authority::Case) && courts.common.is_none() {
@@ -197,7 +186,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             let candidates = registry.reporters_by_surface(&surface);
             if let Some((_, canonical)) = candidates.first() {
                 if candidates.iter().all(|(_, other)| other == canonical) {
-                    fields.reporter_canonical = Some((*canonical).to_owned());
+                    reading.fields.reporter_canonical = Some((*canonical).to_owned());
                 }
             }
         }
@@ -206,21 +195,18 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
         reading.format,
         Some(Format::StatuteVolume | Format::RegulationSeries | Format::Code)
     ) {
-        let candidates = fields.series.as_deref().map(|surface| registry.series_candidates(surface)).unwrap_or_default();
+        let candidates = reading.fields.series.as_deref().map(|surface| registry.series_candidates(surface)).unwrap_or_default();
         mark_not_read(citation, options, candidates.iter().map(|entry| Some(entry.jurisdiction())));
-        let readings = candidates.iter().map(|entry| crate::Interpretation {
-            kind: "series".into(), id: entry.id().to_owned(), canonical: entry.abbreviation().to_owned(),
-            jurisdiction: Some(entry.jurisdiction().to_owned()), selected: false, reason: String::new(),
-        }).collect();
+        let readings = candidates.iter().map(|entry| interpretation(
+            "series", entry.id(), entry.abbreviation().to_owned(), Some(entry.jurisdiction().to_owned()),
+        )).collect();
         let scores = candidates.iter().map(|entry| {
             if !options.reads_jurisdiction(Some(entry.jurisdiction())) { return None; }
-            if reading.jurisdiction.as_deref().is_some_and(|written| {
-                !within(written, entry.jurisdiction()) && !within(entry.jurisdiction(), written)
-            }) { return None; }
+            if reading.jurisdiction.as_deref().is_some_and(|w| !compatible_jurisdiction(w, entry.jurisdiction())) { return None; }
             Some((false, priority(Some(entry.jurisdiction()), options), false, false, false, false, false))
         }).collect();
         if let Some(series) = select(citation, readings, scores, reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at]) {
-            reading.jurisdiction.get_or_insert_with(|| series.jurisdiction().to_owned());
+            reading.set_jurisdiction(Some(series.jurisdiction()));
             if series.language() == Some("fr") {
                 reading.language = Some("fr");
             }
@@ -259,14 +245,13 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     reported.reason = "reporter_grammar";
     let Some(court_surface) = neutral.court.clone() else { return reading; };
     let Some(publication_surface) = reported.fields.reporter.clone() else { return reading; };
-    let _source = &reading.fields;
     let written_jurisdiction = reading.jurisdiction.as_deref();
     neutral.jurisdiction.clone_from(&reading.jurisdiction);
     let mut publication_fields = reported.fields.clone();
     publication_fields.year = publication_fields.year.or_else(|| citation.fields.year.clone());
     let courts = registry().courts_by_surface(&court_surface);
-    let reporters = reporter_candidates(&publication_surface, &publication_fields);
-    let journals = journal_candidates(&publication_surface, &publication_fields);
+    let reporters = registry().reporters_by_surface(&publication_surface);
+    let journals = registry().journals_by_surface(&publication_surface);
     if courts.is_empty() || (reporters.is_empty() && journals.is_empty()) { return reading; }
 
     let explicit = explicit_courts(citation);
@@ -278,20 +263,19 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
     let publication_form = !neutral.bracketed;
     let published = |(unnamed, priority, contradicted, period, variant, form, verified): Score|
         (unnamed, priority, contradicted, period, variant, form || publication_form, verified);
-    let reported_bracketed = reported.open.as_deref() == Some("[") || citation.span.text.trim_start().starts_with('[');
-    let reporter_rank = reporters.iter().filter_map(|(reporter, canonical)| {
-        let ctx = ReporterScoreContext {
-            surface: &publication_surface,
-            open: reported.open.as_deref(),
-            fields: &publication_fields,
-            jurisdiction: written_jurisdiction,
-            explicit: explicit.as_deref(),
-            observed,
-            bracketed: reported_bracketed,
-            options,
-        };
-        reporter_score(*reporter, canonical, &ctx).map(published)
-    }).min();
+    let reporter_ctx = ReporterScoreContext {
+        surface: &publication_surface,
+        open: reported.open.as_deref(),
+        fields: &publication_fields,
+        jurisdiction: written_jurisdiction,
+        explicit: explicit.as_deref(),
+        observed,
+        bracketed: reported.open.as_deref() == Some("[") || citation.span.text.trim_start().starts_with('['),
+        options,
+    };
+    let reporter_rank = reporters.iter()
+        .filter_map(|(reporter, canonical)| reporter_score(*reporter, canonical, &reporter_ctx).map(published))
+        .min();
     let journal_rank = if explicit.is_some() { None } else {
         journals.iter().filter_map(|journal| journal_score(*journal, &publication_fields,
             written_jurisdiction, options).map(published)).min()
@@ -314,10 +298,7 @@ fn competing_family(citation: &mut Citation, reading: Reading, options: &crate::
         if !available { continue; }
         alternatives.push(next);
         scores.push(score);
-        interpretations.push(crate::Interpretation {
-            kind: "family".into(), id: kind.into(), canonical: surface.to_string(),
-            jurisdiction, selected: false, reason: String::new(),
-        });
+        interpretations.push(interpretation("family", kind, surface.to_string(), jurisdiction));
     }
     let chosen = select(citation, interpretations, scores,
         explicit.as_ref().map(|_| "explicit_court")

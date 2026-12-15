@@ -232,19 +232,13 @@ fn unreported(core: &str) -> Option<Reading> {
 
 fn numberless_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading> {
     let surface = get("court")?;
-    let registry = registry();
-    if !registry.has_court_surface(&surface) || verified_publication(&surface) != (false, false) {
+    if !registry().has_court_surface(&surface) || verified_publication(&surface) != (false, false) {
         return None;
     }
     let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
     reading.fields.year = get("year");
     reading.court = Some(surface);
     Some(reading)
-}
-
-/// A neutral citation written without its decision number: a registered court's year, an unreported decision.
-fn numberless(core: &str) -> Option<Reading> {
-    with_whole(&NUMBERLESS, core, |g| numberless_from_groups(&g)).flatten()
 }
 
 pub(crate) fn is_command_paper(text: &str) -> bool {
@@ -491,11 +485,17 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" => parse_za_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
-        "ng_part_reports_grammar" => parse_ng_part_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
-        "in_reports_grammar" => parse_in_reports(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
-        "ph_statute_grammar" => parse_ph_statute(core, authority, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
-        "foreign_court_grammar" => parse_ecli(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed))),
+        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar"
+        | "ph_statute_grammar" | "foreign_court_grammar" => {
+            let parsed = match reason {
+                "za_reports_grammar" => parse_za_reports(core),
+                "ng_part_reports_grammar" => parse_ng_part_reports(core),
+                "in_reports_grammar" => parse_in_reports(core, reason),
+                "ph_statute_grammar" => parse_ph_statute(core, authority, reason),
+                _ => parse_ecli(core, reason),
+            };
+            parsed.or_else(|| Some(Reading::plain(authority, reason, relaxed)))
+        }
         // Forms that still read from core/registry in `read()`:
         "reporter_grammar" | "journal_grammar" | "neutral_grammar" | "neutral_colon_grammar"
         | "ca_statute_grammar" | "database_grammar" | "treaty_grammar" | "constitution_name_grammar"
@@ -523,20 +523,16 @@ fn book_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
         if let Some((city, rest)) = city_comma.as_deref().and_then(|raw| raw.split_once(',')) {
             fields.place = Some(city.trim().to_owned());
             fields.publisher = rest.split(',').next().map(|value| value.trim().to_owned());
+        } else if fields.place.is_none() && imprint.contains(':') {
+            let (place, publisher) = imprint.split_once(':').unwrap();
+            fields.place = Some(place.trim().to_owned());
+            fields.publisher = publisher.split(',').next().map(|value| value.trim().to_owned());
         } else {
-            let publisher = imprint
+            fields.publisher = imprint
                 .split([',', ';'])
                 .map(str::trim)
                 .find(|part| !part.is_empty() && !part.chars().all(|character| character.is_ascii_digit()))
                 .map(str::to_owned);
-            if fields.place.is_some() {
-                fields.publisher = publisher;
-            } else if let Some((place, publisher)) = imprint.split_once(':') {
-                fields.place = Some(place.trim().to_owned());
-                fields.publisher = publisher.split(',').next().map(|value| value.trim().to_owned());
-            } else {
-                fields.publisher = publisher;
-            }
         }
     } else if let Some(year) = get("collection_year") {
         fields.year = Some(year);
@@ -784,11 +780,11 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
 }
 
 /// Shared reading builder for regional report regexes capturing `year`, `vol`/`vol_bare`, `rep`, `page`, and optional `open`.
-fn report_caps_reading(caps: &Captures<'_>, year_group: &str, reason: &'static str, jurisdiction: &str) -> Reading {
+fn report_caps_reading(caps: &Captures<'_>, reason: &'static str, jurisdiction: &str) -> Reading {
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
     reading.open = group(caps, "open");
     reading.bracketed = reading.open.as_deref() == Some("[");
-    reading.fields.year = group(caps, year_group).or_else(|| group(caps, "year2"));
+    reading.fields.year = group(caps, "year").or_else(|| group(caps, "year2"));
     reading.fields.volume = group(caps, "vol").or_else(|| group(caps, "vol_bare"));
     reading.fields.reporter = group(caps, "rep").or_else(|| group(caps, "ilr_court").map(|c| format!("ILR {c}")));
     reading.fields.page = group(caps, "page");
@@ -801,7 +797,7 @@ fn parse_za_reports(core: &str) -> Option<Reading> {
     let caps = crate::text::re_static!(
         r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*(?:\((?P<vol>\d{1,2})\)|(?P<vol_bare>\d{1,2}))\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+\(?(?P<court>[A-Za-z]{2,6})\)?)?$"
     ).captures(core.trim())?;
-    let mut reading = report_caps_reading(&caps, "year", "za_reports_grammar", "za");
+    let mut reading = report_caps_reading(&caps, "za_reports_grammar", "za");
     reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_ascii_uppercase());
     reading.court = reading.fields.court_text.clone();
     Some(reading)
@@ -812,7 +808,7 @@ fn parse_ng_part_reports(core: &str) -> Option<Reading> {
     let caps = crate::text::re_static!(
         r"^(?P<open>[\[(])(?P<year>(?:19|20)\d{2})[\])]\s*(?:(?P<vol>\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s+)?(?P<rep>(?:All|ALL)\s+FWLR|FWLR|NWLR|N\.?L\.?L\.?R\.?|S\.?C\.?N\.?J\.?|All\s+NLR|MJSC|S\.?C\.?)\s*\((?:[Pp][Tt]\.?|[Pp]art)\s*(?:\d{1,4}|[IVX]{1,4})\)\s*(?:(?:[Pp]g?|[Pp]age)\.?\s*)?(?P<page>\d{1,5})$"
     ).captures(core.trim())?;
-    Some(report_caps_reading(&caps, "year", "ng_part_reports_grammar", "ng"))
+    Some(report_caps_reading(&caps, "ng_part_reports_grammar", "ng"))
 }
 
 /// Parse `AIR <year> <court> [page] <num>` and `[(YYYY)] ILR [vol] <Court> <page>` reports.
@@ -820,7 +816,7 @@ fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     if let Some(caps) = crate::text::re_static!(
         r"^(?:\((?P<year>(?:18|19|20)\d{2})\)\s+)?I\.?L\.?R\.?\s+(?:\((?P<year2>(?:18|19|20)\d{2})\)\s+|(?P<vol>\d{1,4})\s+)?(?P<ilr_court>[A-Za-z. ]{2,16})\s+(?P<page>\d{1,5})$"
     ).captures(core.trim()) {
-        return Some(report_caps_reading(&caps, "year", reason, "in"));
+        return Some(report_caps_reading(&caps, reason, "in"));
     }
     let mut parts = core.split_whitespace();
     if !parts.next().is_some_and(|w| w.eq_ignore_ascii_case("air")) { return None; }
@@ -915,7 +911,7 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
         if let Some(reading) = publication(reason == "journal_grammar") { return Some(reading); }
     }
     match reason {
-        "unreported_grammar" => return unreported(core).or_else(|| numberless(core)),
+        "unreported_grammar" => return unreported(core).or_else(|| with_whole(&NUMBERLESS, core, |g| numberless_from_groups(&g)).flatten()),
         "neutral_colon_grammar" => return neutral(core),
         "book_grammar" => return book(core),
         "article_grammar" => return neutral(core).or_else(|| journal_article(core)).or_else(|| publication(true)),
