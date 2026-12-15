@@ -104,14 +104,15 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
         gap.contains(',')
             || previous.full_span.text.trim_end().ends_with(',')
             || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
-    } else if gap.contains('\n') {
+    } else if gap.contains("\n\n") {
         false
     } else {
-        // Same-line semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), slash, or parenthesized parallel.
+        // Semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), equals (`AIR 2005 SC 1 = (2005) 3 SCC 1`), slash, or parenthesized parallel.
         ((previous.style.is_some() || previous.parallel_group.is_some())
             && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';') && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
             || gap.chars().all(|c| c == ':' || c.is_whitespace())
             || gap.chars().all(|c| c == '/' || c.is_whitespace())
+            || gap.chars().all(|c| c == '=' || c.is_whitespace())
             || (gap.trim() == "(" && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(')')))
     };
     gap_ok && !distinct(previous, current)

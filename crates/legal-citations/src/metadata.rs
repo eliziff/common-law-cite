@@ -1786,10 +1786,25 @@ fn relation(phrase: &str) -> &'static str {
             _ => "appeal_dismissed",
         };
     }
-    if crate::text::starts_ascii_ci(trimmed, &["cert"]) {
+    if crate::text::starts_ascii_ci(trimmed, &["cert", "writ of cert"]) {
         return if last.eq_ignore_ascii_case("granted") { "cert_granted" }
         else if last.eq_ignore_ascii_case("dismissed") { "cert_dismissed" }
         else { "cert_denied" };
+    }
+    if crate::text::starts_ascii_ci(trimmed, &["reh"]) {
+        return if last.eq_ignore_ascii_case("granted") { "rehearing_granted" } else { "rehearing_denied" };
+    }
+    if crate::text::starts_ascii_ci(trimmed, &["on appeal"]) {
+        return "on_appeal";
+    }
+    if crate::text::starts_ascii_ci(trimmed, &["set aside", "quashed", "overturned"]) {
+        return "reversed";
+    }
+    if crate::text::starts_ascii_ci(trimmed, &["upheld"]) {
+        return "affirmed";
+    }
+    if crate::text::starts_ascii_ci(trimmed, &["disapproved"]) {
+        return "disapproved";
     }
     let ing = first.as_bytes().last().is_some_and(|b| matches!(b, b'g' | b'G'));
     for &(prefix, active, passive) in &[
@@ -1820,7 +1835,7 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
         return None;
     }
     let reaches = |gap: &str, end: usize| gap[end..]
-        .trim_matches(|character: char| javascript_whitespace(character) || character == ',').is_empty();
+        .trim_matches(|character: char| javascript_whitespace(character) || matches!(character, ',' | ':' | '(')).is_empty();
     let head_end = crate::text::window_end(whole, 0, 160);
     // A phrase may also follow the citation's pinpoint, a book tab or an opening parenthesis, as
     // long as it introduces the next citation: "…at para 32, BOA TAB 8, aff'd in 2010 ABCA 191",
@@ -1858,9 +1873,7 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
         .map(|court| court.end() + 1)
         .or_else(|| captures.name("qualifier").map(|qualifier| qualifier.end()))
         .unwrap_or(phrase.end());
-    let reaches_next = gap[matched.end()..]
-        .trim_matches(|character: char| javascript_whitespace(character) || character == ',')
-        .is_empty();
+    let reaches_next = reaches(gap, matched.end());
     Some((
         History {
             relation: relation(phrase.as_str()).to_owned(),

@@ -1499,6 +1499,33 @@ fn defined_term_leadins_statute_acronyms_and_modified_bare_act_resolution() {
     assert_eq!(malenki_ref.antecedent, Some(malenki_full.index));
 }
 
+#[test]
+fn subsequent_history_relations_and_single_party_and_equals_parallel_clustering() {
+    let text = concat!(
+        "See Smith v Jones, [2010] EWHC 123 (QB), upheld by the Court of Appeal ([2011] EWCA Civ 456). ",
+        "See Brown v Board, 500 U.S. 100 (1991), writ of certiorari denied, 502 U.S. 200 (1992). ",
+        "See Re Bolton; Ex parte Beane (1987) 162 CLR 514 and later Re Bolton; Ex parte Beane [1987] HCA 12. ",
+        "See Kumar v State, AIR 2005 SC 123 = (2005) 3 SCC 456."
+    );
+    let cites = cite(text);
+    let ewhc = cites.iter().find(|c| c.span.text.contains("EWHC")).expect("EWHC");
+    let ewca = cites.iter().find(|c| c.span.text.contains("EWCA")).expect("EWCA");
+    assert_eq!(ewhc.history.first().map(|h| (h.relation.as_str(), h.target)), Some(("affirmed", Some(ewca.index))), "{ewhc:#?}");
+
+    let brown = cites.iter().find(|c| c.span.text == "500 U.S. 100").expect("500 U.S. 100");
+    let cert = cites.iter().find(|c| c.span.text == "502 U.S. 200").expect("502 U.S. 200");
+    assert_eq!(brown.history.first().map(|h| (h.relation.as_str(), h.target)), Some(("cert_denied", Some(cert.index))), "{brown:#?}");
+
+    let clusters = legal_citations::resolve::authorities(&cites);
+    let bolton_clr = cites.iter().find(|c| c.span.text.contains("CLR")).expect("CLR").index;
+    let bolton_hca = cites.iter().find(|c| c.span.text.contains("HCA")).expect("HCA").index;
+    assert!(clusters.iter().any(|cl| cl.contains(&bolton_clr) && cl.contains(&bolton_hca)), "single-party repeat should cluster: {clusters:#?}");
+
+    let air = cites.iter().find(|c| c.span.text.contains("AIR")).expect("AIR");
+    let scc = cites.iter().find(|c| c.span.text.contains("SCC")).expect("SCC");
+    assert!(air.parallel_group.is_some() && air.parallel_group == scc.parallel_group, "`=` parallel should group: {air:#?} {scc:#?}");
+}
+
 
 
 

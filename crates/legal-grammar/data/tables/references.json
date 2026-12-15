@@ -5,6 +5,8 @@
     "ref_num": "\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?[a-z]?(?:\\s*\\([A-Za-z0-9]+\\))*)?",
     "ref_nums": "{{ref_num}}(?:\\s*(?:,|and|&)\\s*{{ref_num}})*",
     "ref_pin": "(?:at\\s+(?:para(?:graph)?s?\\.?|pp?\\.?|pages?)?\\s*{{ref_nums}}(?:ff)?|(?:para(?:graph)?s?\\.?|ss?\\.?|(?:sub)?sections?|arts?\\.?|articles?)\\s+{{ref_nums}}(?:ff)?)",
+    "history_relation": "aff['’]?d\\.?|aff['’]?g|affirmed|affirming|upheld|confirmed|approved|disapproved|rev['’]?d\\.?|rev['’]?g|reversed|reversing|overturned|quashed|set\\s+aside|var['’]?d\\.?|var['’]?g|varied|varying|modified|vacated|vacating|remanded|remanding|abrogated|abrogating|superseded|superseding|over-?ruled|overruling|leave(?:\\s+to\\s+appeal(?:\\s+to\\s+(?:the\\s+)?[A-Z][A-Za-z. ]{1,40}?)?)?\\s+(?:refused|ref['’]?d|denied|dismissed|granted|allowed)|appeal\\s+(?:dismissed|allowed|quashed|abandoned)|on\\s+appeal(?:\\s+from)?|(?:writ\\s+of\\s+)?cert(?:iorari|\\.)?\\s+(?:denied|granted|dismissed)|(?:reh['’]?g|rehearing)\\s+(?:denied|granted)|autorisation\\s+d['’]appel\\s+(?:à\\s+la\\s+(?:CSC|Cour\\s+suprême(?:\\s+du\\s+Canada)?)\\s+)?(?:refusée|accordée)|confirmé(?:e|s)?|infirmé(?:e|s)?|modifié(?:e|s)?|conf\\.|inf\\.",
+    "history_qualifier": "on\\s+other\\s+grounds(?:\\s+on\\s+appeal)?|on\\s+appeal(?:\\s+from)?|in\\s+part|sub\\s+nom\\.?\\s+[^,;]{1,80}?|(?:by|in)\\s+(?:the\\s+)?(?:(?:this|that)\\s+Court|Court\\s+of\\s+Appeal|Supreme\\s+Court|High\\s+Court|Federal\\s+Court|Full\\s+Court|House\\s+of\\s+Lords|Privy\\s+Council)|by|in|on|par|pour\\s+d['’]autres\\s+motifs",
     "name": "(?!)"
   },
   "entries": [
@@ -774,7 +776,7 @@
     },
     {
       "id": "ref.history",
-      "pattern": "^[\\s,;]*(?<relation>aff['’]?d|aff['’]?g|affirmed|affirming|rev['’]?d|rev['’]?g|reversed|reversing|var['’]?d|var['’]?g|varied|varying|vacated|vacating|remanded|remanding|abrogated|abrogating|superseded|superseding|overruled|overruling|leave\\s+to\\s+appeal(?:\\s+to\\s+(?:the\\s+)?[A-Z][A-Za-z. ]{1,40}?)?\\s+(?:refused|ref['’]?d|denied|dismissed|granted|allowed)|appeal\\s+(?:dismissed|allowed|quashed|abandoned)|cert\\.?\\s+(?:denied|granted|dismissed)|autorisation\\s+d['’]appel\\s+(?:à\\s+la\\s+(?:CSC|Cour\\s+suprême(?:\\s+du\\s+Canada)?)\\s+)?(?:refusée|accordée)|confirmé(?:e|s)?|infirmé(?:e|s)?|modifié(?:e|s)?|conf\\.|inf\\.)(?<qualifier>\\s+(?:on\\s+other\\s+grounds|in\\s+part|sub\\s+nom\\.?\\s+[^,;]{1,80}?|by|in|on|par|pour\\s+d['’]autres\\s+motifs))?(?:\\s*,?\\s*\\((?<court>[^()]{1,40})\\))?\\s*,?\\s*",
+      "pattern": "^[\\s,;]*(?<relation>{{history_relation}})(?<qualifier>\\s+(?:{{history_qualifier}}))?(?:\\s*,?\\s*\\((?<court>[^()]{1,40})\\))?\\s*,?\\s*",
       "flags": "i",
       "canonical": {
         "lowercase": [

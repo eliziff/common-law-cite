@@ -113,7 +113,7 @@ fn cluster_authorities(
     let mut by_case_core: HashMap<String, usize> = HashMap::new();
     let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
     let mut by_full_style_exact: HashMap<(crate::model::Authority, Vec<String>), Vec<usize>> = HashMap::new();
-    let mut by_book_prefix: HashMap<String, usize> = HashMap::new();
+    let mut by_work_prefix: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
     let mut record_full_style = |auth: crate::model::Authority, sw: Vec<String>, pos: usize| {
         if link_early_refs && sw.len() >= 2 {
             by_full_style_exact.entry((auth, sw)).or_default().push(pos);
@@ -134,10 +134,10 @@ fn cluster_authorities(
                 if norm.len() >= 8 && norm.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
                     union_first(&mut by_case_core, norm, &mut parent, position);
                 }
-            } else if citation.authority == crate::model::Authority::Book {
+            } else if matches!(citation.authority, crate::model::Authority::Book | crate::model::Authority::Journal) {
                 let norm = legal_text::folded_words(citation_raw_text(citation).split('(').next().unwrap_or_default()).join(" ");
                 if norm.len() >= 16 && norm.split_whitespace().count() >= 4 {
-                    union_first(&mut by_book_prefix, norm, &mut parent, position);
+                    union_first(&mut by_work_prefix, (citation.authority, norm), &mut parent, position);
                 }
             }
             if citation.authority == crate::model::Authority::Case {
@@ -145,7 +145,9 @@ fn cluster_authorities(
                     let sw = super::names::words(&style.text);
                     // A docket can identify a different order between the same parties.
                     // Only a shared key, core or printed parallel links it to a report.
-                    if citation.format != Some(crate::Format::Docket) && sw.len() >= 3 && sw.iter().any(|w| w == "v") {
+                    let clusterable_style = (sw.len() >= 3 && sw.iter().any(|w| w == "v"))
+                        || (sw.len() >= 2 && crate::metadata::single_party(&style.text));
+                    if citation.format != Some(crate::Format::Docket) && clusterable_style {
                         let entry = by_case_style.entry(sw.clone()).or_default();
                         for &other in entry.iter() {
                             if !crate::parallel::distinct(&citations[other], citation) {
@@ -301,7 +303,9 @@ fn strip_trailing_jurisdiction(words: &mut Vec<String>) {
     while words.len() >= 3
         && matches!(
             words.last().map(String::as_str),
-            Some("cth" | "can" | "uk" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg")
+            Some("cth" | "can" | "uk" | "us" | "au" | "za" | "my" | "in" | "ke" | "ng" | "ph"
+                | "scot" | "wales" | "eng" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt"
+                | "nz" | "imp" | "ire" | "hk" | "sg")
         )
     {
         words.pop();
