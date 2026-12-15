@@ -838,11 +838,8 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         if (!linked && !(next_year && legislation)) || (year || act_number) && legislation { break; }
     }
     if linked && legislation && end > 0 {
-        let jur_code = re_static!(
-            r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp)\)"
-        );
-        if let Some(m) = jur_code.find(&raw[end..]) {
-            end += m.end();
+        if let Some(ext) = jur_paren_len(&raw[end..]) {
+            end += ext;
         }
     }
     let title = &raw[..end];
@@ -858,6 +855,14 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
     }
     let authority = if legislation || acronym { Authority::Statute } else if other { Authority::Unknown } else { return None; };
     Some((title, authority, "pre_of_named_source"))
+}
+
+fn jur_paren_len(s: &str) -> Option<usize> {
+    re_static!(
+        r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp|HK|SG)\)"
+    )
+    .find(s)
+    .map(|m| m.end())
 }
 
 /// "Basic Law, art 104", "Code of Criminal Procedure, art. 627".
@@ -1116,6 +1121,12 @@ pub(crate) fn short_form_references(
             for matched in within(starts, name.len(), after..text.len()) {
                 let start = matched.start;
                 if start < min_next { continue; }
+                let mut matched = matched;
+                if ref_authority.is_legislation() && !instrument_noun(name) && !text[start..matched.end].ends_with(')') {
+                    if let Some(ext) = jur_paren_len(&text[matched.end..]) {
+                        matched.end += ext;
+                    }
+                }
                 let matched_end = matched.end + if text.get(matched.end..).is_some_and(|r| r.starts_with(" case")) { 5 } else { 0 };
                 min_next = matched_end;
                 if !crate::text::whole_words(text, start, matched_end) || taken.overlaps(&(start..matched_end)) || continues_title(name, &text[matched_end..]) {
@@ -1301,7 +1312,11 @@ pub(crate) fn short_form_references(
                             let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);
                             reg_win_end = w_end;
                             crate::reference_names::for_each_registry_title(&slice[w_start..w_end], |rel_s, rel_e| {
-                                let (start, end) = (range.start + w_start + rel_s, range.start + w_start + rel_e);
+                                let start = range.start + w_start + rel_s;
+                                let mut end = range.start + w_start + rel_e;
+                                if let Some(ext) = (!text[start..end].ends_with(')')).then(|| jur_paren_len(&text[end..])).flatten() {
+                                    end += ext;
+                                }
                                 if text[start..end].as_bytes().iter().any(|&b| matches!(b, b' ' | b'\t' | b'\n')) && !taken.overlaps(&(start..end)) {
                                     try_push_tail_reference(text, start..end, range.end, Authority::Statute, "short_form_reference", false, is_stat_pin, &mut taken, &mut found);
                                 }

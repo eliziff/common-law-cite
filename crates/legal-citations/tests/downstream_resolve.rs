@@ -1787,3 +1787,64 @@ fn iteration7_ph_statutes_ilr_ranges_and_parens() {
     assert!(out.iter().any(|c| c.span.text == "Ibid" && c.pinpoints.iter().any(|p| p.first == "56" && p.last.as_deref() == Some("58"))), "{out:#?}");
     assert!(has("[2014] NSWCA 237", Some("Ramsey Food Processing Pty Ltd v Tomlinson"), Some("at [91]")), "{out:#?}");
 }
+
+#[test]
+fn iteration8_treaties_eu_styles_footnotes_and_short_jur() {
+    let text = concat!(
+        "See art 18 of the International Covenant on Economic, Social and Cultural Rights, opened for signature 16 December 1966, 993 UNTS 3 (entered into force 3 January 1976). ",
+        "Also Agreement Establishing the Caribbean Court of Justice (adopted 14 February 2001, entered into force 23 July 2002) 2255 UNTS 319. ",
+        "Compare the judgment of 15 February 2017, Natural Instinct Dog and Cat food as nature intended (T\u{2011}30/16, not published, EU:T:2017:77) ",
+        "and judgment of 25 January 2024 in MediaMarktSaturn, C-687/21, EU:C: 2024: 72, paragraph 66. ",
+        "It was a sham and more 129 Fair Work Ombudsman v Ramsey Food Processing Pty Ltd (2011) 198 FCR 174 at 190 [57]. 130 Fair Work Ombudsman v Ramsey Food Processing Pty Ltd (2011) 198 FCR 174 at 204. ",
+        "Under the Criminal Code Act 1995 (Cth), Criminal Code (Cth), ss 268.11, 268.121."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, style: Option<&str>, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(
+        has(
+            "opened for signature 16 December 1966, 993 UNTS 3 (entered into force 3 January 1976)",
+            Some("International Covenant on Economic, Social and Cultural Rights"),
+            Some("art 18"),
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has(
+            "(adopted 14 February 2001, entered into force 23 July 2002) 2255 UNTS 319",
+            Some("Agreement Establishing the Caribbean Court of Justice"),
+            None,
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has(
+            "(T\u{2011}30/16, not published, EU:T:2017:77)",
+            Some("Natural Instinct Dog and Cat food as nature intended"),
+            None,
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has("C-687/21, EU:C: 2024: 72", Some("MediaMarktSaturn"), Some("paragraph 66")),
+        "{out:#?}"
+    );
+    assert!(
+        out.iter().filter(|c| c.span.text == "(2011) 198 FCR 174")
+            .all(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Fair Work Ombudsman v Ramsey Food Processing Pty Ltd")),
+        "{out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| {
+            c.span.text == "Criminal Code (Cth)"
+                && c.full_span.text == "Criminal Code (Cth), ss 268.11, 268.121"
+                && c.style.as_ref().map(|s| s.text.as_str()) == Some("Criminal Code (Cth)")
+        }),
+        "{out:#?}"
+    );
+}

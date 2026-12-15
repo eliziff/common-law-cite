@@ -365,16 +365,60 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
 }
 
 /// A treaty's title, read past its signature date ("Convention ..., 4 November
-/// 1950, 213 UNTS 221").
+/// 1950, 213 UNTS 221") or over multi-clause titles with internal commas
+/// ("International Covenant on Economic, Social and Cultural Rights").
 pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) -> usize {
     let title_end = TRAILING_DATE.find_screened(&text[floor..core_start])
         .map_or(core_start, |date| floor + date.start());
     let start = statute_style_start(text, title_end, floor);
     if start < title_end {
-        start
-    } else {
-        core_start
+        return start;
     }
+    let slice = &text[floor..title_end];
+    let trimmed = slice.trim_end_matches(|c: char| c == ',' || javascript_whitespace(c));
+    if trimmed.is_empty() {
+        return core_start;
+    }
+    let local_floor = styled_floor(text, floor, floor + trimmed.len());
+    let tail = &trimmed[local_floor - floor..];
+    let treaty_re = crate::text::re_static!(
+        r"\b(?:(?:International|Optional|Additional|United\s+Nations|European|Inter-American|American|African|Revised|Universal)\s+)?(?:Covenant|Convention|Treaty|Protocol|Charter|Agreement|Accord|Declaration)\s+(?:of|on|for|to|between|concerning|[Ee]stablishing|relating\s+to|regarding)\s+(?:(?:\p{Lu}[\p{L}\p{M}'’-]*|of|the|and|&|for|to|on|in|all|forms|establishing|including|between)(?:,\s+|\s+|$)){1,18}$"
+    );
+    if let Some(m) = treaty_re.find_iter(tail).last() {
+        let cand = local_floor + m.start();
+        if let Some(clean) = style_span_start(text, cand, floor + trimmed.len()) {
+            if clean < title_end {
+                return clean;
+            }
+        }
+    }
+    core_start
+}
+
+/// Fallback style for single-party / short-name EU court citations after a dated
+/// judgment cue ("judgment of 15 February 2017, Natural Instinct ... (T-30/16, ...)",
+/// "judgment of 25 January 2024 in MediaMarktSaturn, C-687/21, EU:C:...").
+pub(super) fn eu_judgment_style_start(text: &str, core_start: usize, floor: usize) -> usize {
+    let floor = styled_floor(text, paragraph_floor(text, floor, core_start), core_start);
+    let prefix = text[floor..core_start].trim_end_matches(|c: char| javascript_whitespace(c) || c == ',');
+    let search_from = crate::text::window_start(prefix, prefix.len(), 220);
+    let tail = &prefix[search_from..];
+    let cue_re = crate::text::re_static!(
+        r"(?i)\b(?:judgment|judgments|order|orders)\s+of\s+(?:the\s+(?:Court|General\s+Court|Grand\s+Chamber|[A-Z][a-z]+\s+Chamber)\s+of\s+)?\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}(?:\s*,\s*|\s+in\s+)"
+    );
+    let Some(m) = cue_re.find_iter(tail).last() else { return core_start };
+    let after = &tail[m.end()..];
+    let name = after.trim_start();
+    if name.is_empty()
+        || name.contains(';')
+        || name.contains("\n\n")
+        || name.split_whitespace().count() > 14
+        || !name.starts_with(char::is_uppercase)
+        || matches!(name.split_whitespace().next(), Some("Article" | "Art." | "Paragraph" | "Para." | "See" | "In"))
+    {
+        return core_start;
+    }
+    floor + search_from + m.end() + (after.len() - name.len())
 }
 
 /// A bibliography can end both the byline and the quoted title with a
@@ -554,11 +598,28 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
                 && trimmed_num.bytes().all(|b| b.is_ascii_digit());
             let tail = &text[core_start..crate::text::window_end(text, core_start, 320)];
             let after_break = tail.find("\n\n").map(|p| &tail[p + 2..]);
-            let next_note = after_break.is_some_and(|after| {
+            let starts_next_note = |after: &str, target: u32, require_upper: bool| {
                 let s = after.trim_start_matches([' ', '\t']);
                 let (head, rest) = s.split_at(s.bytes().take_while(|b| b.is_ascii_digit()).count());
-                !head.is_empty() && !head.starts_with('0') && rest.starts_with(' ')
-                    && trimmed_num.parse::<u32>().ok().is_some_and(|n| head.parse::<u32>().ok() == Some(n + 1))
+                !head.is_empty()
+                    && !head.starts_with('0')
+                    && rest.starts_with(' ')
+                    && (!require_upper || rest[1..].starts_with(|c: char| c.is_ascii_uppercase() || matches!(c, '"' | '\u{201c}' | '(')))
+                    && head.parse::<u32>().ok() == Some(target)
+            };
+            let next_note = trimmed_num.parse::<u32>().ok().is_some_and(|n| {
+                after_break.is_some_and(|after| starts_next_note(after, n + 1, false))
+                    || (three_digits
+                        && tail.match_indices(&['.', '\n'][..]).any(|(idx, delim)| {
+                            let ok_boundary = if delim == "\n" {
+                                true
+                            } else {
+                                let before = tail[..idx].trim_end();
+                                before.ends_with(|c: char| matches!(c, ']' | ')') || c.is_ascii_digit())
+                                    || before.rsplit(|c: char| !c.is_alphabetic()).next().is_some_and(|w| w.len() >= 4)
+                            };
+                            ok_boundary && starts_next_note(&tail[idx + 1..], n + 1, true)
+                        }))
             });
             let broken_sentence = three_digits
                 && after_break.is_some_and(|after| after.trim_start().starts_with(char::is_lowercase));

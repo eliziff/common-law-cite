@@ -941,7 +941,11 @@ pub(super) fn form_anchors(
                     end = after;
                     Some(char_window(value, start, after, 16, 32))
                 }).collect();
-                run_windowed(value, form, windows, &keep)
+                let mut hits = run_windowed(value, form, windows, &keep);
+                for (hit, _) in &mut hits {
+                    extend_treaty_span(value, hit);
+                }
+                hits
             }
             "cite.book.imprint" => {
                 let bytes = value.as_bytes();
@@ -1827,6 +1831,28 @@ pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usiz
 /// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket
 /// (`T‑30/16, not published, `), or extend a CJEU docket forward across a trailing ECLI
 /// (including spaced `EU:C: 2024: 72`) and paired outer parentheses.
+/// Extend a treaty series span backward across AGLC/OSCOLA opening signature/adoption clauses
+/// (`opened for signature 19 Dec 1966, `, `(adopted 14 Feb 2001, entered into force ...) `)
+/// and forward across trailing `(entered into force ...)` parentheticals.
+fn extend_treaty_span(value: &str, hit: &mut Hit) {
+    let w_start = crate::text::window_start(value, hit.start, 140);
+    let before = &value[w_start..hit.start];
+    if let Some(caps) = re_static!(
+        r"(?:\(\s*(?:adopted|opened\s+for\s+signature|signed|done)(?:\s+(?:on|at))?\s+[^()\n]{3,120}\)\s*$|(?:,\s*|^\s*)(?P<clause>(?:opened\s+for\s+signature|signed|done)(?:\s+(?:on|at))?\s+(?:\b(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Conv|No)\.|[^.;\n]){0,45}\d(?:\b(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Conv|No)\.|[^.;\n]){2,85}(?:,|\s+reprinted\s+in)\s*)$)"
+    ).captures(before) {
+        let start = caps.name("clause").map_or_else(|| caps.get(0).unwrap().start(), |c| c.start());
+        if !before[start..].contains("\n\n") {
+            hit.start = w_start + start;
+        }
+    }
+    let w_end = crate::text::window_end(value, hit.end, 80);
+    if let Some(m) = re_static!(
+        r"^\s*\(\s*(?:entered\s+into\s+force|entry\s+into\s+force|in\s+force)\b[^()\n]{3,65}\)"
+    ).find(&value[hit.end..w_end]) {
+        hit.end += m.end();
+    }
+}
+
 fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
     let matched = &value[hit.clone()];
     let (mut start, mut end) = (hit.start, hit.end);

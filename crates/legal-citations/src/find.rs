@@ -31,9 +31,10 @@ pub(crate) use anchors::citation_hits;
 use forms::{contact_line, link_end_with_closer, link_lead_start, online_extent};
 pub(crate) use forms::{linear_form, form_for_reason};
 use style::{
-    antecedent_name, case_style_start_above, matched_style_above, online_style_bounds,
-    scope_floor, signal, statute_style_start_above, style_span_start, treaty_style_start,
-    trim_style_end, work_style_start, work_style_start_above, CaseFloors, StyledFloors,
+    antecedent_name, case_style_start_above, eu_judgment_style_start, matched_style_above,
+    online_style_bounds, scope_floor, signal, statute_style_start_above, style_span_start,
+    treaty_style_start, trim_style_end, work_style_start, work_style_start_above, CaseFloors,
+    StyledFloors,
 };
 pub(crate) use style::{case_style_start, span, statute_style_start, styled_floor, top_level};
 
@@ -615,18 +616,25 @@ fn full_citation(
                 style_span_start(text, floor + blank, core.start)
                     .filter(|start| MATTER_STYLE.is_match_screened(&text[*start..core.start]))
             }).unwrap_or(core.start),
-        Authority::Case => match anchor.claimed_style {
-            Some((cached_floor, cached_start))
-                if title_end == anchor.span.start
-                    && (cached_floor == previous_end
-                        || (cached_floor <= previous_end
-                            && previous_end <= cached_start
-                            && cached_start <= core.start)) =>
-            {
-                cached_start
+        Authority::Case => {
+            let start = match anchor.claimed_style {
+                Some((cached_floor, cached_start))
+                    if title_end == anchor.span.start
+                        && (cached_floor == previous_end
+                            || (cached_floor <= previous_end
+                                && previous_end <= cached_start
+                                && cached_start <= core.start)) =>
+                {
+                    cached_start
+                }
+                _ => case_style_start(text, title_end, previous_end),
+            };
+            if start >= title_end && matches!(kind_reason, "foreign_court_grammar" | "eu_case_grammar") {
+                eu_judgment_style_start(text, title_end, previous_end)
+            } else {
+                start
             }
-            _ => case_style_start(text, title_end, previous_end),
-        },
+        }
         // These forms already contain their title. A separate title on
         // the preceding line belongs to a different source.
         _ if matches!(kind_reason, "title_year_statute_grammar" | "titled_statute_grammar" | "titled_treaty_grammar") => core.start,
