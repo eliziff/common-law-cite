@@ -223,15 +223,10 @@ fn locator_groups(items: &[(String, String)]) -> Vec<LocatorGroup> {
 }
 
 fn display_groups(groups: &[LocatorGroup], dash: &str, bracketed: bool) -> String {
+    let fmt_one = |s: &str| if bracketed { format!("[{s}]") } else { s.to_owned() };
     groups.iter().map(|group| {
-        if bracketed {
-            if group.first == group.last { format!("[{}]", group.first_display) }
-            else { format!("[{}]{dash}[{}]", group.first_display, group.last_display) }
-        } else if group.first == group.last {
-            group.first_display.clone()
-        } else {
-            format!("{}{dash}{}", group.first_display, group.last_display)
-        }
+        let first = fmt_one(&group.first_display);
+        if group.first == group.last { first } else { format!("{first}{dash}{}", fmt_one(&group.last_display)) }
     }).collect::<Vec<_>>().join(", ")
 }
 
@@ -329,13 +324,7 @@ pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style
     let bracketed = kind == PinpointKind::Paragraph
         && matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc | crate::CitationStyle::Nzlsg);
     let collapsed = display_groups(&locator_groups(&normalized), style.range_dash, bracketed);
-    let distinct = items
-        .iter()
-        .filter(|(first, _)| !first.trim().is_empty())
-        .map(|(first, _)| crate::text::normalize_javascript_whitespace(first))
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
-    let plural = distinct > 1 || items.iter().any(|(first, last)| last.is_some_and(|last| crate::text::normalize_javascript_whitespace(last) != crate::text::normalize_javascript_whitespace(first) && !last.trim().is_empty()));
+    let plural = normalized.len() > 1 || normalized.iter().any(|(first, last)| first != last);
     format!("{}{collapsed}", prefix(kind, plural, style))
 }
 
@@ -392,6 +381,12 @@ pub fn attach(authority: &str, label: &str) -> String {
     }
 }
 
+fn attach_oscola(base: &str, label: &str) -> String {
+    if label.is_empty() { base.to_owned() }
+    else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("{base} {label}") }
+    else { format!("{base}, {label}") }
+}
+
 /// `Ibid`, `Ibid at para 5`, `Ibid, s 7` (the same in French).
 pub fn ibid(pinpoint_label: Option<&str>) -> String {
     ibid_in(pinpoint_label, Style::default())
@@ -401,12 +396,7 @@ pub fn ibid_in(pinpoint_label: Option<&str>, style: Style) -> String {
     use crate::CitationStyle::*;
     let label = pinpoint_label.unwrap_or_default().trim();
     match style.guide {
-        Oscola | Aglc => {
-            let lead = if style.guide == Oscola { "ibid" } else { "Ibid" };
-            if label.is_empty() { lead.into() }
-            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("{lead} {label}") }
-            else { format!("{lead}, {label}") }
-        }
+        Oscola | Aglc => attach_oscola(if style.guide == Oscola { "ibid" } else { "Ibid" }, label),
         Bluebook => attach("Id.", label),
         Mcgill | Coal | Nzlsg => attach("Ibid", label),
     }
@@ -422,12 +412,7 @@ pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Sty
     let short = short.trim();
     let label = pinpoint_label.unwrap_or_default().trim();
     match style.guide {
-        Oscola | Aglc => {
-            let base = format!("{short} (n {note})");
-            if label.is_empty() { base }
-            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("{base} {label}") }
-            else { format!("{base}, {label}") }
-        }
+        Oscola | Aglc => attach_oscola(&format!("{short} (n {note})"), label),
         Nzlsg => attach(&format!("{short}, above n {note}"), label),
         Mcgill | Coal => attach(&format!("{short}, supra note {note}"), label),
         Bluebook => {

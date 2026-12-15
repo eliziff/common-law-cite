@@ -641,49 +641,44 @@ fn nonempty(value: String) -> Option<String> {
     (!value.is_empty()).then_some(value)
 }
 
-/// See the module documentation (`ident`).
-pub fn ident(value: &str) -> String {
-    if value.is_ascii() {
-        let bytes = value.as_bytes();
-        let mut output = String::with_capacity(bytes.len());
-        let mut pending_separator = false;
-        for (position, &b) in bytes.iter().enumerate() {
-            let keep_dot = b == b'.'
-                && position > 0
-                && bytes[position - 1].is_ascii_digit()
-                && bytes.get(position + 1).is_some_and(u8::is_ascii_digit);
-            if b.is_ascii_alphanumeric() || keep_dot {
-                if pending_separator && !output.is_empty() {
-                    output.push('-');
-                }
-                pending_separator = false;
-                output.push(b.to_ascii_lowercase() as char);
-            } else {
-                pending_separator = true;
-            }
-        }
-        return output;
-    }
-    let characters = value.nfkc().flat_map(char::to_lowercase).collect::<Vec<_>>();
-    let mut output = String::with_capacity(characters.len());
+fn ident_slice<T: Copy>(
+    items: &[T],
+    is_dot: fn(T) -> bool,
+    is_digit: fn(T) -> bool,
+    is_alnum: fn(T) -> bool,
+    to_char: fn(T) -> char,
+) -> String {
+    let mut output = String::with_capacity(items.len());
     let mut pending_separator = false;
-    for (position, &character) in characters.iter().enumerate() {
-        let keep_dot = character == '.'
-            && position > 0
-            && characters[position - 1].is_ascii_digit()
-            && characters.get(position + 1).is_some_and(char::is_ascii_digit);
-        if character.is_alphanumeric() || keep_dot {
-            if pending_separator && !output.is_empty() {
-                output.push('-');
-            }
+    for (position, &item) in items.iter().enumerate() {
+        let keep_dot = is_dot(item) && position > 0
+            && is_digit(items[position - 1])
+            && items.get(position + 1).copied().is_some_and(is_digit);
+        if is_alnum(item) || keep_dot {
+            if pending_separator && !output.is_empty() { output.push('-'); }
             pending_separator = false;
-            output.push(character);
+            output.push(to_char(item));
         } else {
-            // Dashes, spaces, parentheses and other punctuation all separate.
             pending_separator = true;
         }
     }
     output
+}
+
+/// See the module documentation (`ident`).
+pub fn ident(value: &str) -> String {
+    if value.is_ascii() {
+        ident_slice(
+            value.as_bytes(),
+            |b| b == b'.',
+            |b| b.is_ascii_digit(),
+            |b| b.is_ascii_alphanumeric(),
+            |b| b.to_ascii_lowercase() as char,
+        )
+    } else {
+        let characters = value.nfkc().flat_map(char::to_lowercase).collect::<Vec<_>>();
+        ident_slice(&characters, |c| c == '.', |c| c.is_ascii_digit(), char::is_alphanumeric, |c| c)
+    }
 }
 
 fn num(value: &str) -> Option<String> {
