@@ -1344,23 +1344,14 @@ pub(crate) fn leading_provision_prefix(text: &str, floor: usize, mut start: usiz
 fn ends_like_locator_value(s: &str) -> bool {
     let b = s.as_bytes();
     let Some(&last) = b.last() else { return false };
-    if last.is_ascii_digit() || matches!(last, b')' | b']') {
-        return true;
-    }
-    if last.is_ascii_alphabetic() {
-        let letters = b.iter().rev().take_while(|c| c.is_ascii_alphabetic()).count();
-        if (1..=2).contains(&letters) && b.len() > letters && b[b.len() - letters - 1].is_ascii_digit() {
-            return true;
-        }
-        let word = &b[b.len() - letters..];
-        if (1..=5).contains(&word.len())
-            && (b.len() == letters || !b[b.len() - letters - 1].is_ascii_alphanumeric())
-            && word.iter().all(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C'))
-        {
-            return true;
-        }
-    }
-    false
+    if last.is_ascii_digit() || matches!(last, b')' | b']') { return true; }
+    if !last.is_ascii_alphabetic() { return false; }
+    let letters = b.iter().rev().take_while(|c| c.is_ascii_alphabetic()).count();
+    let prev = b.len().checked_sub(letters + 1).map(|i| b[i]);
+    ((1..=2).contains(&letters) && prev.is_some_and(|c| c.is_ascii_digit()))
+        || ((1..=5).contains(&letters)
+            && prev.is_none_or(|c| !c.is_ascii_alphanumeric())
+            && b[b.len() - letters..].iter().all(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C')))
 }
 
 /// An already recognised title may have its provision in front, either joined by a connector

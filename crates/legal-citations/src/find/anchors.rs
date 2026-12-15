@@ -79,8 +79,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         }));
     }
     found.extend(spans.into_iter().map(|span| Anchor { span, ..Anchor::default() }));
-    found.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
-    found.dedup_by(|a, b| a.span == b.span);
+    sort_dedup_anchors(&mut found);
     found.retain(|a| !value[..a.span.start].ends_with('/') && !numbered_on(&value[a.span.end..])
         && !no_report(value, a.span.clone()));
     // Citation forms need all overlapping case ranges, before the longest match wins.
@@ -440,38 +439,23 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;
+    fn first_word(s: &str) -> &str {
+        let end = s.char_indices().find(|&(_, c)| !c.is_alphanumeric() && c != '_').map_or(s.len(), |(i, _)| i);
+        &s[..end]
+    }
     while pos < value.len() {
-        let Some(m) = linear_splitter.find_at(value, pos) else {
-            break;
-        };
-        let start = m.start();
-        let end = m.end();
+        let Some(m) = linear_splitter.find_at(value, pos) else { break };
+        let (start, end) = (m.start(), m.end());
         // 1. Negative lookbehind `(?<![\w.])`
-        let prev_ok = value[..start]
-            .chars()
-            .next_back()
-            .is_none_or(|c| !c.is_alphanumeric() && c != '_' && c != '.');
+        let prev_ok = value[..start].chars().next_back().is_none_or(|c| !c.is_alphanumeric() && c != '_' && c != '.');
         // 2. Positive lookahead `(?=\s*(?:[,;.]|\bat\b|\band\b|\bwith\b|\(|\[|$))`
         let after = &value[end..];
         let trimmed = after.trim_start();
-        let next_ok = if trimmed.is_empty() {
-            true
-        } else {
-            match trimmed.as_bytes()[0] {
-                b',' | b';' | b'.' | b'(' | b'[' => true,
-                _ if trimmed.len() < after.len() => {
-                    let word_end = trimmed
-                        .char_indices()
-                        .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
-                        .map_or(trimmed.len(), |(i, _)| i);
-                    let w = &trimmed[..word_end];
-                    ["at", "and", "with"].iter().any(|k| w.eq_ignore_ascii_case(k))
-                }
-                _ => false,
-            }
-        };
+        let next_ok = trimmed.is_empty()
+            || matches!(trimmed.as_bytes()[0], b',' | b';' | b'.' | b'(' | b'[')
+            || (trimmed.len() < after.len() && crate::text::matches_ascii_ci(first_word(trimmed), &["at", "and", "with"]));
         // 3. Negative lookahead `(?!(?:at|and|in|para|paras|of|to|by|online)\b)` on first reporter word
-        let rep_ok = if prev_ok && next_ok {
+        let rep_ok = prev_ok && next_ok && {
             let s = &value[start..end];
             let mut rest = if s.starts_with('[') {
                 s.find(']').map_or(s, |i| &s[i + 1..]).trim_start()
@@ -479,28 +463,16 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
                 let r = s.find(')').map_or(s, |i| &s[i + 1..]);
                 r.strip_prefix(',').unwrap_or(r).trim_start()
             } else {
-                let d = s.bytes().take_while(u8::is_ascii_digit).count();
-                s[d..].trim_start()
+                s[leading_digits(s)..].trim_start()
             };
             // Optional second volume `\d{1,4}\s+` after `[year]` or `(year)`
-            if s.starts_with('[') || s.starts_with('(') {
-                let d = rest.bytes().take_while(u8::is_ascii_digit).count();
-                if d > 0 {
-                    rest = rest[d..].trim_start();
-                }
+            if s.starts_with(['[', '(']) {
+                let d = leading_digits(rest);
+                if d > 0 { rest = rest[d..].trim_start(); }
             }
-            let word_end = rest
-                .char_indices()
-                .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
-                .map_or(rest.len(), |(i, _)| i);
-            let w = &rest[..word_end];
-            !["at", "and", "in", "para", "paras", "of", "to", "by", "online"]
-                .iter()
-                .any(|k| w.eq_ignore_ascii_case(k))
-        } else {
-            false
+            !crate::text::matches_ascii_ci(first_word(rest), &["at", "and", "in", "para", "paras", "of", "to", "by", "online"])
         };
-        if prev_ok && next_ok && rep_ok {
+        if rep_ok {
             hits.push(start..end);
             pos = end;
         } else {
@@ -539,16 +511,20 @@ fn core_ranges(value: &str) -> (Vec<Hit>, Vec<Hit>) {
     (found, reporters)
 }
 
+#[inline]
+fn leading_digits(s: &str) -> usize {
+    s.bytes().take_while(u8::is_ascii_digit).count()
+}
+
 /// What follows a page that makes it a number in a series of its own: a transcript index's
 /// page and line ("15:11 Jordan's 6:6,14" reads "Jordan's" at page 6, line 6) and a legal land
 /// description's section, township and range ("39143 NW 35-51-27 W4M"). A report's page is
 /// never followed by either.
 fn numbered_on(after: &str) -> bool {
-    let digits = |text: &str| text.len() - text.trim_start_matches(|character: char| character.is_ascii_digit()).len();
-    if let Some(rest) = after.strip_prefix(':') { return digits(rest) > 0; }
+    if let Some(rest) = after.strip_prefix(':') { return leading_digits(rest) > 0; }
     after.strip_prefix('-').is_some_and(|rest| {
-        let first = digits(rest);
-        first > 0 && rest[first..].strip_prefix('-').is_some_and(|rest| digits(rest) > 0)
+        let first = leading_digits(rest);
+        first > 0 && rest[first..].strip_prefix('-').is_some_and(|rest| leading_digits(rest) > 0)
     })
 }
 
@@ -559,38 +535,24 @@ fn numbered_on(after: &str) -> bool {
 fn no_report(value: &str, hit: Hit) -> bool {
     let before = value[..hit.start].trim_end_matches([' ', '\t']);
     let after = &value[hit.end..];
-    let digits = |text: &str| text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let dated = REPORTER_MONTH.captures_screened(&value[hit.clone()]).is_some_and(|captures| captures.name("month").is_some())
-        && after.strip_prefix(", ").is_some_and(|rest| modern_year(&rest[..digits(rest)]));
+        && after.strip_prefix(", ").is_some_and(|rest| modern_year(&rest[..leading_digits(rest)]));
     // A group after a thousands separator is three digits; a year after a comma with no space is the next citation's
     // ("2007 CarswellNS 470,2007 NSSM 64").
     let thousands = value[..hit.start].strip_suffix(',').is_some_and(|rest| {
             (1..=3).contains(&rest.bytes().rev().take_while(u8::is_ascii_digit).count())
-        }) && digits(&value[hit.start..]) == 3
-        || after.strip_prefix(',').is_some_and(|rest| digits(rest) == 3);
+        }) && leading_digits(&value[hit.start..]) == 3
+        || after.strip_prefix(',').is_some_and(|rest| leading_digits(rest) == 3);
     let leader = before.ends_with("...") || before.ends_with('\u{2026}');
     let mut parts = value[hit.clone()].split_whitespace();
     let eu_oj = matches!(
         (parts.next(), parts.next(), parts.next(), parts.next()),
         (Some(year), Some("L" | "C"), Some(issue), None)
-            if modern_year(year)
-                && !issue.is_empty()
-                && issue.bytes().all(|b| b.is_ascii_digit())
-    ) && after
-        .trim_start()
-        .strip_prefix(',')
-        .and_then(|rest| rest.trim_start().strip_prefix('p'))
-        .is_some_and(|rest| {
-            rest.strip_prefix('.')
-                .unwrap_or(rest)
-                .trim_start()
-                .starts_with(|c: char| c.is_ascii_digit())
-        });
+            if modern_year(year) && !issue.is_empty() && issue.bytes().all(|b| b.is_ascii_digit())
+    ) && after.trim_start().strip_prefix(',').and_then(|r| r.trim_start().strip_prefix('p'))
+        .is_some_and(|r| r.strip_prefix('.').unwrap_or(r).trim_start().starts_with(|c: char| c.is_ascii_digit()));
     let standard_id = value[hit].split_whitespace().any(|tok| {
-        let trimmed = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-        trimmed.eq_ignore_ascii_case("ISSN")
-            || trimmed.eq_ignore_ascii_case("ISBN")
-            || trimmed.eq_ignore_ascii_case("ISMN")
+        crate::text::matches_ascii_ci(tok.trim_matches(|c: char| !c.is_ascii_alphanumeric()), &["ISSN", "ISBN", "ISMN"])
     });
     dated || thousands || leader || eu_oj || standard_id
 }
@@ -691,30 +653,24 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
         anchor.span.start -= 3;
         return true;
     }
-    if core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t") {
-        if let Some(caps) = db_docket_prefix.captures(prefix) {
-            if let Some(tok) = caps.name("tok") {
-                return apply_case_prefix(value, anchor, before_start + tok.start(), None, caps.name("docket").map(|m| m.as_str()), true);
-            }
-        }
+    let no_year = anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none());
+    let mut try_tok = |re: &regex::Regex, yr: &[&str], docket: Option<&str>, read_first: bool| -> bool {
+        let Some(caps) = re.captures(prefix) else { return false };
+        let Some(tok) = caps.name("tok") else { return false };
+        let year = yr.iter().find_map(|k| caps.name(k)).map(|m| m.as_str());
+        let d = docket.and_then(|k| caps.name(k)).map(|m| m.as_str());
+        apply_case_prefix(value, anchor, before_start + tok.start(), year, d, read_first)
+    };
+    if (core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t"))
+        && try_tok(db_docket_prefix, &[], Some("docket"), true)
+    {
+        return true;
     }
     if let Some(m) = lr_prefix.find(prefix) {
         let yr = m.as_str().strip_prefix(['(', '[']).and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
         return apply_case_prefix(value, anchor, before_start + m.start(), yr, None, true);
     }
-    if let Some(caps) = supp_prefix.captures(prefix) {
-        if let Some(tok) = caps.name("tok") {
-            return apply_case_prefix(value, anchor, before_start + tok.start(), caps.name("y").map(|m| m.as_str()), None, false);
-        }
-    }
-    if anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none()) {
-        if let Some(caps) = year_bracket_prefix.captures(prefix) {
-            if let Some(tok) = caps.name("tok") {
-                let yr = caps.name("y1").or_else(|| caps.name("y2")).map(|m| m.as_str());
-                return apply_case_prefix(value, anchor, before_start + tok.start(), yr, None, false);
-            }
-        }
-    }
-    false
+    try_tok(supp_prefix, &["y"], None, false)
+        || (no_year && try_tok(year_bracket_prefix, &["y1", "y2"], None, false))
 }
 

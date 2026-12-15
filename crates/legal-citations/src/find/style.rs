@@ -19,14 +19,11 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
     // indentation are never part of the following style of cause.
     if let Some(line_end) = text[start..core_start].find('\n') {
         let line = text[start..start + line_end].trim_end_matches(['\r', ' ', '\t']);
-        if !line.is_empty()
-            && line.bytes().all(|byte| byte.is_ascii_digit())
+        if !line.is_empty() && line.bytes().all(|byte| byte.is_ascii_digit())
             && (start == 0 || text[..start].ends_with('\n') || line.len() <= 5)
         {
             start += line_end + 1;
-            while start < core_start && matches!(text.as_bytes()[start], b' ' | b'\t') {
-                start += 1;
-            }
+            start += text[start..core_start].bytes().take_while(|&b| matches!(b, b' ' | b'\t')).count();
         }
     }
     for _ in 0..4 {
@@ -52,17 +49,11 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
     }
     // A style of cause must have balanced parentheses: the digit-tolerant
     // name grammar may otherwise start mid-parenthetical ("1998) v. Smith").
-    let mut depth = 0i32;
-    for character in text[start..core_start].chars() {
-        if character == '(' {
-            depth += 1;
-        } else if character == ')' {
-            depth -= 1;
-            if depth < 0 {
-                return None;
-            }
-        }
-    }
+    let depth = text[start..core_start].bytes().try_fold(0i32, |d, b| match b {
+        b'(' => Some(d + 1),
+        b')' => (d > 0).then_some(d - 1),
+        _ => Some(d),
+    })?;
     (depth == 0).then_some(start)
 }
 
@@ -144,11 +135,7 @@ const ABBREVIATION_PERIODS: &[&str] = &[
 ];
 
 fn starts_with_versus(s: &str) -> bool {
-    [
-        "v.", "v ", "vs.", "vs ", "Vs.", "Vs ", "Vrs.", "Vrs ",
-    ]
-    .iter()
-    .any(|prefix| s.starts_with(prefix))
+    ["v.", "v ", "vs.", "vs ", "Vs.", "Vs ", "Vrs.", "Vrs "].iter().any(|p| s.starts_with(p))
 }
 
 fn starts_with_case_sub_style(s: &str) -> bool {
@@ -162,20 +149,14 @@ fn starts_with_case_sub_style(s: &str) -> bool {
 /// a parenthesis (`"Who's Afraid of Gender? (New York: Knopf, 2024)"`).
 fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
     let matched = matched.trim_end();
-    if matched == ";" && starts_with_case_sub_style(after) {
-        return true;
-    }
+    if matched == ";" && starts_with_case_sub_style(after) { return true; }
     let after_trim = after.trim_start();
     matched.ends_with('.')
-        && (after.starts_with(|character: char| character == '(' || (character.is_lowercase() && !starts_with_nobiliary_particle(after_trim)))
+        && (after.starts_with(|c: char| c == '(' || (c.is_lowercase() && !starts_with_nobiliary_particle(after_trim)))
             || after_trim.starts_with("& ")
             || starts_with_versus(after_trim)
-            || (ABBREVIATION_PERIODS
-                .iter()
-                .any(|abbr| matched.eq_ignore_ascii_case(abbr))
-                && !SIGNAL_PREFIX
-                    .find_screened(after)
-                    .is_some_and(|hit| hit.start() == 0)))
+            || (crate::text::matches_ascii_ci(matched, ABBREVIATION_PERIODS)
+                && !SIGNAL_PREFIX.find_screened(after).is_some_and(|hit| hit.start() == 0)))
         || matched.ends_with(['?', '!']) && rest.starts_with('(')
 }
 
@@ -295,11 +276,8 @@ pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph
 
 pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usize) -> usize {
     for sep in [" and the said ", " and said "] {
-        if let Some(rel) = text[start..core_start].rfind(sep) {
-            let after = start + rel + sep.len();
-            if after < core_start {
-                start = after;
-            }
+        if let Some(after) = text[start..core_start].rfind(sep).map(|rel| start + rel + sep.len()).filter(|&a| a < core_start) {
+            start = after;
         }
     }
     let mut work = core_start - crate::text::without_article(&text[start..core_start]).len();

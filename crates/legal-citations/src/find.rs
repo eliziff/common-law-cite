@@ -675,8 +675,8 @@ fn full_citation(
         _ if matches!(kind_reason, "dictionary_grammar" | "encyclopedia_grammar") => core.start,
         Authority::Journal | Authority::Book | Authority::ParliamentaryPaper | Authority::GovernmentDocument =>
             work_style_start(text, core.start, previous_end),
-        Authority::Webpage if kind_reason == "webpage" => work_style_start(text, core.start, previous_end),
-        _ if matches!(kind_reason, "correspondence_grammar" | "archival_grammar") => work_style_start(text, core.start, previous_end),
+        _ if kind_reason == "webpage" || matches!(kind_reason, "correspondence_grammar" | "archival_grammar") =>
+            work_style_start(text, core.start, previous_end),
         // An online-only source is styled with the publisher and title in
         // front of the link; every other unclassified span carries no
         // styled prefix.
@@ -763,18 +763,19 @@ fn full_citation(
         tail.pinpoints.insert(0, Pinpoint { kind, first: first.to_owned(),
             span: span(text, start..pin.end), last: None });
     }
-    if let Some(range) = subdivision {
-        let mut pins = metadata::subdivision_values(text, range.clone());
+    let mut prepend_pins = |range: Hit, kind: Option<PinpointKind>, mut pins: Vec<Pinpoint>| {
         tail.pin_cite = Some(span(text, range));
-        tail.pin_cite_kind = Some(PinpointKind::Subsection);
+        tail.pin_cite_kind = kind;
         pins.append(&mut tail.pinpoints);
         tail.pinpoints = pins;
+    };
+    if let Some(range) = subdivision {
+        let pins = metadata::subdivision_values(text, range.clone());
+        prepend_pins(range, Some(PinpointKind::Subsection), pins);
     }
-    let provision_title = provision.map(|(title, phrase, mut pins)| {
-        tail.pin_cite = Some(span(text, phrase));
-        tail.pin_cite_kind = pins.first().map(|p| p.kind);
-        pins.append(&mut tail.pinpoints);
-        tail.pinpoints = pins;
+    let provision_title = provision.map(|(title, phrase, pins)| {
+        let kind = pins.first().map(|p| p.kind);
+        prepend_pins(phrase, kind, pins);
         title
     });
     // An online work's name and title end where the words that introduce its link, or its
@@ -795,20 +796,14 @@ fn full_citation(
         .flatten();
     let blank_year = blank.as_ref().and_then(|captures| captures.name("year")).map(|year| year.as_str().to_owned());
     let style_end = blank.map_or(style_end, |captures| trim_style_end(text, styled_start, styled_start + captures.get(0).unwrap().start()));
-    let observed_name = text[styled_start..style_end].trim_matches(|character: char| {
-        javascript_whitespace(character) || ",;:.".contains(character)
-    });
+    let observed_name = trim_style_punct(&text[styled_start..style_end]);
     let observed_name = if kind == Authority::Treaty {
         TRAILING_DATE.find_screened(observed_name)
             .map_or(observed_name, |date| observed_name[..date.start()].trim())
     } else {
         observed_name
     };
-    let short_name = if observed_name.is_empty() {
-        tail.short.clone()
-    } else {
-        Some(observed_name.to_owned())
-    };
+    let short_name = if observed_name.is_empty() { tail.short.clone() } else { Some(observed_name.to_owned()) };
     let authority = if kind_reason == "online_grammar" { Authority::Webpage } else { kind };
     if (kind_reason == "title_year_statute_grammar"
         || (kind_reason == "foreign_statute_grammar" && anchor.claimed_style.is_some()))
@@ -856,17 +851,13 @@ fn full_citation(
         }
     }
     apply_tail(&mut citation, &mut tail);
-    if tail.short.is_some() {
-        citation.reasons.push("short_form_suffix".to_owned());
-    }
-    if authority == Authority::Unknown && kind_reason == "citation_grammar" {
-        citation.reasons.push("kind_unclassified".to_owned());
-    }
-    if kind_reason == "online_grammar" {
-        citation.reasons.push("webpage".to_owned());
-    }
-    if short_form {
-        citation.reasons.push("short_form".to_owned());
+    for (cond, tag) in [
+        (tail.short.is_some(), "short_form_suffix"),
+        (authority == Authority::Unknown && kind_reason == "citation_grammar", "kind_unclassified"),
+        (kind_reason == "online_grammar", "webpage"),
+        (short_form, "short_form"),
+    ] {
+        if cond { citation.reasons.push(tag.to_owned()); }
     }
     citation.short_name = short_name;
     let mut full_start = styled_start;
@@ -1146,8 +1137,18 @@ fn attach_pre_of_locator(text: &str, previous_end: usize, citation: &mut Citatio
     citation.fields.pin_cite = Some(span(text, pin.start..pin_end));
     pins.append(&mut citation.pinpoints);
     citation.pinpoints = pins;
-    if !citation.reasons.iter().any(|r| r == "pinpoint_grammar") {
-        citation.reasons.push("pinpoint_grammar".to_owned());
+    push_reason(&mut citation.reasons, "pinpoint_grammar");
+}
+
+#[inline]
+fn trim_style_punct(s: &str) -> &str {
+    s.trim_matches(|c: char| javascript_whitespace(c) || ",;:.".contains(c))
+}
+
+#[inline]
+fn push_reason(reasons: &mut Vec<String>, tag: &str) {
+    if !reasons.iter().any(|r| r == tag) {
+        reasons.push(tag.to_owned());
     }
 }
 
@@ -1501,8 +1502,7 @@ fn commented_work(
                 return None;
             }
             let style = span(text, start..trim_style_end(text, start, citation.span.start));
-            citation.short_name = Some(style.text.trim_matches(|character: char|
-                javascript_whitespace(character) || ",;:.".contains(character)).to_owned());
+            citation.short_name = Some(trim_style_punct(&style.text).to_owned());
             citation.style = Some(style);
             citation.full_span = span(text, start..citation.full_span.end);
             citation.reasons.push("same_text_style".to_owned());
@@ -1576,8 +1576,8 @@ fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
             previous.full_span = span(text, previous.full_span.start..citation.full_span.end);
             previous.explicit_short_name = previous.explicit_short_name.take().or(citation.explicit_short_name);
             previous.parentheticals.append(&mut citation.parentheticals);
-            if previous.explicit_short_name.is_some() && !previous.reasons.iter().any(|reason| reason == "short_form_suffix") {
-                previous.reasons.push("short_form_suffix".to_owned());
+            if previous.explicit_short_name.is_some() {
+                push_reason(&mut previous.reasons, "short_form_suffix");
             }
             continue;
         }
@@ -1595,9 +1595,7 @@ fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
             parentheticals.append(&mut citation.parentheticals);
             citation.parentheticals = parentheticals;
             citation.short_name = citation.short_name.take().or_else(|| previous.short_name.take());
-            if !citation.reasons.iter().any(|reason| reason == "same_text_style") {
-                citation.reasons.push("same_text_style".to_owned());
-            }
+            push_reason(&mut citation.reasons, "same_text_style");
             *previous = citation;
             continue;
         }
@@ -1691,7 +1689,7 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
                 parse_u64(&citation.fields.page).is_some_and(|p| p == 0 || p > 15_000)
                 || parse_u64(&citation.fields.volume).is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v)))
             );
-            let ex_bad = rep.is_some_and(|r| r.eq_ignore_ascii_case("Ex") || r.eq_ignore_ascii_case("Ex."))
+            let ex_bad = rep.is_some_and(|r| crate::text::matches_ascii_ci(r, &["Ex", "Ex."]))
                 && parse_u64(&citation.fields.volume).is_some_and(|v| v > 11);
             if short_bad || ex_bad { continue; }
         }
@@ -1741,9 +1739,8 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
         if !ditto_reporter_id(text, id_start, id_end) { continue; }
         let ws_before = text[..id_start].trim_end_matches([' ', '\t']);
         let vol_start = ws_before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-        let after = &text[id_end..];
-        let page_start = id_end + after.len() - after.trim_start_matches([' ', '\t']).len();
-        let page_end = page_start + text[page_start..].len() - text[page_start..].trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        let page_start = id_end + text[id_end..].bytes().take_while(|&b| matches!(b, b' ' | b'\t')).count();
+        let page_end = page_start + text[page_start..].bytes().take_while(u8::is_ascii_digit).count();
         let span_range = vol_start..page_end;
         if taken.overlaps(&span_range) { continue; }
         let Some(prev_case) = citations.iter().chain(extra.iter())
@@ -1755,9 +1752,7 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
         let styled_start = case_style_start(text, vol_start, taken.previous_end(vol_start));
         let style_range = (styled_start < vol_start && text[styled_start..vol_start].chars().any(char::is_alphabetic))
             .then_some(styled_start..trim_style_end(text, styled_start, vol_start));
-        let st_text = style_range.as_ref()
-            .map(|sr| text[sr.clone()].trim_matches(|c: char| javascript_whitespace(c) || ",;:.".contains(c)))
-            .filter(|s| !s.is_empty());
+        let st_text = style_range.as_ref().map(|sr| trim_style_punct(&text[sr.clone()])).filter(|s| !s.is_empty());
         let party_key = st_text.and_then(leading_party);
         let limit = taken.next_start(page_end, text.len())
             .min(text[page_end..].find('\n').map_or(text.len(), |n| page_end + n));
