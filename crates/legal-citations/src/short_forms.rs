@@ -93,6 +93,14 @@ pub(crate) fn statute_acronym(head: &str) -> Option<String> {
     (acronym.chars().count() >= 2).then_some(acronym)
 }
 
+fn dedup_folded(values: &mut Vec<String>) {
+    let mut seen = HashSet::new();
+    values.retain(|value| {
+        let key = legal_text::fold(value);
+        !key.is_empty() && seen.insert(key)
+    });
+}
+
 /// The short forms a work's citation implies: a case's style and parties, an act's title and acronym, a work's authors.
 pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
     if text.is_empty() || REFERENCE.is_match(text) || has_explicit(text) { return Vec::new(); }
@@ -131,8 +139,7 @@ pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
         let short = author_short_form(&surname_list(prefix));
         if !short.is_empty() { add(&short); }
     }
-    let mut seen = HashSet::new();
-    forms.retain(|form| !form.is_empty() && seen.insert(legal_text::fold(form)));
+    dedup_folded(&mut forms);
     forms
 }
 
@@ -149,11 +156,7 @@ pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
     candidates.extend(infer(hint, crate::Authority::Case));
     let author = author_short_form(&surname_list(hint));
     if !author.is_empty() { candidates.push(author); }
-    let mut seen = HashSet::new();
-    candidates.retain(|value| {
-        let key = legal_text::fold(value);
-        !key.is_empty() && seen.insert(key)
-    });
+    dedup_folded(&mut candidates);
     candidates
 }
 
@@ -776,13 +779,23 @@ fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>)
     unique_opt(entries.into_iter().filter_map(|entry| entry.target))
 }
 
-/// Whether two words are one letter apart (one added, dropped or changed).
-fn one_letter_apart(left: &str, right: &str) -> bool {
+/// Whether two words are one letter apart (one added, dropped or changed), or, when `allow_swap`,
+/// have two neighbouring letters swapped ("Hyrniak", "Hryniak").
+fn edit_distance_one(left: &str, right: &str, allow_swap: bool) -> bool {
     let (left, right) = (left.chars().collect::<Vec<_>>(), right.chars().collect::<Vec<_>>());
     if left == right || left.len().abs_diff(right.len()) > 1 { return false; }
     let (mut i, mut j, mut edits) = (0, 0, 0);
     while i < left.len() && j < right.len() {
         if left[i] == right[j] { i += 1; j += 1; continue; }
+        if allow_swap && left.len() == right.len() && i + 1 < left.len()
+            && left[i] == right[j + 1] && left[i + 1] == right[j]
+        {
+            edits += 1;
+            if edits > 1 { return false; }
+            i += 2;
+            j += 2;
+            continue;
+        }
         edits += 1;
         if edits > 1 { return false; }
         match left.len().cmp(&right.len()) {
@@ -794,13 +807,8 @@ fn one_letter_apart(left: &str, right: &str) -> bool {
     edits + (left.len() - i) + (right.len() - j) <= 1
 }
 
-/// Whether two words are one letter apart or the same with two neighbouring letters swapped ("Hyrniak", "Hryniak").
-fn near_word(left: &str, right: &str) -> bool {
-    if one_letter_apart(left, right) { return true; }
-    let (left, right) = (left.chars().collect::<Vec<_>>(), right.chars().collect::<Vec<_>>());
-    let differ = (0..left.len().min(right.len())).filter(|&at| left[at] != right[at]).collect::<Vec<_>>();
-    left.len() == right.len() && matches!(differ.as_slice(), [a, b] if *b == a + 1 && left[*a] == right[*b] && left[*b] == right[*a])
-}
+fn one_letter_apart(left: &str, right: &str) -> bool { edit_distance_one(left, right, false) }
+fn near_word(left: &str, right: &str) -> bool { edit_distance_one(left, right, true) }
 
 /// The words a lead-in writes before a name, which are no part of it ("In Lewis v. Bankole",
 /// "Both Professor Iacobucci", "C'est … dans Lavoie").

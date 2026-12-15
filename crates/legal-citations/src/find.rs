@@ -64,8 +64,6 @@ crate::prefilter::grammars! {
     screened NOTE_CROSS_REFERENCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.note-cross");
     screened ANTECEDENT_NAME: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.antecedent-name");
     screened SECTION_SYMBOL: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.section-symbol");
-    // Complete existing cores. The permissive splitter does not discover anchors.
-    pub(crate) screened REPORTER_PATTERN: Screened<CompiledGrammar> = Screened::backtracking("cite.reporter.splitter");
     pub(super) screened JOURNAL_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.journal.toa");
     pub(crate) built REPORTER_PARTS: CompiledEcmascriptGrammar = linear("cite.reporter.parts");
     pub(crate) built JOURNAL_CUE: CompiledEcmascriptGrammar = linear("cite.journal.title-cue");
@@ -177,17 +175,12 @@ fn is_institutional_party(folded: &str) -> bool {
             | "kingdom" | "tribunal" | "court" | "ministry" | "minister" | "department"
             | "board" | "agency" | "authority" | "secretary" | "senate" | "congress"
             | "committee" | "bank" | "union"
-    ) || folded.starts_with("office of the ")
-        || folded.starts_with("court of ")
+    ) || [
+        "office of the ", "court of ", "ministry of ", "department of ",
+        "director of ", "commissioner of ", "secretary of ", "minister of ", "minister for ",
+    ].iter().any(|p| folded.starts_with(p))
         || folded.ends_with(" court")
         || folded.ends_with(" tribunal")
-        || folded.starts_with("ministry of ")
-        || folded.starts_with("department of ")
-        || folded.starts_with("director of ")
-        || folded.starts_with("commissioner of ")
-        || folded.starts_with("secretary of ")
-        || folded.starts_with("minister of ")
-        || folded.starts_with("minister for ")
 }
 
 fn is_geographic_party(folded: &str) -> bool {
@@ -314,16 +307,15 @@ impl CitationRanges {
     }
 
     fn push(&mut self, range: Hit) {
-        if self.starts.last().is_none_or(|&last| last <= range.start) {
-            self.starts.push(range.start);
-        } else {
-            self.starts.insert(self.starts.partition_point(|start| *start < range.start), range.start);
+        fn insert_sorted(values: &mut Vec<usize>, value: usize) {
+            if values.last().is_none_or(|&last| last <= value) {
+                values.push(value);
+            } else {
+                values.insert(values.partition_point(|&v| v < value), value);
+            }
         }
-        if self.ends.last().is_none_or(|&last| last <= range.end) {
-            self.ends.push(range.end);
-        } else {
-            self.ends.insert(self.ends.partition_point(|end| *end < range.end), range.end);
-        }
+        insert_sorted(&mut self.starts, range.start);
+        insert_sorted(&mut self.ends, range.end);
     }
 }
 
@@ -1242,21 +1234,10 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
     scopes.sort_unstable();
     let mut cores = cores(text, options, &scopes, enrich);
     if cores.is_empty() {
-        if !enrich {
-            return (Vec::new(), Vec::new());
-        }
-        let mut refs = case_name_references(
-            text,
-            &[],
-            options.early_references,
-            options.units.as_deref(),
-            options.detection_tier,
-        );
-        refs.sort_by_key(|citation| citation.span.start);
-        trim_outer_whitespace(text, &mut refs);
-        for (index, citation) in refs.iter_mut().enumerate() {
-            citation.index = index;
-        }
+        let mut refs = if enrich {
+            case_name_references(text, &[], options.early_references, options.units.as_deref(), options.detection_tier)
+        } else { Vec::new() };
+        finalize_citations(text, &mut refs);
         return (refs, Vec::new());
     }
     // Author names and locators must respect the same note boundaries
@@ -1329,19 +1310,10 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                 if c.form == Form::Supra {
                     let prose_style = c.style.as_ref().is_some_and(|s| {
                         let t = s.text.as_str();
-                        !t.contains(" v ")
-                            && !t.contains(" v. ")
-                            && !t.contains(" vs")
-                            && !t.contains(" c ")
-                            && !t.contains(" c. ")
-                            && matches!(
-                                t.split_whitespace().next().unwrap_or(""),
-                                "As" | "It" | "We" | "They" | "This" | "That" | "These"
-                                    | "Those" | "There" | "Here"
-                            )
-                            && t.split_whitespace()
-                                .nth(1)
-                                .is_some_and(|w| w.chars().next().is_some_and(char::is_lowercase))
+                        let mut words = t.split_whitespace();
+                        [" v ", " v. ", " vs", " c ", " c. "].iter().all(|v| !t.contains(v))
+                            && matches!(words.next().unwrap_or(""), "As" | "It" | "We" | "They" | "This" | "That" | "These" | "Those" | "There" | "Here")
+                            && words.next().is_some_and(|w| w.starts_with(char::is_lowercase))
                     });
                     if (c.style.is_none() || prose_style)
                         && c.fields.note.is_none()
@@ -1446,12 +1418,16 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
         });
         citations.extend(references);
     }
+    finalize_citations(text, &mut citations);
+    (citations, inferred_notes)
+}
+
+fn finalize_citations(text: &str, citations: &mut [Citation]) {
     citations.sort_by_key(|citation| citation.span.start);
-    trim_outer_whitespace(text, &mut citations);
+    trim_outer_whitespace(text, citations);
     for (index, citation) in citations.iter_mut().enumerate() {
         citation.index = index;
     }
-    (citations, inferred_notes)
 }
 
 /// Note cross-references (`supra note 4`, `infra note 12`, `see footnote 7`,
@@ -1461,23 +1437,15 @@ pub fn note_references(text: &str) -> Vec<NoteReference> {
         .filter_map(|captures| {
             let whole = captures.get(0)?;
             let (note, direction) = if let Some(note) = captures.name("note") {
-                let direction = if captures.name("back").is_some() {
-                    NoteDirection::Back
-                } else if captures.name("forward").is_some() {
-                    NoteDirection::Forward
-                } else {
-                    NoteDirection::Unspecified
-                };
-                (note, direction)
+                let dir = if captures.name("back").is_some() { NoteDirection::Back }
+                    else if captures.name("forward").is_some() { NoteDirection::Forward }
+                    else { NoteDirection::Unspecified };
+                (note, dir)
             } else if let Some(note) = captures.name("oscola_note") {
                 (note, NoteDirection::Back)
             } else {
-                let direction = if captures.name("fr_back").is_some() {
-                    NoteDirection::Back
-                } else {
-                    NoteDirection::Forward
-                };
-                (captures.name("fr_note")?, direction)
+                let dir = if captures.name("fr_back").is_some() { NoteDirection::Back } else { NoteDirection::Forward };
+                (captures.name("fr_note")?, dir)
             };
             Some(NoteReference {
                 span: span(text, whole.start()..whole.end()),

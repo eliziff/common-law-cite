@@ -101,21 +101,12 @@ impl CitationForm {
     /// Read named fields only for forms whose readers consume them.
     fn matches(&'static self, text: &str) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
         match self.grammar() {
-            Grammar::Linear(grammar) if !self.source.captures => grammar.find_iter(text).map(|found| (found.range(), Vec::new())).collect(),
-            Grammar::Linear(grammar) => grammar.captures_iter(text).map(|captures| {
-                let range = captures.get(0).unwrap().range();
-                let mut named = Vec::with_capacity(8);
-                for name in grammar.capture_names().flatten() {
-                    if let Some(group) = captures.name(name) {
-                        named.push((name, group.range()));
-                    }
-                }
-                (range, named)
-            }).collect(),
-            Grammar::Backtracking(grammar) if !self.source.captures => grammar.find_iter(text).flatten().map(|found| (found.range(), Vec::new())).collect(),
-            Grammar::Backtracking(grammar) => grammar.captures_iter(text).flatten().map(|captures| (captures.get(0).unwrap().range(),
-                grammar.capture_names().flatten().filter_map(|name| captures.name(name).map(|group| (name, group.range()))).collect()))
-                .collect(),
+            Grammar::Linear(g) if !self.source.captures => g.find_iter(text).map(|f| (f.range(), Vec::new())).collect(),
+            Grammar::Linear(g) => g.captures_iter(text).map(|c| (c.get(0).unwrap().range(),
+                g.capture_names().flatten().filter_map(|n| c.name(n).map(|m| (n, m.range()))).collect())).collect(),
+            Grammar::Backtracking(g) if !self.source.captures => g.find_iter(text).flatten().map(|f| (f.range(), Vec::new())).collect(),
+            Grammar::Backtracking(g) => g.captures_iter(text).flatten().map(|c| (c.get(0).unwrap().range(),
+                g.capture_names().flatten().filter_map(|n| c.name(n).map(|m| (n, m.range()))).collect())).collect(),
         }
     }
 }
@@ -271,6 +262,13 @@ fn title_year_follows(after: &str) -> bool {
     let b = after_of.as_bytes();
     b.get(..4).is_some_and(is_year_bytes)
         && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
+}
+
+fn retain_mask<T>(items: &mut Vec<T>, keep: Vec<bool>) {
+    if keep.iter().any(|&k| !k) {
+        let mut iter = keep.into_iter();
+        items.retain(|_| iter.next().unwrap_or(true));
+    }
 }
 
 /// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
@@ -1204,12 +1202,12 @@ pub(super) fn form_anchors(
                     .is_match(&value[after..crate::text::line_window_end(value, after, 32)])
                 && value[work_style_start_above(value, s, styled.floor(s))..s].chars().any(char::is_alphabetic)
         }, &mut found);
-    scan_trig_regex(value, dfa_hits(dfa_pre!(&["Vol.", "Vol "])),
-        re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"),
-        Window::Line(80, 48), (Authority::Journal, "article_grammar"), |s, _| !in_case(s), &mut found);
-    scan_trig_regex(value, dfa_hits(dfa_pre!(&["UKEAT/", "SCCA "])),
-        re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}(?:/[A-Z]{2,4})?|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"),
-        Window::Line(4, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
+    for (ac, re, win, fam) in [
+        (dfa_pre!(&["Vol.", "Vol "]), re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"), Window::Line(80, 48), (Authority::Journal, "article_grammar")),
+        (dfa_pre!(&["UKEAT/", "SCCA "]), re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}(?:/[A-Z]{2,4})?|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"), Window::Line(4, 24), (Authority::Case, "court_file_grammar")),
+    ] {
+        scan_trig_regex(value, dfa_hits(ac), re, win, fam, |s, _| !in_case(s), &mut found);
+    }
     if value.contains(" BPR ") {
         for caps in re_static!(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+BPR[ \t]+(?P<page>\d{4,6})\b")
             .captures_iter(value).filter(|c| c.get(0).is_some_and(|w| !in_case(w.start())))
@@ -1272,12 +1270,9 @@ pub(super) fn form_anchors(
             last_absorptive = None;
         }
     }
-    if keep_anchor.iter().any(|&k| !k) {
-        let mut iter = keep_anchor.into_iter();
-        found.retain(|_| iter.next().unwrap_or(true));
-    }
+    retain_mask(&mut found, keep_anchor);
     let mut found = resolve(found, |anchor| &anchor.span);
-    let mut merged = vec![false; found.len()];
+    let mut keep_merged = vec![true; found.len()];
     for i in 1..found.len() {
         if found[i].family.is_some_and(|(_, r)| r == "foreign_statute_grammar")
             && found[i].reading.as_ref().is_some_and(|r| {
@@ -1291,14 +1286,11 @@ pub(super) fn form_anchors(
                 && value[found[i].span.end..].trim_start().starts_with(')')
             {
                 found[i].claimed_style = Some((found[i - 1].span.start, found[i - 1].span.end));
-                merged[i - 1] = true;
+                keep_merged[i - 1] = false;
             }
         }
     }
-    if merged.iter().any(|&m| m) {
-        let mut iter = merged.into_iter();
-        found.retain(|_| !iter.next().unwrap_or(false));
-    }
+    retain_mask(&mut found, keep_merged);
     found
 }
 
