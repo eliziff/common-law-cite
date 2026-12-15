@@ -296,12 +296,12 @@ fn link_early_references(
             continue;
         }
         if let Some(targets) = by_full_style_exact.get(&(citation.authority, sw)) {
-            let mut roots: Vec<usize> = targets.iter().map(|&t| find_root(parent, t)).collect();
-            roots.sort_unstable();
-            roots.dedup();
-            if roots.len() == 1 {
-                union(parent, position, roots[0]);
-                linked[position] = true;
+            let mut root = None;
+            if targets.iter().all(|&t| { let r = find_root(parent, t); *root.get_or_insert(r) == r }) {
+                if let Some(r) = root {
+                    union(parent, position, r);
+                    linked[position] = true;
+                }
             }
         }
     }

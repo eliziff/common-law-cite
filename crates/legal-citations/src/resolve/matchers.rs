@@ -361,8 +361,8 @@ impl<'a, 't> Resolver<'a, 't> {
         let Some(before) = text.get(floor..start) else { return false };
         let clause = before.rsplit(['.', ';', ':', '(', ')', '\n']).next().unwrap_or("");
         clause.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).all(|word|
-            matches!(word.to_lowercase().as_str(), "see" | "also" | "cf" | "and" | "or" | "under" | "at" | "in" | "of" | "to")
-                || !word.chars().next().is_some_and(char::is_uppercase) && word.to_lowercase() != "ibid")
+            crate::text::matches_ascii_ci(word, &["see", "also", "cf", "and", "or", "under", "at", "in", "of", "to"])
+                || !word.chars().next().is_some_and(char::is_uppercase) && !word.eq_ignore_ascii_case("ibid"))
     }
 
     /// The statute a document cites far more than any other before a reference ([`crate::Linking::principal_statute`]):
@@ -455,12 +455,11 @@ impl<'a, 't> Resolver<'a, 't> {
                     }
                 }
                 if let Some(open) = open_pos {
-                    let inner = para[open + 1..].trim_start().to_ascii_lowercase();
                     const PAREN_LEADS: [&str; 8] = [
                         "citing ", "quoting ", "quoted in ", "cited in ",
                         "relying on ", "see also ", "accord ", "discussed in ",
                     ];
-                    if PAREN_LEADS.iter().any(|lead| inner.starts_with(lead)) {
+                    if crate::text::starts_ascii_ci(para[open + 1..].trim_start(), &PAREN_LEADS) {
                         return true;
                     }
                 }
@@ -490,7 +489,7 @@ impl<'a, 't> Resolver<'a, 't> {
         if gap.len() > 1200 || gap.contains("\n\n") {
             return false;
         }
-        let after_comma = gap.trim_start().strip_prefix(',').unwrap_or(gap).trim_start().to_ascii_lowercase();
+        let after_comma = gap.trim_start().strip_prefix(',').unwrap_or(gap).trim_start();
         const HISTORY_LEADS: [&str; 26] = [
             "cert. denied", "cert denied", "cert. granted", "cert. dismissed", "certiorari denied",
             "aff'd", "aff’d", "affirmed", "rev'd", "rev’d", "reversed", "vacated",
@@ -498,7 +497,7 @@ impl<'a, 't> Resolver<'a, 't> {
             "appeal dismissed", "overruled by", "abrogated by", "superseded by",
             "citing ", "quoting ", "quoted in ", "cited in ", "discussed in ", "referring to ",
         ];
-        if !gap.contains(';') && HISTORY_LEADS.iter().any(|lead| after_comma.starts_with(lead)) {
+        if !gap.contains(';') && crate::text::starts_ascii_ci(after_comma, &HISTORY_LEADS) {
             return true;
         }
         let prev_full = &self.citations[prev].full_span.text;
@@ -1095,21 +1094,26 @@ fn collect_unique_auth(iter: impl IntoIterator<Item = usize>) -> UniqueAuth {
     found
 }
 
+const COURT_TAGS: &[(&str, &str, bool)] = &[
+    ("ZASCA", "SCA", true), ("ZACC", "CC", true), ("ONCA", "ONCA", true), ("ABCA", "ABCA", true),
+    ("BCCA", "BCCA", true), ("QCCA", "QCCA", true), ("NSWCA", "NSWCA", true), ("VSCA", "VSCA", true),
+    ("UKSC", "UKSC", true), ("EWCA", "EWCA", true), ("EWHC", "EWHC", true), ("NZSC", "NZSC", true),
+    ("NZCA", "NZCA", true), ("NZHC", "NZHC", false), ("SGCA", "SGCA", true), ("SGHC", "SGHC", false),
+    ("HKCFA", "HKCFA", true), ("HKCA", "HKCA", true), ("HKCFI", "HKCFI", false), ("FCAFC", "FCAFC", true),
+    ("SCC", "SCC", true), ("SCA", "SCA", true), ("FCA", "FCA", true), ("HCA", "HCA", true),
+    ("QCA", "QCA", false), ("WCC", "WCC", false), ("KZD", "KZD", false), ("KZP", "KZP", false),
+    ("ECG", "ECG", false), ("GP", "GP", false), ("GJ", "GJ", false), ("FB", "FB", false),
+    ("CC", "CC", false), ("HC", "HC", false), ("FC", "FC", false), ("PC", "PC", false),
+    ("HL", "HL", false), ("CA", "CA", true),
+];
+
+pub(crate) fn is_court_tag(tok: &str) -> bool {
+    COURT_TAGS.iter().any(|&(t, _, _)| t == tok)
+}
+
 /// Extract an explicit court-level parenthetical or trailing tag from a reference (`Kirkinis (SCA)`,
 /// `Oakes (ONCA)`, `Kloubakov CA`) so it resolves only to a matching court decision.
 pub(crate) fn explicit_court_tag(text: &str) -> Option<&'static str> {
-    const COURT_TAGS: &[(&str, &str, bool)] = &[
-        ("ZASCA", "SCA", true), ("ZACC", "CC", true), ("ONCA", "ONCA", true), ("ABCA", "ABCA", true),
-        ("BCCA", "BCCA", true), ("QCCA", "QCCA", true), ("NSWCA", "NSWCA", true), ("VSCA", "VSCA", true),
-        ("UKSC", "UKSC", true), ("EWCA", "EWCA", true), ("EWHC", "EWHC", true), ("NZSC", "NZSC", true),
-        ("NZCA", "NZCA", true), ("NZHC", "NZHC", false), ("SGCA", "SGCA", true), ("SGHC", "SGHC", false),
-        ("HKCFA", "HKCFA", true), ("HKCA", "HKCA", true), ("HKCFI", "HKCFI", false), ("FCAFC", "FCAFC", true),
-        ("SCC", "SCC", true), ("SCA", "SCA", true), ("FCA", "FCA", true), ("HCA", "HCA", true),
-        ("QCA", "QCA", false), ("WCC", "WCC", false), ("KZD", "KZD", false), ("KZP", "KZP", false),
-        ("ECG", "ECG", false), ("GP", "GP", false), ("GJ", "GJ", false), ("FB", "FB", false),
-        ("CC", "CC", false), ("HC", "HC", false), ("FC", "FC", false), ("PC", "PC", false),
-        ("HL", "HL", false), ("CA", "CA", true),
-    ];
     if text.contains('(') {
         if let Some(found) = COURT_TAGS.iter().find_map(|&(tok, norm, _)| has_wrapped_ascii(text, b'(', tok, b')', false).then_some(norm)) {
             return Some(found);

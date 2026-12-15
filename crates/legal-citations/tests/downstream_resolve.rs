@@ -2070,4 +2070,7 @@ Jordan v Sol Barbados Ltd (12 August 2021); Jupiter General Insurance Co Ltd v S
     assert_eq!(gp_full.explicit_short_name.as_deref(), Some("Hlumisa v Kirkinis (GP)"));
     assert_eq!(res2.iter().find(|r| r.index == gp_ref.index).unwrap().antecedent, Some(gp_full.index));
     assert_eq!(authorities(&out2), vec![vec![sca_idx], vec![gp_full.index, gp_ref.index]], "{out2:#?}");
+    // Multi-byte UTF-8 around the 200-byte link_lead_start lookback must never split a codepoint.
+    let utf8_pad = format!("{} online: <https://example.org/a>.", "‘".repeat(70));
+    assert!(!legal_citations::extract(&utf8_pad, &legal_citations::Options::default()).is_empty());
 }

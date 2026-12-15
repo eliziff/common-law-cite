@@ -191,8 +191,13 @@ impl ReferenceSource {
 }
 
 fn ref_normalize(value: &str) -> String {
-    crate::text::plain_typography(value).split(crate::text::python_whitespace).filter(|part| !part.is_empty())
-        .collect::<Vec<_>>().join(" ").to_lowercase()
+    let plain = crate::text::plain_typography(value);
+    let mut out = String::with_capacity(plain.len());
+    for part in plain.split(crate::text::python_whitespace).filter(|p| !p.is_empty()) {
+        if !out.is_empty() { out.push(' '); }
+        out.extend(part.chars().flat_map(char::to_lowercase));
+    }
+    out
 }
 
 /// Reference markers: its kind, the note numbers it writes, and its text normalized.

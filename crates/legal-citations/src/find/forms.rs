@@ -578,9 +578,10 @@ pub(super) fn form_anchors(
                     let in_short_brackets = value[..start].ends_with('[') && after.contains(']')
                         && !after[..after.find(']').unwrap_or(after.len())].contains('\n');
                     let before_backref = after.split('\n').next().is_some_and(|line| {
-                        let tail = line.trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == ' ');
-                        let lower = tail.to_ascii_lowercase();
-                        lower.starts_with(", supra") || lower.starts_with(", ibid") || lower.starts_with(", id")
+                        crate::text::starts_ascii_ci(
+                            line.trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == ' '),
+                            &[", supra", ", ibid", ", id"],
+                        )
                     });
                     let coordinated = ["SOC", "RRA", "Request"].iter().any(|p| matched.starts_with(p))
                         && line_before.trim_end().ends_with(" and");
@@ -1434,12 +1435,8 @@ pub(super) fn form_anchors(
     // An enactment the reproduced text of another names in its own history ("3 [Repealed, SOR/2009-223,
     // s. 4]", "(e) repealed AR 143/2011 s2 (4)") is that text's note, not a citation.
     found.retain(|anchor| !anchor.family.is_some_and(|(authority, _)| authority == Authority::Statute) || !{
-        // Each character lowercases to at least one, whatever precedes it (but for a Greek sigma,
-        // no letter of these words), so the thirteen read here come from the last sixteen.
         let before = value[..anchor.span.start].trim_end_matches([' ', ',']);
-        let tail = before.char_indices().rev().nth(15).map_or(0, |(at, _)| at);
-        let before = before[tail..].to_lowercase();
-        before.ends_with("repealed") && !before.ends_with(" not repealed")
+        crate::text::ends_ascii_ci(before, &["repealed"]) && !crate::text::ends_ascii_ci(before, &[" not repealed"])
     });
     if include_relaxed {
         let proper: Vec<Hit> = found.iter().filter(|a| !a.relaxed).map(|a| a.span.clone()).collect();
@@ -1564,8 +1561,10 @@ fn journal_before_doi(text: &str, at: usize, doi: bool) -> Option<usize> {
         if imprint.contains('\n') || imprint.len() > 140 {
             return None;
         }
-        let low = imprint.to_ascii_lowercase();
-        if low.contains("online:") || low.contains("available at") || imprint.trim_end().ends_with('<') {
+        if crate::text::contains_ascii_ci(imprint, b"online:")
+            || crate::text::contains_ascii_ci(imprint, b"available at")
+            || imprint.trim_end().ends_with('<')
+        {
             return None;
         }
         let clean = imprint.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | ',' | ')' | ']'));
@@ -1631,16 +1630,13 @@ fn alternate_link(text: &str, end: usize, start: usize) -> bool {
 /// so the work they follow styles it; the link itself when none do.
 pub(super) fn link_lead_start(text: &str, link_start: usize, floor: usize) -> usize {
     let end = link_start - text[..link_start].strip_suffix(['<', '[']).map_or(0, |_| 1);
-    let from = floor.max(end.saturating_sub(200)).min(end);
+    let from = floor.max(crate::text::window_start(text, end, 200)).min(end);
     if from >= end {
         return link_start;
     }
-    let window = &text.as_bytes()[from..end];
-    // `attach.link` always ends with `(?:online...|available\s+at|at)\s*<?\s*$`,
-    // so if the slice contains neither `"at"` nor `"online"` (ASCII case-insensitive), no start offset can match.
-    let has_keyword = window.windows(2).any(|w| w.eq_ignore_ascii_case(b"at"))
-        || window.windows(6).any(|w| w.eq_ignore_ascii_case(b"online"));
-    if !has_keyword {
+    let slice = &text[from..end];
+    // `attach.link` always ends with `(?:online...|available\s+at|at)\s*<?\s*$`, so without `"at"` or `"online"` nothing matches.
+    if !crate::text::contains_ascii_ci(slice, b"at") && !crate::text::contains_ascii_ci(slice, b"online") {
         return link_start;
     }
     let can_start_link_lead = |at: usize| -> bool {
@@ -1810,9 +1806,6 @@ pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usiz
     }
 }
 
-/// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket
-/// (`T‑30/16, not published, `), or extend a CJEU docket forward across a trailing ECLI
-/// (including spaced `EU:C: 2024: 72`) and paired outer parentheses.
 /// Extend a treaty series span backward across AGLC/OSCOLA opening signature/adoption clauses
 /// (`opened for signature 19 Dec 1966, `, `(adopted 14 Feb 2001, entered into force ...) `)
 /// and forward across trailing `(entered into force ...)` parentheticals.

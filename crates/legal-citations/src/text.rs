@@ -125,7 +125,17 @@ pub(crate) fn matches_ascii_ci(word: &str, candidates: &[&str]) -> bool {
 
 #[inline]
 pub(crate) fn contains_ascii_ci(haystack: &str, needle: &[u8]) -> bool {
-    haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
+    !needle.is_empty() && haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
+}
+
+#[inline]
+pub(crate) fn starts_ascii_ci(haystack: &str, prefixes: &[&str]) -> bool {
+    prefixes.iter().any(|p| haystack.as_bytes().get(..p.len()).is_some_and(|h| h.eq_ignore_ascii_case(p.as_bytes())))
+}
+
+#[inline]
+pub(crate) fn ends_ascii_ci(haystack: &str, suffixes: &[&str]) -> bool {
+    suffixes.iter().any(|p| haystack.as_bytes().get(haystack.len().saturating_sub(p.len())..).is_some_and(|t| t.eq_ignore_ascii_case(p.as_bytes())))
 }
 
 #[allow(unused_macros)]

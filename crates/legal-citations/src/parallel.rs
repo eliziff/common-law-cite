@@ -195,15 +195,11 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
         fn span_court_tag(c: &Citation) -> Option<&str> {
             crate::resolve::explicit_court_tag(&c.span.text)
                 .or_else(|| crate::resolve::parenthetical_court_abbrev(&c.span.text))
-                .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|ct| {
-                    (2..=6).contains(&ct.len()) && ct.bytes().all(|b| b.is_ascii_uppercase())
-                }))
+                .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|ct| (2..=6).contains(&ct.len()) && ct.bytes().all(|b| b.is_ascii_uppercase())))
         }
         if let (Some(lt), Some(rt)) = (span_court_tag(left), span_court_tag(right)) {
-            let compatible = lt.eq_ignore_ascii_case(rt)
-                || (matches!(lt, "CA" | "HC" | "FC" | "SC") && (rt.ends_with(lt) || rt.starts_with(lt)))
-                || (matches!(rt, "CA" | "HC" | "FC" | "SC") && (lt.ends_with(rt) || lt.starts_with(rt)));
-            if !compatible {
+            let compat = |g: &str, f: &str| matches!(g, "CA" | "HC" | "FC" | "SC") && (f.ends_with(g) || f.starts_with(g));
+            if !lt.eq_ignore_ascii_case(rt) && !compat(lt, rt) && !compat(rt, lt) {
                 return true;
             }
         }

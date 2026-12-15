@@ -152,11 +152,7 @@ fn starts_with_versus(s: &str) -> bool {
 }
 
 fn starts_with_case_sub_style(s: &str) -> bool {
-    let trimmed = s.trim_start();
-    trimmed.get(..9).is_some_and(|h| h.eq_ignore_ascii_case("ex parte "))
-        || trimmed.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("ex rel")) && matches!(trimmed.as_bytes().get(6), Some(b' ' | b'.'))
-        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p.") || h.eq_ignore_ascii_case("ex p "))
-        || trimmed.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("in re "))
+    crate::text::starts_ascii_ci(s.trim_start(), &["ex parte ", "ex rel ", "ex rel.", "ex p.", "ex p ", "in re "])
 }
 
 /// A floor match that ends no sentence: an abbreviation's period before a parenthesis or a lowercase word the window
@@ -875,9 +871,8 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
             let mut result = clean_start;
             let before_semi = text[orig_floor..result].trim_end_matches(javascript_whitespace);
             if let Some(before_party) = before_semi.strip_suffix(';') {
-                let semi_pos = orig_floor + before_semi.len();
                 let prev_end = orig_floor + before_party.trim_end_matches(javascript_whitespace).len();
-                if prev_end > orig_floor && text[semi_pos..result].trim().is_empty() {
+                if prev_end > orig_floor {
                     if starts_with_case_sub_style(&text[result..core_start]) {
                         if let Some(left) = CASE_LEFT.group_start("left", &text[orig_floor..prev_end]) {
                             let raw = extend_nobiliary_particle(text, past_lead_in(text, orig_floor + left, prev_end), orig_floor);
@@ -994,9 +989,12 @@ pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
         return None;
     }
     let matched = captures.name("signal")?;
-    let normalized = crate::text::normalize_javascript_whitespace(&matched.as_str().to_lowercase().chars()
-        .map(|character| if character.is_alphanumeric() { character } else { ' ' }).collect::<String>())
-        .replace("e g", "eg");
+    let mut normalized = String::with_capacity(matched.len());
+    for word in matched.as_str().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+        if !normalized.is_empty() { normalized.push(' '); }
+        normalized.extend(word.chars().flat_map(char::to_lowercase));
+    }
+    let normalized = if normalized.contains("e g") { normalized.replace("e g", "eg") } else { normalized };
     Some(Span {
         start: win_start + matched.start(),
         end: win_start + matched.end(),

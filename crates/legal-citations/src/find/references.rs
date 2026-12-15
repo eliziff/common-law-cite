@@ -26,15 +26,13 @@ fn expand_versus_left(text: &str, matched: Hit, floor: usize) -> Option<Hit> {
     if trimmed.len() == before.len() {
         return None;
     }
-    let bytes = trimmed.as_bytes();
-    let has_vs = ["v", "v.", "vs", "vs.", "versus", "c", "c."].iter().any(|sep| {
-        let sb = sep.as_bytes();
-        bytes.len() >= sb.len()
-            && bytes[bytes.len() - sb.len()..].eq_ignore_ascii_case(sb)
-            && (bytes.len() == sb.len()
-                || !bytes[bytes.len() - sb.len() - 1].is_ascii_alphanumeric())
-    });
-    if !has_vs {
+    let w = trimmed.trim_end_matches('.');
+    let valid = match trimmed.len() - w.len() {
+        0 => crate::text::matches_ascii_ci(w.rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or(""), &["v", "vs", "versus", "c"]),
+        1 => crate::text::matches_ascii_ci(w.rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or(""), &["v", "vs", "c"]),
+        _ => false,
+    };
+    if !valid {
         return None;
     }
     let start = super::style::case_style_start(text, matched.end, floor);
@@ -454,8 +452,7 @@ pub(super) fn case_name_references(
                     if let Some(inside) = (ws > 0).then(|| after[ws..].strip_prefix('(')).flatten()
                         .and_then(|s| s.split_once(')').map(|(c, _)| c))
                         .filter(|c| (2..=6).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_uppercase())
-                            && (crate::registry::registry().has_court_surface(c)
-                                || matches!(*c, "GP" | "SCA" | "CC" | "HCA" | "FCA" | "FCAFC" | "SCC" | "UKSC" | "EWCA" | "EWHC" | "WCC" | "KZD" | "KZP" | "ECG" | "GJ" | "FB" | "CA" | "FC" | "PC" | "HL" | "HC")))
+                            && (crate::registry::registry().has_court_surface(c) || crate::resolve::is_court_tag(c)))
                     {
                         let cand_end = matched_span.end + ws + inside.len() + 2;
                         if !taken.overlaps(&(matched_span.start..cand_end)) {
@@ -525,14 +522,13 @@ pub(super) fn case_name_references(
                 let judicial_post_nominal = matches!(next_word,
                     "J" | "JJ" | "JA" | "JJA" | "CJ" | "ACJ" | "LJ" | "LJJ"
                         | "MR" | "VC" | "DCJ" | "FCJ" | "SCJ" | "JSC" | "QC" | "KC" | "SC");
-                let after_low = after_trim.get(..after_trim.len().min(32)).unwrap_or("").to_ascii_lowercase();
-                honorific || judicial_post_nominal || [
+                honorific || judicial_post_nominal || crate::text::starts_ascii_ci(after_trim, &[
                     "testified ", "signed ", "lived ", "worked ", "paid ", "told ", "asked ", "went ",
                     "drove ", "arrived ", "died ", "married ", "bought ", "sold ", "hired ", "fired ",
                     "owned ", "received ", "sent ", "wrote ", "called ", "met ", "visited ", "left ",
                     ", the plaintiff", ", the defendant", ", the appellant", ", the respondent",
                     ", the applicant", ", the petitioner", ", the claimant", ", the accused",
-                ].iter().any(|cue| after_low.starts_with(cue))
+                ])
             };
             let followed_by_v = ["v ", "v. ", "vs ", "vs. ", "versus ", "c ", "c. "]
                 .iter()
@@ -1245,9 +1241,9 @@ pub(crate) fn short_form_references(
             let before = &text[text[..pos].rfind('\n').map_or(0, |n| n + 1)..pos];
             if before.bytes().filter(|&b| b == b'(').count() > before.bytes().filter(|&b| b == b')').count() { return true; }
             let bt = before.trim_end_matches([' ', '\t']);
-            if bt.ends_with([';', '(']) { return true; }
-            let low = bt.get(bt.len().saturating_sub(24)..).unwrap_or(bt).to_ascii_lowercase();
-            if ["see ", "cf. ", "cf ", "citing ", "under ", "pursuant to ", "per ", "in ", "compare "].iter().any(|c| low.ends_with(c)) {
+            if bt.ends_with([';', '('])
+                || crate::text::ends_ascii_ci(bt, &["see ", "cf. ", "cf ", "citing ", "under ", "pursuant to ", "per ", "in ", "compare "])
+            {
                 return true;
             }
             let (prev, next) = (taken.previous_end(pos), taken.next_start(end, text.len()));

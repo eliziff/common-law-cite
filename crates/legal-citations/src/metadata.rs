@@ -1160,9 +1160,12 @@ fn explicit_short_form(text: &str, start: usize, limit: usize) -> Option<(String
     }
     // A book's tab ("[TAB 2]", "[BOA TAB 1]", "[Monitor's BOA, Tab 16]") says where the authority
     // is filed; it names nothing.
-    let words = short.split(|character: char| !character.is_alphanumeric()).collect::<Vec<_>>();
-    if words.windows(2).any(|pair| pair[0].eq_ignore_ascii_case("tab") && pair[1].chars().next().is_some_and(|c| c.is_ascii_digit())) {
-        return None;
+    let mut prev_tab = false;
+    for word in short.split(|character: char| !character.is_alphanumeric()) {
+        if prev_tab && word.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        prev_tab = word.eq_ignore_ascii_case("tab");
     }
     // The grammar consumes the whitespace before the opening bracket.
     Some((short.to_owned(), span(text, start + label.start() - 1..start + end)))
@@ -1885,15 +1888,16 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
     // A short form bracketed after a decision's subsequent history is the decision's ("2023 SCC 14, rev'g 2021 BCCA 222
     // [Hansman]"), unless it names a word of the history's citation ("2019 QCCA 123 [Hak QCCA]"); the history's citation
     // then ends before it. Taken from the last citation back, a chain of history hands it to the decision that heads it.
-    let words = |text: &str| text.split(|c: char| !c.is_alphanumeric()).filter(|word| word.len() >= 2)
-        .map(str::to_lowercase).collect::<Vec<_>>();
+    let shares_word = |a: &str, b: &str| a.split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() >= 2).any(|aw| {
+        b.split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() >= 2)
+            .any(|w| if aw.is_ascii() && w.is_ascii() { aw.eq_ignore_ascii_case(w) } else { aw.to_lowercase() == w.to_lowercase() })
+    });
     for position in (0..citations.len()).rev() {
         let Some(short) = citations[position].explicit_short_name.as_deref() else { continue };
         let index = citations[position].index;
         let Some(principal) = citations.iter().position(|other| other.history.iter().any(|item| item.target == Some(index)))
             else { continue };
-        let written = words(&citations[position].span.text);
-        if citations[principal].explicit_short_name.is_some() || words(short).iter().any(|word| written.contains(word)) {
+        if citations[principal].explicit_short_name.is_some() || shares_word(short, &citations[position].span.text) {
             continue;
         }
         let full = &citations[position].full_span;

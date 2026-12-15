@@ -491,9 +491,7 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
                 let after = text[phrase.end..].trim_start();
                 if metadata::instrument_after(after).is_some_and(|rest| {
                     let trimmed = rest.trim_start();
-                    trimmed.starts_with("the ")
-                        || trimmed.starts_with("The ")
-                        || trimmed.starts_with(|c: char| c.is_ascii_uppercase())
+                    crate::text::starts_ascii_ci(trimmed, &["the "]) || trimmed.starts_with(|c: char| c.is_ascii_uppercase())
                 }) {
                     return None;
                 }
@@ -1282,21 +1280,10 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                     // Internal prose cross-references ("See supra note 57 and accompanying text",
                     // "(supra, at para. 94 of these reasons)") point to this document, not an authority.
                     let after_end = crate::text::window_end(text, c.full_span.end, 48);
-                    let tail_after = text[c.span.end..after_end]
-                        .split('\n')
-                        .next()
-                        .unwrap_or("")
-                        .to_ascii_lowercase();
-                    if [
-                        "and accompanying text",
-                        "text accompanying",
-                        "of these reasons",
-                        "of this judgment",
-                        "of this opinion",
-                        "of this decision",
-                    ]
-                    .iter()
-                    .any(|p| tail_after.contains(p))
+                    let tail_after = text[c.span.end..after_end].split('\n').next().unwrap_or("");
+                    if ["and accompanying text", "text accompanying", "of these reasons", "of this judgment", "of this opinion", "of this decision"]
+                        .iter()
+                        .any(|p| crate::text::contains_ascii_ci(tail_after, p.as_bytes()))
                     {
                         continue;
                     }
