@@ -901,32 +901,21 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
     let end = floor + name.end();
     // Removing a signal can consume the entire captured name.
     if start >= end { return None; }
-    const PROSE_PREAMBLES: &[&str] = &[
-        "In the ", "in the ",
-        "This ", "this ",
-        "The ", "the ",
-        "Supreme ",
-        "Court in ", "court in ",
-        "Decision in ", "decision in ",
-        "Judgment in ", "judgment in ",
-        "Case of ", "case of ",
-        "di dalam kes ", "Di dalam kes ",
+    const PROSE_PREAMBLES_CI: &[&str] = &[
+        "in the ", "this ", "the ", "court in ", "decision in ", "judgment in ", "case of ", "di dalam kes ",
     ];
     while start < end {
         let rest = &text[start..end];
-        let Some(stripped) = PROSE_PREAMBLES.iter().find_map(|p| {
-            let tail = rest.strip_prefix(p)?;
-            let first = tail.chars().next()?;
-            (first.is_uppercase()
-                && !tail.starts_with("Matter of ")
-                && !tail.starts_with("the Matter of ")
-                && !tail.starts_with("Re ")
-                && !tail.starts_with("re "))
-            .then_some(p.len())
-        }) else {
-            break;
-        };
-        start += stripped;
+        let matched_len = PROSE_PREAMBLES_CI.iter()
+            .find(|p| rest.get(..p.len()).is_some_and(|head| head.eq_ignore_ascii_case(p)))
+            .map(|p| p.len())
+            .or_else(|| rest.starts_with("Supreme ").then_some("Supreme ".len()));
+        let Some(len) = matched_len else { break };
+        let tail = &rest[len..];
+        let ok = tail.chars().next().is_some_and(char::is_uppercase)
+            && !["Matter of ", "the Matter of ", "Re ", "re "].iter().any(|p| tail.starts_with(p));
+        if !ok { break; }
+        start += len;
     }
     if start >= end { return None; }
     let end = trim_style_end(text, start, end);

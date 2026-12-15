@@ -1557,22 +1557,24 @@ fn name_charter(citation: &mut Citation) {
         return;
     }
     let title = citation.style.as_ref().map_or(citation.span.text.as_str(), |style| style.text.as_str());
-    let words = title.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty())
-        .map(str::to_lowercase).collect::<Vec<_>>();
-    let french = match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        ["constitution", "act", "1982"] => false,
-        ["loi", "constitutionnelle", "de", "1982"] => true,
-        _ => return,
+    let parts = title.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+    let eq_words = |expected: &[&str]| {
+        parts.clone().count() == expected.len()
+            && parts.clone().zip(expected).all(|(a, b)| a.eq_ignore_ascii_case(b))
     };
-    let number = |locator: &str| locator.chars().take_while(char::is_ascii_digit).collect::<String>().parse::<u32>().ok();
-    let charter = |locator: &str| number(locator).is_some_and(|section| (1..=34).contains(&section));
-    let sections = citation.pinpoints.iter()
-        .filter(|pinpoint| matches!(pinpoint.kind, PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article))
-        .collect::<Vec<_>>();
-    let named = if sections.is_empty() {
+    let french = if eq_words(&["constitution", "act", "1982"]) { false }
+        else if eq_words(&["loi", "constitutionnelle", "de", "1982"]) { true }
+        else { return };
+    let charter = |locator: &str| {
+        let len = locator.bytes().take_while(u8::is_ascii_digit).count();
+        locator[..len].parse::<u32>().ok().is_some_and(|section| (1..=34).contains(&section))
+    };
+    let mut sections = citation.pinpoints.iter()
+        .filter(|pinpoint| matches!(pinpoint.kind, PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article));
+    let named = if sections.clone().next().is_none() {
         citation.explicit_short_name.as_deref().is_some_and(|short| matches!(short, "Charter" | "Charte"))
     } else {
-        sections.iter().all(|pinpoint| charter(&pinpoint.first) && pinpoint.last.as_deref().is_none_or(charter))
+        sections.all(|pinpoint| charter(&pinpoint.first) && pinpoint.last.as_deref().is_none_or(charter))
     };
     if named {
         citation.fields.instrument_title = Some(if french { "Charte canadienne des droits et libertés" }
@@ -1657,12 +1659,20 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
     let mut extra = Vec::new();
     let mut taken = CitationRanges::new(citations.iter().map(|c| c.span.start..c.span.end));
     let leading_party = |s: &str| -> Option<String> {
-        let lower = s.to_ascii_lowercase();
-        let tok: String = lower[..lower.find(" v. ")?].chars().filter(char::is_ascii_alphanumeric).collect();
+        let v_at = s.as_bytes().windows(4).position(|w| w.eq_ignore_ascii_case(b" v. "))?;
+        let tok: String = s[..v_at].bytes()
+            .filter(u8::is_ascii_alphanumeric)
+            .map(|b| char::from(b.to_ascii_lowercase()))
+            .collect();
         (tok.len() >= 3).then_some(tok)
     };
-    let canon_rep = |c: &Citation| {
-        c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()).map(str::to_ascii_lowercase)
+    fn rep_of(c: &Citation) -> Option<&str> {
+        c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref())
+    }
+    let same_rep = |a: &Citation, b: &Citation| match (rep_of(a), rep_of(b)) {
+        (Some(x), Some(y)) => x.eq_ignore_ascii_case(y),
+        (None, None) => true,
+        _ => false,
     };
     while let Some(rel) = [text[pos..].find("id."), text[pos..].find("Id.")].into_iter().flatten().min() {
         let (id_start, id_end) = (pos + rel, pos + rel + 3);
@@ -1693,10 +1703,9 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
         let mut tail = metadata::tail(text, page_end, limit, TailRules::default());
         let vol = text[vol_start..ws_before.len()].to_owned();
         let mut page = text[page_start..page_end].to_owned();
-        let rep_canon = canon_rep(prev_case);
         let earlier = citations.iter().chain(extra.iter()).find(|c| {
             c.form == Form::Full && c.authority == Authority::Case && c.span.start < vol_start
-                && c.fields.volume.as_deref() == Some(vol.as_str()) && canon_rep(c) == rep_canon
+                && c.fields.volume.as_deref() == Some(vol.as_str()) && same_rep(c, prev_case)
                 && (c.fields.page.as_deref() == Some(page.as_str())
                     || party_key.as_ref().is_some_and(|pk| c.style.as_ref().map(|sp| sp.text.as_str())
                         .or(c.short_name.as_deref()).and_then(leading_party).as_ref() == Some(pk)))

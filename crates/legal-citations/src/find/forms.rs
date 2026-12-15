@@ -1168,32 +1168,22 @@ pub(super) fn form_anchors(
                 }
                 out
             }
-            "cite.statute.cap" => form.matches(value).into_iter()
-                .filter_map(|(mut hit, mut groups)| {
-                    if let Some((ext, year)) = extend_cap_statute_series(value, hit.end) {
+            _ => form.matches(value).into_iter().filter_map(|(mut hit, mut groups)| {
+                match form.id {
+                    "cite.statute.cap" => if let Some((ext, year)) = extend_cap_statute_series(value, hit.end) {
                         hit.end = ext;
-                        if let Some(year) = year {
-                            groups.push(("year", year));
-                        }
+                        if let Some(year) = year { groups.push(("year", year)); }
+                    },
+                    "cite.foreign.eu-case" | "cite.foreign.eu-case-extra" => {
+                        if let Some(ext) = extend_eu_case_ecli(value, &hit) { hit = ext; }
                     }
-                    keep(&hit, &groups).then_some((hit, groups))
-                }).collect(),
-            "cite.foreign.eu-case" | "cite.foreign.eu-case-extra" => form.matches(value).into_iter()
-                .filter_map(|(mut hit, groups)| {
-                    if let Some(ext) = extend_eu_case_ecli(value, &hit) {
-                        hit = ext;
+                    "cite.za.reports-compact" => {
+                        if let Some(ext) = extend_za_court_code(value, hit.end) { hit.end = ext; }
                     }
-                    keep(&hit, &groups).then_some((hit, groups))
-                }).collect(),
-            "cite.za.reports-compact" => form.matches(value).into_iter()
-                .filter_map(|(mut hit, groups)| {
-                    if let Some(ext) = extend_za_court_code(value, hit.end) {
-                        hit.end = ext;
-                    }
-                    keep(&hit, &groups).then_some((hit, groups))
-                }).collect(),
-            _ => form.matches(value).into_iter()
-                .filter(|(hit, groups)| keep(hit, groups)).collect(),
+                    _ => {}
+                }
+                keep(&hit, &groups).then_some((hit, groups))
+            }).collect(),
         } };
         found.extend(hits.into_iter().filter(|(hit, _)| holds_case(reason) || !in_case(hit.start))
             .filter_map(|(mut hit, groups)| {
