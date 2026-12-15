@@ -447,7 +447,23 @@ pub(super) fn case_name_references(
                 .then(|| expand_versus_left(text, matched.clone(), previous_end))
                 .flatten()
                 .filter(|exp| !taken.overlaps(exp));
-            let matched_span = expanded.unwrap_or_else(|| matched.clone());
+            let mut matched_span = expanded.unwrap_or_else(|| matched.clone());
+            if authority == Authority::Case && !text[matched_span.clone()].ends_with(')') {
+                if let Some(after) = text.get(matched_span.end..) {
+                    let ws = after.len() - after.trim_start_matches([' ', '\t']).len();
+                    if let Some(inside) = (ws > 0).then(|| after[ws..].strip_prefix('(')).flatten()
+                        .and_then(|s| s.split_once(')').map(|(c, _)| c))
+                        .filter(|c| (2..=6).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_uppercase())
+                            && (crate::registry::registry().has_court_surface(c)
+                                || matches!(*c, "GP" | "SCA" | "CC" | "HCA" | "FCA" | "FCAFC" | "SCC" | "UKSC" | "EWCA" | "EWHC" | "WCC" | "KZD" | "KZP" | "ECG" | "GJ" | "FB" | "CA" | "FC" | "PC" | "HL" | "HC")))
+                    {
+                        let cand_end = matched_span.end + ws + inside.len() + 2;
+                        if !taken.overlaps(&(matched_span.start..cand_end)) {
+                            matched_span.end = cand_end;
+                        }
+                    }
+                }
+            }
             let (start, end) = (matched_span.start, matched_span.end);
             if let Some(mut citation) = leading_provision(text, matched_span.clone(), authority, &taken) {
                 citation.signal = signal(text, previous_end, citation.span.start);

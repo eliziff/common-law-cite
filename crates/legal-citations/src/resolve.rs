@@ -42,6 +42,7 @@ mod authorities;
 mod matchers;
 mod names;
 
+pub(crate) use matchers::{explicit_court_tag, parenthetical_court_abbrev};
 pub use authorities::authorities;
 pub(crate) use authorities::authorities_with_resolutions;
 pub(crate) use names::acronym_of;

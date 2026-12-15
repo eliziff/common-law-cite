@@ -191,6 +191,23 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
         }
         _ => {}
     }
+    if left.court.is_none() || right.court.is_none() {
+        fn span_court_tag(c: &Citation) -> Option<&str> {
+            crate::resolve::explicit_court_tag(&c.span.text)
+                .or_else(|| crate::resolve::parenthetical_court_abbrev(&c.span.text))
+                .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|ct| {
+                    (2..=6).contains(&ct.len()) && ct.bytes().all(|b| b.is_ascii_uppercase())
+                }))
+        }
+        if let (Some(lt), Some(rt)) = (span_court_tag(left), span_court_tag(right)) {
+            let compatible = lt.eq_ignore_ascii_case(rt)
+                || (matches!(lt, "CA" | "HC" | "FC" | "SC") && (rt.ends_with(lt) || rt.starts_with(lt)))
+                || (matches!(rt, "CA" | "HC" | "FC" | "SC") && (lt.ends_with(rt) || lt.starts_with(rt)));
+            if !compatible {
+                return true;
+            }
+        }
+    }
     fn us_court_tier(citation: &Citation) -> Option<u8> {
         if citation.court.as_ref().is_some_and(|c| c.id == "scotus") {
             return Some(3);

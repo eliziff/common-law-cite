@@ -1998,3 +1998,76 @@ Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd, 2013 SCC 34.\
         "{out:#?}"
     );
 }
+
+#[test]
+fn iteration12_relator_conjoined_semicolons_court_paren_refs_and_eurlex() {
+    let text = "\
+Attorney-General (Q); Ex rel Duncan v Andrews (1979) 145 CLR 1.\n\
+Ayinde v London Borough of Haringey; Al-Haroun v Qatar National Bank [2025] EWHC 1383 (Admin).\n\
+Case Law Cited I.G. (Karmik) v. Prahalad Mani Tripathi, (2010) 1 SCC 1.\n\
+Dinesh Dalmia vs. C.B.I, reported as 2007 AIR SCW 6112.\n\
+( Regulation No 1408/71 of the Council, Art . 73 ).\n\
+Hlumisa Investment Holdings v Kirkinis 2020 3 All SA 650 (SCA).\n\
+See Hlumisa v Kirkinis (GP) para 2.\n\
+Jordan v Sol Barbados Ltd (12 August 2021); Jupiter General Insurance Co Ltd v Schroff [1937] 3 All ER 67.\n";
+
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let resolutions = resolve_with_reasons(&out);
+    let has = |cite_sub: &str, style: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text.contains(cite_sub)
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+        })
+    };
+    let has_pin = |cite_sub: &str, pin: &str| {
+        out.iter().any(|c| {
+            c.span.text.contains(cite_sub)
+                && c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(pin)
+        })
+    };
+
+    assert!(
+        has("(1979) 145 CLR 1", Some("Attorney-General (Q); Ex rel Duncan v Andrews")),
+        "{out:#?}"
+    );
+    assert!(
+        has(
+            "[2025] EWHC 1383 (Admin)",
+            Some("Ayinde v London Borough of Haringey; Al-Haroun v Qatar National Bank")
+        ),
+        "{out:#?}"
+    );
+    assert!(
+        has("(2010) 1 SCC 1", Some("I.G. (Karmik) v. Prahalad Mani Tripathi")),
+        "{out:#?}"
+    );
+    assert!(has("2007 AIR SCW 6112", Some("Dinesh Dalmia vs. C.B.I")), "{out:#?}");
+    assert!(has("Regulation No 1408/71 of the Council", None), "{out:#?}");
+    assert!(has_pin("Regulation No 1408/71 of the Council", "Art . 73"), "{out:#?}");
+    assert!(
+        has("Hlumisa v Kirkinis (GP)", Some("Hlumisa v Kirkinis (GP)"))
+            && has_pin("Hlumisa v Kirkinis (GP)", "para 2"),
+        "{out:#?}"
+    );
+    let gp_idx = out.iter().find(|c| c.span.text == "Hlumisa v Kirkinis (GP)").unwrap().index;
+    assert_eq!(resolutions.iter().find(|r| r.index == gp_idx).unwrap().antecedent, None);
+    assert!(has("[1937] 3 All ER 67", Some("Jupiter General Insurance Co Ltd v Schroff")), "{out:#?}");
+
+    // Same parties in two different courts must stay distinct authorities, and `(hereinafter ... (GP))`
+    // must bind subsequent `Hlumisa v Kirkinis (GP)` references to the (GP) decision rather than (SCA).
+    let two_courts = concat!(
+        "Hlumisa Investment Holdings (RF) Ltd v Kirkinis 2020 3 All SA 650 (SCA).\n",
+        "Hlumisa Investment Holdings (RF) Ltd v Kirkinis 2019 (4) SA 569 (GP) ",
+        "(hereinafter Hlumisa v Kirkinis (GP)) para 28.\n",
+        "Hlumisa v Kirkinis (GP) para 27.\n",
+    );
+    let out2 = legal_citations::extract(two_courts, &legal_citations::Options::default());
+    let res2 = resolve_with_reasons(&out2);
+    let sca_idx = out2.iter().find(|c| c.span.text == "2020 3 All SA 650 (SCA)").unwrap().index;
+    let gp_full = out2.iter().find(|c| c.span.text == "2019 (4) SA 569 (GP)").unwrap();
+    let gp_ref = out2.iter().find(|c| c.span.text == "Hlumisa v Kirkinis (GP)").unwrap();
+    assert_ne!(sca_idx, gp_full.index);
+    assert_eq!(gp_full.explicit_short_name.as_deref(), Some("Hlumisa v Kirkinis (GP)"));
+    assert_eq!(res2.iter().find(|r| r.index == gp_ref.index).unwrap().antecedent, Some(gp_full.index));
+    assert_eq!(authorities(&out2), vec![vec![sca_idx], vec![gp_full.index, gp_ref.index]], "{out2:#?}");
+}

@@ -822,7 +822,9 @@ impl<'a, 't> Resolver<'a, 't> {
                 if let UniqueAuth::One(authority) = collect_unique_auth(
                     self.citations.iter().enumerate()
                         .filter(|&(other, c)| other != position && self.note_of.get(other).copied().flatten().is_some()
-                            && c.form == Form::Full && !cites_record(c) && self.name_words(other).contains(&hint_words))
+                            && c.form == Form::Full && !cites_record(c)
+                            && ref_court_tag.is_none_or(|tag| candidate_matches_court_tag(c, tag))
+                            && self.name_words(other).contains(&hint_words))
                         .map(|(other, _)| self.full_authority[other]),
                 ) {
                     return (Some(authority), "name_only");
@@ -1095,15 +1097,18 @@ fn collect_unique_auth(iter: impl IntoIterator<Item = usize>) -> UniqueAuth {
 
 /// Extract an explicit court-level parenthetical or trailing tag from a reference (`Kirkinis (SCA)`,
 /// `Oakes (ONCA)`, `Kloubakov CA`) so it resolves only to a matching court decision.
-fn explicit_court_tag(text: &str) -> Option<&'static str> {
+pub(crate) fn explicit_court_tag(text: &str) -> Option<&'static str> {
     const COURT_TAGS: &[(&str, &str, bool)] = &[
         ("ZASCA", "SCA", true), ("ZACC", "CC", true), ("ONCA", "ONCA", true), ("ABCA", "ABCA", true),
         ("BCCA", "BCCA", true), ("QCCA", "QCCA", true), ("NSWCA", "NSWCA", true), ("VSCA", "VSCA", true),
         ("UKSC", "UKSC", true), ("EWCA", "EWCA", true), ("EWHC", "EWHC", true), ("NZSC", "NZSC", true),
         ("NZCA", "NZCA", true), ("NZHC", "NZHC", false), ("SGCA", "SGCA", true), ("SGHC", "SGHC", false),
-        ("HKCFA", "HKCFA", true), ("HKCA", "HKCA", true), ("HKCFI", "HKCFI", false), ("SCC", "SCC", true),
-        ("SCA", "SCA", true), ("FCA", "FCA", true), ("HCA", "HCA", true), ("QCA", "QCA", false),
-        ("CC", "CC", false), ("HC", "HC", false), ("CA", "CA", true),
+        ("HKCFA", "HKCFA", true), ("HKCA", "HKCA", true), ("HKCFI", "HKCFI", false), ("FCAFC", "FCAFC", true),
+        ("SCC", "SCC", true), ("SCA", "SCA", true), ("FCA", "FCA", true), ("HCA", "HCA", true),
+        ("QCA", "QCA", false), ("WCC", "WCC", false), ("KZD", "KZD", false), ("KZP", "KZP", false),
+        ("ECG", "ECG", false), ("GP", "GP", false), ("GJ", "GJ", false), ("FB", "FB", false),
+        ("CC", "CC", false), ("HC", "HC", false), ("FC", "FC", false), ("PC", "PC", false),
+        ("HL", "HL", false), ("CA", "CA", true),
     ];
     if text.contains('(') {
         if let Some(found) = COURT_TAGS.iter().find_map(|&(tok, norm, _)| has_wrapped_ascii(text, b'(', tok, b')', false).then_some(norm)) {
@@ -1155,7 +1160,7 @@ fn candidate_matches_court_tag(candidate: &Citation, tag: &str) -> bool {
 }
 
 /// Detect a parenthetical court abbreviation like `(GP)`, `(WCC)`, `(SCA)`, `(ONCA)` in a full citation.
-fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
+pub(crate) fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
     let bytes = text.as_bytes();
     let mut i = 0;
     while i < bytes.len() {

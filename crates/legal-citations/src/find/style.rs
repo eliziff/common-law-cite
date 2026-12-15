@@ -154,8 +154,8 @@ fn starts_with_versus(s: &str) -> bool {
 fn starts_with_case_sub_style(s: &str) -> bool {
     let trimmed = s.trim_start();
     trimmed.get(..9).is_some_and(|h| h.eq_ignore_ascii_case("ex parte "))
-        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p."))
-        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p "))
+        || trimmed.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("ex rel")) && matches!(trimmed.as_bytes().get(6), Some(b' ' | b'.'))
+        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p.") || h.eq_ignore_ascii_case("ex p "))
         || trimmed.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("in re "))
 }
 
@@ -783,7 +783,11 @@ pub(crate) fn case_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`case_style_start`] above a paragraph floor already found.
 pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
-    if floor >= core_start {
+    case_style_at(text, core_start, floor, 0)
+}
+
+fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) -> usize {
+    if orig_floor >= core_start {
         return core_start;
     }
     // A style of cause opens after a sentence that ends before its signal ("… on the Crown. See
@@ -793,11 +797,11 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
     // (The last that does, read from the citation back: each is read to the citation, so reading every one is
     // quadratic in the text before it.)
     let floor = STYLED_FLOOR
-        .find_all(&text[floor..core_start])
+        .find_all(&text[orig_floor..core_start])
         .filter(|matched| {
             let raw = matched.as_str();
             let trimmed = raw.trim_end();
-            let after_slice = &text[floor + matched.end()..core_start];
+            let after_slice = &text[orig_floor + matched.end()..core_start];
             let after_trim = after_slice.trim_start();
             (raw.starts_with(';') && !starts_with_case_sub_style(after_slice))
                 || (trimmed.ends_with('.')
@@ -805,7 +809,7 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
                     && !after_trim.starts_with("& ")
                     && !starts_with_versus(after_trim)
                     && ({
-                        let sig_start = floor + matched.end();
+                        let sig_start = orig_floor + matched.end();
                         let mut sig_end = core_start.min(sig_start + 48);
                         while sig_end < core_start && !text.is_char_boundary(sig_end) {
                             sig_end += 1;
@@ -827,7 +831,7 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
                         })))
         })
         .last()
-        .map_or(floor, |matched| floor + matched.end());
+        .map_or(orig_floor, |matched| orig_floor + matched.end());
     let floor = blank_note_floor(text, floor, core_start);
     let prefix = text[floor..core_start]
         .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',');
@@ -868,7 +872,37 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
             start -= 1;
         }
         if let Some(clean_start) = style_span_start(text, start, core_start) {
-            return clean_start;
+            let mut result = clean_start;
+            let before_semi = text[orig_floor..result].trim_end_matches(javascript_whitespace);
+            if let Some(before_party) = before_semi.strip_suffix(';') {
+                let semi_pos = orig_floor + before_semi.len();
+                let prev_end = orig_floor + before_party.trim_end_matches(javascript_whitespace).len();
+                if prev_end > orig_floor && text[semi_pos..result].trim().is_empty() {
+                    if starts_with_case_sub_style(&text[result..core_start]) {
+                        if let Some(left) = CASE_LEFT.group_start("left", &text[orig_floor..prev_end]) {
+                            let raw = extend_nobiliary_particle(text, past_lead_in(text, orig_floor + left, prev_end), orig_floor);
+                            if let Some(joined) = style_span_start(text, raw, core_start) {
+                                result = joined;
+                            }
+                        }
+                    } else if depth < 2 && SIGNAL_PREFIX.find_screened(&text[result..core_start]).is_none() {
+                        let cand = case_style_at(text, prev_end, orig_floor, depth + 1);
+                        let prev = text.get(cand..prev_end).unwrap_or("").trim_end();
+                        let bad_paren = prev.ends_with(')')
+                            && prev.rsplit_once('(').is_some_and(|(_, p)| p.contains(',') || p.bytes().any(|b| b.is_ascii_digit()));
+                        if cand < prev_end
+                            && (CASE_VERSUS.is_match_screened(prev) || prev.starts_with("Re ") || prev.starts_with("In re"))
+                            && !prev.ends_with(|c: char| c.is_ascii_digit())
+                            && !prev.ends_with("unreported)")
+                            && !crate::text::has_year_bytes(prev.as_bytes())
+                            && !bad_paren
+                        {
+                            result = cand;
+                        }
+                    }
+                }
+            }
+            return result;
         }
         let Some(sep) = left_slice[probe_from + left..].find([')', '(']) else {
             return core_start;
@@ -911,12 +945,21 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
 
 /// A style span ends before the comma and spaces that join it to the core.
 pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
-    start
-        + text[start..end]
-            .trim_end_matches(|character: char| {
-                javascript_whitespace(character) || matches!(character, ',' | '[' | '(' | '<')
-            })
-            .len()
+    fn trim(s: &str) -> &str {
+        s.trim_end_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | '[' | '(' | '<'))
+    }
+    let mut s = trim(&text[start..end]);
+    for suffix in ["reported as", "reported in"] {
+        let cut = s.len().saturating_sub(suffix.len());
+        if cut > 0
+            && s.as_bytes()[cut..].eq_ignore_ascii_case(suffix.as_bytes())
+            && matches!(s.as_bytes()[cut - 1], b' ' | b'\t' | b'\r' | b'\n' | b',')
+        {
+            s = trim(&s[..cut]);
+            break;
+        }
+    }
+    start + s.len()
 }
 
 pub(crate) fn span(text: &str, range: Hit) -> Span {

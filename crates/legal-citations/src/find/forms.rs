@@ -1170,6 +1170,12 @@ pub(super) fn form_anchors(
                         hit.end = ext;
                         if let Some(year) = year { groups.push(("year", year)); }
                     },
+                    "cite.foreign.eu" => {
+                        let tail = value.get(hit.end..crate::text::line_window_end(value, hit.end, 72)).unwrap_or("");
+                        if let Some(m) = re_static!(r"^\s+of\s+the\s+(?:European\s+Parliament(?:\s+and\s+of\s+the\s+Council)?|Council|Commission)\b").find(tail) {
+                            hit.end += m.end();
+                        }
+                    }
                     "cite.foreign.eu-case" | "cite.foreign.eu-case-extra" => {
                         if let Some(ext) = extend_eu_case_ecli(value, &hit) { hit = ext; }
                     }

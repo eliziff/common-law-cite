@@ -163,15 +163,25 @@ impl PinpointKind {
             };
             return Some((kind, s.len() - rest.len() + noun.len() + dot));
         }
-        let dot = s[len..].strip_prefix('.');
+        let dot_len = if s[len..].starts_with('.') {
+            1
+        } else if s[len..].starts_with(" .")
+            && s[len + 2..].trim_start_matches([' ', '\t']).starts_with(|c: char| c.is_ascii_digit())
+            && Self::parse_label(word, true).is_some()
+        {
+            2
+        } else {
+            0
+        };
+        let dot = dot_len > 0;
         // A full stop before a new paragraph or a superscript flattened to
         // digits ends a sentence ("regulations.\n(6)", "rule.36"). A
         // genuine abbreviation can wrap or touch its value ("Art.\n3").
-        let abbreviation_only = dot.is_some_and(|rest| {
-            !rest.starts_with([' ', '\t']) || rest.trim_start_matches([' ', '\t']).starts_with(['\r', '\n'])
-        });
+        let abbreviation_only = dot
+            && (!s[len + dot_len..].starts_with([' ', '\t'])
+                || s[len + dot_len..].trim_start_matches([' ', '\t']).starts_with(['\r', '\n']));
         Self::parse_label(word, abbreviation_only)
-            .map(|k| (k, len + usize::from(dot.is_some())))
+            .map(|k| (k, len + dot_len))
             .or_else(|| {
                 let (head, tail) = word.split_once('-')?;
                 let next_ok = if tail.is_empty() {
