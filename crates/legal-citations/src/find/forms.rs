@@ -18,18 +18,20 @@ use super::{
 use crate::metadata;
 use crate::model::Authority;
 use crate::prefilter::{backtracking, linear};
-use crate::text::javascript_whitespace;
+use crate::text::{has_year_bytes, is_year_bytes, javascript_whitespace, re_static};
 use crate::CitationStyle;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use std::cell::OnceCell;
 use std::sync::{LazyLock, OnceLock};
 
 #[inline]
-fn is_4digit_year(s: &[u8]) -> bool {
-    s.len() >= 4
-        && ((s[0] == b'1' && (b'6'..=b'9').contains(&s[1])) || (s[0] == b'2' && s[1] == b'0'))
-        && s[2].is_ascii_digit()
-        && s[3].is_ascii_digit()
+fn shift_match(hit: &mut Hit, groups: &mut [(&'static str, Hit)], offset: usize) {
+    hit.start += offset;
+    hit.end += offset;
+    for (_, g) in groups {
+        g.start += offset;
+        g.end += offset;
+    }
 }
 
 /// Only an instrument word followed by a year, jurisdiction or definition
@@ -48,7 +50,7 @@ fn instrument_windows(value: &str, words: &[(usize, usize)]) -> Vec<Hit> {
         let tail = &bytes[e..line_end];
         let mut found_end = None;
         for (k, &b) in tail.iter().enumerate() {
-            if is_4digit_year(&tail[k..]) {
+            if tail[k..].get(..4).is_some_and(is_year_bytes) {
                 found_end = Some(e + k + 4);
                 break;
             }
@@ -269,7 +271,8 @@ fn title_year_follows(after: &str) -> bool {
         trimmed
     };
     let b = after_of.as_bytes();
-    is_4digit_year(b) && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
+    b.get(..4).is_some_and(is_year_bytes)
+        && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
 }
 
 /// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
@@ -285,12 +288,7 @@ fn run_windowed(
     let mut out = Vec::new();
     for w in merge_windows(windows) {
         for (mut hit, mut gs) in form.matches(&value[w.start..w.end]) {
-            hit.start += w.start;
-            hit.end += w.start;
-            for (_, g) in &mut gs {
-                g.start += w.start;
-                g.end += w.start;
-            }
+            shift_match(&mut hit, &mut gs, w.start);
             if keep(&hit, &gs) {
                 out.push((hit, gs));
             }
@@ -384,13 +382,6 @@ macro_rules! dfa_pre {
     ($words:expr) => {{
         static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| dfa_prefilter($words));
         &PRE
-    }};
-}
-
-macro_rules! re_static {
-    ($pat:expr) => {{
-        static RE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new($pat).expect("form regex"));
-        &RE
     }};
 }
 
@@ -674,7 +665,7 @@ pub(super) fn form_anchors(
                     match bytes[i] {
                         b'(' => {
                             let sub = &bytes[i + 1..(i + 15).min(bytes.len())];
-                            if let Some(y_rel) = sub.windows(4).position(is_4digit_year) {
+                            if let Some(y_rel) = sub.windows(4).position(crate::text::is_year_bytes) {
                                 let valid_lead = y_rel == 0 || (sub[0].is_ascii_uppercase() && !sub[..y_rel].contains(&b'.'));
                                 if valid_lead && sub.get(y_rel + 4).is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2)) {
                                     let w_end = crate::text::line_window_end(value, i, 220);
@@ -830,46 +821,38 @@ pub(super) fn form_anchors(
             }
             "cite.hk.articles" => {
                 // In an unscoped text initials alone cannot choose a jurisdiction.
-                let scoped = jurisdictions.is_some_and(|js| js == ["hk"]);
-                if !scoped && !value.contains("Hong Kong") && !value.contains("HKSAR") {
+                if !jurisdictions.is_some_and(|js| js == ["hk"])
+                    && !value.contains("Hong Kong") && !value.contains("HKSAR") {
                     continue;
                 }
                 let comparative = value.contains("Basic Law for ") || value.contains("Grundgesetz");
                 form.matches(value).into_iter().filter(|(hit, groups)| {
-                    let name = &value[hit.clone()];
-                    let after = &value[hit.end..];
-                    if matches!(name, "BL" | "BoR" | "BOR") {
-                        // Bare initials need a determiner. A definition like (BL)
-                        // belongs to the title preceding it.
-                        if !value[..hit.start].ends_with("the ") { return false; }
+                    let (name, after) = (&value[hit.clone()], &value[hit.end..]);
+                    // Bare initials need a determiner; `(BL)` belongs to the preceding title.
+                    if matches!(name, "BL" | "BoR" | "BOR") && !value[..hit.start].ends_with("the ") {
+                        return false;
                     }
-                    if name.ends_with("Basic Law") {
-                        if comparative && name == "Basic Law" && !after.trim_start().starts_with("(BL)") {
-                            return false;
-                        }
-                        if [" Committee", " Drafting", " Consultative", " Reference", " Bulletin", " for "]
-                            .iter().any(|suffix| after.starts_with(suffix))
-                        {
-                            return false;
-                        }
+                    if name.ends_with("Basic Law")
+                        && ((comparative && name == "Basic Law" && !after.trim_start().starts_with("(BL)"))
+                            || [" Committee", " Drafting", " Consultative", " Reference", " Bulletin", " for "]
+                                .iter().any(|suffix| after.starts_with(suffix)))
+                    {
+                        return false;
                     }
                     if name.ends_with("Bill of Rights") && after.trim_start_matches(']').starts_with(" Ordinance") { return false; }
                     keep(hit, groups)
                 }).collect()
             }
             "cite.nz.numbered-rule" => {
-                let scoped = jurisdictions.is_some_and(|js| js == ["nz"]);
-                if !scoped && !value.contains("New Zealand") && !value.contains("NZHC") {
+                if !jurisdictions.is_some_and(|js| js == ["nz"])
+                    && !value.contains("New Zealand") && !value.contains("NZHC") {
                     continue;
                 }
                 form.matches(value).into_iter().filter(|(hit, groups)| keep(hit, groups)).collect()
             }
             "cite.journal.colon-page" => {
-                static COLON_PAGE_ANCHOR: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"(?-u)\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d").expect("colon page anchor")
-                });
                 let mut prev_end = 0usize;
-                let windows: Vec<_> = COLON_PAGE_ANCHOR.find_iter(value).filter_map(|anc| {
+                let windows: Vec<_> = re_static!(r"(?-u)\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d").find_iter(value).filter_map(|anc| {
                     if anc.start() < prev_end { return None; }
                     let w = crate::text::line_window_start(value, anc.start(), 140).max(prev_end)
                         ..crate::text::line_window_end(value, anc.end(), 24);
@@ -879,11 +862,9 @@ pub(super) fn form_anchors(
                 run_windowed(value, form, windows, &keep)
             }
             "cite.database" => {
-                static DB_QL_NO: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o").expect("database ql no prefilter")
-                });
                 let mut windows = to_windows(value, &trig_hits[TRIG_DATABASE], 32, 80);
-                windows.extend(DB_QL_NO.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 16, 48)));
+                windows.extend(re_static!(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o")
+                    .find_iter(value).map(|m| char_window(value, m.start(), m.end(), 16, 48)));
                 let mut hits = run_windowed(value, form, windows, &keep);
                 for (hit, groups) in &mut hits {
                     if let Some((_, gr_range)) = groups.iter_mut().find(|(k, _)| *k == "ph_gr") {
@@ -899,48 +880,32 @@ pub(super) fn form_anchors(
                 hits
             }
             "cite.case.international" => {
-                static INTL_NO_APP: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(").expect("intl app no")
-                });
                 let mut windows = to_windows(value, &trig_hits[TRIG_INTL], 64, 160);
-                windows.extend(INTL_NO_APP.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 48, 120)));
+                windows.extend(re_static!(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(")
+                    .find_iter(value).map(|m| char_window(value, m.start(), m.end(), 48, 120)));
                 run_windowed(value, form, windows, &keep)
             }
             "cite.case.unreported" => {
-                static UNREP_PRE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(
-                        r"(?-u)\(\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*[ \t]+(?:1[6-9]|20)\d{2}\)|\((?:Case[ \t]+)?No\.?[ \t]+|[A-Z]{1,4}-\d{5,8}|Alberta Human Rights Commission"
-                    ).expect("unreported prefilter")
-                });
-                let windows = UNREP_PRE.find_iter(value).map(|m| char_window(value, m.start(), m.end(), 64, 180)).collect();
+                let windows = re_static!(
+                    r"(?-u)\(\d{1,2}[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*[ \t]+(?:1[6-9]|20)\d{2}\)|\((?:Case[ \t]+)?No\.?[ \t]+|[A-Z]{1,4}-\d{5,8}|Alberta Human Rights Commission"
+                ).find_iter(value).map(|m| char_window(value, m.start(), m.end(), 64, 180)).collect();
                 run_windowed(value, form, windows, &keep)
             }
             "cite.neutral.numberless" => {
-                static NUMBERLESS_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"(?-u)\b(?P<year>(?:19|20)\d{2})[ \t]+(?P<court>[A-Z]{2,6}[A-Z0-9]{0,3})\b")
-                        .expect("numberless neutral")
-                });
                 let registry = crate::registry::registry();
-                NUMBERLESS_RE
+                re_static!(r"(?-u)\b(?P<year>(?:19|20)\d{2})[ \t]+(?P<court>[A-Z]{2,6}[A-Z0-9]{0,3})\b")
                     .captures_iter(value)
                     .filter_map(|caps| {
-                        let whole = caps.get(0)?;
-                        let y = caps.name("year")?;
-                        let c = caps.name("court")?;
-                        if !registry.has_court_surface(c.as_str()) {
-                            return None;
-                        }
-                        let hit = whole.range();
-                        let groups = vec![("year", y.range()), ("court", c.range())];
+                        let (whole, y, c) = (caps.get(0)?, caps.name("year")?, caps.name("court")?);
+                        if !registry.has_court_surface(c.as_str()) { return None; }
+                        let (hit, groups) = (whole.range(), vec![("year", y.range()), ("court", c.range())]);
                         keep(&hit, &groups).then_some((hit, groups))
                     })
                     .collect()
             }
             "cite.uk.employment-tribunal" => {
-                static ET_PRE: LazyLock<aho_corasick::AhoCorasick> =
-                    LazyLock::new(|| dfa_prefilter(&["/19", "/20"]));
                 let bytes = value.as_bytes();
-                let windows = ET_PRE
+                let windows = dfa_pre!(&["/19", "/20"])
                     .find_iter(value)
                     .filter_map(|m| {
                         let (s, e) = (m.start(), m.end());
@@ -953,17 +918,14 @@ pub(super) fn form_anchors(
                 run_windowed(value, form, windows, &keep)
             }
             "cite.foreign.uk-instrument" => {
-                static UK_INST_TRIG: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-                    dfa_prefilter(&["/", "ASP ", "NAWM ", "anaw ", "asc ", " No"])
-                });
                 let bytes = value.as_bytes();
-                let windows: Vec<Hit> = UK_INST_TRIG
+                let windows: Vec<Hit> = dfa_pre!(&["/", "ASP ", "NAWM ", "anaw ", "asc ", " No"])
                     .find_iter(value)
                     .filter_map(|m| {
                         let (s, e) = (m.start(), m.end());
                         if &bytes[s..e] == b"/" {
                             if !(s >= 4
-                                && is_4digit_year(&bytes[s - 4..s])
+                                && is_year_bytes(&bytes[s - 4..s])
                                 && bytes.get(e).is_some_and(u8::is_ascii_digit))
                             {
                                 return None;
@@ -992,7 +954,7 @@ pub(super) fn form_anchors(
                 let bytes = value.as_bytes();
                 let mut windows: Vec<Hit> = Vec::new();
                 let has_year_or_forthcoming = |s: &[u8]| -> bool {
-                    s.windows(4).any(is_4digit_year)
+                    has_year_bytes(s)
                         || (s.len() >= 11 && s.windows(11).any(|w| w.eq_ignore_ascii_case(b"forthcoming")))
                 };
                 let (mut skip_until, mut previous_end) = (0usize, 0usize);
@@ -1006,7 +968,7 @@ pub(super) fn form_anchors(
                             .filter(|&rel| bytes[i + 1 + rel] == b')').map(|rel| i + 1 + rel + 1) else { continue };
                         let inner = &bytes[i + 1..close - 1];
                         let has_edn = inner.windows(4).any(|w| w == b"edn,");
-                        let is_press = is_4digit_year(inner) && inner.ends_with(b"Press");
+                        let is_press = inner.get(..4).is_some_and(is_year_bytes) && inner.ends_with(b"Press");
                         let valid_open = inner.len() >= 6 && (inner[0].is_ascii_uppercase() || is_press || (inner[0].is_ascii_digit() && has_edn));
                         let colon_pos = inner.iter().position(|&b| b == b':').filter(|&p| p <= 60);
                         let has_sig_prefix = inner.len() >= 6 && [
@@ -1024,12 +986,12 @@ pub(super) fn form_anchors(
                             has_year_or_forthcoming(inner)
                         } else {
                             inner.len() <= 165 && {
-                                let tail_year = is_4digit_year(&inner[inner.len() - 4..])
+                                let tail_year = inner.get(inner.len() - 4..).is_some_and(is_year_bytes)
                                     || inner.ends_with(b"Press")
                                     || inner[inner.len().saturating_sub(45)..].iter().rposition(|&b| b == b';').is_some_and(|rel| {
                                         let before = &inner[..inner.len().saturating_sub(45) + rel];
                                         let len = before.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1);
-                                        len >= 4 && is_4digit_year(&before[len - 4..len])
+                                        len >= 4 && is_year_bytes(&before[len - 4..len])
                                     });
                                 let par_floor = floors.paragraph_floor(i);
                                 let has_work_marker = ed_before
@@ -1058,11 +1020,9 @@ pub(super) fn form_anchors(
             "cite.foreign.titled-statute" => {
                 // O(1) linear matcher for `<Title> <Act|Measure|Order|Regulations?|Rules|Bill> [Year] (<ForeignJur>) [, [Year,] c. N]`
                 // anchored on the shared `STATUTE_SUFFIX_ANCHOR` (avoids 598-char backtracking NFA).
-                static FOREIGN_JUR_TAIL: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(
-                        r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
-                    ).expect("foreign jur tail")
-                });
+                let foreign_tail = re_static!(
+                    r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
+                );
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
                 for anchor in &instruments {
@@ -1078,7 +1038,7 @@ pub(super) fn form_anchors(
                     {
                         continue;
                     }
-                    let Some(caps) = FOREIGN_JUR_TAIL.captures(tail_slice) else {
+                    let Some(caps) = foreign_tail.captures(tail_slice) else {
                         continue;
                     };
                     let (Some(tm), Some(noun_m), Some(jc_m)) =
@@ -1158,17 +1118,12 @@ pub(super) fn form_anchors(
                         || (form.id == "cite.statute.titled"
                             && !tail.contains(&b'(')
                             && !tail.contains(&b'[')
-                            && !(tail.contains(&b',') && tail.windows(4).any(is_4digit_year)))
+                            && !(tail.contains(&b',') && has_year_bytes(tail)))
                     {
                         continue;
                     }
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end]) {
-                        hit.start += win_start;
-                        hit.end += win_start;
-                        for (_, g) in &mut groups {
-                            g.start += win_start;
-                            g.end += win_start;
-                        }
+                        shift_match(&mut hit, &mut groups, win_start);
                         // The definition licences the title, but is a separate
                         // field. Leave it to the same tail reader as dated Acts.
                         let field = |key| groups.iter().find(|(name, _)| *name == key).map(|(_, r)| r);
@@ -1283,7 +1238,7 @@ pub(super) fn form_anchors(
             if m_start < prev_end { continue; }
             let Some(open) = find_paren_bound(bytes, m_start, crate::text::window_start(value, m_start, 180).max(prev_end), -1) else { continue };
             let Some(end) = find_paren_bound(bytes, m_end, (m_end + 180).min(bytes.len()), 1) else { continue };
-            if bytes[open + 1..end - 1].windows(4).any(is_4digit_year) && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
+            if crate::text::has_year_bytes(&bytes[open + 1..end - 1]) && case_style_start_above(value, open, floors.paragraph_floor(open)) != open {
                 prev_end = end;
                 found.push(Anchor::new(open..end, (Authority::Case, "unreported_grammar")));
             }
@@ -1743,20 +1698,27 @@ const ZA_COURT_CODES: &[&str] = &[
     "FB", "NC", "LP", "MP", "LC",
 ];
 
+fn match_code<'a>(s: &str, codes: &[&'a str], case_insensitive: bool) -> Option<&'a str> {
+    codes.iter().copied().find(|&c| {
+        let ok = if case_insensitive {
+            s.get(..c.len()).is_some_and(|p| p.eq_ignore_ascii_case(c))
+        } else {
+            s.starts_with(c)
+        };
+        ok && !s[c.len()..].starts_with(|ch: char| ch.is_ascii_alphanumeric())
+    })
+}
+
 /// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`, `2015 6 SA 388 (WCC)`)
 /// over a trailing bare or parenthesized ZA court code.
 fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
     let (start, after_ws) = tail_after_ws(value, end, 16, false)?;
     if let Some(inside) = after_ws.strip_prefix('(') {
-        if let Some(code) = ZA_COURT_CODES.iter().find(|c| {
-            inside.get(..c.len()).is_some_and(|s| s.eq_ignore_ascii_case(c) && inside[c.len()..].starts_with(')'))
-        }) {
-            return Some(start + 1 + code.len() + 1);
-        }
+        return match_code(inside, ZA_COURT_CODES, true)
+            .filter(|c| inside[c.len()..].starts_with(')'))
+            .map(|c| start + c.len() + 2);
     }
-    ZA_COURT_CODES.iter()
-        .find(|c| after_ws.strip_prefix(*c).is_some_and(|r| !r.starts_with(|ch: char| ch.is_ascii_alphanumeric())))
-        .map(|c| start + c.len())
+    match_code(after_ws, ZA_COURT_CODES, false).map(|c| start + c.len())
 }
 
 /// Extend year-led Commonwealth/South African reporter hits (`[1982] 1 MLJ 112 CA`,
@@ -1765,37 +1727,27 @@ pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usiz
     let Some((_, reason)) = anchor.family else { return };
     if reason != "reporter_grammar" || anchor.span.end >= limit { return; }
     let Some(reading) = anchor.reading.as_mut() else { return };
-    let is_target_rep = reading.fields.reporter.as_deref().is_some_and(|r| {
-        matches!(
-            r,
-            "MLJ" | "CLJ" | "AMR" | "MLRA" | "SLR" | "IRLR" | "ICR"
-                | "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch"
-                | "SA" | "SALR" | "SACR" | "BCLR" | "All SA"
-        )
-    });
-    if !is_target_rep || reading.court.is_some() || reading.fields.court_text.is_some() {
-        return;
-    }
+    let target = reading.fields.reporter.as_deref().is_some_and(|r| matches!(r,
+        "MLJ" | "CLJ" | "AMR" | "MLRA" | "SLR" | "IRLR" | "ICR"
+            | "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch" | "SA" | "SALR" | "SACR" | "BCLR" | "All SA"));
+    if !target || reading.court.is_some() || reading.fields.court_text.is_some() { return; }
     let tail = value.get(anchor.span.end..limit.min(crate::text::line_window_end(value, anchor.span.end, 16))).unwrap_or("");
     let no_comma = tail.trim_start_matches([' ', '\t']);
-    let (after, has_comma) = if let Some(after_comma) = no_comma.strip_prefix(',') {
-        (after_comma.trim_start_matches([' ', '\t']), true)
-    } else {
-        (no_comma, false)
-    };
+    let (after, has_comma) = no_comma.strip_prefix(',')
+        .map_or((no_comma, false), |r| (r.trim_start_matches([' ', '\t']), true));
     let ws_before = tail.len() - after.len();
     if ws_before == 0 { return; }
-    const EXTRA_CW_COURTS: &[&str] = &["F. C.", "F.C.", "EAT", "JSC", "CA", "PC", "FC", "SC", "HC", "HL"];
-    let Some((new_end, code)) = ZA_COURT_CODES.iter().chain(EXTRA_CW_COURTS.iter()).find_map(|&code| {
-        if has_comma && !matches!(code, "PC" | "EAT" | "F.C." | "F. C.") {
-            return None;
-        }
-        let rest = after.strip_prefix(code)?;
-        (!rest.starts_with(|c: char| c.is_ascii_alphanumeric())).then_some((anchor.span.end + ws_before + code.len(), code))
-    }) else { return };
-    anchor.span.end = new_end;
-    reading.fields.court_text = Some(code.to_owned());
-    reading.court = Some(code.to_owned());
+    const EXTRA: &[&str] = &["F. C.", "F.C.", "EAT", "PC", "JSC", "CA", "FC", "SC", "HC", "HL"];
+    let code = if has_comma {
+        match_code(after, &EXTRA[..4], false)
+    } else {
+        match_code(after, ZA_COURT_CODES, false).or_else(|| match_code(after, EXTRA, false))
+    };
+    if let Some(code) = code {
+        anchor.span.end += ws_before + code.len();
+        reading.fields.court_text = Some(code.to_owned());
+        reading.court = Some(code.to_owned());
+    }
 }
 
 /// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket

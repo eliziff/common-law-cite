@@ -401,15 +401,11 @@ pub fn ibid_in(pinpoint_label: Option<&str>, style: Style) -> String {
     use crate::CitationStyle::*;
     let label = pinpoint_label.unwrap_or_default().trim();
     match style.guide {
-        Oscola => {
-            if label.is_empty() { "ibid".into() }
-            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("ibid {label}") }
-            else { format!("ibid, {label}") }
-        }
-        Aglc => {
-            if label.is_empty() { "Ibid".into() }
-            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("Ibid {label}") }
-            else { format!("Ibid, {label}") }
+        Oscola | Aglc => {
+            let lead = if style.guide == Oscola { "ibid" } else { "Ibid" };
+            if label.is_empty() { lead.into() }
+            else if label.starts_with('[') || label.starts_with(|c: char| c.is_ascii_digit()) { format!("{lead} {label}") }
+            else { format!("{lead}, {label}") }
         }
         Bluebook => attach("Id.", label),
         Mcgill | Coal | Nzlsg => attach("Ibid", label),
@@ -444,37 +440,27 @@ pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Sty
 // ---------------------------------------------------------------------------
 // Case names
 
-static ET_AL: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.et-al").unwrap());
-static AG_BARE: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.ag-bare").unwrap());
-static AG_OF: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.ag-of").unwrap());
-static AG_LEAD: LazyLock<Regex> = LazyLock::new(|| {
-    legal_grammar::compile_rust_table_entry("format.party.ag-lead").unwrap()
-});
-static PG_PAREN: LazyLock<Regex> = LazyLock::new(|| {
-    legal_grammar::compile_rust_table_entry("format.party.pg-paren").unwrap()
-});
-static PG_LEAD: LazyLock<Regex> = LazyLock::new(|| {
-    legal_grammar::compile_rust_table_entry("format.party.pg-lead").unwrap()
-});
-static UPPER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
-    LazyLock::new(|| format_pattern("format.upper-initials"));
-static SINGLE_INITIAL: LazyLock<legal_grammar::CompiledGrammar> =
-    LazyLock::new(|| format_pattern("format.single-initial"));
-static ABBREVIATION: LazyLock<Regex> = LazyLock::new(|| {
-    legal_grammar::compile_rust_table_entry("format.party.abbreviation").unwrap()
-});
-static LOWER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> =
-    LazyLock::new(|| format_pattern("format.lower-initials"));
-static VERSUS: LazyLock<Regex> =
-    LazyLock::new(|| crate::prefilter::linear("party.versus"));
-static MATTER_SUFFIX: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-suffix").unwrap());
-static MATTER_PREFIX: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.matter-prefix").unwrap());
-static COURT_SUFFIX: LazyLock<Regex> =
-    LazyLock::new(|| legal_grammar::compile_rust_table_entry("format.party.court-suffix").unwrap());
+macro_rules! rust_entries {
+    ($($name:ident => $entry:expr),* $(,)?) => {
+        $(static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($entry).unwrap());)*
+    };
+}
+rust_entries! {
+    ET_AL => "format.party.et-al",
+    AG_BARE => "format.party.ag-bare",
+    AG_OF => "format.party.ag-of",
+    AG_LEAD => "format.party.ag-lead",
+    PG_PAREN => "format.party.pg-paren",
+    PG_LEAD => "format.party.pg-lead",
+    ABBREVIATION => "format.party.abbreviation",
+    MATTER_SUFFIX => "format.party.matter-suffix",
+    MATTER_PREFIX => "format.party.matter-prefix",
+    COURT_SUFFIX => "format.party.court-suffix",
+}
+static UPPER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.upper-initials"));
+static SINGLE_INITIAL: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.single-initial"));
+static LOWER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.lower-initials"));
+static VERSUS: LazyLock<Regex> = LazyLock::new(|| crate::prefilter::linear("party.versus"));
 
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {

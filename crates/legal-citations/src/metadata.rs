@@ -586,8 +586,8 @@ fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
     let rest = &after[skip_ws(after)..];
     let n = locator_value(rest, kind)?;
     let tok = &rest[..n];
-    let year = tok.len() == 4 && tok.bytes().all(|b| b.is_ascii_digit()) && matches!(&tok[..2], "17" | "18" | "19" | "20");
-    (!rest[n..].starts_with('/') && !year).then_some(1)
+    (!rest[n..].starts_with('/') && !(crate::text::is_year_bytes(tok.as_bytes()) && !tok.starts_with("16")))
+        .then_some(1)
 }
 
 /// Match a trailing judicial attribution ending in a judicial title (`Deane and Toohey JJ `,
@@ -671,6 +671,25 @@ fn marginal_letter_range<'a>(after: &'a str, first: &str) -> Option<(usize, Stri
     None
 }
 
+fn step_sep_and_judge(
+    slice: &str,
+    cursor: usize,
+    sep_len: Option<usize>,
+    kind: PinpointKind,
+    need_judge: impl FnOnce(&str) -> bool,
+) -> Option<usize> {
+    if !matches!(kind, PinpointKind::Paragraph | PinpointKind::Page) {
+        return None;
+    }
+    let sep_len = sep_len.or_else(|| slice[cursor..].starts_with(':').then_some(1))?;
+    let next = cursor + sep_len + skip_ws(&slice[cursor + sep_len..]);
+    if need_judge(&slice[next..]) {
+        judge_prefix_len(&slice[next..], kind).map(|jlen| next + jlen)
+    } else {
+        None
+    }
+}
+
 fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut kind: PinpointKind) -> Vec<Pinpoint> {
     let implicit = cursor == 0 && matches!(kind, PinpointKind::Article | PinpointKind::Rule);
     let mut pinpoints = Vec::new();
@@ -733,18 +752,16 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         let of = slice[separator..].strip_prefix("of").is_some_and(|s| s.starts_with(char::is_whitespace))
             && !matches!(kind, PinpointKind::Page | PinpointKind::Footnote);
         let len = if of { Some(2) } else { match_slash_sep(&slice[separator..], kind).or_else(|| match_list_sep(&slice[separator..])) };
-        let colon_judge = (len.is_none() && matches!(kind, PinpointKind::Paragraph | PinpointKind::Page)
-            && slice[separator..].starts_with(':')).then_some(1);
-        let next = separator + len.or(colon_judge).unwrap_or(0);
-        let next = next + skip_ws(&slice[next..]);
-        let label = PinpointKind::read_label(&slice[next..]);
-        if colon_judge.is_some() {
-            if let Some(jlen) = judge_prefix_len(&slice[next..], kind) {
-                cursor = next + jlen;
+        if len.is_none() {
+            if let Some(after_judge) = step_sep_and_judge(slice, separator, None, kind, |_| true) {
+                cursor = after_judge;
                 continue;
             }
-            break;
+            if slice[separator..].starts_with(':') { break; }
         }
+        let next = separator + len.unwrap_or(0);
+        let next = next + skip_ws(&slice[next..]);
+        let label = PinpointKind::read_label(&slice[next..]);
         // In "BL 26 and Article 21 of the BoR" the label begins
         // another citation. "BL 26 and 27" is one locator list.
         if implicit && label.is_some() { break; }
@@ -1109,18 +1126,12 @@ fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<P
             last,
         });
         cursor += skip_ws(&slice[cursor..]);
-        if let Some(len) = match_list_sep(&slice[cursor..]) {
+        let list_len = match_list_sep(&slice[cursor..]);
+        if let Some(next) = step_sep_and_judge(&slice[cursor..], 0, list_len, PinpointKind::Paragraph, |s| !s.starts_with('[')) {
+            cursor += next;
+        } else if let Some(len) = list_len {
             cursor += len;
             cursor += skip_ws(&slice[cursor..]);
-            if read(cursor).is_none() {
-                let Some(jlen) = judge_prefix_len(&slice[cursor..], PinpointKind::Paragraph) else { break };
-                cursor += jlen;
-            }
-        } else if slice[cursor..].starts_with(':') {
-            cursor += 1;
-            cursor += skip_ws(&slice[cursor..]);
-            let Some(jlen) = judge_prefix_len(&slice[cursor..], PinpointKind::Paragraph) else { break };
-            cursor += jlen;
         } else {
             break;
         }
@@ -1144,17 +1155,9 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
             && &bytes[bytes.len() - w.len()..] == w
             && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
     };
-    check(b"of")
-        || check(b"the")
-        || check(b"amended")
-        || check(b"said")
-        || check(b"to")
-        || check(b"under")
-        || check(b"du")
-        || check(b"des")
-        || check(b"de")
-        || check(b"la")
-        || check(b"le")
+    ["of", "the", "amended", "said", "to", "under", "du", "des", "de", "la", "le"]
+        .iter()
+        .any(|w| check(w.as_bytes()))
 }
 
 pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
@@ -1783,13 +1786,11 @@ pub(crate) fn warm() {
 /// Skip an inline judicial attribution (`", per Atkin LJ "`, `" per Barwick CJ, "`) only when
 /// a valid pinpoint immediately follows on the same line.
 fn skip_per_judge_before_pin(text: &str, cursor: usize, limit: usize, result: &mut Tail) -> Option<usize> {
-    static PER_JUDGE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"^(?P<judge>(?:,[ \t]*|[ \t]+)(?:per|coram)[ \t]+(?:the[ \t]+)?[A-Z][\p{L}'’.-]+(?:(?:[ \t]*,[ \t]+|[ \t]+)(?:of|the|in|and|&|[A-Z][\p{L}'’.-]*)){0,6})(?:[ \t]*,|[ \t]+(?:at\b|pp?\.|pages?\b|paras?\.|\[))"
-        ).expect("per judge regex")
-    });
+    let per_judge = crate::text::re_static!(
+        r"^(?P<judge>(?:,[ \t]*|[ \t]+)(?:per|coram)[ \t]+(?:the[ \t]+)?[A-Z][\p{L}'’.-]+(?:(?:[ \t]*,[ \t]+|[ \t]+)(?:of|the|in|and|&|[A-Z][\p{L}'’.-]*)){0,6})(?:[ \t]*,|[ \t]+(?:at\b|pp?\.|pages?\b|paras?\.|\[))"
+    );
     let cap = crate::text::line_window_end(text, cursor, 96).min(limit);
-    let after_per = cursor + PER_JUDGE.captures(text.get(cursor..cap)?)?.name("judge")?.end();
+    let after_per = cursor + per_judge.captures(text.get(cursor..cap)?)?.name("judge")?.end();
     let has_page = result.pin_cite_kind == Some(PinpointKind::Page);
     if after_per >= limit || (result.pin_cite.is_some() && !has_page) { return None; }
     let clean_after = if has_page { after_per } else {

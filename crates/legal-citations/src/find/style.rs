@@ -9,6 +9,7 @@ use super::{
 use crate::model::Span;
 use crate::prefilter::GroupStart;
 use crate::text::javascript_whitespace;
+use crate::text::re_static;
 use std::sync::OnceLock;
 
 /// Move `start` past a footnote line number and any introductory signal,
@@ -448,10 +449,9 @@ pub(super) fn online_style_bounds(
     mut lead: usize,
     floor: usize,
 ) -> (usize, usize, Option<(usize, usize)>) {
-    static AUTHOR_YEAR_TITLE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?m)(?:^|[;\n])\s*(?P<work>[A-Z][\p{L}'’.-]+(?:[,\s]+(?:[A-Z][\p{L}'’.-]*|et\s+al\.?|&|and)){0,4}\s*\((?:18|19|20)\d{2}\)\s+[A-Z][^;\n.]{2,180})$")
-            .expect("author year title")
-    });
+    let author_year_title = re_static!(
+        r"(?m)(?:^|[;\n])\s*(?P<work>[A-Z][\p{L}'’.-]+(?:[,\s]+(?:[A-Z][\p{L}'’.-]*|et\s+al\.?|&|and)){0,4}\s*\((?:18|19|20)\d{2}\)\s+[A-Z][^;\n.]{2,180})$"
+    );
     let mut inner = None;
     let win_start = floor.max(crate::text::line_window_start(text, lead, 48));
     if let Some(rel_at) = text[win_start..lead].rfind(" at ") {
@@ -499,7 +499,7 @@ pub(super) fn online_style_bounds(
     }
     let end = probe_end.unwrap_or(floor + trimmed.len());
     let lf = floor.max(crate::text::line_window_start(text, end, 220));
-    if let Some(m) = text.get(lf..end).and_then(|s| AUTHOR_YEAR_TITLE.captures(s)).and_then(|c| c.name("work")) {
+    if let Some(m) = text.get(lf..end).and_then(|s| author_year_title.captures(s)).and_then(|c| c.name("work")) {
         return (lf + m.start(), end, inner);
     }
     (core_start, core_start, inner)

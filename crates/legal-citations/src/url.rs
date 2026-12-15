@@ -105,8 +105,7 @@ fn local_url(address: &str) -> Result<url::Url, url::ParseError> {
 
 /// Whether an anchor names a PDF's page (`page=5`), which a PDF keeps and its HTML sibling has not.
 fn pdf_page_anchor(anchor: &str) -> bool {
-    static PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^page=-?[0-9]+$").unwrap());
-    PAGE.is_match(crate::text::trim_javascript_whitespace(anchor))
+    crate::text::re_static!(r"(?i)^page=-?[0-9]+$").is_match(crate::text::trim_javascript_whitespace(anchor))
 }
 
 /// A PDF's address or path as its HTML sibling's (`….pdf` as `….html`, the extension in any case); none for another.
@@ -130,22 +129,17 @@ fn html_sibling(pdf: &str) -> Option<String> {
 pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Option<usize>) -> Option<String> {
     let number = label.get(..3).filter(|prefix| prefix.eq_ignore_ascii_case("sec")).map_or(label, |_| &label[3..]);
     let too_deep = depth.is_some_and(|depth| crate::format::parse_locator(number).is_some_and(|parsed| parsed.suffixes.len() > depth));
-    static PARAGRAPH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^par([0-9]+)").unwrap());
-    static PAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:page=?)?([0-9]+)").unwrap());
-    static NUMBERED: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^([0-9]+(?:\.[0-9]+)*)(?:\s*\(([^()]+)\))?").unwrap());
-    static SECTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^sec[A-Za-z0-9_.-]+").unwrap());
-    static QUEBEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^/(?:en|fr)/qc/laws/").unwrap());
+    let numbered_re = crate::text::re_static!(r"^([0-9]+(?:\.[0-9]+)*)(?:\s*\(([^()]+)\))?");
     let url = url::Url::parse(page_url).ok()?;
     let (canlii, decisia) = canadian_page(&url);
     match kind {
         "paragraph" => {
-            let number = PARAGRAPH.captures(label)?;
+            let number = crate::text::re_static!(r"(?i)^par([0-9]+)").captures(label)?;
             ((canlii && url.path().contains("/doc/")) || decisia)
                 .then(|| format!("par{}", crate::text::plain_number(&number[1])))
         }
         "page" => {
-            let number = PAGE.captures(label)?;
+            let number = crate::text::re_static!(r"(?i)^(?:page=?)?([0-9]+)").captures(label)?;
             url.path().to_lowercase().ends_with(".pdf").then(|| format!("page={}", crate::text::plain_number(&number[1])))
         }
         // CanLII anchors a section as sec2 and a subsection as sec2subsec1.
@@ -156,13 +150,13 @@ pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Opti
             None
         }
         _ if !url.path().contains("/laws/") => None,
-        _ if QUEBEC.is_match(url.path()) => {
-            NUMBERED.captures(number).map(|numbered| format!("se:{}", numbered[1].replace('.', "_")))
+        _ if crate::text::re_static!(r"^/(?:en|fr)/qc/laws/").is_match(url.path()) => {
+            numbered_re.captures(number).map(|numbered| format!("se:{}", numbered[1].replace('.', "_")))
         }
         _ if too_deep => None,
-        _ => SECTION.find(label).map(|found| found.as_str().to_owned()).or_else(|| {
+        _ => crate::text::re_static!(r"(?i)^sec[A-Za-z0-9_.-]+").find(label).map(|found| found.as_str().to_owned()).or_else(|| {
             let prefix = match kind { "article" => "art", "rule" => "rule", _ => "sec" };
-            NUMBERED.captures(label).map(|numbered| format!("{prefix}{}{}", &numbered[1],
+            numbered_re.captures(label).map(|numbered| format!("{prefix}{}{}", &numbered[1],
                 numbered.get(2).map(|subsection| format!("subsec{}", subsection.as_str())).unwrap_or_default()))
         }),
     }
@@ -173,10 +167,10 @@ pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Opti
 /// unless the anchor is a PDF page; a PDF keeps only a `page=N` anchor; a Decisia decision opens
 /// in the viewer its text fragments need.
 pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
-    static UNLINKABLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:^|\.)getcaselaw\.com$").unwrap());
-    static DOCUMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)/document\.do$").unwrap());
     let mut url = url::Url::parse(address).ok()?;
-    if url.host_str().is_some_and(|host| UNLINKABLE.is_match(host)) || !matches!(url.scheme(), "http" | "https") {
+    if url.host_str().is_some_and(|host| crate::text::re_static!(r"(?i)(?:^|\.)getcaselaw\.com$").is_match(host))
+        || !matches!(url.scheme(), "http" | "https")
+    {
         return None;
     }
     #[cfg(feature = "canada")]
@@ -186,7 +180,9 @@ pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     let converted = page.is_some();
     if let Some(page) = page { url.set_path(&page); }
     let mut resolved = anchor.map_or_else(|| if converted { String::new() } else { existing }, str::to_owned);
-    if (DOCUMENT.is_match(url.path()) || html_sibling(url.path()).is_some()) && !pdf_page_anchor(&resolved) {
+    if (crate::text::re_static!(r"(?i)/document\.do$").is_match(url.path()) || html_sibling(url.path()).is_some())
+        && !pdf_page_anchor(&resolved)
+    {
         resolved.clear();
     }
     url.set_fragment((!resolved.is_empty()).then_some(resolved.as_str()));
@@ -277,8 +273,6 @@ pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> V
 /// `rendition=pdf` download, a territory's or province's statute files served as PDFs, or any address opened at a PDF
 /// page (`#page=12`, the PDF open parameter: a journal's PDF served without the extension).
 pub fn is_pdf_address(address: &str) -> bool {
-    static SASKATCHEWAN: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"publications\.saskatchewan\.ca/api/v1/products/[^/]+/formats/").unwrap());
     let Ok(url) = local_url(address) else {
         let address = address.to_lowercase();
         let path = address.split(['?', '#']).next().unwrap_or("");
@@ -292,7 +286,7 @@ pub fn is_pdf_address(address: &str) -> bool {
         || url.query_pairs().any(|(name, value)| name == "rendition" && value.eq_ignore_ascii_case("pdf"))
         || ["laws.yukon.ca/cms/images/legislation/", "justice.gov.nt.ca/en/files/legislation/",
             "princeedwardisland.ca/sites/default/files/legislation/"].iter().any(|part| href.contains(part))
-        || SASKATCHEWAN.is_match(&href)
+        || crate::text::re_static!(r"publications\.saskatchewan\.ca/api/v1/products/[^/]+/formats/").is_match(&href)
 }
 
 /// The paragraph or provision `link`'s anchor opens (`link` absolute, or a path on this host), and for a provision the part

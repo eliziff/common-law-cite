@@ -6,8 +6,7 @@ use super::style::{signal, span};
 use super::{apply_tail, blank_citation, generic_party, CitationRanges, Hit};
 use crate::metadata::{self, TailRules};
 use crate::model::{Authority, Citation, Form, Pinpoint, PinpointKind};
-use crate::text::javascript_whitespace;
-use regex::Regex;
+use crate::text::{is_year_bytes, javascript_whitespace, re_static};
 
 fn push_ref(taken: &mut CitationRanges, found: &mut Vec<Citation>, citation: Citation) {
     let start = citation.signal.as_ref().map_or(citation.full_span.start, |sig| sig.start.min(citation.full_span.start));
@@ -415,13 +414,13 @@ pub(super) fn case_name_references(
     let litigant_names_cell = std::cell::OnceCell::new();
     let get_litigant_names = || -> &std::collections::HashSet<String> {
         litigant_names_cell.get_or_init(|| {
-            static PERSON_TITLE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+            let person_title = re_static!(
                 r"(?-u)\b(?:Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Prof\.|Judge|Justice|Lord|Lady|Sir|Dame)[ \t]+(?P<name>[A-Z][a-z]{3,})\b"
-            ).expect("person title regex"));
-            static LITIGANT_APPOS: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+            );
+            let litigant_appos = re_static!(
                 r"(?-u)\b(?P<name>[A-Z][a-z]{3,}),[ \t]+the[ \t]+(?:plaintiff|defendant|appellant|respondent|applicant|petitioner|claimant|accused)\b"
-            ).expect("litigant appositive regex"));
-            PERSON_TITLE.captures_iter(text).chain(LITIGANT_APPOS.captures_iter(text))
+            );
+            person_title.captures_iter(text).chain(litigant_appos.captures_iter(text))
                 .filter_map(|c| c.name("name").map(|n| n.as_str().to_ascii_lowercase()))
                 .collect()
         })
@@ -552,30 +551,28 @@ pub(super) fn case_name_references(
         }
     }
     {
-        static R_V_PINPOINT: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        let r_v_pinpoint = re_static!(
             r"(?-u:\b)(?P<case>(?:R\.?[ \t]+v\.?|R\.?[ \t]+c\.?|Attorney[ \t]+General(?:[ \t]+\([^()\n]{2,40}\))?[ \t]+v\.?)[ \t]+[A-Z][A-Za-z'’-]+(?:[ \t]+(?:of|the|and|de|du|des|la|le|[A-Z][A-Za-z'’-]+)){0,3})(?:[, \t]+(?:at[ \t]+)?(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\]|at[ \t]+\d))"
-        ).expect("R v pinpoint regex"));
-        static R_PAREN_V: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        );
+        let r_paren_v = re_static!(
             r"(?-u)\b(?P<case>R\.?[ \t]*\([A-Z][A-Za-z0-9'&., -]{1,60}\)[ \t]+v\.?[ \t]+[A-Z][A-Za-z0-9'&-]+(?:[ \t]+(?:of|the|for|and|&|in|on|to|at|de|du|des|la|le|[A-Z][A-Za-z0-9'&-]+)){0,8})"
-        ).expect("R (Applicant) v Respondent regex"));
-        static DASH_LEG_ANCHOR: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        );
+        let dash_leg_anchor = re_static!(
             r"^(?P<kind>Act|Code|Regulation|Regulations|Rules|Ordinance|Charter|Constitution|Treaty|Convention|Directive)[ \t]*[-–—](?P<pin>[ \t]*(?:[Cc]lauses?|[Ss]ections?|[Ss]ubsections?|[Aa]rticles?|[Rr]ules?|[Rr]egulations?|[Ss]chedules?|[Pp]arts?|[Ss]s?\.?|[Aa]rts?\.?|[Rr]r?\.?|[Cc]ls?\.?)[ \t]*[0-9][0-9A-Za-z.:()-]*(?:[ \t]*(?:,|and|&|to|–|-)[ \t]*[0-9][0-9A-Za-z.:()-]*)*)"
-        ).expect("dash legislation anchor regex"));
-        static CASE_AT_PARA_ANCHOR: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
-            r"^at[ \t]+(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\])"
-        ).expect("case at para anchor regex"));
+        );
+        let case_at_para_anchor = re_static!(r"^at[ \t]+(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\])");
         let is_non_body = |pos: usize| in_unit(pos, crate::UnitKind::Toc) || in_unit(pos, crate::UnitKind::Index) || in_unit(pos, crate::UnitKind::Heading);
         let cues = reference_cues(text);
         let text_bytes = text.as_bytes();
         if cues.crown {
-            for written in R_V_PINPOINT.captures_iter(text).filter_map(|c| c.name("case")).map(|m| m.start()..m.end()) {
+            for written in r_v_pinpoint.captures_iter(text).filter_map(|c| c.name("case")).map(|m| m.start()..m.end()) {
                 if !taken.overlaps(&written) && !is_non_body(written.start) {
                     try_push_tail_reference(text, written, text.len(), Authority::Case, "bare_case_pinpoint_reference", true, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
                 }
             }
         }
         if cues.applicant {
-            for written in R_PAREN_V.find_iter(text).map(|m| m.start()..m.end()) {
+            for written in r_paren_v.find_iter(text).map(|m| m.start()..m.end()) {
                 if !taken.overlaps(&written) && !is_non_body(written.start) {
                     let tail = metadata::tail(text, written.end, taken.next_start(written.end, text.len()), TailRules::default());
                     push_ref(&mut taken, &mut found, name_reference(text, written.clone(), written, Authority::Case, "bare_jr_case_style", tail));
@@ -588,7 +585,7 @@ pub(super) fn case_name_references(
                 continue;
             }
             let win_end = crate::text::line_window_end(text, e, 96);
-            let Some(caps) = DASH_LEG_ANCHOR.captures(&text[s..win_end]) else { continue };
+            let Some(caps) = dash_leg_anchor.captures(&text[s..win_end]) else { continue };
             let (Some(kind_m), Some(pin_m)) = (caps.name("kind"), caps.name("pin")) else { continue };
             let (kind_start, kind_end) = (s + kind_m.start(), s + kind_m.end());
             let pin_trimmed = pin_m.as_str().trim_start_matches([' ', '\t']);
@@ -611,7 +608,7 @@ pub(super) fn case_name_references(
             let at_start = m.start() + 1;
             if !is_ascii_word_boundary(text_bytes, at_start, at_start + 2) { continue; }
             let Some(&fb) = text[m.end()..].trim_start_matches([' ', '\t']).as_bytes().first() else { continue };
-            if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) || !CASE_AT_PARA_ANCHOR.is_match(&text[at_start..crate::text::window_end(text, at_start, 32)]) {
+            if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) || !case_at_para_anchor.is_match(&text[at_start..crate::text::window_end(text, at_start, 32)]) {
                 continue;
             }
             let line_start = text[..at_start].rfind('\n').map_or(0, |n| n + 1);
@@ -828,9 +825,11 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             // Only a comma directly on the title can introduce a year.
             // In “the Act”, the closing quote ends the reference.
             if legislation && token.strip_suffix(',') == Some(word) {
-                if let Some(year) = rest.get(..4).filter(|year| year.bytes().all(|b| b.is_ascii_digit())
-                    && matches!(year.get(..2), Some("17"|"18"|"19"|"20")) && !rest[4..].starts_with(char::is_alphanumeric))
-                {
+                if let Some(year) = rest.get(..4).filter(|year| {
+                    is_year_bytes(year.as_bytes())
+                        && !year.starts_with("16")
+                        && !rest[4..].starts_with(char::is_alphanumeric)
+                }) {
                     end = raw.len() - rest.len() + year.len();
                 }
             }
@@ -839,13 +838,10 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         if (!linked && !(next_year && legislation)) || (year || act_number) && legislation { break; }
     }
     if linked && legislation && end > 0 {
-        static PROVISION_JUR_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-            regex::Regex::new(
-                r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp)\)"
-            )
-            .expect("provision jur code")
-        });
-        if let Some(m) = PROVISION_JUR_CODE.find(&raw[end..]) {
+        let jur_code = re_static!(
+            r"^[ \t]+\((?:Cth|NSW|N\.S\.W\.|Vic|V\.I\.C\.|Qld|Q\.L\.D\.|SA|S\.A\.|WA|W\.A\.|Tas|T\.A\.S\.|NT|N\.T\.|ACT|A\.C\.T\.|UK|U\.K\.|NZ|N\.Z\.|Ire|Can|US|U\.S\.|Austl|Imp)\)"
+        );
+        if let Some(m) = jur_code.find(&raw[end..]) {
             end += m.end();
         }
     }
@@ -1180,15 +1176,15 @@ pub(crate) fn short_form_references(
         }
     }
     {
-        static ABBR_STATUTE_PINPOINT: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        let abbr_statute_pin = re_static!(
             r"(?-u)\b(?P<name>(?P<acronym>[A-Z]{2,6})(?:[ \t]+(?:Act|Code|Rules|Reg(?:ulation)?s?))?(?:[ \t]+(?:18|19|20)\d{2})?)\b(?:,?[ \t]+(?:at[ \t]+)?(?:[Ss]ections?|[Ss]ecs?\.?|[Ss]s?\.?|[Aa]rticles?|[Aa]rts?\.?|[Rr]egulations?|[Rr]egs?\.?)[ \t]*\d)"
-        ).expect("abbreviated statute pinpoint regex"));
-        static PRE_OF_STATUTE_ACRONYM: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        );
+        let pre_of_statute_acr = re_static!(
             r"(?-u)\b(?P<full>(?P<pin>\d{1,4}(?:\([0-9A-Za-z.]+\))+)[ \t]+of[ \t]+(?:the[ \t]+)?(?P<acronym>[A-Z]{2,6}))\b"
-        ).expect("pre-of statute acronym regex"));
-        static AUTHOR_YEAR_PINPOINT: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| Regex::new(
+        );
+        let author_year_pin = re_static!(
             r"(?-u)\b(?P<year>(?:19|20)\d{2})(?:,[ \t]*|[ \t]+)at[ \t]+(?:pp?\.?[ \t]*)?\d{1,5}\b"
-        ).expect("author year pinpoint regex"));
+        );
         let mut leg_ends: Vec<_> = citations.iter().chain(&found).filter(|c| c.authority.is_legislation()).map(|c| {
             let title = c.style.as_ref().unwrap_or(&c.span);
             let leading = c.fields.pin_cite.as_ref().is_some_and(|pin| pin.end <= title.start);
@@ -1252,7 +1248,7 @@ pub(crate) fn short_form_references(
                         let w_start = crate::text::window_start(slice, trig_s, 28).max(pre_of_stat_prev);
                         let w_end = crate::text::window_end(slice, trig_e, 16);
                         if !slice.as_bytes()[trig_e..w_end].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) { continue; }
-                        let Some(caps) = PRE_OF_STATUTE_ACRONYM.captures(&slice[w_start..w_end]) else { continue };
+                        let Some(caps) = pre_of_statute_acr.captures(&slice[w_start..w_end]) else { continue };
                         let (Some(full), Some(pin), Some(acr)) = (caps.name("full"), caps.name("pin"), caps.name("acronym")) else { continue };
                         pre_of_stat_prev = w_start + full.end();
                         if is_non_statute_acronym(acr.as_str()) || (acr.as_str().len() == 2 && !is_known_statute_acronym(acr.as_str())) { continue; }
@@ -1270,7 +1266,7 @@ pub(crate) fn short_form_references(
                     if trig_s >= abbr_prev {
                         let w_start = crate::text::window_start(slice, trig_s, 40).max(abbr_prev);
                         if slice.as_bytes()[w_start..trig_s].windows(2).any(|w| w[0].is_ascii_uppercase() && w[1].is_ascii_uppercase()) {
-                            if let Some(caps) = ABBR_STATUTE_PINPOINT.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 12)]) {
+                            if let Some(caps) = abbr_statute_pin.captures(&slice[w_start..crate::text::window_end(slice, trig_e, 12)]) {
                                 abbr_prev = w_start + caps.get(0).unwrap().end();
                                 if let (Some(whole), Some(acr)) = (caps.name("name"), caps.name("acronym")) {
                                     let (start, end) = (range.start + w_start + whole.start(), range.start + w_start + whole.end());
@@ -1314,7 +1310,7 @@ pub(crate) fn short_form_references(
                     }
                 }
                 if bare {
-                    for m_full in AUTHOR_YEAR_PINPOINT.find_iter(slice) {
+                    for m_full in author_year_pin.find_iter(slice) {
                         let (year_start, year_end) = (m_full.start(), m_full.start() + 4);
                         let line_start = slice[..year_start].rfind('\n').map_or(0, |n| n + 1);
                         let before = slice[line_start..year_start].trim_end_matches([' ', '\t']);

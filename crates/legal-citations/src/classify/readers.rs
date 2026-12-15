@@ -285,23 +285,19 @@ pub(crate) fn from_form(
             let mut reading = Reading::new(authority, None, reason);
             reading.fields.year = get("year");
             reading.jurisdiction = get_raw("jur_code").and_then(|code| {
-                Some(match code.trim() {
-                    "Cth" | "Austl" | "Commonwealth" | "New South Wales" | "NSW"
-                        | "Victoria" | "Vic" | "Queensland" | "Qld"
-                        | "South Australia" | "SA" | "Western Australia" | "WA"
-                        | "Tasmania" | "Tas" | "Northern Territory" | "NT" | "ACT" => "au",
-                    "UK" | "U.K." | "NI" | "N Ireland" | "NIreland" | "Scot" | "Wales" | "Eng" => "uk",
-                    "NZ" => "nz",
-                    "S Afr" | "SAfr" => "za",
-                    "Ire" | "Ireland" => "ie",
-                    "India" => "in",
-                    "HK" => "hk",
-                    "Sing" => "sg",
-                    "Jam" => "carib",
-                    "Kenya" => "ke",
-                    "Nigeria" => "ng",
-                    _ => return None,
-                }.to_owned())
+                const JUR_MAP: &[(&str, &str)] = &[
+                    ("Cth", "au"), ("Austl", "au"), ("Commonwealth", "au"), ("New South Wales", "au"),
+                    ("NSW", "au"), ("Victoria", "au"), ("Vic", "au"), ("Queensland", "au"), ("Qld", "au"),
+                    ("South Australia", "au"), ("SA", "au"), ("Western Australia", "au"), ("WA", "au"),
+                    ("Tasmania", "au"), ("Tas", "au"), ("Northern Territory", "au"), ("NT", "au"), ("ACT", "au"),
+                    ("UK", "uk"), ("U.K.", "uk"), ("NI", "uk"), ("N Ireland", "uk"), ("NIreland", "uk"),
+                    ("Scot", "uk"), ("Wales", "uk"), ("Eng", "uk"),
+                    ("NZ", "nz"), ("S Afr", "za"), ("SAfr", "za"), ("Ire", "ie"), ("Ireland", "ie"),
+                    ("India", "in"), ("HK", "hk"), ("Sing", "sg"), ("Jam", "carib"),
+                    ("Kenya", "ke"), ("Nigeria", "ng"),
+                ];
+                let c = code.trim();
+                JUR_MAP.iter().find_map(|&(k, v)| (k == c).then(|| v.to_owned()))
             });
             Some(reading)
         }
@@ -446,34 +442,32 @@ pub(crate) fn from_form(
             Some(reading)
         }
         "parliamentary_grammar" => {
+            let parl = |auth| Reading::new(auth, Some(Format::Publication), "parliamentary_grammar");
             if let Some(bill) = get("bill") {
-                let mut reading = Reading::new(Authority::Bill, Some(Format::Publication), "parliamentary_grammar");
-                reading.fields.bill = bill
-                    .split(',')
-                    .next()
-                    .and_then(|head| head.split_whitespace().nth(1))
-                    .map(str::to_owned);
+                let mut reading = parl(Authority::Bill);
+                reading.fields.bill = bill.split(',').next()
+                    .and_then(|head| head.split_whitespace().nth(1)).map(str::to_owned);
                 return Some(reading);
             }
             if let Some(committee) = get("committee") {
-                let mut reading = Reading::new(Authority::ParliamentaryPaper, Some(Format::Publication), "parliamentary_grammar");
+                let mut reading = parl(Authority::ParliamentaryPaper);
                 reading.fields.body = Some(committee);
                 reading.fields.year = get("committee_sitting").as_deref().and_then(last_year);
                 return Some(reading);
             }
             if let Some(short_bill) = get("short_bill") {
-                let mut reading = Reading::new(Authority::Bill, Some(Format::Publication), "parliamentary_grammar");
+                let mut reading = parl(Authority::Bill);
                 reading.fields.bill = short_bill.split(',').next().map(str::trim).map(str::to_owned);
                 reading.fields.year = last_year(&short_bill);
                 return Some(reading);
             }
             if let Some(official_record) = get("official_record") {
-                let mut reading = Reading::new(Authority::Debate, Some(Format::Publication), "parliamentary_grammar");
+                let mut reading = parl(Authority::Debate);
                 reading.fields.body = Some(official_record);
                 reading.fields.year = get("official_sitting").as_deref().and_then(last_year);
                 return Some(reading);
             }
-            let mut reading = Reading::new(Authority::Debate, Some(Format::Publication), "parliamentary_grammar");
+            let mut reading = parl(Authority::Debate);
             let body = format!("{}{}", get_raw("body").unwrap_or(""), get_raw("record").unwrap_or(""));
             reading.fields.body = Some(body.trim().to_owned());
             reading.fields.session = get("session");
@@ -500,15 +494,11 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" => {
-            parse_za_reports(core).or_else(|| Some(Reading::plain(authority, reason, relaxed)))
-        }
-        "in_reports_grammar" => {
-            parse_air(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed)))
-        }
-        "foreign_court_grammar" => {
-            parse_ecli(core, reason).or_else(|| Some(Reading::plain(authority, reason, relaxed)))
-        }
+        "za_reports_grammar" | "in_reports_grammar" | "foreign_court_grammar" => match reason {
+            "za_reports_grammar" => parse_za_reports(core),
+            "in_reports_grammar" => parse_air(core, reason),
+            _ => parse_ecli(core, reason),
+        }.or_else(|| Some(Reading::plain(authority, reason, relaxed))),
         // Forms that still read from core/registry in `read()`:
         "reporter_grammar"
         | "journal_grammar"
@@ -804,12 +794,9 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
 
 /// Parse compact South African reports (`2012(8) BCLR 840 CC`, `(2017)(1) SA 468`, `2015 6 SA 388 (WCC)`).
 fn parse_za_reports(core: &str) -> Option<Reading> {
-    static ZA_RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*(?:\((?P<vol>\d{1,2})\)|(?P<vol_bare>\d{1,2}))\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+\(?(?P<court>[A-Za-z]{2,6})\)?)?$"
-        ).expect("za reports re")
-    });
-    let caps = ZA_RE.captures(core.trim())?;
+    let caps = crate::text::re_static!(
+        r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*(?:\((?P<vol>\d{1,2})\)|(?P<vol_bare>\d{1,2}))\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+\(?(?P<court>[A-Za-z]{2,6})\)?)?$"
+    ).captures(core.trim())?;
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "za_reports_grammar");
     reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
     reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());

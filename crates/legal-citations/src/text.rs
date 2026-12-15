@@ -112,3 +112,19 @@ pub(crate) fn four_digit_year(value: &str) -> Option<String> {
 pub(crate) fn warm() {
     crate::warm_statics!(DIGITS);
 }
+
+#[inline]
+pub(crate) fn has_year_bytes(bytes: &[u8]) -> bool {
+    bytes.windows(4).any(is_year_bytes)
+}
+
+#[allow(unused_macros)]
+macro_rules! re_static {
+    ($pat:expr) => {{
+        static RE: ::std::sync::LazyLock<::regex::Regex> = ::std::sync::LazyLock::new(|| {
+            ::regex::Regex::new($pat).expect("static regex")
+        });
+        &RE
+    }};
+}
+pub(crate) use re_static;

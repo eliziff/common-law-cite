@@ -947,7 +947,7 @@ fn parenthetical_short_name_for_title(citation: &Citation, title: &str) -> Optio
             && !metadata::is_explanation(raw) && (1..=5).contains(&words.len())
             && (french_art || !words[0].chars().next().is_some_and(char::is_lowercase) || words[0] == "the")
             && !words.iter().enumerate().any(|(i, w)| w.bytes().any(|b| b.is_ascii_digit())
-                && !(i + 1 == words.len() && w.len() == 4 && w.parse::<u32>().is_ok_and(|y| (1600..=2099).contains(&y))));
+                && !(i + 1 == words.len() && crate::text::is_year_bytes(w.as_bytes())));
         let is_stop = |fw: &str| generic_party(fw) || matches!(fw,
             "the" | "and" | "for" | "from" | "with" | "act" | "akta" | "law" | "loi" | "code" | "rule" | "rules"
                 | "order" | "case" | "cases" | "ltd" | "pty" | "inc" | "corp" | "limited" | "company" | "sur" | "des"

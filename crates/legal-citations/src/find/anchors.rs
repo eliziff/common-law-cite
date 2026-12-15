@@ -423,16 +423,13 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// Linear lazy-DFA equivalent of `cite.reporter.splitter` with O(1) Rust boundary checks
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
-    static LINEAR_SPLITTER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            r"(?i)(?:\[(?:17|18|19|20)\d{2}(?:-\d{2,4})?\]\s+(?:\d{1,4}\s+)?|\((?:17|18|19|20)\d{2}\),?\s+(?:\d{1,4}\s+)?|\d{1,4}\s+)[A-Z][A-Za-z&.'’-]{1,16}(?:\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}(?:\s+\((?:\d+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?\s+\d{1,5}"
-        )
-        .expect("linear reporter splitter")
-    });
+    let linear_splitter = crate::text::re_static!(
+        r"(?i)(?:\[(?:17|18|19|20)\d{2}(?:-\d{2,4})?\]\s+(?:\d{1,4}\s+)?|\((?:17|18|19|20)\d{2}\),?\s+(?:\d{1,4}\s+)?|\d{1,4}\s+)[A-Z][A-Za-z&.'’-]{1,16}(?:\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}(?:\s+\((?:\d+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?\s+\d{1,5}"
+    );
     let mut hits = Vec::new();
     let mut pos = 0usize;
     while pos < value.len() {
-        let Some(m) = LINEAR_SPLITTER.find_at(value, pos) else {
+        let Some(m) = linear_splitter.find_at(value, pos) else {
             break;
         };
         let start = m.start();
@@ -456,9 +453,7 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
                         .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
                         .map_or(trimmed.len(), |(i, _)| i);
                     let w = &trimmed[..word_end];
-                    w.eq_ignore_ascii_case("at")
-                        || w.eq_ignore_ascii_case("and")
-                        || w.eq_ignore_ascii_case("with")
+                    ["at", "and", "with"].iter().any(|k| w.eq_ignore_ascii_case(k))
                 }
                 _ => false,
             }
@@ -487,15 +482,9 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
                 .find(|&(_, c)| !c.is_alphanumeric() && c != '_')
                 .map_or(rest.len(), |(i, _)| i);
             let w = &rest[..word_end];
-            !(w.eq_ignore_ascii_case("at")
-                || w.eq_ignore_ascii_case("and")
-                || w.eq_ignore_ascii_case("in")
-                || w.eq_ignore_ascii_case("para")
-                || w.eq_ignore_ascii_case("paras")
-                || w.eq_ignore_ascii_case("of")
-                || w.eq_ignore_ascii_case("to")
-                || w.eq_ignore_ascii_case("by")
-                || w.eq_ignore_ascii_case("online"))
+            !["at", "and", "in", "para", "paras", "of", "to", "by", "online"]
+                .iter()
+                .any(|k| w.eq_ignore_ascii_case(k))
         } else {
             false
         };
@@ -510,17 +499,17 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
 }
 
 fn core_ranges(value: &str) -> (Vec<Hit>, Vec<Hit>) {
-    static LOOSELEAF_SUFFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"^(?:-0\d{1,4}|-\d{3,5})\b").expect("looseleaf page suffix")
-    });
+    let looseleaf = crate::text::re_static!(r"^(?:-0\d{1,4}|-\d{3,5})\b");
     let mut found = CITATION_PATTERN.find_all(value)
         .filter(|matched| !month_reporter(matched.as_str()) && !word_reporter(matched.as_str()))
         .map(|matched| {
             let mut end = matched.end();
             if matched.as_str().ends_with(|c: char| c.is_ascii_digit()) {
-                if let Some(m) = LOOSELEAF_SUFFIX.find(&value[end..]) {
+                if let Some(m) = looseleaf.find(&value[end..]) {
                     let digits = &m.as_str()[1..];
-                    if !(digits.len() == 4 && (digits.starts_with("19") || digits.starts_with("20"))) {
+                    if !(crate::text::is_year_bytes(digits.as_bytes())
+                        && matches!(&digits.as_bytes()[..2], b"19" | b"20"))
+                    {
                         end += m.end();
                     }
                 }
@@ -661,32 +650,18 @@ fn apply_case_prefix(
 /// Extend a case core backward over Law Reports `[(YYYY)] LR`, Indian `[(YYYY)] Supp.`,
 /// bracket/angle years, US `WL`/`LEXIS` dockets, or Manupatra headers before `MANU/`.
 fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
-    static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:(?:\(|\[)(?:18|19)\d{2}(?:\)|\])[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$").expect("lr prefix")
-    });
-    static SUPP_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>(?:\(|\[)(?P<y>(?:1[89]|20)\d{2})(?:\)|\])[ \t]+Supp\.?[ \t]+)$")
-            .expect("supp prefix")
-    });
-    static YEAR_BRACKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>\[(?P<y1>(?:[1lI][789]|20)\d{2})(?:[-\u{2013}]\d{2,4})?\][ \t]*|<\s*(?P<y2>(?:1[89]|20)\d{2})\s*>[ \t]+)$")
-            .expect("year bracket prefix")
-    });
-    static DB_DOCKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            r"(?:^|[\s(;,])(?P<tok>(?:(?:Case|Civ(?:il)?\.?(?:[ \t]+A\.?)?|Crim(?:inal)?\.?|Docket|App(?:eal)?\.?)[ \t]+)?Nos?\.?[ \t]+(?P<docket>(?:(?:CIV|CRIM|Misc)\.?[ \t]*(?:A\.?[ \t]+)?)?[A-Za-z0-9:./-]*\d[A-Za-z0-9:./-]*(?:[ \t]*(?:,|&)?[ \t]*(?:[A-Z]{1,6}|[A-Za-z0-9().:/-]*\d[A-Za-z0-9().:/-]*)){0,4})[ \t]*,[ \t]+)$"
-        )
-        .expect("db docket prefix")
-    });
-    static MANU_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?P<tok>\(\d{2}\.\d{2}\.\d{4}[ \t]*-[ \t]*[A-Z]{2,10}\)[ \t]*:[ \t]*)$")
-            .expect("manu prefix")
-    });
+    let lr_prefix = crate::text::re_static!(r"(?:(?:\(|\[)(?:18|19)\d{2}(?:\)|\])[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$");
+    let supp_prefix = crate::text::re_static!(r"(?:^|[\s(;,])(?P<tok>(?:\(|\[)(?P<y>(?:1[89]|20)\d{2})(?:\)|\])[ \t]+Supp\.?[ \t]+)$");
+    let year_bracket_prefix = crate::text::re_static!(r"(?:^|[\s(;,])(?P<tok>\[(?P<y1>(?:[1lI][789]|20)\d{2})(?:[-\u{2013}]\d{2,4})?\][ \t]*|<\s*(?P<y2>(?:1[89]|20)\d{2})\s*>[ \t]+)$");
+    let db_docket_prefix = crate::text::re_static!(
+        r"(?:^|[\s(;,])(?P<tok>(?:(?:Case|Civ(?:il)?\.?(?:[ \t]+A\.?)?|Crim(?:inal)?\.?|Docket|App(?:eal)?\.?)[ \t]+)?Nos?\.?[ \t]+(?P<docket>(?:(?:CIV|CRIM|Misc)\.?[ \t]*(?:A\.?[ \t]+)?)?[A-Za-z0-9:./-]*\d[A-Za-z0-9:./-]*(?:[ \t]*(?:,|&)?[ \t]*(?:[A-Z]{1,6}|[A-Za-z0-9().:/-]*\d[A-Za-z0-9().:/-]*)){0,4})[ \t]*,[ \t]+)$"
+    );
+    let manu_prefix = crate::text::re_static!(r"(?P<tok>\(\d{2}\.\d{2}\.\d{4}[ \t]*-[ \t]*[A-Z]{2,10}\)[ \t]*:[ \t]*)$");
     let core = &value[anchor.span.clone()];
     let before_start = crate::text::line_window_start(value, anchor.span.start, 48).max(floor);
     let prefix = &value[before_start..anchor.span.start];
     if core.starts_with("MANU/") {
-        return MANU_PREFIX.captures(prefix).and_then(|c| c.name("tok"))
+        return manu_prefix.captures(prefix).and_then(|c| c.name("tok"))
             .is_some_and(|tok| apply_case_prefix(value, anchor, before_start + tok.start(), None, None, true));
     }
     if !core.starts_with(|c: char| c.is_ascii_digit()) { return false; }
@@ -705,24 +680,23 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
         return true;
     }
     if core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t") {
-        if let Some(caps) = DB_DOCKET_PREFIX.captures(prefix) {
+        if let Some(caps) = db_docket_prefix.captures(prefix) {
             if let Some(tok) = caps.name("tok") {
                 return apply_case_prefix(value, anchor, before_start + tok.start(), None, caps.name("docket").map(|m| m.as_str()), true);
             }
         }
     }
-    if let Some(m) = LR_PREFIX.find(prefix) {
-        let raw = m.as_str();
-        let yr = raw.strip_prefix(['(', '[']).and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
+    if let Some(m) = lr_prefix.find(prefix) {
+        let yr = m.as_str().strip_prefix(['(', '[']).and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
         return apply_case_prefix(value, anchor, before_start + m.start(), yr, None, true);
     }
-    if let Some(caps) = SUPP_PREFIX.captures(prefix) {
+    if let Some(caps) = supp_prefix.captures(prefix) {
         if let Some(tok) = caps.name("tok") {
             return apply_case_prefix(value, anchor, before_start + tok.start(), caps.name("y").map(|m| m.as_str()), None, false);
         }
     }
     if anchor.reading.as_ref().is_none_or(|r| r.fields.year.is_none()) {
-        if let Some(caps) = YEAR_BRACKET_PREFIX.captures(prefix) {
+        if let Some(caps) = year_bracket_prefix.captures(prefix) {
             if let Some(tok) = caps.name("tok") {
                 let yr = caps.name("y1").or_else(|| caps.name("y2")).map(|m| m.as_str());
                 return apply_case_prefix(value, anchor, before_start + tok.start(), yr, None, false);
