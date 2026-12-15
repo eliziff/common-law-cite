@@ -255,6 +255,12 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
             }
         }
     }
+    if let Some(after) = rest.get(..2).filter(|s| s.eq_ignore_ascii_case("op")).map(|_| &rest[2..]) {
+        let ws = after.len() - after.trim_start_matches(char::is_whitespace).len();
+        if ws > 0 && after[ws..].starts_with(|c: char| c.is_ascii_digit()) {
+            return (pos + 2 + ws, true, has_comma);
+        }
+    }
     if let Some(after_a) = rest.strip_prefix('à') {
         let ws1 = after_a.len() - after_a.trim_start_matches(char::is_whitespace).len();
         if ws1 > 0 {
@@ -652,11 +658,13 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
                 && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
                 && label.is_some_and(|(k, _)| k == kind))
+            && !(kind == PinpointKind::Page && label.is_some_and(|(k, _)| k == PinpointKind::Footnote))
         {
             break;
         }
-        // O 46 r 6 / Pt 40 rr 9 and 10 / Order 46, rule 6 and ECHR Article 5 par. 4 name nested locations.
+        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 and ECHR Article 5 par. 4 name nested locations.
         let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
+            || (kind == PinpointKind::Page && label.is_some_and(|(k, _)| k == PinpointKind::Footnote))
             || (kind == PinpointKind::Part
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Division | PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Division
@@ -1049,7 +1057,7 @@ pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\s+(?:\[\s*)?(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+(?:(?:amended|said)\s+)?|l['\u{2019}])?$")
+    Regex::new(r"\s+(?:\[\s*)?(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|la|le)\s+)?(?:(?:amended|said)\s+)?(?:l['\u{2019}])?$")
         .expect("instrument connector")
 });
 
@@ -1208,6 +1216,7 @@ fn locator_word_can_start(trimmed: &str, bare_page: bool) -> bool {
     }
     word.eq_ignore_ascii_case("at") || word.eq_ignore_ascii_case("au")
         || word.eq_ignore_ascii_case("aux") || word.eq_ignore_ascii_case("preamble")
+        || (word.eq_ignore_ascii_case("op") && trimmed[2..].trim_start().starts_with(|c: char| c.is_ascii_digit()))
         || PinpointKind::read_label(trimmed).is_some()
 }
 
@@ -1222,6 +1231,13 @@ fn tail_cannot_start(rest: &str, bare_page: bool, oscola: bool) -> bool {
         return false;
     }
     if (bare_page || oscola) && (first.is_ascii_digit() || first == b'*') {
+        return false;
+    }
+    if trimmed
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .next()
+        .is_some_and(|w| w.eq_ignore_ascii_case("per") || w.eq_ignore_ascii_case("coram"))
+    {
         return false;
     }
     !locator_word_can_start(trimmed, bare_page)
@@ -1301,6 +1317,11 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
                 bare_page = false;
                 continue;
             }
+        }
+        if let Some(next_cursor) = skip_per_judge_before_pin(text, cursor, limit, &mut result) {
+            cursor = next_cursor;
+            bare_page = false;
+            continue;
         }
         break;
     }
@@ -1646,4 +1667,46 @@ pub(crate) fn warm() {
         SOURCE, REMARK, EXPLANATION, RECORD, COURT_DATE, LAW_PUBLICATION, POST_CITATION, HISTORY,
         EDITORIAL, PROVISION_CUE, OF_TITLE
     );
+}
+
+/// Skip an inline judicial attribution (`", per Atkin LJ "`, `" per Barwick CJ, "`) only when
+/// a valid pinpoint immediately follows on the same line.
+fn skip_per_judge_before_pin(text: &str, cursor: usize, limit: usize, result: &mut Tail) -> Option<usize> {
+    static PER_JUDGE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"^(?P<judge>(?:,[ \t]*|[ \t]+)(?:per|coram)[ \t]+(?:the[ \t]+)?[A-Z][\p{L}'’.-]+(?:[ \t]+(?:of|the|in|and|&|[A-Z][\p{L}'’.-]*)){0,6})(?:[ \t]*,|[ \t]+(?:at\b|pp?\.|pages?\b|paras?\.|\[))"
+        ).expect("per judge regex")
+    });
+    let cap = crate::text::line_window_end(text, cursor, 96).min(limit);
+    let slice = text.get(cursor..cap)?;
+    let caps = PER_JUDGE.captures(slice)?;
+    let after_per = cursor + caps.name("judge")?.end();
+    if after_per >= limit {
+        return None;
+    }
+    if result.pin_cite.is_none() {
+        let rest = &text[after_per..limit];
+        let clean_after = after_per + rest.len() - rest.trim_start_matches(|c: char| c == ',' || c.is_whitespace()).len();
+        if clean_after >= limit {
+            return None;
+        }
+        let mut probe = Tail::default();
+        let end = probe.read_group(text, clean_after, limit, false)?;
+        result.pin_cite = probe.pin_cite;
+        result.pin_cite_kind = probe.pin_cite_kind;
+        result.pinpoints = probe.pinpoints;
+        return Some(end);
+    }
+    if result.pin_cite_kind == Some(PinpointKind::Page) {
+        let (pins, end) = pinpoint_group(text, after_per, limit, true)
+            .map(|(p, ph)| (p, ph.end))
+            .or_else(|| bracketed_paragraphs(text, after_per, limit))?;
+        if let Some(phrase) = &mut result.pin_cite {
+            phrase.text = text[phrase.start..end].to_owned();
+            phrase.end = end;
+        }
+        result.pinpoints.extend(pins);
+        return Some(end);
+    }
+    None
 }

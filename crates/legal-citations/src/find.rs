@@ -472,11 +472,23 @@ fn full_citation(
     if kind.is_legislation() {
         core.start = core.end - crate::text::without_article(&text[core.clone()]).len();
     }
-    // In "Companies Ordinance (Cap 622) (“CO”)" the parentheses
+    // In "Companies Ordinance (Cap 622) (“CO”)" or "Ordinance (\nCap 60\n)" the parentheses
     // enclose the chapter. Read the title and definition outside them.
-    let enclosed_chapter = kind_reason == "cap_statute_grammar"
-        && core.start > previous_end && text[..core.start].ends_with('(') && text.get(core.end..limit).is_some_and(|s| s.starts_with(')'));
-    let title_end = core.start - usize::from(enclosed_chapter);
+    let (title_end, cap_end) = if kind_reason == "cap_statute_grammar" && core.start > previous_end {
+        let left = text[previous_end..core.start].trim_end_matches([' ', '\t', '\r', '\n']);
+        let raw_right = text.get(core.end..limit).unwrap_or("");
+        let right = raw_right.trim_start_matches([' ', '\t', '\r', '\n']);
+        if left.ends_with('(') && right.starts_with(')') {
+            let open = previous_end + left.len() - 1;
+            let close = core.end + (raw_right.len() - right.len()) + 1;
+            (open, close)
+        } else {
+            (core.start, core.end)
+        }
+    } else {
+        (core.start, core.end)
+    };
+    let enclosed_chapter = cap_end > core.end;
     let provision = match kind_reason {
         "court_rules_grammar" | "nz_rule_grammar" => metadata::instrument_provision(text, core.clone(), limit, PinpointKind::Rule),
         "hk_instrument_grammar" => metadata::instrument_provision(text, core.clone(), limit, PinpointKind::Article),
@@ -621,7 +633,7 @@ fn full_citation(
     let bare_page = matches!(kind, Authority::Case | Authority::Journal)
         && anchor.reading.as_ref().is_some_and(|reading| reading.fields.reporter.is_some());
     let mut tail_start = short_pin.unwrap_or_else(|| subdivision.as_ref()
-        .map_or(core.end + usize::from(enclosed_chapter), |range| range.end));
+        .map_or(cap_end, |range| range.end));
     if has_section && tail_start < limit {
         let cap = crate::text::window_end(text, tail_start, 64).min(limit);
         if let Some(continuation) = LAW_CONTINUATION.find_screened(&text[tail_start..cap]) {

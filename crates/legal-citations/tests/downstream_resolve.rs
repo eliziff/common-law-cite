@@ -1411,6 +1411,108 @@ fn batch_b_pinpoints_and_online_styles() {
     );
 }
 
+#[test]
+fn iteration1_us_footnotes_case_styles_hk_za_and_per_judge() {
+    let opts = legal_citations::Options::default();
+
+    let us = legal_citations::extract(
+        "See Doe v. Roe, 100 F.4th 312 , 315 n.1 (1st Cir. 2024) and Immigr. & Naturalization Serv. v. Elias-Zacarias, 502 U.S. 478 (1992).",
+        &opts,
+    );
+    assert!(
+        us.iter().any(|c| c.span.text == "100 F.4th 312"
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("315 n.1")
+            && c.parentheticals.iter().any(|p| p.content == "1st Cir. 2024")),
+        "expected page n.1 pinpoint + court parenthetical: {us:#?}"
+    );
+    assert!(
+        us.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str())
+            == Some("Immigr. & Naturalization Serv. v. Elias-Zacarias")),
+        "expected full Immigr. & ... style: {us:#?}"
+    );
+
+    let cw = legal_citations::extract(
+        "R v Trade Practices Tribunal; Ex parte Tasmanian Breweries Pty Ltd (1970) 123 CLR 361 at 479 per Barwick CJ, 499-503. After Port of Melbourne Authority v Anshun Pty Ltd (1981) 147 CLR 589.",
+        &opts,
+    );
+    assert!(
+        cw.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str())
+            == Some("R v Trade Practices Tribunal; Ex parte Tasmanian Breweries Pty Ltd")
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 479 per Barwick CJ, 499-503")),
+        "expected ; Ex parte style and per-judge chained pinpoint: {cw:#?}"
+    );
+    assert!(
+        cw.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str())
+            == Some("Port of Melbourne Authority v Anshun Pty Ltd")),
+        "expected After stripped before case style: {cw:#?}"
+    );
+
+    let particles = legal_citations::extract(
+        "In de Lasala v de Lasala [1980] AC 546, per Atkin LJ at page 60. 58\u{2003}In de Souza v Minister (2015) 254 CLR 1 op 12.",
+        &opts,
+    );
+    assert!(
+        particles.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("de Lasala v de Lasala")
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at page 60")),
+        "expected de Lasala + per judge at page 60: {particles:#?}"
+    );
+    assert!(
+        particles.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("de Souza v Minister")
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("op 12")),
+        "expected de Souza without number/em-space/In and Afrikaans op 12: {particles:#?}"
+    );
+
+    let hk_sg = legal_citations::extract(
+        "Order 62 of the Rules of the High Court (Cap. 4 sub. leg. A), s 12; section 31 of the Import and Export Ordinance (\nCap 60\n); Foo v Bar < 1996 > 3 SLR 92; Baz v Qux [1973\u{2013}1976] 1 HKC 467.",
+        &opts,
+    );
+    assert!(
+        hk_sg.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Rules of the High Court")
+            && c.span.text == "Cap. 4 sub. leg. A"
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Order 62")),
+        "expected HK Cap sub. leg. with style and pre_of pin: {hk_sg:#?}"
+    );
+    assert!(
+        hk_sg.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Import and Export Ordinance")
+            && c.span.text == "Cap 60"
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("section 31")),
+        "expected spaced/newline Cap 60 with style and pre_of pin: {hk_sg:#?}"
+    );
+    assert!(
+        hk_sg.iter().any(|c| c.span.text == "< 1996 > 3 SLR 92"),
+        "expected < 1996 > 3 SLR 92: {hk_sg:#?}"
+    );
+    assert!(
+        hk_sg.iter().any(|c| c.span.text == "[1973\u{2013}1976] 1 HKC 467"),
+        "expected [1973–1976] 1 HKC 467: {hk_sg:#?}"
+    );
+
+    let za_opts = legal_citations::Options {
+        jurisdictions: Some(vec!["za".to_owned()]),
+        ..legal_citations::Options::default()
+    };
+    let za = legal_citations::extract("See Hughes v Ridley 2015 6 SA 388 (WCC) and [2020]1 All SA 52 (SCA).", &za_opts);
+    assert!(
+        za.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Hughes v Ridley")
+            && c.span.text == "2015 6 SA 388 (WCC)"),
+        "expected ZA bare-year + (WCC): {za:#?}"
+    );
+    assert!(
+        za.iter().any(|c| c.span.text.starts_with("[2020]1 All SA 52")),
+        "expected ZA compact [2020]1 All SA 52: {za:#?}"
+    );
+
+    let eoa = legal_citations::extract(
+        "Under the Equal Opportunity Act 2010 (Vic) (\u{2018}Vic EOA\u{2019}). Section 82A(1)(a) of amended Vic EOA applies.",
+        &opts,
+    );
+    assert!(
+        eoa.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Vic EOA")
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Section 82A(1)(a)")),
+        "expected pre_of_locator on defined multi-word statute short form Vic EOA: {eoa:#?}"
+    );
+}
+
 
 
 

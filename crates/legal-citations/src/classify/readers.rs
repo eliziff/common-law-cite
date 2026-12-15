@@ -802,20 +802,20 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
     }
 }
 
-/// Parse compact South African reports (`2012(8) BCLR 840 CC`, `(2017)(1) SA 468`).
+/// Parse compact South African reports (`2012(8) BCLR 840 CC`, `(2017)(1) SA 468`, `2015 6 SA 388 (WCC)`).
 fn parse_za_reports(core: &str) -> Option<Reading> {
     static ZA_RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
-            r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*\((?P<vol>\d{1,2})\)\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+(?P<court>[A-Z]{2,6}))?$"
+            r"^\(?(?P<year>(?:1[89]|20)\d{2})\)?\s*(?:\((?P<vol>\d{1,2})\)|(?P<vol_bare>\d{1,2}))\s*(?P<rep>All\s+SA|SA(?:LR|CR)?|BCLR)\s+(?P<page>\d{1,4})(?:\s+\(?(?P<court>[A-Za-z]{2,6})\)?)?$"
         ).expect("za reports re")
     });
     let caps = ZA_RE.captures(core.trim())?;
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "za_reports_grammar");
     reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
-    reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
+    reading.fields.volume = caps.name("vol").or_else(|| caps.name("vol_bare")).map(|m| m.as_str().to_owned());
     reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
     reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
-    reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_owned());
+    reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_ascii_uppercase());
     reading.court = reading.fields.court_text.clone();
     reading.jurisdiction = Some("za".to_owned());
     Some(reading)

@@ -124,20 +124,38 @@ fn clamp_style_floor(text: &str, floor: usize, core_start: usize) -> usize {
 }
 
 const ABBREVIATION_PERIODS: &[&str] = &[
-    "Co.", "Inc.", "Corp.", "Ltd.", "Serv.", "Comm.", "Pub.", "Dep't.", "Dept.",
-    "Ass'n.", "Assn.", "Nat'l.", "Fed.", "Tel.", "Ry.", "Mfg.", "Ins.", "Dist.",
-    "Cnty.", "Hosp.", "Univ.", "Ware.", "Bros.", "etc.",
+    "Co.", "Inc.", "Corp.", "Ltd.", "Serv.", "Servs.", "Comm.", "Comm'n.", "Pub.",
+    "Dep't.", "Dept.", "Ass'n.", "Assn.", "Nat'l.", "Nat.", "Fed.", "Tel.", "Telecomm.",
+    "Ry.", "R.R.", "Mfg.", "Ins.", "Dist.", "Cnty.", "Hosp.", "Ware.", "Bros.",
+    "Univ.", "Immigr.", "Enters.", "Indem.", "Transp.", "Int'l.", "Fin.", "Inv.",
+    "Mgmt.", "Elec.", "Educ.", "Crim.", "Const.", "App.", "Supp.", "Mun.", "Admin.",
+    "Envtl.", "Gov't.", "etc.",
 ];
+
+fn starts_with_case_sub_style(s: &str) -> bool {
+    let trimmed = s.trim_start();
+    trimmed.get(..9).is_some_and(|h| h.eq_ignore_ascii_case("ex parte "))
+        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p."))
+        || trimmed.get(..5).is_some_and(|h| h.eq_ignore_ascii_case("ex p "))
+        || trimmed.get(..6).is_some_and(|h| h.eq_ignore_ascii_case("in re "))
+}
 
 /// A floor match that ends no sentence: an abbreviation's period before a parenthesis or a lowercase word the window
 /// holds (`after`: "Tacora Resources Inc. (Re)", "Fen Mills Ltd. v Ash"), a known corporate/agency abbreviation inside a
-/// party name ("Bluefield Co. v. Pub. Serv. Comm.") unless an introductory signal opens next, and a title's own
-/// question or exclamation mark before a parenthesis, which may open the core itself (`rest`, the text past the match:
-/// "Who's Afraid of Gender? (New York: Knopf, 2024)").
+/// party name ("Bluefield Co. v. Pub. Serv. Comm.") unless an introductory signal opens next, a `; Ex parte` / `; In re`
+/// sub-style delimiter, a period immediately before `& ` or `v.`, and a title's own question or exclamation mark before
+/// a parenthesis (`"Who's Afraid of Gender? (New York: Knopf, 2024)"`).
 fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
     let matched = matched.trim_end();
+    if matched == ";" && starts_with_case_sub_style(after) {
+        return true;
+    }
+    let after_trim = after.trim_start();
     matched.ends_with('.')
         && (after.starts_with(|character: char| character == '(' || character.is_lowercase())
+            || after_trim.starts_with("& ")
+            || after_trim.starts_with("v.")
+            || after_trim.starts_with("v ")
             || (ABBREVIATION_PERIODS
                 .iter()
                 .any(|abbr| matched.eq_ignore_ascii_case(abbr))
@@ -419,7 +437,7 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
 /// Past the label of a numbered paragraph and a leading "In" that open the
 /// sentence a case is cited in ("In R v Oak-Elm, 2030 BCPC 512", "12. Smith
 /// v Jones"): neither is part of its style of cause.
-fn past_lead_in(text: &str, start: usize, core_start: usize) -> usize {
+fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
     let lead = CASE_LEAD_IN.find_screened(&text[start..core_start]).map_or(0, |matched| matched.end());
     // A number alone is a list's paragraph column where a line begins or the row's citation before
     // it ends ("…, [2035] 2 SCR 91 12 Safilo Canada Inc. v. …"); after a word ("See 40 Days for Life
@@ -428,11 +446,48 @@ fn past_lead_in(text: &str, start: usize, core_start: usize) -> usize {
         || character.is_whitespace() || ",.-–".contains(character));
     let after_word = text[..start].trim_end_matches([' ', '\t']).ends_with(char::is_alphabetic);
     if lead > 0 && !(number && after_word)
-        && text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit()) {
-        start + lead
-    } else {
-        start
+        && (text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
+            || starts_with_nobiliary_particle(&text[start + lead..]))
+    {
+        start += lead;
     }
+    if let Some(after_word_lead) = ["After ", "Since "].into_iter().find_map(|p| text[start..core_start].strip_prefix(p).map(|_| p.len())) {
+        let rest = text[start + after_word_lead..core_start].trim_start();
+        if rest.starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit()) || starts_with_nobiliary_particle(rest) {
+            return core_start - rest.len();
+        }
+    }
+    start
+}
+
+fn starts_with_nobiliary_particle(s: &str) -> bool {
+    ["de la ", "de ", "van der ", "van den ", "van ", "von ", "du "]
+        .into_iter()
+        .any(|p| s.starts_with(p) && s[p.len()..].starts_with(char::is_uppercase))
+}
+
+fn extend_nobiliary_particle(text: &str, start: usize, floor: usize) -> usize {
+    if start <= floor {
+        return start;
+    }
+    let before = &text[floor..start];
+    for p in ["van der ", "van den ", "de la ", "van ", "von ", "de ", "du "] {
+        if before.ends_with(p) {
+            let p_start = start - p.len();
+            let prev = text[floor..p_start].trim_end_matches(|c: char| c.is_whitespace());
+            let prev_word = prev.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+            let valid_prev = prev.is_empty()
+                || prev.ends_with(['(', '[', ';', ',', '\n', '\u{2014}', '\u{2013}'])
+                || matches!(
+                    prev_word.to_ascii_lowercase().as_str(),
+                    "in" | "see" | "cf" | "citing" | "following" | "after" | "since" | "per" | "by" | "like" | "unlike" | "also" | "and" | "or"
+                );
+            if valid_prev {
+                return p_start;
+            }
+        }
+    }
+    start
 }
 
 /// Where a style of cause or an Act's title can start: after a quotation, within its own
@@ -519,9 +574,14 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
         .filter(|matched| {
             let raw = matched.as_str();
             let trimmed = raw.trim_end();
-            raw.starts_with(';')
+            let after_slice = &text[floor + matched.end()..core_start];
+            let after_trim = after_slice.trim_start();
+            (raw.starts_with(';') && !starts_with_case_sub_style(after_slice))
                 || (trimmed.ends_with('.')
-                    && !text[floor + matched.end()..core_start].starts_with(char::is_lowercase)
+                    && !after_slice.starts_with(char::is_lowercase)
+                    && !after_trim.starts_with("& ")
+                    && !after_trim.starts_with("v.")
+                    && !after_trim.starts_with("v ")
                     && ({
                         let sig_start = floor + matched.end();
                         let mut sig_end = core_start.min(sig_start + 48);
@@ -564,12 +624,23 @@ pub(super) fn case_style_start_above(text: &str, core_start: usize, floor: usize
     if !first.is_some_and(|word| word.starts_with(|c: char| c.is_uppercase() || c.is_numeric())) {
         return core_start;
     }
-    let Some(left) = CASE_LEFT.group_start("left", &prefix[..versus.start()]) else {
-        return core_start;
-    };
-    // A footnote label can precede the signal ("5 See United States v. Nosal").
-    let start = past_lead_in(text, floor + left, core_start);
-    style_span_start(text, start, core_start).unwrap_or(core_start)
+    let left_slice = &prefix[..versus.start()];
+    let mut probe_from = 0usize;
+    for _ in 0..3 {
+        let Some(left) = CASE_LEFT.group_start("left", &left_slice[probe_from..]) else {
+            return core_start;
+        };
+        let raw_start = floor + probe_from + left;
+        let start = extend_nobiliary_particle(text, past_lead_in(text, raw_start, core_start), floor);
+        if let Some(clean_start) = style_span_start(text, start, core_start) {
+            return clean_start;
+        }
+        let Some(sep) = left_slice[probe_from + left..].find([')', '(']) else {
+            return core_start;
+        };
+        probe_from += left + sep + 1;
+    }
+    core_start
 }
 
 /// The case name or author written in front of a `supra`, `(n 4)` or U.S.

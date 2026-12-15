@@ -1113,7 +1113,7 @@ pub(crate) fn short_form_references(
                     push_ref(&mut taken, &mut found, name_reference(text, matched.clone(), start..matched_end, ref_authority, "short_form_reference", cached_tail.take().unwrap()));
                     continue;
                 }
-                if let Some((pin, pins)) = (!ref_authority.is_legislation())
+                if let Some((pin, pins)) = (!ref_authority.is_legislation() || !instrument_noun(name))
                     .then(|| metadata::pre_of_locator(text, taken.previous_end(start), start)).flatten()
                     .filter(|(pin, _)| !taken.overlaps(&(pin.start..matched_end)))
                 {

@@ -1925,8 +1925,8 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
     None
 }
 
-/// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`)
-/// over a trailing unparenthesized ZA court code.
+/// Extend compact South African reports (`2012(8) BCLR 840 CC`, `2017(1) SA 468 SCA`, `2015 6 SA 388 (WCC)`)
+/// over a trailing bare or parenthesized ZA court code.
 fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
     let tail_end = crate::text::line_window_end(value, end, 16);
     let tail = value.get(end..tail_end)?;
@@ -1940,6 +1940,15 @@ fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
         "KZP", "KZD", "KZN", "ECG", "ECP", "ECM", "LAC", "CAC", "CC", "AD", "GJ", "GP",
         "FB", "NC", "LP", "MP", "LC",
     ];
+    if let Some(inside) = after_ws.strip_prefix('(') {
+        for code in ZA_COURTS {
+            if let Some(rest) = inside.get(..code.len()).filter(|s| s.eq_ignore_ascii_case(code)).map(|_| &inside[code.len()..]) {
+                if rest.starts_with(')') {
+                    return Some(end + ws + 1 + code.len() + 1);
+                }
+            }
+        }
+    }
     for code in ZA_COURTS {
         if let Some(rest) = after_ws.strip_prefix(code) {
             if !rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {

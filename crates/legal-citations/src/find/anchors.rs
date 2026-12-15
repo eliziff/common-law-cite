@@ -180,7 +180,9 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
             block.family.is_some_and(|(auth, reason)| {
                 (holds_case(reason)
                     && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
-                    || (auth == Authority::Case && reason == "reporter_grammar" && block.span.start < anchor.span.start)
+                    || (auth == Authority::Case
+                        && matches!(reason, "reporter_grammar" | "za_reports_grammar")
+                        && block.span.start < anchor.span.start)
             }) && block.span.start <= anchor.span.start && end <= block.span.end
         }) {
             if matches!(block.family, Some((_, "article_grammar"))) {
@@ -621,7 +623,8 @@ fn word_reporter(hit: &str) -> bool {
     })
 }
 
-/// Extend a digit-led case core backward over an English Law Reports `[(YYYY)] LR` prefix.
+/// Extend a digit-led case core backward over an English Law Reports `[(YYYY)] LR` prefix
+/// or an adjacent year bracket/angle prefix (`[2020]1`, `[1973–1976] 1`, `< 1996 > 3`).
 fn extend_lr_prefix(
     value: &str,
     span: &mut std::ops::Range<usize>,
@@ -631,26 +634,43 @@ fn extend_lr_prefix(
     static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?[ \t]+$").expect("lr prefix")
     });
+    static YEAR_BRACKET_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>\[(?P<y1>(?:1[89]|20)\d{2})(?:[-\u{2013}]\d{2,4})?\][ \t]*|<\s*(?P<y2>(?:1[89]|20)\d{2})\s*>[ \t]+)$")
+            .expect("year bracket prefix")
+    });
     if !value[span.clone()].starts_with(|c: char| c.is_ascii_digit()) {
         return false;
     }
-    let before_start = crate::text::line_window_start(value, span.start, 20).max(floor);
-    let Some(m) = LR_PREFIX.find(&value[before_start..span.start]) else {
-        return false;
-    };
-    if let Some(reading) = reading {
-        if reading.fields.year.is_none() {
-            if let Some(y) = m
-                .as_str()
-                .strip_prefix('(')
-                .and_then(|s| s.get(..4))
-                .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
-            {
-                reading.fields.year = Some(y.to_owned());
+    let before_start = crate::text::line_window_start(value, span.start, 24).max(floor);
+    let prefix_slice = &value[before_start..span.start];
+    if let Some(m) = LR_PREFIX.find(prefix_slice) {
+        if let Some(reading) = reading {
+            if reading.fields.year.is_none() {
+                if let Some(y) = m
+                    .as_str()
+                    .strip_prefix('(')
+                    .and_then(|s| s.get(..4))
+                    .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
+                {
+                    reading.fields.year = Some(y.to_owned());
+                }
+            }
+        }
+        span.start = before_start + m.start();
+        return true;
+    }
+    let no_year_yet = reading.as_ref().is_none_or(|r| r.fields.year.is_none());
+    if no_year_yet {
+        if let Some(caps) = YEAR_BRACKET_PREFIX.captures(prefix_slice) {
+            if let Some(tok) = caps.name("tok") {
+                if let Some(reading) = reading {
+                    reading.fields.year = caps.name("y1").or_else(|| caps.name("y2")).map(|m| m.as_str().to_owned());
+                }
+                span.start = before_start + tok.start();
+                return true;
             }
         }
     }
-    span.start = before_start + m.start();
-    true
+    false
 }
 
