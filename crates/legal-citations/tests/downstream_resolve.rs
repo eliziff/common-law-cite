@@ -2185,3 +2185,21 @@ fn iteration16_direct_pre_locator_and_statute_lead_in() {
     assert!(!out.iter().any(|c| c.span.text.starts_with("As the ")), "{out:#?}");
     assert!(out.iter().any(|c| c.span.text == "Companies Act 1995" && c.fields.pin_cite.is_none()), "{out:#?}");
 }
+
+#[test]
+fn iteration17_acronym_validation_multi_para_ibid_proviso_and_ff() {
+    let text = concat!(
+        "Under the proviso to section 83(1) of the Evidence Act 1995 (the 'EA') and the second proviso to s. 147 of the Companies Act 1985.\n",
+        "The Decision implementing Article 43 of the Staff Regulations (the 'GIP 43') applies; see Article 8(11) of the GIP 43.\n",
+        "See Smith v Jones [2020] UKSC 1, pp. 57 ff., 99 ff., 135 ff.; Brown v Green [2021] UKSC 2.\n\n",
+        "29 ibid. at 60.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    assert!(out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("proviso to section 83(1)")), "{out:#?}");
+    assert!(out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("second proviso to s. 147")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Evidence Act 1995" && c.explicit_short_name.as_deref() == Some("EA")), "{out:#?}");
+    assert!(!out.iter().any(|c| c.explicit_short_name.as_deref() == Some("GIP 43")), "{out:#?}");
+    assert!(out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("pp. 57 ff., 99 ff., 135 ff.")), "{out:#?}");
+    let ibid = out.iter().find(|c| c.span.text == "ibid.").unwrap();
+    assert_eq!(ibid.antecedent, None, "{out:#?}");
+}

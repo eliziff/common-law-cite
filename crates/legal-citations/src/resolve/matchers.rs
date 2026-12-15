@@ -648,6 +648,28 @@ impl<'a, 't> Resolver<'a, 't> {
                 if between_named(between) {
                     return (None, "ibid_named_unmatched");
                 }
+                // A standalone numbered footnote `ibid.` (`29 ibid. at 266.`) after a paragraph citing
+                // multiple distinct authorities is ambiguous in safe mode (matching note-structured `ibid_after_multiple`).
+                let opens_numbered_note = {
+                    let tail = between.rsplit('\n').next().unwrap_or("").trim_start();
+                    let d = tail.bytes().take_while(u8::is_ascii_digit).count();
+                    (1..=4).contains(&d)
+                        && tail[d..].trim_matches(|c: char| matches!(c, '.' | ')' | ' ' | '\t')).is_empty()
+                };
+                if !self.linking.implied_ibid && opens_numbered_note && (between.contains("\n\n") || between.contains("\r\n\r\n")) {
+                    if let Some(text) = self.text {
+                        let prev_start = self.citations[previous].span.start;
+                        let para_start = text[..prev_start].rfind("\n\n").map(|i| i + 2)
+                            .max(text[..prev_start].rfind("\r\n\r\n").map(|i| i + 4))
+                            .unwrap_or(0);
+                        let multiple = (0..previous).rev()
+                            .take_while(|&i| self.citations[i].span.start >= para_start)
+                            .any(|i| self.resolved[i].is_some_and(|other| other != link));
+                        if multiple {
+                            return (None, "ibid_after_multiple");
+                        }
+                    }
+                }
             }
         }
         let citation = &self.citations[position];

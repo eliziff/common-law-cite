@@ -1013,8 +1013,15 @@ pub(super) fn names_instrument(title: &str, label: &str) -> bool {
             return false;
         }
     }
-    if !first.is_empty() && first.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
-        return true;
+    if first.bytes().any(|c| c.is_ascii_uppercase()) && first.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
+        let caps: Vec<u8> = first.bytes().filter(u8::is_ascii_uppercase).collect();
+        let title_words: Vec<&str> = title.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+        if title_words.iter().any(|w| w.len() >= first.len() && w.get(..first.len()).is_some_and(|h| h.eq_ignore_ascii_case(first))) {
+            return true;
+        }
+        let initials: Vec<u8> = title_words.iter().filter_map(|w| w.as_bytes().first().map(u8::to_ascii_uppercase)).collect();
+        let matched = caps.iter().filter(|c| initials.contains(c)).count();
+        return matched * 2 >= caps.len();
     }
     label.split_whitespace().filter(|word| word.starts_with(char::is_uppercase)).any(|word| {
         title.split(|c: char| !c.is_alphanumeric()).any(|part| part == word)

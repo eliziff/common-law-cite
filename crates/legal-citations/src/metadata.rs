@@ -856,6 +856,11 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             && !slice[cursor + ff_ws + 2..].chars().next().is_some_and(|c| c.is_ascii_alphabetic())
         {
             cursor = cursor + ff_ws + 2;
+            if slice.as_bytes().get(cursor) == Some(&b'.')
+                && slice.as_bytes().get(cursor + 1).is_some_and(|&b| matches!(b, b',' | b';' | b')' | b']'))
+            {
+                cursor += 1;
+            }
         }
         pinpoints.push(Pinpoint {
             kind,
@@ -1319,22 +1324,22 @@ static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("instrument connector")
 });
 
-/// Walk backward across chained ordinal/point provision prefixes immediately before a locator:
+/// Walk backward across chained ordinal/point/proviso provision prefixes immediately before a locator:
 /// `second paragraph of Article 8`, `first and second paragraphs of Article 2110`,
-/// `point (c) of the first paragraph of Article 79`, `second sentence of Article 34 (6)`.
+/// `point (c) of the first paragraph of Article 79`, `proviso to section 83(1)`.
 pub(crate) fn leading_provision_prefix(text: &str, floor: usize, mut start: usize) -> usize {
     static PREFIX: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-            r"(?i)(?:^|[^\p{L}\p{N}])(?P<head>(?:(?:first|second|third|fourth|fifth|sixth|last|final)(?:[ \t]+(?:and|or)[ \t]+(?:first|second|third|fourth|fifth|sixth|last|final))?[ \t]+(?:sub-?)?(?:paragraph|subparagraph|sentence|clause|limb|indent|part|recital|item)s?|points?[ \t]+(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3})(?:[ \t]*(?:,|and|or)[ \t]*(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3}))*))[ \t]+of[ \t]+(?:the[ \t]+)?$"
+            r"(?i)(?:^|[^\p{L}\p{N}])(?P<head>(?:(?:first|second|third|fourth|fifth|sixth|last|final)(?:[ \t]+(?:and|or)[ \t]+(?:first|second|third|fourth|fifth|sixth|last|final))?[ \t]+(?:sub-?)?(?:paragraph|subparagraph|sentence|clause|limb|indent|part|recital|item)s?|points?[ \t]+(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3})(?:[ \t]*(?:,|and|or)[ \t]*(?:\([A-Za-z0-9]{1,5}\)|[a-z0-9]{1,3}))*))[ \t]+of[ \t]+(?:the[ \t]+)?$|(?:^|[^\p{L}\p{N}])(?P<proviso>(?:(?:first|second|third|fourth|fifth|last|final)[ \t]+)?(?:proviso|explanation))[ \t]+to[ \t]+(?:the[ \t]+)?$"
         ).expect("leading provision prefix")
     });
     for _ in 0..3 {
         let base = floor.max(crate::text::line_window_start(text, start, 96));
         let Some(before) = text.get(base..start) else { break };
-        if !crate::text::ends_ascii_ci(before.trim_end_matches([' ', '\t']), &["of", "the"]) {
+        if !crate::text::ends_ascii_ci(before.trim_end_matches([' ', '\t']), &["of", "to", "the"]) {
             break;
         }
-        let Some(head) = PREFIX.captures(before).and_then(|c| c.name("head")) else { break };
+        let Some(head) = PREFIX.captures(before).and_then(|c| c.name("head").or_else(|| c.name("proviso"))) else { break };
         start = base + head.start();
     }
     start
