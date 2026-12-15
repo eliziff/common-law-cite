@@ -256,6 +256,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         in_authority_list, history_targets, parallel_heads,
         ambiguous_indices, note_citations, note_parts,
         done_full: Vec::new(), done_leg_full: Vec::new(), authority_table, instrument_titles: HashMap::new(),
+        named_leg_intros: HashMap::new(),
         resolved: vec![None; citations.len()], done: vec![false; citations.len()],
         source_urls: HashMap::new(), source_origins: HashMap::new(), renumbered: false, drift: None,
         names: citations.iter().map(|_| OnceCell::new()).collect(),
@@ -334,6 +335,9 @@ struct Resolver<'a, 't> {
     /// Only a jurisdiction-specific reading can use a conventional title.
     /// Plain "Basic Law" may name a different country's constitution.
     instrument_titles: HashMap<&'a str, Option<Target>>,
+    /// First unresolved mention `(citation_index, position)` of a specific named legislative
+    /// instrument that has no earlier formal `Form::Full` citation in the document.
+    named_leg_intros: HashMap<String, (usize, usize)>,
     /// Each citation's position by its index.
     positions: HashMap<usize, usize>,
 }
@@ -1048,7 +1052,46 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
                 Form::Reference => {
                     let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
-                    (authority.map(Target::Authority), reason, None)
+                    let no_full_match = matches!(reason, "no_match" | "ambiguous_name");
+                    if authority.is_some() || !no_full_match {
+                        (authority.map(Target::Authority), reason, None)
+                    } else if let Some(key) = (!self.in_authority_list.contains(&citation.index))
+                        .then(|| specific_legislation_key(citation))
+                        .flatten()
+                    {
+                        let key_words: Vec<&str> = key.split_whitespace().collect();
+                        let has_full_leg = self.done_leg_full.iter().any(|&other| {
+                            self.name_words(other).iter().any(|nw| {
+                                key_words.iter().all(|kw| nw.iter().any(|w| w == kw))
+                            })
+                        });
+                        if has_full_leg {
+                            (None, reason, None)
+                        } else if let Some(&(first_idx, first_pos)) = self.named_leg_intros.get(&key) {
+                            let style_text = citation.style.as_ref().map_or("", |s| s.text.as_str());
+                            let first_cite = &self.citations[first_pos];
+                            let ref_years = matchers::explicit_years(&citation.span.text);
+                            let first_years = matchers::explicit_years(&first_cite.span.text);
+                            let years_ok = ref_years.is_empty()
+                                || first_years.is_empty()
+                                || ref_years.iter().any(|y| first_years.contains(y));
+                            let loc_ok = citation.pinpoints.first()
+                                .is_none_or(|p| self.citation_fits(p, first_cite, true));
+                            if years_ok
+                                && loc_ok
+                                && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), style_text)
+                            {
+                                (Some(Target::Authority(first_idx)), "named_legislation_first", None)
+                            } else {
+                                (None, reason, None)
+                            }
+                        } else {
+                            self.named_leg_intros.insert(key, (citation.index, position));
+                            (None, reason, None)
+                        }
+                    } else {
+                        (None, reason, None)
+                    }
                 }
                 Form::Short => {
                     let (authority, reason) = self.short(position, &history.records, *previous);
@@ -1284,7 +1327,42 @@ impl<'a, 't> Resolver<'a, 't> {
             return (near_ok && !self.has_prior_conflicting_statute(only, citation.span.start, pin_kind, ref_noun) && fits(only))
                 .then_some(only);
         }
-        if !self.linking.principal_statute { return None; }
+        if !self.linking.principal_statute {
+            // An explicit demonstrative ("s 151C of that Act", "Art. 82 of that Regulation")
+            // is a local anaphor pointing to the immediately preceding compatible legislation
+            // in the same paragraph/note when unambiguous.
+            if !is_bare_prov && is_demonstrative {
+                let mut local_auths = std::collections::BTreeSet::new();
+                let mut nearest: Option<(usize, usize)> = None;
+                for other in 0..self.citations.len() {
+                    if other == position || !self.done[other]
+                        || self.in_authority_list.contains(&self.citations[other].index)
+                        || is_bare_ref(&self.citations[other])
+                        || !self.local_preceding(position, other, 350, true)
+                    {
+                        continue;
+                    }
+                    let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
+                        Some(other)
+                    } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
+                        self.positions.get(&auth_idx).copied().filter(|&p| self.citations[p].authority.is_legislation())
+                    } else { None };
+                    let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+                    let auth = self.full_authority[auth_pos];
+                    if fits(auth) {
+                        local_auths.insert(auth);
+                        let other_end = cite_end(&self.citations[other]);
+                        if nearest.is_none_or(|(prev_end, _)| other_end >= prev_end) {
+                            nearest = Some((other_end, auth));
+                        }
+                    }
+                }
+                if local_auths.len() == 1 {
+                    return nearest.map(|(_, auth)| auth);
+                }
+            }
+            return None;
+        }
         if is_bare_prov && !citation.pinpoints.is_empty() {
             let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key)
                 .filter(|(_, root)| root.bytes().any(|b| b.is_ascii_alphabetic() || b == b'.') || root.parse::<u32>().is_ok_and(|n| n >= 25))
@@ -1407,6 +1485,50 @@ fn cite_end(c: &Citation) -> usize { c.full_span.end.max(c.span.end) }
 #[inline]
 fn written_text(c: &Citation) -> &str {
     if c.full_span.text.is_empty() { &c.span.text } else { &c.full_span.text }
+}
+
+/// Canonical title key for a specific named legislative/constitutional/treaty/rule `Form::Reference`
+/// (e.g. "Penal Code", "Australian Constitution", "European Convention on Human Rights", "IPC")
+/// so repeated mentions in documents without a year/chapter citation link to their first mention.
+fn specific_legislation_key(c: &Citation) -> Option<String> {
+    if c.form != Form::Reference || !c.authority.is_legislation() || is_bare_ref(c) {
+        return None;
+    }
+    let raw = c.style.as_ref()?.text.trim().trim_matches(|ch: char| matches!(ch, ',' | '.' | ';' | ':' | '(' | ')'));
+    let trimmed = raw.strip_prefix("the ").or_else(|| raw.strip_prefix("The ")).unwrap_or(raw).trim();
+    if trimmed.is_empty() { return None; }
+    if has_reason(c, "pre_of_named_source")
+        && (3..=6).contains(&trimmed.len())
+        && trimmed.bytes().all(|b| b.is_ascii_alphabetic())
+        && trimmed.bytes().filter(u8::is_ascii_uppercase).count() >= 2
+        && !crate::find::is_non_statute_acronym(trimmed)
+    {
+        return Some(trimmed.to_ascii_lowercase());
+    }
+    let ws = names::words(trimmed);
+    if ws.len() < 2 { return None; }
+    let is_leg_noun = |w: &str| matches!(w,
+        "act" | "acts" | "code" | "codes" | "constitution" | "charter" | "charte"
+            | "convention" | "treaty" | "covenant" | "protocol" | "rules" | "rule"
+            | "regulations" | "regulation" | "ordinance" | "ordinances" | "statute" | "statutes"
+            | "directive" | "decree" | "proclamation" | "order" | "bill" | "law" | "laws" | "loi"
+    );
+    let is_generic = |w: &str| w.bytes().all(|b| b.is_ascii_digit()) || matches!(w,
+        "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from" | "under" | "as" | "no"
+            | "this" | "that" | "these" | "those" | "said" | "same" | "such" | "amended" | "amending"
+            | "principal" | "relevant" | "governing" | "applicable" | "impugned" | "present" | "current"
+            | "former" | "earlier" | "previous" | "prior" | "new" | "old" | "other" | "another"
+            | "state" | "federal" | "provincial" | "national" | "municipal" | "local" | "domestic" | "foreign"
+            | "common" | "case" | "customary" | "natural" | "statutory" | "existing" | "proposed"
+            | "draft" | "model" | "uniform" | "original" | "revised" | "consolidated" | "repealed"
+            | "subsequent" | "preceding" | "following" | "subject" | "disputed"
+            | "aforesaid" | "abovementioned" | "aforementioned"
+    );
+    if ws.iter().any(|w| is_leg_noun(w)) && ws.iter().any(|w| w.len() >= 3 && !is_leg_noun(w) && !is_generic(w)) {
+        Some(ws.join(" "))
+    } else {
+        None
+    }
 }
 
 pub(super) fn ibid_names_in(between: &str) -> Vec<String> {

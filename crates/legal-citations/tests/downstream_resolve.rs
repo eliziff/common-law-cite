@@ -628,19 +628,45 @@ fn bare_legislation_references_respect_instrument_noun() {
 }
 
 #[test]
+fn repeated_undated_named_legislation_resolves_to_first_mention() {
+    let opts = legal_citations::Options { resolve: true, ..Default::default() };
+    let text = concat!(
+        "Section 296(2) of the Penal Code applies. ",
+        "Article 6 of the European Convention on Human Rights is also engaged. ",
+        "Later, Section 297 of the Penal Code and Article 8 of the European Convention on Human Rights apply. ",
+        "Meanwhile, s. 302 of the IPC and s. 304 of the IPC are cited without a year."
+    );
+    let out = legal_citations::extract(text, &opts);
+    let first_pc = out.iter().find(|c| c.span.text.contains("296(2)")).expect("first Penal Code");
+    let second_pc = out.iter().find(|c| c.span.text.contains("297")).expect("second Penal Code");
+    assert_eq!(first_pc.antecedent, None);
+    assert_eq!(second_pc.antecedent, Some(first_pc.index));
+    let first_echr = out.iter().find(|c| c.span.text.contains("Article 6")).expect("first ECHR");
+    let second_echr = out.iter().find(|c| c.span.text.contains("Article 8")).expect("second ECHR");
+    assert_eq!(first_echr.antecedent, None);
+    assert_eq!(second_echr.antecedent, Some(first_echr.index));
+    let first_ipc = out.iter().find(|c| c.span.text.contains("302")).expect("first IPC");
+    let second_ipc = out.iter().find(|c| c.span.text.contains("304")).expect("second IPC");
+    assert_eq!(first_ipc.antecedent, None);
+    assert_eq!(second_ipc.antecedent, Some(first_ipc.index));
+}
+
+#[test]
 fn a_unique_statutory_definition_is_evidence_even_in_safe_mode() {
     let opts = legal_citations::Options { resolve: true, ..Default::default() };
-    for (first, second, reference, defined) in [
-        (" (the “Act”)", "", "the Act", true),
-        (" (the “Act”)", " (the “Act”)", "the Act", false),
-        ("", "", "the Act", false),
-        (" (the “Act”)", "", "that Act", false),
+    for (first, second, reference, target_second) in [
+        (" (the “Act”)", "", "the Act", Some(false)),
+        (" (the “Act”)", " (the “Act”)", "the Act", None),
+        ("", "", "the Act", None),
+        (" (the “Act”)", "", "that Act", Some(true)),
     ] {
         let text = format!("Family Law Act 1975{first}. Sexual Offences Act 2003{second}. Under s 7 of {reference}.");
         let out = legal_citations::extract(&text, &opts);
-        let law = out.iter().find(|c| c.span.text.contains("Family Law Act")).expect("first law");
+        let first_law = out.iter().find(|c| c.span.text.contains("Family Law Act")).expect("first law");
+        let second_law = out.iter().find(|c| c.span.text.contains("Sexual Offences Act")).expect("second law");
         let provision = out.iter().find(|c| c.span.text.starts_with("s 7 of")).unwrap_or_else(|| panic!("{text}: {out:#?}"));
-        assert_eq!(provision.antecedent, defined.then_some(law.index), "{text}");
+        let expected = target_second.map(|is_second| if is_second { second_law.index } else { first_law.index });
+        assert_eq!(provision.antecedent, expected, "{text}");
     }
 }
 
