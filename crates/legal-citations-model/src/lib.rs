@@ -174,12 +174,15 @@ impl PinpointKind {
             .map(|k| (k, len + usize::from(dot.is_some())))
             .or_else(|| {
                 let (head, tail) = word.split_once('-')?;
-                (head.eq_ignore_ascii_case("Part")
-                    && (1..=4).contains(&tail.len())
-                    && tail
-                        .bytes()
-                        .all(|b| matches!(b, b'I' | b'V' | b'X') || b.is_ascii_uppercase()))
-                .then_some((Self::Part, head.len() + 1))
+                let next_ok = if tail.is_empty() {
+                    s[len..].trim_start_matches([' ', '\t']).as_bytes().first()
+                        .is_some_and(|b| b.is_ascii_digit() || matches!(b, b'I' | b'V' | b'X' | b'A'..=b'Z'))
+                } else {
+                    (1..=4).contains(&tail.len())
+                        && tail.bytes().all(|b| matches!(b, b'I' | b'V' | b'X') || b.is_ascii_uppercase())
+                };
+                (head.eq_ignore_ascii_case("Part") && next_ok)
+                    .then_some((Self::Part, head.len() + 1))
             })
     }
 

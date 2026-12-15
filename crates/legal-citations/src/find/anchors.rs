@@ -89,7 +89,9 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     }
     let mut lr_extended = false;
     for anchor in &mut found {
-        if anchor.is_case() || anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Case) {
+        let near_prefix = value.get(anchor.span.start.saturating_sub(6)..anchor.span.start)
+            .is_some_and(|s| s.contains('R') || s.ends_with("[1 "));
+        if anchor.is_case() || near_prefix || anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Case) {
             lr_extended |= extend_case_prefix(value, anchor, 0);
         }
     }
@@ -645,6 +647,7 @@ fn apply_case_prefix(
         if let Some(d) = docket.filter(|_| reading.fields.docket.is_none()) {
             reading.fields.docket = Some(d.trim().to_owned());
         }
+        anchor.family = Some(reading.family());
     }
     anchor.span.start = start;
     true
@@ -654,7 +657,7 @@ fn apply_case_prefix(
 /// bracket/angle years, US `WL`/`LEXIS` dockets, or Manupatra headers before `MANU/`.
 fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
     static LR_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?:\((?:18|19)\d{2}\)[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$").expect("lr prefix")
+        regex::Regex::new(r"(?:(?:\(|\[)(?:18|19)\d{2}(?:\)|\])[ \t]+|\b)L\.?[ \t]*R\.?,?[ \t]+$").expect("lr prefix")
     });
     static SUPP_PREFIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?:^|[\s(;,])(?P<tok>(?:\(|\[)(?P<y>(?:1[89]|20)\d{2})(?:\)|\])[ \t]+Supp\.?[ \t]+)$")
@@ -682,6 +685,20 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
             .is_some_and(|tok| apply_case_prefix(value, anchor, before_start + tok.start(), None, None, true));
     }
     if !core.starts_with(|c: char| c.is_ascii_digit()) { return false; }
+    if core.as_bytes().get(3) == Some(&b'1') && core.as_bytes()[0] == b'9'
+        && core.as_bytes()[1..3].iter().all(u8::is_ascii_digit)
+        && core.as_bytes().get(4).is_some_and(|b| matches!(b, b' ' | b'\t'))
+        && prefix.ends_with("[1 ")
+    {
+        anchor.read(value);
+        if let Some(reading) = anchor.reading.as_deref_mut() {
+            reading.fields.year = Some(format!("19{}", &core[1..3]));
+            reading.fields.volume = None;
+            anchor.family = Some(reading.family());
+        }
+        anchor.span.start -= 3;
+        return true;
+    }
     if core.contains(" WL ") || core.contains(" LEXIS ") || core.contains("\tWL ") || core.contains(" WL\t") {
         if let Some(caps) = DB_DOCKET_PREFIX.captures(prefix) {
             if let Some(tok) = caps.name("tok") {
@@ -690,8 +707,9 @@ fn extend_case_prefix(value: &str, anchor: &mut Anchor, floor: usize) -> bool {
         }
     }
     if let Some(m) = LR_PREFIX.find(prefix) {
-        let yr = m.as_str().strip_prefix('(').and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
-        return apply_case_prefix(value, anchor, before_start + m.start(), yr, None, false);
+        let raw = m.as_str();
+        let yr = raw.strip_prefix(['(', '[']).and_then(|s| s.get(..4)).filter(|s| s.bytes().all(|b| b.is_ascii_digit()));
+        return apply_case_prefix(value, anchor, before_start + m.start(), yr, None, true);
     }
     if let Some(caps) = SUPP_PREFIX.captures(prefix) {
         if let Some(tok) = caps.name("tok") {

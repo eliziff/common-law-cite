@@ -481,15 +481,24 @@ fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
                     return None;
                 }
             }
-            if let Some(before) = text[taken.previous_end(range.start)..range.start]
+            let line_before = text[taken.previous_end(range.start)..range.start]
                 .rsplit('\n')
                 .next()
-                .map(|line| line.trim_end_matches([' ', '\t']))
-                .and_then(|line| line.strip_suffix(',').map(|s| s.trim_end_matches([' ', '\t'])))
-            {
+                .unwrap_or("")
+                .trim_end_matches([' ', '\t']);
+            if let Some(before) = line_before.strip_suffix(',').map(|s| s.trim_end_matches([' ', '\t'])) {
                 if before.split_whitespace().last().is_some_and(|w| {
                     matches!(w, "Act" | "Code" | "Law" | "Laws" | "Statute" | "Convention" | "Rules" | "Manual")
                 }) {
+                    return None;
+                }
+            }
+            let art_before = line_before.strip_suffix(',').map_or(line_before, |s| s.trim_end_matches([' ', '\t']));
+            if let Some(art_at) = art_before.rfind("Article").or_else(|| art_before.rfind("Art.")) {
+                if matches!(crate::model::PinpointKind::read_label(&art_before[art_at..]), Some((PinpointKind::Article, _)))
+                    && metadata::pinpoint_group(art_before, art_at, art_before.len(), false)
+                        .is_some_and(|(_, phrase)| phrase.end == art_before.len())
+                {
                     return None;
                 }
             }
@@ -1044,9 +1053,9 @@ fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usi
     if back.french {
         citation.language = Some("fr".to_owned());
     }
-    let name = (back.form == Form::Supra).then(|| antecedent_name(text, core.start, previous_end)).flatten();
     // A supra that opens a parenthesis opens with it ("(supra note 6 at 679)").
     let opened = back.form == Form::Supra && text[..core.start].ends_with('(');
+    let name = (back.form == Form::Supra).then(|| antecedent_name(text, core.start - usize::from(opened), previous_end)).flatten();
     let start = name.as_ref().map_or(core.start - usize::from(opened), |name| name.start);
     if let Some(name) = name {
         citation.reasons.push("same_text_style".to_owned());

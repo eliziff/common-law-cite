@@ -382,6 +382,7 @@ pub(crate) fn spaced_subdivisions(s: &str) -> usize {
             && (parens || (len <= 2 && item.parse::<u16>().is_ok_and(|n| (1..=19).contains(&n))));
         if !(digits_ok
             || len == 1 && b[0].is_ascii_alphabetic()
+            || (parens && len == 2 && b[0].is_ascii_lowercase() && (b[0] == b[1] || (b[0] == b'z' && b[1].is_ascii_lowercase())))
             || !item.is_empty() && (!parens && len <= 3 || parens) && parse_roman_page(item) == Some(len))
         {
             break;
@@ -433,6 +434,9 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
         if provision {
             pos += spaced_subdivisions(&s[pos..]);
         }
+        if b.get(pos) == Some(&b'%') {
+            return None;
+        }
         return Some((pos, false));
     }
     parse_roman_page(s).map(|len| (len, true))
@@ -458,7 +462,7 @@ fn match_range_sep(s: &str) -> Option<usize> {
 
 fn match_list_sep(s: &str) -> Option<usize> {
     let conjunction = |text: &str| {
-        if let Some(len) = ["read with", "r/w"].into_iter().find_map(|word| {
+        if let Some(len) = ["as well as", "read together with", "read with", "in conjunction with", "r/w"].into_iter().find_map(|word| {
             let head = text.get(..word.len())?;
             (head.eq_ignore_ascii_case(word)
                 && !text[word.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
@@ -521,6 +525,8 @@ pub(crate) fn pinpoint_group(
     let end = pinpoints.last()?.span.end;
     if keyword.is_none() && !led
         && text[end..limit].trim_start().starts_with(char::is_alphabetic)
+        && !starts_with_per_judge(&text[end..limit])
+        && !bare_multi_before_prose(&pinpoints, text[end..limit].trim_start_matches([' ', '\t']))
     {
         return None;
     }
@@ -607,6 +613,17 @@ pub(crate) fn instrument_provision(
     Some((title, start..end, pins))
 }
 
+fn bare_multi_before_prose(pins: &[Pinpoint], tail: &str) -> bool {
+    (pins.len() > 1 || (pins[0].last.is_some() && !crate::text::modern_year(&pins[0].first)))
+        && tail.starts_with(|c: char| c.is_ascii_lowercase())
+}
+
+fn starts_with_per_judge(rest: &str) -> bool {
+    let trimmed = rest.trim_start();
+    trimmed.strip_prefix("per ").or_else(|| trimmed.strip_prefix("coram "))
+        .is_some_and(|after| after.trim_start().starts_with(char::is_uppercase))
+}
+
 /// Read a list after its introduction. An unlabelled page in a note and
 /// an explicit "at" use the same syntax for ranges and lists.
 fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
@@ -634,6 +651,10 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         if let Some(rsep) = match_range_sep(&slice[cursor..]) {
             cursor += rsep;
             cursor += skip_ws(&slice[cursor..]);
+            if let Some((_, rlen)) = PinpointKind::read_label(&slice[cursor..]).filter(|(k, _)| *k == kind) {
+                cursor += rlen;
+                cursor += skip_ws(&slice[cursor..]);
+            }
             let last_start = cursor;
             if let Some(last_len) = locator_value(&slice[cursor..], kind) {
                 cursor += last_len;
@@ -676,26 +697,26 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         // another citation. "BL 26 and 27" is one locator list.
         if implicit && label.is_some() { break; }
         if of && label.is_none() { break; }
-        if label.is_some() && slice[separator..next].trim() == ","
-            && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
-            && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
-                && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
-                && label.is_some_and(|(k, _)| k == kind))
-            && !(kind == PinpointKind::Page && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Footnote | PinpointKind::Paragraph)))
-            && !(kind == PinpointKind::Section && label.is_some_and(|(k, _)| k == PinpointKind::Part))
-        {
-            break;
-        }
-        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I name nested locations.
+        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I / Art 6 § 1 / para 28 Sched 6.
         let nested = (kind == PinpointKind::Order && label.is_some_and(|(k, _)| k == PinpointKind::Rule))
             || (kind == PinpointKind::Page && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Footnote | PinpointKind::Paragraph)))
             || (kind == PinpointKind::Section && label.is_some_and(|(k, _)| k == PinpointKind::Part))
+            || (kind == PinpointKind::Paragraph && label.is_some_and(|(k, _)| k == PinpointKind::Schedule))
             || (kind == PinpointKind::Part
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Division | PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Division
                 && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Section | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause)))
             || (kind == PinpointKind::Article
-                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection)));
+                && label.is_some_and(|(k, _)| matches!(k, PinpointKind::Paragraph | PinpointKind::Subsection | PinpointKind::Section)));
+        if label.is_some() && slice[separator..next].trim() == ","
+            && !nested
+            && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
+            && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
+                && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
+                && label.is_some_and(|(k, _)| k == kind))
+        {
+            break;
+        }
         if len.is_none() && !nested { break; }
         cursor = next;
         if let Some((next_kind, length)) = label.filter(|(k, _)| *k == kind || nested || of || kind == PinpointKind::Preamble) {
@@ -1118,7 +1139,7 @@ pub(crate) fn parenthesized_pinpoints(
 ) -> Option<(Vec<Pinpoint>, usize)> {
     let content = part.content.trim_start();
     let lower = content.to_ascii_lowercase();
-    if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶"]
+    if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶", "[", "see [", "see at "]
         .iter()
         .any(|prefix| lower.starts_with(prefix))
     {
@@ -1128,14 +1149,17 @@ pub(crate) fn parenthesized_pinpoints(
     let inner_end = part.span.end.saturating_sub(1);
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
-    let offset = inner_start + (inner.len() - trimmed.len());
-    let scan_start = if trimmed.starts_with("At ") || trimmed.starts_with("AT ") {
-        offset + 2
-    } else {
-        offset
-    };
-    let (pinpoints, phrase) = pinpoint_group(text, scan_start, inner_end, true)?;
-    if pinpoints.is_empty() || phrase.end + 1 < inner_end.saturating_sub(1) {
+    let mut scan_start = inner_start + (inner.len() - trimmed.len());
+    if let Some(lead) = ["see ", "See ", "at ", "At ", "AT "].into_iter().find(|p| trimmed.starts_with(p)) {
+        scan_start += lead.trim_end().len();
+    }
+    let (pinpoints, end) = pinpoint_group(text, scan_start, inner_end, true)
+        .map(|(pins, phrase)| (pins, phrase.end))
+        .or_else(|| {
+            let clean = scan_start + skip_ws(&text[scan_start..inner_end]);
+            bracketed_paragraphs(text, clean, inner_end)
+        })?;
+    if pinpoints.is_empty() || end + 1 < inner_end.saturating_sub(1) {
         return None;
     }
     Some((pinpoints, part.span.end))
@@ -1156,6 +1180,7 @@ pub(crate) fn note_at_locator(text: &str, start: usize, limit: usize) -> Option<
         let end = pins.last()?.span.end;
         let tail = text[end..limit].trim_start_matches([' ', '\t']);
         let valid_after = tail.is_empty()
+            || bare_multi_before_prose(&pins, tail)
             || tail.starts_with(['.', ',', ';', ')', ':', '(', '['])
             || ["per ", "citing ", "quoting ", "referring ", "above", "below", "at ", "see "]
                 .iter()
@@ -1699,7 +1724,7 @@ pub(crate) fn warm() {
 fn skip_per_judge_before_pin(text: &str, cursor: usize, limit: usize, result: &mut Tail) -> Option<usize> {
     static PER_JUDGE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-            r"^(?P<judge>(?:,[ \t]*|[ \t]+)(?:per|coram)[ \t]+(?:the[ \t]+)?[A-Z][\p{L}'’.-]+(?:[ \t]+(?:of|the|in|and|&|[A-Z][\p{L}'’.-]*)){0,6})(?:[ \t]*,|[ \t]+(?:at\b|pp?\.|pages?\b|paras?\.|\[))"
+            r"^(?P<judge>(?:,[ \t]*|[ \t]+)(?:per|coram)[ \t]+(?:the[ \t]+)?[A-Z][\p{L}'’.-]+(?:(?:[ \t]*,[ \t]+|[ \t]+)(?:of|the|in|and|&|[A-Z][\p{L}'’.-]*)){0,6})(?:[ \t]*,|[ \t]+(?:at\b|pp?\.|pages?\b|paras?\.|\[))"
         ).expect("per judge regex")
     });
     let cap = crate::text::line_window_end(text, cursor, 96).min(limit);

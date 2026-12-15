@@ -1582,11 +1582,63 @@ fn iteration2_wl_dockets_manu_wrapped_cites_india_supp_and_slash_pins() {
     );
 }
 
-
-
-
-
-
-
-
-
+#[test]
+fn iteration3_lr_pinpoints_supra_and_ca_chapter() {
+    let opts = legal_citations::Options::default();
+    let sample = concat!(
+        "See R. v. Chan Ta Hoi [1 9861 H.K.L.R. 1189. ",
+        "In Spencer v Williams (1871) LR 2 P & D 230 at 235; ",
+        "Foo v Bar [1889] LR 23 QBD 579; Baz v Qux (1873) LR 8 CP 107. ",
+        "See Coulls v Bagot (1967) 119 CLR 460 at 479 per Barwick CJ, 499-503 per Windeyer J. ",
+        "Under Foo Act 2000, section 257(1)(f), 50% thereof; s 4(bb)(ze) read together with s 5 as well as s 6 of the Foo Act 2000; ",
+        "Article 6, §§ 1 and 3; Article 1 – Article 2(1); Section 304, Part- I of the Penal Code; Paragraph 28 Schedule 6 of the Foo Act 2000. ",
+        "Notice Jordan v Smith [1999] 1 SCR 10 [Jordan]. Later Jordan (see [37] and [56]). ",
+        "In this Court in Middlesbrough Borough Council v. TGWU and others (supra); ",
+        "Supreme Court in Brown, supra note 4, 678-679 and 683-684 which holds. ",
+        "See Human Rights Code, R.S.O. 1990, CHAPTER E.2 and Joined cases C-308/96 and C-94/97."
+    );
+    let out = legal_citations::extract(sample, &opts);
+    let has = |style: &str, cite: &str| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && c.style.as_ref().map(|s| s.text.as_str()) == Some(style)
+        })
+    };
+    assert!(has("R. v. Chan Ta Hoi", "[1 9861 H.K.L.R. 1189"), "{out:#?}");
+    assert!(has("Spencer v Williams", "(1871) LR 2 P & D 230"), "{out:#?}");
+    assert!(has("Foo v Bar", "[1889] LR 23 QBD 579"), "{out:#?}");
+    assert!(has("Baz v Qux", "(1873) LR 8 CP 107"), "{out:#?}");
+    assert!(
+        out.iter().any(|c| c.span.text == "(1967) 119 CLR 460"
+            && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 479 per Barwick CJ, 499-503")),
+        "expected per-judge pin list: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("section 257(1)(f)")),
+        "expected 50% excluded from pin: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("s 4(bb)(ze) read together with s 5 as well as s 6")),
+        "expected 2-letter subs and Commonwealth connectors: {out:#?}"
+    );
+    let pins: Vec<&str> = out.iter().filter_map(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str())).collect();
+    assert!(pins.contains(&"Article 6, §§ 1 and 3"), "expected Article/Section in {pins:?}");
+    assert!(pins.contains(&"Article 1 – Article 2(1)"), "expected Article-Article range in {pins:?}");
+    assert!(pins.contains(&"Section 304, Part- I"), "expected Section, Part- I in {pins:?}\n{out:#?}");
+    assert!(
+        out.iter().any(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("Paragraph 28 Schedule 6")),
+        "expected Paragraph Schedule: {out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.span.text == "Jordan" && c.pinpoints.len() == 2),
+        "expected (see [37] and [56]) pin on short-form reference: {out:#?}"
+    );
+    assert!(has("Middlesbrough Borough Council v. TGWU and others", "(supra)"), "{out:#?}");
+    assert!(
+        out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Brown")
+            && c.pinpoints.len() >= 2),
+        "expected preamble stripped and multi-pin before which: {out:#?}"
+    );
+    assert!(has("Human Rights Code", "R.S.O. 1990, CHAPTER E.2"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Joined cases C-308/96 and C-94/97"), "{out:#?}");
+}

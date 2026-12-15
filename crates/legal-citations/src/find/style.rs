@@ -725,10 +725,14 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
     if start >= end { return None; }
     const PROSE_PREAMBLES: &[&str] = &[
         "In the ", "in the ",
+        "This ", "this ",
+        "The ", "the ",
+        "Supreme ",
         "Court in ", "court in ",
         "Decision in ", "decision in ",
         "Judgment in ", "judgment in ",
         "Case of ", "case of ",
+        "di dalam kes ", "Di dalam kes ",
     ];
     while start < end {
         let rest = &text[start..end];
