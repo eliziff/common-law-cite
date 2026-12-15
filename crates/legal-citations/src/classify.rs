@@ -10,9 +10,7 @@
 use crate::model::{Authority, Citation, CourtRef, Fields, Format, PinpointKind};
 use crate::registry::{registry, ReporterKind, SeriesKind};
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
-use std::sync::LazyLock;
-
-use crate::prefilter::{backtracking, linear};
+use crate::prefilter::{backtracking, grammars, linear};
 
 mod candidates;
 mod readers;
@@ -22,34 +20,26 @@ pub(crate) use readers::{from_form, is_command_paper, read, reported_fields, us_
 use readers::instrument_kind;
 use candidates::*;
 
-pub(super) static NEUTRAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.neutral"));
-pub(super) static TRIBUNAL: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.neutral.tribunal"));
-pub(super) static BRACKETED: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.neutral.bracketed"));
-pub(super) static COLON: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.neutral.colon"));
-pub(super) static PARENTHESIZED: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.neutral.parenthesized"));
-pub(super) static DATED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.neutral.dated"));
-pub(super) static CANLII: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.canlii"));
-pub(super) static STATUTE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.ca.statute.first"));
-pub(super) static STATUTE_TITLED: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.statute.titled"));
-pub(crate) static ROUTING: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("cite.provider-routing"));
-pub(super) static BOOK: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.book.imprint"));
-pub(super) static UNREPORTED: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.case.unreported"));
-pub(super) static NUMBERLESS: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.neutral.numberless"));
-pub(super) static FRENCH_REPORTER: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("reporter.language.fr"));
-pub(super) static INSTRUMENT_KIND: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("title.instrument-kind"));
-static BOOK_CHAPTER: LazyLock<CompiledGrammar> =
-    LazyLock::new(|| backtracking("title.book-chapter"));
-/// The French series names of the shared series defs (`LRC`, `LC`, `RLRQ`, `DORS`, `TR`).
-pub(super) static FRENCH_SERIES: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("classify.fr-series"));
+grammars! {
+    pub(super) built NEUTRAL: CompiledEcmascriptGrammar = linear("cite.neutral");
+    pub(super) built TRIBUNAL: CompiledEcmascriptGrammar = linear("cite.neutral.tribunal");
+    pub(super) built BRACKETED: CompiledEcmascriptGrammar = linear("cite.neutral.bracketed");
+    pub(super) built COLON: CompiledEcmascriptGrammar = linear("cite.neutral.colon");
+    pub(super) built PARENTHESIZED: CompiledEcmascriptGrammar = linear("cite.neutral.parenthesized");
+    pub(super) built DATED: CompiledEcmascriptGrammar = linear("cite.neutral.dated");
+    pub(super) built CANLII: CompiledEcmascriptGrammar = linear("cite.canlii");
+    pub(super) built STATUTE: CompiledEcmascriptGrammar = linear("cite.ca.statute.first");
+    pub(super) built STATUTE_TITLED: CompiledEcmascriptGrammar = linear("cite.statute.titled");
+    pub(crate) built ROUTING: CompiledEcmascriptGrammar = linear("cite.provider-routing");
+    pub(super) built BOOK: CompiledEcmascriptGrammar = linear("cite.book.imprint");
+    pub(super) built UNREPORTED: CompiledEcmascriptGrammar = linear("cite.case.unreported");
+    pub(super) built NUMBERLESS: CompiledEcmascriptGrammar = linear("cite.neutral.numberless");
+    pub(super) built FRENCH_REPORTER: CompiledEcmascriptGrammar = linear("reporter.language.fr");
+    pub(super) built INSTRUMENT_KIND: CompiledEcmascriptGrammar = linear("title.instrument-kind");
+    built BOOK_CHAPTER: CompiledGrammar = backtracking("title.book-chapter");
+    // The French series names of the shared series defs (`LRC`, `LC`, `RLRQ`, `DORS`, `TR`).
+    pub(super) built FRENCH_SERIES: CompiledEcmascriptGrammar = linear("classify.fr-series");
+}
 
 /// What a core reads as.
 #[derive(Clone, Debug, Default)]
@@ -411,9 +401,5 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(
-        NEUTRAL, TRIBUNAL, BRACKETED, PARENTHESIZED, DATED, CANLII, STATUTE, STATUTE_TITLED, ROUTING,
-        BOOK, UNREPORTED,
-        FRENCH_REPORTER, INSTRUMENT_KIND, BOOK_CHAPTER, FRENCH_SERIES
-    );
+    warm_grammars();
 }

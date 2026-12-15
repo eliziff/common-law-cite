@@ -109,9 +109,8 @@ fn refusal(rule: &'static str) -> ExcerptClassification {
 }
 
 fn lowercase_words(text: &str) -> usize {
-    static WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}'’-]+").unwrap());
-    static LOWERCASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\p{Ll}$").unwrap());
-    WORDS
+    let lowercase = crate::text::re_static!(r"^\p{Ll}$");
+    crate::text::re_static!(r"[\p{L}'’-]+")
         .find_iter(text)
         .filter(|word| {
             let word = word.as_str();
@@ -121,7 +120,7 @@ fn lowercase_words(text: &str) -> usize {
             } else {
                 utf16_len(word) >= 3
                     && first.len_utf16() == 1
-                    && LOWERCASE.is_match(&word[..first.len_utf8()])
+                    && lowercase.is_match(&word[..first.len_utf8()])
             }
         })
         .count()

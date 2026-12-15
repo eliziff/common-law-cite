@@ -26,28 +26,26 @@ fn clean_pin_cite(text: &str, range: Range<usize>) -> Option<Range<usize>> {
     let start = range.start + raw.len() - raw.trim_start_matches(trim).len();
     (!trimmed.is_empty()).then_some(start..start + trimmed.len())
 }
-static SHORT_FORM_SUFFIX: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("shortform.splitter"));
-static DEFINED_TERM: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("attach.defined-term"));
-static SOURCE: LazyLock<CompiledEcmascriptGrammar> =
-    LazyLock::new(|| linear("parenthetical.source"));
-static REMARK: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.remark"));
-static EXPLANATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.explanation"));
-static RECORD: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.record"));
+crate::prefilter::grammars! {
+    built SHORT_FORM_SUFFIX: CompiledEcmascriptGrammar = linear("shortform.splitter");
+    built DEFINED_TERM: CompiledEcmascriptGrammar = linear("attach.defined-term");
+    built SOURCE: CompiledEcmascriptGrammar = linear("parenthetical.source");
+    built REMARK: CompiledEcmascriptGrammar = linear("parenthetical.remark");
+    built EXPLANATION: CompiledEcmascriptGrammar = linear("parenthetical.explanation");
+    built RECORD: CompiledEcmascriptGrammar = linear("parenthetical.record");
+    built LAW_PUBLICATION: CompiledEcmascriptGrammar = linear("parenthetical.law");
+    built POST_CITATION: [CompiledGrammar; 3] = ["parenthetical.us.post-full", "parenthetical.us.post-law",
+        "parenthetical.us.post-journal"].map(|id|
+        legal_grammar::compile_python_table_entry(id).expect("pinned post-citation grammar"));
+    built HISTORY: CompiledEcmascriptGrammar = linear("ref.history");
+    built EDITORIAL: CompiledEcmascriptGrammar = linear("bracket.editorial");
+}
 static COURT_DATE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r"(?P<date>(?:(?:(?P<day_before>1er|\d{1,2})\s+)?(?P<month>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?|(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre))\s+(?:(?P<day>\d{1,2}),\s+)?)?(?P<year>(?:1[6-9]|20)\d{2})(?:-\d{2,4})?)$",
     )
     .expect("court date regex")
 });
-static LAW_PUBLICATION: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("parenthetical.law"));
-static POST_CITATION: LazyLock<[CompiledGrammar; 3]> = LazyLock::new(|| {
-    ["parenthetical.us.post-full", "parenthetical.us.post-law",
-        "parenthetical.us.post-journal"].map(|id|
-        legal_grammar::compile_python_table_entry(id).expect("pinned post-citation grammar"))
-});
-static HISTORY: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("ref.history"));
-static EDITORIAL: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("bracket.editorial"));
 
 /// The end of an editorial bracket that closes a citation ("[unpublished]", "[emphasis added]").
 fn editorial_bracket(text: &str, start: usize, limit: usize) -> Option<usize> {
@@ -601,22 +599,18 @@ fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
         .then_some(1)
 }
 
-fn judge_title_match<'a>(tok: &str, prev: &str) -> Option<&'a str> {
-    if tok == "J" && prev == "L" { return Some("L J"); }
-    match tok {
-        "J" => Some("J"), "JJ" => Some("JJ"), "CJ" => Some("CJ"), "ACJ" => Some("ACJ"),
-        "LJ" => Some("LJ"), "LJJ" => Some("LJJ"), "JA" => Some("JA"), "JJA" => Some("JJA"),
-        "MR" => Some("MR"), "VC" => Some("VC"), "P" => Some("P"), "CB" => Some("CB"),
-        "JSC" => Some("JSC"), "JJSC" => Some("JJSC"), "DCJ" => Some("DCJ"),
-        "J." => Some("J."), "JJ." => Some("JJ."), "C.J." => Some("C.J."),
-        "L.J." => Some("L.J."), "L.JJ." => Some("L.JJ."),
-        _ => None,
-    }
-}
+// (title, unambiguous_multi_letter_title)
+const JUDGE_TITLES: &[(&str, bool)] = &[
+    ("JJ", true), ("CJ", true), ("ACJ", true), ("LJ", true), ("LJJ", true),
+    ("JA", true), ("JJA", true), ("JSC", true), ("JJSC", true), ("DCJ", true),
+    ("C.J.", true), ("L.J.", true), ("L.JJ.", true),
+    ("J", false), ("MR", false), ("VC", false), ("P", false), ("CB", false),
+    ("J.", false), ("JJ.", false),
+];
 
 /// Match capitalized judge name list ending at a judicial title (`Kiefel CJ, Bell and Keane JJ`,
-/// `Vaughan Williams L J`), calling `accept(end, title)` at each title boundary and returning the first accepted `(end, title)`.
-fn scan_judge_names<'a>(win: &str, mut accept: impl FnMut(usize, &str) -> bool) -> Option<(usize, &'static str)> {
+/// `Vaughan Williams L J`), calling `accept(end, multi_letter)` at each title boundary.
+fn scan_judge_names(win: &str, mut accept: impl FnMut(usize, bool) -> bool) -> Option<usize> {
     if !win.starts_with(|c: char| c.is_ascii_uppercase()) {
         return None;
     }
@@ -627,12 +621,9 @@ fn scan_judge_names<'a>(win: &str, mut accept: impl FnMut(usize, &str) -> bool) 
         if tok.is_empty()
             || tok.contains(|c: char| c.is_ascii_digit() || matches!(c, ';' | '(' | ')' | '[' | ']'))
             || matches!(tok, "v" | "v." | "vs" | "vs.")
+            || !(tok.starts_with(|c: char| c.is_ascii_uppercase())
+                || matches!(tok, "and" | "&" | "of" | "the" | "de" | "la" | "van" | "von"))
         {
-            return None;
-        }
-        let ok_word = tok.starts_with(|c: char| c.is_ascii_uppercase())
-            || matches!(tok, "and" | "&" | "of" | "the" | "de" | "la" | "van" | "von");
-        if !ok_word {
             return None;
         }
         words += 1;
@@ -640,8 +631,13 @@ fn scan_judge_names<'a>(win: &str, mut accept: impl FnMut(usize, &str) -> bool) 
         let ws = win[pos..].len() - win[pos..].trim_start_matches([' ', '\t']).len();
         pos += ws;
         if words >= 2 {
-            if let Some(title) = judge_title_match(tok, prev).filter(|&t| accept(pos, t)) {
-                return Some((pos, title));
+            let multi = if tok == "J" && prev == "L" {
+                Some(true)
+            } else {
+                JUDGE_TITLES.iter().find(|&&(t, _)| t == tok).map(|&(_, m)| m)
+            };
+            if multi.is_some_and(|m| accept(pos, m)) {
+                return Some(pos);
             }
         }
         prev = tok;
@@ -656,17 +652,14 @@ fn starts_with_judge_title(rest: &str) -> bool {
     let trimmed = rest.trim_start();
     let cap = crate::text::window_end(trimmed, 0, 80);
     let win = &trimmed[..trimmed[..cap].find('\n').unwrap_or(cap)];
-    scan_judge_names(win, |pos, title| {
-        let multi = matches!(title, "JJ" | "CJ" | "ACJ" | "LJ" | "LJJ" | "JA" | "JJA" | "JSC" | "JJSC" | "DCJ" | "L J" | "C.J." | "L.J." | "L.JJ.");
-        let after = &win[pos..];
-        multi || after.trim_start().starts_with(char::is_lowercase) || (pos >= 2 && win[..pos].trim_end().ends_with(','))
+    scan_judge_names(win, |pos, multi| {
+        multi || win[pos..].trim_start().starts_with(char::is_lowercase) || (pos >= 2 && win[..pos].trim_end().ends_with(','))
     }).is_some()
 }
 
 fn is_judge_paren(inner: &str) -> bool {
     let trimmed = inner.trim();
-    !trimmed.contains('\n')
-        && scan_judge_names(trimmed, |pos, _| pos == trimmed.len()).is_some()
+    !trimmed.contains('\n') && scan_judge_names(trimmed, |pos, _| pos == trimmed.len()).is_some()
 }
 
 /// Match a trailing judicial attribution ending in a judicial title (`Deane and Toohey JJ `,
@@ -677,7 +670,7 @@ fn judge_prefix_len(s: &str, kind: PinpointKind) -> Option<usize> {
     }
     let cap = crate::text::window_end(s, 0, 72);
     let win = &s[..s[..cap].find('\n').unwrap_or(cap)];
-    scan_judge_names(win, |pos, _| locator_value(&s[pos..], kind).is_some()).map(|(pos, _)| pos)
+    scan_judge_names(win, |pos, _| locator_value(&s[pos..], kind).is_some())
 }
 
 fn marginal_letter_range<'a>(after: &'a str, first: &str) -> Option<(usize, String, &'a str)> {
@@ -1845,11 +1838,8 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
-    crate::warm_statics!(
-        SHORT_FORM_SUFFIX, DEFINED_TERM,
-        SOURCE, REMARK, EXPLANATION, RECORD, COURT_DATE, LAW_PUBLICATION, POST_CITATION, HISTORY,
-        EDITORIAL, PROVISION_CUE, OF_TITLE
-    );
+    warm_grammars();
+    crate::warm_statics!(COURT_DATE, PROVISION_CUE, OF_TITLE);
 }
 
 /// Skip an inline judicial attribution (`", per Atkin LJ "`, `" per Barwick CJ, "`) only when

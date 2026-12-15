@@ -20,13 +20,11 @@ pub struct CanliiLawPage {
 }
 
 pub fn canlii_law_page(page_url: &str) -> Option<CanliiLawPage> {
-    static LAW: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^/(en|fr)/([a-z]+)/(?:laws|legis)/([a-z]+)/([^/]+)/").unwrap());
     if !is_canlii_url(page_url) {
         return None;
     }
     let url = url::Url::parse(page_url).ok()?;
-    let law = LAW.captures(url.path())?;
+    let law = crate::text::re_static!(r"^/(en|fr)/([a-z]+)/(?:laws|legis)/([a-z]+)/([^/]+)/").captures(url.path())?;
     // The French interface names the kinds in French (lois, loisa, regl).
     let kind = match &law[3] { "lois" => "stat", "loisa" => "astat", "regl" => "regu", kind => kind };
     // An id as CanLII writes it, not as an address escapes it (`c-c%E2%80%9113.2` is `c-c\u{2011}13.2`).
@@ -312,7 +310,6 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
     if let Some(law) = citation.key.as_deref().and_then(|key| justice_laws_unconsolidated(key, language)) {
         return Some(law.url);
     }
-    static ACT_CHAPTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z]-\d+(?:\.\d+)?$").unwrap());
     let fields = &citation.fields;
     let series = key::selected_series(citation, registry::registry(), fields.series.as_deref()?)?.id();
     let base = "https://laws-lois.justice.gc.ca";
@@ -323,7 +320,7 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
                 return None;
             }
             let chapter = chapter_value(fields.chapter.as_deref()?)?;
-            if !ACT_CHAPTER.is_match(&chapter) {
+            if !crate::text::re_static!(r"^[A-Za-z]-\d+(?:\.\d+)?$").is_match(&chapter) {
                 return None;
             }
             let chapter = chapter.to_uppercase();

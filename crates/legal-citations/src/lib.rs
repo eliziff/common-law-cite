@@ -718,26 +718,13 @@ fn apply_post_extract_filters(
 
 /// Infer a document's own decision/filing year from explicit header date cues in the first 1,500 chars.
 fn infer_document_header_year(text: &str) -> Option<i32> {
-    static HEADER_DATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            r"(?i)(?:date[ \t]+of[ \t]+(?:judgment|decision|order)|judgment[ \t]+date|decided|filed)[ \t]*:[ \t]*[^\n]{0,40}\b((?:17|18|19|20)\d{2})\b"
-        )
-        .expect("header date regex")
-    });
-    let cap_end = text
-        .char_indices()
-        .nth(1500)
-        .map_or(text.len(), |(i, _)| i);
-    let head = &text[..cap_end];
-    if let Some(yr) = HEADER_DATE
-        .captures(head)
-        .and_then(|c| c.get(1))
-        .and_then(|m| m.as_str().parse::<i32>().ok())
+    let header_date = crate::text::re_static!(
+        r"(?i)(?:date[ \t]+of[ \t]+(?:judgment|decision|order)|judgment[ \t]+date|decided|filed)[ \t]*:[ \t]*[^\n]{0,40}\b((?:17|18|19|20)\d{2})\b"
+    );
+    let cap_end = text.char_indices().nth(1500).map_or(text.len(), |(i, _)| i);
+    header_date.captures(&text[..cap_end])
+        .and_then(|c| c.get(1)?.as_str().parse::<i32>().ok())
         .filter(|&y| (1700..=2026).contains(&y))
-    {
-        return Some(yr);
-    }
-    None
 }
 
 pub use find::has_citation;

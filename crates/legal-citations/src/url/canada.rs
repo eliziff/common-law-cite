@@ -239,9 +239,9 @@ static CANLII_IDS: LazyLock<std::collections::HashMap<String, String>> = LazyLoc
 });
 
 pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<AliasTargetInfo> {
-    static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:([a-z]{2})/)?([A-Za-z0-9-]+)/((\d{4})[a-z0-9]+)$").unwrap());
+    let path_re = crate::text::re_static!(r"^(?:([a-z]{2})/)?([A-Za-z0-9-]+)/((\d{4})[a-z0-9]+)$");
     let value = crate::text::normalize_javascript_whitespace(target);
-    let Some(path) = PATH.captures(&value) else {
+    let Some(path) = path_re.captures(&value) else {
         // A CanLII alias target carries Canadian source provenance. Resolve an
         // observed parallel to its canonical citation before reading route metadata.
         let options = crate::Options { resolve: false, parallel: false, ..Default::default() };
@@ -254,7 +254,7 @@ pub fn canlii_alias_target_info(target: &str, language: Language) -> Option<Alia
             citation_alias_target_info(citation, language).or_else(|| {
                 // A decision with no route of its own (a report before neutral citations): its CanLII document by key.
                 let key = key::identity(citation)?;
-                CANLII_IDS.get(key).filter(|target| PATH.is_match(target))
+                CANLII_IDS.get(key).filter(|target| path_re.is_match(target))
                     .and_then(|target| canlii_alias_target_info(target, language))
             })
         });
@@ -325,9 +325,6 @@ pub fn is_canlii_url(value: &str) -> bool {
 
 /// The PDF sibling of a canonical CanLII decision page, and nothing else.
 pub fn canlii_pdf_url(page_url: &str) -> Option<String> {
-    static PATH: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^/(?:en|fr)/(?:[A-Za-z0-9-]+/){1,2}doc/(\d{4})/([a-z0-9-]+)/([a-z0-9-]+)\.html$").unwrap()
-    });
     // Parse as a WHATWG URL before these checks.
     let mut parsed = url::Url::parse(page_url).ok()?;
     if parsed.scheme() != "https" || parsed.host_str() != Some("www.canlii.org")
@@ -337,7 +334,9 @@ pub fn canlii_pdf_url(page_url: &str) -> Option<String> {
         return None;
     }
     let path = parsed.path();
-    let captures = PATH.captures(path)?;
+    let captures = crate::text::re_static!(
+        r"^/(?:en|fr)/(?:[A-Za-z0-9-]+/){1,2}doc/(\d{4})/([a-z0-9-]+)/([a-z0-9-]+)\.html$"
+    ).captures(path)?;
     if captures[2] != captures[3] || !captures[2].starts_with(&captures[1]) {
         return None;
     }
@@ -380,10 +379,9 @@ pub fn law_web_document(citation: &str, doc_type: &str) -> String {
 /// text and no anchors; `iframe=true` serves the decision inline with `parN` anchors (live-verified
 /// on 14 hosts, 2026-07-27). Known by host and path alone: some older decisions have no anchors.
 pub fn is_decisia_document(url: &url::Url) -> bool {
-    static HOST: LazyLock<Regex> = LazyLock::new(|| Regex::new(
-        r"(?i)^(?:decisions?\.[A-Za-z0-9_-]+\.(?:gc\.)?ca|decisia\.lexum\.com|coadecisions\.ontariocourts\.ca)$").unwrap());
-    static ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)/item/[0-9]+/index\.do$").unwrap());
-    url.host_str().is_some_and(|host| HOST.is_match(host)) && ITEM.is_match(url.path())
+    url.host_str().is_some_and(|host| {
+        crate::text::re_static!(r"(?i)^(?:decisions?\.[A-Za-z0-9_-]+\.(?:gc\.)?ca|decisia\.lexum\.com|coadecisions\.ontariocourts\.ca)$").is_match(host)
+    }) && crate::text::re_static!(r"(?i)/item/[0-9]+/index\.do$").is_match(url.path())
 }
 
 /// A Decisia decision's page as its index (https on its default port), its query and fragment dropped; none for any
@@ -417,18 +415,17 @@ pub fn decisia_pdf(markup: &str, index: &str) -> Option<(String, bool)> {
 
 #[cfg(not(feature = "html"))]
 pub fn decisia_pdf(markup: &str, index: &str) -> Option<(String, bool)> {
-    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<(/?)([a-z][a-z0-9:-]*)\b([^>]*)>").unwrap());
-    static ATTR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)\b([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"#).unwrap());
     let base = url::Url::parse(index).ok()?;
+    let attr_re = crate::text::re_static!(r#"(?i)\b([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"#);
     let attr = |attrs: &str, wanted: &str| -> Option<String> {
-        ATTR.captures_iter(attrs).find(|cap| cap[1].eq_ignore_ascii_case(wanted))
+        attr_re.captures_iter(attrs).find(|cap| cap[1].eq_ignore_ascii_case(wanted))
             .and_then(|cap| cap.get(2).or(cap.get(3)).or(cap.get(4)))
             .map(|m| m.as_str().to_owned())
     };
     let mut pdf_only = None;
     let mut documents = None;
     let mut active: Option<(bool, String, usize)> = None;
-    for tag in TAG.captures_iter(markup) {
+    for tag in crate::text::re_static!(r"(?is)<(/?)([a-z][a-z0-9:-]*)\b([^>]*)>").captures_iter(markup) {
         let closing = !tag[1].is_empty();
         let name = tag[2].to_ascii_lowercase();
         let attrs = &tag[3];
@@ -474,15 +471,12 @@ pub fn decisia_pdf(markup: &str, index: &str) -> Option<(String, bool)> {
 /// `/eng/XML/C-46.xml`, Ontario e-Laws' API): a browser shows that copy as data, where no paragraph anchor or text
 /// fragment lands, so the link opens the page that renders the same statute.
 pub(super) fn statute_page(url: &mut url::Url) {
-    static JUSTICE_XML: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^/(eng|fra)/XML/([^/]+)\.xml$").unwrap());
-    static ELAWS_API: LazyLock<Regex> = LazyLock::new(||
-        Regex::new(r"(?i)^/laws/api/v2/legislation/en/doc-search/(statute|regulation)/([^/]+)$").unwrap());
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
     let path = url.path().to_owned();
     if (host == "bclaws.gov.bc.ca" || host.ends_with(".bclaws.gov.bc.ca")) && path.ends_with("/xml") {
         url.set_path(&path[..path.len() - "/xml".len()]);
     } else if host == "laws-lois.justice.gc.ca" {
-        if let Some(found) = JUSTICE_XML.captures(&path) {
+        if let Some(found) = crate::text::re_static!(r"(?i)^/(eng|fra)/XML/([^/]+)\.xml$").captures(&path) {
             let language = found[1].to_ascii_lowercase();
             let id = &found[2];
             // A regulation's id opens with its federal series (`SOR-2002-227`, `C.R.C.,_c._870`), an act's with a letter.
@@ -498,7 +492,7 @@ pub(super) fn statute_page(url: &mut url::Url) {
             url.set_path(&format!("/{language}/{collection}/{id}/FullText.html"));
         }
     } else if host == "ontario.ca" || host == "www.ontario.ca" {
-        if let Some(found) = ELAWS_API.captures(&path) {
+        if let Some(found) = crate::text::re_static!(r"(?i)^/laws/api/v2/legislation/en/doc-search/(statute|regulation)/([^/]+)$").captures(&path) {
             let path = format!("/laws/{}/{}", found[1].to_ascii_lowercase(), &found[2]);
             let _ = url.set_host(Some("www.ontario.ca"));
             url.set_path(&path);
@@ -591,14 +585,12 @@ pub fn canlii_pdf_page(link: &str) -> String {
 /// The paragraph or section anchor a link opens at ("par12" of `…#par12`, "sec6subsec1" of `…#sec6subsec1:~:text=…`):
 /// the anchor's text up to a text fragment, a query or another anchor. None for a link without one.
 pub fn passage_anchor(link: &str) -> Option<String> {
-    static ANCHOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"#((?:par|sec)[^:&#?]*)").unwrap());
-    ANCHOR.captures(link).map(|found| found[1].to_owned())
+    crate::text::re_static!(r"#((?:par|sec)[^:&#?]*)").captures(link).map(|found| found[1].to_owned())
 }
 
 /// A link without its text fragment (`:~:text=…`, with the `#` before it); its paragraph, section or page anchor stays.
 pub fn without_text_fragment(link: &str) -> String {
-    static FRAGMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"#?:~:text=[^\n\r\u{2028}\u{2029}]*$").unwrap());
-    FRAGMENT.replace(link, "").into_owned()
+    crate::text::re_static!(r"#?:~:text=[^\n\r\u{2028}\u{2029}]*$").replace(link, "").into_owned()
 }
 
 /// Whether two links open one page, whatever their anchors: one site (its host, with or without "www.") and one document

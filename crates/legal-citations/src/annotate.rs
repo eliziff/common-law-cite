@@ -5,7 +5,6 @@
 
 use crate::clean::Cleaned;
 use serde::{Deserialize, Serialize};
-use std::sync::LazyLock;
 use crate::model::Citation;
 
 /// Markup to insert around one range.
@@ -127,7 +126,7 @@ pub fn prepare(
     source: &str, annotations: &[Annotation], unbalanced: Unbalanced,
     map: impl Fn(usize, &Annotation) -> Option<std::ops::Range<usize>>,
 ) -> Vec<PreparedAnnotation> {
-    static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(<[^>]+>)").unwrap());
+    let tag_re = crate::text::re_static!(r"(<[^>]+>)");
     let mut sorted = annotations.iter().enumerate().collect::<Vec<_>>();
     sorted.sort_by_key(|(_, annotation)| (annotation.start, annotation.end));
     let mut output = Vec::with_capacity(sorted.len());
@@ -146,7 +145,7 @@ pub fn prepare(
         if unbalanced != Unbalanced::Unchecked && !balanced(&text) {
             match unbalanced {
                 Unbalanced::Wrap => {
-                    text = TAG.replace_all(&text, |captures: &regex::Captures<'_>| {
+                    text = tag_re.replace_all(&text, |captures: &regex::Captures<'_>| {
                         format!("{}{}{}", annotation.after, &captures[0], annotation.before)
                     }).into_owned();
                 }

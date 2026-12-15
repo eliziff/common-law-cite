@@ -222,20 +222,18 @@ pub(super) fn has_closing_quote_before(before: &str) -> bool {
 
 fn has_trailing_pinpoint(after: &str) -> bool {
     let rest = after.trim_start_matches([' ', '\t', ',']);
-    let after_kw = if let Some(s) = rest.strip_prefix("pp.")
-        .or_else(|| rest.strip_prefix("p."))
-        .or_else(|| rest.strip_prefix("para."))
-        .or_else(|| rest.strip_prefix('§'))
-    {
-        s
-    } else if let Some(s) = rest.strip_prefix("at").or_else(|| rest.strip_prefix("para")) {
-        if !s.starts_with([' ', '\t', '\u{00a0}']) { return false; }
-        s
-    } else {
-        return false;
-    };
-    let trim_kw = after_kw.trim_start_matches([' ', '\t', '\u{00a0}']);
-    trim_kw.starts_with(|c: char| c.is_ascii_digit()) || trim_kw.starts_with("XXX")
+    let s = ["pp.", "p.", "para.", "§"]
+        .into_iter()
+        .find_map(|k| rest.strip_prefix(k))
+        .or_else(|| {
+            rest.strip_prefix("at")
+                .or_else(|| rest.strip_prefix("para"))
+                .filter(|s| s.starts_with([' ', '\t', '\u{00a0}']))
+        });
+    s.is_some_and(|s| {
+        let trim_kw = s.trim_start_matches([' ', '\t', '\u{00a0}']);
+        trim_kw.starts_with(|c: char| c.is_ascii_digit()) || trim_kw.starts_with("XXX")
+    })
 }
 
 fn follows_online(after: &str) -> bool {
@@ -699,14 +697,11 @@ pub(super) fn form_anchors(
                         }
                     }
                 }
-                static ART_PAGE_RANGE: LazyLock<regex::Regex> = LazyLock::new(|| {
-                    regex::Regex::new(r"^[-\u{2013}]\d{1,5}\b").expect("article page range")
-                });
                 let mut art_hits = run_windowed(value, form, windows, &keep);
                 for (hit, groups) in &mut art_hits {
                     if value[hit.clone()].ends_with(|c: char| c.is_ascii_digit()) {
                         let tail_end = crate::text::line_window_end(value, hit.end, 12);
-                        if let Some(m) = ART_PAGE_RANGE.find(&value[hit.end..tail_end]) {
+                        if let Some(m) = re_static!(r"^[-\u{2013}]\d{1,5}\b").find(&value[hit.end..tail_end]) {
                             let old_end = hit.end;
                             let new_end = old_end + m.end();
                             hit.end = new_end;
@@ -1332,24 +1327,15 @@ pub(super) fn form_anchors(
     // 9. Harvard / APA author-year inline citations:
     //    `Zedner (2007: 262)`, `(Smith, 2019)`, `(Smith & Jones, 2020, p. 14)`, `Smith et al. (2018)`.
     if moderate {
-        static HARVARD_COLON_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?)?[ \t]+\((?:19|20)\d{2}[a-z]?(?::[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|,[ \t]*pp?\.?[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)\)"
-            )
-            .expect("harvard colon re")
-        });
-        static HARVARD_ET_AL_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}[ \t]+et[ \t]+al\.?[ \t]+\((?:19|20)\d{2}[a-z]?\)"
-            )
-            .expect("harvard et al re")
-        });
-        static HARVARD_PAREN_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
-            regex::Regex::new(
-                r"\([A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?),[ \t]*(?:19|20)\d{2}[a-z]?(?:(?:,[ \t]*pp?\.?|:[ \t]*)[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?\)"
-            )
-            .expect("harvard paren re")
-        });
+        let colon_re = re_static!(
+            r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?)?[ \t]+\((?:19|20)\d{2}[a-z]?(?::[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|,[ \t]*pp?\.?[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)\)"
+        );
+        let et_al_re = re_static!(
+            r"(?-u:\b)[A-Z][a-z'\u{2019}-]{2,24}[ \t]+et[ \t]+al\.?[ \t]+\((?:19|20)\d{2}[a-z]?\)"
+        );
+        let paren_re = re_static!(
+            r"\([A-Z][a-z'\u{2019}-]{2,24}(?:[ \t]+(?:and|&)[ \t]+[A-Z][a-z'\u{2019}-]{2,24}|[ \t]+et[ \t]+al\.?),[ \t]*(?:19|20)\d{2}[a-z]?(?:(?:,[ \t]*pp?\.?|:[ \t]*)[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?\)"
+        );
         let mut prev_end = 0usize;
         for &(m_start, m_end) in &trig_hits[TRIG_AUTHOR_YEAR] {
             if m_start < prev_end {
@@ -1359,9 +1345,9 @@ pub(super) fn form_anchors(
             let w_end = crate::text::line_window_end(value, m_end, 28);
             let slice = &value[w_start..w_end];
             let hit = if matches!(&value.as_bytes()[m_start..m_end], b"(19" | b"(20") {
-                HARVARD_COLON_RE.find(slice).or_else(|| HARVARD_ET_AL_RE.find(slice))
+                colon_re.find(slice).or_else(|| et_al_re.find(slice))
             } else if include_relaxed {
-                HARVARD_PAREN_RE.find(slice)
+                paren_re.find(slice)
             } else {
                 None
             };
@@ -1469,31 +1455,24 @@ pub(super) fn form_anchors(
     let mut keep_anchor = vec![true; found.len()];
     let mut last_absorptive: Option<usize> = None;
     for i in 0..found.len() {
-        let is_online = found[i].family.is_some_and(|(_, r)| r == "online_grammar");
-        if is_online {
+        if found[i].family.is_some_and(|(_, r)| r == "online_grammar") {
             if let Some(prev) = last_absorptive.filter(|&p| found[p].span.end <= found[i].span.start) {
                 let gap = &value[found[prev].span.end..found[i].span.start];
-                let can_absorb = gap.len() <= 8
-                    && gap.bytes().all(|b| matches!(b, b' ' | b'\t' | b'.' | b',' | b':'));
-                if can_absorb {
+                if gap.len() <= 8 && gap.bytes().all(|b| matches!(b, b' ' | b'\t' | b'.' | b',' | b':')) {
                     let prev_reason = found[prev].family.map_or("", |(_, r)| r);
+                    let url_text = value[found[i].span.clone()].to_owned();
+                    let new_end = link_end_with_closer(value, &found[i].span);
                     if found[prev].reading.is_none() {
                         found[prev].reading = crate::classify::read(&value[found[prev].span.clone()], prev_reason).map(Box::new);
                     }
-                    let url_text = value[found[i].span.clone()].to_owned();
-                    let new_end = link_end_with_closer(value, &found[i].span);
                     found[prev].span.end = new_end;
-                    if let Some(reading) = &mut found[prev].reading {
-                        reading.fields.url.get_or_insert(url_text);
-                    }
+                    if let Some(reading) = &mut found[prev].reading { reading.fields.url.get_or_insert(url_text); }
                     keep_anchor[i] = false;
                     continue;
                 }
             }
         }
-        if matches!(found[i].family, Some((
-            Authority::Journal | Authority::Treaty | Authority::BookChapter, r)) if r != "online_grammar")
-        {
+        if matches!(found[i].family, Some((Authority::Journal | Authority::Treaty | Authority::BookChapter, r)) if r != "online_grammar") {
             if last_absorptive.is_none_or(|p| found[i].span.end > found[p].span.end) {
                 last_absorptive = Some(i);
             }
