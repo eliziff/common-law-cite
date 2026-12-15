@@ -383,6 +383,16 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
             let Some(next) = parse_seg(pos + 1) else { break };
             pos = next;
         }
+        // Multi-segment hyphenated code provisions (e.g. `Article 706-53-5`) have 2+ `-seg` parts, never a range.
+        if provision && b.get(pos) == Some(&b'-') {
+            if let Some(n1) = parse_seg(pos + 1).filter(|&n1| b.get(n1) == Some(&b'-') && parse_seg(n1 + 1).is_some()) {
+                pos = n1;
+                while b.get(pos) == Some(&b'-') {
+                    let Some(next) = parse_seg(pos + 1) else { break };
+                    pos = next;
+                }
+            }
+        }
         pos += parse_paren_subs(&s[pos..]);
         if provision {
             pos += spaced_subdivisions(&s[pos..]);
@@ -479,6 +489,7 @@ pub(crate) fn pinpoint_group(
     if keyword.is_none() && !led
         && text[end..limit].trim_start().starts_with(char::is_alphabetic)
         && !starts_with_per_judge(&text[end..limit])
+        && !starts_with_judge_title(&text[end..limit])
         && !bare_multi_before_prose(&pinpoints, text[end..limit].trim_start_matches([' ', '\t']))
     {
         return None;
@@ -590,24 +601,29 @@ fn match_slash_sep(s: &str, kind: PinpointKind) -> Option<usize> {
         .then_some(1)
 }
 
-/// Match a trailing judicial attribution ending in a judicial title (`Deane and Toohey JJ `,
-/// `Mason CJ `) immediately before a valid locator on the same line.
-fn judge_prefix_len(s: &str, kind: PinpointKind) -> Option<usize> {
-    if !matches!(kind, PinpointKind::Paragraph | PinpointKind::Page) {
-        return None;
+fn judge_title_match<'a>(tok: &str, prev: &str) -> Option<&'a str> {
+    if tok == "J" && prev == "L" { return Some("L J"); }
+    match tok {
+        "J" => Some("J"), "JJ" => Some("JJ"), "CJ" => Some("CJ"), "ACJ" => Some("ACJ"),
+        "LJ" => Some("LJ"), "LJJ" => Some("LJJ"), "JA" => Some("JA"), "JJA" => Some("JJA"),
+        "MR" => Some("MR"), "VC" => Some("VC"), "P" => Some("P"), "CB" => Some("CB"),
+        "JSC" => Some("JSC"), "JJSC" => Some("JJSC"), "DCJ" => Some("DCJ"),
+        "J." => Some("J."), "JJ." => Some("JJ."), "C.J." => Some("C.J."),
+        "L.J." => Some("L.J."), "L.JJ." => Some("L.JJ."),
+        _ => None,
     }
-    let cap = crate::text::window_end(s, 0, 72);
-    let line_end = s[..cap].find('\n').unwrap_or(cap);
-    let win = &s[..line_end];
+}
+
+/// Match capitalized judge name list ending at a judicial title (`Kiefel CJ, Bell and Keane JJ`,
+/// `Vaughan Williams L J`), calling `accept(end, title)` at each title boundary and returning the first accepted `(end, title)`.
+fn scan_judge_names<'a>(win: &str, mut accept: impl FnMut(usize, &str) -> bool) -> Option<(usize, &'static str)> {
     if !win.starts_with(|c: char| c.is_ascii_uppercase()) {
         return None;
     }
-    let mut pos = 0usize;
-    let mut words = 0usize;
-    while pos < win.len() && words < 8 {
+    let (mut pos, mut words, mut prev) = (0usize, 0usize, "");
+    while pos < win.len() && words < 10 {
         let tok_len = win[pos..].find(|c: char| matches!(c, ' ' | '\t')).unwrap_or(win.len() - pos);
-        let raw = &win[pos..pos + tok_len];
-        let tok = raw.trim_end_matches([',', ':']);
+        let tok = win[pos..pos + tok_len].trim_end_matches([',', ':']);
         if tok.is_empty()
             || tok.contains(|c: char| c.is_ascii_digit() || matches!(c, ';' | '(' | ')' | '[' | ']'))
             || matches!(tok, "v" | "v." | "vs" | "vs.")
@@ -622,22 +638,46 @@ fn judge_prefix_len(s: &str, kind: PinpointKind) -> Option<usize> {
         words += 1;
         pos += tok_len;
         let ws = win[pos..].len() - win[pos..].trim_start_matches([' ', '\t']).len();
+        pos += ws;
+        if words >= 2 {
+            if let Some(title) = judge_title_match(tok, prev).filter(|&t| accept(pos, t)) {
+                return Some((pos, title));
+            }
+        }
+        prev = tok;
         if ws == 0 {
             break;
         }
-        pos += ws;
-        if words >= 2
-            && matches!(
-                tok,
-                "J" | "JJ" | "CJ" | "ACJ" | "LJ" | "LJJ" | "JA" | "JJA" | "MR" | "VC"
-                    | "P" | "CB" | "JSC" | "JJSC" | "DCJ" | "J." | "JJ." | "C.J." | "L.J." | "L.JJ."
-            )
-            && locator_value(&s[pos..], kind).is_some()
-        {
-            return Some(pos);
-        }
     }
     None
+}
+
+fn starts_with_judge_title(rest: &str) -> bool {
+    let trimmed = rest.trim_start();
+    let cap = crate::text::window_end(trimmed, 0, 80);
+    let win = &trimmed[..trimmed[..cap].find('\n').unwrap_or(cap)];
+    scan_judge_names(win, |pos, title| {
+        let multi = matches!(title, "JJ" | "CJ" | "ACJ" | "LJ" | "LJJ" | "JA" | "JJA" | "JSC" | "JJSC" | "DCJ" | "L J" | "C.J." | "L.J." | "L.JJ.");
+        let after = &win[pos..];
+        multi || after.trim_start().starts_with(char::is_lowercase) || (pos >= 2 && win[..pos].trim_end().ends_with(','))
+    }).is_some()
+}
+
+fn is_judge_paren(inner: &str) -> bool {
+    let trimmed = inner.trim();
+    !trimmed.contains('\n')
+        && scan_judge_names(trimmed, |pos, _| pos == trimmed.len()).is_some()
+}
+
+/// Match a trailing judicial attribution ending in a judicial title (`Deane and Toohey JJ `,
+/// `Mason CJ `) immediately before a valid locator on the same line.
+fn judge_prefix_len(s: &str, kind: PinpointKind) -> Option<usize> {
+    if !matches!(kind, PinpointKind::Paragraph | PinpointKind::Page) {
+        return None;
+    }
+    let cap = crate::text::window_end(s, 0, 72);
+    let win = &s[..s[..cap].find('\n').unwrap_or(cap)];
+    scan_judge_names(win, |pos, _| locator_value(&s[pos..], kind).is_some()).map(|(pos, _)| pos)
 }
 
 fn marginal_letter_range<'a>(after: &'a str, first: &str) -> Option<(usize, String, &'a str)> {
@@ -782,7 +822,7 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
             && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
                 && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
-                && label.is_some_and(|(k, _)| k == kind))
+                && label.is_some_and(|(k, _)| k == kind || k == pinpoints[0].kind))
         {
             break;
         }
@@ -794,7 +834,13 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
             }
         }
         cursor = next;
-        if let Some((next_kind, length)) = label.filter(|(k, _)| *k == kind || nested || of || kind == PinpointKind::Preamble) {
+        if let Some((next_kind, length)) = label.filter(|(k, _)| {
+            *k == kind
+                || nested
+                || of
+                || kind == PinpointKind::Preamble
+                || (*k == pinpoints[0].kind && matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division))
+        }) {
             kind = next_kind;
             cursor += length;
             cursor += skip_ws(&slice[cursor..]);
@@ -1261,8 +1307,8 @@ impl Tail {
     /// Consecutive groups such as "at 292 [55]" share a single phrase.
     pub(crate) fn append_group(&mut self, text: &str, start: usize, pins: Vec<Pinpoint>, end: usize) {
         if let Some(phrase) = &mut self.pin_cite {
-            if phrase.end == start {
-                phrase.text.push_str(&text[start..end]);
+            if phrase.end <= start {
+                phrase.text = text[phrase.start..end].to_owned();
                 phrase.end = end;
             }
         } else {
@@ -1390,14 +1436,31 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             cursor = end;
         }
     }
+    let mut judge_pin_parens = 0usize;
     while cursor < limit {
         let bare_page_now = bare_page
             || (result.pin_cite_kind == Some(PinpointKind::Page)
                 && result.pinpoints.last().is_some_and(|p| p.kind == PinpointKind::Paragraph));
-        if let Some(end) = result.read_group(text, cursor, limit, bare_page_now) {
-            cursor = end;
-            bare_page = false;
-            continue;
+        if judge_pin_parens == 0 || result.pin_cite_kind == Some(PinpointKind::Page) {
+            let prev_len = result.pin_cite.as_ref().map(|p| (p.clone(), result.pinpoints.len()));
+            if let Some(end) = result.read_group(text, cursor, limit, bare_page_now) {
+                if judge_pin_parens > 0 {
+                    // Absorb intermediate judge parentheticals (e.g. `(Kiefel CJ, Bell and Keane JJ)`) into `pin_cite`.
+                    let drain_from = result.parentheticals.len().saturating_sub(judge_pin_parens);
+                    result.parentheticals.drain(drain_from..);
+                    judge_pin_parens = 0;
+                }
+                cursor = end;
+                bare_page = false;
+                continue;
+            }
+            if judge_pin_parens > 0 {
+                if let Some((phrase, count)) = prev_len {
+                    result.pin_cite = Some(phrase);
+                    result.pinpoints.truncate(count);
+                }
+                break;
+            }
         }
         if let Some(end) = editorial_bracket(text, cursor, limit) {
             cursor = end;
@@ -1411,10 +1474,16 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             }
             cursor = range.end;
             let (part, paren_date) = parenthetical(text, range);
+            let is_judge = result.pin_cite_kind == Some(PinpointKind::Page) && is_judge_paren(&part.content);
             if result.paren_date.is_none() {
                 result.paren_date = paren_date;
             }
             result.parentheticals.push(part);
+            if is_judge {
+                judge_pin_parens += 1;
+            } else {
+                judge_pin_parens = 0;
+            }
             continue;
         }
         // The label may follow a court or precede a pinpoint:

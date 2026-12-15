@@ -1679,3 +1679,43 @@ fn iteration4_pinpoints_court_suffixes_and_styles() {
     assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Batistatos v Roads and Traffic Authority (NSW)")), "{out:#?}");
     assert_eq!(out.iter().filter(|c| c.span.text == "ESTA").count(), 1, "{out:#?}");
 }
+
+#[test]
+fn iteration5_pinpoints_urls_and_styles() {
+    let text = concat!(
+        "1. Under Article 706-53-5 of the Code of Criminal Procedure.\n\n",
+        "2. See Supreme Court Rules; Pt 20 r10, Pt 40 rr9 and 10, Pt 42 r11(1), Pt 42 r13.\n\n",
+        "3. Unions NSW v New South Wales (2019) 264 CLR 595, 614 [40] (Kiefel CJ, Bell and Keane JJ), 661 [180] (Edelman J), 628 [84] (Gageler J dissenting on this point).\n\n",
+        "4. In Whitbread & Co, Limited v Watt [1902] 1 Ch 835, 838 Vaughan Williams L J said:\n\n",
+        "5. By the Act of 1857 the court was created.\n\n",
+        "6. Conduct of that earlier action58. The constraint on the conduct of A in such 58 Effem Foods Pty Ltd v Trawl Industries of Australia Pty Ltd (1993) 43 FCR 510.\n\n",
+        "7. 20-23  15 Metcash Trading Ltd v Commissioner 2001 (1) SA 1109 (CC); see Malik v Birmingham UKEAT/0098/16/BA.\n\n",
+        "8. Compare C-389/98 P [2000] ECR I-3367 and Joined Cases 112/73 and 114 to 145/73.\n\n",
+        "9. Guide: https://legal.un.org/ilc/guide/1_15.shtml.the scope.\n\n",
+        "10. Bliss, John. \u{201c}Teaching Law in the Age of Generative AI.\u{201d} Jurimetrics Journal 64, no 2 (2024): 111\u{2013}134. https://www.americanbar.org/example.pdf. ",
+        "Surden, Harry. \u{201c}ChatGPT, Artificial Intelligence (AI) Large Language Models, and Law.\u{201d} Fordham Law Review, no 92 (2024): 24\u{2013}15. https://fordhamlawreview.org/example.pdf."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let pins: Vec<&str> = out.iter().filter_map(|c| c.fields.pin_cite.as_ref().map(|p| p.text.as_str())).collect();
+    assert!(pins.contains(&"Article 706-53-5"), "{pins:?}");
+    assert!(pins.contains(&"Pt 20 r10, Pt 40 rr9 and 10, Pt 42 r11(1), Pt 42 r13"), "{pins:?}");
+    assert!(pins.contains(&"614 [40] (Kiefel CJ, Bell and Keane JJ), 661 [180] (Edelman J), 628 [84]"), "{pins:?}");
+    assert!(pins.contains(&"838"), "{pins:?}");
+    assert!(out.iter().any(|c| c.span.text == "Act of 1857"), "{out:#?}");
+    assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Effem Foods Pty Ltd v Trawl Industries of Australia Pty Ltd")), "{out:#?}");
+    assert!(out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Metcash Trading Ltd v Commissioner")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "UKEAT/0098/16/BA"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "C-389/98 P"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Joined Cases 112/73 and 114 to 145/73"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "https://legal.un.org/ilc/guide/1_15.shtml"), "{out:#?}");
+    assert!(
+        out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Bliss, John. \u{201c}Teaching Law in the Age of Generative AI.\u{201d}")
+            && c.span.text == "Jurimetrics Journal 64, no 2 (2024): 111\u{2013}134. https://www.americanbar.org/example.pdf"),
+        "{out:#?}"
+    );
+    assert!(
+        out.iter().any(|c| c.style.as_ref().map(|s| s.text.as_str()) == Some("Surden, Harry. \u{201c}ChatGPT, Artificial Intelligence (AI) Large Language Models, and Law.\u{201d}")
+            && c.span.text == "Fordham Law Review, no 92 (2024): 24\u{2013}15. https://fordhamlawreview.org/example.pdf"),
+        "{out:#?}"
+    );
+}

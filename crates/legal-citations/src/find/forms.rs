@@ -739,22 +739,20 @@ pub(super) fn form_anchors(
                     let alternate = link_end.is_some_and(|end| alternate_link(value, end, link.start));
                     link_end = Some(link_end_with_closer(value, &link));
                     if alternate { continue; }
-                    if doi {
-                        if let Some(start) = journal_before_doi(value, link.start)
-                            .filter(|&start| has_work_prefix(start, false, true))
-                        {
-                            let publication = value[start..link.start].trim_end_matches([' ', '\t', '.', ',', '<']);
-                            let mut reading = crate::classify::read(publication, "article_grammar")
-                                .filter(|r| r.family().0 == Authority::Journal)
-                                .unwrap_or_else(|| crate::classify::Reading::new(Authority::Journal,
-                                    Some(crate::model::Format::Publication), "article_grammar"));
-                            reading.fields.url = Some(address.to_owned());
-                            found.push(Anchor {
-                                reading: Some(Box::new(reading)),
-                                ..Anchor::new(start..link_end.unwrap(), (Authority::Journal, "article_grammar"))
-                            });
-                            continue;
-                        }
+                    if let Some(start) = journal_before_doi(value, link.start, doi)
+                        .filter(|&start| has_work_prefix(start, false, true))
+                    {
+                        let publication = value[start..link.start].trim_end_matches([' ', '\t', '.', ',', '<']);
+                        let mut reading = crate::classify::read(publication, "article_grammar")
+                            .filter(|r| r.family().0 == Authority::Journal)
+                            .unwrap_or_else(|| crate::classify::Reading::new(Authority::Journal,
+                                Some(crate::model::Format::Publication), "article_grammar"));
+                        reading.fields.url = Some(address.to_owned());
+                        found.push(Anchor {
+                            reading: Some(Box::new(reading)),
+                            ..Anchor::new(start..link_end.unwrap(), (Authority::Journal, "article_grammar"))
+                        });
+                        continue;
                     }
                     links.push((link, Vec::new()));
                 }
@@ -1426,7 +1424,7 @@ pub(super) fn form_anchors(
     scan_dfa_regex(
         value,
         dfa_pre!(&["UKEAT/", "SCCA "]),
-        re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"),
+        re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}(?:/[A-Z]{2,4})?|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"),
         Window::Line(4, 24),
         (Authority::Case, "court_file_grammar"),
         |s, _| !in_case(s),
@@ -1464,6 +1462,48 @@ pub(super) fn form_anchors(
     if include_relaxed {
         let proper: Vec<Hit> = found.iter().filter(|a| !a.relaxed).map(|a| a.span.clone()).collect();
         found.retain(|a| !a.relaxed || !proper.iter().any(|p| a.span.start < p.end && p.start < a.span.end));
+    }
+    // Absorb a trailing URL/DOI directly following a journal, book, report or treaty citation
+    // rather than emitting a duplicate bare `online_grammar` hit.
+    found.sort_by_key(|a| (a.span.start, std::cmp::Reverse(a.span.end)));
+    let mut keep_anchor = vec![true; found.len()];
+    let mut last_absorptive: Option<usize> = None;
+    for i in 0..found.len() {
+        let is_online = found[i].family.is_some_and(|(_, r)| r == "online_grammar");
+        if is_online {
+            if let Some(prev) = last_absorptive.filter(|&p| found[p].span.end <= found[i].span.start) {
+                let gap = &value[found[prev].span.end..found[i].span.start];
+                let can_absorb = gap.len() <= 8
+                    && gap.bytes().all(|b| matches!(b, b' ' | b'\t' | b'.' | b',' | b':'));
+                if can_absorb {
+                    let prev_reason = found[prev].family.map_or("", |(_, r)| r);
+                    if found[prev].reading.is_none() {
+                        found[prev].reading = crate::classify::read(&value[found[prev].span.clone()], prev_reason).map(Box::new);
+                    }
+                    let url_text = value[found[i].span.clone()].to_owned();
+                    let new_end = link_end_with_closer(value, &found[i].span);
+                    found[prev].span.end = new_end;
+                    if let Some(reading) = &mut found[prev].reading {
+                        reading.fields.url.get_or_insert(url_text);
+                    }
+                    keep_anchor[i] = false;
+                    continue;
+                }
+            }
+        }
+        if matches!(found[i].family, Some((
+            Authority::Journal | Authority::Treaty | Authority::BookChapter, r)) if r != "online_grammar")
+        {
+            if last_absorptive.is_none_or(|p| found[i].span.end > found[p].span.end) {
+                last_absorptive = Some(i);
+            }
+        } else if found[i].span.start > last_absorptive.map_or(0, |p| found[p].span.end) {
+            last_absorptive = None;
+        }
+    }
+    if keep_anchor.iter().any(|&k| !k) {
+        let mut iter = keep_anchor.into_iter();
+        found.retain(|_| iter.next().unwrap_or(true));
     }
     resolve(found, |anchor| &anchor.span)
 }
@@ -1537,15 +1577,27 @@ fn publication_metadata(text: &str, start: usize) -> bool {
         && (previous.contains("Journal ") || previous.contains("Journal,"))
 }
 
-/// In a bibliography the DOI concludes the imprint after the quoted title.
-/// The journal name or page range can wrap to the next line.
-fn journal_before_doi(text: &str, at: usize) -> Option<usize> {
+/// In a bibliography the URL or DOI concludes the publication imprint after the quoted title.
+fn journal_before_doi(text: &str, at: usize, doi: bool) -> Option<usize> {
     let from = crate::text::window_start(text, at, 180);
     let before = &text[from..at];
     let (_, tail) = before.rsplit_once(['"', '\u{201d}', '\u{2019}', '\u{00bb}'])?;
     let imprint = tail.trim_start_matches(|c: char| c.is_whitespace() || c == ',');
-    if imprint.contains("://") || imprint.contains([';', '>', '\u{201c}']) {
+    if imprint.is_empty() || imprint.contains("://") || imprint.contains([';', '>', '\u{201c}']) {
         return None;
+    }
+    if !doi {
+        if imprint.contains('\n') || imprint.len() > 140 {
+            return None;
+        }
+        let low = imprint.to_ascii_lowercase();
+        if low.contains("online:") || low.contains("available at") || imprint.trim_end().ends_with('<') {
+            return None;
+        }
+        let clean = imprint.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '.' | ',' | ')' | ']'));
+        if !clean.ends_with(|c: char| c.is_ascii_digit()) {
+            return None;
+        }
     }
     (imprint.chars().any(char::is_alphabetic) && imprint.bytes().any(|b| b.is_ascii_digit()))
         .then_some(at - imprint.len())
@@ -1570,6 +1622,17 @@ fn link_core(text: &str, mut link: Hit) -> Hit {
         };
         if !trailing || link.end - last.len_utf8() <= link.start { break; }
         link.end -= last.len_utf8();
+    }
+    // Strip a sentence word glued without whitespace after a file extension (`.shtml.the`, `.pdf.The`).
+    if let Some((stem, word)) = text[link.clone()].rsplit_once('.') {
+        let lower_ext = stem.rsplit('.').next().unwrap_or("");
+        if matches!(lower_ext, "html" | "htm" | "shtml" | "pdf" | "aspx" | "asp" | "php" | "jsp")
+            && (1..=10).contains(&word.len())
+            && word.bytes().all(|b| b.is_ascii_alphabetic())
+            && !matches!(word, "gz" | "bz" | "xz" | "zip" | "bak" | "sig" | "asc" | "map")
+        {
+            link.end = link.start + stem.len();
+        }
     }
     link
 }

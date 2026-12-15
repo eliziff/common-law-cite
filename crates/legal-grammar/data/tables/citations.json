@@ -4394,7 +4394,7 @@
         "reason": "colon_journal_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:[A-Z][A-Za-z'’&-]+(?:\\s+(?:of|the|and|&|in|for|[A-Z][A-Za-z'’&-]+)){0,6}\\s+(?:Journal|Law\\s+Review|Review|Quarterly|Yearbook|Bulletin|Forum)|(?:Journal|Law\\s+Review|Quarterly|Yearbook)(?:\\s+(?:of|and|&|in|for|[A-Z][A-Za-z'’&-]+)){1,5})\\s+\\d{1,4}(?:,\\s*no\\.?\\s*\\d{1,4})?\\s*\\((?:19|20)\\d{2}\\)\\s*:\\s*\\d{1,6}(?:[–-]\\d{1,6})?\\b",
+      "pattern": "\\b(?:[A-Z][A-Za-z'’&-]+(?:\\s+(?:of|the|and|&|in|for|[A-Z][A-Za-z'’&-]+)){0,6}\\s+(?:Journal|Law\\s+Review|Review|Quarterly|Yearbook|Bulletin|Forum)|(?:Journal|Law\\s+Review|Quarterly|Yearbook)(?:\\s+(?:of|and|&|in|for|[A-Z][A-Za-z'’&-]+)){1,5})(?:\\s+\\d{1,4}(?:,\\s*no\\.?\\s*\\d{1,4})?|,\\s*no\\.?\\s*\\d{1,4})\\s*\\((?:19|20)\\d{2}\\)\\s*:\\s*\\d{1,6}(?:[–-]\\d{1,6})?\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: AGLC/Chicago colon-page journal citations ('Journal of Legal Education 71, no 3 (2023): 387-400', 'Minnesota Law Review 109 (2023): 147-218').",
@@ -4610,7 +4610,7 @@
         "reason": "eu_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}/\\d{2}(?:\\s*[PR])?(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}/\\d{2}(?:\\s*[PR])?)*|case\\s+[CTF]-\\d{1,4}/\\d{2}(?:\\s*[PR])?|C-\\d{1,4}/\\d{2}(?:\\s*(?:&|and)\\s*C-\\d{1,4}/\\d{2})*)\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR])?(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR])?)*|case\\s+[CTF]-\\d{1,4}/\\d{2}(?:\\s*[PR])?|C-\\d{1,4}/\\d{2}(?:\\s*[PR])?(?:\\s*(?:&|and)\\s*C-\\d{1,4}/\\d{2}(?:\\s*[PR])?)*)\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",

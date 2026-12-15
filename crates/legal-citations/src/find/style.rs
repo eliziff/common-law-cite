@@ -291,6 +291,11 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
     let mut work = core_start - crate::text::without_article(&text[start..core_start]).len();
     for prefix in [
         "Under ",
+        "By ",
+        "From ",
+        "Upon ",
+        "Through ",
+        "Overview of ",
         "After ",
         "Pursuant to ",
         "According to ",
@@ -411,16 +416,16 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
             if let Some(gap) = text[quoted..core_start].rfind("\n\n") {
                 let start = quoted + gap + 2;
                 let entry = matched_style_above(&*QUOTED_WORK, "work", text, core_start, start);
-                if entry < core_start { return entry; }
+                if entry < core_start { return extend_quoted_author(text, entry, floor); }
             }
-            return quoted;
+            return extend_quoted_author(text, quoted, floor);
         }
         // An unsigned work opens with its quoted title where the work begins: past
         // the floor, a note number and any signal, never in running text.
         let blank = text[floor..core_start].len() - text[floor..core_start].trim_start_matches(javascript_whitespace).len();
         if let Some(opening) = style_span_start(text, floor + blank, core_start) {
             if let Some(work) = QUOTED_TITLE.group_start("work", &text[opening..core_start]) {
-                return opening + work;
+                return extend_quoted_author(text, opening + work, floor);
             }
         }
     }
@@ -440,6 +445,37 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
         }
     }
     found_start
+}
+
+/// Extend a quoted work title backward across an author byline separated by `. `
+/// (`Surden, Harry. “ChatGPT...”`, `Bliss, John. “Teaching Law...”`) above `floor`.
+fn extend_quoted_author(text: &str, style_start: usize, floor: usize) -> usize {
+    if !text[style_start..].starts_with(['"', '\u{201c}', '\u{2018}', '\'']) {
+        return style_start;
+    }
+    let lf = floor.max(crate::text::line_window_start(text, style_start, 80));
+    let Some(body) = text[lf..style_start].trim_end_matches([' ', '\t']).strip_suffix('.') else {
+        return style_start;
+    };
+    let rel = body.rfind([';', '\n']).map_or(0, |i| i + 1);
+    let mut cand = body[rel..].trim_start_matches(|c: char| !c.is_alphanumeric());
+    if let Some(sig) = SIGNAL_PREFIX.find_screened(cand).or_else(|| INTRODUCTORY_PREFIX.find_screened(cand)).filter(|m| m.start() == 0) {
+        cand = cand[sig.end()..].trim_start();
+    }
+    let words: Vec<&str> = cand.split_whitespace().collect();
+    let non_author = words.first().is_some_and(|w| matches!(
+        w.trim_end_matches([',', '.']),
+        "Court" | "Judge" | "Justice" | "Lord" | "Lady" | "Section" | "Article" | "Chapter" | "Part" | "Table" | "Figure" | "Note"
+    ));
+    let ok = !non_author
+        && (1..=5).contains(&words.len())
+        && words.iter().all(|w| {
+            let w = w.trim_end_matches([',', '.']);
+            !w.is_empty()
+                && (w.starts_with(char::is_uppercase)
+                    || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
+        });
+    if ok { lf + body.len() - cand.len() } else { style_start }
 }
 
 /// Resolve conservative style and pre-link pinpoint bounds for an `online_grammar` URL citation.
@@ -465,24 +501,8 @@ pub(super) fn online_style_bounds(
             }
         }
     }
-    let extend_author = |style_start: usize| -> usize {
-        if !text[style_start..].starts_with(['"', '\u{201c}', '\u{2018}', '\'']) { return style_start; }
-        let lf = floor.max(crate::text::line_window_start(text, style_start, 80));
-        let Some(body) = text[lf..style_start].trim_end_matches([' ', '\t']).strip_suffix('.') else { return style_start; };
-        let rel = body.rfind([';', '\n']).map_or(0, |i| i + 1);
-        let mut cand = body[rel..].trim_start_matches(|c: char| !c.is_alphanumeric());
-        if let Some(sig) = SIGNAL_PREFIX.find_screened(cand).or_else(|| INTRODUCTORY_PREFIX.find_screened(cand)).filter(|m| m.start() == 0) {
-            cand = cand[sig.end()..].trim_start();
-        }
-        let words: Vec<&str> = cand.split_whitespace().collect();
-        let ok = (1..=5).contains(&words.len()) && words.iter().all(|w| {
-            let w = w.trim_end_matches([',', '.']);
-            !w.is_empty() && (w.starts_with(char::is_uppercase) || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
-        });
-        if ok { lf + body.len() - cand.len() } else { style_start }
-    };
     let direct = work_style_start(text, lead, floor);
-    if direct < lead { return (extend_author(direct), lead, inner); }
+    if direct < lead { return (direct, lead, inner); }
     let trimmed = text.get(floor..lead).map_or("", |s| s.trim_end_matches([' ', '\t']));
     let probe_end = if trimmed.is_empty() { None } else {
         let body = trimmed[..trimmed.len() - trimmed.chars().next_back().unwrap().len_utf8()].trim_end_matches([' ', '\t']);
@@ -495,7 +515,7 @@ pub(super) fn online_style_bounds(
     };
     if let Some(pe) = probe_end {
         let probed = work_style_start(text, pe, floor);
-        if probed < pe { return (extend_author(probed), pe, inner); }
+        if probed < pe { return (probed, pe, inner); }
     }
     let end = probe_end.unwrap_or(floor + trimmed.len());
     let lf = floor.max(crate::text::line_window_start(text, end, 220));
@@ -535,7 +555,18 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
                 let target = format!("{} ", n + 1);
                 tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start_matches([' ', '\t']).starts_with(&target))
             });
-            an_mismatch || next_note
+            let body_callout = (1..=3).contains(&trimmed_num.len())
+                && trimmed_num.bytes().all(|b| b.is_ascii_digit())
+                && {
+                    let pre = &text[crate::text::window_start(text, start, 700)..start];
+                    pre.match_indices(trimmed_num).any(|(idx, _)| {
+                        let before = pre[..idx].chars().next_back();
+                        let after = pre[idx + trimmed_num.len()..].chars().next();
+                        before.is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '.' | ',' | ')' | '\u{201d}' | '"'))
+                            && after.is_some_and(|c| c.is_whitespace() || matches!(c, '.' | ',' | ';' | ':' | '(' | '\u{201d}' | '"'))
+                    })
+                };
+            an_mismatch || next_note || body_callout
         };
         if !(number && after_word && !split_footnote)
             && (text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
