@@ -1580,6 +1580,11 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
         }
     }
     let mut result = Tail { end: start, ..Tail::default() };
+    let push_paren = |result: &mut Tail, range: Range<usize>| {
+        let (part, paren_date) = parenthetical(text, range);
+        if result.paren_date.is_none() { result.paren_date = paren_date; }
+        result.parentheticals.push(part);
+    };
     if let Some(core) = rules.core_end.filter(|&core| core < start) {
         // An inline reference can end inside the citation token.
         result = native_tail(text, core, start);
@@ -1644,23 +1649,16 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
                 }
             }
             let is_judge = result.pin_cite_kind == Some(PinpointKind::Page) && is_judge_paren(&part.content);
-            if result.paren_date.is_none() {
-                result.paren_date = paren_date;
-            }
+            if result.paren_date.is_none() { result.paren_date = paren_date; }
             result.parentheticals.push(part);
-            if is_judge {
-                judge_pin_parens += 1;
-            } else {
-                judge_pin_parens = 0;
-            }
+            judge_pin_parens = if is_judge { judge_pin_parens + 1 } else { 0 };
             continue;
         }
         // The label may follow a court or precede a pinpoint:
         // "429 (CA) [Appeal] at [51]". Read it once, where it occurs.
         if result.short.is_none() {
             if let Some((short, extent)) = explicit_short_form(text, cursor, limit) {
-                result.short = Some(short);
-                result.short_span = Some(extent);
+                (result.short, result.short_span) = (Some(short), Some(extent));
             }
         }
         if let Some(label) = &result.short_span {
@@ -1706,11 +1704,7 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
                         let Some(range) = citation_parenthetical(text, at, matched_end) else { break };
                         at = range.end;
                         if !result.parentheticals.iter().any(|part| part.span.start == range.start) {
-                            let (part, paren_date) = parenthetical(text, range);
-                            if result.paren_date.is_none() {
-                                result.paren_date = paren_date;
-                            }
-                            result.parentheticals.push(part);
+                            push_paren(&mut result, range);
                         }
                     }
                     cursor = cursor.max(at);
@@ -1870,40 +1864,21 @@ pub(crate) fn single_party(style: &str) -> bool {
 
 /// Split a two-party style of cause on its last `v`/`v.`/`c.`/`vs`.
 pub(crate) fn parties(style: &str) -> Option<Parties> {
-    if single_party(style) {
-        return None;
-    }
-    let trim = |value: &str| {
-        value
-            .trim_matches(|character: char| javascript_whitespace(character) || character == ',')
-            .to_owned()
-    };
-    let versus = crate::find::CASE_VERSUS
-        .find_all(style)
-        .filter(|matched| {
-            matched.start() > 0
-                && style[matched.end()..]
-                    .chars()
-                    .next()
-                    .is_some_and(|character| character.is_uppercase() || character.is_numeric())
-        })
-        .last()?;
-    let plaintiff = trim(&style[..versus.start()]);
-    let defendant = trim(&style[versus.end()..]);
-    (!plaintiff.is_empty() && !defendant.is_empty()).then_some(Parties {
-        plaintiff: Some(plaintiff),
-        defendant: Some(defendant),
-    })
+    if single_party(style) { return None; }
+    let trim = |v: &str| v.trim_matches(|c: char| javascript_whitespace(c) || c == ',').to_owned();
+    let versus = crate::find::CASE_VERSUS.find_all(style).filter(|m| {
+        m.start() > 0 && style[m.end()..].chars().next().is_some_and(|c| c.is_uppercase() || c.is_numeric())
+    }).last()?;
+    let (plaintiff, defendant) = (trim(&style[..versus.start()]), trim(&style[versus.end()..]));
+    (!plaintiff.is_empty() && !defendant.is_empty()).then_some(Parties { plaintiff: Some(plaintiff), defendant: Some(defendant) })
 }
 
 /// O(1) check whether `&text[start..limit]` can open any pinpoint or parenthetical.
 #[inline]
 pub(crate) fn tail_can_have_pinpoint_or_paren(text: &str, start: usize, limit: usize) -> bool {
-    if start >= limit {
-        return false;
-    }
-    let cap = crate::text::window_end(text, start, 32).min(limit);
-    let trimmed = text[start..cap].trim_start_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | ':'));
+    if start >= limit { return false; }
+    let trimmed = text[start..crate::text::window_end(text, start, 32).min(limit)]
+        .trim_start_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | ':'));
     trimmed.starts_with(['(', '[']) || locator_word_can_start(trimmed, false)
 }
 
@@ -1911,13 +1886,8 @@ pub(crate) fn tail_can_have_pinpoint_or_paren(text: &str, start: usize, limit: u
 /// for classification and metadata attachment.
 pub(crate) fn parenthetical_date(citation: &Citation) -> Option<CourtReading> {
     citation.parentheticals.iter()
-        .filter(|parenthetical| {
-            matches!(parenthetical.kind, ParentheticalKind::Court | ParentheticalKind::Date)
-                && parenthetical.content.bytes().any(|b| b.is_ascii_digit())
-        })
-        .find_map(|parenthetical| {
-            read_court(&parenthetical.content).filter(|reading| reading.date.is_some())
-        })
+        .filter(|p| matches!(p.kind, ParentheticalKind::Court | ParentheticalKind::Date) && p.content.bytes().any(|b| b.is_ascii_digit()))
+        .find_map(|p| read_court(&p.content).filter(|r| r.date.is_some()))
 }
 
 /// Dates and history links. Registry court selection is owned by classification.

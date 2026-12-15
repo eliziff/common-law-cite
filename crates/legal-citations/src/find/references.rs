@@ -19,22 +19,29 @@ fn is_ascii_word_boundary(bytes: &[u8], start: usize, end: usize) -> bool {
         && (end >= bytes.len() || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'_'))
 }
 
+#[inline]
+fn line_start_of(text: &str, pos: usize) -> usize {
+    text[..pos].rfind('\n').map_or(0, |n| n + 1)
+}
+
+#[inline]
+fn has_open_paren(s: &str) -> bool {
+    s.bytes().filter(|&b| b == b'(').count() > s.bytes().filter(|&b| b == b')').count()
+}
+
 /// Expand a right-hand case party match (`Kirkinis` in `Hlumisa v Kirkinis`) backward across `v.`/`c.`.
 fn expand_versus_left(text: &str, matched: Hit, floor: usize) -> Option<Hit> {
     let before = text.get(floor..matched.start)?;
     let trimmed = before.trim_end_matches([' ', '\t']);
-    if trimmed.len() == before.len() {
-        return None;
-    }
+    if trimmed.len() == before.len() { return None; }
     let w = trimmed.trim_end_matches('.');
+    let prev = w.rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or("");
     let valid = match trimmed.len() - w.len() {
-        0 => crate::text::matches_ascii_ci(w.rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or(""), &["v", "vs", "versus", "c"]),
-        1 => crate::text::matches_ascii_ci(w.rsplit(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or(""), &["v", "vs", "c"]),
+        0 => crate::text::matches_ascii_ci(prev, &["v", "vs", "versus", "c"]),
+        1 => crate::text::matches_ascii_ci(prev, &["v", "vs", "c"]),
         _ => false,
     };
-    if !valid {
-        return None;
-    }
+    if !valid { return None; }
     let start = super::style::case_style_start(text, matched.end, floor);
     (start < matched.start).then_some(start..matched.end)
 }
@@ -158,29 +165,16 @@ pub(crate) fn is_non_statute_acronym(acronym: &str) -> bool {
     )
 }
 
-fn is_leading_case_signal(word: &str) -> bool {
-    let w = word.trim_end_matches([',', '.']);
-    [
-        "see", "also", "compare", "contrast", "citing", "quoting", "following",
-        "applying", "distinguishing", "per", "in", "as", "for", "but",
-        "however", "thus", "here", "there", "indeed", "accordingly",
-        "moreover", "similarly", "conversely", "consider", "under",
-    ]
-    .iter()
-    .any(|s| w.eq_ignore_ascii_case(s))
-}
-
-fn trim_leading_case_signals(text: &str, start: usize, end: usize) -> Option<Hit> {
-    let mut cur = start;
+fn trim_leading_case_signals(text: &str, mut cur: usize, end: usize) -> Option<Hit> {
+    const SIGNALS: &[&str] = &[
+        "see", "also", "compare", "contrast", "citing", "quoting", "following", "applying",
+        "distinguishing", "per", "in", "as", "for", "but", "however", "thus", "here", "there",
+        "indeed", "accordingly", "moreover", "similarly", "conversely", "consider", "under",
+    ];
     while cur < end {
-        let slice = &text[cur..end];
-        let trimmed = slice.trim_start_matches(javascript_whitespace);
-        cur = end - trimmed.len();
-        let next_ws = text[cur..end]
-            .find(javascript_whitespace)
-            .map_or(end, |idx| cur + idx);
-        let word = &text[cur..next_ws];
-        if is_leading_case_signal(word) {
+        cur = end - text[cur..end].trim_start_matches(javascript_whitespace).len();
+        let next_ws = text[cur..end].find(javascript_whitespace).map_or(end, |idx| cur + idx);
+        if crate::text::matches_ascii_ci(text[cur..next_ws].trim_end_matches([',', '.']), SIGNALS) {
             cur = next_ws;
         } else {
             break;
@@ -307,47 +301,22 @@ fn has_case_context_before(text: &str, floor: usize, start: usize) -> bool {
 }
 
 fn is_titled_legislation_name(name: &str) -> bool {
-    if crate::text::matches_ascii_ci(name, &[
+    !crate::text::matches_ascii_ci(name, &[
         "an act", "the act", "this act", "that act", "any act", "each act", "such act",
         "the code", "this code", "the rules", "these rules", "the regulations", "these regulations", "the ordinance", "the law",
-    ]) {
-        return false;
-    }
-    name.contains(' ')
-        && [
-            " Act",
-            " Code",
-            " Charter",
-            " Constitution",
-            " Regulation",
-            " Regulations",
-            " Rules",
-            " Ordinance",
-            " Convention",
-            " Treaty",
-            " Directive",
-            " Statute",
-            " Law",
-        ]
-        .iter()
-        .any(|suffix| name.ends_with(suffix))
+    ]) && name.rsplit_once(' ').is_some_and(|(_, last)| matches!(
+        last,
+        "Act" | "Code" | "Charter" | "Constitution" | "Regulation" | "Regulations"
+            | "Rules" | "Ordinance" | "Convention" | "Treaty" | "Directive" | "Statute" | "Law"
+    ))
 }
 
 fn has_precedent_frame(text: &str, floor: usize, start: usize, end: usize) -> bool {
-    if has_case_context_before(text, floor, start) {
-        return true;
-    }
-    let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
-    let before = &text[line_start.max(floor)..start];
-    let open = before.bytes().filter(|&b| b == b'(').count();
-    let close = before.bytes().filter(|&b| b == b')').count();
-    if open > close {
-        return true;
-    }
+    if has_case_context_before(text, floor, start) { return true; }
+    let before = &text[line_start_of(text, start).max(floor)..start];
+    if has_open_paren(before) { return true; }
     let bt = before.trim_end_matches([' ', '\t', '‘', '’', '\'', '“', '"']);
-    if bt.ends_with(';') || bt.ends_with('(') {
-        return true;
-    }
+    if bt.ends_with([';', '(']) { return true; }
     let prev_word = bt.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("");
     if crate::text::matches_ascii_ci(prev_word, &["of", "under", "like", "unlike", "contra", "cf", "compare", "re", "overruling", "affirming"]) {
         return true;
@@ -501,7 +470,7 @@ pub(super) fn case_name_references(
                     && text[end..limit].trim_start_matches(javascript_whitespace).chars().next().is_none_or(|c| ".;".contains(c))
             };
             let is_titled_statute_hit = allow_safe && is_titled_statute && {
-                let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
+                let line_start = line_start_of(text, start);
                 let after = &text[end..line_end];
                 !text[line_start..line_end].contains("....")
                     && !after.strip_prefix(" of ").is_some_and(|r| r.chars().next().is_some_and(char::is_uppercase))
@@ -590,7 +559,7 @@ pub(super) fn case_name_references(
             let pin_trimmed = pin_m.as_str().trim_start_matches([' ', '\t']);
             let pin_start = s + pin_m.start() + (pin_m.as_str().len() - pin_trimmed.len());
             let pin_end = pin_start + pin_trimmed.trim_end_matches(['.', ',', ';', ':']).len();
-            let line_start = text[..kind_start].rfind('\n').map_or(0, |n| n + 1);
+            let line_start = line_start_of(text, kind_start);
             let title_start = line_start + super::walk_backwards_title(
                 text[line_start..kind_start].trim_end_matches([' ', '\t']), 6, false,
                 |w| w.as_bytes().first().is_some_and(u8::is_ascii_uppercase) && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '&' | '-')),
@@ -610,7 +579,7 @@ pub(super) fn case_name_references(
             if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) || !case_at_para_anchor.is_match(&text[at_start..crate::text::window_end(text, at_start, 32)]) {
                 continue;
             }
-            let line_start = text[..at_start].rfind('\n').map_or(0, |n| n + 1);
+            let line_start = line_start_of(text, at_start);
             let before = text[line_start..at_start].trim_end_matches([' ', '\t']);
             let end = line_start + before.len();
             let start = line_start + super::walk_backwards_title(
@@ -1201,8 +1170,8 @@ pub(crate) fn short_form_references(
         };
         let has_local_legal_context = |pos: usize, end: usize, taken: &CitationRanges| -> bool {
             if notes.iter().any(|n| n.start <= pos && end <= n.end) { return true; }
-            let before = &text[text[..pos].rfind('\n').map_or(0, |n| n + 1)..pos];
-            if before.bytes().filter(|&b| b == b'(').count() > before.bytes().filter(|&b| b == b')').count() { return true; }
+            let before = &text[line_start_of(text, pos)..pos];
+            if has_open_paren(before) { return true; }
             let bt = before.trim_end_matches([' ', '\t']);
             if bt.ends_with([';', '('])
                 || crate::text::ends_ascii_ci(bt, &["see ", "cf. ", "cf ", "citing ", "under ", "pursuant to ", "per ", "in ", "compare "])
@@ -1256,7 +1225,7 @@ pub(crate) fn short_form_references(
                                         let at = cues.partition_point(|m| range.start + m.start() < start);
                                         at > 0 && metadata::pinpoint_group(text, range.start + cues[at - 1].start(), start, false).is_some_and(|(_, prior)| text[prior.end..start].trim().is_empty())
                                     };
-                                    let line_start = text[..start].rfind('\n').map_or(0, |n| n + 1);
+                                    let line_start = line_start_of(text, start);
                                     let line_end = text[end..].find('\n').map_or(text.len(), |n| end + n);
                                     let unknown_short = (2..=3).contains(&acr.as_str().len()) && !whole.as_str().contains(' ')
                                         && !is_known_statute_acronym(acr.as_str()) && !has_local_legal_context(start, end, &taken);
@@ -1281,7 +1250,7 @@ pub(crate) fn short_form_references(
                         ];
                         let ok_prev = !raw_prev.is_empty()
                             && (before_raw.ends_with(')') || !raw_prev.as_bytes()[0].is_ascii_lowercase())
-                            && !STOP_PREV.iter().any(|w| raw_prev.eq_ignore_ascii_case(w));
+                            && !crate::text::matches_ascii_ci(raw_prev, STOP_PREV);
                         if ok_prev {
                             let w_start = crate::text::window_start(slice, w_end, 96).max(reg_win_end);
                             reg_win_end = w_end;
@@ -1298,7 +1267,7 @@ pub(crate) fn short_form_references(
                 if bare {
                     for m_full in author_year_pin.find_iter(slice) {
                         let (year_start, year_end) = (m_full.start(), m_full.start() + 4);
-                        let line_start = slice[..year_start].rfind('\n').map_or(0, |n| n + 1);
+                        let line_start = line_start_of(slice, year_start);
                         let before = slice[line_start..year_start].trim_end_matches([' ', '\t']);
                         let is_author_word = |w: &str| w.chars().count() >= 3 && w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
                             && w.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '\'' | '\u{2019}' | '-'));
@@ -1364,40 +1333,21 @@ pub(crate) fn short_form_references(
 /// A locator a note writes outside every citation ([`crate::short_forms::provision_mentions`]) as a reference: its
 /// pinpoint the first section or article it writes, its short name the work it names (if any).
 pub(crate) fn bare_locator_reference(text: &str, written: Hit, name: Option<String>) -> Citation {
-    let mut citation = blank_citation(
-        text,
-        Form::Reference,
-        Authority::Unknown,
-        written.clone(),
-        "bare_locator",
-    );
+    let mut citation = blank_citation(text, Form::Reference, Authority::Unknown, written.clone(), "bare_locator");
     let words = &text[written.clone()];
-    if let Some(title) = name.as_deref() {
-        if let Some(offset) = words.rfind(title) {
-            citation.style = Some(span(text, written.start + offset..written.start + offset + title.len()));
-        }
+    if let Some(offset) = name.as_deref().and_then(|title| words.rfind(title)) {
+        citation.style = Some(span(text, written.start + offset..written.start + offset + name.as_deref().unwrap().len()));
     }
-    if let Some((pins, _)) = metadata::pinpoint_group(text, written.start, written.end, false) {
-        citation.pinpoints = pins;
-        citation.short_name = name;
-        return citation;
-    }
-    let digits = words.find(|c: char| c.is_ascii_digit()).unwrap_or(0);
-    let first_len = words[digits..]
-        .find(|c: char| !(c.is_alphanumeric() || matches!(c, '.' | '(' | ')')))
-        .unwrap_or(words.len() - digits);
-    let first = words[digits..digits + first_len].trim_end_matches('.');
-    let kind = if words.trim_start().starts_with(['A', 'a']) {
-        PinpointKind::Article
+    citation.pinpoints = if let Some((pins, _)) = metadata::pinpoint_group(text, written.start, written.end, false) {
+        pins
     } else {
-        PinpointKind::Section
+        let digits = words.find(|c: char| c.is_ascii_digit()).unwrap_or(0);
+        let first_len = words[digits..].find(|c: char| !(c.is_alphanumeric() || matches!(c, '.' | '(' | ')')))
+            .unwrap_or(words.len() - digits);
+        let first = words[digits..digits + first_len].trim_end_matches('.');
+        let kind = if words.trim_start().starts_with(['A', 'a']) { PinpointKind::Article } else { PinpointKind::Section };
+        vec![Pinpoint { kind, span: span(text, written.start + digits..written.start + digits + first.len()), first: first.to_owned(), last: None }]
     };
-    citation.pinpoints = vec![Pinpoint {
-        kind,
-        span: span(text, written.start + digits..written.start + digits + first.len()),
-        first: first.to_owned(),
-        last: None,
-    }];
     citation.short_name = name;
     citation
 }
