@@ -1055,45 +1055,10 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
                 Form::Reference => {
                     let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
-                    let no_full_match = matches!(reason, "no_match" | "ambiguous_name");
-                    if authority.is_some() || !no_full_match {
+                    if authority.is_some() || !matches!(reason, "no_match" | "ambiguous_name") {
                         (authority.map(Target::Authority), reason, None)
-                    } else if let Some(key) = (!self.in_authority_list.contains(&citation.index))
-                        .then(|| specific_legislation_key(citation))
-                        .flatten()
-                    {
-                        let key_words: Vec<&str> = key.split_whitespace().collect();
-                        let has_full_leg = self.done_leg_full.iter().any(|&other| {
-                            self.name_words(other).iter().any(|nw| {
-                                key_words.iter().all(|kw| nw.iter().any(|w| w == kw))
-                            })
-                        });
-                        if has_full_leg {
-                            (None, reason, None)
-                        } else if let Some(&(first_idx, first_pos)) = self.named_leg_intros.get(&key) {
-                            let style_text = citation.style.as_ref().map_or("", |s| s.text.as_str());
-                            let first_cite = &self.citations[first_pos];
-                            let ref_years = matchers::explicit_years(&citation.span.text);
-                            let first_years = matchers::explicit_years(&first_cite.span.text);
-                            let years_ok = ref_years.is_empty()
-                                || first_years.is_empty()
-                                || ref_years.iter().any(|y| first_years.contains(y));
-                            let loc_ok = citation.pinpoints.first()
-                                .is_none_or(|p| self.citation_fits(p, first_cite, true));
-                            if years_ok
-                                && loc_ok
-                                && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), style_text)
-                            {
-                                (Some(Target::Authority(first_idx)), "named_legislation_first", None)
-                            } else {
-                                (None, reason, None)
-                            }
-                        } else {
-                            self.named_leg_intros.insert(key, (citation.index, position));
-                            (None, reason, None)
-                        }
                     } else {
-                        (None, reason, None)
+                        self.resolve_named_leg_intro(position, reason)
                     }
                 }
                 Form::Short => {
@@ -1279,6 +1244,28 @@ impl<'a, 't> Resolver<'a, 't> {
                 }),
             _ => false,
         }
+    }
+
+    fn resolve_named_leg_intro(&mut self, position: usize, reason: &'static str) -> Found {
+        let citation = &self.citations[position];
+        let Some(key) = (!self.in_authority_list.contains(&citation.index))
+            .then(|| specific_legislation_key(citation)).flatten()
+        else { return (None, reason, None); };
+        let key_words: Vec<&str> = key.split_whitespace().collect();
+        if self.done_leg_full.iter().any(|&other| self.name_words(other).iter().any(|nw| key_words.iter().all(|kw| nw.iter().any(|w| w == kw)))) {
+            return (None, reason, None);
+        }
+        let Some(&(first_idx, first_pos)) = self.named_leg_intros.get(&key) else {
+            self.named_leg_intros.insert(key, (citation.index, position));
+            return (None, reason, None);
+        };
+        let style_text = citation.style.as_ref().map_or("", |s| s.text.as_str());
+        let first_cite = &self.citations[first_pos];
+        let (ref_years, first_years) = (matchers::explicit_years(&citation.span.text), matchers::explicit_years(&first_cite.span.text));
+        let ok = (ref_years.is_empty() || first_years.is_empty() || ref_years.iter().any(|y| first_years.contains(y)))
+            && citation.pinpoints.first().is_none_or(|p| self.citation_fits(p, first_cite, true))
+            && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), style_text);
+        if ok { (Some(Target::Authority(first_idx)), "named_legislation_first", None) } else { (None, reason, None) }
     }
 
     fn resolve_bare_legislation(&mut self, position: usize) -> (Option<usize>, &'static str) {

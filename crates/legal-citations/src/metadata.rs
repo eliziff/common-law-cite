@@ -407,15 +407,11 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
         }
         // A provision can have a suffix before its subdivisions (189A(13),
         // 139ZI(1), 164-A). A lowercase sentence word glued to a number is prose.
-        if provision && b.get(pos) == Some(&b'-') && b.get(pos + 1).is_some_and(u8::is_ascii_uppercase) {
-            let letters = b[pos + 1..].iter().take_while(|c| c.is_ascii_uppercase()).count();
-            if !b.get(pos + 1 + letters).is_some_and(u8::is_ascii_alphabetic) {
-                pos += 1 + letters;
-            }
-        } else if b.get(pos).is_some_and(u8::is_ascii_uppercase) {
-            let letters = b[pos..].iter().take_while(|c| c.is_ascii_uppercase()).count();
-            if !b.get(pos + letters).is_some_and(u8::is_ascii_alphabetic) {
-                pos += letters;
+        let hyphen = usize::from(provision && b.get(pos) == Some(&b'-'));
+        if b.get(pos + hyphen).is_some_and(u8::is_ascii_uppercase) {
+            let letters = b[pos + hyphen..].iter().take_while(|c| c.is_ascii_uppercase()).count();
+            if !b.get(pos + hyphen + letters).is_some_and(u8::is_ascii_alphabetic) {
+                pos += hyphen + letters;
             }
         } else if b.get(pos).is_some_and(u8::is_ascii_lowercase)
             && !b.get(pos + 1).is_some_and(u8::is_ascii_alphabetic)
@@ -1139,26 +1135,14 @@ pub(crate) fn read_court(content: &str) -> Option<CourtReading> {
             let whole = captures.get(0).unwrap();
             let d_start = whole.start();
             let before = &trimmed[..d_start];
-            let valid_boundary = d_start == 0
-                || before.ends_with('.')
-                || before.ends_with(',')
-                || before.ends_with(char::is_whitespace);
-            if valid_boundary {
-                let mut court_raw = before.trim_end();
-                if let Some(stripped) = court_raw.strip_suffix(',') {
-                    court_raw = stripped.trim_end();
-                }
+            if d_start == 0 || before.ends_with(['.', ',']) || before.ends_with(char::is_whitespace) {
+                let court_raw = before.trim_end().trim_end_matches(',').trim_end();
                 if court_raw.is_empty() || is_valid_court(court_raw) {
+                    let cap = |k| captures.name(k).map(|v| v.as_str().to_owned());
                     let court = (!court_raw.is_empty()).then(|| court_raw.to_owned());
-                    let date = captures.name("date").map(|v| v.as_str().to_owned());
-                    let year = captures.name("year").map(|v| v.as_str().to_owned());
-                    let month = captures.name("month").map(|v| v.as_str().to_owned());
-                    let day = captures
-                        .name("day")
-                        .or_else(|| captures.name("day_before"))
-                        .map(|v| v.as_str().to_owned());
+                    let date = cap("date");
                     if court.is_some() || date.is_some() {
-                        return Some(CourtReading { court, date, year, month, day });
+                        return Some(CourtReading { court, date, year: cap("year"), month: cap("month"), day: cap("day").or_else(|| cap("day_before")) });
                     }
                 }
             }
@@ -1772,48 +1756,33 @@ fn relation(phrase: &str) -> &'static str {
     let first = trimmed.split_whitespace().next().unwrap_or_default();
     let last = trimmed.split_whitespace().next_back().unwrap_or_default();
     if crate::text::starts_ascii_ci(trimmed, &["leave", "autorisation"]) {
-        return if crate::text::matches_ascii_ci(last, &["granted", "allowed"]) || last == "accordée" {
-            "leave_granted"
-        } else {
-            "leave_refused"
-        };
+        return if crate::text::matches_ascii_ci(last, &["granted", "allowed"]) || last == "accordée" { "leave_granted" } else { "leave_refused" };
     }
     if crate::text::starts_ascii_ci(trimmed, &["appeal"]) {
-        return match () {
-            _ if last.eq_ignore_ascii_case("allowed") => "appeal_allowed",
-            _ if last.eq_ignore_ascii_case("quashed") => "appeal_quashed",
-            _ if last.eq_ignore_ascii_case("abandoned") => "appeal_abandoned",
-            _ => "appeal_dismissed",
-        };
+        return [("allowed", "appeal_allowed"), ("quashed", "appeal_quashed"), ("abandoned", "appeal_abandoned")]
+            .into_iter().find_map(|(w, r)| last.eq_ignore_ascii_case(w).then_some(r)).unwrap_or("appeal_dismissed");
     }
     if crate::text::starts_ascii_ci(trimmed, &["cert", "writ of cert"]) {
-        return if last.eq_ignore_ascii_case("granted") { "cert_granted" }
-        else if last.eq_ignore_ascii_case("dismissed") { "cert_dismissed" }
-        else { "cert_denied" };
+        return [("granted", "cert_granted"), ("dismissed", "cert_dismissed")]
+            .into_iter().find_map(|(w, r)| last.eq_ignore_ascii_case(w).then_some(r)).unwrap_or("cert_denied");
     }
     if crate::text::starts_ascii_ci(trimmed, &["reh"]) {
         return if last.eq_ignore_ascii_case("granted") { "rehearing_granted" } else { "rehearing_denied" };
     }
-    if crate::text::starts_ascii_ci(trimmed, &["on appeal"]) {
-        return "on_appeal";
-    }
-    if crate::text::starts_ascii_ci(trimmed, &["set aside", "quashed", "overturned"]) {
-        return "reversed";
-    }
-    if crate::text::starts_ascii_ci(trimmed, &["upheld"]) {
-        return "affirmed";
-    }
-    if crate::text::starts_ascii_ci(trimmed, &["disapproved"]) {
-        return "disapproved";
+    for (prefixes, result) in [
+        (&["on appeal"][..], "on_appeal"),
+        (&["set aside", "quashed", "overturned"][..], "reversed"),
+        (&["upheld"][..], "affirmed"),
+        (&["disapproved"][..], "disapproved"),
+    ] {
+        if crate::text::starts_ascii_ci(trimmed, prefixes) { return result; }
     }
     let ing = first.as_bytes().last().is_some_and(|b| matches!(b, b'g' | b'G'));
     for &(prefix, active, passive) in &[
         ("vacat", "vacating", "vacated"), ("remand", "remanding", "remanded"),
         ("abrogat", "abrogating", "abrogated"), ("supersed", "superseding", "superseded"),
     ] {
-        if crate::text::starts_ascii_ci(first, &[prefix]) {
-            return if ing { active } else { passive };
-        }
+        if crate::text::starts_ascii_ci(first, &[prefix]) { return if ing { active } else { passive }; }
     }
     match first.as_bytes().first().map(u8::to_ascii_lowercase) {
         Some(b'a') => if ing { "affirming" } else { "affirmed" },

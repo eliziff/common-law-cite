@@ -76,6 +76,14 @@ fn citation_raw_text(citation: &Citation) -> &str {
     citation.style.as_ref().map(|s| s.text.as_str()).unwrap_or(citation.span.text.as_str())
 }
 
+/// Normalized core string when it carries a non-year number (so volume-only `[2013] eKLR` doesn't collide).
+fn numbered_core_key(text: &str) -> Option<String> {
+    let norm = legal_text::folded_words(text).join(" ");
+    (norm.len() >= 8
+        && norm.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()))
+        .then_some(norm)
+}
+
 fn cluster_authorities(
     citations: &[Citation],
     links: &[(usize, usize)],
@@ -128,10 +136,7 @@ fn cluster_authorities(
             if let Some(identity) = citation.key.as_deref() {
                 union_first(&mut by_key, identity, &mut parent, position);
             } else if citation.authority == crate::model::Authority::Case {
-                // A year and a reporter alone ("[2013] eKLR") identify an entire
-                // volume. Require a number beyond the year before grouping by text.
-                let norm = legal_text::folded_words(&citation.span.text).join(" ");
-                if norm.len() >= 8 && norm.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
+                if let Some(norm) = numbered_core_key(&citation.span.text) {
                     union_first(&mut by_case_core, norm, &mut parent, position);
                 }
             } else if matches!(
@@ -152,8 +157,7 @@ fn cluster_authorities(
                         | crate::model::Authority::ParliamentaryPaper
                         | crate::model::Authority::Treaty
                 ) {
-                    let core = legal_text::folded_words(&citation.span.text).join(" ");
-                    if core.len() >= 8 && core.split(' ').any(|w| w.bytes().any(|c| c.is_ascii_digit()) && four_digit_year(w, 1500).is_none()) {
+                    if let Some(core) = numbered_core_key(&citation.span.text) {
                         union_first(&mut by_work_prefix, (citation.authority, core), &mut parent, position);
                     }
                 }
