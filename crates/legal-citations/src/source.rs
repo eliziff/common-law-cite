@@ -96,24 +96,14 @@ static PURE_CLAUSE: LazyLock<regex::Regex> = LazyLock::new(||
     legal_grammar::compile_rust_table_entry("source.pure-reference-clause").expect("pure reference clause"));
 
 fn collapsed_chars_gt(text: &str, max_chars: usize) -> bool {
-    let mut count = 0usize;
-    let mut in_ws = true;
+    let (mut count, mut in_ws) = (0usize, true);
     for ch in text.chars() {
-        if crate::text::javascript_whitespace(ch) {
-            if !in_ws {
-                count += 1;
-                if count > max_chars {
-                    return true;
-                }
-                in_ws = true;
-            }
-        } else {
+        let ws = crate::text::javascript_whitespace(ch);
+        if !ws || !in_ws {
             count += 1;
-            if count > max_chars {
-                return true;
-            }
-            in_ws = false;
+            if count > max_chars { return true; }
         }
+        in_ws = ws;
     }
     false
 }

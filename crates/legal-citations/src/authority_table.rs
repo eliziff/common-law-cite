@@ -93,8 +93,13 @@ impl AuthorityTable {
             }
         }
 
-        let mut statute_bases: HashMap<String, (HashSet<String>, usize, Authority, Vec<AliasBinding>)> = HashMap::new();
-        let mut statute_acronyms: HashMap<String, (HashSet<String>, usize, Authority, Vec<AliasBinding>)> = HashMap::new();
+        let mut inferred: HashMap<String, (HashSet<String>, usize, Authority, Vec<AliasBinding>)> = HashMap::new();
+        let mut push_inferred = |key: String, variant: String, after: usize, auth: Authority, binding: AliasBinding| {
+            let e = inferred.entry(key).or_insert_with(|| (HashSet::new(), after, auth, Vec::new()));
+            e.0.insert(variant);
+            e.1 = e.1.min(after);
+            e.3.push(binding);
+        };
 
         for c in citations.iter().filter(|c| c.form == Form::Full) {
             let after = earlier_anchor(c.full_span.end);
@@ -133,26 +138,20 @@ impl AuthorityTable {
                 Some("Act" | "Acts" | "Code" | "Codes" | "Law" | "Rules" | "Regulations" | "Charter" | "Convention" | "Treaty" | "Protocol" | "Ordinance"));
             let binding = AliasBinding { after, citation_index: c.index, authority_kind: c.authority, explicit: false, ambiguous: c.is_ambiguous() };
             if let Some(year) = trailing_year.filter(|_| valid_kind && head.split_whitespace().count() >= 2 && head.starts_with(|ch: char| ch.is_ascii_uppercase())) {
-                let e = statute_bases.entry(head.to_owned()).or_insert_with(|| (HashSet::new(), after, c.authority, Vec::new()));
-                e.0.insert(format!("{head}:{year}").to_ascii_lowercase());
-                e.1 = e.1.min(after);
-                e.3.push(binding.clone());
+                push_inferred(head.to_owned(), format!("{head}:{year}").to_ascii_lowercase(), after, c.authority, binding.clone());
             }
             if valid_kind && c.explicit_short_name.is_none() && head.starts_with(|ch: char| ch.is_ascii_uppercase()) {
                 if let Some(acr) = statute_acronym(head).filter(|a| a.is_ascii() && (2..=6).contains(&a.len()) && !crate::find::is_non_statute_acronym(a)) {
                     let year_opt = trailing_year.or(c.fields.year.as_deref());
                     let title_key = year_opt.map_or_else(|| head.to_ascii_lowercase(), |y| format!("{head}:{y}").to_ascii_lowercase());
                     for key in std::iter::once(acr.clone()).chain(year_opt.map(|y| format!("{acr} {y}"))) {
-                        let e = statute_acronyms.entry(key).or_insert_with(|| (HashSet::new(), after, c.authority, Vec::new()));
-                        e.0.insert(title_key.clone());
-                        e.1 = e.1.min(after);
-                        e.3.push(binding.clone());
+                        push_inferred(key, title_key.clone(), after, c.authority, binding.clone());
                     }
                 }
             }
         }
 
-        for (base, (variants, after, auth, bindings)) in statute_bases.into_iter().chain(statute_acronyms) {
+        for (base, (variants, after, auth, bindings)) in inferred {
             if variants.len() == 1 {
                 record_defined(&base, after, false, Some(auth));
                 for b in bindings { record_binding(&base, b); }
@@ -188,14 +187,10 @@ impl AuthorityTable {
 
 fn alias_key(raw: &str) -> String {
     let s = crate::text::without_article(raw.trim());
-    let low = s.to_ascii_lowercase();
-    let rest = if let Some(r) = ["la ", "le ", "les "].iter().find_map(|p| low.strip_prefix(p).map(|_| &s[p.len()..])) {
-        r.trim_start()
-    } else if low.starts_with("l'") {
-        s[2..].trim_start()
-    } else if let Some(after) = s.strip_prefix("l\u{2019}").or_else(|| s.strip_prefix("L\u{2019}")) {
-        after.trim_start()
-    } else { s };
+    let rest = ["la ", "le ", "les ", "l'", "l\u{2019}"]
+        .iter()
+        .find_map(|p| s.get(..p.len()).filter(|h| h.eq_ignore_ascii_case(p)).map(|_| s[p.len()..].trim_start()))
+        .unwrap_or(s);
     fold(rest)
 }
 

@@ -735,23 +735,36 @@ pub mod prof {
     use std::sync::OnceLock;
     use std::time::Instant;
 
-    pub static CORE_RANGES_NS: AtomicU64 = AtomicU64::new(0);
-    pub static REPAIRED_NS: AtomicU64 = AtomicU64::new(0);
-    pub static NAMED_REPORTS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static NAMED_READING_NS: AtomicU64 = AtomicU64::new(0);
-    pub static US_SPANS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static US_FIND_NS: AtomicU64 = AtomicU64::new(0);
-    pub static FORM_SCAN_NS: AtomicU64 = AtomicU64::new(0);
-    pub static RESOLVE_LOOP_NS: AtomicU64 = AtomicU64::new(0);
-    pub static STYLE_CLAIMS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static BACK_REFS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static DISCOVER_LOOP_NS: AtomicU64 = AtomicU64::new(0);
-    pub static CASE_NAME_REFS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static META_KEY_NS: AtomicU64 = AtomicU64::new(0);
-    pub static SHORT_FORM_REFS_NS: AtomicU64 = AtomicU64::new(0);
-    pub static DISCOVER_TAIL_NS: AtomicU64 = AtomicU64::new(0);
-    pub static SPLIT_NOTES_NS: AtomicU64 = AtomicU64::new(0);
-    pub static RESOLVE_NS: AtomicU64 = AtomicU64::new(0);
+    macro_rules! prof_counters {
+        ($($ident:ident => $label:literal),+ $(,)?) => {
+            $(pub static $ident: AtomicU64 = AtomicU64::new(0);)+
+            fn dump_counters() {
+                for (name, ns) in [$(($label, $ident.swap(0, Ordering::Relaxed))),+] {
+                    if ns > 0 {
+                        let us = ns / 1000;
+                        eprintln!("phase\t{name}\t{us}\t{us}");
+                    }
+                }
+            }
+        };
+    }
+
+    prof_counters! {
+        CORE_RANGES_NS => "cite.core_ranges",
+        REPAIRED_NS => "cite.repaired_reports",
+        NAMED_REPORTS_NS => "cite.named_reports",
+        NAMED_READING_NS => "cite.named_reading",
+        FORM_SCAN_NS => "cite.form_scan",
+        RESOLVE_LOOP_NS => "cite.resolve_loop",
+        STYLE_CLAIMS_NS => "cite.style_claims",
+        BACK_REFS_NS => "cite.back_refs",
+        DISCOVER_LOOP_NS => "cite.discover_loop",
+        CASE_NAME_REFS_NS => "cite.case_name_refs",
+        META_KEY_NS => "cite.meta_key",
+        SHORT_FORM_REFS_NS => "cite.short_form_refs",
+        SPLIT_NOTES_NS => "cite.split_notes",
+        RESOLVE_NS => "cite.resolve",
+    }
 
     #[inline(always)]
     pub fn enabled() -> bool {
@@ -789,34 +802,7 @@ pub mod prof {
                 }
             }
         }
-        if !enabled() {
-            return;
-        }
-        let items = [
-            ("cite.core_ranges", CORE_RANGES_NS.swap(0, Ordering::Relaxed)),
-            ("cite.repaired_reports", REPAIRED_NS.swap(0, Ordering::Relaxed)),
-            ("cite.named_reports", NAMED_REPORTS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.named_reading", NAMED_READING_NS.swap(0, Ordering::Relaxed)),
-            ("cite.us_spans", US_SPANS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.us_find", US_FIND_NS.swap(0, Ordering::Relaxed)),
-            ("cite.form_scan", FORM_SCAN_NS.swap(0, Ordering::Relaxed)),
-            ("cite.resolve_loop", RESOLVE_LOOP_NS.swap(0, Ordering::Relaxed)),
-            ("cite.style_claims", STYLE_CLAIMS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.back_refs", BACK_REFS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.discover_loop", DISCOVER_LOOP_NS.swap(0, Ordering::Relaxed)),
-            ("cite.case_name_refs", CASE_NAME_REFS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.meta_key", META_KEY_NS.swap(0, Ordering::Relaxed)),
-            ("cite.short_form_refs", SHORT_FORM_REFS_NS.swap(0, Ordering::Relaxed)),
-            ("cite.discover_tail", DISCOVER_TAIL_NS.swap(0, Ordering::Relaxed)),
-            ("cite.split_notes", SPLIT_NOTES_NS.swap(0, Ordering::Relaxed)),
-            ("cite.resolve", RESOLVE_NS.swap(0, Ordering::Relaxed)),
-        ];
-        for (name, ns) in items {
-            if ns > 0 {
-                let us = ns / 1000;
-                eprintln!("phase\t{name}\t{us}\t{us}");
-            }
-        }
+        if enabled() { dump_counters(); }
     }
 }
 

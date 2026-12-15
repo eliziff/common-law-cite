@@ -748,14 +748,7 @@ impl<'a, 't> Resolver<'a, 't> {
             let names = before.filter(|_| citation.form == Form::Ibid)
                 .and_then(|other| part.text.get(self.citations[other].full_span.end.saturating_sub(part.start)
                     ..citation.span.start.saturating_sub(part.start)))
-                .map(|between| {
-                    let tail = strip_note_number(between.rsplit('\n').next().unwrap_or(between));
-                    let mut n = short_forms::ibid_names(between);
-                    if n.is_empty() {
-                        n = short_forms::ibid_names(tail);
-                    }
-                    n
-                })
+                .map(ibid_names_in)
                 .unwrap_or_default();
             let own = own.or_else(|| (!names.is_empty()).then(|| {
                 let target = names.iter().find_map(|name| short_forms::resolve_named(name, &history.records));
@@ -1414,6 +1407,12 @@ fn cite_end(c: &Citation) -> usize { c.full_span.end.max(c.span.end) }
 #[inline]
 fn written_text(c: &Citation) -> &str {
     if c.full_span.text.is_empty() { &c.span.text } else { &c.full_span.text }
+}
+
+pub(super) fn ibid_names_in(between: &str) -> Vec<String> {
+    let names = short_forms::ibid_names(between);
+    if !names.is_empty() { return names; }
+    short_forms::ibid_names(strip_note_number(between.rsplit('\n').next().unwrap_or(between)))
 }
 
 fn provision_root_key(pin: &crate::Pinpoint) -> Option<(PinpointKind, String)> {

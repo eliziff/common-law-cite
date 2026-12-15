@@ -124,7 +124,7 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         // eyecite's antecedent rule: the one earlier decision a party of which is the supra's name.
         if linking.party_names && reason != "locator_conflict" {
-            if let Some(authority) = self.party_named(text, at) { return (Some(Target::Authority(authority)), "party_name", written); }
+            if let Some(authority) = self.party_named(text) { return (Some(Target::Authority(authority)), "party_name", written); }
         }
         // A note that holds no authority leaves the name to say which one is meant. A note that
         // cites another work than the name is a conflict, and stays unresolved, unless the document
@@ -397,7 +397,7 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// eyecite's antecedent rule for a supra its notes leave open: the one earlier decision a party of which is
     /// its name, word for word.
-    fn party_named(&self, text: &str, _at: Option<usize>) -> Option<usize> {
+    fn party_named(&self, text: &str) -> Option<usize> {
         let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_else(|| short_forms::supra_hint(text, true));
         let wanted = words(&hint);
         if wanted.is_empty() || crate::find::generic_party_words(&wanted) { return None; }
@@ -521,11 +521,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let Some(link) = self.resolved[previous] else { return (None, "ibid_after_unresolved"); };
         let prev_end = self.citations[previous].full_span.end.max(self.citations[previous].span.end);
         let between = self.text.and_then(|t| t.get(prev_end..self.citations[position].span.start));
-        let between_named = |b: &str| {
-            let tail = b.rsplit('\n').next().unwrap_or(b);
-            !crate::short_forms::ibid_names(b).is_empty()
-                || !crate::short_forms::ibid_names(super::strip_note_number(tail)).is_empty()
-        };
+        let between_named = |b: &str| !super::ibid_names_in(b).is_empty();
         if let (Some(curr_note_idx), Some(prev_note_idx), Some(notes)) = (
             self.note_of.get(position).copied().flatten(),
             self.note_of.get(previous).copied().flatten(),
