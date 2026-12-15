@@ -148,6 +148,8 @@ pub(crate) struct TailRules {
     /// OSCOLA pinpoints after `(n 4)`: a bare page (`353`) or a bracketed
     /// paragraph (`[12]`).
     pub oscola: bool,
+    /// Allow `(section 89a)`, `(Article 9)` parenthesized pinpoints on legislation citations.
+    pub leg_parens: bool,
     /// Eyecite pinpoints preceding the citation token.
     pub inner: Option<(usize, usize)>,
 }
@@ -1159,19 +1161,30 @@ fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<P
         let after = slice.get(at..)?.strip_prefix('[')?;
         if !after.starts_with(|c: char| c.is_ascii_digit()) { return None; }
         let (len, _) = parse_locator_atom(after, false)?;
-        (len <= 20 && after[len..].starts_with(']')).then(|| (&after[..len], at + len + 2))
+        let first = &after[..len];
+        let mut cur = len + skip_ws(&after[len..]);
+        let mut inner_last = None;
+        if let Some(dash) = match_range_sep(&after[cur..]).filter(|_| !crate::text::is_year_bytes(first.as_bytes())) {
+            let after_dash = cur + dash + skip_ws(&after[cur + dash..]);
+            if let Some((len2, _)) = parse_locator_atom(&after[after_dash..], false) {
+                inner_last = Some(range_end(first, &after[after_dash..after_dash + len2]));
+                cur = after_dash + len2;
+            }
+        }
+        (len <= 20 && after[cur..].starts_with(']')).then(|| (first, inner_last, at + cur + 2))
     };
     let mut pins = Vec::new();
-    while let Some((first, end)) = read(cursor) {
+    while let Some((first, mut last, end)) = read(cursor) {
         let open = cursor;
         cursor = end;
         let separator = cursor + skip_ws(&slice[cursor..]);
-        let mut last = None;
-        if let Some(length) = match_range_sep(&slice[separator..]) {
-            let at = separator + length;
-            if let Some((value, close)) = read(at + skip_ws(&slice[at..])) {
-                last = Some(value.to_owned());
-                cursor = close;
+        if last.is_none() {
+            if let Some(length) = match_range_sep(&slice[separator..]) {
+                let at = separator + length;
+                if let Some((value, None, close)) = read(at + skip_ws(&slice[at..])) {
+                    last = Some(value.to_owned());
+                    cursor = close;
+                }
             }
         }
         pins.push(Pinpoint {
@@ -1256,13 +1269,15 @@ pub(crate) fn parenthesized_pinpoints(
     text: &str,
     part: &Parenthetical,
     strict_tail: bool,
+    allow_leg: bool,
 ) -> Option<(Range<usize>, Vec<Pinpoint>, usize)> {
     let inner_start = part.span.start + 1;
     let inner_end = part.span.end.saturating_sub(1);
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
     let lower = trimmed.to_ascii_lowercase();
-    let tail_ok = ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"].iter().any(|p| lower.starts_with(p));
+    let tail_ok = ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"].iter().any(|p| lower.starts_with(p))
+        || (allow_leg && ["section ", "sec ", "sec.", "article ", "art ", "art.", "s ", "s."].iter().any(|p| lower.starts_with(p)));
     let any_ok = tail_ok || (!strict_tail
         && ["s ", "ss ", "sec", "art", "[", "see [", "see at "].iter().any(|p| lower.starts_with(p)));
     if !any_ok {
@@ -1488,7 +1503,7 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             cursor = range.end;
             let (part, paren_date) = parenthetical(text, range);
             if result.pinpoints.is_empty() && part.kind == crate::ParentheticalKind::Explanatory {
-                if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part, true) {
+                if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part, true, rules.leg_parens) {
                     result.append_group(text, phrase.start, pins, phrase.end);
                     judge_pin_parens = 0;
                     continue;

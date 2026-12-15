@@ -1147,7 +1147,7 @@ pub(crate) fn short_form_references(
                 let mut cached_tail = (pinless_kept || metadata::tail_can_have_pinpoint_or_paren(text, matched_end, limit)).then(|| {
                     let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
                     if tail.pinpoints.is_empty() {
-                        if let Some((_phrase, pins, paren_end)) = tail.parentheticals.first().and_then(|p| metadata::parenthesized_pinpoints(text, p, false)) {
+                        if let Some((_phrase, pins, paren_end)) = tail.parentheticals.first().and_then(|p| metadata::parenthesized_pinpoints(text, p, false, false)) {
                             tail.pinpoints = pins;
                             tail.end = tail.end.max(paren_end);
                         }

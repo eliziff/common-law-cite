@@ -550,11 +550,14 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
                 .is_some_and(|w| w.eq_ignore_ascii_case("an"))
                 && !trimmed_num.starts_with('8')
                 && !matches!(trimmed_num, "11" | "18");
+            let tail = &text[core_start..crate::text::window_end(text, core_start, 320)];
             let next_note = trimmed_num.parse::<u32>().ok().is_some_and(|n| {
-                let tail = &text[core_start..crate::text::window_end(text, core_start, 320)];
                 let target = format!("{} ", n + 1);
                 tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start_matches([' ', '\t']).starts_with(&target))
             });
+            let broken_sentence = (1..=3).contains(&trimmed_num.len())
+                && trimmed_num.bytes().all(|b| b.is_ascii_digit())
+                && tail.find("\n\n").is_some_and(|p| tail[p + 2..].trim_start().starts_with(char::is_lowercase));
             let body_callout = (1..=3).contains(&trimmed_num.len())
                 && trimmed_num.bytes().all(|b| b.is_ascii_digit())
                 && {
@@ -566,7 +569,7 @@ fn past_lead_in(text: &str, mut start: usize, core_start: usize) -> usize {
                             && after.is_some_and(|c| c.is_whitespace() || matches!(c, '.' | ',' | ';' | ':' | '(' | '\u{201d}' | '"'))
                     })
                 };
-            an_mismatch || next_note || body_callout
+            an_mismatch || next_note || broken_sentence || body_callout
         };
         if !(number && after_word && !split_footnote)
             && (text[start + lead..].starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())

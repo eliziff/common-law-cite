@@ -200,7 +200,7 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
                 (holds_case(reason)
                     && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
                     || (auth == Authority::Case
-                        && matches!(reason, "reporter_grammar" | "za_reports_grammar" | "ng_part_reports_grammar")
+                        && matches!(reason, "reporter_grammar" | "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar")
                         && (block.span.start < anchor.span.start || anchor.span.end < block.span.end))
             }) && block.span.start <= anchor.span.start && end <= block.span.end
         }) {

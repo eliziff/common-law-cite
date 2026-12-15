@@ -494,10 +494,11 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar" | "foreign_court_grammar" => match reason {
+        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar" | "ph_statute_grammar" | "foreign_court_grammar" => match reason {
             "za_reports_grammar" => parse_za_reports(core),
             "ng_part_reports_grammar" => parse_ng_part_reports(core),
-            "in_reports_grammar" => parse_air(core, reason),
+            "in_reports_grammar" => parse_in_reports(core, reason),
+            "ph_statute_grammar" => parse_ph_statute(core, authority, reason),
             _ => parse_ecli(core, reason),
         }.or_else(|| Some(Reading::plain(authority, reason, relaxed))),
         // Forms that still read from core/registry in `read()`:
@@ -825,8 +826,20 @@ fn parse_ng_part_reports(core: &str) -> Option<Reading> {
     Some(report_caps_reading(&caps, "year", "ng_part_reports_grammar", "ng"))
 }
 
-/// Parse `AIR <year> <court> [page] <num>` (e.g. `AIR 2005 Ker. 115`, `AIR 2005 SC 115`).
-fn parse_air(core: &str, reason: &'static str) -> Option<Reading> {
+/// Parse `AIR <year> <court> [page] <num>` and `[(YYYY)] ILR [vol] <Court> <page>` reports.
+fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
+    if let Some(caps) = crate::text::re_static!(
+        r"^(?:\((?P<year>(?:18|19|20)\d{2})\)\s+)?I\.?L\.?R\.?\s+(?:\((?P<year2>(?:18|19|20)\d{2})\)\s+|(?P<vol>\d{1,4})\s+)?(?P<court>[A-Za-z. ]{2,16})\s+(?P<page>\d{1,5})$"
+    ).captures(core.trim()) {
+        let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
+        reading.fields.year = caps.name("year").or_else(|| caps.name("year2")).map(|m| m.as_str().to_owned());
+        reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
+        let court = caps.name("court")?.as_str().trim();
+        reading.fields.reporter = Some(format!("ILR {court}"));
+        reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+        reading.jurisdiction = Some("in".to_owned());
+        return Some(reading);
+    }
     let tokens: Vec<&str> = core.split_whitespace().collect();
     if tokens.len() < 4 || fold(tokens[0]) != "air" {
         return None;
@@ -858,6 +871,19 @@ fn parse_air(core: &str, reason: &'static str) -> Option<Reading> {
     reading.fields.court_text = Some(middle.join(" "));
     reading.fields.page = Some(page.to_owned());
     reading.jurisdiction = Some("in".to_owned());
+    Some(reading)
+}
+
+/// Parse numbered Philippine enactments (`Republic Act No. 3019`, `PD 478`, `E.O. No. 98`, `B.P. Blg. 129`, `C.A. No. 141`).
+fn parse_ph_statute(core: &str, authority: Authority, reason: &'static str) -> Option<Reading> {
+    let caps = crate::text::re_static!(
+        r"^(?P<series>R\.?A\.?|Republic\s+Act|E\.?O\.?|Executive\s+Order|P\.?D\.?|Presidential\s+Decree|B\.?P\.?|C\.?A\.?)\s*(?:Blg\.?\s*)?(?:No\.?\s*)?(?P<chapter>\d{1,6})(?:\s+of\s+(?P<year>(?:19|20)\d{2}))?$"
+    ).captures(core.trim())?;
+    let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);
+    reading.fields.series = caps.name("series").map(|m| m.as_str().to_owned());
+    reading.fields.chapter = caps.name("chapter").map(|m| m.as_str().to_owned());
+    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+    reading.jurisdiction = Some("ph".to_owned());
     Some(reading)
 }
 
@@ -894,7 +920,7 @@ fn parse_ecli(core: &str, reason: &'static str) -> Option<Reading> {
 
 pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
     if let Some(air_reason) = ["reporter_grammar", "in_reports_grammar"].into_iter().find(|&r| r == reason) {
-        if let Some(reading) = parse_air(core, air_reason) {
+        if let Some(reading) = parse_in_reports(core, air_reason) {
             return Some(reading);
         }
     }

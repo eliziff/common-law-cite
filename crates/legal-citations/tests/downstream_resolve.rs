@@ -1760,3 +1760,30 @@ fn iteration6_boundaries_divisions_and_pinpoints() {
     assert!(out.iter().any(|c| c.span.text == "http://section15.ca/blog/2008/03/14/womens_court/"), "{out:#?}");
     assert!(has("http://www.law.cornel.edu/background/insane/insanity.html", Some("Cornel Law, \u{2018}The Insanity Defence\u{2019}"), None), "{out:#?}");
 }
+
+#[test]
+fn iteration7_ph_statutes_ilr_ranges_and_parens() {
+    let text = concat!(
+        "Under the Anti-Graft and Corrupt Practices Act (Republic Act No. 3019) and PD 478. ",
+        "Also C.A. No. 141. ",
+        "Compare the German Criminal Code (GCC) (section 89a) and Directive (EU) 2017/541 (Article 9). ",
+        "See Empress (1908) ILR 30 All 525 at 533-534. ",
+        "Ibid [56-58].\n\n",
+        "The court may order the employer to make a 124 Ramsey Food Processing Pty Ltd v Tomlinson [2014] NSWCA 237 at [91].\n\npayment to or in respect of that person."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, style: Option<&str>, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Republic Act No. 3019", Some("Anti-Graft and Corrupt Practices Act"), None), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "PD 478" && c.format == Some(legal_citations::Format::StatuteVolume)), "{out:#?}");
+    assert!(has("German Criminal Code", None, Some("section 89a")), "{out:#?}");
+    assert!(has("Directive (EU) 2017/541", None, Some("Article 9")), "{out:#?}");
+    assert!(has("(1908) ILR 30 All 525", None, Some("at 533-534")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Ibid" && c.pinpoints.iter().any(|p| p.first == "56" && p.last.as_deref() == Some("58"))), "{out:#?}");
+    assert!(has("[2014] NSWCA 237", Some("Ramsey Food Processing Pty Ltd v Tomlinson"), Some("at [91]")), "{out:#?}");
+}

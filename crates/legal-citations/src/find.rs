@@ -436,7 +436,7 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
         Some(b'[') if air_core || bracket_year => { *core = open..close; (open, close) }
         // Strip stray `[` before `[(1964)...]` from `style` without changing `core` or `tail`.
         Some(b'[') if core_text.starts_with('(') => (open, core.end),
-        Some(b'(') if kind_reason == "cap_statute_grammar" => (open, close),
+        Some(b'(') if matches!(kind_reason, "cap_statute_grammar" | "ph_statute_grammar") => (open, close),
         Some(b'(') if !core_text.starts_with('(') && (kind_reason == "ca_statute_grammar" || air_core) => {
             *core = open..close;
             (open, close)
@@ -691,6 +691,7 @@ fn full_citation(
             post_citation: None,
             bare_page,
             oscola: false,
+            leg_parens: kind.is_legislation(),
             // An online work's pinpoint precedes its link: "(2022) at 2, 13 online: <...>".
             inner: (kind_reason == "online_grammar").then(|| {
                 online_inner.or_else(|| {
