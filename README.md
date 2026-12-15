@@ -1,9 +1,6 @@
 # common-law-cite
 
-A deterministic legal citation engine in Rust for common law legal texts.
-
-This engine is under development; the packages described below are not yet
-certified for release.
+A deterministic legal citation engine in Rust for common-law and mixed-jurisdiction legal texts.
 
 It finds citations, classifies them, parses their parts, groups parallel
 citations, resolves short forms, `supra`, `ibid`/`Id.` and case-name
@@ -12,7 +9,38 @@ citation guides (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`), links
 them to public sources (CanLII, Justice Laws, Find Case Law, legislation.gov.uk,
 AustLII, NZLII, SAFLII, HKLII, CourtListener) and annotates text or HTML.
 
-The US behavior is meant to be a superset of Free Law Project's
+`common-law-cite` covers 16 common-law and international jurisdictions out of the box
+(`au`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `my`, `ng`, `nz`, `ph`, `sg`, `uk`, `us`, `za`)
+with separate detection and resolution safety tiers (`safest`, `safe`, `moderate`, `aggressive`)
+and bindings for Rust, Python (abi3), WebAssembly/JS, and CLI.
+
+## Benchmarks
+
+### US-only comparison vs `eyecite`
+
+Measured on the same **30 clean public-domain and `CC BY 4.0` US legal documents** (`1.08 MB`, `3,903` gold citations; full extract + resolve):
+
+![US Benchmark: common-law-cite vs eyecite](docs/assets/us-vs-eyecite.svg)
+
+| Engine | Speed (extract + resolve) | Mention Precision | Mention Recall | Mention F1 | Resolution Accuracy |
+|---|---:|---:|---:|---:|---:|
+| **`common-law-cite` (`safe`)** | **1.80 MB/s** (`0.60s`, **29.7× faster**) | **97.40%** | **65.23%** | **78.13%** | **99.33%** (`590 / 4`) |
+| **`common-law-cite` (`moderate`)** | **1.30 MB/s** (`0.83s`, **21.5× faster**) | **96.97%** | **68.77%** | **80.47%** | **98.24%** (`613 / 11`) |
+| `eyecite` 2.7.8 (Python) | 0.061 MB/s (`17.80s`) | 96.69% | 48.65% | 64.73% | 88.12% (`267 / 36`) |
+
+### Multi-jurisdictional benchmark (16 jurisdictions)
+
+Evaluated on **476 openly licensed gold documents** (`73,818` citations across judgments, briefs/factums, reports, and law review articles; `2.26 MB/s` median Rust release throughput on `23.35 MB`):
+
+![Multi-Jurisdictional Benchmark (16 Jurisdictions)](docs/assets/jurisdiction-benchmark.svg)
+
+- **Mention detection (overlap matching):** **96.39%** precision / **70.83%** F1 in `safe` mode (**95.80%** precision / **74.18%** F1 in `moderate` mode). Overlap matching checks whether the parser found the citation without penalizing minor style/pinpoint boundary differences.
+- **Reference resolution (`ibid`, `Id.`, `supra`, short forms, bare names):** **98.96%** verified accuracy in `safe` mode (**7,717** right / **81** wrong) and **98.75%** in `moderate` mode (**9,140** right / **116** wrong).
+- Charts are regenerated from `gold-packets score`, `tools/eyecite-gold.py`, and `bench_us` using [`tools/render_benchmark_charts.py`](tools/render_benchmark_charts.py).
+
+## eyecite compatibility
+
+The US behavior is a superset of Free Law Project's
 [eyecite](https://github.com/freelawproject/eyecite): eyecite's own test suite
 is ported into the conformance suite, and a weekly job diffs the engine
 against the latest eyecite, reporters-db and courts-db.
@@ -256,7 +284,7 @@ The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs
 
 ## Public benchmark
 
-[`benchmarks/public/`](benchmarks/public/) contains a 4,096-document multi-jurisdictional evaluation corpus (`256` docs per jurisdiction across 16 jurisdictions, including a 256-document QC-verified sample). Upstream provenance, source attributions, and per-source licensure — including OGL / TNA Open Justice Licence, CC BY / CC BY-SA / CC BY-NC terms, Canadian court reproduction notices, and statutory public-domain bases — are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per document in `benchmarks/public/manifests/*.jsonl`.
+[`benchmarks/public/`](benchmarks/public/) contains **3,839 openly licensed, born-digital legal documents** across 16 jurisdictions (`476` currently annotated in `gold/version3`, expanding toward 64 per jurisdiction). Upstream provenance, source attributions, and per-document open licenses (public domain / statutory judgment exclusions, OGL v3.0, EU Open Data, `CC BY 4.0`, and disclosed `CC BY-SA 4.0`) are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per row in `benchmarks/public/manifests/*.jsonl`. Restricted-license documents (such as TNA Open Justice Licence or `CC BY-NC`/`ND` items) are excluded from the public repository and kept only in gitignored local storage for internal testing. Candidate manifests (`128` docs each) for 7 additional common-law and mixed jurisdictions (`sct`, `nir`, `lk`, `tz`, `mw`, `vu`, `bd`) are tracked separately in [`benchmarks/public/manifests-expansion/`](benchmarks/public/manifests-expansion/).
 
 ## License
 

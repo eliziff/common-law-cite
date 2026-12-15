@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="460" viewBox="0 0 980 460" role="img" aria-labelledby="title" font-family="system-ui, Segoe UI, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<title id="title">US Benchmark: common-law-cite vs eyecite</title>
+<rect x=".5" y=".5" width="979" height="459" rx="15" fill="#ffffff" stroke="#d0d7de"/>
+<text x="28" y="40" font-size="23" font-weight="700" fill="#0f172a" text-anchor="start">US Benchmark: common-law-cite vs eyecite</text>
+<text x="28" y="65" font-size="14" font-weight="400" fill="#475569" text-anchor="start">30 documents   ·   1.08 MB   ·   3,903 gold citations   ·   eyecite 2.7.8</text>
+<rect x="28" y="83" width="924.000" height="1" rx="0" fill="#e2e8f0"/>
+<rect x="438" y="100" width="1.000" height="297" rx="0" fill="#e2e8f0"/>
+<text x="28" y="116" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">Throughput</text>
+<text x="28" y="137" font-size="13" font-weight="400" fill="#475569" text-anchor="start">MB/s, extract + resolve</text>
+<text x="415" y="137" font-size="12" font-weight="500" fill="#475569" text-anchor="end">Median time</text>
+<text x="28" y="169" font-size="14" font-weight="600" fill="#0f172a" text-anchor="start">common-law-cite (safe)</text>
+<text x="415" y="169" font-size="13" font-weight="500" fill="#475569" text-anchor="end">0.60s</text>
+<rect x="28" y="180" width="252.000" height="14" rx="2" fill="#e2e8f0"/>
+<rect x="28" y="180" width="252.000" height="14" rx="2" fill="#2563eb"/>
+<text x="415" y="192" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">1.80 MB/s</text>
+<text x="28" y="234" font-size="14" font-weight="600" fill="#0f172a" text-anchor="start">common-law-cite (moderate)</text>
+<text x="415" y="234" font-size="13" font-weight="500" fill="#475569" text-anchor="end">0.83s</text>
+<rect x="28" y="245" width="252.000" height="14" rx="2" fill="#e2e8f0"/>
+<rect x="28" y="245" width="182.725" height="14" rx="2" fill="#0d9488"/>
+<text x="415" y="257" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">1.30 MB/s</text>
+<text x="28" y="299" font-size="14" font-weight="600" fill="#0f172a" text-anchor="start">eyecite</text>
+<text x="415" y="299" font-size="13" font-weight="500" fill="#475569" text-anchor="end">17.80s</text>
+<rect x="28" y="310" width="252.000" height="14" rx="2" fill="#e2e8f0"/>
+<rect x="28" y="310" width="8.498" height="14" rx="2" fill="#94a3b8"/>
+<text x="415" y="322" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">0.061 MB/s</text>
+<rect x="28" y="350" width="387.000" height="40" rx="20" fill="#eff6ff"/>
+<text x="221" y="375" font-size="15" font-weight="700" fill="#2563eb" text-anchor="middle">Safe tier · 29.7× faster than eyecite</text>
+<text x="462" y="116" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">Accuracy on US Gold (%)</text>
+<rect x="462" y="129" width="10.000" height="10" rx="2" fill="#2563eb"/>
+<text x="478" y="139" font-size="13" font-weight="500" fill="#475569" text-anchor="start">Safe</text>
+<rect x="550" y="129" width="10.000" height="10" rx="2" fill="#0d9488"/>
+<text x="566" y="139" font-size="13" font-weight="500" fill="#475569" text-anchor="start">Moderate</text>
+<rect x="675" y="129" width="10.000" height="10" rx="2" fill="#94a3b8"/>
+<text x="691" y="139" font-size="13" font-weight="500" fill="#475569" text-anchor="start">eyecite</text>
+<text x="462" y="163" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">Mention Precision</text>
+<rect x="462" y="170" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="170" width="257.136" height="7" rx="2" fill="#2563eb"/>
+<text x="792" y="178" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">97.40%</text>
+<rect x="462" y="184" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="184" width="256.001" height="7" rx="2" fill="#0d9488"/>
+<text x="792" y="192" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">96.97%</text>
+<rect x="462" y="198" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="198" width="255.262" height="7" rx="2" fill="#94a3b8"/>
+<text x="792" y="206" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">96.69%</text>
+<text x="462" y="226" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">Mention Recall</text>
+<rect x="462" y="233" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="233" width="172.207" height="7" rx="2" fill="#2563eb"/>
+<text x="792" y="241" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">65.23%</text>
+<rect x="462" y="247" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="247" width="181.553" height="7" rx="2" fill="#0d9488"/>
+<text x="792" y="255" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">68.77%</text>
+<rect x="462" y="261" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="261" width="128.436" height="7" rx="2" fill="#94a3b8"/>
+<text x="792" y="269" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">48.65%</text>
+<text x="462" y="289" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">Mention F1</text>
+<rect x="462" y="296" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="296" width="206.263" height="7" rx="2" fill="#2563eb"/>
+<text x="792" y="304" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">78.13%</text>
+<rect x="462" y="310" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="310" width="212.441" height="7" rx="2" fill="#0d9488"/>
+<text x="792" y="318" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">80.47%</text>
+<rect x="462" y="324" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="324" width="170.887" height="7" rx="2" fill="#94a3b8"/>
+<text x="792" y="332" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">64.73%</text>
+<text x="462" y="352" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">Resolution Accuracy</text>
+<text x="805" y="352" font-size="12" font-weight="500" fill="#475569" text-anchor="start">Right / wrong</text>
+<text x="805" y="367" font-size="12" font-weight="400" fill="#475569" text-anchor="start">(590/4)</text>
+<rect x="462" y="359" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="359" width="262.231" height="7" rx="2" fill="#2563eb"/>
+<text x="792" y="367" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">99.33%</text>
+<text x="805" y="381" font-size="12" font-weight="400" fill="#475569" text-anchor="start">(613/11)</text>
+<rect x="462" y="373" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="373" width="259.354" height="7" rx="2" fill="#0d9488"/>
+<text x="792" y="381" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">98.24%</text>
+<text x="805" y="395" font-size="12" font-weight="400" fill="#475569" text-anchor="start">(267/36)</text>
+<rect x="462" y="387" width="264.000" height="7" rx="2" fill="#e2e8f0"/>
+<rect x="462" y="387" width="232.637" height="7" rx="2" fill="#94a3b8"/>
+<text x="792" y="395" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">88.12%</text>
+<rect x="28" y="413" width="924.000" height="1" rx="0" fill="#e2e8f0"/>
+<text x="28" y="440" font-size="12" font-weight="400" fill="#475569" text-anchor="start">Mentions matched by overlap on identical public-domain or CC-BY US documents with clean text. Resolution uses verified antecedents.</text>
+</svg>
