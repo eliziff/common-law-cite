@@ -1047,15 +1047,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     if target.is_some() {
                         (target, "short_form", None)
                     } else {
-                        let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
-                        if authority.is_some() {
-                            (authority.map(Target::Authority), reason, None)
-                        } else if matches!(reason, "no_match" | "ambiguous_name") {
-                            let (intro, intro_reason, note) = self.resolve_named_leg_intro(position, "short_form_unmatched");
-                            (intro, intro_reason, note)
-                        } else {
-                            (None, "short_form_unmatched", None)
-                        }
+                        self.resolve_named_reference(position, &history.records, Some("short_form_unmatched"))
                     }
                 }
                 Form::Reference if is_bare_locator(citation) => {
@@ -1066,14 +1058,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     let (authority, reason) = self.resolve_bare_legislation(position);
                     (authority.map(Target::Authority), reason, None)
                 }
-                Form::Reference => {
-                    let (authority, reason) = self.by_name(position, reference_name(citation), &history.records);
-                    if authority.is_some() || !matches!(reason, "no_match" | "ambiguous_name") {
-                        (authority.map(Target::Authority), reason, None)
-                    } else {
-                        self.resolve_named_leg_intro(position, reason)
-                    }
-                }
+                Form::Reference => self.resolve_named_reference(position, &history.records, None),
                 Form::Short => {
                     let (authority, reason) = self.short(position, &history.records, *previous);
                     (authority.map(Target::Authority), reason, None)
@@ -1256,6 +1241,17 @@ impl<'a, 't> Resolver<'a, 't> {
                         && !has_intervening_named_statute(between, citation.pinpoints.first().map(|p| p.kind))
                 }),
             _ => false,
+        }
+    }
+
+    fn resolve_named_reference(&mut self, position: usize, records: &[ReferenceSource], unmatched: Option<&'static str>) -> Found {
+        let (authority, reason) = self.by_name(position, reference_name(&self.citations[position]), records);
+        if authority.is_some() {
+            (authority.map(Target::Authority), reason, None)
+        } else if matches!(reason, "no_match" | "ambiguous_name") {
+            self.resolve_named_leg_intro(position, unmatched.unwrap_or(reason))
+        } else {
+            (None, unmatched.unwrap_or(reason), None)
         }
     }
 
@@ -1469,7 +1465,6 @@ impl<'a, 't> Resolver<'a, 't> {
         let candidate = &self.citations[candidate_pos];
         let is_bare_act = has_reason(reference, "bare_act_reference");
         if !is_bare_act && !has_reason(reference, "bare_provision_reference") { return true; }
-        let has = |w: &str| citation_title_has_any(candidate, &[w]);
         if is_bare_act {
             let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
             let noun = raw_noun.trim_end_matches(|c: char| !c.is_alphabetic());
@@ -1477,30 +1472,24 @@ impl<'a, 't> Resolver<'a, 't> {
             let Some(slot) = buf.get_mut(..noun.len()) else { return true };
             slot.copy_from_slice(noun.as_bytes());
             slot.make_ascii_lowercase();
-            return match &*slot {
-                b"constitution" => has("constitution"),
-                b"charter" => citation_title_has_any(candidate, &["charter", "charte"]),
-                b"treaty" => candidate.authority == Authority::Treaty || has("treaty"),
-                b"convention" | b"covenant" | b"protocol" => has(std::str::from_utf8(slot).unwrap_or("")),
-                b"regulation" | b"regulations" => candidate.authority == Authority::Regulation
-                    || citation_title_has_any(candidate, &["regulation", "regulations"]),
-                b"rule" | b"rules" => candidate.authority == Authority::CourtRule
-                    || citation_title_has_any(candidate, &["rule", "rules"]),
-                b"ordinance" => citation_title_has_any(candidate, &["ordinance", "ordinances"]),
-                b"code" => candidate.format == Some(Format::Code) || has("code"),
-                b"directive" => has("directive"),
-                b"act" | b"statute" | b"law" => candidate.authority == Authority::Statute
-                    && !citation_title_has_any(candidate, &["directive", "regulation", "regulations", "rule", "rules"]),
-                _ => true,
-            };
+            let lower = std::str::from_utf8(slot).unwrap_or("");
+            return candidate_matches_leg_noun(candidate, lower, false).unwrap_or(true);
         }
         if reference.span.text.trim_start().get(..3).is_some_and(|h| h.eq_ignore_ascii_case("reg"))
-            && !(candidate.authority == Authority::Regulation
-                || citation_title_has_any(candidate, &["regulation", "regulations"]))
+            && !candidate_matches_leg_noun(candidate, "regulation", false).unwrap_or(false)
         {
             return false;
         }
         reference.pinpoints.first().is_none_or(|pin| self.citation_fits(pin, candidate, true))
+    }
+
+    pub(super) fn authority_words(&self, auth: usize) -> std::collections::HashSet<String> {
+        let fallback_pos = self.positions.get(&auth).copied();
+        let members = self.authority_members.get(&auth).map(Vec::as_slice)
+            .unwrap_or_else(|| fallback_pos.as_slice());
+        members.iter()
+            .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
+            .flatten().flat_map(words).collect()
     }
 
     /// Whether text before `before_pos` (outside occurrences belonging to `only`) names a
@@ -1518,14 +1507,31 @@ impl<'a, 't> Resolver<'a, 't> {
             .filter(|&(idx, c)| !self.in_authority_list.contains(&c.index) && (c.index == only || self.belongs_to_authority(idx, only)))
             .map(|(_, c)| (c.full_span.start.min(c.span.start), cite_end(c)))
             .collect();
-        let fallback_pos = self.positions.get(&only).copied();
-        let member_positions = self.authority_members.get(&only).map(Vec::as_slice)
-            .unwrap_or_else(|| fallback_pos.as_slice());
-        let only_words: std::collections::HashSet<String> = member_positions.iter()
-            .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
-            .flatten().flat_map(words).collect();
+        let only_words = self.authority_words(only);
         named_statute_words_outside(prefix, pin_kind, ref_noun, &only_spans, &only_words)
     }
+}
+
+/// Whether `candidate` matches a lowercased legislative noun (`"act"`, `"regulations"`, `"code"`, …);
+/// returns `None` for unrecognized nouns so callers can choose open vs strict fallback.
+pub(super) fn candidate_matches_leg_noun(candidate: &Citation, noun: &str, exclude_plural_acts: bool) -> Option<bool> {
+    let has = |w: &str| citation_title_has_any(candidate, &[w]);
+    Some(match noun {
+        "constitution" => candidate.authority == Authority::Constitution || has("constitution"),
+        "charter" | "charte" => citation_title_has_any(candidate, &["charter", "charte"]),
+        "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
+        "convention" | "covenant" | "protocol" | "directive" | "bill" | "order" => has(noun),
+        "regulation" | "regulations" => candidate.authority == Authority::Regulation
+            || citation_title_has_any(candidate, &["regulation", "regulations"]),
+        "rule" | "rules" => candidate.authority == Authority::CourtRule
+            || citation_title_has_any(candidate, &["rule", "rules"]),
+        "ordinance" => citation_title_has_any(candidate, &["ordinance", "ordinances"]),
+        "code" => candidate.format == Some(Format::Code) || has("code"),
+        "act" | "statute" | "law" => candidate.authority == Authority::Statute
+            && !citation_title_has_any(candidate, &["directive", "regulation", "regulations", "rule", "rules"])
+            && (!exclude_plural_acts || !has("acts")),
+        _ => return None,
+    })
 }
 
 #[inline]

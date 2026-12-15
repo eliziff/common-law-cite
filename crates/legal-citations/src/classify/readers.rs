@@ -26,6 +26,10 @@ fn group(captures: &Captures<'_>, name: &str) -> Option<String> {
     trim_nonempty(captures.name(name).map(|m| m.as_str()))
 }
 
+fn first_group(get: &impl Fn(&str) -> Option<String>, names: &[&str]) -> Option<String> {
+    names.iter().find_map(|name| get(name))
+}
+
 fn with_whole<T>(
     pattern: &CompiledEcmascriptGrammar,
     core: &str,
@@ -208,21 +212,12 @@ fn treaty(core: &str) -> Option<Reading> {
 
 fn unreported_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
     let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "unreported_grammar");
-    reading.fields.year = get("year")
-        .or_else(|| get("bare_year"))
-        .or_else(|| get("hr_year"));
-    reading.fields.month = get("month").or_else(|| get("bare_month"));
-    reading.fields.day = get("day").or_else(|| get("bare_day"));
-    reading.fields.place = get("place").or_else(|| get("city"));
-    reading.fields.docket = get("docket")
-        .or_else(|| get("fed_docket"))
-        .or_else(|| get("city_docket"));
-    reading.court = get("court")
-        .or_else(|| get("court_after"))
-        .or_else(|| get("court_code"))
-        .or_else(|| get("bare_court"))
-        .or_else(|| get("city_court"))
-        .or_else(|| get("hr_court"));
+    reading.fields.year = first_group(get, &["year", "bare_year", "hr_year"]);
+    reading.fields.month = first_group(get, &["month", "bare_month"]);
+    reading.fields.day = first_group(get, &["day", "bare_day"]);
+    reading.fields.place = first_group(get, &["place", "city"]);
+    reading.fields.docket = first_group(get, &["docket", "fed_docket", "city_docket"]);
+    reading.court = first_group(get, &["court", "court_after", "court_code", "bare_court", "city_court", "hr_court"]);
     reading
 }
 
@@ -349,10 +344,10 @@ pub(crate) fn from_form(
         }
         "court_file_grammar" if form_id == "cite.ca.court-file" => {
             let mut reading = Reading::new(Authority::Case, Some(Format::Docket), "court_file_grammar");
-            reading.fields.docket = [
+            reading.fields.docket = first_group(&get, &[
                 "docket", "commercial_docket", "tribunal_docket", "fc_docket", "action_docket",
                 "estate_docket", "auc_docket", "soquij", "decision", "order_docket", "oipc_order",
-            ].into_iter().find_map(&get);
+            ]);
             reading.jurisdiction = Some("ca".to_owned());
             Some(reading)
         }
@@ -422,15 +417,14 @@ pub(crate) fn from_form(
                 Reading::new(Authority::ParliamentaryPaper, Some(Format::Publication), "westminster_grammar")
             };
             let fields = &mut reading.fields;
-            fields.body = get("house").or_else(|| get("chamber")).or_else(|| get("paper_house"));
-            fields.volume = get("volume").or_else(|| get("nz_volume"));
-            fields.page = get("column").or_else(|| get("nz_page"));
-            fields.series = get("command_series").or_else(|| get("nz_record"));
-            fields.number = get("command_number").or_else(|| get("paper_number"));
+            fields.body = first_group(&get, &["house", "chamber", "paper_house"]);
+            fields.volume = first_group(&get, &["volume", "nz_volume"]);
+            fields.page = first_group(&get, &["column", "nz_page"]);
+            fields.series = first_group(&get, &["command_series", "nz_record"]);
+            fields.number = first_group(&get, &["command_number", "paper_number"]);
             fields.session = get("paper_session");
             fields.year = get("command_year")
-                .or_else(|| get("sitting").as_deref().and_then(last_year))
-                .or_else(|| get("au_sitting").as_deref().and_then(last_year));
+                .or_else(|| first_group(&get, &["sitting", "au_sitting"]).as_deref().and_then(last_year));
             Some(reading)
         }
         "parliamentary_grammar" => {
@@ -511,13 +505,10 @@ fn book_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
     fields.page = get("first_page");
     fields.place = get("place");
     let city_comma = get("city_comma_imprint");
-    let imprint = get("imprint")
-        .or_else(|| get("edition_imprint"))
-        .or_else(|| get("publisher_imprint"))
-        .or_else(|| city_comma.clone())
-        .or_else(|| get("bare_ed_imprint"))
-        .or_else(|| get("bb_book_imprint"))
-        .or_else(|| get("year_press_imprint"));
+    let imprint = first_group(get, &[
+        "imprint", "edition_imprint", "publisher_imprint", "city_comma_imprint",
+        "bare_ed_imprint", "bb_book_imprint", "year_press_imprint",
+    ]);
     if let Some(imprint) = imprint {
         fields.year = last_year(&imprint);
         if let Some((city, rest)) = city_comma.as_deref().and_then(|raw| raw.split_once(',')) {
@@ -614,12 +605,11 @@ pub(crate) fn us_code_fields(captures: &Captures<'_>) -> Option<Reading> {
 }
 
 fn journal_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
-    let first = |names: &[&str]| names.iter().find_map(|name| get(name));
     let fields = Fields {
-        year: first(&["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]),
-        volume: first(&["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]),
-        reporter: first(&["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]),
-        page: first(&["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]),
+        year: first_group(get, &["year", "unpaged_year", "open_year", "late_year", "hybrid_year", "vancouver_year"]),
+        volume: first_group(get, &["volume", "unpaged_volume", "open_volume", "bare_volume", "late_volume", "hybrid_volume", "vancouver_vol", "postyear_vol"]),
+        reporter: first_group(get, &["journal", "unpaged_journal", "open_journal", "bare_journal", "late_journal", "hybrid_journal", "vancouver_journal", "postyear_journal"]),
+        page: first_group(get, &["page", "bare_page", "late_page", "hybrid_page", "vancouver_page", "postyear_page"]),
         ..Fields::default()
     };
     let has_issue = get("issue").is_some() || get("bare_issue").is_some();

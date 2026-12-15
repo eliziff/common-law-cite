@@ -1021,22 +1021,6 @@ impl<'a, 't> Resolver<'a, 't> {
             .filter(|w| !matches!(*w, "the" | "of" | "in" | "no") && !w.bytes().all(|b| b.is_ascii_digit()))
             .collect();
         let [noun] = core.as_slice() else { return UniqueAuth::None };
-        let matches_noun = |c: &Citation| match *noun {
-            "act" | "statute" | "law" => c.authority == crate::Authority::Statute
-                && !citation_title_has_any(c, &["acts", "directive", "regulation", "regulations", "rule", "rules"]),
-            "regulation" | "regulations" => c.authority == crate::Authority::Regulation
-                || citation_title_has_any(c, &["regulation", "regulations"]),
-            "rule" | "rules" => c.authority == crate::Authority::CourtRule
-                || citation_title_has_any(c, &["rule", "rules"]),
-            "order" => citation_title_has_any(c, &["order"]),
-            "ordinance" => citation_title_has_any(c, &["ordinance", "ordinances"]),
-            "code" => c.format == Some(crate::Format::Code) || citation_title_has_any(c, &["code"]),
-            "constitution" => c.authority == crate::Authority::Constitution || citation_title_has_any(c, &["constitution"]),
-            "charter" | "charte" => citation_title_has_any(c, &["charter", "charte"]),
-            "directive" => citation_title_has_any(c, &["directive"]),
-            "bill" => citation_title_has_any(c, &["bill"]),
-            _ => false,
-        };
         let has_year = |c: &Citation| {
             c.fields.year_number.and_then(|y| u16::try_from(y).ok()) == Some(*year)
                 || explicit_years(&c.span.text).contains(year)
@@ -1046,31 +1030,27 @@ impl<'a, 't> Resolver<'a, 't> {
             candidates.iter().copied()
                 .filter(|&(_, other)| {
                     let c = &self.citations[other];
-                    c.authority.is_legislation() && has_year(c) && matches_noun(c)
+                    c.authority.is_legislation() && has_year(c)
+                        && super::candidate_matches_leg_noun(c, noun, true).unwrap_or(false)
                 })
                 .map(|(auth, _)| auth),
         );
         let UniqueAuth::One(auth) = found else { return found };
-        // Guard against an earlier unparsed statute of the same year and noun in the prefix
-        // (e.g. another "… Act, 1935" or "… Rules, 1965" cited without formal chapter/number).
+        // Guard against an earlier unparsed statute of the same year and noun in the prefix.
         if let Some(prefix) = self.text.and_then(|t| t.get(..self.citations[position].span.start)) {
             let year_str = year.to_string();
-            let auth_words: std::collections::HashSet<String> = self.authority_members.get(&auth)
-                .into_iter().flatten()
-                .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
-                .flatten().flat_map(words).collect();
+            let auth_words = self.authority_words(auth);
             let mut off = 0usize;
             while let Some(rel) = prefix[off..].find(&year_str) {
                 let at = off + rel;
                 let before = &prefix[crate::text::window_start(prefix, at, 48)..at];
                 let mut toks = before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).rev();
-                let maybe_noun = toks.next().filter(|w| w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no")).and_then(|_| toks.next())
-                    .or_else(|| before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).next_back());
+                let maybe_noun = match toks.next() {
+                    Some(w) if w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no") => toks.next(),
+                    other => other,
+                };
                 if maybe_noun.is_some_and(|w| w.eq_ignore_ascii_case(noun)) {
-                    let prev_cap = before.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).rev()
-                        .skip_while(|w| w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no") || w.eq_ignore_ascii_case(noun))
-                        .next();
-                    if let Some(cap) = prev_cap {
+                    if let Some(cap) = toks.find(|w| !(w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no") || w.eq_ignore_ascii_case(noun))) {
                         if cap.len() >= 3 && cap.as_bytes()[0].is_ascii_uppercase()
                             && !matches!(cap, "The" | "This" | "That" | "Said" | "Same" | "Amended" | "Principal")
                             && !auth_words.contains(&cap.to_ascii_lowercase())
