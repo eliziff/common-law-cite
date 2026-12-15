@@ -291,12 +291,11 @@ pub(super) fn statute_title_start(text: &str, mut start: usize, core_start: usiz
         "Was ", "Is ", "Are ", "If ", "Although ", "Because ", "Since ", "While ", "Until ",
         "Unless ", "Whereas ", "Given ", "Having ",
     ] {
-        if text[work..core_start].starts_with(prefix)
-            && text[work + prefix.len()..core_start]
-                .split_whitespace()
-                .next()
-                .is_some_and(|w| w.eq_ignore_ascii_case("the"))
-        {
+        if text[work..core_start].starts_with(prefix) && {
+            let after = &text[work + prefix.len()..core_start];
+            after.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("the"))
+                || STATUTE_PART.find_screened(after).is_some_and(|m| m.start() == 0)
+        } {
             work += prefix.len();
             break;
         }

@@ -451,7 +451,7 @@
     },
     {
       "id": "style.statute-part",
-      "pattern": "^(?:(?:(?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth)\\s+Schedule|(?:Division|Part|Schedule|Section|Article|Rule)\\s+(?:[IVXLC]+|\\d+[A-Z]*(?:\\.\\d+)?(?:\\([a-zA-Z0-9]+\\))*))\\s+of\\s+(?:the\\s+)?)+",
+      "pattern": "^(?:(?:(?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth)\\s+Schedule|(?:Division|Part|Chapter|Title|Schedule|Appendix|Annex|Section|Subsection|Article|Clause|Rule|Regulation|Order)\\s+(?:[IVXLC]+|\\d+[A-Z]*(?:\\.\\d+)?(?:\\([a-zA-Z0-9]+\\))*))\\s+(?:of|to)\\s+(?:the\\s+)?)+",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from filed Alberta briefs: the section or other subdivision of an Act a sentence names before the Act's title ('Division I of Part III of the Bankruptcy and Insolvency Act', 'Part III of the Bankruptcy and Insolvency Act') is no part of the title.",

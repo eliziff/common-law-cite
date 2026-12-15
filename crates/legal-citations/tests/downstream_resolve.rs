@@ -2271,3 +2271,26 @@ fn iteration20_et_seq_oscola_and_paren_cite_pin() {
     assert!(out.iter().any(|c| c.span.text == "(note 1 above)" && c.fields.note == Some(1) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("at 41")), "{out:#?}");
     assert!(out.iter().any(|c| c.span.text == "Supra n.7" && c.fields.note == Some(7) && c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) == Some("pp. 61-63")), "{out:#?}");
 }
+
+#[test]
+fn iteration21_op_cit_loc_cit_title_appendix_amend() {
+    let text = concat!(
+        "See Title II of Regulation No 1408/71 and Title VII of the Civil Rights Act 1964.\n",
+        "Under Appendix I to the Companies Act 2006, and Constitution Act 1982, amend. XVII, cl. 1.\n",
+        "In Zamir v. Secretary of State [1980] AC 930, the court reasoned otherwise. Compare Zamir v. Secretary of State, loc. cit.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Regulation No 1408/71", Some("Title II")), "{out:#?}");
+    assert!(has("Civil Rights Act 1964", Some("Title VII")), "{out:#?}");
+    assert!(has("Companies Act 2006", Some("Appendix I")), "{out:#?}");
+    assert!(has("Constitution Act 1982", Some("amend. XVII, cl. 1")), "{out:#?}");
+    let zamir = out.iter().find(|c| c.span.text == "[1980] AC 930").expect("Zamir");
+    let loc = out.iter().find(|c| c.span.text == "loc. cit.").expect("loc. cit.");
+    assert_eq!(loc.antecedent, Some(zamir.index), "{out:#?}");
+}
