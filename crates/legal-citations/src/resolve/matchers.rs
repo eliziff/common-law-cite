@@ -80,7 +80,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let named = || {
             let hint = short_forms::reading_hints(text).into_iter().next().unwrap_or_default();
             match short_forms::resolve_name(&hint, registry) {
-                (Some(target), "exact_sf" | "token_sf" | "bracket_definition") => Some(target),
+                (Some(target), "exact_sf" | "bracket_definition") => Some(target),
                 _ => None,
             }
         };

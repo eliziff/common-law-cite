@@ -1278,6 +1278,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let first_cite = &self.citations[first_pos];
         let (ref_years, first_years) = (matchers::explicit_years(&citation.span.text), matchers::explicit_years(&first_cite.span.text));
         let ok = (ref_years.is_empty() || first_years.is_empty() || ref_years.iter().any(|y| first_years.contains(y)))
+            && same_prov_family(citation, first_cite)
             && citation.pinpoints.first().is_none_or(|p| self.citation_fits(p, first_cite, true))
             && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), style_text);
         if ok { (Some(Target::Authority(first_idx)), "named_legislation_first", None) } else { (None, reason, None) }
@@ -1313,14 +1314,26 @@ impl<'a, 't> Resolver<'a, 't> {
         // Safe resolution handles unambiguous single-authority bare Act references;
         // proximity/frequency inference across multiple statutes requires principal_statute.
         if is_bare_prov && !self.linking.principal_statute { return (None, "no_match"); }
+        let pin_kind = citation.pinpoints.first().map(|p| p.kind);
+        let ref_noun = citation.span.text.split_whitespace().last();
+        let ref_noun_clean = ref_noun
+            .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
+        let bare_foundational_key = match ref_noun_clean.as_deref() {
+            Some("constitution") => Some("constitution"),
+            Some("charter") => Some("charter"),
+            _ => None,
+        };
+        let has_bare_foundational = bare_foundational_key.is_some_and(|k| self.bare_foundational_intros.contains_key(k));
         let mut matching_authorities: std::collections::BTreeSet<usize> = self.done_leg_full.iter().copied()
             .filter(|&other| self.citations[other].span.start < citation.span.start
                 && self.resolved[other].is_some() && self.legislation_fits(citation, other))
             .map(|other| self.full_authority[other]).collect();
         // Also include undated named legislative introductions (e.g. "Constitution of Kenya" for
         // "the Constitution", "European Convention on Human Rights" for "the Convention",
-        // "Penal Code" for "the Code") when they fit the bare noun.
-        if !is_bare_prov {
+        // "Penal Code" for "the Code") when they fit the bare noun — unless a standalone bare
+        // Constitution/Charter was already introduced earlier (so a later "Quebec Charter" or
+        // "African Charter" does not hijack bare "the Charter").
+        if !is_bare_prov && !has_bare_foundational {
             for &(intro_idx, intro_pos) in self.named_leg_intros.values() {
                 if self.citations[intro_pos].span.start < citation.span.start
                     && self.legislation_fits(citation, intro_pos)
@@ -1329,10 +1342,6 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        let pin_kind = citation.pinpoints.first().map(|p| p.kind);
-        let ref_noun = citation.span.text.split_whitespace().last();
-        let ref_noun_clean = ref_noun
-            .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
         let is_foundational = matches!(
             ref_noun_clean.as_deref(),
             Some("constitution" | "charter" | "convention" | "covenant" | "treaty")
@@ -1342,30 +1351,20 @@ impl<'a, 't> Resolver<'a, 't> {
             // with no earlier formal/named counterpart in the document: link repeats to first mention
             // provided no distinct named Constitution/Charter appears earlier in the text.
             if !is_bare_prov && !is_demonstrative && !self.in_authority_list.contains(&citation.index) {
-                let key = match ref_noun_clean.as_deref() {
-                    Some("constitution") => Some("constitution"),
-                    Some("charter") => Some("charter"),
-                    _ => None,
-                };
-                if let Some(key) = key {
-                    let prefix = self.text.and_then(|t| t.get(..citation.span.start)).unwrap_or("");
-                    let no_conflict = !named_statute_words_outside(
-                        prefix, pin_kind, ref_noun, &[], &std::collections::HashSet::new(),
-                    );
-                    if no_conflict {
-                        if let Some(&(first_idx, first_pos)) = self.bare_foundational_intros.get(key) {
-                            let first_cite = &self.citations[first_pos];
-                            let same_prov_family = match (citation.pinpoints.first().map(|p| p.kind), first_cite.pinpoints.first().map(|p| p.kind)) {
-                                (Some(PinpointKind::Article), Some(PinpointKind::Section | PinpointKind::Subsection))
-                                | (Some(PinpointKind::Section | PinpointKind::Subsection), Some(PinpointKind::Article)) => false,
-                                _ => true,
-                            };
-                            let loc_ok = same_prov_family && citation.pinpoints.first()
-                                .is_none_or(|p| self.citation_fits(p, first_cite, true));
-                            if loc_ok && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), key) {
-                                return (Some(first_idx), "foundational_legislation_first");
-                            }
-                        } else {
+                if let Some(key) = bare_foundational_key {
+                    if let Some(&(first_idx, first_pos)) = self.bare_foundational_intros.get(key) {
+                        let first_cite = &self.citations[first_pos];
+                        let loc_ok = same_prov_family(citation, first_cite) && citation.pinpoints.first()
+                            .is_none_or(|p| self.citation_fits(p, first_cite, true));
+                        if loc_ok && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), key) {
+                            return (Some(first_idx), "foundational_legislation_first");
+                        }
+                    } else {
+                        let prefix = self.text.and_then(|t| t.get(..citation.span.start)).unwrap_or("");
+                        let no_conflict = !named_statute_words_outside(
+                            prefix, pin_kind, ref_noun, &[], &std::collections::HashSet::new(),
+                        );
+                        if no_conflict {
                             self.bare_foundational_intros.insert(key, (citation.index, position));
                         }
                     }
@@ -1517,7 +1516,7 @@ impl<'a, 't> Resolver<'a, 't> {
 pub(super) fn candidate_matches_leg_noun(candidate: &Citation, noun: &str, exclude_plural_acts: bool) -> Option<bool> {
     let has = |w: &str| citation_title_has_any(candidate, &[w]);
     Some(match noun {
-        "constitution" => candidate.authority == Authority::Constitution || has("constitution"),
+        "constitution" => has("constitution"),
         "charter" | "charte" => citation_title_has_any(candidate, &["charter", "charte"]),
         "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
         "convention" | "covenant" | "protocol" | "directive" | "bill" | "order" => has(noun),
@@ -1546,6 +1545,15 @@ fn is_bare_ref(c: &Citation) -> bool {
 fn cite_end(c: &Citation) -> usize { c.full_span.end.max(c.span.end) }
 
 #[inline]
+fn same_prov_family(a: &Citation, b: &Citation) -> bool {
+    !matches!(
+        (a.pinpoints.first().map(|p| p.kind), b.pinpoints.first().map(|p| p.kind)),
+        (Some(PinpointKind::Article), Some(PinpointKind::Section | PinpointKind::Subsection))
+            | (Some(PinpointKind::Section | PinpointKind::Subsection), Some(PinpointKind::Article))
+    )
+}
+
+#[inline]
 fn written_text(c: &Citation) -> &str {
     if c.full_span.text.is_empty() { &c.span.text } else { &c.full_span.text }
 }
@@ -1570,14 +1578,15 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
     }
     let ws = names::words(trimmed);
     if ws.len() < 2 { return None; }
-    // Subdivision phrases ("Sixth Schedule to the Constitution", "Part IV of the Act")
-    // locate a part of another instrument rather than naming a distinct statute.
-    if ws.windows(2).any(|pair| {
-        matches!(pair[1].as_str(), "to" | "of")
-            && matches!(pair[0].as_str(),
-                "schedule" | "schedules" | "part" | "parts" | "chapter" | "chapters"
-                    | "division" | "subdivision" | "appendix" | "annex" | "annexure" | "preamble")
-    }) {
+    // Subdivision phrases ("Sixth Schedule to the Constitution", "Chapter XXI of the Sanitation Code",
+    // "Part IV of the Act") locate a part of another instrument rather than naming a distinct statute.
+    let is_subdiv = |w: &str| matches!(w,
+        "schedule" | "schedules" | "part" | "parts" | "chapter" | "chapters"
+            | "division" | "subdivision" | "appendix" | "annex" | "annexure" | "preamble"
+    );
+    if ws.windows(2).any(|pair| matches!(pair[1].as_str(), "to" | "of") && is_subdiv(&pair[0]))
+        || (is_subdiv(&ws[0]) && ws[1..].iter().any(|w| matches!(w.as_str(), "to" | "of")))
+    {
         return None;
     }
     let is_leg_noun = |w: &str| matches!(w,

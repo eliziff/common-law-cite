@@ -453,8 +453,9 @@ fn resolve_hint<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, reg
         ("token_sf", "abstain_ambiguous_token_sf"),
         ("token_verb", "abstain_ambiguous_token_verb"),
     ] {
-        // A name read past its numbered note is matched to a short form, not to words in a source's text.
-        if numbered.is_some() && method == "token_verb" { continue; }
+        // A name read past its numbered note is matched only to an exact short form,
+        // never to loose token subsets or body words in an unrelated note.
+        if numbered.is_some() && matches!(method, "token_sf" | "token_verb") { continue; }
         let pool = entries(registry).filter(|entry| rules.fits.is_none_or(|fits| entry.target.is_none() || fits(entry)))
             .filter(|entry| match method {
                 "exact_sf" => !name.wanted.is_empty() && name.short_of(entry) == name.wanted,

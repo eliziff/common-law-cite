@@ -669,6 +669,19 @@ fn repeated_undated_named_legislation_resolves_to_first_mention() {
     let out4 = legal_citations::extract(text4, &opts);
     let k1 = out4.iter().find(|c| c.span.text.contains("section 82")).expect("section 82");
     assert_eq!(k1.antecedent, None);
+
+    // A later qualified Charter ("Quebec Charter") must not hijack earlier bare "the Charter".
+    let text5 = "Under s. 7 of the Charter, rights apply. See also s. 1 of the Quebec Charter. Later, s. 1 of the Charter governs.";
+    let out5 = legal_citations::extract(text5, &opts);
+    let ch0 = out5.iter().find(|c| c.span.text.contains("s. 7 of the Charter")).expect("first bare Charter");
+    let ch2 = out5.iter().find(|c| c.span.text.contains("s. 1 of the Charter")).expect("second bare Charter");
+    assert_eq!(ch2.antecedent, Some(ch0.index));
+
+    // Bare "the Constitution" must not hijack Hong Kong Basic Law ("BL 23").
+    let text6 = "BL 23 requires legislation. Under Article 51 of the Constitution, rights are subject to duties.";
+    let out6 = legal_citations::extract(text6, &opts);
+    let art51 = out6.iter().find(|c| c.span.text.contains("Article 51")).expect("Article 51");
+    assert_eq!(art51.antecedent, None);
 }
 
 #[test]
