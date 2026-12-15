@@ -191,15 +191,10 @@ fn regulation_parts(citation: &Citation) -> Option<(String, String)> {
     let fields = &citation.fields;
     let written = fields.regulation.as_deref().or(fields.number.as_deref())?.trim();
     let digits = |part: &str| !part.is_empty() && part.chars().all(|character| character.is_ascii_digit());
-    if let Some((number, year)) = written.split_once('/') {
-        if digits(number.trim()) && digits(year.trim()) {
-            return Some((year.trim().to_owned(), number.trim().to_owned()));
-        }
-    }
-    if let Some((year, number)) = written.split_once('-') {
-        if digits(year.trim()) && digits(number.trim()) {
-            return Some((year.trim().to_owned(), number.trim().to_owned()));
-        }
+    let pair = written.split_once('/').map(|(n, y)| (y, n))
+        .or_else(|| written.split_once('-'));
+    if let Some((y, n)) = pair.map(|(y, n)| (y.trim(), n.trim())) {
+        if digits(y) && digits(n) { return Some((y.to_owned(), n.to_owned())); }
     }
     let year = fields.year.as_deref()?.trim();
     (digits(written) && digits(year)).then(|| (year.to_owned(), written.to_owned()))
@@ -314,33 +309,26 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
     let series = key::selected_series(citation, registry::registry(), fields.series.as_deref()?)?.id();
     let base = "https://laws-lois.justice.gc.ca";
     let french = language == Language::Fr;
+    let (lang, acts, regs, ch) = if french {
+        ("fra", "lois", "reglements", "ch.")
+    } else {
+        ("eng", "acts", "regulations", "c.")
+    };
     match citation.format? {
         Format::StatuteVolume if series == "rsc" => {
             if four_digit_year(fields.year.as_deref()?)? != "1985" {
                 return None;
             }
             let chapter = chapter_value(fields.chapter.as_deref()?)?;
-            if !crate::text::re_static!(r"^[A-Za-z]-\d+(?:\.\d+)?$").is_match(&chapter) {
-                return None;
-            }
-            let chapter = chapter.to_uppercase();
-            Some(if french {
-                format!("{base}/fra/lois/{chapter}/")
-            } else {
-                format!("{base}/eng/acts/{chapter}/")
-            })
+            crate::text::re_static!(r"^[A-Za-z]-\d+(?:\.\d+)?$")
+                .is_match(&chapter)
+                .then(|| format!("{base}/{lang}/{acts}/{}/", chapter.to_uppercase()))
         }
         Format::RegulationSeries => match series {
             "crc" => {
                 let chapter = chapter_value(fields.chapter.as_deref().or(fields.regulation.as_deref())?)?;
-                if !chapter.chars().all(|character| character.is_ascii_digit()) {
-                    return None;
-                }
-                Some(if french {
-                    format!("{base}/fra/reglements/C.R.C.,_ch._{chapter}/")
-                } else {
-                    format!("{base}/eng/regulations/C.R.C.,_c._{chapter}/")
-                })
+                chapter.chars().all(|character| character.is_ascii_digit())
+                    .then(|| format!("{base}/{lang}/{regs}/C.R.C.,_{ch}_{chapter}/"))
             }
             "sor" | "si" => {
                 let (year, number) = regulation_parts(citation)?;
@@ -353,11 +341,7 @@ pub fn justice_laws(citation: &Citation, language: Language) -> Option<String> {
                     (false, false) => "SI",
                     (false, true) => "TR",
                 };
-                Some(if french {
-                    format!("{base}/fra/reglements/{prefix}-{year}-{number}/")
-                } else {
-                    format!("{base}/eng/regulations/{prefix}-{year}-{number}/")
-                })
+                Some(format!("{base}/{lang}/{regs}/{prefix}-{year}-{number}/"))
             }
             _ => None,
         },

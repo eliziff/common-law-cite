@@ -350,36 +350,22 @@ fn map_citation_offsets(citations: &mut [Citation], convert: impl Fn(usize) -> u
     for citation in citations {
         convert_span(&mut citation.span);
         convert_span(&mut citation.full_span);
-        if let Some(pin_cite) = citation.fields.pin_cite.as_mut() {
-            convert_span(pin_cite);
-        }
-        if let Some(short) = citation.fields.explicit_short_span.as_mut() {
-            convert_span(short);
+        for slot in [
+            &mut citation.fields.pin_cite,
+            &mut citation.fields.explicit_short_span,
+            &mut citation.fields.anchor_title,
+            &mut citation.fields.anchor_mention,
+            &mut citation.signal,
+            &mut citation.style,
+        ] {
+            if let Some(span) = slot.as_mut() { convert_span(span); }
         }
         if let Some(reference) = citation.fields.inline_reference.as_mut() {
             convert_span(&mut reference.span);
         }
-        if let Some(title) = citation.fields.anchor_title.as_mut() {
-            convert_span(title);
-        }
-        if let Some(mention) = citation.fields.anchor_mention.as_mut() {
-            convert_span(mention);
-        }
-        if let Some(signal) = citation.signal.as_mut() {
-            convert_span(signal);
-        }
-        if let Some(style) = citation.style.as_mut() {
-            convert_span(style);
-        }
-        for pinpoint in &mut citation.pinpoints {
-            convert_span(&mut pinpoint.span);
-        }
-        for parenthetical in &mut citation.parentheticals {
-            convert_span(&mut parenthetical.span);
-        }
-        for history in &mut citation.history {
-            convert_span(&mut history.span);
-        }
+        for pinpoint in &mut citation.pinpoints { convert_span(&mut pinpoint.span); }
+        for parenthetical in &mut citation.parentheticals { convert_span(&mut parenthetical.span); }
+        for history in &mut citation.history { convert_span(&mut history.span); }
     }
 }
 

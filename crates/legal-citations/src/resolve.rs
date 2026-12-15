@@ -1331,37 +1331,9 @@ impl<'a, 't> Resolver<'a, 't> {
             // An explicit demonstrative ("s 151C of that Act", "Art. 82 of that Regulation")
             // is a local anaphor pointing to the immediately preceding compatible legislation
             // in the same paragraph/note when unambiguous.
-            if !is_bare_prov && is_demonstrative {
-                let mut local_auths = std::collections::BTreeSet::new();
-                let mut nearest: Option<(usize, usize)> = None;
-                for other in 0..self.citations.len() {
-                    if other == position || !self.done[other]
-                        || self.in_authority_list.contains(&self.citations[other].index)
-                        || is_bare_ref(&self.citations[other])
-                        || !self.local_preceding(position, other, 350, true)
-                    {
-                        continue;
-                    }
-                    let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
-                        Some(other)
-                    } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
-                        self.positions.get(&auth_idx).copied().filter(|&p| self.citations[p].authority.is_legislation())
-                    } else { None };
-                    let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
-                    let auth = self.full_authority[auth_pos];
-                    if fits(auth) {
-                        local_auths.insert(auth);
-                        let other_end = cite_end(&self.citations[other]);
-                        if nearest.is_none_or(|(prev_end, _)| other_end >= prev_end) {
-                            nearest = Some((other_end, auth));
-                        }
-                    }
-                }
-                if local_auths.len() == 1 {
-                    return nearest.map(|(_, auth)| auth);
-                }
-            }
-            return None;
+            return (!is_bare_prov && is_demonstrative)
+                .then(|| self.nearest_local_legislation(position, 350, true, true, true, fits))
+                .flatten();
         }
         if is_bare_prov && !citation.pinpoints.is_empty() {
             let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key)
@@ -1385,13 +1357,26 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        let max_gap = if is_bare_prov { 120 } else { 350 };
+        self.nearest_local_legislation(position, if is_bare_prov { 120 } else { 350 }, is_bare_prov, is_bare_prov, false, fits)
+    }
+
+    fn nearest_local_legislation(
+        &self,
+        position: usize,
+        max_gap: usize,
+        no_blank: bool,
+        skip_bare: bool,
+        require_unique: bool,
+        fits: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        let citation = &self.citations[position];
+        let mut seen = std::collections::BTreeSet::new();
         let mut best: Option<(usize, usize)> = None;
         for other in 0..self.citations.len() {
             if other == position || !self.done[other]
                 || self.in_authority_list.contains(&self.citations[other].index)
-                || (is_bare_prov && is_bare_ref(&self.citations[other]))
-                || !self.local_preceding(position, other, max_gap, is_bare_prov)
+                || (skip_bare && is_bare_ref(&self.citations[other]))
+                || !self.local_preceding(position, other, max_gap, no_blank)
             {
                 continue;
             }
@@ -1402,12 +1387,14 @@ impl<'a, 't> Resolver<'a, 't> {
             } else { None };
             let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
             let auth = self.full_authority[auth_pos];
+            if !fits(auth) { continue; }
+            if require_unique { seen.insert(auth); }
             let other_end = cite_end(&self.citations[other]);
-            if fits(auth) && best.is_none_or(|(prev_end, _)| other_end >= prev_end) {
+            if best.is_none_or(|(prev_end, _)| other_end >= prev_end) {
                 best = Some((other_end, auth));
             }
         }
-        best.map(|(_, auth)| auth)
+        (!require_unique || seen.len() == 1).then(|| best.map(|(_, auth)| auth)).flatten()
     }
 
     fn legislation_fits(&self, reference: &Citation, candidate_pos: usize) -> bool {

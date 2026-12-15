@@ -440,27 +440,13 @@ fn apply(mut current: Vec<Unit>, source_len: usize, steps: &[Step]) -> Cleaned {
             Step::Html => current = html(&current),
             Step::Xml => {
                 // eyecite.clean.xml: ^<\?xml.*?\?> (without DOTALL).
-                let end = if current.len() >= 7
-                    && current[0].character == '<'
-                    && current[1].character == '?'
-                    && current[2].character == 'x'
-                    && current[3].character == 'm'
-                    && current[4].character == 'l'
-                {
-                    let line_end = current[5..]
-                        .iter()
-                        .position(|u| u.character == '\n')
-                        .map_or(current.len(), |p| 5 + p);
-                    current[5..line_end]
-                        .windows(2)
-                        .position(|w| w[0].character == '?' && w[1].character == '>')
-                        .map_or(0, |k| 5 + k + 2)
-                } else {
-                    0
-                };
-                if end > 0 {
-                    current.drain(..end);
-                }
+                let is_xml = current.len() >= 7
+                    && b"<?xml".iter().enumerate().all(|(i, &b)| current[i].character == b as char);
+                let end = if is_xml {
+                    let line_end = current[5..].iter().position(|u| u.character == '\n').map_or(current.len(), |p| 5 + p);
+                    current[5..line_end].windows(2).position(|w| w[0].character == '?' && w[1].character == '>').map_or(0, |k| 7 + k)
+                } else { 0 };
+                if end > 0 { current.drain(..end); }
             }
             Step::InlineWhitespace => collapse_in_place(&mut current, |character| matches!(character, ' ' | '\t')),
             Step::AllWhitespace => collapse_in_place(&mut current, |character| character == '\u{200b}' || is_space(character)),
@@ -655,15 +641,11 @@ impl Html<'_> {
         let name_start = start + 1;
         let inner_end = end - 1;
         let is_name_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '_');
-        let close_tag = if self.starts_with_ignore_case(name_start, "script")
-            && (name_start + 6 >= inner_end || !is_name_char(self.input[name_start + 6].character))
-        {
-            "</script"
-        } else if self.starts_with_ignore_case(name_start, "style")
-            && (name_start + 5 >= inner_end || !is_name_char(self.input[name_start + 5].character))
-        {
-            "</style"
-        } else {
+        let Some(close_tag) = [("script", "</script"), ("style", "</style")].into_iter().find_map(|(open, close)| {
+            (self.starts_with_ignore_case(name_start, open)
+                && (name_start + open.len() >= inner_end || !is_name_char(self.input[name_start + open.len()].character)))
+                .then_some(close)
+        }) else {
             return end;
         };
         let self_closing = self.input[name_start..inner_end]
