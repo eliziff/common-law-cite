@@ -64,22 +64,34 @@ pub(crate) fn is_explanation(text: &str) -> bool {
     EXPLANATION.is_match(text)
 }
 
+const EN_MONTHS: [&str; 12] = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+];
+
+pub(crate) fn is_english_month(word: &str, allow_abbrev: bool) -> bool {
+    const ABBREVS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec"];
+    EN_MONTHS.contains(&word) || (allow_abbrev && ABBREVS.contains(&word))
+}
+
 pub(crate) fn is_date_bracket(text: &str) -> bool {
-    const MONTHS: &[&str] = &[
-        "january", "jan", "february", "feb", "march", "mar", "april", "apr", "may", "june", "jun",
-        "july", "jul", "august", "aug", "september", "sep", "sept", "october", "oct",
-        "november", "nov", "december", "dec", "janvier", "févr", "février", "fevrier", "mars",
-        "avril", "mai", "juin", "juillet", "août", "aout", "septembre", "octobre", "novembre",
-        "décembre", "decembre",
+    const EXTRA_MONTHS: &[&str] = &[
+        "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+        "janvier", "févr", "février", "fevrier", "mars", "avril", "mai", "juin",
+        "juillet", "août", "aout", "septembre", "octobre", "novembre", "décembre", "decembre",
     ];
-    let words: Vec<&str> = text.split_whitespace().collect();
-    if words.len() > 4 { return false; }
-    let has_year = words.iter().any(|w| crate::text::is_year_bytes(w.trim_matches(|c: char| !c.is_ascii_alphanumeric()).as_bytes()));
-    let has_day = words.iter().any(|w| {
-        let w = w.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-        (1..=2).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_digit())
-    });
-    let has_month = words.iter().any(|w| MONTHS.contains(&w.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase().as_str()));
+    let (mut count, mut has_year, mut has_day, mut has_month) = (0usize, false, false, false);
+    for raw in text.split_whitespace() {
+        count += 1;
+        if count > 4 { return false; }
+        let alnum = raw.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        has_year |= crate::text::is_year_bytes(alnum.as_bytes());
+        has_day |= (1..=2).contains(&alnum.len()) && alnum.bytes().all(|b| b.is_ascii_digit());
+        let alpha = raw.trim_matches(|c: char| !c.is_alphabetic());
+        has_month |= EN_MONTHS.iter().chain(EXTRA_MONTHS).any(|&m| {
+            if alpha.is_ascii() { alpha.eq_ignore_ascii_case(m) } else { alpha.to_lowercase() == m }
+        });
+    }
     has_year && has_day && has_month
 }
 
@@ -521,22 +533,18 @@ pub(crate) fn pinpoint_group(
 /// Attach an ECHR cross-reference parenthetical (`(art. 5-4)`, `(art. 5-1, art. 5-2, art. 5-4)`)
 /// immediately after an `Article` pinpoint so `pin_cite` and following `of the Convention` attach.
 fn echr_art_gloss_end(text: &str, end: usize, limit: usize) -> Option<usize> {
-    let cap = crate::text::window_end(text, end, 96).min(limit);
-    let tail = text.get(end..cap)?;
-    let ws = tail.len() - tail.trim_start_matches([' ', '\t']).len();
-    let after = tail[ws..].strip_prefix('(')?;
+    let tail = text.get(end..crate::text::window_end(text, end, 96).min(limit))?;
+    let after = tail.trim_start_matches([' ', '\t']).strip_prefix('(')?;
     if !after.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("art."))
         || !after[4..].trim_start_matches([' ', '\t']).starts_with(|c: char| c.is_ascii_digit())
     {
         return None;
     }
     let close = after.find(')')?;
-    let inside = &after[..close];
-    (!inside.contains(['\n', '('])
-        && inside
-            .split(|c: char| !c.is_alphabetic())
+    (!after[..close].contains(['\n', '('])
+        && after[..close].split(|c: char| !c.is_alphabetic())
             .all(|w| w.is_empty() || w.eq_ignore_ascii_case("art") || w.eq_ignore_ascii_case("and") || w.len() <= 2))
-        .then_some(end + ws + 1 + close + 1)
+        .then_some(end + (tail.len() - after.len()) + close + 1)
 }
 
 /// Legislative values can be Roman part numbers or an individual
@@ -1650,51 +1658,50 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
 
 /// Normalized relation of a history phrase.
 fn relation(phrase: &str) -> &'static str {
-    let lower = phrase.to_lowercase().replace('’', "'");
-    let first = lower.split_whitespace().next().unwrap_or_default();
-    let last = lower.split_whitespace().next_back();
-    if lower.starts_with("leave") || lower.starts_with("autorisation") {
-        return match last {
-            Some("granted" | "allowed" | "accordée") => "leave_granted",
-            _ => "leave_refused",
+    let trimmed = phrase.trim();
+    let starts_ci = |s: &str, p: &str| s.get(..p.len()).is_some_and(|h| h.eq_ignore_ascii_case(p));
+    let first = trimmed.split_whitespace().next().unwrap_or_default();
+    let last = trimmed.split_whitespace().next_back().unwrap_or_default();
+    if starts_ci(trimmed, "leave") || starts_ci(trimmed, "autorisation") {
+        return if last.eq_ignore_ascii_case("granted")
+            || last.eq_ignore_ascii_case("allowed")
+            || last == "accordée"
+        {
+            "leave_granted"
+        } else {
+            "leave_refused"
         };
     }
-    if lower.starts_with("appeal") {
-        return match last {
-            Some("allowed" | "quashed" | "abandoned") => match last.unwrap() {
-                "allowed" => "appeal_allowed",
-                "quashed" => "appeal_quashed",
-                _ => "appeal_abandoned",
-            },
-            _ => "appeal_dismissed",
-        };
+    if starts_ci(trimmed, "appeal") {
+        return if last.eq_ignore_ascii_case("allowed") { "appeal_allowed" }
+        else if last.eq_ignore_ascii_case("quashed") { "appeal_quashed" }
+        else if last.eq_ignore_ascii_case("abandoned") { "appeal_abandoned" }
+        else { "appeal_dismissed" };
     }
-    if lower.starts_with("cert") {
-        return match last {
-            Some("granted") => "cert_granted",
-            Some("dismissed") => "cert_dismissed",
-            _ => "cert_denied",
-        };
+    if starts_ci(trimmed, "cert") {
+        return if last.eq_ignore_ascii_case("granted") { "cert_granted" }
+        else if last.eq_ignore_ascii_case("dismissed") { "cert_dismissed" }
+        else { "cert_denied" };
     }
-    let ing = first.ends_with('g') || first.ends_with("ing");
+    let ing = first.as_bytes().last().is_some_and(|b| matches!(b, b'g' | b'G'));
     for &(prefix, active, passive) in &[
         ("vacat", "vacating", "vacated"),
         ("remand", "remanding", "remanded"),
         ("abrogat", "abrogating", "abrogated"),
         ("supersed", "superseding", "superseded"),
     ] {
-        if first.starts_with(prefix) {
+        if starts_ci(first, prefix) {
             return if ing { active } else { passive };
         }
     }
-    match first.chars().next() {
-        Some('a') => if ing { "affirming" } else { "affirmed" },
-        Some('c') => "affirmed",
-        Some('r') => if ing { "reversing" } else { "reversed" },
-        Some('i') => "reversed",
-        Some('v') => if ing { "varying" } else { "varied" },
-        Some('m') => "varied",
-        Some('o') => if ing { "overruling" } else { "overruled" },
+    match first.as_bytes().first().map(u8::to_ascii_lowercase) {
+        Some(b'a') => if ing { "affirming" } else { "affirmed" },
+        Some(b'c') => "affirmed",
+        Some(b'r') => if ing { "reversing" } else { "reversed" },
+        Some(b'i') => "reversed",
+        Some(b'v') => if ing { "varying" } else { "varied" },
+        Some(b'm') => "varied",
+        Some(b'o') => if ing { "overruling" } else { "overruled" },
         _ => "related",
     }
 }
@@ -1761,12 +1768,13 @@ fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
 /// A style of cause with one party: `Re Moore`, `Reference re Secession of
 /// Quebec`, `Renvoi relatif à ...`, `Moore (Re)`, `Ex parte Smith`.
 pub(crate) fn single_party(style: &str) -> bool {
-    let lower = style.trim_start().to_lowercase();
+    let trimmed = style.trim();
     ["re ", "reference re", "renvoi", "in re ", "in the matter of", "ex parte", "ex p "]
         .iter()
-        .any(|lead| lower.starts_with(lead))
-        || lower.ends_with("(re)")
-        || lower.ends_with("(renvoi)")
+        .any(|lead| trimmed.get(..lead.len()).is_some_and(|h| h.eq_ignore_ascii_case(lead)))
+        || ["(re)", "(renvoi)"].iter().any(|tail| {
+            trimmed.get(trimmed.len().saturating_sub(tail.len())..).is_some_and(|t| t.eq_ignore_ascii_case(tail))
+        })
 }
 
 /// Split a two-party style of cause on its last `v`/`v.`/`c.`/`vs`.

@@ -371,7 +371,7 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
             return None;
         }
         if captures.name("ibid").is_some()
-            && whole.as_str().to_ascii_lowercase().starts_with("as above")
+            && whole.as_str().get(..8).is_some_and(|s| s.eq_ignore_ascii_case("as above"))
         {
             let before = text[..whole.start()].trim_end();
             let boundary_ok = before.is_empty()
@@ -443,12 +443,16 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
             let mut end = close;
             if kind_reason == "law_commission_grammar" {
                 let tail = text.get(close..limit).unwrap_or("");
-                if let Some(m) = crate::text::re_static!(
-                    r"^[ \t]+\((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:19|20)\d{2}\)"
-                )
-                .find(tail)
+                if let Some((_, yr_ws)) = tail.trim_start_matches([' ', '\t'])
+                    .strip_prefix('(')
+                    .and_then(|s| (s.len() + 1 < tail.len()).then(|| s.split_once(' ')).flatten())
+                    .filter(|&(mon, _)| metadata::is_english_month(mon, false))
                 {
-                    end = close + m.end();
+                    let yr = yr_ws.trim_start_matches([' ', '\t']);
+                    let b = yr.as_bytes();
+                    if b.len() >= 5 && b[4] == b')' && matches!(&b[..2], b"19" | b"20") && b[2..4].iter().all(u8::is_ascii_digit) {
+                        end = close + (tail.len() - yr.len()) + 5;
+                    }
                 }
             }
             *core = open..end;

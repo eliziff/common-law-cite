@@ -1390,24 +1390,29 @@ impl<'a, 't> Resolver<'a, 't> {
         let has = |w: &str| citation_title_has_any(candidate, &[w]);
         if is_bare_act {
             let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
-            return match raw_noun.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase().as_str() {
-                "constitution" => has("constitution"),
-                "charter" => citation_title_has_any(candidate, &["charter", "charte"]),
-                "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
-                n @ ("convention" | "covenant" | "protocol") => has(n),
-                "regulation" | "regulations" => candidate.authority == Authority::Regulation
+            let noun = raw_noun.trim_end_matches(|c: char| !c.is_alphabetic());
+            let mut buf = [0u8; 16];
+            let Some(slot) = buf.get_mut(..noun.len()) else { return true };
+            slot.copy_from_slice(noun.as_bytes());
+            slot.make_ascii_lowercase();
+            return match &*slot {
+                b"constitution" => has("constitution"),
+                b"charter" => citation_title_has_any(candidate, &["charter", "charte"]),
+                b"treaty" => candidate.authority == Authority::Treaty || has("treaty"),
+                b"convention" | b"covenant" | b"protocol" => has(std::str::from_utf8(slot).unwrap_or("")),
+                b"regulation" | b"regulations" => candidate.authority == Authority::Regulation
                     || citation_title_has_any(candidate, &["regulation", "regulations"]),
-                "rule" | "rules" => candidate.authority == Authority::CourtRule
+                b"rule" | b"rules" => candidate.authority == Authority::CourtRule
                     || citation_title_has_any(candidate, &["rule", "rules"]),
-                "ordinance" => citation_title_has_any(candidate, &["ordinance", "ordinances"]),
-                "code" => candidate.format == Some(Format::Code) || has("code"),
-                "directive" => has("directive"),
-                "act" | "statute" | "law" => candidate.authority == Authority::Statute
+                b"ordinance" => citation_title_has_any(candidate, &["ordinance", "ordinances"]),
+                b"code" => candidate.format == Some(Format::Code) || has("code"),
+                b"directive" => has("directive"),
+                b"act" | b"statute" | b"law" => candidate.authority == Authority::Statute
                     && !citation_title_has_any(candidate, &["directive", "regulation", "regulations", "rule", "rules"]),
                 _ => true,
             };
         }
-        if reference.span.text.trim_start().to_ascii_lowercase().starts_with("reg")
+        if reference.span.text.trim_start().get(..3).is_some_and(|h| h.eq_ignore_ascii_case("reg"))
             && !(candidate.authority == Authority::Regulation
                 || citation_title_has_any(candidate, &["regulation", "regulations"]))
         {

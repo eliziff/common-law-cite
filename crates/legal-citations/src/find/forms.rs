@@ -724,10 +724,10 @@ pub(super) fn form_anchors(
                     let address = &value[link.clone()];
                     let bare = address.split_once("://").map_or(address, |(_, url)| url);
                     let host = bare.strip_prefix("www.").unwrap_or(bare);
-                    if prefix(host, "orcid.org/") || prefix(host, "creativecommons.org/licenses/") {
+                    if ["orcid.org/", "creativecommons.org/licenses/"].into_iter().any(|p| prefix(host, p)) {
                         continue;
                     }
-                    let doi = prefix(host, "doi.org/") || prefix(host, "dx.doi.org/") || prefix(host, "doi:");
+                    let doi = ["doi.org/", "dx.doi.org/", "doi:"].into_iter().any(|p| prefix(host, p));
                     if doi && publication_metadata(value, link.start) {
                         continue;
                     }
@@ -780,14 +780,7 @@ pub(super) fn form_anchors(
                 let windows: Vec<Hit> = quote_hits
                     .iter()
                     .filter_map(|&(start, is_single, immediate_paren, end)| {
-                        let ok = if require_immediate_paren {
-                            !is_single && immediate_paren
-                        } else if allow_single {
-                            true
-                        } else {
-                            !is_single
-                        };
-                        ok.then_some(start..end)
+                        ((!is_single || allow_single) && (!require_immediate_paren || immediate_paren)).then_some(start..end)
                     })
                     .collect();
                 run_windowed(value, form, windows, &keep)
@@ -1488,12 +1481,9 @@ fn inner_looks_like_court_date(inner: &str) -> bool {
     // Books do not put exact month+day dates inside bare `(Publisher, Year)` imprints.
     let mut words = inner.split_whitespace().peekable();
     while let Some(word) = words.next() {
-        let is_month = matches!(
-            word.trim_end_matches('.'),
-            "Jan" | "Feb" | "Mar" | "Apr" | "May" | "Jun" | "Jul" | "Aug" | "Sep" | "Sept" | "Oct" | "Nov" | "Dec"
-                | "January" | "February" | "March" | "April" | "June" | "July" | "August" | "September" | "October" | "November" | "December"
-        );
-        if is_month && words.peek().is_some_and(|next| next.starts_with(|c: char| c.is_ascii_digit())) {
+        if crate::metadata::is_english_month(word.trim_end_matches('.'), true)
+            && words.peek().is_some_and(|next| next.starts_with(|c: char| c.is_ascii_digit()))
+        {
             return true;
         }
     }
@@ -1538,11 +1528,13 @@ fn publication_metadata(text: &str, start: usize) -> bool {
     if prefix(previous, "Volume ") || previous.contains(" - Volume ") {
         return true;
     }
-    let lower = before.to_ascii_lowercase();
-    if lower.contains("cite this article") || lower.contains("suggested citation")
-        || lower.contains("published reference") || lower.contains("recommended citation")
-        || lower.contains("article reuse guidelines") || lower.contains("issn ")
-    {
+    const METADATA_CUES: &[&str] = &[
+        "cite this article", "suggested citation", "published reference",
+        "recommended citation", "article reuse guidelines", "issn ",
+    ];
+    if METADATA_CUES.iter().any(|&cue| {
+        before.as_bytes().windows(cue.len()).any(|w| w.eq_ignore_ascii_case(cue.as_bytes()))
+    }) {
         return true;
     }
     // A journal line with volume and pages on the first page, without an
