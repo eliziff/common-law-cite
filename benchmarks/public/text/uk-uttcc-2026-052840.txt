@@ -1,0 +1,397 @@
+UT Neutral citation number:  [2026] UKUT 00493 (TCC)
+
+UT (Tax & Chancery) Case Numbers: UT-2024-000040 UT-2024-000043 Upper Tribunal (Tax and Chancery Chamber)
+
+Heard in the Rolls Building, London
+
+FINANCIAL SERVICES - application hearing – evidence – whether parts of a witness statement were impermissible expert evidence – whether expert evidence should be directed – whether evidence tainted by payments made – applications refused
+
+Heard on 5 November 2026 Judgment given on: 10 December 2026
+
+Before
+
+JUDGE ANNE REDSTON
+
+Between
+
+(1) FRANK EDWIN OXBERRY
+
+(2) ADRIAN STUART WESTBROOK DOUGLAS
+
+(3) LIAM PATRICK GEORGE MARTIN Applicants and
+
+THE FINANCIAL CONDUCT AUTHORITY
+
+Respondent
+
+Representation:
+
+For the Applicants: Gareth Fatchett of FS Legal, instructed by Mr Douglas and Mr Martin; Mr Oxberry was not represented.
+
+For the Respondent: Eleanor Campbell of Counsel, instructed by the Financial Conduct Authority
+
+DECISION
+
+INTRODUCTION
+
+1. On 19 March 2024, the Financial Conduct Authority (“the Authority”) notified Mr Oxberry, Mr Douglas and Mr Martin (together “the Applicants”) of its decisions to impose financial penalties and prohibition orders on them (“the Decision Notices”).
+
+2. On 16 April 2024, the Applicants each referred the Decision Notices to the Upper Tribunal (“the References” and “the Tribunal” respectively). The References were subsequently joined so as to be case managed and heard together.
+
+3. In accordance with the Tribunal’s directions, the parties exchanged witness statements on 20 May 2026. One of the Authority’s witnesses was Ms Rebecca Prestage, and I return to her statement below. The Tribunal did not direct that the parties provide expert evidence.
+
+4. On 23 March 2026, on behalf of Mr Douglas and Mr Martin, Mr Fatchett made an application to rely on expert evidence from Ms Sally Millen (“the Millen Application”) and on 3 June 2026, a further application to strike out or “limit” parts of the witness statement given by Ms Prestage (“the Prestage Application”).
+
+5. On 19 April 2026, the Authority objected to the Millen Application, and on 18 September 2026 it objected to the Prestage Application. A hearing was listed to determine the Applications, at which Mr Fatchett represented Mr Douglas and Mr Martin, and Ms Campbell represented the Authority. I am grateful for their submissions.
+
+6. Mr Oxberry’s representative, Mr McPhun of Edesia Law informed the Tribunal that Mr Oxberry did not oppose the Millen Application and he supported the Prestage Application, but would not be providing any written or oral submissions. Given Mr Oxberry’s position I have continued to use the abbreviation “the Applicants” in this judgment, unless the point relates only to Mr Douglas and/or Mr Martin.
+
+7. Mr Fatchett’s skeleton for the hearing included two more applications, plus a costs application. In the course of his oral submissions, Mr Fatchett made other applications, including that Ms Prestage’s evidence be struck out because it was “tainted”. I have called these “the Further Applications” and they are listed at §65 below.
+
+8. At the end of the hearing, I refused the Millen Application and the Prestage Application, and also the Further Applications. My reasons are set out in this judgment.
+
+BACKGROUND TO THE REFERENCES
+
+9. The relevant period for the Decision Notices was 1 October 2015 to 31 July 2016. I first set out some background, as this is necessary to understand the Applications.
+
+10. Mr Oxberry was a partner in a firm called St Martin’s Partners LLP (“SMP”), a small financial advisory firm in Chelmsford. He had been approved by the Authority to carry out the CF4 (Partner) Function at SMP from July 2011, and to perform the CF30 (Customer) function since April 2012.
+
+11. At all relevant times, SMP was authorised by the Authority to advise on pension transfers and opt-outs, and Mr Douglas and Mr Martin were authorised to perform the CF30 (Customer) Function at SMP. They were not employed by SMP, but were the sole shareholders and directors of Audley Asset Management Ltd, which was paid by SMP for work carried out by Mr Douglas and Mr Martin.
+
+12. In October 2015, an agreement was made between:
+
+(1) Mr Oxberry, Mr Douglas and Mr Martin on behalf of SMP;
+
+(2) First Review Pension Services Ltd (“FRPS”), a subsidiary of The Resort Group, a Gibraltar entity which operated as a property developer in Cape Verde. FRPS was also linked to FM Group International (“FM Group”), based in Cyprus; and
+
+(3) ACER IM Ltd, a firm which facilitated introductions.
+
+13. Under and in consequence of the agreement, SMP introduced a new pension transfer advice model (“the PTM”), under which it provided initial advice on a pension transfer, and FM Group or others (“third party advisers”) would provide risk profiling and investment advice. Mr Douglas and Mr Martin were involved in designing the PTM.
+
+14. Under the PTM, customers were introduced to SMP by unregulated introducers, including FRPS. SMP produced Transfer Value Analysis System (“TVAS”) Reports and calculated the critical yields for customers in relation to the potential transfers of their pension. On the basis of the TVAS Reports, SMP issued client advice letters, making recommendations to customers as to whether they should transfer their pensions out of defined benefit (“DB”) schemes; SMP also provided confirmation of advice letters to trustees of the ceding schemes. Some of SMP’s customers were advised by Mr Douglas and some by Mr Martin.
+
+15. The Authority instructed Grant Thornton UK Advisory and Tax LLP (“GT”) to provide a team to carry out reviews of pension transfer advice given by various firms, including SMP. The team was headed by Ms Rebecca Prestage, and included pension transfer specialists (“PTS”) assessors. Reviews were carried out using the Authority’s internal Defined Benefit Advice Assessment Tool (“DBAAT”) which was based on the standards prescribed by the Authority’s Conduct of Business Sourcebook (“COBS”).
+
+16. In relation to SMP, GT reviewed a sample of 20 client files relating to 21 pension transfers; five of these clients had been advised by Mr Douglas and the balance by Mr Martin. Of the 21 cases, SMP made a recommendation not to transfer in 19, and a recommendation to transfer in two. The GT reviewers assessed all the files as “non-compliant - unclear” in relation to information gathering and disclosure requirements.
+
+17. The Decision Notices issued to Mr Douglas and Mr Martin referred to the outcomes of the file reviews in evidencing the Authority’s conclusions, saying in particular that:
+
+(1) the PTM failed to gather information on the client’s financial situation and income needs throughout retirement, meaning that SMP was unable to determine whether a client could bear the risks of losing the guaranteed income they would otherwise receive during their retirement from their DB Pension Scheme;
+
+(2) the PTM failed to gather information on the client’s knowledge and experience of relevant investments, meaning SMP was unable to assess whether the clients fully understood the financial implications of their advice;
+
+(3) Personal Recommendations were provided to clients on the basis of very limited information gathered from the client and solely on the basis of a TVAS Report;
+
+(4) the TVAS Reports took no account of the onward investment scheme and instead used a generic personal pension scheme; and
+
+(5) confirmation of advice letters enabling Pension Transfers were issued to the trustees of the ceding schemes at a point when SMP’s clients had received this very limited advice.
+
+18. The Decision Notice issued to Mr Oxberry said he had failed to have regard to the “clear deficiencies” in the PTM, including those set out in the paragraph above.
+
+THE PRESTAGE APPLICATION
+
+19. I begin with the Prestage Application, because the background is also relevant to the Millen Application.
+
+Background
+
+20. In Fox-Bryant v FCA [2024] UKUT 00357 (“Fox-Bryant”), Mr Fatchett acted on behalf of the applicants and Ms Prestage gave evidence by way of an expert report. The decision records at [53]-[54] that:
+
+“During the hearing…Mr Fatchett appeared to challenge whether Ms Prestage could in fact be an expert witness, suggesting that she was instead a witness of fact…In the end Mr Fatchett did not pursue these objections.”
+
+21. Subsequently, references were made to the Tribunal by Mr Fenech and Ms Dunne, and the Authority similarly filed and served an expert report setting out Ms Prestage’s evidence.
+
+The applicants in that case challenged her independence, and that application was heard as part of a pre-trial review (“PTR”) before me.
+
+22. In Fenech and Dunne v FCA [2026] UKUT 0020 (“Fenech PTR”), I held that Ms Prestage lacked the independence necessary to give expert evidence, but I allowed the parts of the witness statement which constituted evidence of fact to be so admitted. At [98] I said:
+
+“It was suggested on behalf of the Applicants that the Statement would need to be revised to remove passages which contained opinions. I reject that suggestion. Witness statements frequently (albeit incorrectly) include opinions. The UT and legal representatives are well used to identifying and ignoring these passages, and none of the barristers at this hearing had any difficulty distinguishing facts from opinions in the Statement. As a result, the Authority is not required to file and serve an amended version of the Statement.”
+
+Ms Prestage’s witness evidence
+
+23. The Authority accepted in this case that it could not “adduce expert evidence in relation to defined benefit pension transfer advice, from Ms Prestage”. Ms Campbell said that the purpose of Ms Prestage’s witness evidence was instead:
+
+“to present the Authority’s evidence in relation to the process followed by the Applicants in providing pension transfer advice to SMP customers…Ms Prestage is able to give an overview of the process followed in relation to each customer, as documented in the client files…It makes sense for Ms Prestage to give this evidence, as the review was conducted by Grant Thornton and she is in the best position to collate and present those materials.”
+
+The Prestage Application
+
+24. The Prestage Application begins by saying:
+
+“The Applicants apply pursuant to Rules 5 and 15 of the Tribunal Procedure (Upper Tribunal) Rules 2008 for an order excluding, striking out or limiting those parts of the witness statement of Rebecca Dorothy Prestage dated 19 May 2026 that constitute expert opinion, evaluative regulatory conclusions, hearsay opinion evidence, or evidence outside her personal knowledge.”
+
+25. It continues:
+
+“The Applicants do not object to factual evidence concerning Grant Thornton’s engagement, the review process, training, quality assurance arrangements, or factual matters within Ms Prestage’s personal knowledge.
+
+The objection concerns the substantial parts of the statement containing evaluative conclusions and specialist regulatory assessments.”
+
+26. The Prestage Application then sets out four grounds in support; these were expanded later in the Application and also by Mr Fatchett during the hearing. Taking all those submissions together, the Applicants put forward the following reasons why the Application should be allowed:
+
+(1) Ms Prestage’s witness statement is an expert report in all but name, because it includes conclusions reached through the DBAAT concerning failures to comply with COBS, which are not “matters of ordinary factual evaluation” but “specialist regulatory assessments requiring expertise in pension transfer advice and FCA regulation”.
+
+(2) Those parts of the witness statement consist of hearsay evidence.
+
+(3) Allowing these passages to remain within the witness statement would unfairly prejudice the Applicants.
+
+27. I have considered each of these submissions in turn below.
+
+Expert evidence or factual evidence?
+
+28. Ms Campbell summarised the evidence given by Ms Prestage relating to the file reviews as follows:
+
+“In her witness statement Ms Prestage presents the file review undertaken by her team at Grant Thornton on behalf of the Authority. She outlines the contents of each customer file including the information gathered by the introducer in relation to the customer in question, the TVAS Report and suitability reports/advice letters produced by the Applicants, any confirmation of advice letters sent to customers’ pension providers, and any documentation of a customer’s decision to transfer contrary to SMP’s advice. She then outlines the Grant Thornton reviewer’s assessment of that file by applying the DBAAT.”
+
+29. The Prestage Application identified the paragraphs of the witness statement which were said to be expert evidence in all but name; each of these paragraphs related to the findings made by a reviewer about a particular client file. By way of example, the paragraphs relating to Ms JA’s file which Mr Fatchett submitted should be removed were as follows:
+
+“68. In relation to information gathering, the file was assessed as ‘Not compliant Unclear’. The reviewer considered that SMP did not comply with COBS 9.2.1R(2) and COBS 9.2.2R(2), which required it, when making a personal recommendation, to obtain the necessary information regarding the client’s: knowledge and experience in the investment field relevant to the specific type of designated investment or service; financial situation; and investment objectives; so as to enable it to make a recommendation which is suitable for the client.
+
+69. The advice (not to transfer) had been given without taking account of Ms JA’s personal circumstances, objectives and risk profile. Therefore, the reviewer concluded the firm did not take reasonable steps to ensure that the recommendation was suitable, as is required in COBS 9.2.1R
+
+70. Given the lack of client information on file, it was not possible for the reviewer to assess the suitability of the pension transfer advice or any associated investment advice.
+
+71. Ms JA was assessed as an insistent client, given her letter to SMP asking for her funds to transferred, notwithstanding the recommendation from SMP not to transfer. The GT PTS reviewer assessed SMP’s insistent client process to be ‘Not Compliant’ on the basis that the firm did not place Ms JA in an informed position to understand [the] impact of the loss of guaranteed benefits, nor did it explain the risks of acting against the advice not to transfer.
+
+72. In relation to disclosure, the GT PTS reviewer assessed the file as ‘Not compliant’ for the following reasons:
+
+a. It was not evident from the file that Ms JA had been issued initial disclosure documentation, setting out information relating to SMPs services, costs and charges, as required by COBS 6.1.9R and 6.1A.17R.
+
+b. The recommendation was based solely on the TVAS CY [critical yield]. The suitability report did not take account of Ms JA’s personal circumstances and did not specify her demands and needs, as required by COBS 9.4.7R(1).
+
+c. The report did not explain the possible disadvantages of the recommendation, as required by COBS 9.4.7R(3).
+
+d. The report was not written in a way that was fair, clear and not misleading, as per COBS 4.2.1R.”
+
+30. In oral submissions, Mr Fatchett said this and similar passages were “almost the same” as those which would have been contained in an expert report, and that the Authority were seeking to “circumvent” the judgment in Fenech PTR. In his skeleton, he said:
+
+“Her statement recounts assessments made by other reviewers and repeatedly reaches evaluative conclusions about compliance, suitability, information-gathering and disclosure. The objection is to the substance of those opinions, not to her first-hand description of the review project. This approach has been taken to bring in opinion evidence. It flies in the face of the Upper Tribunal directions and should not be allowed.”
+
+31. I considered whether it was correct that Ms Prestage reached “evaluative conclusions” about the files which had been reviewed. In the extract about Ms JA, Ms Prestage said (my emphases):
+
+(1) at [68] that “the file was assessed as ‘Not compliant Unclear’” and “the reviewer considered that SMP did not comply with COBS 9.2.1R(2) and COBS 9.2.2R(2)”;
+
+(2) at [69] that “the reviewer concluded the firm did not take reasonable steps” based on the findings summarised in that paragraph; and
+
+(3) at [70] that the reviewer was unable to assess suitability.
+
+32. At [71], she explained how the reviewer had assessed SMP’s “insistent client” process; and at [72], she set out the bases on which the reviewer concluded that the advice was “non-compliant”.
+
+33. It is thus clear from the above that Ms Prestage was throughout reporting the conclusions of the reviewer; she had not added her own opinion. Having considered all the other review summaries in the witness statement, I was unable to find any passage in which Ms Prestage had given her own view.
+
+34. Mr Fatchett also did not identify any opinion evidence given by Ms Prestage herself; his focus was instead on the evaluations carried out by the reviewers. No authority was cited to support his submission that witnesses who summarise work carried out by specialists are themselves giving expert evidence, and I gave my oral judgment at the end of the hearing on the basis of my own assessment of the content of Ms Prestage’s witness statement.
+
+35. There is however a relevant parallel in Umbrella Care Limited v Nisa [2022] EWHC 86 (Ch) and [2022] EWHC 3139 (Ch) (“Umbrella Care”), in which the dispute was between the liquidator of Umbrella Care Limited and Mrs Khair Un Nisa. The liquidator gave detailed evidence as to the results of a forensic analysis carried out on her instructions. There was no suggestion in the judgments given by Edwin Johnson J that in so doing, the liquidator was providing expert evidence as a result of including the outcomes of the forensic research in her witness statement.
+
+36. It is true that the GT reviewers applied their expertise in order to make their findings, but Ms Prestage’s witness statement does not express an opinion as to the correctness of the assessments made; instead she simply records the outcomes of the reviews. These are findings of fact, not expert evidence in disguise.
+
+Role of the reviewers’ findings
+
+37. Mr Fatchett’s other submission was that prejudice would be caused to the Applicants if Ms Prestage’s witness statement retained the passages setting out the outcomes of the reviews. Before considering that point, it is relevant to consider the role those findings play in the Authority’s case against the Applicants.
+
+38. The starting point is that the parties have agreed that the process undertaken by the Applicants did not meet the requirements of COBS. Mr Douglas’s and Mr Martin’s representations to the Authority, set out at Annex B of their Decision Notices, say:
+
+“The Pension Transfer Model was not designed to take into account the full circumstances of the underlying clients, as this was designed to be carried out by the second, regulated financial adviser.”
+
+39. Mr Douglas said in his witness statement
+
+“In my view, [the Authority’s case] fundamentally failed to consider the entirety of the suitability assessment required under COBS. The FCA obsessed about this isolated element not meeting COBS. However, this has never been denied.”
+
+40. Mr Martin’s witness statement said:
+
+“In my view, the FCA failed to recognise the regulatory distinction between the limited TVAS analysis undertaken by SMP and the wider suitability obligations discharged by the second adviser.”
+
+41. Mr Fatchett opened his oral submissions by saying that the Applicants had “always said they were not giving full advice” but that the advice was instead “limited to one element of the process”, adding that “any review against the full set of rules would always fail”.
+
+42. Consistently with that position, the Applicants have not challenged any of the findings of the GT reviewers.
+
+43. Instead, the Applicants’ position is that the Authority has taken the wrong approach because the reviews were carried out based only on SMP’s files, and did not take into account the files of the third party advisers who had provided the same clients with advice. Mr Douglas said in his witness statement that “[t]he wider suitability assessment required under COBS was undertaken by the second adviser within the two-adviser structure”, and Mr Martin made a similar point in the passage cited at §40 above.
+
+44. However, the Authority’s case does not rest on a finding that the advice given by the Applicants was unsuitable: the Authority recognised that in many cases the Applicants advised against a transfer. Ms Campbell explained the Authority’s position in her skeleton argument:
+
+“The relevant issues in the reference are whether the Applicants made Personal Recommendations and/or recklessly facilitated the transfer of customers’ pensions. Whether the Authority is correct in relation to these aspects of its case does not depend on whether any advice was given to SMP customers by a third party such as FM Group and if so, what that advice may have been: even if it could be shown that the FM Group gave SMP customers full advice in relation to the transfer of their pensions, as the Applicants claim was FM Group’s role, the issues in this Reference would remain. Indeed…in many cases the Applicants advised SMP customers not to transfer their pensions. Even if that advice was correct, and followed by the customer (such that they never sought full advice from FM Group) that would not be an answer to the Authority’s case.”
+
+45. There is a similar explanation at Annex B of the Decision Notices issued to Mr Douglas and Mr Martin, where by way of response to their representations, the Authority said:
+
+“The Pension Transfer Model exposed SMP’s clients to a high risk of consumer harm because it involved issuing confirmation of advice letters which provided the statutory basis, under section 48 of the 2015 Act, upon which the trustees of the ceding pension schemes authorised the release of members from their schemes and lead to the surrender of their defined benefits, at a time when suitable Pension Transfer advice had not been given. The harm to consumers occurred before the investment advice was given by the Overseas Firm. In order to take into account the risk of harm to consumers, and its seriousness, it is not necessary for the Authority to have reviewed the client files and the investment advice from the Overseas Firm.”
+
+Submissions on prejudice
+
+46. When considering whether the Applicants would be prejudiced were the outcome of the reviews to remain within Ms Prestage’s witness statement, the starting point is therefore as follows:
+
+(1) The Applicants have agreed that the reviewers had been correct to find that the process carried out by SMP was not compliant.
+
+(2) The findings of the reviewers were not in dispute.
+
+(3) It was not part of the Authority’s case that the Applicants had given unsuitable advice as to whether the clients should transfer out of their DB schemes. The Authority’s case was instead that the Applicants had made Personal Recommendations and issued letters to the ceding schemes without having fully considered the client’s circumstances, as they were required to do. It follows that:
+
+(a) even if the reviewers had considered the advice subsequently given by the third party advisers, this would not have changed the Authority’s position; and
+
+(b) the Applicants’ criticism of the reviewers for not having taken that other advice into account was not relevant to the dispute.
+
+47. Mr Fatchett submitted that retaining the reviewers’ findings in Ms Prestage’s witness statement would, nevertheless prejudice the Applicants. He said in his skeleton:
+
+“15. The Applicants’ principal submission is that the danger is not merely the formal status or ultimate weight of the evidence. It is the unavoidable exposure of the fact-finding Tribunal to a sustained narrative of specialist conclusions from a witness whose independence as an expert has already been judicially questioned.
+
+16. Once the Tribunal has read those conclusions in a witness statement, heard them repeated orally or encountered them in questioning, an instruction to give them no evidential weight is an imperfect safeguard. The evaluative judgments may frame the issues, anchor the understanding of the files and colour the reception of subsequent evidence. The Applicants submit that this is a real and material risk of prejudice which cannot confidently be cured by a retrospective direction. The FCA appear to be relying on the Upper Tribunal hearing the opinion evidence and then seeking to disregard it.
+
+17. The Applicants acknowledge that professional tribunals routinely distinguish admissible from inadmissible material. They submit, however, that the volume, technical nature and centrality of these particular opinions, coupled with the missing second-adviser material, make advance redaction and restrictions on oral testimony the fairer and more reliable course.”
+
+48. I agree with the Authority that there is no risk that the Tribunal hearing the substantive applications will be prejudiced against the Applicants if the review summaries remain within Ms Prestage’s witness statement. That is because:
+
+(1) Ms Prestage does not express an opinion, but simply recounts the results of the reviews carried out by GT on SMP’s files.
+
+(2) The Applicants do not challenge the facts set out in the review summaries.
+
+(3) It is not part of the Authority’s case that the advice given by SMP was unsuitable.
+
+(4) Even if none of the above points applied, as Mr Fatchett acknowledged, “professional tribunals routinely distinguish admissible from inadmissible material”. I made the same point in Fenech PTR at [98], cited at §21 above.
+
+Hearsay
+
+49. Mr Fatchett is correct to say that the review summaries are hearsay evidence. However, in civil cases, hearsay evidence of opinion is admissible under s.1 of the Civil Evidence Act 1995. Rule 15(2)(a) of the Tribunal Procedure (Upper Tribunal) Rules 2008 goes wider, allowing the Tribunal to admit evidence whether or not it “would be admissible in a civil trial in the United Kingdom”. There is thus no procedural rule under which the review summaries are required to be excluded from Ms Prestage’s witness statement on the basis that they are hearsay.
+
+50. The Tribunal does have the power to exclude evidence, including hearsay evidence, if it would “be unfair to admit the evidence”, see Rule 15(2)(b)(iii). However, as the Applicants do not dispute any of the information contained within the summaries, including the reviewers’ conclusions that SMP’s approach did not satisfy the requirements of COBS, it is not unfair for them to be retained within the witness statement.
+
+Relevance
+
+51. Although Mr Fatchett did not make this point, I also considered whether the passages should be excluded because they were not relevant, given that the material was not contested by the Applicants.
+
+52. However, I agree with the Authority that the file review information is likely to provide helpful background to the Tribunal hearing the Applications, because the reviews are, as Ms Campbell said, “part of the story” which led up to the making of the Decision Notices, and they set out in condensed form the work which had been carried out by the Applicants on the sample files, as well as the reviewers’ unchallenged conclusions.
+
+53. By way of contrast, in the substantive hearing of Mr Fenech’s and Ms Dunne’s applications, the file review conclusions were contested, and the Tribunal therefore considered for ourselves the 27,000 pages of the client files which constituted the sample, see Fenech and Dunne v FCA [2026] UKUT 00162 (TCC) (“Fenech and Dunne”) at [12] and the preceding paragraphs. In the Applicants’ case, the existence of a summary which has not been challenged means that the Tribunal hearing these Applications will not need to embark on a similar significant exercise.
+
+Conclusion on the Prestage Application
+
+54. For the reasons set out above, I refuse the Prestage Application.
+
+THE MILLEN APPLICATION
+
+55. The basis for the Millen Application is as follows:
+
+“The firm [SMP] undertook the TVAS element of the file only. This aspect is not disputed. A second firm then undertook the investment advice. These files should have be reviewed alongside the TVAS only element by the FCA and their expert. We are seeking for an expert to comment on whether a review of the partial file (for example, without the investment advice element) would produce an outcome which could determine suitability, or which may not.
+
+The Applicants are seeking an expert to comment on the process by which a file is deemed to be suitable. We would need the expert to comment on whether reviewing a partial file, where a two-adviser process is in place, would allow suitable / unsuitable grading. The Respondent has not obtained the full file from either offshore or UK advisers involved in the two-part process. It is for these reasons the Applicants are requesting for an expert witness.”
+
+When to direct expert evidence
+
+56. The question of when expert evidence should be directed was recently considered in HMRC v Healthspan Limited [2026] UKUT 00194 (TCC) (“Healthspan”). Although a tax appeal, the UT considered the same procedural rules as apply to financial services applications. It summarised the position as follows:
+
+“45. First, the decision is a case management decision under Rule 15, to be exercised in accordance with the overriding objective…Expert evidence should be restricted to that which is reasonably required to resolve the appeal
+
+46. Second, whether expert evidence is reasonably required can only be assessed by reference to the issues the Tribunal must decide. The Tribunal should identify, with precision, the pleaded issues to which expert evidence is said to be directed and the specific questions on which expert assistance is sought…
+
+47. Third, the Tribunal should adopt an issue by issue analysis...For each pleaded issue, the Tribunal should ask: (i) whether expert evidence is necessary for that issue to be resolved; if not, (ii) whether it would nevertheless assist the Tribunal in resolving that issue; and, if it would assist but is not necessary, (iii) whether, viewed in the context of the proceedings as a whole, expert evidence on that issue is reasonably required to resolve the appeal.
+
+48. Fourth, in addressing that third question, the Tribunal must make an evaluative judgment informed by proportionality and the overriding objective…”
+
+57.
+
+The starting point identified in Healthspan is thus to identify the question which the expert evidence is said to answer. The next question is whether expert evidence is necessary to decide that question, and if not, whether it is reasonably required in the light of the overriding objective and the principle of proportionality.
+
+Suitable/unsuitable
+
+58. The focus in the Application is on receiving expert advice as to whether the review process carried out by GT was able to “produce an outcome which could determine suitability” and “allow suitable / unsuitable grading”. As already explained at §44ff, the Authority’s case does not rest on whether the advice given to clients was unsuitable. The short answer to the Millen Application is therefore that expert evidence is neither necessary nor reasonably required, given that the suitability issue is not in dispute.
+
+The findings of misconduct
+
+59. Nevertheless, as the Authority fairly accepted in their objection to the Millen Application:
+
+“There is clearly an issue in this reference as to whether it is possible for the Authority to make any findings of misconduct against the Applicants without knowing what advice, if any, clients received in relation to the onward investment of their pensions.”
+
+60. Although the issue identified in the Millen Application was suitability, there are frequent references to  the role of the third party advisers. I therefore decided it was fair to consider whether expert evidence should be directed on whether the Authority can make findings of misconduct against the Applicants without considering the files of the third party advisers involved in the pension transfer process.
+
+61. In my judgment, the answer to that question is clear: whether the Authority can make findings of misconduct against the Applicants without knowing what advice, if any, the clients received in relation to the onward investment of their pensions, is a matter for the Tribunal to determine by considering the facts, the parties’ submissions and the relevant regulatory standards. It is not a matter on which expert evidence is necessary.
+
+62. The UT came to the same conclusion in Arch Financial Products LLP v FCA [2015] UKUT 0013 (TCC), where both parties had adduced expert evidence about whether Arch had complied with its duties as to the liquidity of the funds. Judge Herrington observed at [436] that:
+
+“…both experts strayed into areas which were outside the scope of their remit, in particular where they expressed their own views as to the interpretation of COLL5.6. 3R. It is the role of the Tribunal to determine what meets the requirements of that rule.”
+
+63. Expert evidence is also not reasonably required. Rule 2(2)(d) provides that dealing with a case fairly and justly includes “using any special expertise of the Upper Tribunal effectively”. The Tribunal is an expert tribunal, on which two of the members have been appointed because of their expertise in financial and regulatory matters. As Judge Berner observed in Thommes v FSA FS/2011/0022 at [29]:
+
+“…this Tribunal is a specialist tribunal with special financial services expertise. Whilst it is of course the case that an understanding of particular market practices may be assisted by expert evidence on a particular application, there can be no general rule to that effect. In a normal case, such as the present, we consider that the Tribunal is well able itself to determine questions of competence and capability before it, without the assistance of expert evidence.”
+
+Conclusion on the Millen Application
+
+64. For the reasons set out above, the Millen Application is refused.
+
+THE FURTHER APPS
+
+65. Mr Fatchett made the following further applications in his skeleton or in his oral submissions.
+
+(1) That the Tribunal should direct the Authority to provide further evidence about:
+
+(a) the review process (at paras 6 and 25 of the skeleton); and
+
+(b) the Authority’s decision not to provide an expert report (at para 21 of the skeleton).
+
+(2) That Ms Prestage’s witness statement should be struck out because:
+
+(a) it was “tainted” (in the course of opening submissions); or
+
+(b) she was not independent of the Authority (in the course of closing submissions).
+
+(3) That the Applicants should be awarded their costs of the Prestage Application because the Authority had behaved unreasonably in filing and serving that evidence (at para 25 of the skeleton and clarified in opening submissions).
+
+66. I decided it was in the interests of justice to consider all those points except one, because:
+
+(1) Rule 2(2)(b) of the Tribunal Rules provides that it is in the interests of justice to avoid unnecessary formality and seek flexibility in the proceedings;
+
+(2) had I not determined these points, the Applicants might have made further written applications, which would have taken more judicial time and caused the parties to incur further costs. and
+
+(3) Ms Campbell was able to respond on behalf of the Authority.
+
+67. However, it is clearly preferable for a party who is seeking an interlocutory decision from the Tribunal to set out clearly and fully in advance what it is asking for, together with the reasons, so that both the Tribunal and the other party are in a position to respond before the hearing. In particular, my consideration and determination of all but one of the Further Applications should not be seen as providing an endorsement of an informal last-minute approach to the making of applications.
+
+68. I consider each of the Further Applications in turn below.
+
+Further evidence about the review process
+
+69. In his skeleton, Mr Fatchett said that:
+
+“The FCA…should explain what it reviewed, what it did not review, what attempts were made to obtain the second adviser records, and how the assessment methodology accounts for that absence.”
+
+70. He went on to ask the Tribunal to issue:
+
+“…a direction requiring the FCA to identify the underlying reviewers, the original assessments, the materials reviewed and omitted, and the evidential foundation of each contested conclusion...”
+
+71. I refused to make those directions because:
+
+(1) In relation to the material considered by the reviewers, the burden of proof in the hearing of the References is on the Authority, and it is a matter for it what evidence it puts forward to explain and justify the Decision Notices. In any event, Ms Prestage’s witness statement does set out what was reviewed by GT.
+
+(2) In relation to the second advisers’ records, it is the Authority’s case that their files are not relevant to its misconduct findings: as Ms Campbell said “even if it could be shown that the FM Group gave SMP customers full advice in relation to the transfer of their pensions, as the Applicants claim was FM Group’s role, the issues in this Reference would remain”, see §44 above.
+
+(3) In relation to naming the reviewers, as their findings are not contested, there is no good reason to direct that they be named.
+
+Further evidence about the lack of an expert report
+
+72. Mr Fatchett also asked for a direction that the Authority “identify any steps it took after 19 January 2026 to obtain alternative expert evidence”, the date being that on which Fenech and Dunne PTR was published. As noted above, the outcome of that judgment was that the Authority was refused permission to rely on the opinion evidence contained within Ms Prestage’s expert report which had been filed and served for that case.
+
+73. I refused to make the direction, because the Authority did not apply for permission to file expert evidence, and the Applicants have not given reasons as to why the Tribunal should direct that it explain its decision not to do so.
+
+74. I note that the Tribunal decided Fenech and Dunne without expert evidence, while in Fox-Bryant, there was no reference to the Tribunal having placed reliance on the opinion parts of the expert report, see my observation in Fenech and Dunne PTR at [56].
+
+Ms Prestage’s evidence was “tainted”
+
+75. At the time of the review process, Ms Prestage was employed by GT, but in November 2025, before she drafted her witness statement for these References, she became a self-employed consultant, albeit one “retained by GT”.
+
+76. In the opening part of her witness statement, she explained:
+
+“I am aware that the Authority has paid GT for the time spent in preparation of this statement (and indeed, that was the basis on which GT were prepared to permit me to give this witness statement). I am further aware that the rate charged to the Authority by GT does not exceed the usual rate it charges to the Authority for the engagement of its time including for the preparation of expert reports.”
+
+77. Mr Fatchett submitted in opening that because GT (and thus presumably Ms Prestage) had been paid for the preparation of the report, her evidence was “tainted” and should be struck out. This was a new point, but as Ms Campbell conceded, it raised a significant issue. I allowed the parties time to consider it.
+
+78. When the hearing recommenced, both Mr Fatchett and Ms Campbell said they had had sufficient time and had reviewed the case law, in particular Energy Solutions EU Ltd v Nuclear Decommissioning Authority [2016] EWHC 1988 (TCC) (“Energy Solutions”). In that case, the claimant had entered into agreements with five witnesses under which they would be paid “win bonuses” dependent on the outcome of the litigation. Fraser J held that agreements to pay witnesses dependent on the outcome of litigation were illegal and contrary to both public policy and the rules of the Solicitors Regulation Authority, see [915] and [916]. However, he refused the defendant’s application for a declaration that there had been a mistrial, saying this would be disproportionate, and that the correct approach was to recall the witnesses so they could be cross-examined on the agreements, and for the court then to decide the weight to be given to their evidence, see [61]-[62], [918] and [934].
+
+79. Mr Fatchett and Ms Campbell said that in the light of Energy Solutions, it was now common ground that where a payment has been made to a witness, this goes to the weight the court should give to the evidence. Mr Fatchett went on to accept that it was not arguable that Ms Prestage’s witness statement should be struck out on the basis that it was “tainted” and he withdrew the application.
+
+Independence of the evidence
+
+80. At the end of the hearing, Mr Fatchett said that the Tribunal needed to know “how much of [Ms Prestage’s statement] was drafted by the Authority itself”. He added that the evidence was not independent because it “aligns the interest of the Authority and the witness”.
+
+81. I refused to allow this point to be considered, because it had been made far too late for it to be fair and just to ask Ms Campbell to respond on behalf of the Authority. Mr Fatchett can, of course, ask Ms Prestage questions about the drafting of the witness statement in the course of cross-examination, and can make related submissions in the light of her evidence.
+
+Costs
+
+82. Rule 10(3)(d) gives the Tribunal the power to direct a party to pay the other’s costs if that party has behaved “unreasonably” in the way it conducts the proceedings. Mr Fatchett submitted that the Authority had sought to file expert evidence “by the back door” and this was unreasonable. However, I have rejected his submission that Ms Prestage’s witness statement was inadmissible expert opinion evidence. I find that the Authority has not behaved unreasonably and I refuse the costs application.
+
+ANNE REDSTON UPPER TRIBUNAL JUDGE
+
+Release date: 10 December 2026

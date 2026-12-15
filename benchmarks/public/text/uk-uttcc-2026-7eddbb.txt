@@ -1,0 +1,423 @@
+Neutral Citation: [2026] UKUT 00487 (TCC)
+
+Case Number: UT-2026-000007
+
+UPPER TRIBUNAL (Tax and Chancery Chamber)
+
+Rolls Building, London
+
+TRADE REMEDIES – Whether Trade Remedies Authority erred in law when considering whether goods were “like goods” – no – whether Trade Remedies Authority’s decision to retain electric excavators within the scope of its investigation flawed – no – appeal dismissed
+
+Heard on: 29 and 30 October 2026 Release date: 3 December 2026
+
+Before
+
+MR JUSTICE RICHARDS
+
+Between
+
+Liugong Machinery (UK) Limited
+
+Appellant and
+
+The Trade Remedies Authority
+
+Respondents
+
+Representation:
+
+For the Appellant: Jac Armstrong instructed by Aaron and Partners LLP
+
+For the Respondents: Philip Moser KC, Tim Johnston and Gianna Seglias instructed by Fieldfisher LLP
+
+DECISION
+
+INTRODUCTION
+
+1. The Trade Remedies Authority (the TRA) is a non-departmental public body which was established by the Trade Act 2021. It provides the Secretary of State for Business, Innovation, Science and Trade (the SoS) with advice, support and assistance in connection with, among other matters, international trade disputes.
+
+2. The Appellant is a member of a wider group of companies that conducts a manufacturing business in the People’s Republic of China (the PRC). I will tend to refer to the Appellant, together with relevant members of its group as Liugong unless more specificity is required.
+
+3. By its Final Affirmative Decision (the FAD or the Original Decision) dated 14 May 2025, the TRA concluded that Chinese-manufactured excavators were being dumped in the UK and it recommended that Liugong’s imports of excavators into the UK should be subject to an anti-dumping duty at the rate of 20.09%. By its reconsideration decision of 22 December 2025 (the Reconsideration Decision), the TRA upheld the FAD. Liugong appeals to this Tribunal against the Reconsideration Decision.
+
+THE INVESTIGATION
+
+4. Many of Liugong’s challenges raised in this appeal can only be understood by reference to the TRA’s conduct of its investigation (the Investigation) that led up to the FAD. The Investigation, in turn, can only be understood in the context of the wider statutory provisions that deal with the “dumping” of goods.
+
+The architecture of the relevant legislative provisions
+
+5. The primary legislation relating to the Investigation and the FAD is set out in the Taxation (Cross-border Trade) Act 2018 (the Act). The Act also deals with matters other than the “dumping” of goods on the UK market. In very broad overview, the “dumping” aspect of the Act proceeds from the starting point that the practice of overseas businesses selling goods into the UK at a price lower than they charge consumers in their domestic markets is capable of causing injury to UK industry. For example, a UK manufacturer of goods that are identical to, or similar to, such imported goods might be unable to compete on price and therefore find that its business suffers. For that reason, Schedule 4 to the Act invites an examination of two broad questions:
+
+(1) whether goods are indeed being dumped in the UK; and
+
+(2) whether the dumping of those goods has caused or is causing injury to a UK industry in those goods.
+
+6. Paragraph 8 of Schedule 4 to the Act (Schedule 4) empowers the TRA, as the body charged with investigating these matters, to open a “dumping investigation”. Such an investigation can be opened at the request of a participant in the UK industry said to be affected by the alleged dumping. The conduct of anti-dumping investigations and other matters is dealt with both in Schedule 4 and in the Trade Remedies (Dumping and Subsidisation) (EU Exit) Regulations 2019 (the D&S Regulations).
+
+7. A notice initiating a dumping investigation (a Notice of Initiation) must describe the goods with which the investigation is concerned. Those goods will necessarily be goods that are being exported into the UK and can therefore be conceptualised as “overseas goods” although neither the Act nor the D&S Regulations use this term. The overseas goods that are specified in the Notice of Initiation are defined in the D&S Regulations as the “goods concerned”. Regulation 41 of the D&S Regulations gives the TRA power to vary the description of the goods concerned during the course of its investigation and provides, so far as material as follows:
+
+(3) The TRA may revise the scope of a dumping investigation so as to amend—
+
+(a) the description of the goods concerned; or
+
+(b) the period of investigation, where it has provided interested parties and contributors with reasons for the proposed revision and has given them an opportunity to comment…
+
+(5) In determining whether to revise the scope of an investigation under paragraph (3) or (4), the TRA must consider—
+
+(a) the likelihood of it having determined to initiate an investigation with the scope as set out in its proposed revision had the information available to it after the initiation of an investigation been set out in the application;
+
+(b) whether the proposed revision may cause any prejudice to the interests of any interested party or contributor; and
+
+(c) whether the proposed revision will prevent the TRA from proceeding with the investigation expeditiously.
+
+8. Ultimately, by paragraph 11 of Schedule 4, the TRA must make a determination, in relation to the goods concerned, as to whether those goods are being dumped in the UK and, if so, whether that is causing injury to a UK industry. The TRA is permitted to make different determinations in relation to different goods which are the subject of the investigation. Thus, paragraph 11 envisages that the TRA might make an “affirmative determination” namely that some categories of the goods concerned are being dumped and causing injury to UK industry. Conversely, the TRA might make “negative determinations” in relation to other categories of the goods concerned if it concludes that those goods are not being dumped or that dumping is not causing injury to UK industry.
+
+9. Goods in relation to which the TRA makes a final affirmative determination become “relevant goods” for the purposes of paragraph 17 of Schedule 4. In relation to those goods, the TRA is required to recommend to the Secretary of State an additional amount of import duty (the anti-dumping amount) that is to be charged by way of additional import duty on those relevant goods (subject to special provision being made for cases in which undertakings are accepted in relation to those goods). Schedule 4 specifies a range within which the anti-dumping amount must fall and also permit the TRA to recommend levels of anti-dumping amount in relation to different categories of goods, including by differentiating between goods sold by different overseas exporters.
+
+10. Regulation 13 of the Trade Remedies (Reconsideration and Appeals) (EU Exit) Regulations 2019 (the R&A Regulations) applies when, as in this case, the TRA accepts an application to reconsider a decision. Regulation 13 confers a wide latitude on the TRA as to how it conducts its reconsideration.
+
+“Like goods”
+
+11. Paragraph 7 of Schedule 4 contains the following definition:
+
+7(1) For the purposes of this Schedule, “like goods”, in relation to goods, means—
+
+(a) goods which are like those goods in all respects, or
+
+(b) if there are no such goods, goods which, although not alike in all respects, have characteristics closely resembling those of the goods in question.
+
+(2) Regulations may make provision about—
+
+(a) what constitutes or does not constitute “like goods” for the purposes of this Schedule;
+
+(b) how “like goods” is to be determined for those purposes.
+
+12. Much of the argument in this appeal has centred on this provision. It is important to bear in mind that it is a definitional provision. The definition it supplies is used in other operative clauses of the statutory regime, but the definition is not itself an operative provision.
+
+13. One place in which the definition of “like goods” is used is in the determination of the question of “injury” described in paragraph 5(2) above. Paragraph 5 of Schedule 4 defines “injury” as including material injury or the threat of material injury to a “UK industry in particular goods”. Paragraph 6 then defines the concept of “UK industry” in the following terms:
+
+6(1) For the purposes of this Schedule, a “UK industry” in particular goods means—
+
+(a) all the producers in the United Kingdom of like goods (see paragraph 7), or
+
+(b) those of them whose collective output of like goods constitutes a major proportion of the total production in the United Kingdom of those goods…
+
+14. Accordingly, when the definition of “like goods” is applied to the question of injury, the “like goods” in question can be understood as “UK goods” (although again the statute does not use that term) which are being compared, for “likeness” with the overseas goods that are the subject of the anti-dumping investigation.
+
+15. However, “like goods” are not always UK goods as the definition is used in different contexts. For example, to decide whether there is dumping at all (the first question set out in paragraph 5(1) above), it is necessary to compare the export price of the overseas goods with their “normal value”. The concept of “normal value” is defined in paragraph 1(2) of Schedule 4 as follows:
+
+1(2) The “normal value” of goods means—
+
+(a) the comparable price, in the ordinary course of trade, for like goods (see paragraph 7) when destined for consumption in the exporting foreign country or territory, or […]
+
+16. Thus, for the purposes of paragraph 1(2)(a) the “like goods” are overseas goods (not UK goods) with the relevant question being what price is charged for those overseas goods when they are destined for consumption in the relevant overseas market.
+
+The conduct of the investigation so far as relevant to the present appeal
+
+17. On 27 September 2023, a UK business concerned in the manufacture of excavators (JCB) applied to the TRA to request the opening of an anti-dumping (and separate anti-subsidy) investigation (the Application) into the export to the UK of excavators from the PRC.
+
+18. On 15 November 2023, the TRA accepted the Application. It commenced the Investigation that was assigned the reference AD0047 and was expressed to relate to “Certain Excavators Imported into the United Kingdom from the People’s Republic of China”. It issued a Notice of Initiation that adopted JCB’s suggested formulation and identified the goods concerned as:
+
+Self-propelled track-laying (i.e., tracked) excavators with a 360° revolving superstructure and with an operating weight of 11,000 kg (i.e., 11 tons) or more.
+
+19. The TRA stated in its Notice of Initiation that it would assess the question of injury by reference to the period from 1 July 2019 to 30 June 2023 and that the period of investigation (POI) was 1 July 2022 to 30 June 2023. The TRA was under an obligation to complete its investigation within 18 months in order to comply with the UK’s international treaty obligations.
+
+20. The “goods concerned” were as defined in the Notice of Initiation. The TRA’s practice is to subdivide “goods concerned” by reference to Product Control Numbers (PCNs) which enable a more granular comparison of goods, particularly when it comes to assessing the question of injury to UK industry. In determining appropriate PCNs, the TRA considered, in accordance with its policy, the main cost drivers of the goods concerned. In the case of excavators, JCB had suggested, and the TRA agreed, that the main cost driver was weight. Accordingly, the TRA broke down the “goods concerned” by reference to four PCNs:
+
+(1) Small (S): excavators weighing less than 15 tons;
+
+(2) Medium (M): excavators weighing between 15 and 20 tons;
+
+(3) Large (L): excavators weighing between 20 and 30 tons; and
+
+(4) Extra Large (XL): excavators weighing more than 30 tons.
+
+21. It was rightly common ground that the TRA was entitled to divide the goods concerned by reference to PCNs. There was an obvious sense in doing so. For example, in order to decide whether there was “dumping”, the TRA would need to compare the export price of excavators with the price at which they were sold in the relevant overseas market. It would make little sense for the TRA to compare prices of XL excavators with those charged for S excavators.
+
+22. The TRA sent a pre-sampling questionnaire to interested parties (including Liugong) at or around the time it initiated the Investigation in which, among other questions, it invited comments on the proposed PCNs. Neither Liugong nor any other interested party responded with observations at this stage.
+
+23. In its pre-sampling questionnaire and also in full anti-dumping questionnaires sent to interested parties on 29 January 2024, the TRA invited comments on the scope of the TRA investigation. In its response to the pre-sampling questionnaire, Liugong suggested that the TRA should exclude electric (i.e. battery-powered excavators) from the scope of investigation. Both Liugong and another interested party (SANY) made the same request in their responses to the fuller questionnaires. One point that both Liugong and SANY made in support of their request was that there was no UK industry that actually manufactured electric excavators in the relevant period. Both Liugong and SANY also pointed to what they submitted were substantial differences between electric excavators and those powered by internal combustion engines (ICE excavators).
+
+24. The TRA treated the request to exclude electric excavators, which was made at various points during the Investigation, as a request to exercise its power in Regulation 41 of the D&S Regulations to amend the definition of the “goods concerned”. It noted that Regulation 41 does not set out precisely how it should decide whether to exercise that discretion, although Regulation 41(5) does list some matters to consider. The TRA decided that it would approach the exercise of its discretion under Regulation 41 by considering the concept of “like goods” and consider whether the excavators produced by UK industries were “like” electric excavators. If they were not, the TRA considered that a case would have been made out that supported the exclusion of electric excavators from the “goods concerned”. If excavators produced in the UK were “like” electric excavators, then the TRA considered that it would be appropriate not to exclude electric excavators from the “goods concerned”.
+
+25. The TRA was also at this time considering the appropriateness or otherwise of its chosen PCNs. Responses from interested parties to the TRA’s questionnaires were suggesting that there should be a maximum weight applicable in the definition of “goods concerned”. The TRA was itself concerned that its chosen PCN structure, with its “catch-all” category that applied to excavators weighing more than 30 tons was having a distortive effect on its analysis. Having consulted on the issue, the TRA decided that it would amend its PCN structure so that the XL category applied to excavators weighing between 30 and 55 tonnes and introducing two new categories:
+
+(1) XXL, for excavators weighing between 55 and 80 tons; and
+
+(2) XXXL, for excavators weighing above 80 tons.
+
+26. In July 2024, the TRA produced what it described as its “Like Goods Decision Paper”. As its name suggests, that paper considered the extent to which goods produced in the UK were “like” the “goods concerned” applying the statutory definition set out in paragraph 7 of Schedule 4. The TRA performed that assessment on a PCN-by-PCN basis concluding that:
+
+(1) UK-produced excavators in categories S to XL were like the (overseas) goods concerned in categories S to XL in all respects.
+
+(2) In the XXL category, UK-produced excavators were not like the (overseas) goods concerned in all respects, but were sufficiently similar to constitute like goods.
+
+(3) There were no goods produced in the UK that were like the (overseas) goods concerned in the XXXL category.
+
+27. On 25 November 2024, the TRA published its Statement of Essential Facts (SEF). On 20 December 2024, it published its Provisional Affirmative Determination (PAD). The TRA’s analysis in those documents will be considered later. However, at this stage it is sufficient to note that:
+
+(1) In the SEF, the TRA set out some conclusions arising from the Like Goods Decision Paper concluding at [88] of the SEF that electric excavators should not be treated separately and that the TRA would continue to differentiate excavators by reference to weight alone.
+
+(2) In the PAD, the TRA expressed the preliminary conclusion that an affirmative decision should be taken in relation to “relevant goods” which it defined, broadly, as excavators imported from the PRC with PCN codes, S, M, L, XL and XXL. It proposed to make no affirmative decision in relation to XXXL excavators.
+
+28. The TRA invited comments on both the SEF and the PAD. Liugong and SANY continued to press the point that electric excavators should be excluded from the scope of the Investigation. Again, the TRA’s reasoning will be considered in more detail later but by way of broad overview:
+
+(1) In January 2025, the TRA prepared an “Updated Like Goods Assessment Decision Paper” (the Like Goods Assessment) that contained an entire section B2 dealing with electric excavators and which responded to points that interested parties had made on the SEF and PAD. The TRA concluded that electric excavators should remain in scope.
+
+(2) In the FAD of 14 May 2025, the TRA made the same affirmative decision in relation to the same relevant goods as it had described in the PAD. Electric excavators were not excluded from the definition of “relevant goods”.
+
+29. Also on 14 May 2025, the TRA made a Final Negative Determination (FND) in relation to excavators in the XXXL category.
+
+30. Liugong filed a request for a reconsideration on 13 June 2025. On 22 December 2025, the TRA issued its “Reconsideration Decision”. Sections 4.1 to 4.3 of the Reconsideration dealt with Liugong’s request to reconsider the decision to keep electric excavators within the scope of the Investigation. The TRA declined to alter its conclusions on this matter.
+
+THE APPEAL AND THE GROUNDS ON WHICH IT IS BROUGHT
+
+31. By Regulation 16 of the R&A Regulations, Liugong may appeal to this Tribunal against the Reconsideration Decision.
+
+32. Regulation 18 of the R&A Regulations provides that, when determining such an appeal, the Upper Tribunal “must apply the same principles as would be applied by a court on an application for judicial review”.
+
+33. Regulation 18 sets out the powers of the Upper Tribunal on an appeal as follows:
+
+(2) The Upper Tribunal may—
+
+(a) dismiss the appeal; or
+
+(b) set aside the whole or part of the reconsidered decision or the determination to which the appeal relates.
+
+(3) Where the Upper Tribunal sets aside the whole or part of a reconsidered decision or determination, it must refer the matter back to the TRA or the Secretary of State, as appropriate, with a direction that the TRA or the Secretary of State reconsider the reconsidered decision or determination and make a new decision in accordance with its ruling.
+
+34. Liugong has not provided separate grounds of appeal. However, two distinct grounds of appeal can be ascertained from its Appellant’s Notice which can be summarised at a high level as follows (with further detail on those challenges being considered in the analysis below):
+
+(1) Ground 1: the TRA misapplied the definition of “like goods” when performing a “like goods assessment” for the purposes of deciding whether electric excavators should remain within the scope of the Investigation. In consequence of this error of law, the TRA failed to appreciate that it was not open to them to conclude that electric excavators were “like goods”. Electric excavators should, therefore, necessarily have been excluded from the scope of the Investigation.
+
+(2) Ground 2: the TRA’s conclusion that electric excavators were “like” ICE excavators was irrational. In reaching that conclusion, the TRA ignored relevant materials, failed to give sufficient reasons, failed to engage adequately with the evidence before it and reached conclusions that were not supported by the evidence.
+
+GROUND 1
+
+35. Ground 1 is advanced as a pure error of law. It is common ground that, if the errors of law alleged are made out, Liugong is entitled to invite the Upper Tribunal to exercise its discretionary power in Regulation 18(2)(b) of the R&A Regulations to set aside the relevant parts of the Reconsideration Decision that deals with the inclusion of electric excavators.
+
+36. To a significant extent, I consider that Liugong’s arguments under Ground 1 proceeded from a misconception as to the nature of the conclusions that the TRA reached on “like goods” when deciding whether to exclude electric excavators from the scope of the Investigation. Therefore, without intending any disrespect to Mr Armstrong, who appeared for Liugong, rather than addressing all of the arguments that he advanced, I propose to start by explaining why I consider that the TRA made no error of law in this regard. Having done so, I will address certain specific arguments that Liugong put forward under Ground 1.
+
+The TRA’s approach and why it involved no error of law
+
+37. There was nothing wrong with the TRA’s initial determination of the scope of the “goods concerned” in its Notice of Initiation (see paragraph 18 above). At this stage, the principal source of information that could inform the TRA’s thinking on the scope of the Investigation was set out in JCB’s complaint. The TRA would have had to be far-sighted indeed to identify that there was even a question as to whether electric excavators should be excluded at this stage. Indeed, I do not understand Liugong to argue that electric excavators should have been excluded right from commencement of the Investigation. Mr Armstrong made it clear in his oral submissions that there is no challenge to the TRA’s decision to divide the “goods concerned” by reference to PCNs.
+
+38. It follows that, once Liugong and others started asking the TRA to exclude electric excavators (see paragraph 23 above), the TRA rightly treated that as a request that it exercise its powers under Regulation 41 of the D&S Regulations to vary the description of “goods concerned”.
+
+39. At various points in his written and oral submissions, Mr Armstrong suggested that the TRA responded to the requests of Liugong and others by making a decision to include electric excavators. In my judgment, that is not correct and betrays an important misconception. Electric excavators were always within the scope of the definition of “goods concerned” set out in the Notice of Initiation to the extent they weighed 11 tons or more. That was for the simple reason that the definition of “goods concerned” invoked only consideration of weight and did not differentiate by reference to power source. The question for the TRA was whether electric excavators should be excluded from the definition of “goods concerned”.
+
+40. The TRA was also correct to conclude that Regulation 41 of the D&S Regulations did not explain how it should approach the exercise of its discretion to exclude electric excavators (see paragraph 24 above). There was an obvious sense to the TRA considering the extent to which UK industry was producing goods that were similar to electric excavators of the kind that it believed would be exported from the PRC and so were within the definition of “goods concerned”. However, the TRA was not obliged by statute to use the definition of “like goods” when deciding whether to exclude electric excavators. It follows that Liugong’s points about the meaning of the statutory term “like goods” risk misfiring as the TRA was not obliged to use that statutory definition when considering the position of electric excavators. It was only in practice, as a means of helping it to navigate the exercise of its discretion, that the TRA even considered the concept of “like goods”. Liugong’s Grounds of Appeal do not suggest that the TRA should have adopted any other criteria when deciding whether to exclude electric excavators.
+
+41. The TRA was, therefore, entitled to proceed by applying the concept of “like goods” as a guide to the proper exercise of its discretion. There was nothing wrong with the way that the TRA chose to apply the concept of “like goods” when deciding whether to exclude electric excavators. It identified the category of overseas goods, namely electric excavators exported from the PRC, that it was asked to exclude from the definition of “goods concerned”. It then applied the definition of “like goods” by asking (i) if there were any UK goods that were either identical in all respects to electric excavators exported from the PRC or (ii) if there were no UK goods identical in all respects whether there were nevertheless UK goods that closely resembled those electric excavators.
+
+42. The TRA concluded that there were no UK goods that were identical in all respects, because UK industry did not manufacture electric excavators weighing 11 tons or more at the relevant time. However, the TRA noted that UK industry did manufacture ICE excavators. It decided that those ICE excavators closely resembled electric excavators being exported from the PRC. By way of Ground 2, Liugong challenges the latter evaluative conclusion. However, I see no error of law in the TRA’s conclusion that it would apply the concept of “like goods” in the manner set out above to help it to decide whether to exclude electric excavators from the scope of the Investigation.
+
+43. Running through Liugong’s submissions was a recurring theme to the effect that the TRA performed an analysis of like goods “twice”. Liugong argues that, at the first stage, the TRA adopted the PCN framework and identified UK goods (ICE excavators) that were identical in all respects to the overseas goods concerned (excavators, subdivided by weight that were exported from the PRC) and so fell within paragraph 7(1)(a) of Schedule 4. Liugong argues that it was not then open to the TRA to apply the definition of “like goods” a second time to “add a further class of goods which the TRA accepted was not alike in all respects” and so fell within paragraph 7(1)(b) of Schedule 4. Liugong places significant emphasis on the fact that paragraph 7(1)(b) applies only if there are no goods falling within paragraph 7(1)(a) of Schedule 4.
+
+44. However, as I have sought to explain, the TRA was not performing an analysis of like goods “twice”. Still less was it seeking to “add a further class of goods”. It was using the concept of like goods to decide whether to exclude electric excavators from the scope of the “goods concerned”. The analysis that I have summarised in paragraph 41 does not overlook the fact that paragraph 7(1)(b) applies only if there are no goods in paragraph 7(1)(a). On the contrary, the TRA concluded that there were no UK-produced electric excavators that were identical in all respects to electric excavators that might putatively be exported from the PRC. It was that finding, that there were no goods falling within paragraph 7(1)(a), that caused the TRA to consider the next question, namely whether UK-produced ICE excavators closely resembled electric excavators that could putatively be imported from the PRC.
+
+Absence of exports of electric excavators to the UK
+
+45. Liugong argued that it was significant that no electric excavators were actually exported to the UK from the PRC in the POI. Some apparent linguistic support for that argument can be seen in paragraph 8 of Schedule 4. By that paragraph, the TRA is given power to investigate “whether goods have been or are being dumped in the United Kingdom” and, if so whether that dumping has caused or is causing injury to UK industry. Liugong seeks to define “the goods” as “electric excavators” and so establish that, since no such excavators were actually exported to the UK in the POI, the TRA was not permitted to open an Investigation into those goods.
+
+46. The difficulty with that is that the TRA was not obliged to define the goods as “electric excavators” as Liugong seeks to do. Schedule 4 and the D&S Regulations between them give the TRA a broad discretion as to which goods to identify as the “goods concerned” which become the subject matter of an investigation. That is apparent from the absence of any provisions, in otherwise highly detailed and prescriptive legislation, about the scope of the goods concerned.
+
+47. Further reassurance on this issue can be derived from the case law of the World Trade Organisation (WTO). That case law is not binding on me. However, it is of some relevance to the construction of Schedule 4 and the D&S Regulations for reasons that are set out in the following extract of the judgment of Saini J in Caterpillar (Xuzhou) Ltd v Secretary of State for Business and Trade [2025] EWHC 1124 (Admin) with citations of authority omitted:
+
+19. In approaching the domestic legislation, I will proceed on the basis of two principles which I consider uncontroversial. First, the principle that although our courts must interpret legislation that implements an international agreement primarily by reference to the words of the domestic statute, they will also take account of the content and meaning of that international agreement, when construing relevant domestic law. In practical terms this means that domestic legislation passed to give effect to an international treaty should be construed in a manner consistent with that international treaty, where it is reasonably capable of bearing that meaning: …Second, the principle that it is appropriate for our courts to consider and have regard to decisions of other courts such as the CJEU, which interpret EU law that seeks to give effect to the same international agreement.
+
+48. Although in that passage, Saini J referred specifically to decisions of the CJEU, his judgment also considered case law of the WTO.
+
+49. The WTO Decision in EC Salmon (WT/DS337/R) in paragraphs 7.48 to 7.53 and the decision of the CJEU in Portmeirion Group UK Ltd ECLI:EU:C:2016:180 support the conclusion that the concept of “goods concerned” is broad, and is to be defined largely by the exercise of the TRA’s discretion as to the scope of the investigation. The decision of the WTO in Colombia – Anti-Dumping Duties on Frozen Fries from Belgium, Germany and the Netherlands (WT/DS591/7) concludes expressly at 7.24 that a domestic trade authority could permissibly open an investigation into goods that are neither manufactured by domestic industries, nor even imported in the period under consideration. That simply supports the conclusions drawn from the words of the relevant UK legislative provisions: the “goods concerned” are, essentially, those goods that the TRA, in accordance with its public law duties, selects for investigation subject to any variation that, also in accordance with its public law duties, it chooses to make under Regulation 41 of the D&S Regulations.
+
+50. Liugong seemed to consider this conclusion to be surprising. It first argues that products that are not actually being imported can cause no injury to UK industry. However, that conclusion does not follow. Paragraph 5 of Schedule 4 provides that “injury” is to include a “threat” of material injury. The reasons for that are obvious. Even if a particular type of good is not being imported today, imports could start tomorrow and cause injury tomorrow. It would make no sense, and be at odds with the UK legislative provisions, for the TRA to be unable to include a particular description of goods within the “goods concerned” simply because those goods are not being imported at a particular point in time.
+
+51. In a similar vein, Liugong argued that electric excavators could not be included in “goods concerned” because UK industry was not manufacturing such excavators at the relevant time. However, that argument too flies in the face of the legislative provisions that contain no restriction on the scope of goods concerned. It is also at odds with common sense. UK industry was not producing electric excavators at the relevant time, but it was producing ICE excavators. The TRA concluded that ICE excavators manufactured in the UK had characteristics that closely resembled those of electric excavators exported from the PRC. If that conclusion was not available to the TRA, it can be challenged under Ground 2. However, if that conclusion was available to the TRA then conceptually the export of electric excavators was capable of causing injury to domestic UK industries that manufactured ICE excavators. It would be quite contrary to the purpose of the statutory scheme for the TRA to be obliged to exclude electric excavators from the scope of its investigation.
+
+52. Liugong argues that the Appellate Body Report in Japan – Taxes on Alcoholic Beverages (WT/DS8/AB/R WT/DS10/AB/R WT/DS11/AB/R) supports the proposition that the “goods concerned” must be defined narrowly. I do not agree. That decision involved Chapter III of the General Agreement on Tariffs and Trade which is not concerned with anti-dumping duties. Moreover, UK legislative provisions confer a broad discretion on the TRA to define the “goods concerned”.
+
+Conclusion on Ground 1
+
+53. Ground 1 fails largely because it proceeds on the basis of a misunderstanding as to the decision that the TRA was taking. In the paragraphs above, I have sought to explain why, once the TRA’s decision is properly understood, it involved no error of law in the application of the “like goods” definition.
+
+54. Separately, I note that much of Liugong’s argument on Ground 1 hinged on the proposition that paragraph 7(1)(b) is expressed to apply only if there are no goods falling within paragraph 7(1)(a). That, of course, is true but the conclusions that Liugong seeks to draw from this are potentially wide ranging. Consider a situation where the PRC exports excavators that are painted blue. UK domestic industry produces some excavators that are painted blue and some that are painted green. The logic of Liugong’s position is that the TRA is precluded by statute from considering whether there is injury to the UK domestic industry in green excavators on the basis that since there are some goods that are identical in all respects to the PRC’s blue excavators, the green excavators are not “like goods” and UK producers of such excavators are not part of the “UK industry” for the purposes of paragraph 6 of Schedule 4. That anomaly means that I have reservations as to the approach that Liugong takes to the definition of “like goods” although I do not need to address that point any further given my conclusion in paragraph 53 above.
+
+GROUND 2 The correct approach to challenges to decisions of this nature
+
+55. Parliament has decided that businesses in Liugong’s position who are facing goods that they export being subjected to anti-dumping duties should have only a limited right of appeal. This Tribunal has only a “supervisory” jurisdiction on an appeal against that decision which must be determined by applying principles applicable to claims for judicial review. That is a limited jurisdiction as the following extract from [36] of the judgment of Fordham J in R (Raja) v Redbridge LBC [2020] EWHC 1456 (Admin); [2020] PTSR 2129 explains:
+
+[A]ny judicial review judge needs to be – and remain – acutely conscious [that the] primary decision-maker is the defendant. The supervisory jurisdiction of the court is a secondary jurisdiction. It is to those with decision-making authority within the defendant public authority that Parliament has entrusted the difficult task of evaluating needs and their urgency. The Court must have in mind, at all times, the very significant built-in latitude which features so predominantly within the nature and application of the public law principle of unreasonableness.
+
+56. That proposition, and principles applicable to judicial review more generally, mean that I must approach this appeal as follows:
+
+(1) The TRA has been given a broad discretion to decide what goods to categorise as the “goods concerned” in the Investigation. The only basis on which this Tribunal can interfere with that exercise of discretion is by reference to Wednesbury principles.
+
+(2) The TRA is a specialist and expert decision-maker. Liugong suggests that the TRA are not “experts on excavators” but that does not matter since the TRA are experts at drawing conclusions on dumping and its effects on industries generally. Liugong accordingly faces a “high hurdle” when seeking to challenge a decision on a matter falling within the TRA’s competence (see R (Friends of the Earth) v Environment Agency [2019] EWHC 25 (Admin), [2019] PTSR 1020 at [44]).
+
+(3) This court should consider the documents in which the TRA sets out its decision in a “broad and common-sense way” without subjecting those decisions to overly punctilious textual analysis (R (Joseph) v DPP [2022] EWHC 131 (Admin), [2022] 1 Cr App R 17 at [29]). That can also be expressed as a requirement to read the TRA’s decision-making documents “benevolently” but does not extend to approving “incomprehensible or misguided reasoning” (Querino v Cambridge City Council [2024] EWCA Civ 314, [2024] PTSR 895 at [22]).
+
+(4) The TRA is not required “to refer to every material consideration, however insignificant, and to deal with every argument, however peripheral” in order to discharge its duty to provide adequate reasons. Its reasons need only refer to the main issues (see the speech of Lord Brown at [36] of South Bucks DC v Porter (No 2) [2004] 1 WLR 1953).
+
+(5) Statutory or other provisions might positively require the TRA to take, or not to take, a particular consideration into account when exercising its discretion. However, if the statute or regulations are silent as to the relevance or otherwise of a particular consideration so that it is awarded an intermediate status of being neither definitely relevant nor definitely irrelevant, it is a matter for the TRA in the exercise of its discretion, subject only to a review for rationality, to decide what factors to consider. If Liugong complains that the TRA failed properly to take considerations such as this into account, the relevant question is whether it is “so obviously material” that a failure to take it into account would be irrational. That is not simply a question of whether the new consideration might realistically be capable of causing the TRA to reach a different conclusion. The matter in question would have to be a “gamechanger” (see the judgment of Lewis LJ in Chiswell Green v SoS Housing Communities and Local Government [2025] EWCA Civ 958 at [82]).
+
+(6) In normal circumstances, the weight to be given to a particular factor is a matter for the TRA (subject to an overall test of rationality) (see R (Friends of the Earth Ltd and others) v Heathrow Airport Ltd [2020] UKSC 52 at [121]).
+
+The challenge in more detail
+
+57. In written and oral submissions on behalf of Liugong, the following broad criticisms of the TRA’s decision making process culminating in the Reconsideration Decision were advanced:
+
+(1) The TRA failed to have regard to relevant evidence that bore on the “likeness” or otherwise of ICE excavators and electric excavators. Particular emphasis was placed on the TRA’s asserted failure to take into account a report dated 24 August 2023 entitled Industrial Non-Road Mobile Machinery Decarbonisation Options: Techno-Economic Feasibility Study (the Feasibility Study) which was prepared for the Department for Energy Security and Net Zero. Relatedly, it is said that the TRA wrongly proceeded on the basis that it had not been provided evidence on variations in manufacturing processes and costs when the Feasibility Study contained just that evidence.
+
+(2) In making its assessment of “likeness”, the TRA was over-reliant on promotional material that it found on the internet. It failed to approach that kind of material with the level of circumspection required by Regulation 47(5)(a) of the D&S Regulations.
+
+(3) In performing its assessment of “likeness”, the TRA only considered the point that, at a high level of generality, battery excavators and ICE excavators had similar end uses. The TRA failed adequately to consider indications of a lack of “likeness” that came from the significantly different costs of producing electric excavators and the significantly higher prices that are charged for such excavators as compared with ICE excavators. More generally, the TRA did not, in the Reconsideration Decision explain the precise matters on which it had relied in making its assessment of “likeness”.
+
+(4) The TRA failed to explain why it considered a possible lack of charging infrastructure for electric excavators was “sufficiently rare” so as not to indicate a material difference between the uses to which such excavators would be put as compared with ICE excavators.
+
+(5) The TRA’s decision-making process proceeded without senior decision-makers being kept fully informed of matters with the result that its overall conclusion on electric excavators was vitiated.
+
+(6) The TRA’s reconsideration process was inadequate.
+
+58. Few indeed of the arguments summarised in paragraph 57 above were set out in Liugong’s Appellant’s Notice filed on 21 January 2026. As I have noted, that document did not contain separate grounds of appeal. However, the only allegation made under what can be understood as Ground 2 was that the evidence that Liugong put forward during the Investigation was of higher quality than the evidence of JCB which was said to consist of “bare assertion”. It was alleged that the TRA based almost the whole of its conclusion on marketing materials and as such “failed to properly review and apply scrutiny to the evidence…”. Liugong’s Reply did, however, broaden the allegations set out in its Notice of Appeal by making the following additional allegations:
+
+(1) The TRA left certain matters out of account (specified in paragraphs 65 to 71 of the Reply) when assessing the “likeness” of electric and ICE excavators.
+
+(2) The TRA considered irrelevant information, consisting of sales documentation for an out-of-scope excavator that was offered for sale in another jurisdiction.
+
+(3) The TRA said it had not been provided evidence on variations in manufacturing processes when it had.
+
+59. The parties exchanged their evidence after the Reply was served. The TRA considered that certain of that evidence, including evidence asserting conflicts of interest within the TRA, went beyond the case set out in the Reply. The TRA invited Liugong to apply to amend its grounds of appeal if it wished to pursue these additional points. The central point made in that letter was that Liugong’s evidence went beyond the case set out in its Reply. It was not suggested that Liugong’s evidence should be limited to the allegations made in Liugong’s original Appellant’s Notice.
+
+60. In his oral submissions, Mr Johnston on behalf of the TRA suggested that I should decline to hear argument on any matter not mentioned in the Appellant’s Notice. I will not do that. While Liugong’s approach to pleading may be irregular, the TRA has known about the points raised in the Reply since May 2026 and has taken the opportunity to address those points in its evidence. I quite agree with the TRA, however, that I should not hear new points raised for the first time in Liugong’s skeleton argument, particularly where those new points could have been addressed in evidence from the TRA.
+
+61. That leaves the difficult question of where to draw the line. For example, the arguments made in paragraph 57(1) reference a general failure to take relevant considerations into account which was trailed in paragraphs 65 to 71 of the Reply. However, Liugong’s skeleton argument refers to allegedly omitted considerations, not referred to in the Reply. The TRA objected in particular to paragraph 61 of Liugong’s skeleton argument which referred to the “significance of power source”, and 16 considerations arising from that, as matters that the TRA did not address. I agree with the TRA that it should not have to meet an argument such as this, on which evidence could have been given, which has been raised only in a skeleton argument.
+
+62. It is far from satisfactory that this Tribunal, and the TRA, have to engage in an exercise during, and following, the appeal hearing to determine what aspects of its case Liugong has properly trailed in advance. On balance, I have decided to proceed as follows:
+
+(1) Subject to the points below, Liugong may advance all of the arguments set out in paragraphs 57(1) to 57(4) above, except that it may not rely on the absence of consideration of the “significance of power source” and the 16 associated factors set out in paragraph 61 of its skeleton argument.
+
+(2) During his oral submissions, Mr Armstrong explained that Liugong no longer presses an allegation that the TRA failed to consider a report prepared by Off-Highway Research referred to in paragraph 87 of his skeleton argument. I will not, therefore, address that allegation.
+
+(3) Liugong may not advance the argument set out in paragraph 57(5). The TRA has had no fair opportunity to meet that with evidence as to what senior decision-makers were told and when.
+
+(4) Liugong may not advance the argument set out in paragraph 57(6) as a standalone criticism of the process of the reconsideration as insufficient notice of that argument has been given to the TRA. Liugong may, however, argue that the conclusions of the Reconsideration Decision are wrong in the public law sense given the arguments set out in paragraphs 57(1) to 57(4) above.
+
+63. I recognise that this approach gives Liugong more latitude than it probably deserves. Liugong’s skeleton argument is full of lists of detailed matters that, it is said, the TRA should have considered or addressed in the Reconsideration Decision. The TRA could quite fairly say that the first they knew of the alleged significance of some of these factors was on receipt of Liugong’s skeleton argument. However, as will be seen, the expansiveness of some of the allegations counts for relatively little and in fact detracts from the prospects of success of an appeal, brought in accordance with judicial review principles.
+
+The way in which the TRA reached its conclusions
+
+64. Liugong’s appeal is against the Reconsideration Decision. However, it would be quite wrong to determine this appeal simply by reading the Reconsideration Decision. To do so would ignore highly relevant context of the process by which the TRA came to its conclusions, and the information that was before it at various stages. That in turn will help to put in context the conclusions expressed in the Reconsideration Decision.
+
+65. In its questionnaire response of 28 February 2024, Liugong explained why it considered that electric excavators were different (to use a neutral term) from ICE excavators. It also made clear Liugong’s perspective that the difference was present even though the two types of excavators performed similar functions and had similar appearances. As Liugong put it in its questionnaire:
+
+It is submitted that electric excavators are not a technical and/or commercial substitute to excavators operating on diesel powered engine since there is substantial difference in production technology, manufacturing process, raw material consumed, operating cost, carbon emission as well as production and retail cost. Moreover, given issues of battery life and the need to recharge, electric excavators may simply not be an alternative to combustion-powered excavators in various settings. The development of electrical excavators is in line with the UK government targets for emissions and a greener economy. The description of Goods (intended to be Goods of a like nature to those manufactured and sold in the UK) should therefore be amended to refer only to diesel powered excavators.
+
+66. SANY made a similar point in its questionnaire responses. However, importantly, the view of Liugong and SANY was not shared by UK industry who were advancing the argument that electric excavators were similar to ICE excavators because of their similar end uses. The proposition that the TRA simply ignored the differences that Liugong was highlighting and considered only end use and appearance is firmly negatived by the Like Goods Decision Paper. In that document, the TRA addressed Liugong’s core argument that the “substantial differences” it identified in production technology, manufacturing processes and others, coupled with considerations of battery life meant that electric excavators were not a “technical and/or commercial substitute”.
+
+67. The TRA is not a repository of its own information on excavators and the way in which they were used. Liugong had made a high-level point about substitutability. The TRA was entitled to test that argument in a similarly high-level way. It referred in the Like Goods Assessment to three websites. In her evidence on behalf of the TRA, Ms Manson explained that these websites contained information on in-scope excavators and that they identified Liugong’s 922FE model. Ms Manson explained that the TRA saw evidence in their review of electric and ICE excavators being marketed for sale on the basis that they were substitutable. If they were marketed in that way, the TRA considered there was evidence that they would be purchased and used in that way. Accordingly, the TRA wrote in the Like Goods Decision Paper:
+
+We have noted Liugong’s commentary that there will still be instances where electric powered excavators will not be an alternative in various settings, based on battery life and the need to recharge. However, it is apparent this type of differentiation already exists within the relevant markets based on the physical size of an excavator. Further, the available information we have obtained about electric powered excavators still suggests [they] are intended to be [a] direct substitute in the relevant weight class for those powered by internal combustion. It follows that while there are obvious advantages to an electric powered excavator, based on wider governmental green policies, the basic end use would be the same.
+
+68. The view expressed in the Like Goods Decision Paper was both preliminary and high-level. The TRA recognised this. In an internal email of 27 August 2024, Ms Manson was looking to a later milestone in the process, the drafting of the PAD. She demonstrated that the TRA had an open mind on the question of electric excavators and wanted to review critically the preliminary conclusions in the Like Goods Decision Paper in the following paragraph of that email:
+
+Electric excavators; the decision paper on like goods was never tabled at a team meeting or discussed (as far I’m aware). Are we confident in what we currently say about electric excavators eg that they remain in scope (I do not feel totally confident at this stage that we have fully bottomed this out but am happy that we probably do have enough to make a provisional determination based on the submissions we have but want this to be clearer in the PAD and for the team to make this decision consciously).
+
+69. The TRA has internal governance processes. Before significant decisions can be taken, or documents published in the course of an investigation, the investigation must proceed through a series of Quality Control (QC) “gates”. Those gates involve a senior leadership panel and the TRA’s Chief Executive Officer assessing the work done critically and asking questions to test the analysis that is proposed. QC7 was the relevant gate that had to precede the publication of the SEF. The briefing paper to the senior leadership panel noted that the SEF proposed to express the view that electric excavators were like ICE excavators because of their similar end use, but that this would not necessarily represent the final word on the topic as interested parties might comment on that conclusion.
+
+70. Paragraphs 86 to 88 of the SEF duly set out the conclusion that had been trailed at QC7 and the TRA invited comments on the SEF as a whole. Liugong submitted a response to the SEF that ran to some 53 pages. Just 1½ pages of that paper was devoted to the issue of electric excavators. In its response, Liugong made the core point that electric excavators cost more to produce and retail at around 2.5 times the cost of ICE excavators. Liugong went on to say:
+
+This may lead one to question why anyone would want an electric machine and therein lies the need for any end user, as well as the TRA, to consider the differentiators between electric and diesel machines. One key consideration is emissions, particularly important on government led constructions projects and a matter of significant political and governmental concern and focus, in particular addressed in relation to the journey and commitment to net zero, including the [Feasibility Study].
+
+71. Also on 16 December 2024, an industry body based in China (CCCME) submitted some comments on the SEF. That ran to some 22 pages with about a page devoted to electric excavators. CCCME made the point that the need to charge electric excavators meant that they could not be used in work areas that lacked the infrastructure to recharge batteries. CCCME noted that the TRA had concluded at [87] of the SEF that instances on which this would make a difference were “sufficiently rare” as not to amount to a deciding factor in a purchasing decision. The CCCME said that the TRA had set out no factual basis for that conclusion.
+
+72. One of the functions of QC8 was to consider the TRA’s proposed response to comments on the SEF. In the minutes of one of the meetings that formed part of QC8, it was noted that the TRA was minded to reject arguments that SANY was making on electric excavators. The TRA still considered that considerations of physical characteristics trumped the considerations on which SANY was said to be relying. No separate mention was made of Liugong’s response to the SEF. However, I do not consider that matters since Liugong’s response was clearly captured within the precis of SANY’s arguments. In particular, the minutes of the meeting refer to “future based arguments” which I consider, in context was a reference to arguments based on the push towards net zero.
+
+73. QC8 also referred to CCCME’s comments on the SEF, concluding that they could be dealt with in the same way as those of SANY.
+
+74. Having received comments from interested parties on the SEF, the TRA produced its final Like Goods Assessment in January 2025. That document contained a lengthy section B2 dealing with electric excavators. In Section B2.1 it set out a full summary of the submissions of Liugong, SANY and CCCME challenging the conclusions expressed in the SEF. It included in that summary comments that SANY had made on the UK’s legally binding objective of achieving net zero by 2050.
+
+75. The TRA reiterated its view that UK-produced ICE excavators had characteristics closely resembling those of electric excavators for reasons that could be summarised as follows:
+
+(1) The TRA noted points made about a greater emphasis on sustainability and the tightening of emissions laws. However, it considered that these arguments risked the application of hindsight since they had not been related to the POI specifically.
+
+(2) If environmental policy did indeed preclude the use of ICE excavators as an alternative to electric excavators, that might well lead to a conclusion that the two types of excavator were different. However, there was no suggestion that any such blanket ban was then in place. Rather, the suggestion was made that eventually electric excavators would replace ICE excavators with that argument tending to reinforce the conclusion that electric and ICE excavators were substitutable and interchangeable as matters stood.
+
+(3) The price differential between ICE excavators and electric excavators was a relevant consideration. However, the TRA had been provided with no actual information on differences in costs of production.
+
+(4) It accepted that differentials in price would be a deciding factor for consumers when deciding which type of excavator to purchase. However, SANY’s own website marketed its electric SY215E model and its ICE SY215C and SY215-SD models in the same way. Moreover, those marketing materials downplayed problems associated with the need to recharge an electric excavator stating the electric model could achieve a full day’s work from a single charge.
+
+76. The FAD published on 14 May 2025 also contained a section on electric excavators that largely reiterated the above conclusion and reasoning. By then, Caterpillar had been registered, very late in the process, as an interested party, and so the TRA had received submissions from Caterpillar, and from Finning, a UK company that imported goods from Caterpillar in the PRC. Although neither Caterpillar nor Finning had commented specifically on electric excavators, the TRA did draw on their submissions which highlighted that “functionally identical products may have different price points for a variety of reasons” and took that as supporting their conclusions on the similarity of electric and ICE excavators. The TRA also expanded on its analysis of the significance of charging saying:
+
+The TRA is satisfied that this information further supports its previous conclusions that an end consumer for electric-powered excavators will undertake similar purchase considerations to that of an ICE powered excavator. Although CCCME and the Sany Group have further questioned the likely impact of the UK recharging infrastructure on such decisions, the TRA does not consider the referenced “non-take-up” of electric cars, is a reasonable comparison point. There are clear variances between the requirements for an adequate recharging infrastructure for a commercial and non-commercial vehicle. This includes when the electric vehicle would be in use. Further, it has been noted that the Liugong Group has specified, “Battery electric machine customers are therefore buying them for very specific reasons and doing certain types of work which will justify the additional expense.”
+
+77. Little needs to be said about the Reconsideration Decision since it largely confirmed that the TRA stood behind the analysis set out in the final Like Goods Assessment and the FAD for the reasons stated therein. It is, however, relevant to point out that before setting out the conclusions of its reconsideration, the TRA quoted from Liugong’s application for reconsideration. In particular, the TRA quoted paragraph (22) of that application which complained that the TRA had treated as “hypothetical and future based” its points about infrastructure and government policy even though they were set out in the Feasibility Study. At [472] of the Reconsideration Decision the TRA stated:
+
+With regard to the broader government policies on the environment and emissions, the TRA has reviewed internal working documents from the original investigation which demonstrate that the TRA considered submissions following the SEF publication which raised these points on the environmental impact of electric powered excavators as against ICE excavators. The TRA considered that these submissions on the environmental advantages of electric powered excavators did not demonstrate a divergence in terms of end use, and that the end use of the electric battery excavators was fundamentally the same as ICE excavators.
+
+Ground 2 – Discussion General observations
+
+78. I did not understand Liugong to dispute the principles set out in paragraph 56 above in any significant respect. However, Liugong’s written and oral submissions did not really grapple with the consequences of those principles. For example, in its written skeleton argument, Liugong would frequently set out long lists of factors that, it was said, the TRA should have considered and expressly weighed up in the Reconsideration Decision. However, frequently no real attempt was made to address highly pertinent issues such as:
+
+(1) why those factors were so important that they demanded special mention in the Reconsideration Decision (see paragraph 56(4) above); or
+
+(2) why any failure to mention a specific point in a document meant that the matter had not been taken into account at all. The failure to mention a point might be just as consistent with the TRA deciding to assign it little weight. Yet Liugong frequently did not explain why the TRA was obliged to assign more weight to particular factors than it actually did, and in any event, weight is generally for the TRA to evaluate (see paragraph 56(6) above).
+
+79. More generally, some of the submissions advanced lost sight of both the nature of the Investigation and the nature of this court’s supervisory jurisdiction. The TRA’s task in relation to electric excavators was to decide, in essence, whether they were sufficiently different, to use a neutral term, from UK-produced ICE excavators to be excluded from the scope of the Investigation. There is no obvious “right” answer to that question which depended on matters of evaluation and impression. There was something in the points made by Liugong, SANY and CCCME that differences in cost, price and use made them sufficiently different. There was also something in the argument that the need to recharge an electric excavator meant that it was not completely substitutable or interchangeable with an ICE excavator. Against that, there was force in the TRA’s point that ultimately battery excavators and ICE excavators were functionally similar and were marketed as being interchangeable. While Liugong places emphasis on the fact that electric excavators cost 2½ times as much as ICE excavators, the TRA was entitled to place weight on the fact that SANY’s marketing material positioned an electric excavator as offering “a lower total cost of ownership” (i.e. as being cheaper in the long run once fuel and maintenance costs are factored in).
+
+80. Liugong’s written and oral submissions largely ignored that feature of the TRA’s investigation. In part, Liugong’s case involved putting forward a list of factors, necessarily those supportive of its position, asserting that those factors were of high weight and asserting that, if only the TRA had taken them into account and evaluated them properly, it would have decided the matter in Liugong’s favour. That approach necessarily overlooks the fact that there were considerations pointing in the opposite direction and it was a matter for the TRA to weigh up the inferences to be drawn from those competing considerations.
+
+The Feasibility Study
+
+81. I do not accept that the TRA failed to have regard to the Feasibility Study. It was referred to explicitly in the Reconsideration Decision (see paragraph 77 above). The TRA must have had it in mind when it referred to environmental considerations in the push to net zero in the Like Goods Assessment and the FAD (see paragraphs 75(1) and 76 above).
+
+82. Liugong referred me to comments on a working draft of the Reconsideration Decision. In “balloon” comments in the margin of that draft, one team member asks “did we have the Net Zero report? Did we look at it? Is there any evidence of proper consideration of the information provided.” To that another team member explained some additional drafting that had been included, concluding that the points touching on the Feasibility Study were considered but were not necessarily set out exhaustively in the final recommendation. Liugong seemed to consider this to be a “smoking gun” demonstrating that the Feasibility Study was ignored. I draw the opposite conclusion, considering it to be contemporaneous evidence that the Feasibility Study was considered in the FAD and also that it was considered in the Reconsideration Decision.
+
+83. Nor was the TRA wrong to say that it had no evidence on differential costs of production. The Feasibility Study was concerned with decarbonisation generally. It dealt with 36 different types of machine. I am prepared to accept that the Feasibility Study contained, in Section 3.3 and elsewhere, some estimates of how much different types of powertrain cost to produce per kW for that broad constituency of machine. However, that information was not specific to excavators and said little, if anything, to support Liugong’s point that electric excavators were different from ICE excavators because they cost so much more to produce. I understood Mr Armstrong to accept, in questions from the bench, that Liugong did not provide the TRA with its own figures that compared its costs of production of electric excavators with those for ICE excavators. Ms Layla Barke-Jones, a solicitor at Aaron and Partners LLP who is acting for Liugong, set out her understanding in her witness statement, based on what she had been told by Liugong, as to the information that the TRA was provided. From that, I conclude that the TRA was provided with information on the costs of some components that would relate only to electric excavators (such as batteries). However, Ms Barke-Jones did not suggest that Liugong provided a complete breakdown of costs for electric excavators as compared with ICE excavators.
+
+84. Even if the TRA had been provided with full information on Liugong’s own production costs, at most that might demonstrate Liugong’s proposition that electric excavators were indeed more expensive to produce than ICE excavators. The TRA never doubted that proposition. Its point was that, even though they were more expensive to produce, considerations of end use and interchangeability outweighed the significance of any higher cost. The weight to be assigned to considerations of higher cost was a matter for the TRA. I am not satisfied that it was irrational for the TRA to conclude that the indication on which Liugong relied was outweighed by other considerations.
+
+Over-reliance on promotional and marketing material
+
+85. This was not an allegation that was specifically pleaded. However, it can be dealt with briefly. The TRA was quite entitled to proceed on the basis that, even though “special circumspection” was required by Regulation 47(5) of the D&S Regulations, the marketing materials of producers of electric excavators said something about the way in which they would actually be used. The reason for that is obvious: Liugong and others market their expensive machinery so that it will be purchased. There would be no point in marketing electric excavators as being comparable with ICE excavators if potential purchasers, who would be using those excavators, perceived them differently.
+
+86. As noted, questions of weight are primarily for the TRA to assess. I am not satisfied that it was irrational for the TRA to place significant material weight on marketing material.
+
+A failure to consider matters other than end use and appearance
+
+87. Liugong is correct to say that, by Regulation 47(2) of the D&S Regulations, the TRA was obliged to have regard to information that Liugong and other interested parties provided on countervailing considerations such as cost and price.
+
+88. In my judgment, it is clear that the TRA did so. The points that Liugong made in this regard were mentioned in the Like Goods Assessment (see paragraphs 75(3) and 75(4)). They were mentioned in paragraph 113 of the FAD and in paragraph 459 of the Reconsideration Decision.
+
+89. Liugong’s true complaint is that the TRA did not give these factors the weight which Liugong sought. However, weight is a matter for the TRA and its conclusion on this issue was not irrational.
+
+90. Nor do I accept that the TRA failed in its duty to explain its reasoning process. The explanation of these matters set out in the Like Goods Assessment, the FAD and the Reconsideration Decision dealt with the material points. At [72] of its skeleton argument, Liugong seemed to suggest that the TRA was obliged to set out matters such as the battery-electric models considered, their size and weight, their prices or production costs and the environment in which they were used. That is unrealistic. It is not even clear to me that Liugong had provided the TRA with much of the information specified in that paragraph. However, whether they had or not, the TRA’s duty was only to explain its decision on the main issues (see paragraph 56(4)57(4) above). In my judgment it did so.
+
+Charging infrastructure
+
+91. The TRA acknowledged that the presence or absence of charging infrastructure at particular locations was relevant in considering whether electric excavators were different from ICE excavators.
+
+92. Liugong argues that the TRA had to set out an “evidential foundation” for its conclusion that a lack of charging infrastructure was “sufficiently rare” not to have a bearing on the question of the difference between electric and ICE excavators. Liugong’s submissions as to the necessary “evidential foundation” are unrealistic. It argues that the TRA should have explained “market data, methodology, customer evidence, or other material by which the alleged rarity was established”. It is far from clear to me where the TRA was supposed to obtain that material from. I was certainly not shown any such data that it was said was put before the TRA.
+
+93. When I asked a question during the hearing as to whether there was any evidence on how someone might charge an electric excavator when working for many days at a quarry, far from the mains grid, I was not shown anything in response. It is not unreasonable to suppose that people working at quarries have access to some electricity, perhaps from generators. Whether they would be able to charge electric excavators is simply not clear, but it is difficult to fault the TRA for failing to draw a conclusion by reference to evidence it did not appear to have.
+
+94. In any event, the TRA did have an evidential foundation for its conclusion. Marketing material presented a SANY electric excavator as “versatile”. It stressed that the excavator could work for a whole day on a single charge. It contained pictures of the excavator being operated in an open quarry and not just in an urban environment near to mains electricity. The TRA was quite entitled to conclude that this gave a true picture of how an electric excavator could be used. If SANY’s excavator could predominantly only be used in urban environments, the TRA was entitled to conclude that SANY would not have marketed its excavator in the way it did.
+
+Ground 2 – conclusion
+
+95. In addition to the specific points made in relation to Ground 2 that I have addressed above, Liugong made an overarching point on the overall rationality of the TRA’s decision which I should address.
+
+96. In paragraph 24 of the FAD, the TRA said:
+
+The goods concerned, subject to the final negative determination [i.e. XXXL excavators], are not manufactured by the UK industry and the TRA has determined that these goods have not [caused] or are not causing injury to the UK industry.
+
+97. Liugong says that precisely the same conclusion should have been applied to electric excavators as those were not manufactured by UK industry (at weights over 11 tons) in the POI either. However, that analysis does not fairly capture the TRA’s reasoning. The TRA had concluded, in the Like Goods Assessment that there are no goods produced in the UK that were like the XXXL category of overseas goods. That was a reason for excluding XXXL excavators from the definition of “goods concerned”. However, the TRA had concluded that there were goods produced in the UK that were like electric excavators (namely ICE excavators). Having reached that conclusion, it would make no sense to exclude electric excavators.
+
+98. Ground 2 fails.
+
+DISPOSITION
+
+99. The appeal is dismissed. I would invite the parties to agree an order giving effect to this judgment. If they cannot do so, there will need to be a consequentials hearing which should take place no later than 31 January 2027 if at all practicable.
+
+Mr Justice Richards
+
+Release 03 December 2026
