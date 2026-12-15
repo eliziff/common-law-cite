@@ -474,8 +474,9 @@ pub(super) fn case_name_references(
                 text[end..].find('\n').map_or(text.len(), |n| end + n)
             } else { next_start };
             let limit = next_start.min(line_end);
-            let mut tail = if need_tail { metadata::tail(text, end, limit, TailRules::default()) }
-                else { metadata::Tail { end, ..metadata::Tail::default() } };
+            let mut tail = if need_tail {
+                metadata::tail(text, end, limit, TailRules { leg_parens: authority.is_legislation(), ..TailRules::default() })
+            } else { metadata::Tail { end, ..metadata::Tail::default() } };
             if is_titled_statute && tail.pinpoints.is_empty() {
                 if let Some(rest) = text.get(end..limit).map(|a| a.trim_start_matches([' ', '\t']))
                     .and_then(|t| t.strip_prefix(['-', '\u{2013}', '\u{2014}']))
@@ -1161,9 +1162,9 @@ pub(crate) fn short_form_references(
                 let defined_here = explicit.is_some_and(|at| start >= at) && matched.end == matched_end;
                 let pinless_kept = !defined_here && allow_pinless_mention && (bare || definition.distinctive);
                 let mut cached_tail = (pinless_kept || metadata::tail_can_have_pinpoint_or_paren(text, matched_end, limit)).then(|| {
-                    let mut tail = metadata::tail(text, matched_end, limit, TailRules::default());
+                    let mut tail = metadata::tail(text, matched_end, limit, TailRules { leg_parens: ref_authority.is_legislation(), ..TailRules::default() });
                     if tail.pinpoints.is_empty() {
-                        if let Some((_phrase, pins, paren_end)) = tail.parentheticals.first().and_then(|p| metadata::parenthesized_pinpoints(text, p, false, false)) {
+                        if let Some((_phrase, pins, paren_end)) = tail.parentheticals.first().and_then(|p| metadata::parenthesized_pinpoints(text, p, false, ref_authority.is_legislation())) {
                             tail.pinpoints = pins;
                             tail.end = tail.end.max(paren_end);
                         }

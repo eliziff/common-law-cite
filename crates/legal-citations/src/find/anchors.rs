@@ -538,11 +538,17 @@ fn no_report(value: &str, hit: Hit) -> bool {
     let dated = REPORTER_MONTH.captures_screened(&value[hit.clone()]).is_some_and(|captures| captures.name("month").is_some())
         && after.strip_prefix(", ").is_some_and(|rest| modern_year(&rest[..leading_digits(rest)]));
     // A group after a thousands separator is three digits; a year after a comma with no space is the next citation's
-    // ("2007 CarswellNS 470,2007 NSSM 64").
+    // ("2007 CarswellNS 470,2007 NSSM 64"), and a comma-page after a reported case ("410 U.S. 113,153",
+    // "(1992) 175 CLR 1,425") is a pinpoint, not a thousands separator.
+    let hit_text = &value[hit.clone()];
+    let trailing_thousands = after.strip_prefix(',').is_some_and(|rest| leading_digits(rest) == 3)
+        && !hit_text.starts_with(['[', '('])
+        && !hit_text.contains('.')
+        && !hit_text.split_whitespace().skip(1).take(3).any(written_reporter);
     let thousands = value[..hit.start].strip_suffix(',').is_some_and(|rest| {
             (1..=3).contains(&rest.bytes().rev().take_while(u8::is_ascii_digit).count())
         }) && leading_digits(&value[hit.start..]) == 3
-        || after.strip_prefix(',').is_some_and(|rest| leading_digits(rest) == 3);
+        || trailing_thousands;
     let leader = before.ends_with("...") || before.ends_with('\u{2026}');
     let mut parts = value[hit.clone()].split_whitespace();
     let eu_oj = matches!(

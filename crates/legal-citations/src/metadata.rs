@@ -1415,7 +1415,10 @@ pub(crate) fn parenthesized_pinpoints(
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
     let tail_ok = crate::text::starts_ascii_ci(trimmed, &["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"])
-        || (allow_leg && crate::text::starts_ascii_ci(trimmed, &["section ", "sec ", "sec.", "article ", "art ", "art.", "s ", "s."]));
+        || (trimmed.starts_with('[') && !trimmed[1..].as_bytes().get(..4).is_some_and(crate::text::is_year_bytes))
+        || (allow_leg
+            && (crate::text::starts_ascii_ci(trimmed, &["preamble"])
+                || PinpointKind::read_label(trimmed).is_some()));
     let any_ok = tail_ok || (!strict_tail && crate::text::starts_ascii_ci(trimmed, &["s ", "ss ", "sec", "art", "[", "see [", "see at "]));
     if !any_ok {
         return None;

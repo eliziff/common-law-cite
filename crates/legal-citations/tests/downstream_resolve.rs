@@ -2222,3 +2222,26 @@ fn iteration18_bracket_supra_lowercase_edition_and_hudoc_no() {
     assert_eq!(bsupra.antecedent, Some(smith.index));
     assert!(out.iter().any(|c| c.span.text == "33rd edition"), "{out:#?}");
 }
+
+#[test]
+fn iteration19_paren_leg_pins_and_spaceless_comma_pin() {
+    let text = concat!(
+        "See Evidence Act 1995 (ss 12 and 13), Companies Act 1985 (Schedule 1), and the Canadian Charter of Rights and Freedoms (preamble).\n",
+        "Compare Smith v Jones [2020] UKSC 1 ([61]-[62]), Roe v. Wade, 410 U.S. 113,153, and Mabo (1992) 175 CLR 1,425.\n",
+        "Kinship 12,500 Foster 36,700.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, pin: Option<&str>| {
+        out.iter().any(|c| {
+            (c.span.text == cite || c.style.as_ref().is_some_and(|s| s.text == cite))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("Evidence Act 1995", Some("ss 12 and 13")), "{out:#?}");
+    assert!(has("Companies Act 1985", Some("Schedule 1")), "{out:#?}");
+    assert!(has("Canadian Charter of Rights and Freedoms", Some("preamble")), "{out:#?}");
+    assert!(has("[2020] UKSC 1", Some("[61]-[62]")), "{out:#?}");
+    assert!(has("410 U.S. 113", Some("153")), "{out:#?}");
+    assert!(has("(1992) 175 CLR 1", Some("425")), "{out:#?}");
+    assert!(!out.iter().any(|c| c.span.text.contains("Foster")), "{out:#?}");
+}
