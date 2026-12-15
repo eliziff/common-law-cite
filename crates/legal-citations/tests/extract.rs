@@ -1450,6 +1450,29 @@ fn authority_table_parenthesized_short_forms_and_explicit_act_priority() {
     assert_eq!(act.citations[2].antecedent, Some(act.citations[0].index));
 }
 
+#[test]
+fn ascending_legislative_pins_pre_of_modifiers_and_re_ex_parte_styles() {
+    let text = concat!(
+        "See Section 1, Article XI of the 1987 Constitution; ",
+        "Section 2, Rule 110 of the Rules of Court; ",
+        "paragraph 8, Section 13, Article XI of the 1987 Constitution. ",
+        "Racial Discrimination Act 1975 (Cth) ('RDA'). Under s 8 of the Commonwealth RDA and section 5 of The Arbitration Act 1996. ",
+        "See Re Bolton; Ex parte Beane (1987) 162 CLR 514 at 518. ",
+        "See Smith v Jones, 2020 SCC 5 at para 5, section 10 of the Evidence Act 1995."
+    );
+    let cites = cite(text);
+    let has_pin = |expected: &str| cites.iter().any(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == expected));
+    assert!(has_pin("Section 1, Article XI"), "missing ascending Section+Article pin: {cites:#?}");
+    assert!(has_pin("Section 2, Rule 110"), "missing ascending Section+Rule pin: {cites:#?}");
+    assert!(has_pin("paragraph 8, Section 13, Article XI"), "missing ascending Para+Section+Article pin: {cites:#?}");
+    assert!(cites.iter().any(|c| c.style.as_ref().is_some_and(|s| s.text == "RDA") && c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "s 8")), "missing Commonwealth RDA pre-pin: {cites:#?}");
+    assert!(cites.iter().any(|c| c.span.text == "Arbitration Act 1996" && c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "section 5")), "missing capitalized The pre-pin: {cites:#?}");
+    assert!(cites.iter().any(|c| c.style.as_ref().is_some_and(|s| s.text == "Re Bolton; Ex parte Beane")), "missing Re X; Ex parte Y compound style: {cites:#?}");
+    // Case `at para 5` must never swallow following `, section 10 of the Evidence Act 1995`.
+    let smith = cites.iter().find(|c| c.span.text == "2020 SCC 5").expect("Smith v Jones");
+    assert_eq!(smith.fields.pin_cite.as_ref().map(|p| p.text.as_str()), Some("at para 5"));
+}
+
 
 
 

@@ -827,7 +827,17 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
         // A company form alone before ", Re" ("Partnership, Re") is a name's last word, its line broken off before it.
         let style = text[start..core_start].trim_end_matches(|character: char| character == ',' || character.is_whitespace());
         if style.strip_suffix(", Re").is_some_and(|name| COMPANY_FORM.is_match(name)) { return core_start; }
-        return if start < core_start { past_lead_in(text, start, core_start) } else { start };
+        let mut start = if start < core_start { past_lead_in(text, start, core_start) } else { start };
+        if start < core_start && depth < 2 && starts_with_case_sub_style(&text[start..core_start]) {
+            if let Some(before_semi) = text[orig_floor..start].trim_end_matches(javascript_whitespace).strip_suffix(';') {
+                let prev_end = orig_floor + before_semi.trim_end_matches(javascript_whitespace).len();
+                let cand = case_style_at(text, prev_end, orig_floor, depth + 1);
+                if cand < prev_end {
+                    start = cand;
+                }
+            }
+        }
+        return start;
     };
     // A surname can begin with lower-case particles ("v van der Berg").
     let mut right = prefix[versus.end()..].split_whitespace();

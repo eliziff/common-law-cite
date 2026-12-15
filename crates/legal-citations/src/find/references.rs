@@ -694,6 +694,8 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
 
 const ACT_MODIFIERS: &[&str] = &[
     "this", "that", "those", "these", "said", "same", "amended", "principal", "relevant", "governing", "applicable",
+    "former", "repealed", "revised", "current", "old", "new", "present", "impugned", "federal", "provincial", "state",
+    "national", "municipal",
 ];
 
 fn starts_with_post_1700_year(s: &str) -> Option<&str> {

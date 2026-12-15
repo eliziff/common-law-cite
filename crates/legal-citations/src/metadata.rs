@@ -916,6 +916,8 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         if of && label.is_none() { break; }
         // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I / Art 6 § 1 / para 28 Sched 6 / Annex VIII, Art. 11(2) / Ch. III, Art. 12.
         use PinpointKind as PK;
+        let at_led = text[..start].ends_with("at ") || text[..start].ends_with("At ")
+            || crate::text::starts_ascii_ci(slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')), &["at ", "au "]);
         let nested = label.is_some_and(|(k, _)| matches!(
             (kind, k),
             (PK::Order, PK::Rule)
@@ -927,11 +929,16 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
                 | (PK::Article, PK::Paragraph | PK::Subsection | PK::Section | PK::Clause)
                 | (PK::Schedule, PK::Article | PK::Section | PK::Paragraph | PK::Rule | PK::Regulation | PK::Clause | PK::Part | PK::Item)
                 | (PK::Chapter, PK::Article | PK::Section | PK::Part | PK::Division | PK::Rule | PK::Clause | PK::Paragraph)
-        ));
+        ) || (!at_led && (len.is_none() || slice[separator..next].trim() == ",") && matches!(
+            (kind, k),
+            (PK::Section, PK::Article | PK::Rule | PK::Chapter | PK::Schedule | PK::Division)
+                | (PK::Subsection, PK::Section | PK::Article)
+                | (PK::Rule, PK::Section | PK::Order | PK::Part | PK::Schedule)
+                | (PK::Clause, PK::Article | PK::Section | PK::Schedule | PK::Part)
+                | (PK::Paragraph, PK::Section | PK::Article | PK::Rule)
+        )));
         let is_unit = |k: PK| matches!(k, PK::Section | PK::Subsection | PK::Article | PK::Clause | PK::Regulation | PK::Rule);
         let is_struct = |k: PK| matches!(k, PK::Schedule | PK::Part | PK::Division | PK::Chapter | PK::Preamble);
-        let at_led = text[..start].ends_with("at ") || text[..start].ends_with("At ")
-            || crate::text::starts_ascii_ci(slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')), &["at ", "au "]);
         let conj_leg_pair = !at_led && !of && len.is_some() && slice[separator..next].trim() != ","
             && label.is_some_and(|(k, _)| (is_unit(kind) && is_struct(k)) || (is_struct(kind) && is_unit(k)) || (is_struct(kind) && is_struct(k)));
         if label.is_some() && slice[separator..next].trim() == ","
@@ -1318,13 +1325,14 @@ fn ends_with_pre_of_connector(before: &str) -> bool {
     let bytes = trimmed.as_bytes();
     let check = |w: &[u8]| {
         bytes.len() >= w.len()
-            && &bytes[bytes.len() - w.len()..] == w
+            && bytes[bytes.len() - w.len()..].eq_ignore_ascii_case(w)
             && (bytes.len() == w.len() || !bytes[bytes.len() - w.len() - 1].is_ascii_alphanumeric())
     };
     [
-        "of", "the", "its", "our", "same", "amended", "said", "former", "repealed",
+        "of", "the", "its", "our", "their", "same", "amended", "said", "former", "repealed",
         "principal", "relevant", "applicable", "governing", "revised", "current", "old", "new",
-        "present", "to", "under", "du", "des", "de", "la", "le",
+        "present", "impugned", "commonwealth", "federal", "provincial", "state", "national",
+        "territorial", "municipal", "to", "under", "du", "des", "de", "la", "le",
     ]
         .iter()
         .any(|w| check(w.as_bytes()))
@@ -1337,7 +1345,7 @@ pub(crate) static PROVISION_CUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static OF_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?:,\s*|\s+)(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|its|our|la|le)\s+)?)(?:(?:same|amended|said|former|repealed|principal|relevant|applicable|governing|revised|current|old|new|present)\s+)?(?:l['\u{2019}])?$")
+    Regex::new(r"(?i)(?:,\s*|\s+)(?:\[\s*)?(?:in\s+the\s+|(?:of|to|under|du|des|de\s+la|de\s+l['\u{2019}]|de)\s*(?:(?:the|its|our|their|la|le)\s+)?)(?:(?:same|amended|said|former|repealed|principal|relevant|applicable|governing|revised|current|old|new|present|impugned|commonwealth|federal|provincial|state|national|territorial|municipal)\s+)?(?:l['\u{2019}])?$")
         .expect("instrument connector")
 });
 
