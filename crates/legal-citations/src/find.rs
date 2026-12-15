@@ -1110,8 +1110,8 @@ fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usi
     if back.french {
         citation.language = Some("fr".to_owned());
     }
-    // A supra that opens a parenthesis opens with it ("(supra note 6 at 679)").
-    let opened = back.form == Form::Supra && text[..core.start].ends_with('(');
+    // A supra that opens a parenthesis or bracket opens with it ("(supra note 6 at 679)", "[supra at 12]").
+    let opened = back.form == Form::Supra && text[..core.start].ends_with(['(', '[']);
     let name = (back.form == Form::Supra).then(|| antecedent_name(text, core.start - usize::from(opened), previous_end)).flatten();
     let start = name.as_ref().map_or(core.start - usize::from(opened), |name| name.start);
     if let Some(name) = name {

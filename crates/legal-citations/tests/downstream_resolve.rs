@@ -2203,3 +2203,22 @@ fn iteration17_acronym_validation_multi_para_ibid_proviso_and_ff() {
     let ibid = out.iter().find(|c| c.span.text == "ibid.").unwrap();
     assert_eq!(ibid.antecedent, None, "{out:#?}");
 }
+
+#[test]
+fn iteration18_bracket_supra_lowercase_edition_and_hudoc_no() {
+    let text = concat!(
+        "See Adamson v. the United Kingdom (dec.), no. 42293/98, 26 January 1999; compare Adamson, cited above.\n",
+        "In Smith v Jones [2020] UKSC 1, the court followed Smith v Jones [supra] at 12.\n",
+        "See also Chitty on Contracts, 33rd edition, para 14.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let adamson = out.iter().find(|c| c.span.text == "no. 42293/98").expect("HUDOC no.");
+    assert_eq!(adamson.style.as_ref().map(|s| s.text.as_str()), Some("Adamson v. the United Kingdom (dec.)"));
+    let cited_above = out.iter().find(|c| c.span.text == "cited above").expect("cited above");
+    assert_eq!(cited_above.antecedent, Some(adamson.index));
+    let smith = out.iter().find(|c| c.span.text == "[2020] UKSC 1").expect("Smith");
+    let bsupra = out.iter().find(|c| c.span.text == "[supra]").expect("[supra]");
+    assert_eq!(bsupra.style.as_ref().map(|s| s.text.as_str()), Some("Smith v Jones"));
+    assert_eq!(bsupra.antecedent, Some(smith.index));
+    assert!(out.iter().any(|c| c.span.text == "33rd edition"), "{out:#?}");
+}

@@ -4677,10 +4677,10 @@
         "reason": "international_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]pp\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}/\\d{2}(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b",
+      "pattern": "\\b(?:(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]pp\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}/\\d{2}|nos?\\.\\s+\\d{4,6}/\\d{2})(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b",
       "flags": "",
       "canonical": {},
-      "provenance": "Authored: ECHR and international court Application Numbers ('Application No. 11921/86', 'App No 74025/01', 'Application Nos. 147/95 and 149/96').",
+      "provenance": "Authored: ECHR and international court Application Numbers ('Application No. 11921/86', 'App No 74025/01', 'no. 42293/98', 'Application Nos. 147/95 and 149/96').",
       "vectors": [
         {
           "input": "Application No. 11921/86",
@@ -4688,6 +4688,10 @@
         },
         {
           "input": "App No 74025/01",
+          "groups": {}
+        },
+        {
+          "input": "no. 42293/98",
           "groups": {}
         }
       ]

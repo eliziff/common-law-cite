@@ -1194,8 +1194,8 @@ pub(super) fn form_anchors(
         }
     }
     // Yearless Nth Edition / Release N treatises, `Journal, Vol. N No. M, pp. X-Y`, and UKEAT/SCCA/BPR.
-    scan_trig_regex(value, dfa_hits(dfa_pre!(&["Edition", "Release "])),
-        re_static!(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+Edition|Release[ \t]+\d{1,4})\b"),
+    scan_trig_regex(value, dfa_hits(dfa_pre!(&["Edition", "edition", "Release "])),
+        re_static!(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+[Ee]dition|Release[ \t]+\d{1,4})\b"),
         Window::Line(16, 4), (Authority::Book, "book_edition_grammar"),
         |s, matched| {
             let after = s + matched.len();
