@@ -15,6 +15,7 @@
     "journal_title": "{{journal_word}}(?:(?:,?\\s+|\\s*/\\s*)(?:{{journal_word}}|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’]|del|della|di|der|für|und|y|e|zur)){0,30}",
     "article_page": "(?:[A-Za-z]{1,6}(?:\\.[a-z0-9]{1,8})*\\.\\d{1,10}|[A-Za-z]{1,6}\\d{1,10}|\\d{1,16})",
     "ca_chapter": "(?:CHAPTER|Chapter|[cC]h?\\.?)",
+    "statute_jur": "U(?:\\.K\\.|K|\\.S\\.|S|SA)|N\\s?I(?:reland)?|Scot|Wales|Eng|Austl|C(?:th|ommonwealth)|Imp|New\\s+South\\s+Wales|NSW|Vic(?:\\.|toria)?|Q(?:ld|ueensland)|(?:South|Western)\\s+Australia|SA|WA|Tas(?:mania)?|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire(?:land)?|India|HK|Sing(?:apore)?|Can(?:ada)?|Ontario|Alta\\.?|Jam|Ghana|Kenya|Nigeria",
     "inventory_reporters": "(?!)"
   },
   "entries": [
@@ -1166,7 +1167,7 @@
           "mcgill"
         ]
       },
-      "pattern": "\\b(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\))(?:\\s+(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)){0,14}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\\s+\\[HL\\])?(?:\\s+(?:\\(No\\s+\\d+\\)\\s+)?(?:1[6-9]|20)\\d{2})?\\s*\\((?:UK|U\\.K\\.|NI|N\\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\\s+South\\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\\s+Australia|SA|Western\\s+Australia|WA|Tasmania|Tas|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\\)(?:\\s*,\\s*(?:(?:1[6-9]|20)\\d{2}\\s*,\\s*)?c\\.?\\s*(?<chapter>\\d{1,4}))?",
+      "pattern": "\\b(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\))(?:\\s+(?:[A-Z][\\w'’&-]*|\\((?:No\\s+\\d+|[A-Z][^()\\n]{0,40})\\)|of|the|and|for|to|etc|on|in)){0,14}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill)(?:\\s+\\[HL\\])?(?:\\s+(?:\\(No\\s+\\d+\\)\\s+)?(?:1[6-9]|20)\\d{2})?\\s*\\((?:{{statute_jur}})\\)(?:\\s*,\\s*(?:(?:1[6-9]|20)\\d{2}\\s*,\\s*)?c\\.?\\s*(?<chapter>\\d{1,4}))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). A statute, measure, order or bill of another common law jurisdiction by its title, year and jurisdiction ('Northern Ireland Act 1998 (UK)'). Authored from the McGill Guide (10th ed), 7.1.3: a United Kingdom statute's chapter follows its jurisdiction ('Human Rights Act 1998 (UK), c 42'), after the regnal or calendar year that numbers it where the citation writes that year ('Canada Act 1982 (UK), 1982, c 11'), and is part of the citation.",
@@ -1389,7 +1390,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR])?|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6})\\b|\\b[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR])?,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European courts' case numbers with their report, ECR pages and ECLI identifiers. A case number counts only as 'Case C-26/99' or with its ECR report, so a court file number such as 'T-1340/70' is not one."
@@ -1483,7 +1484,7 @@
           "nzlsg"
         ]
       },
-      "pattern": "\\b{{statute_series_prefix}}{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|an?)|,?\\s+etc\\.){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?(?:\\s+of)?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp)\\))?",
+      "pattern": "\\b{{statute_series_prefix}}{{statute_word}}(?:\\s+(?:{{statute_word}}|\\((?:No\\.?\\s+\\d+|[A-ZÀ-ÖØ-ÞĀĒĪŌŪ][^()\\n]{1,60})\\)|of|the|and|for|to|on|in|against|an?)|,?\\s+etc\\.){0,12}\\s+(?:Act|Measure|Order|Regulations?|Rules|Bill|Ordinance|Sanhita|Adhiniyam),?(?:\\s+of)?\\s+(?:1[6-9]|20)\\d{2}\\b(?:\\s*\\((?:{{statute_jur}})\\))?",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from OSCOLA (4th ed, official PDF) and AGLC4 (University of Queensland Library guide). A statute, bill or instrument cited by its title and year with no comma, as OSCOLA, the AGLC and the New Zealand guide write it ('Human Rights Act 1998', 'Crimes Act 1958 (Vic)').",
@@ -4610,7 +4611,7 @@
         "reason": "eu_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR])?(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR])?)*|case\\s+[CTF]-\\d{1,4}/\\d{2}(?:\\s*[PR])?|C-\\d{1,4}/\\d{2}(?:\\s*[PR])?(?:\\s*(?:&|and)\\s*C-\\d{1,4}/\\d{2}(?:\\s*[PR])?)*)\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|case\\s+[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)|[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:&|and)\\s*[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",

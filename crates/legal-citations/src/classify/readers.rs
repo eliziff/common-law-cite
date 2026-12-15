@@ -287,13 +287,15 @@ pub(crate) fn from_form(
             reading.jurisdiction = get_raw("jur_code").and_then(|code| {
                 const JUR_MAP: &[(&str, &str)] = &[
                     ("Cth", "au"), ("Austl", "au"), ("Commonwealth", "au"), ("New South Wales", "au"),
-                    ("NSW", "au"), ("Victoria", "au"), ("Vic", "au"), ("Queensland", "au"), ("Qld", "au"),
+                    ("NSW", "au"), ("Victoria", "au"), ("Vic", "au"), ("Vic.", "au"), ("Queensland", "au"), ("Qld", "au"),
                     ("South Australia", "au"), ("SA", "au"), ("Western Australia", "au"), ("WA", "au"),
                     ("Tasmania", "au"), ("Tas", "au"), ("Northern Territory", "au"), ("NT", "au"), ("ACT", "au"),
                     ("UK", "uk"), ("U.K.", "uk"), ("NI", "uk"), ("N Ireland", "uk"), ("NIreland", "uk"),
                     ("Scot", "uk"), ("Wales", "uk"), ("Eng", "uk"),
                     ("NZ", "nz"), ("S Afr", "za"), ("SAfr", "za"), ("Ire", "ie"), ("Ireland", "ie"),
-                    ("India", "in"), ("HK", "hk"), ("Sing", "sg"), ("Jam", "carib"),
+                    ("India", "in"), ("HK", "hk"), ("Sing", "sg"), ("Singapore", "sg"), ("Jam", "carib"),
+                    ("Can", "ca"), ("Canada", "ca"), ("Ontario", "ca"), ("Alta.", "ca"), ("Alta", "ca"),
+                    ("US", "us"), ("U.S.", "us"), ("USA", "us"),
                     ("Kenya", "ke"), ("Nigeria", "ng"),
                 ];
                 let c = code.trim();

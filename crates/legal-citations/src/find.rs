@@ -726,6 +726,27 @@ fn full_citation(
             }).flatten(),
         },
     ) };
+    if tail.pinpoints.is_empty() && matches!(kind_reason, "foreign_court_grammar" | "eu_case_grammar") {
+        let rest = text.get(tail.end.max(cap_end)..limit).unwrap_or("");
+        if let Some(m) = crate::text::re_static!(
+            r"^,\s*(?P<pin>points?\s+\d+(?:\.\d+)?(?:\s*(?:[-–]|to|and)\s*\d+(?:\.\d+)?)*)"
+        )
+        .captures(rest)
+        .and_then(|c| c.name("pin"))
+        {
+            let p_start = tail.end.max(cap_end) + m.start();
+            let p_end = tail.end.max(cap_end) + m.end();
+            tail.pin_cite = Some(span(text, p_start..p_end));
+            tail.pin_cite_kind = Some(PinpointKind::Paragraph);
+            tail.pinpoints.push(Pinpoint {
+                kind: PinpointKind::Paragraph,
+                first: m.as_str().split_whitespace().nth(1).unwrap_or("").to_owned(),
+                span: span(text, p_start..p_end),
+                last: None,
+            });
+            tail.end = p_end;
+        }
+    }
     if let Some(pin) = charter.as_ref().and_then(|(_, _, pin)| pin.clone()) {
         let written = text[pin.clone()].trim_start_matches(|character: char| character == ',' || javascript_whitespace(character));
         let start = pin.end - written.len();

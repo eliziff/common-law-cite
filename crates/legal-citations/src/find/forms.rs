@@ -1011,7 +1011,7 @@ pub(super) fn form_anchors(
                 // O(1) linear matcher for `<Title> <Act|Measure|Order|Regulations?|Rules|Bill> [Year] (<ForeignJur>) [, [Year,] c. N]`
                 // anchored on the shared `STATUTE_SUFFIX_ANCHOR` (avoids 598-char backtracking NFA).
                 let foreign_tail = re_static!(
-                    r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
+                    r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic\.?|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Singapore|Can|Canada|Ontario|Alta\.?|US|U\.S\.|USA|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
                 );
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
@@ -1677,7 +1677,7 @@ pub(super) fn journal_core(core: &str) -> bool {
 
 fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
     let tail_end = crate::text::line_window_end(value, end, 140);
-    let m = re_static!(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire)\))?").find(value.get(end..tail_end)?)?;
+    let m = re_static!(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire|Can|Canada|US|USA|Sing|Singapore)\))?").find(value.get(end..tail_end)?)?;
     Some(end + m.end())
 }
 
@@ -1701,9 +1701,10 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
     let (start, after_ws) = tail_after_ws(value, end, 24, true)?;
     const CODES: &[&str] = &[
         "N.S.W.", "C.T.H.", "Q.L.D.", "V.I.C.", "T.A.S.", "A.C.T.",
-        "N.Z.", "N.I.", "U.K.", "S.A.", "W.A.", "N.T.",
+        "N.Z.", "N.I.", "U.K.", "U.S.", "S.A.", "W.A.", "N.T.", "Vic.", "Alta.",
+        "Canada", "Singapore", "Ireland", "Ontario",
         "Cth", "NSW", "Vic", "Qld", "Tas", "ACT", "Scot", "Wales", "Imp", "Ire",
-        "SA", "WA", "NT", "NZ", "NI", "UK",
+        "Can", "USA", "Sing", "SA", "WA", "NT", "NZ", "NI", "UK", "US", "HK",
     ];
     if let Some(code) = match_code(after_ws, CODES, false) {
         let rest = &after_ws[code.len()..];
@@ -1835,8 +1836,8 @@ fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
     let matched = &value[hit.clone()];
     let (mut start, mut end) = (hit.start, hit.end);
     if matched.starts_with("EU:") || matched.starts_with("ECLI:") {
-        let w_start = crate::text::line_window_start(value, hit.start, 72);
-        if let Some(m) = re_static!(r"(?-u:\b)[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR])?,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$").find(&value[w_start..hit.start]) {
+        let w_start = crate::text::line_window_start(value, hit.start, 96);
+        if let Some(m) = re_static!(r"(?-u:\b)(?:Joined\s+Cases\s+)?[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR](?:\(R\))?)?(?:\s*(?:and|,|&)\s*[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR](?:\(R\))?)?){0,4},\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$").find(&value[w_start..hit.start]) {
             start = w_start + m.start();
         }
     } else {
@@ -1845,7 +1846,8 @@ fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
             end = hit.end + m.end();
         }
     }
-    if start > 0 && value.as_bytes().get(start - 1) == Some(&b'(') && value.as_bytes().get(end) == Some(&b')') {
+    let bare_case = matched.get(..5).is_some_and(|p| p.eq_ignore_ascii_case("case ")) && start == hit.start && end == hit.end;
+    if !bare_case && start > 0 && value.as_bytes().get(start - 1) == Some(&b'(') && value.as_bytes().get(end) == Some(&b')') {
         start -= 1;
         end += 1;
     }

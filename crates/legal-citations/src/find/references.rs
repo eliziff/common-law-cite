@@ -1373,6 +1373,12 @@ pub(crate) fn short_form_references(
             for cue in cues {
                 if cue.as_str().starts_with(')') { continue; }
                 let start = range.start + cue.start();
+                let bytes = text.as_bytes();
+                if matches!(bytes[start], b's' | b'S') && bytes.get(start + 1) == Some(&b'.')
+                    && start >= 2 && bytes[start - 1] == b'.' && bytes[start - 2].is_ascii_alphabetic()
+                {
+                    continue;
+                }
                 if taken.overlaps(&(start..range.start + cue.end())) { continue; }
                 let before = leg_ends.partition_point(|&(end, _)| end <= start);
                 let previous = leg_ends[..before].last().copied();

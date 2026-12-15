@@ -1944,3 +1944,57 @@ fn iteration10_echr_eu_law_commission_works_and_signals() {
     assert!(has("[1977] 1 WLR 510", Some("Gleeson v J Wippell & Co Ltd")), "{out:#?}");
     assert!(has("(1846) 1 Legge 289", Some("R v Cummings")), "{out:#?}");
 }
+
+#[test]
+fn iteration11_jur_codes_eu_cases_coordinated_statutes_and_dotted_cues() {
+    let text = "\
+See the Crimes Against Humanity and War Crimes Act 2000 (Can), s. 4.\n\
+In my Opinion in HR Rail (C-485/20, EU:C:2021:916, point 59), and Judgment of 10 February 2022, HR Rail (C\u{2011}485/20, EU:C:2022:85, paragraph 26).\n\
+Judgment of 9 January 2024, G. and Others (Appointment of judges) (C\u{2011}181/21 and C\u{2011}269/21, EU:C:2024:1).\n\
+See (Case T-411/07) and (Case C-639/23 P(R)).\n\
+The Child, Youth and Family Enhancement Act, RSA 2000, c. C-12, s. 57.3 applies.\n\
+UN Convention on the Rights of Persons with Disabilities, 1249 U.N.T.S. 13, Can. T.S. 1982 No. 31.\n\
+Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd, 2013 SCC 34.\n";
+
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite_sub: &str, style: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text.contains(cite_sub)
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+        })
+    };
+    let has_pin = |cite_sub: &str, pin: &str| {
+        out.iter().any(|c| {
+            c.span.text.contains(cite_sub)
+                && c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(pin)
+        })
+    };
+
+    assert!(has("Crimes Against Humanity and War Crimes Act 2000 (Can)", None), "{out:#?}");
+    assert!(has("C-485/20, EU:C:2021:916", Some("HR Rail")), "{out:#?}");
+    assert!(has_pin("EU:C:2021:916", "point 59"), "{out:#?}");
+    assert!(has("C\u{2011}485/20, EU:C:2022:85", Some("HR Rail")), "{out:#?}");
+    assert!(
+        has("(C\u{2011}181/21 and C\u{2011}269/21, EU:C:2024:1)", None),
+        "{out:#?}"
+    );
+    assert!(out.iter().any(|c| c.span.text == "Case T-411/07"), "{out:#?}");
+    assert!(!out.iter().any(|c| c.span.text == "(Case T-411/07)"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Case C-639/23 P(R)"), "{out:#?}");
+    assert!(
+        !out.iter().any(|c| c.span.text == "(R)"),
+        "unexpected Virginia (R) false positive: {out:#?}"
+    );
+    assert!(has("RSA 2000, c. C-12", Some("Child, Youth and Family Enhancement Act")), "{out:#?}");
+    assert!(
+        !out.iter().any(|c| c.span.text.contains("S. 1982")),
+        "unexpected Can. T.S. 1982 pin false positive: {out:#?}"
+    );
+    assert!(
+        has(
+            "2013 SCC 34",
+            Some("Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd")
+        ),
+        "{out:#?}"
+    );
+}

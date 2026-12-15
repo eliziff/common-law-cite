@@ -35,7 +35,7 @@
     },
     {
       "id": "style.case-left",
-      "pattern": "(?<left>[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'\\u{2019}&()–-]*(?:\\s+(?:[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'\\u{2019}&()–-]*|\\([\\p{Lu}][^()]{0,80}\\)|of|the|and|for|de|la|du|van|von|der|den|t/a|T/A|y|others?|another|ors\\.?|anr\\.?|et\\s+al\\.?|&|-|[\\u{2013}\\u{2014}])|,\\s+(?:Inc|Ltd|Limited|LLC|LLP|L\\.?P|Corp|Corporation|Co)\\b\\.?){0,12})\\s*$",
+      "pattern": "(?<left>[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'\\u{2019}&()–-]*(?:\\s+(?:[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}.'\\u{2019}&()–-]*|\\([\\p{Lu}][^()]{0,80}\\)|of|the|and|for|de|la|du|des|les|au|aux|van|von|der|den|t/a|T/A|y|others?|another|ors\\.?|anr\\.?|et\\s+al\\.?|&|-|[\\u{2013}\\u{2014}])|,\\s+(?:Local\\s+\\d+|Inc|Ltd|Limited|LLC|LLP|L\\.?P|Corp|Corporation|Co)\\b\\.?){0,12})\\s*$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: a party's name holds an ampersand standing alone ('International Longshore & Warehouse Union Local 502 v. Ford'). Authored: a dash standing alone joins a party's name ('GMAC Commercial Credit Corporation – Canada', 'RJR – MacDonald Inc.'), as does a comma before a company's form ('Cascade Divide Enterprises, Inc.') and the Spanish 'y' ('PanAmericana de Bienes y Servicios').",

@@ -285,7 +285,19 @@ pub(crate) fn statute_style_start(text: &str, core_start: usize, floor: usize) -
 pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph: usize) -> usize {
     let floor = styled_floor(text, paragraph, core_start);
     let floor = text[floor..core_start].rfind("\n\n").map_or(floor, |p| floor + p + 2);
-    let start = matched_style_above(&*STATUTE_TITLE, "title", text, core_start, floor);
+    let mut start = matched_style_above(&*STATUTE_TITLE, "title", text, core_start, floor);
+    let matched_tail = &text[start..core_start];
+    if start < core_start && text[floor..start].ends_with(", ") && (matched_tail.contains(" and ") || matched_tail.contains(" & ")) {
+        let mut cur = start;
+        while let Some(before) = text[floor..cur].strip_suffix(", ") {
+            let ws_before = before.trim_end_matches([' ', '\t']);
+            let Some(item) = ws_before.split_whitespace().next_back().filter(|w| {
+                w.starts_with(char::is_uppercase) && w.chars().all(|c| c.is_alphabetic() || matches!(c, '-' | '\'' | '\u{2019}'))
+            }) else { break };
+            cur = floor + ws_before.len() - item.len();
+        }
+        start = cur;
+    }
     statute_title_start(text, start, core_start)
 }
 
@@ -407,11 +419,11 @@ pub(super) fn treaty_style_start(text: &str, core_start: usize, floor: usize) ->
 /// "judgment of 25 January 2024 in MediaMarktSaturn, C-687/21, EU:C:...").
 pub(super) fn eu_judgment_style_start(text: &str, core_start: usize, floor: usize) -> usize {
     let floor = styled_floor(text, paragraph_floor(text, floor, core_start), core_start);
-    let prefix = text[floor..core_start].trim_end_matches(|c: char| javascript_whitespace(c) || c == ',');
+    let prefix = text[floor..core_start].trim_end_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | '('));
     let search_from = crate::text::window_start(prefix, prefix.len(), 220);
     let tail = &prefix[search_from..];
     let cue_re = crate::text::re_static!(
-        r"(?i)\b(?:judgment|judgments|order|orders)\s+of\s+(?:the\s+(?:Court|General\s+Court|Grand\s+Chamber|[A-Z][a-z]+\s+Chamber)\s+of\s+)?\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}(?:\s*,\s*|\s+in\s+)"
+        r"(?i)\b(?:(?:judgment|judgments|order|orders)\s+of\s+(?:the\s+(?:Court|General\s+Court|Grand\s+Chamber|[A-Z][a-z]+\s+Chamber)\s+of\s+)?\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}(?:\s*,\s*|\s+in\s+)|Opinions?\s+(?:of\s+(?:Advocate\s+General|Judge|the\s+Court)\s+\p{Lu}[^\n,();]{1,40}\s+)?in\s+)"
     );
     let Some(m) = cue_re.find_iter(tail).last() else { return core_start };
     let after = &tail[m.end()..];
@@ -914,7 +926,7 @@ pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
     start
         + text[start..end]
             .trim_end_matches(|character: char| {
-                javascript_whitespace(character) || matches!(character, ',' | '[' | '<')
+                javascript_whitespace(character) || matches!(character, ',' | '[' | '(' | '<')
             })
             .len()
 }
