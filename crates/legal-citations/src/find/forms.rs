@@ -353,6 +353,23 @@ fn scan_trig_regex(
     }
 }
 
+fn scan_dfa_regex(
+    value: &str,
+    ac: &aho_corasick::AhoCorasick,
+    re: &regex::Regex,
+    window: Window,
+    family: Family,
+    accept: impl FnMut(usize, &str) -> bool,
+    found: &mut Vec<Anchor>,
+) {
+    let mut iter = ac.find_iter(value).peekable();
+    if iter.peek().is_none() {
+        return;
+    }
+    let hits: Vec<(usize, usize)> = iter.map(|m| (m.start(), m.end())).collect();
+    scan_trig_regex(value, &hits, re, window, family, accept, found);
+}
+
 fn dfa_prefilter(needles: &[&str]) -> aho_corasick::AhoCorasick {
     aho_corasick::AhoCorasick::builder()
         .kind(Some(aho_corasick::AhoCorasickKind::DFA))
@@ -1241,7 +1258,7 @@ pub(super) fn form_anchors(
                     }
                     keep(&hit, &groups).then_some((hit, groups))
                 }).collect(),
-            "cite.foreign.eu-case" => form.matches(value).into_iter()
+            "cite.foreign.eu-case" | "cite.foreign.eu-case-extra" => form.matches(value).into_iter()
                 .filter_map(|(mut hit, groups)| {
                     if let Some(ext) = extend_eu_case_ecli(value, &hit) {
                         hit = ext;
@@ -1497,6 +1514,103 @@ pub(super) fn form_anchors(
                     prev_end = e;
                     found.push(Anchor::new(s..e, (Authority::Journal, "article_grammar")));
                 }
+            }
+        }
+    }
+    // 10. Yearless Nth Edition / Release N treatises with pinpoints (`Winfield & Jolowicz on Tort, 16th Edition, at pages 595-596`).
+    {
+        static ED_REL_AC: LazyLock<aho_corasick::AhoCorasick> =
+            LazyLock::new(|| dfa_prefilter(&["Edition", "Release "]));
+        static ED_REL_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(r"(?-u:\b)(?:\d{1,2}(?:st|nd|rd|th)[ \t]+Edition|Release[ \t]+\d{1,4})\b")
+                .expect("yearless book edition re")
+        });
+        static ED_REL_TAIL_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(r"^(?:[ \t]*,)?[ \t]*(?:at[ \t]+)?(?:p(?:p|ages?)?\.?|para(?:graph)?s?\.?)[ \t]*\d")
+                .expect("yearless book edition tail re")
+        });
+        scan_dfa_regex(
+            value,
+            &ED_REL_AC,
+            &ED_REL_RE,
+            Window::Line(16, 4),
+            (Authority::Book, "book_edition_grammar"),
+            |s, matched| {
+                let after = s + matched.len();
+                let tail_end = crate::text::line_window_end(value, after, 32);
+                !in_case(s)
+                    && ED_REL_TAIL_RE.is_match(&value[after..tail_end])
+                    && value[work_style_start_above(value, s, styled.floor(s))..s]
+                        .chars()
+                        .any(char::is_alphabetic)
+            },
+            &mut found,
+        );
+    }
+    // 11. `Journal, Vol. N[,] No. M, pp. X-Y` articles (`Pace Environmental Law Review, Vol. 7, No. 1, pp. 3-22`).
+    {
+        static VOL_NO_AC: LazyLock<aho_corasick::AhoCorasick> =
+            LazyLock::new(|| dfa_prefilter(&["Vol.", "Vol "]));
+        static VOL_NO_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(
+                r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"
+            )
+            .expect("journal vol no pp re")
+        });
+        scan_dfa_regex(
+            value,
+            &VOL_NO_AC,
+            &VOL_NO_RE,
+            Window::Line(80, 48),
+            (Authority::Journal, "article_grammar"),
+            |s, _| !in_case(s),
+            &mut found,
+        );
+    }
+    // 12. UK/Caribbean/AU tribunal dockets and reporters (`UKEAT/0023/15`, `SCCA 15 of 2010`, `(1993) 6 BPR 97457`).
+    {
+        static TRIB_AC: LazyLock<aho_corasick::AhoCorasick> =
+            LazyLock::new(|| dfa_prefilter(&["UKEAT/", "SCCA "]));
+        static TRIB_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+            regex::Regex::new(
+                r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"
+            )
+            .expect("uk carib tribunal docket re")
+        });
+        scan_dfa_regex(
+            value,
+            &TRIB_AC,
+            &TRIB_RE,
+            Window::Line(4, 24),
+            (Authority::Case, "court_file_grammar"),
+            |s, _| !in_case(s),
+            &mut found,
+        );
+        if value.contains(" BPR ") {
+            static BPR_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+                regex::Regex::new(r"\((?P<year>(?:19|20)\d{2})\)[ \t]+(?P<volume>\d{1,3})[ \t]+(?P<reporter>BPR)[ \t]+(?P<page>\d{4,6})\b")
+                    .expect("bpr reporter re")
+            });
+            for caps in BPR_RE.captures_iter(value) {
+                let Some(whole) = caps.get(0) else { continue };
+                if in_case(whole.start()) {
+                    continue;
+                }
+                let mut reading = crate::classify::Reading::new(
+                    Authority::Case,
+                    Some(crate::model::Format::Reporter),
+                    "reporter_grammar",
+                );
+                reading.jurisdiction = Some("au".to_owned());
+                reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+                reading.fields.volume = caps.name("volume").map(|m| m.as_str().to_owned());
+                reading.fields.reporter = caps.name("reporter").map(|m| m.as_str().to_owned());
+                reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+                found.push(Anchor {
+                    relaxed: false,
+                    reading: Some(Box::new(reading)),
+                    ..Anchor::new(whole.range(), (Authority::Case, "reporter_grammar"))
+                });
             }
         }
     }
@@ -1769,6 +1883,8 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
     }
     let after_ws = &tail[ws..];
     const CODES: &[&str] = &[
+        "N.S.W.", "C.T.H.", "Q.L.D.", "V.I.C.", "T.A.S.", "A.C.T.",
+        "N.Z.", "N.I.", "U.K.", "S.A.", "W.A.", "N.T.",
         "Cth", "NSW", "Vic", "Qld", "Tas", "ACT", "Scot", "Wales", "Imp", "Ire",
         "SA", "WA", "NT", "NZ", "NI", "UK",
     ];
@@ -1777,8 +1893,9 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
             if rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
                 continue;
             }
-            if code.len() == 2
-                && code.bytes().all(|b| b.is_ascii_uppercase())
+            let two_ascii_upper = code.bytes().filter(|b| b.is_ascii_alphabetic()).count() == 2
+                && code.bytes().all(|b| b.is_ascii_uppercase() || b == b'.');
+            if two_ascii_upper
                 && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())
             {
                 continue;
@@ -1815,24 +1932,33 @@ fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
 }
 
 /// Extend an `EU:C:YYYY:NNNN` ECLI match backward across a preceding CJEU/GC docket
-/// (`T‑30/16, not published, `) and paired outer parentheses `(T‑30/16, ..., EU:T:2017:77)`.
+/// (`T‑30/16, not published, `), or extend a CJEU docket forward across a trailing ECLI
+/// (including spaced `EU:C: 2024: 72`) and paired outer parentheses.
 fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
     static EU_PREFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(
             r"(?-u:\b)[CTF][-\u{2011}\u{2013}]\d{1,4}/\d{2}(?:\s*[PR])?,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?$"
         ).expect("eu case prefix")
     });
+    static EU_ECLI_SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(
+            r"^,\s*(?:not\s+(?:yet\s+)?published,\s*)?(?:in\s+full,\s*)?(?:ECLI:)?EU:[CTFP]:\s*\d{4}:\s*\d{1,5}\b"
+        ).expect("eu ecli suffix")
+    });
     let matched = &value[hit.clone()];
-    if !matched.starts_with("EU:") && !matched.starts_with("ECLI:") {
-        return None;
-    }
-    let w_start = crate::text::line_window_start(value, hit.start, 72);
-    let mut start = if let Some(m) = EU_PREFIX.find(&value[w_start..hit.start]) {
-        w_start + m.start()
-    } else {
-        hit.start
-    };
+    let mut start = hit.start;
     let mut end = hit.end;
+    if matched.starts_with("EU:") || matched.starts_with("ECLI:") {
+        let w_start = crate::text::line_window_start(value, hit.start, 72);
+        if let Some(m) = EU_PREFIX.find(&value[w_start..hit.start]) {
+            start = w_start + m.start();
+        }
+    } else {
+        let w_end = crate::text::line_window_end(value, hit.end, 72);
+        if let Some(m) = EU_ECLI_SUFFIX.find(&value[hit.end..w_end]) {
+            end = hit.end + m.end();
+        }
+    }
     if start > 0 && value.as_bytes().get(start - 1) == Some(&b'(') && value.as_bytes().get(end) == Some(&b')') {
         start -= 1;
         end += 1;

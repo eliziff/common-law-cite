@@ -159,9 +159,11 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
         end = anchor.span.end;
         while blocks.next_if(|block| block.span.end <= anchor.span.start).is_some() {}
         if let Some(block) = blocks.peek_mut().filter(|block| {
-            block.family.is_some_and(|(_, reason)| holds_case(reason)
-                && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
-                && block.span.start <= anchor.span.start && end <= block.span.end
+            block.family.is_some_and(|(auth, reason)| {
+                (holds_case(reason)
+                    && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
+                    || (auth == Authority::Case && reason == "reporter_grammar" && block.span.start < anchor.span.start)
+            }) && block.span.start <= anchor.span.start && end <= block.span.end
         }) {
             if matches!(block.family, Some((_, "article_grammar"))) {
                 let nested = std::iter::once(&mut anchor).chain(candidates.as_mut_slice())

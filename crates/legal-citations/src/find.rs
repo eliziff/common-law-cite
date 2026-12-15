@@ -1554,8 +1554,10 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
         if citation.form == Form::Full && citation.format == Some(crate::model::Format::Reporter) {
             let rep = citation.fields.reporter.as_deref();
             let rep_letters = rep.map_or(0, |r| r.chars().filter(char::is_ascii_alphabetic).count());
-            // Plausibility envelope for short/ambiguous reporters; Exchequer Reports ("Ex.") only had vols 1..=11.
-            let short_bad = (1..=3).contains(&rep_letters) && (
+            // Plausibility envelope for short/ambiguous reporters; Exchequer Reports ("Ex.") only had vols 1..=11,
+            // and AU Butterworths Property Reports ("BPR") uses 5-digit paragraph/case pages above 15,000.
+            let is_bpr = rep.is_some_and(|r| r.eq_ignore_ascii_case("BPR"));
+            let short_bad = (1..=3).contains(&rep_letters) && !is_bpr && (
                 parse_u64(&citation.fields.page).is_some_and(|p| p == 0 || p > 15_000)
                 || parse_u64(&citation.fields.volume).is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v)))
             );

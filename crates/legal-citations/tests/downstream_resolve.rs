@@ -1240,6 +1240,54 @@ fn round8_za_court_codes_in_compact_scc_and_frcp() {
     );
 }
 
+#[test]
+fn gold_audit_dotted_jur_spaced_ecli_edition_vol_and_tribunal_cites() {
+    let opts = legal_citations::Options::default();
+
+    let nsw = legal_citations::extract("Under s. 69B of the Anti-Discrimination Act 1977 N.S.W., relief follows.", &opts);
+    assert!(
+        nsw.iter().any(|c| c.span.text.contains("Anti-Discrimination Act 1977 N.S.W.")),
+        "expected dotted N.S.W. statute extent: {nsw:#?}"
+    );
+
+    let ecli = legal_citations::extract("See MediaMarktSaturn, C-687/21, EU:C: 2024: 72, paragraph 66.", &opts);
+    assert!(
+        ecli.iter().any(|c| c.span.text == "C-687/21, EU:C: 2024: 72"
+            && c.authority == legal_citations::Authority::Case),
+        "expected spaced ECLI extent: {ecli:#?}"
+    );
+
+    let book = legal_citations::extract(
+        "See Winfield & Jolowicz on Tort, 16th Edition, at pages 595-596, paragraph 17.6, and Woodfall Landlord and Tenant, Sweet & Maxwell, Release 43, paragraph 13.133.",
+        &opts,
+    );
+    assert!(
+        book.iter().any(|c| c.authority == legal_citations::Authority::Book && c.full_span.text.contains("Winfield")),
+        "expected 16th Edition book citation: {book:#?}"
+    );
+    assert!(
+        book.iter().any(|c| c.authority == legal_citations::Authority::Book && c.full_span.text.contains("Release 43")),
+        "expected Release 43 book citation: {book:#?}"
+    );
+
+    let jour = legal_citations::extract(
+        "GW Pring (1989), \u{201c}SLAPPs: Strategic Lawsuits\u{201d}, Pace Environmental Law Review, Vol. 7, No. 1, pp. 3-22.",
+        &opts,
+    );
+    assert!(
+        jour.iter().any(|c| c.authority == legal_citations::Authority::Journal && c.span.text.contains("Vol. 7, No. 1, pp. 3-22")),
+        "expected Vol. N, No. M, pp. journal citation: {jour:#?}"
+    );
+
+    let cases = legal_citations::extract(
+        "See Morris UKEAT/0023/15, SCCA 15 of 2010, and Lubrano (1993) 6 BPR 97457.",
+        &opts,
+    );
+    assert!(cases.iter().any(|c| c.span.text == "UKEAT/0023/15"), "expected UKEAT docket: {cases:#?}");
+    assert!(cases.iter().any(|c| c.span.text == "SCCA 15 of 2010"), "expected SCCA docket: {cases:#?}");
+    assert!(cases.iter().any(|c| c.span.text == "(1993) 6 BPR 97457"), "expected BPR report: {cases:#?}");
+}
+
 
 
 
