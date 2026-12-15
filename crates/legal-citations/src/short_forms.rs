@@ -316,26 +316,26 @@ pub(crate) fn supra_position(text: &str) -> Option<usize> {
     SUPRA.find(text).map(|found| found.start())
 }
 
+#[inline]
+fn trim_brackets_ws(s: &str) -> &str {
+    s.trim_matches(['[', ']', '(', ')', ' '])
+}
+
+#[inline]
+fn char_prefix(s: &str, max_chars: usize) -> &str {
+    let end = s.char_indices().nth(max_chars).map_or(s.len(), |(i, _)| i);
+    &s[..end]
+}
+
 fn match_text(entry: &ReferenceSource) -> &str {
     entry.cached_match_text.get_or_init(|| {
         let cap = entry.short_form.as_deref().map_or(0, str::len)
-            + entry.names.iter().map(|n| n.len() + 1).sum::<usize>()
-            + 200;
+            + entry.names.iter().map(|n| n.len() + 1).sum::<usize>() + 200;
         let mut raw = String::with_capacity(cap);
-        if let Some(sf) = &entry.short_form {
-            raw.push_str(sf);
-        }
-        for name in &entry.names {
-            raw.push(' ');
-            raw.push_str(name);
-        }
-        let v_end = entry
-            .verbatim
-            .char_indices()
-            .nth(200)
-            .map_or(entry.verbatim.len(), |(i, _)| i);
+        if let Some(sf) = &entry.short_form { raw.push_str(sf); }
+        for name in &entry.names { raw.push(' '); raw.push_str(name); }
         raw.push(' ');
-        raw.push_str(&entry.verbatim[..v_end]);
+        raw.push_str(char_prefix(&entry.verbatim, 200));
         ref_normalize(&raw)
     }).as_str()
 }
@@ -377,7 +377,7 @@ struct Name {
 
 impl Name {
     fn new(hint: &str, rules: &Matching) -> Self {
-        let normalized = ref_normalize(hint).trim_matches(['[', ']', '(', ')', ' ']).to_owned();
+        let normalized = trim_brackets_ws(&ref_normalize(hint)).to_owned();
         let (words, keyed) = (rules.matching, rules.short_forms || rules.matching);
         let mut tokens = if words { word_tokens(hint, 3) } else { ref_tokens(hint) };
         // Short capitalized designations can be the entire distinction
@@ -408,10 +408,10 @@ impl Name {
         };
         if !self.clean && !self.keyed {
             let norm = entry.cached_short_norm.get_or_init(|| ref_normalize(short));
-            return std::borrow::Cow::Borrowed(norm.trim_matches(['[', ']', '(', ')', ' ']));
+            return std::borrow::Cow::Borrowed(trim_brackets_ws(norm));
         }
         let short = if self.clean { clean_short_form(short) } else { short.to_owned() };
-        std::borrow::Cow::Owned(if self.keyed { name_key(&short) } else { ref_normalize(&short).trim_matches(['[', ']', '(', ')', ' ']).to_owned() })
+        std::borrow::Cow::Owned(if self.keyed { name_key(&short) } else { trim_brackets_ws(&ref_normalize(&short)).to_owned() })
     }
 
     /// Whether the work's short form holds every token, and can name the article it writes ([`names_article`]).
@@ -474,13 +474,9 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
     rules: &Matching) -> (Option<Target>, &'static str) {
     let local = sequence.filter(|&sequence| entries(registry).any(|entry| entry.in_note(number) && entry.sequence == Some(sequence)));
     if local.is_none() && sequence.is_some() {
-        let mut seqs = entries(registry)
-            .filter(|entry| entry.in_note(number))
-            .filter_map(|entry| entry.sequence);
-        if let Some(first) = seqs.next() {
-            if seqs.any(|s| s != first) {
-                return (None, "abstain_ambiguous_note_number_scope");
-            }
+        let mut seqs = entries(registry).filter(|e| e.in_note(number)).filter_map(|e| e.sequence).peekable();
+        if seqs.peek().is_some() && unique_opt(seqs).is_none() {
+            return (None, "abstain_ambiguous_note_number_scope");
         }
     }
     let mut note_sources = entries(registry).filter(|entry| entry.in_note(number)
@@ -627,7 +623,7 @@ fn bracket_definition<'a>(normalized: &str, entries: impl Iterator<Item = &'a Re
             if BRACKET_SKIP.is_match(bracket[1].trim()) { continue; }
             for piece in bracket[1].split(';') {
                 let piece = if clean { clean_short_form(piece).into() } else { HEREINAFTER.replace(piece, "") };
-                if ref_normalize(&piece).trim_matches(['[', ']', '(', ')', ' ']) == normalized {
+                if trim_brackets_ws(&ref_normalize(&piece)) == normalized {
                     bases.insert(entry.target);
                     best = entry.target;
                 }
@@ -662,19 +658,16 @@ pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&Referenc
 pub fn reanchor_reference(origin_link: &str, text: &str) -> String {
     let link = origin_link.split(crate::text::python_whitespace)
         .filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
-    let has_ascii_ci = |haystack: &str, needle: &[u8]| {
-        haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
-    };
-    if link.is_empty() || link.eq_ignore_ascii_case("other") || !has_ascii_ci(&link, b"canlii.org") {
+    if link.is_empty() || link.eq_ignore_ascii_case("other") || !crate::text::contains_ascii_ci(&link, b"canlii.org") {
         return link;
     }
     let base = link.split('#').next().unwrap_or("").trim();
     let scope = ANCHOR_SCOPE.split(text).find(|scope| REFERENCE.is_match(scope))
         .unwrap_or_else(|| ANCHOR_SCOPE.split(text).next().unwrap_or(""));
-    if has_ascii_ci(base, b"/doc/") {
+    if crate::text::contains_ascii_ci(base, b"/doc/") {
         if let Some(pin) = ANCHOR_PARAGRAPH.captures(scope) { return format!("{base}#par{}", &pin[1]); }
     }
-    if has_ascii_ci(base, b"/laws/") {
+    if crate::text::contains_ascii_ci(base, b"/laws/") {
         if let Some(pin) = ANCHOR_PROVISION.captures(scope) {
             if let Some(number) = pin.name("section").or_else(|| pin.name("rule")).or_else(|| pin.name("article")) {
                 return format!("{base}#sec{}", number.as_str());
@@ -714,55 +707,39 @@ pub(crate) fn clean_short_form(value: &str) -> String {
 
 /// A name's words, case-folded, at least `min` letters or digits long, without the words that write a
 /// reference rather than name a work.
-fn word_tokens(value: &str, min: usize) -> Vec<String> {
-    value.split(|c: char| !c.is_alphanumeric()).filter(|word| word.chars().count() >= min)
+fn filtered_word_tokens(value: &str, min: usize) -> impl Iterator<Item = String> + '_ {
+    value.split(|c: char| !c.is_alphanumeric())
+        .filter(move |word| word.chars().count() >= min)
         .map(|word| word.case_fold().collect::<String>())
-        .filter(|word| !REFERENCE_WORDS.contains(&word.as_str())).collect()
+        .filter(|word| !REFERENCE_WORDS.contains(&word.as_str()))
+}
+
+fn word_tokens(value: &str, min: usize) -> Vec<String> {
+    filtered_word_tokens(value, min).collect()
 }
 
 /// The words that write a reference (its signals, "supra", "note") rather than name a work.
 const REFERENCE_WORDS: [&str; 18] = ["see", "also", "but", "and", "the", "note", "supra", "ibid", "generally", "contra",
     "compare", "with", "above", "voir", "aussi", "et", "of", "de"];
 
-fn push_word_tokens(value: &str, min: usize, out: &mut HashSet<String>) {
-    for word in value.split(|c: char| !c.is_alphanumeric()) {
-        if word.chars().count() < min {
-            continue;
-        }
-        let folded: String = word.case_fold().collect();
-        if !REFERENCE_WORDS.contains(&folded.as_str()) {
-            out.insert(folded);
-        }
-    }
-}
-
 /// The words a registered work is named by: its short form, names and text, without its publication facts but
 /// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
 fn work_words(entry: &ReferenceSource) -> &HashSet<String> {
     entry.cached_work_words.get_or_init(|| {
-        let verbatim = entry.verbatim.as_str();
         let mut years = String::new();
-        let verbatim = PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
+        let verbatim = PUBLICATION_FACTS.replace_all(&entry.verbatim, |facts: &regex::Captures| {
             for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) {
                 years.push(' ');
                 years.push_str(word);
             }
             " ".to_owned()
         });
-        let v_end = verbatim
-            .char_indices()
-            .nth(240)
-            .map_or(verbatim.len(), |(i, _)| i);
         let mut out = HashSet::new();
-        if let Some(sf) = &entry.short_form {
-            push_word_tokens(sf, 1, &mut out);
-        }
-        for name in &entry.names {
-            push_word_tokens(name, 1, &mut out);
-        }
-        push_word_tokens(&verbatim[..v_end], 1, &mut out);
-        if !years.is_empty() {
-            push_word_tokens(&years, 1, &mut out);
+        for piece in entry.short_form.iter().map(String::as_str)
+            .chain(entry.names.iter().map(String::as_str))
+            .chain([char_prefix(&verbatim, 240), years.as_str()])
+        {
+            out.extend(filtered_word_tokens(piece, 1));
         }
         out
     })
@@ -899,27 +876,16 @@ pub(crate) fn ibid_names(prior: &str) -> Vec<String> {
 
 fn has_prose_sentence_break(prior: &str) -> bool {
     if prior.trim_start().starts_with('.')
-        || [".” ", ".”", "?” ", "! ”", "?\""].iter().any(|break_mark| prior.contains(break_mark))
+        || [".” ", ".”", "?” ", "! ”", "?\""].iter().any(|mark| prior.contains(mark))
+        || (prior.contains(['”', '"', '»'])
+            && prior.rsplit(['”', '"', '»']).next().is_some_and(|after| after.chars().any(char::is_alphabetic)))
     {
         return true;
     }
-    // Text containing prose words after a closing quote (e.g. a quoted holding followed by "even when ...") is a sentence, not a title.
-    if let Some(after_quote) = prior.rsplit(['”', '"', '»']).next().filter(|_| prior.contains(['”', '"', '»'])) {
-        if after_quote.chars().any(char::is_alphabetic) {
-            return true;
-        }
-    }
-    let bytes = prior.as_bytes();
-    for (at, _) in prior.match_indices(". ") {
-        let word = prior[..at]
-            .rsplit(|c: char| !c.is_alphabetic())
-            .next()
-            .unwrap_or("");
-        if word.chars().count() >= 3 && bytes.get(at + 2).is_some() {
-            return true;
-        }
-    }
-    false
+    prior.match_indices(". ").any(|(at, _)| {
+        prior.as_bytes().get(at + 2).is_some()
+            && prior[..at].rsplit(|c: char| !c.is_alphabetic()).next().is_some_and(|w| w.chars().count() >= 3)
+    })
 }
 
 /// A reference's clause words before it ([`clause_name`]), then `reader`'s name, then the name a lead-in ends with, each once.
