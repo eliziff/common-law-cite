@@ -286,17 +286,13 @@ pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph
     let floor = styled_floor(text, paragraph, core_start);
     let floor = text[floor..core_start].rfind("\n\n").map_or(floor, |p| floor + p + 2);
     let mut start = matched_style_above(&*STATUTE_TITLE, "title", text, core_start, floor);
-    let matched_tail = &text[start..core_start];
-    if start < core_start && text[floor..start].ends_with(", ") && (matched_tail.contains(" and ") || matched_tail.contains(" & ")) {
-        let mut cur = start;
-        while let Some(before) = text[floor..cur].strip_suffix(", ") {
-            let ws_before = before.trim_end_matches([' ', '\t']);
-            let Some(item) = ws_before.split_whitespace().next_back().filter(|w| {
-                w.starts_with(char::is_uppercase) && w.chars().all(|c| c.is_alphabetic() || matches!(c, '-' | '\'' | '\u{2019}'))
-            }) else { break };
-            cur = floor + ws_before.len() - item.len();
+    if start < core_start && text[floor..start].ends_with(", ") && [" and ", " & "].into_iter().any(|j| text[start..core_start].contains(j)) {
+        while let Some(before) = text[floor..start].strip_suffix(", ").map(|b| b.trim_end_matches([' ', '\t'])) {
+            let Some(item) = before.split_whitespace().next_back()
+                .filter(|w| w.starts_with(char::is_uppercase) && w.chars().all(|c| c.is_alphabetic() || matches!(c, '-' | '\'' | '\u{2019}')))
+            else { break };
+            start = floor + before.len() - item.len();
         }
-        start = cur;
     }
     statute_title_start(text, start, core_start)
 }
@@ -548,20 +544,15 @@ fn extend_quoted_author(text: &str, style_start: usize, floor: usize) -> usize {
     if let Some(sig) = SIGNAL_PREFIX.find_screened(cand).or_else(|| INTRODUCTORY_PREFIX.find_screened(cand)).filter(|m| m.start() == 0) {
         cand = cand[sig.end()..].trim_start();
     }
-    let words: Vec<&str> = cand.split_whitespace().collect();
-    let non_author = words.first().is_some_and(|w| matches!(
-        w.trim_end_matches([',', '.']),
-        "Court" | "Judge" | "Justice" | "Lord" | "Lady" | "Section" | "Article" | "Chapter" | "Part" | "Table" | "Figure" | "Note"
-    ));
-    let ok = !non_author
-        && (1..=5).contains(&words.len())
-        && words.iter().all(|w| {
-            let w = w.trim_end_matches([',', '.']);
-            !w.is_empty()
-                && (w.starts_with(char::is_uppercase)
-                    || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
-        });
-    if ok { lf + body.len() - cand.len() } else { style_start }
+    let mut n = 0usize;
+    let ok = cand.split_whitespace().all(|raw| {
+        n += 1;
+        let w = raw.trim_end_matches([',', '.']);
+        let bad_first = n == 1 && matches!(w, "Court" | "Judge" | "Justice" | "Lord" | "Lady" | "Section" | "Article" | "Chapter" | "Part" | "Table" | "Figure" | "Note");
+        n <= 5 && !bad_first && !w.is_empty() && (w.starts_with(char::is_uppercase)
+            || matches!(w, "and" | "&" | "et" | "al" | "de" | "la" | "van" | "von" | "del" | "da"))
+    });
+    if ok && n > 0 { lf + body.len() - cand.len() } else { style_start }
 }
 
 /// Resolve conservative style and pre-link pinpoint bounds for an `online_grammar` URL citation.
@@ -713,10 +704,7 @@ fn extend_nobiliary_particle(text: &str, start: usize, floor: usize) -> usize {
             let prev_word = prev.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
             let valid_prev = prev.is_empty()
                 || prev.ends_with(['(', '[', ';', ',', '\n', '\u{2014}', '\u{2013}'])
-                || matches!(
-                    prev_word.to_ascii_lowercase().as_str(),
-                    "in" | "see" | "cf" | "citing" | "following" | "after" | "since" | "per" | "by" | "like" | "unlike" | "also" | "and" | "or"
-                );
+                || crate::text::matches_ascii_ci(prev_word, &["in", "see", "cf", "citing", "following", "after", "since", "per", "by", "like", "unlike", "also", "and", "or"]);
             if valid_prev {
                 return p_start;
             }

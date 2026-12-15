@@ -118,6 +118,16 @@ pub(crate) fn has_year_bytes(bytes: &[u8]) -> bool {
     bytes.windows(4).any(is_year_bytes)
 }
 
+#[inline]
+pub(crate) fn matches_ascii_ci(word: &str, candidates: &[&str]) -> bool {
+    candidates.iter().any(|c| word.eq_ignore_ascii_case(c))
+}
+
+#[inline]
+pub(crate) fn contains_ascii_ci(haystack: &str, needle: &[u8]) -> bool {
+    haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
+}
+
 #[allow(unused_macros)]
 macro_rules! re_static {
     ($pat:expr) => {{

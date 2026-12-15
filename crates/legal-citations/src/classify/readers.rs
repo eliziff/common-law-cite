@@ -86,14 +86,15 @@ pub(super) fn neutral(core: &str) -> Option<Reading> {
         {
             return None;
         }
-        let canonical = legal_grammar::canonical_group(entry, "court", &surface);
-        let written = legal_grammar::canonical_group(entry, "court", "")
-            .map(|_| surface.to_lowercase().replace('.', ""));
         let mut reading = Reading::new(Authority::Case, Some(Format::Neutral), "neutral_grammar");
         // The grammar maps only the French identifiers onto their English
         // counterparts (CSC -> scc, Trib conc -> comp trib).
-        if canonical.is_some() && canonical != written && entry != "cite.neutral.bracketed" {
-            reading.language = Some("fr");
+        if entry != "cite.neutral.bracketed" {
+            if let Some(canonical) = legal_grammar::canonical_group(entry, "court", &surface) {
+                if !canonical.chars().eq(surface.chars().filter(|&c| c != '.').flat_map(char::to_lowercase)) {
+                    reading.language = Some("fr");
+                }
+            }
         }
         reading.fields.year = group(&captures, "year");
         reading.fields.number = group(&captures, "num");
@@ -291,7 +292,7 @@ pub(crate) fn from_form(
                     ("South Australia", "au"), ("SA", "au"), ("Western Australia", "au"), ("WA", "au"),
                     ("Tasmania", "au"), ("Tas", "au"), ("Northern Territory", "au"), ("NT", "au"), ("ACT", "au"),
                     ("UK", "uk"), ("U.K.", "uk"), ("NI", "uk"), ("N Ireland", "uk"), ("NIreland", "uk"),
-                    ("Scot", "uk"), ("Wales", "uk"), ("Eng", "uk"),
+                    ("Scot", "uk"), ("Wales", "uk"), ("Eng", "uk"), ("Imp", "uk"),
                     ("NZ", "nz"), ("S Afr", "za"), ("SAfr", "za"), ("Ire", "ie"), ("Ireland", "ie"),
                     ("India", "in"), ("HK", "hk"), ("Sing", "sg"), ("Singapore", "sg"), ("Jam", "carib"),
                     ("Can", "ca"), ("Canada", "ca"), ("Ontario", "ca"), ("Alta.", "ca"), ("Alta", "ca"),
@@ -614,7 +615,8 @@ fn us_code(core: &str) -> Option<Reading> {
 
 pub(crate) fn us_code_fields(captures: &Captures<'_>) -> Option<Reading> {
     let series = group(captures, "reporter")?;
-    let authority = if fold(&series) == "cfr" { Authority::Regulation } else { Authority::Statute };
+    let is_cfr = series.bytes().filter(u8::is_ascii_alphanumeric).map(|b| b.to_ascii_lowercase()).eq(b"cfr".iter().copied());
+    let authority = if is_cfr { Authority::Regulation } else { Authority::Statute };
     let mut reading = Reading::new(authority, Some(Format::Code), "code_grammar");
     reading.fields.volume = group(captures, "title");
     reading.fields.series = Some(series);
@@ -827,35 +829,28 @@ fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     ).captures(core.trim()) {
         return Some(report_caps_reading(&caps, "year", reason, "in"));
     }
-    let tokens: Vec<&str> = core.split_whitespace().collect();
-    if tokens.len() < 4 || fold(tokens[0]) != "air" {
-        return None;
+    let mut parts = core.split_whitespace();
+    if !parts.next().is_some_and(|w| w.eq_ignore_ascii_case("air")) { return None; }
+    let year = parts.next().filter(|y| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()))?;
+    let page = parts.next_back().filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))?;
+    let mut court = String::new();
+    for w in parts {
+        if !court.is_empty() { court.push(' '); }
+        court.push_str(w);
     }
-    let year = tokens[1];
-    if year.len() != 4 || !year.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
+    for s in [" page", " p.", " p"] {
+        if court.len() > s.len() && court[court.len() - s.len()..].eq_ignore_ascii_case(s) {
+            court.truncate(court.len() - s.len());
+            break;
+        }
     }
-    let page = *tokens.last()?;
-    if page.is_empty() || !page.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let mut middle = &tokens[2..tokens.len() - 1];
-    if middle.len() >= 2
-        && middle
-            .last()
-            .is_some_and(|w| ["page", "p.", "p"].iter().any(|k| w.eq_ignore_ascii_case(k)))
-    {
-        middle = &middle[..middle.len() - 1];
-    }
-    if middle.is_empty() {
-        return None;
-    }
+    if court.is_empty() { return None; }
     let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), reason);
     reading.fields.reporter = Some("AIR".to_owned());
     reading.fields.reporter_canonical = Some("AIR".to_owned());
     reading.fields.reporter_id = Some("air-in".to_owned());
     reading.fields.year = Some(year.to_owned());
-    reading.fields.court_text = Some(middle.join(" "));
+    reading.fields.court_text = Some(court);
     reading.fields.page = Some(page.to_owned());
     reading.jurisdiction = Some("in".to_owned());
     Some(reading)

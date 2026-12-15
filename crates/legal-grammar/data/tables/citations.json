@@ -15,6 +15,7 @@
     "journal_title": "{{journal_word}}(?:(?:,?\\s+|\\s*/\\s*)(?:{{journal_word}}|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’]|del|della|di|der|für|und|y|e|zur)){0,30}",
     "article_page": "(?:[A-Za-z]{1,6}(?:\\.[a-z0-9]{1,8})*\\.\\d{1,10}|[A-Za-z]{1,6}\\d{1,10}|\\d{1,16})",
     "ca_chapter": "(?:CHAPTER|Chapter|[cC]h?\\.?)",
+    "eu_docket": "[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)",
     "statute_jur": "U(?:\\.K\\.|K|\\.S\\.|S|SA)|N\\s?I(?:reland)?|Scot|Wales|Eng|Austl|C(?:th|ommonwealth)|Imp|New\\s+South\\s+Wales|NSW|Vic(?:\\.|toria)?|Q(?:ld|ueensland)|(?:South|Western)\\s+Australia|SA|WA|Tas(?:mania)?|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire(?:land)?|India|HK|Sing(?:apore)?|Can(?:ada)?|Ontario|Alta\\.?|Jam|Ghana|Kenya|Nigeria",
     "inventory_reporters": "(?!)"
   },
@@ -1390,7 +1391,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:{{eu_docket}}|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b{{eu_docket}}(?:\\s*(?:,|and|&)\\s*{{eu_docket}})*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European courts' case numbers with their report, ECR pages and ECLI identifiers. A case number counts only as 'Case C-26/99' or with its ECR report, so a court file number such as 'T-1340/70' is not one."
@@ -4611,7 +4612,7 @@
         "reason": "eu_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|case\\s+[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)|[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:&|and)\\s*[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*)",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|case\\s+{{eu_docket}}|{{eu_docket}}(?:\\s*(?:&|and)\\s*{{eu_docket}})*)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",

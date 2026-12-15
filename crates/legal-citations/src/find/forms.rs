@@ -1011,7 +1011,7 @@ pub(super) fn form_anchors(
                 // O(1) linear matcher for `<Title> <Act|Measure|Order|Regulations?|Rules|Bill> [Year] (<ForeignJur>) [, [Year,] c. N]`
                 // anchored on the shared `STATUTE_SUFFIX_ANCHOR` (avoids 598-char backtracking NFA).
                 let foreign_tail = re_static!(
-                    r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>UK|U\.K\.|NI|N\s?Ireland|Scot|Wales|Eng|Austl|Cth|Commonwealth|New\s+South\s+Wales|NSW|Victoria|Vic\.?|Queensland|Qld|South\s+Australia|SA|Western\s+Australia|WA|Tasmania|Tas|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire|Ireland|India|HK|Sing|Singapore|Can|Canada|Ontario|Alta\.?|US|U\.S\.|USA|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
+                    r"^(?P<noun>Act|Measure|Order|Regulations?|Rules|Bill)(?:\s+\[HL\])?(?:\s+(?:\(No\s+\d+\)\s+)?(?P<year>(?:1[6-9]|20)\d{2}))?\s*\((?P<jur_code>U(?:\.K\.|K|\.S\.|S|SA)|N\s?I(?:reland)?|Scot|Wales|Eng|Austl|C(?:th|ommonwealth)|Imp|New\s+South\s+Wales|NSW|Vic(?:\.|toria)?|Q(?:ld|ueensland)|(?:South|Western)\s+Australia|SA|WA|Tas(?:mania)?|Northern\s+Territory|NT|ACT|NZ|S\s?Afr|Ire(?:land)?|India|HK|Sing(?:apore)?|Can(?:ada)?|Ontario|Alta\.?|Jam|Ghana|Kenya|Nigeria)\)(?:\s*,\s*(?:(?:1[6-9]|20)\d{2}\s*,\s*)?c\.?\s*(?P<chapter>\d{1,4}))?"
                 );
                 let mut out = Vec::new();
                 let mut prev_end = 0usize;
@@ -1677,7 +1677,7 @@ pub(super) fn journal_core(core: &str) -> bool {
 
 fn extend_statutory_instrument_title(value: &str, end: usize) -> Option<usize> {
     let tail_end = crate::text::line_window_end(value, end, 140);
-    let m = re_static!(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:Cth|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire|Can|Canada|US|USA|Sing|Singapore)\))?").find(value.get(end..tail_end)?)?;
+    let m = re_static!(r"^\s+\([A-Z][^()\n]{1,100}\)\s+(?:Regulations|Rules|Order|Scheme|Code|Directions|By-?laws),?\s+(?:1[6-9]|20)\d{2}\b(?:\s*\((?:C(?:th)?|Vic|NSW|Qld|SA|WA|Tas|N[TZI]|ACT|UK|Scot|Wales|Imp|Ire|Can(?:ada)?|USA?|Sing(?:apore)?)\))?").find(value.get(end..tail_end)?)?;
     Some(end + m.end())
 }
 
@@ -1706,15 +1706,12 @@ fn extend_statute_jur_code(value: &str, end: usize) -> Option<usize> {
         "Cth", "NSW", "Vic", "Qld", "Tas", "ACT", "Scot", "Wales", "Imp", "Ire",
         "Can", "USA", "Sing", "SA", "WA", "NT", "NZ", "NI", "UK", "US", "HK",
     ];
-    if let Some(code) = match_code(after_ws, CODES, false) {
-        let rest = &after_ws[code.len()..];
-        let two_ascii_upper = code.bytes().filter(|b| b.is_ascii_alphabetic()).count() == 2
-            && code.bytes().all(|b| b.is_ascii_uppercase() || b == b'.');
-        if !(two_ascii_upper && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())) {
-            return Some(start + code.len());
-        }
-    }
-    None
+    let code = match_code(after_ws, CODES, false)?;
+    let rest = &after_ws[code.len()..];
+    let two_ascii_upper = code.bytes().filter(|b| b.is_ascii_alphabetic()).count() == 2
+        && code.bytes().all(|b| b.is_ascii_uppercase() || b == b'.');
+    (!(two_ascii_upper && rest.trim_start_matches([' ', '\t', '\u{a0}']).starts_with(|c: char| c.is_ascii_digit())))
+        .then_some(start + code.len())
 }
 
 const ZA_COURT_CODES: &[&str] = &[
@@ -1890,7 +1887,7 @@ pub(super) fn occurrence_family(core: &str) -> Family {
     if super::anchors::is_reporter_splitter_whole(core) {
         return (Authority::Case, "reporter_grammar");
     }
-    (if core.to_ascii_lowercase().contains("canlii") { Authority::Case } else { Authority::Unknown }, "citation_grammar")
+    (if crate::text::contains_ascii_ci(core, b"canlii") { Authority::Case } else { Authority::Unknown }, "citation_grammar")
 }
 
 pub(super) fn warm() {

@@ -727,24 +727,15 @@ fn full_citation(
         },
     ) };
     if tail.pinpoints.is_empty() && matches!(kind_reason, "foreign_court_grammar" | "eu_case_grammar") {
-        let rest = text.get(tail.end.max(cap_end)..limit).unwrap_or("");
-        if let Some(m) = crate::text::re_static!(
-            r"^,\s*(?P<pin>points?\s+\d+(?:\.\d+)?(?:\s*(?:[-–]|to|and)\s*\d+(?:\.\d+)?)*)"
-        )
-        .captures(rest)
-        .and_then(|c| c.name("pin"))
+        let base = tail.end.max(cap_end);
+        if let Some(m) = crate::text::re_static!(r"^,\s*(?P<pin>points?\s+\d+(?:\.\d+)?(?:\s*(?:[-–]|to|and)\s*\d+(?:\.\d+)?)*)")
+            .captures(text.get(base..limit).unwrap_or("")).and_then(|c| c.name("pin"))
         {
-            let p_start = tail.end.max(cap_end) + m.start();
-            let p_end = tail.end.max(cap_end) + m.end();
-            tail.pin_cite = Some(span(text, p_start..p_end));
+            let pin = span(text, base + m.start()..base + m.end());
+            tail.end = pin.end;
             tail.pin_cite_kind = Some(PinpointKind::Paragraph);
-            tail.pinpoints.push(Pinpoint {
-                kind: PinpointKind::Paragraph,
-                first: m.as_str().split_whitespace().nth(1).unwrap_or("").to_owned(),
-                span: span(text, p_start..p_end),
-                last: None,
-            });
-            tail.end = p_end;
+            tail.pinpoints.push(Pinpoint { kind: PinpointKind::Paragraph, first: m.as_str().split_whitespace().nth(1).unwrap_or("").to_owned(), span: pin.clone(), last: None });
+            tail.pin_cite = Some(pin);
         }
     }
     if let Some(pin) = charter.as_ref().and_then(|(_, _, pin)| pin.clone()) {
@@ -959,10 +950,9 @@ pub(super) fn title_matches_leg_short(authority: Authority, title: &str, content
         return None;
     }
     let clean = crate::text::without_article(content.trim().trim_matches(|c: char| "\"'“”‘’«»".contains(c))).trim();
-    let lower = clean.to_ascii_lowercase();
-    let is_noun = matches!(lower.as_str(),
-        "act" | "akta" | "loi" | "statute" | "ordinance" | "code" | "rule" | "rules" | "regulation" | "regulations");
-    (is_noun && legal_text::folded_words(title).iter().any(|w| w == &lower))
+    ["act", "akta", "loi", "statute", "ordinance", "code", "rule", "rules", "regulation", "regulations"]
+        .into_iter().find(|&n| clean.eq_ignore_ascii_case(n))
+        .is_some_and(|noun| legal_text::folded_words(title).iter().any(|w| w == noun))
         .then(|| content.trim().to_owned())
 }
 

@@ -303,24 +303,15 @@ fn has_case_context_before(text: &str, floor: usize, start: usize) -> bool {
     let prefix = text[floor..start].trim_end_matches(|c: char| {
         javascript_whitespace(c) || matches!(c, '‘' | '’' | '\'' | '“' | '"')
     });
-    let last_word = prefix
-        .rsplit(|c: char| !c.is_alphabetic())
-        .next()
-        .unwrap_or("");
-    matches!(
-        last_word.to_ascii_lowercase().as_str(),
-        "in" | "following" | "citing" | "applying" | "distinguishing" | "see" | "per"
-    )
+    let last_word = prefix.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+    crate::text::matches_ascii_ci(last_word, &["in", "following", "citing", "applying", "distinguishing", "see", "per"])
 }
 
 fn is_titled_legislation_name(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    if matches!(
-        lower.as_str(),
-        "an act" | "the act" | "this act" | "that act" | "any act" | "each act" | "such act"
-            | "the code" | "this code" | "the rules" | "these rules"
-            | "the regulations" | "these regulations" | "the ordinance" | "the law"
-    ) {
+    if crate::text::matches_ascii_ci(name, &[
+        "an act", "the act", "this act", "that act", "any act", "each act", "such act",
+        "the code", "this code", "the rules", "these rules", "the regulations", "these regulations", "the ordinance", "the law",
+    ]) {
         return false;
     }
     name.contains(' ')
@@ -358,21 +349,17 @@ fn has_precedent_frame(text: &str, floor: usize, start: usize, end: usize) -> bo
     if bt.ends_with(';') || bt.ends_with('(') {
         return true;
     }
-    let prev_word = bt.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("").to_ascii_lowercase();
-    if matches!(
-        prev_word.as_str(),
-        "of" | "under" | "like" | "unlike" | "contra" | "cf" | "compare" | "re" | "overruling" | "affirming"
-    ) {
+    let prev_word = bt.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+    if crate::text::matches_ascii_ci(prev_word, &["of", "under", "like", "unlike", "contra", "cf", "compare", "re", "overruling", "affirming"]) {
         return true;
     }
     let after = text[end..].trim_start_matches([' ', '\t', ',', '’', '\'', 's']);
-    let next_word = after.split(|c: char| !c.is_alphabetic()).next().unwrap_or("").to_ascii_lowercase();
-    matches!(
-        next_word.as_str(),
-        "decision" | "judgment" | "judgement" | "case" | "ruling" | "principle" | "test"
-            | "doctrine" | "ratio" | "held" | "holds" | "established" | "confirmed"
-            | "affirmed" | "overruled" | "distinguished" | "authority" | "at" | "supra"
-    )
+    let next_word = after.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+    crate::text::matches_ascii_ci(next_word, &[
+        "decision", "judgment", "judgement", "case", "ruling", "principle", "test",
+        "doctrine", "ratio", "held", "holds", "established", "confirmed",
+        "affirmed", "overruled", "distinguished", "authority", "at", "supra",
+    ])
 }
 
 /// Bare case-name references (`Jordan at para 12`, `Roe at 240`) to a full
@@ -1144,9 +1131,10 @@ pub(crate) fn short_form_references(
                     let prev_ws = text[..start].trim_end_matches(' ');
                     if prev_ws.chars().next_back().is_some_and(char::is_alphabetic) {
                         let prev = prev_ws.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
-                        let signal_or_lead = matches!(prev.to_ascii_lowercase().as_str(),
-                            "the" | "a" | "an" | "this" | "that" | "such" | "see" | "also" | "compare"
-                                | "contrast" | "under" | "in" | "of" | "to" | "for" | "by" | "at" | "as" | "on" | "per" | "if" | "and" | "or");
+                        let signal_or_lead = crate::text::matches_ascii_ci(prev, &[
+                            "the", "a", "an", "this", "that", "such", "see", "also", "compare",
+                            "contrast", "under", "in", "of", "to", "for", "by", "at", "as", "on", "per", "if", "and", "or",
+                        ]);
                         if !signal_or_lead && prev.chars().next().is_some_and(char::is_uppercase) { continue; }
                     }
                     if text[matched_end..].trim_start_matches([' ', '\t']).strip_prefix("of ")
@@ -1361,8 +1349,7 @@ pub(crate) fn short_form_references(
                             "alberta", "ontario", "quebec", "manitoba", "saskatchewan", "since", "until", "after",
                             "before", "between", "around", "circa",
                         ];
-                        let first_word = &slice[cite_start_rel..first_end];
-                        let bad_first = BAD_FIRST.iter().any(|w| first_word.eq_ignore_ascii_case(w));
+                        let bad_first = crate::text::matches_ascii_ci(&slice[cite_start_rel..first_end], BAD_FIRST);
                         let (start, end) = (range.start + cite_start_rel, range.start + year_end);
                         if !bad_first && !taken.overlaps(&(start..end)) && has_local_legal_context(start, end, &taken) {
                             try_push_tail_reference(text, start..end, range.end, Authority::Journal, "author_year_reference", false, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
@@ -1373,12 +1360,8 @@ pub(crate) fn short_form_references(
             for cue in cues {
                 if cue.as_str().starts_with(')') { continue; }
                 let start = range.start + cue.start();
-                let bytes = text.as_bytes();
-                if matches!(bytes[start], b's' | b'S') && bytes.get(start + 1) == Some(&b'.')
-                    && start >= 2 && bytes[start - 1] == b'.' && bytes[start - 2].is_ascii_alphabetic()
-                {
-                    continue;
-                }
+                let b = text.as_bytes();
+                if matches!(b[start], b's' | b'S') && b.get(start + 1) == Some(&b'.') && start >= 2 && b[start - 1] == b'.' && b[start - 2].is_ascii_alphabetic() { continue; }
                 if taken.overlaps(&(start..range.start + cue.end())) { continue; }
                 let before = leg_ends.partition_point(|&(end, _)| end <= start);
                 let previous = leg_ends[..before].last().copied();

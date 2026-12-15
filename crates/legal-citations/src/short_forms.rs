@@ -823,17 +823,19 @@ fn near_word(left: &str, right: &str) -> bool {
 /// The words a lead-in writes before a name, which are no part of it ("In Lewis v. Bankole",
 /// "Both Professor Iacobucci", "C'est … dans Lavoie").
 fn lead_in(word: &str) -> bool {
-    matches!(word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase().as_str(),
-        "in" | "dans" | "both" | "professor" | "prof" | "justice" | "j" | "dr" | "mr" | "ms" | "mrs" | "mme"
-        | "m" | "me" | "chief" | "lord" | "lady" | "sir" | "madam" | "honourable" | "the" | "la" | "le" | "les"
-        | "see" | "voir" | "also" | "aussi" | "and" | "et" | "of" | "de" | "du" | "des")
+    crate::text::matches_ascii_ci(word.trim_matches(|c: char| !c.is_alphanumeric()), &[
+        "in", "dans", "both", "professor", "prof", "justice", "j", "dr", "mr", "ms", "mrs", "mme",
+        "m", "me", "chief", "lord", "lady", "sir", "madam", "honourable", "the", "la", "le", "les",
+        "see", "voir", "also", "aussi", "and", "et", "of", "de", "du", "des",
+    ])
 }
 
 /// The words a name joins its capitalized words with ("R v Oakes", "Re Ulrike Roth", "Procureur général du Québec").
 fn connector(word: &str) -> bool {
-    matches!(word.to_lowercase().as_str(), "v" | "v." | "vs" | "vs." | "c" | "c." | "et" | "&" | "and" | "de"
-        | "du" | "des" | "la" | "le" | "les" | "l'" | "d'" | "of" | "the" | "for" | "re" | "ex" | "parte"
-        | "van" | "von" | "der" | "den" | "da" | "di" | "y" | "en" | "à" | "au" | "aux" | "sur" | "on")
+    word == "à" || word == "À" || crate::text::matches_ascii_ci(word, &[
+        "v", "v.", "vs", "vs.", "c", "c.", "et", "&", "and", "de", "du", "des", "la", "le", "les",
+        "l'", "d'", "of", "the", "for", "re", "ex", "parte", "van", "von", "der", "den", "da", "di", "y", "en", "au", "aux", "sur", "on",
+    ])
 }
 
 /// The name that ends a lead-in ("This assertion stemmed from Sheehy's research, see Froc & Sheehy" ends with
