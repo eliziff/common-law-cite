@@ -494,8 +494,9 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" | "in_reports_grammar" | "foreign_court_grammar" => match reason {
+        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar" | "foreign_court_grammar" => match reason {
             "za_reports_grammar" => parse_za_reports(core),
+            "ng_part_reports_grammar" => parse_ng_part_reports(core),
             "in_reports_grammar" => parse_air(core, reason),
             _ => parse_ecli(core, reason),
         }.or_else(|| Some(Reading::plain(authority, reason, relaxed))),
@@ -805,6 +806,22 @@ fn parse_za_reports(core: &str) -> Option<Reading> {
     reading.fields.court_text = caps.name("court").map(|m| m.as_str().to_ascii_uppercase());
     reading.court = reading.fields.court_text.clone();
     reading.jurisdiction = Some("za".to_owned());
+    Some(reading)
+}
+
+/// Parse Nigerian part-parenthetical law reports (`(1992) 9 NWLR (pt 264) 156`, `(1990) 4 NWLR (Part 145) 528`).
+fn parse_ng_part_reports(core: &str) -> Option<Reading> {
+    let caps = crate::text::re_static!(
+        r"^(?P<open>[\[(])(?P<year>(?:19|20)\d{2})[\])]\s*(?:(?P<vol>\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s+)?(?P<rep>(?:All|ALL)\s+FWLR|FWLR|NWLR|N\.?L\.?L\.?R\.?|S\.?C\.?N\.?J\.?|All\s+NLR|MJSC|S\.?C\.?)\s*\((?:[Pp][Tt]\.?|[Pp]art)\s*(?:\d{1,4}|[IVX]{1,4})\)\s*(?:(?:[Pp]g?|[Pp]age)\.?\s*)?(?P<page>\d{1,5})$"
+    ).captures(core.trim())?;
+    let mut reading = Reading::new(Authority::Case, Some(Format::Reporter), "ng_part_reports_grammar");
+    reading.open = caps.name("open").map(|m| m.as_str().to_owned());
+    reading.bracketed = reading.open.as_deref() == Some("[");
+    reading.fields.year = caps.name("year").map(|m| m.as_str().to_owned());
+    reading.fields.volume = caps.name("vol").map(|m| m.as_str().to_owned());
+    reading.fields.reporter = caps.name("rep").map(|m| m.as_str().to_owned());
+    reading.fields.page = caps.name("page").map(|m| m.as_str().to_owned());
+    reading.jurisdiction = Some("ng".to_owned());
     Some(reading)
 }
 

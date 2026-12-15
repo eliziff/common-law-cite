@@ -112,7 +112,17 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         merge_anchors(value, scopes, cores, form_matches)
     });
     if !enrich { return anchors; }
-    for anchor in anchors.iter_mut().filter(|anchor| anchor.reading.is_none()) { anchor.read(value); }
+    for anchor in &mut anchors {
+        if anchor.reading.is_none() { anchor.read(value); }
+        if anchor.repaired || matches!(anchor.family, None | Some((Authority::Unknown, _))) {
+            if let Some(reading) = &anchor.reading {
+                let family = reading.family();
+                if family.0 != Authority::Unknown {
+                    anchor.family = Some(family);
+                }
+            }
+        }
+    }
     // Carry the splitter grammar's recognized reporter fields without replacing native extents
     // or pinned Eyecite readings. Its permissive boundary pattern alone does
     // not establish a citation; the registry or direct alias evidence does.
@@ -130,6 +140,9 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
         if !registered && !crate::aliases::observed_form(&value[span.clone()]) { continue; }
         if let Some(anchor) = overlap {
             anchor.source_span = Some(span);
+            if anchor.family.is_none_or(|(a, _)| a == Authority::Unknown) {
+                anchor.family = source.reading.as_ref().map(|r| r.family()).or(source.family);
+            }
             anchor.reading = source.reading;
         } else {
             let prev_end = anchors[..next]
@@ -187,7 +200,7 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
                 (holds_case(reason)
                     && (block.span != anchor.span || (reason == "article_grammar" && anchor.named_report())))
                     || (auth == Authority::Case
-                        && matches!(reason, "reporter_grammar" | "za_reports_grammar")
+                        && matches!(reason, "reporter_grammar" | "za_reports_grammar" | "ng_part_reports_grammar")
                         && (block.span.start < anchor.span.start || anchor.span.end < block.span.end))
             }) && block.span.start <= anchor.span.start && end <= block.span.end
         }) {

@@ -1767,21 +1767,53 @@ fn extend_za_court_code(value: &str, end: usize) -> Option<usize> {
 /// `[1960] MLJ 52 , PC`, `2017 (6) SA 435 GP`) across a trailing unparenthesized court suffix.
 pub(super) fn extend_cw_court_code(value: &str, anchor: &mut Anchor, limit: usize) {
     let Some((_, reason)) = anchor.family else { return };
-    if reason != "reporter_grammar" || anchor.span.end >= limit { return; }
+    if anchor.span.end >= limit { return; }
     let Some(reading) = anchor.reading.as_mut() else { return };
-    let target = reading.fields.reporter.as_deref().is_some_and(|r| matches!(r,
-        "MLJ" | "CLJ" | "AMR" | "MLRA" | "SLR" | "IRLR" | "ICR"
-            | "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch" | "SA" | "SALR" | "SACR" | "BCLR" | "All SA"));
-    if !target || reading.court.is_some() || reading.fields.court_text.is_some() { return; }
     let tail = value.get(anchor.span.end..limit.min(crate::text::line_window_end(value, anchor.span.end, 16))).unwrap_or("");
+    if reading.format == Some(crate::Format::Neutral) {
+        let Some(series) = reading.fields.series.clone() else { return };
+        let after = tail.trim_start_matches([' ', '\t']);
+        let ws = tail.len() - after.len();
+        if ws == 0 { return; }
+        const DIVS: &[&str] = &[
+            "Admin", "Admlty", "Ch", "Comm", "Fam", "KB", "QB", "TCC", "Pat",
+            "IPEC", "SCCO", "AAC", "IAC", "LC", "GRC", "TC", "B", "Costs", "Mercantile",
+        ];
+        let (ext, div) = if let Some(rest) = after.strip_prefix('(') {
+            let Some((inside, _)) = rest.split_once(')') else { return };
+            let Some(&div) = DIVS.iter().find(|&&d| d == inside) else { return };
+            (ws + 1 + inside.len() + 1, div)
+        } else {
+            let Some(div) = match_code(after, DIVS, false).filter(|&d| d != "B") else { return };
+            (ws + div.len(), div)
+        };
+        let divided = format!("{series} {div}");
+        if crate::registry::registry().has_court_surface(&divided) {
+            anchor.span.end += ext;
+            reading.fields.series = Some(divided.clone());
+            reading.court = Some(divided);
+        }
+        return;
+    }
+    if !matches!(reason, "reporter_grammar" | "ng_part_reports_grammar") { return; }
+    let rep = reading.fields.reporter_canonical.as_deref()
+        .or(reading.fields.reporter.as_deref())
+        .map(|s| s.split(" (").next().unwrap_or(s).trim())
+        .unwrap_or("");
+    let target = matches!(rep,
+        "MLJ" | "CLJ" | "AMR" | "MLRA" | "SLR" | "IRLR" | "ICR"
+            | "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch" | "SA" | "SALR" | "SACR" | "BCLR" | "All SA"
+            | "NWLR" | "All FWLR" | "FWLR" | "NLR");
+    if !target || reading.court.is_some() || reading.fields.court_text.is_some() { return; }
     let no_comma = tail.trim_start_matches([' ', '\t']);
     let (after, has_comma) = no_comma.strip_prefix(',')
         .map_or((no_comma, false), |r| (r.trim_start_matches([' ', '\t']), true));
     let ws_before = tail.len() - after.len();
     if ws_before == 0 { return; }
-    const EXTRA: &[&str] = &["F. C.", "F.C.", "EAT", "PC", "JSC", "CA", "FC", "SC", "HC", "HL"];
+    const EXTRA: &[&str] = &["F. C.", "F.C.", "P. C.", "P.C.", "C. A.", "C.A.", "EAT", "PC", "JSC", "CA", "FC", "SC", "HC", "HL"];
     let code = if has_comma {
-        match_code(after, &EXTRA[..4], false)
+        match_code(after, &EXTRA[..8], false)
+            .or_else(|| (!matches!(rep, "AC" | "WLR" | "All ER" | "QB" | "KB" | "Ch" | "IRLR" | "ICR")).then(|| match_code(after, &["CA", "FC", "SC"], false)).flatten())
     } else {
         match_code(after, ZA_COURT_CODES, false).or_else(|| match_code(after, EXTRA, false))
     };

@@ -1719,3 +1719,44 @@ fn iteration5_pinpoints_urls_and_styles() {
         "{out:#?}"
     );
 }
+
+#[test]
+fn iteration6_boundaries_divisions_and_pinpoints() {
+    let text = concat!(
+        "In Saraki v. Kotoye (1992) 9 NWLR (pt 264) 156 at 188 - 189. ",
+        "Also Morohunfola v. Kwara State College (1990) 4 NWLR (Part 145) 528. ",
+        "And Okonkwo v. State (2024) 5 NWLR (Pt. 1930) 61 C.A. and Ojo v. Ade [2019] 2 NWLR (Pt. 1656) 247 SC. ",
+        "See Lim v. Lee [1989] 1 CLJ (Rep) 108 SC and Public Prosecutor v. Tan [1988] 1 MLJ 13, SC and Smith v. Jones [1958] AC 450 P. C. ",
+        "Chief Ojo v. State (1996) 6 NWLR (Pt. 454) 272 @ 294; Odofin v. State (1992) 3 NWLR (Pt. 229) 350 @(sic) 332; Okeke v. State [2013] 17 NWLR (pt1382) 96 at121. ",
+        "Croly v Good 2010 EWHC 1 Ch paras 117 and 119. ",
+        "Connolly v DPP [2007] EWHC 37 (at [18]); ",
+        "Arumugam v. State [(2008) 15 SCC 590 at 595]. ",
+        "Manley B. States Ltd. v. Benedek [ 1941 ] 1 All E.R. 248. ",
+        "See http://section15.ca/blog/2008/03/14/womens_court/\u{201c}Your Honour.\u{201d} ",
+        "And see Cornel Law, \u{2018}The Insanity Defence\u{2019} <http://www.law.cornel.edu/background/insane/insanity.html>."
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let has = |cite: &str, style: Option<&str>, pin: Option<&str>| {
+        out.iter().any(|c| {
+            c.span.text == cite
+                && style.is_none_or(|s| c.style.as_ref().map(|st| st.text.as_str()) == Some(s))
+                && pin.is_none_or(|p| c.fields.pin_cite.as_ref().map(|pc| pc.text.as_str()) == Some(p))
+        })
+    };
+    assert!(has("(1992) 9 NWLR (pt 264) 156", Some("Saraki v. Kotoye"), Some("at 188 - 189")), "{out:#?}");
+    assert!(has("(1990) 4 NWLR (Part 145) 528", Some("Morohunfola v. Kwara State College"), None), "{out:#?}");
+    assert!(has("(2024) 5 NWLR (Pt. 1930) 61 C.A.", Some("Okonkwo v. State"), None), "{out:#?}");
+    assert!(has("[2019] 2 NWLR (Pt. 1656) 247 SC", Some("Ojo v. Ade"), None), "{out:#?}");
+    assert!(has("[1989] 1 CLJ (Rep) 108 SC", Some("Lim v. Lee"), None), "{out:#?}");
+    assert!(has("[1988] 1 MLJ 13, SC", Some("Public Prosecutor v. Tan"), None), "{out:#?}");
+    assert!(has("[1958] AC 450 P. C.", Some("Smith v. Jones"), None), "{out:#?}");
+    assert!(has("(1996) 6 NWLR (Pt. 454) 272", Some("Chief Ojo v. State"), Some("@ 294")), "{out:#?}");
+    assert!(has("(1992) 3 NWLR (Pt. 229) 350", Some("Odofin v. State"), Some("@(sic) 332")), "{out:#?}");
+    assert!(has("[2013] 17 NWLR (pt1382) 96", Some("Okeke v. State"), Some("at121")), "{out:#?}");
+    assert!(has("2010 EWHC 1 Ch", Some("Croly v Good"), Some("paras 117 and 119")), "{out:#?}");
+    assert!(has("[2007] EWHC 37", Some("Connolly v DPP"), Some("at [18]")), "{out:#?}");
+    assert!(has("(2008) 15 SCC 590", Some("Arumugam v. State"), Some("at 595")), "{out:#?}");
+    assert!(has("[ 1941 ] 1 All E.R. 248", Some("Manley B. States Ltd. v. Benedek"), None), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "http://section15.ca/blog/2008/03/14/womens_court/"), "{out:#?}");
+    assert!(has("http://www.law.cornel.edu/background/insane/insanity.html", Some("Cornel Law, \u{2018}The Insanity Defence\u{2019}"), None), "{out:#?}");
+}

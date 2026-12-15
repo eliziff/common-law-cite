@@ -826,7 +826,9 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
 pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
     start
         + text[start..end]
-            .trim_end_matches(|character: char| javascript_whitespace(character) || character == ',')
+            .trim_end_matches(|character: char| {
+                javascript_whitespace(character) || matches!(character, ',' | '[' | '<')
+            })
             .len()
 }
 

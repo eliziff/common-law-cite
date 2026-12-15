@@ -26,7 +26,7 @@
     },
     {
       "id": "cite.in-text",
-      "pattern": "\\b(?:19|20)\\d{2}\\s+[A-Z]{2,8}\\s+\\d+\\b|\\[\\d{4}\\]\\s+[A-Z](?:\\.[A-Z]){1,4}\\.?\\s+No\\.?\\s+\\d+(?:\\s+\\([A-Z.]+\\))?|\\[(?:\\d{4}-\\d{2,4}|\\d{4})\\]\\s+(?:\\d+\\s+)?[A-Z][A-Za-z.'’]{1,12}(?:\\s+[A-Z][A-Za-z.]{0,12}){0,3}\\s+\\d+|\\b\\d+\\s+[A-Z][A-Za-z.'’]{1,14}\\s*(?:\\((?:\\d[a-z]{0,2}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d+\\b|\\bCanLII\\s+\\d+\\b|\\(\\d{4}\\),?\\s+\\d+\\s+[A-Z][A-Za-z.]{1,14}(?:\\s*\\((?:\\d[a-z]{0,2}|[Nn]\\.?[Ss]\\.?)\\))?(?:\\s+\\d+)?",
+      "pattern": "\\b(?:19|20)\\d{2}\\s+[A-Z]{2,8}\\s+\\d+\\b|\\[\\s*\\d{4}\\s*\\]\\s+[A-Z](?:\\.[A-Z]){1,4}\\.?\\s+No\\.?\\s+\\d+(?:\\s+\\([A-Z.]+\\))?|\\[\\s*(?:\\d{4}-\\d{2,4}|\\d{4})\\s*\\]\\s+(?:\\d+\\s+)?[A-Z][A-Za-z.'’]{1,12}(?:\\s+[A-Z][A-Za-z.]{0,12}){0,3}\\s+\\d+|\\b\\d+\\s+[A-Z][A-Za-z.'’]{1,14}\\s*(?:\\((?:\\d[a-z]{0,2}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d+\\b|\\bCanLII\\s+\\d+\\b|\\(\\d{4}\\),?\\s+\\d+\\s+[A-Z][A-Za-z.]{1,14}(?:\\s*\\((?:\\d[a-z]{0,2}|[Nn]\\.?[Ss]\\.?)\\))?(?:\\s+\\d+)?",
       "flags": "",
       "canonical": {},
       "provenance": "The series qualifier also recognizes New Series (NS/N.S.), as established by its existing independent vectors. Authored: a reporter may be written with a typographic apostrophe ('Lloyd’s Rep').",
@@ -696,7 +696,7 @@
     },
     {
       "id": "cite.reporter.splitter",
-      "pattern": "(?<![\\w.])(?:\\[(?:17|18|19|20)\\d{2}(?:-\\d{2,4})?\\]\\s+(?:\\d{1,4}\\s+)?(?!(?:at|and|in|para|paras|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5}|\\((?:17|18|19|20)\\d{2}\\),?\\s+(?:\\d{1,4}\\s+)?(?!(?:at|and|in|para|paras|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5}|\\d{1,4}\\s+(?!(?:at|and|in|para|paras|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5})(?=\\s*(?:[,;.]|\\bat\\b|\\band\\b|\\bwith\\b|\\(|\\[|$))",
+      "pattern": "(?<![\\w.])(?:\\[\\s*(?:17|18|19|20)\\d{2}(?:-\\d{2,4})?\\s*\\]\\s+(?:\\d{1,4}\\s+)?(?!(?:at|and|in|paras?|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5}|\\((?:17|18|19|20)\\d{2}\\),?\\s+(?:\\d{1,4}\\s+)?(?!(?:at|and|in|paras?|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5}|\\d{1,4}\\s+(?!(?:at|and|in|paras?|of|to|by|online)\\b){{reporter_words}}(?:\\s+\\((?:\\d+[A-Za-z]{0,3}|[Nn]\\.?[Ss]\\.?)\\))?\\s+\\d{1,5})(?=\\s*(?:[,;.]|\\bat\\b|\\band\\b|\\bwith\\b|\\(|\\[|$))",
       "flags": "i",
       "canonical": {},
       "provenance": "Trailing lookahead bounds the match at clause edges. Recall-first routing evidence by design. The series qualifier also recognizes New Series (NS/N.S.), as established by its existing independent vectors. Authored: a pinpoint word is never a reporter, so '(2022) at 2' is a year and a pinpoint, not a report.",
@@ -1784,7 +1784,7 @@
         "reason": "online_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:https?:[\\u200b\\u00ad\\ufeff]*/[\\u200b\\u00ad\\ufeff]*/\\s*|www\\.)[^\\s<>]+|<\\s*[^<>|\\n]{3,160}\\|\\s*[^<>|\\n]{2,80}>|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+[a-z]{2,24}/[^\\s<>]*|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+(?:com|org|net|ca|gov|edu|int|info)\\b|\\bperma\\.cc/[A-Z0-9-]+|\\b(?:doi:\\s*|(?:dx\\.)?doi\\.org/)10\\.\\d{4,9}/[^\\s<>]+",
+      "pattern": "\\b(?:https?:[\\u200b\\u00ad\\ufeff]*/[\\u200b\\u00ad\\ufeff]*/\\s*|www\\.)[^\\s<>\"\\u201c\\u201d\\u2018]+|<\\s*[^<>|\\n]{3,160}\\|\\s*[^<>|\\n]{2,80}>|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+[a-z]{2,24}/[^\\s<>\"\\u201c\\u201d\\u2018]*|<\\s*(?:[a-z0-9][a-z0-9-]*\\.)+(?:com|org|net|ca|gov|edu|int|info)\\b|\\bperma\\.cc/[A-Z0-9-]+|\\b(?:doi:\\s*|(?:dx\\.)?doi\\.org/)10\\.\\d{4,9}/[^\\s<>\"\\u201c\\u201d\\u2018]+",
       "flags": "i",
       "canonical": {},
       "provenance": "Source spells the flag as a leading (?i); hoisted to table flags. Authored: McGill writes a link without its scheme inside angle brackets ('online: <hivjustice.net/news/>'); the bracket is trimmed from the link.",
@@ -2662,7 +2662,7 @@
     },
     {
       "id": "cite.reporter.parts",
-      "pattern": "^(?:(?<open>[\\[(])(?<year>(?:17|18|19|20)\\d{2}(?:-\\d{2,4})?)[\\])],?\\s+)?(?:(?<volume>\\d{1,4})(?:\\s+|-))?(?<reporter>[A-Z][A-Za-z0-9&.'’]*(?:\\s+(?:[A-Z0-9][A-Za-z0-9&.'’]*|&|of|de|du))*?(?:\\s*\\((?<edition>\\d+(?:st|nd|rd|th|d|e)|[A-Z][A-Za-z.]{0,12})\\))?(?:\\s+[A-Z][A-Za-z.]*)*?)(?:\\s+\\((?:\\d{1,2}\\s+)?(?:Black|Cranch|Pet\\.|Wall\\.|How\\.|Wheat\\.|Dall\\.)\\))?(?:\\s*,?\\s+|[,-]\\s*)(?<at>at\\s?(?:p(?:\\.|age)?)?\\s+)?(?<page>\\d{1,7}(?:-[A-Z])?|_+|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|(?:c?l?)(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv)))(?:[-–](?<last_page>\\d+))?(?:[\\[(][A-Z0-9][\\])])?$",
+      "pattern": "^(?:(?<open>[\\[(])\\s*(?<year>(?:17|18|19|20)\\d{2}(?:-\\d{2,4})?)\\s*[\\])],?\\s+)?(?:(?<volume>\\d{1,4})(?:\\s+|-))?(?<reporter>[A-Z][A-Za-z0-9&.'’]*(?:\\s+(?:[A-Z0-9][A-Za-z0-9&.'’]*|&|of|de|du))*?(?:\\s*\\((?<edition>\\d+(?:st|nd|rd|th|d|e)|[A-Z][A-Za-z.]{0,12})\\))?(?:\\s+[A-Z][A-Za-z.]*)*?)(?:\\s+\\((?:\\d{1,2}\\s+)?(?:Black|Cranch|(?:Pet|Wall|How|Wheat|Dall)\\.)\\))?(?:\\s*,?\\s+|[,-]\\s*)(?<at>at\\s?(?:p\\.?|page)?\\s+)?(?<page>\\d{1,7}(?:-[A-Z])?|_+|(?:c?(?:xc|xl|l?x{1,3})(?:ix|iv|v?i{0,3})|c?l?(?:ix|iv|v?i{1,3})|(?:lv|cv|cl|clv)))(?:[-–](?<last_page>\\d+))?(?:[\\[(][A-Z0-9][\\])])?$",
       "flags": "",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Classifier dialect of cite.reporter.splitter/cite.reporter.toa and the U.S. standard-reporter candidate: applied to a whole core span another grammar already found, never used to discover spans. Named groups give the year (with its bracket or parenthesis, which separates year-as-volume series from annual volumes), volume, reporter surface with its series edition, and first page; the optional 'at' marks a U.S. short form (123 F.3d at 456).",

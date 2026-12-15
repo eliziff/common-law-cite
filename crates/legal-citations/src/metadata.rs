@@ -185,6 +185,17 @@ fn range_end(first: &str, last: &str) -> String {
 }
 
 /// Match optional `[\s,]*(?:(at|au|aux|à\s+la|à)\s+|à\s+l['’])?`, returning `(end, led, has_comma)`.
+/// Length of an `@ [ (sic) ] <digit>` locator introducer at the start of `s`.
+fn at_pin_lead(s: &str) -> Option<usize> {
+    let after = s.strip_prefix('@')?;
+    let mut n = 1 + after.len() - after.trim_start_matches(char::is_whitespace).len();
+    if s.get(n..n + 5).is_some_and(|w| w.eq_ignore_ascii_case("(sic)") || w.eq_ignore_ascii_case("[sic]")) {
+        n += 5;
+        n += s[n..].len() - s[n..].trim_start_matches(char::is_whitespace).len();
+    }
+    s[n..].starts_with(|c: char| c.is_ascii_digit()).then_some(n)
+}
+
 fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
     let mut pos = 0usize;
     let mut has_comma = false;
@@ -198,10 +209,15 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
         pos = at + ch.len_utf8();
     }
     let rest = &s[pos..];
+    if pos > 0 || has_comma {
+        if let Some(len) = at_pin_lead(rest) {
+            return (pos + len, true, has_comma);
+        }
+    }
     for word in ["aux", "au", "at"] {
         if let Some(after) = rest.get(..word.len()).filter(|s| s.eq_ignore_ascii_case(word)).map(|_| &rest[word.len()..]) {
             let ws = after.len() - after.trim_start_matches(char::is_whitespace).len();
-            if ws > 0 {
+            if ws > 0 || (word == "at" && (pos > 0 || has_comma) && after.starts_with(|c: char| c.is_ascii_digit())) {
                 return (pos + word.len() + ws, true, has_comma);
             }
         }
@@ -1239,7 +1255,7 @@ pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(
 pub(crate) fn parenthesized_pinpoints(
     text: &str,
     part: &Parenthetical,
-) -> Option<(Vec<Pinpoint>, usize)> {
+) -> Option<(Range<usize>, Vec<Pinpoint>, usize)> {
     let content = part.content.trim_start();
     let lower = content.to_ascii_lowercase();
     if !["at ", "p ", "pp ", "p.", "pp.", "para", "s ", "ss ", "sec", "art", "§", "¶", "[", "see [", "see at "]
@@ -1252,20 +1268,24 @@ pub(crate) fn parenthesized_pinpoints(
     let inner_end = part.span.end.saturating_sub(1);
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
-    let mut scan_start = inner_start + (inner.len() - trimmed.len());
+    let trimmed_start = inner_start + (inner.len() - trimmed.len());
+    let mut scan_start = trimmed_start;
+    let saw_see = trimmed.starts_with("see ") || trimmed.starts_with("See ");
     if let Some(lead) = ["see ", "See ", "at ", "At ", "AT "].into_iter().find(|p| trimmed.starts_with(p)) {
         scan_start += lead.trim_end().len();
     }
-    let (pinpoints, end) = pinpoint_group(text, scan_start, inner_end, true)
-        .map(|(pins, phrase)| (pins, phrase.end))
+    let (pinpoints, phrase_start, end) = pinpoint_group(text, scan_start, inner_end, true)
+        .map(|(pins, phrase)| (pins, if saw_see { phrase.start } else { trimmed_start }, phrase.end))
         .or_else(|| {
             let clean = scan_start + skip_ws(&text[scan_start..inner_end]);
-            bracketed_paragraphs(text, clean, inner_end)
+            let (pins, end) = bracketed_paragraphs(text, clean, inner_end)?;
+            Some((pins, if saw_see { clean } else { trimmed_start }, end))
         })?;
     if pinpoints.is_empty() || end + 1 < inner_end.saturating_sub(1) {
         return None;
     }
-    Some((pinpoints, part.span.end))
+    let phrase = clean_pin_cite(text, phrase_start..end)?;
+    Some((phrase, pinpoints, part.span.end))
 }
 
 pub(crate) fn note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
@@ -1360,6 +1380,9 @@ fn locator_word_can_start(trimmed: &str, bare_page: bool) -> bool {
     if bare_page && (first.is_ascii_digit() || first == b'*') {
         return true;
     }
+    if first == b'@' {
+        return at_pin_lead(trimmed).is_some();
+    }
     if !first.is_ascii_alphabetic() {
         return false;
     }
@@ -1380,7 +1403,7 @@ fn tail_cannot_start(rest: &str, bare_page: bool, oscola: bool) -> bool {
     let Some(&first) = trimmed.as_bytes().first() else {
         return true;
     };
-    if first >= 0x80 || matches!(first, b'(' | b'[') {
+    if first >= 0x80 || matches!(first, b'(' | b'[' | b'@') {
         return false;
     }
     if (bare_page || oscola) && (first.is_ascii_digit() || first == b'*') {
@@ -1467,6 +1490,18 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             }
             cursor = range.end;
             let (part, paren_date) = parenthetical(text, range);
+            if result.pinpoints.is_empty()
+                && part.kind == crate::ParentheticalKind::Explanatory
+                && ["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"]
+                    .iter()
+                    .any(|prefix| part.content.trim_start().to_ascii_lowercase().starts_with(prefix))
+            {
+                if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part) {
+                    result.append_group(text, phrase.start, pins, phrase.end);
+                    judge_pin_parens = 0;
+                    continue;
+                }
+            }
             let is_judge = result.pin_cite_kind == Some(PinpointKind::Page) && is_judge_paren(&part.content);
             if result.paren_date.is_none() {
                 result.paren_date = paren_date;

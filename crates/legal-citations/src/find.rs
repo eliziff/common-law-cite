@@ -770,7 +770,7 @@ fn full_citation(
         core.clone(),
         kind_reason,
     );
-    if styled_start < title_end {
+    if styled_start < style_end {
         citation.reasons.push("same_text_style".to_owned());
         let mut style_end = style_end;
         // A treaty's signature date sits between its title and its series.

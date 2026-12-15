@@ -390,11 +390,15 @@ fn nwlr_part(text: &str) -> Option<&str> {
     let bytes = text.as_bytes();
     let mut i = 0;
     while i + 4 < bytes.len() {
-        if bytes[i] == b'('
-            && bytes[i + 1].eq_ignore_ascii_case(&b'p')
-            && bytes[i + 2].eq_ignore_ascii_case(&b't')
-        {
-            let mut j = i + 3;
+        if bytes[i] == b'(' && bytes[i + 1].eq_ignore_ascii_case(&b'p') {
+            let mut j = if bytes[i + 2].eq_ignore_ascii_case(&b't') {
+                i + 3
+            } else if bytes.get(i + 2..i + 5).is_some_and(|w| w.eq_ignore_ascii_case(b"art")) {
+                i + 5
+            } else {
+                i += 1;
+                continue;
+            };
             if bytes.get(j) == Some(&b'.') {
                 j += 1;
             }
