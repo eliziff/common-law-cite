@@ -891,6 +891,34 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     let mut res_by_reason: HashMap<String, (usize, usize)> = HashMap::new();
     let mut missed_refs: Vec<String> = Vec::new();
     let mut wrong_res: Vec<String> = Vec::new();
+    let mut ov_sig_counts: HashMap<String, usize> = HashMap::new();
+    let mut ov_sig_docs: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
+    let mut ov_sig_samples: HashMap<String, Vec<String>> = HashMap::new();
+    let mut ov_by_reason: HashMap<String, usize> = HashMap::new();
+    let mut ov_total = 0usize;
+
+    let pred_field_text = |p: &Citation, field: usize| -> String {
+        match field {
+            0 => name(p).map(|s| s.text.clone()).unwrap_or_default(),
+            1 => {
+                if cite(p).is_some() {
+                    p.span.text.clone()
+                } else {
+                    String::new()
+                }
+            }
+            2 => {
+                if code_section(p).is_some() {
+                    let tail = p.fields.pin_cite.as_ref().filter(|s| s.start == p.span.end)
+                        .map_or("", |s| s.text.as_str());
+                    format!("{}{tail}", p.span.text)
+                } else {
+                    printed_pin(p).map(|s| s.text.clone()).unwrap_or_default()
+                }
+            }
+            _ => p.fields.explicit_short_span.as_ref().map(|s| s.text.clone()).unwrap_or_default(),
+        }
+    };
 
     for doc_gold in docs {
         let response = &preds_by_doc[&doc_gold.doc];
@@ -900,11 +928,11 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
         for &index in match_for_m.iter().flatten() {
             used[index] = true;
         }
-        for (p, any_hit) in all_preds.iter().zip(used) {
+        for (p, any_hit) in all_preds.iter().zip(&used) {
             let entry = det_by_reason
                 .entry(p.reasons.first().cloned().unwrap_or_default())
                 .or_default();
-            if any_hit {
+            if *any_hit {
                 entry.0 += 1;
             } else {
                 entry.1 += 1;
@@ -914,7 +942,68 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
                     .or_default() += 1;
             }
         }
-        for (gi, m) in occurrences(&doc_gold.mentions) {
+        let occs: Vec<_> = occurrences(&doc_gold.mentions).collect();
+        let mut ov_used = used.clone();
+        for &(gi, m) in &occs {
+            if match_for_m[gi].is_some() {
+                continue;
+            }
+            let overlap_pi = all_preds.iter().enumerate().position(|(pi, p)| {
+                !ov_used[pi]
+                    && m.fields()
+                        .into_iter()
+                        .flatten()
+                        .any(|g| p.span.start < g.end && g.start < p.span.end)
+            });
+            if let Some(pi) = overlap_pi {
+                ov_used[pi] = true;
+                ov_total += 1;
+                let p = &all_preds[pi];
+                let reason = p.reasons.first().map_or("unknown", String::as_str);
+                *ov_by_reason.entry(reason.to_owned()).or_default() += 1;
+                const NAMES: [&str; 4] = ["style", "cite", "pin", "short"];
+                let mut sig_parts = Vec::new();
+                let mut diff_parts = Vec::new();
+                for (i, g) in m.fields().into_iter().enumerate() {
+                    let pred_r = native_range(p, i);
+                    let kind = match (g, pred_r) {
+                        (None, None) => continue,
+                        (Some(_), None) => "missing",
+                        (None, Some(_)) => "extra",
+                        (Some(g), Some(_)) => {
+                            let ok = match i {
+                                1 => body_matches(g, p),
+                                2 => pin_matches(g, p),
+                                _ => pred_r == Some((g.start, g.end)),
+                            };
+                            if ok { continue; }
+                            "span"
+                        }
+                    };
+                    sig_parts.push(format!("{}:{kind}", NAMES[i]));
+                    let gt = g.map_or("", |s| s.text.as_str()).replace('\n', " ");
+                    let pt = pred_field_text(p, i).replace('\n', " ");
+                    diff_parts.push(format!("{}(G={gt:?} | P={pt:?})", NAMES[i]));
+                }
+                let sig = if sig_parts.is_empty() {
+                    "other".to_owned()
+                } else {
+                    sig_parts.join("+")
+                };
+                *ov_sig_counts.entry(sig.clone()).or_default() += 1;
+                let doc_set = ov_sig_docs.entry(sig.clone()).or_default();
+                let is_new_doc = doc_set.insert(doc_gold.doc.clone());
+                let samples = ov_sig_samples.entry(sig).or_default();
+                if samples.len() < 4 && (is_new_doc || samples.is_empty()) {
+                    samples.push(format!(
+                        "{} [{reason}] {}",
+                        doc_gold.doc,
+                        diff_parts.join("; ")
+                    ));
+                }
+            }
+        }
+        for &(gi, m) in &occs {
             let hit = match_for_m[gi].map(|pi| &all_preds[pi]);
             if hit.is_none() && missed_refs.len() < 15 {
                 let label = if m.cite.is_some() {
@@ -999,6 +1088,36 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     eprintln!("=== SAMPLE WRONG RESOLUTIONS (first 10) ===");
     for item in wrong_res {
         eprintln!("  {item}");
+    }
+    eprintln!("=== OVERLAP-ONLY BREAKDOWN (total={ov_total}) ===");
+    let mut sig_rows: Vec<_> = ov_sig_counts.into_iter().collect();
+    sig_rows.sort_by_key(|a| std::cmp::Reverse(a.1));
+    for (sig, count) in sig_rows.iter().take(18) {
+        let doc_count = ov_sig_docs.get(sig).map_or(0, std::collections::HashSet::len);
+        eprintln!(
+            "  {count:5} ({:5.2}%, {doc_count:3} docs)  {sig}",
+            pct(*count, ov_total)
+        );
+    }
+    eprintln!("=== OVERLAP-ONLY BY REASON (top 15) ===");
+    let mut ov_reason_rows: Vec<_> = ov_by_reason.into_iter().collect();
+    ov_reason_rows.sort_by_key(|a| std::cmp::Reverse(a.1));
+    for (reason, count) in ov_reason_rows.into_iter().take(15) {
+        eprintln!("  {reason:32} {count:5} ({:5.2}%)", pct(count, ov_total));
+    }
+    eprintln!("=== OVERLAP-ONLY SAMPLES (top 8 patterns in >= 5 docs) ===");
+    for (sig, count) in sig_rows
+        .into_iter()
+        .filter(|(sig, _)| ov_sig_docs.get(sig).is_some_and(|d| d.len() >= 5))
+        .take(8)
+    {
+        let doc_count = ov_sig_docs[&sig].len();
+        eprintln!("-- {sig} ({count} hits across {doc_count} docs) --");
+        if let Some(samples) = ov_sig_samples.get(&sig) {
+            for sample in samples {
+                eprintln!("    {sample}");
+            }
+        }
     }
 }
 
