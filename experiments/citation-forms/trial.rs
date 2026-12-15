@@ -202,51 +202,78 @@ struct ManifestCandidate {
     #[serde(default)]
     era: String,
     #[serde(default)]
+    subjurisdiction: String,
+    #[serde(default)]
+    court_level: String,
+    #[serde(default)]
     court: String,
     #[serde(default)]
+    reporter: String,
+    #[serde(default)]
     text_bytes: Option<usize>,
+}
+
+fn candidate_venue(row: &ManifestCandidate) -> String {
+    if !row.court.is_empty() {
+        row.court.clone()
+    } else if !row.reporter.is_empty() {
+        row.reporter.clone()
+    } else {
+        row.id.split('-').take(2).collect::<Vec<_>>().join("-")
+    }
 }
 
 fn diverse_sample(
     bench: &Path,
     existing: &HashMap<String, (String, String)>,
+    attempted: &std::collections::HashSet<String>,
 ) -> Result<(HashMap<String, Vec<(String, Sample)>>, HashMap<String, usize>)> {
-    use std::collections::BTreeMap;
     let public = bench.join("public");
     let mut by_jur = HashMap::new();
     let mut counts = HashMap::new();
     for (jur, file) in corpus::jurisdiction_files(&public.join("manifests"))? {
         let rows = corpus::read_jsonl::<ManifestCandidate>(&file)?;
-        let mut seen_bucket_counts: HashMap<String, usize> = HashMap::new();
+        let (mut seen_bucket, mut seen_level, mut seen_subjur, mut seen_venue, mut seen_era): (
+            HashMap<String, usize>,
+            HashMap<String, usize>,
+            HashMap<String, usize>,
+            HashMap<String, usize>,
+            HashMap<String, usize>,
+        ) = Default::default();
         let mut done_in_jur = 0usize;
-        for row in &rows {
+        let mut pool = Vec::new();
+        for row in rows {
+            let venue = candidate_venue(&row);
             if existing.contains_key(&row.id) {
                 done_in_jur += 1;
-                *seen_bucket_counts.entry(row.bucket.clone()).or_default() += 1;
+                if !row.bucket.is_empty() { *seen_bucket.entry(row.bucket).or_default() += 1; }
+                if !row.court_level.is_empty() { *seen_level.entry(row.court_level).or_default() += 1; }
+                if !row.subjurisdiction.is_empty() { *seen_subjur.entry(row.subjurisdiction).or_default() += 1; }
+                if !venue.is_empty() { *seen_venue.entry(venue).or_default() += 1; }
+                if !row.era.is_empty() { *seen_era.entry(row.era).or_default() += 1; }
+                continue;
             }
-        }
-        counts.insert(jur.clone(), done_in_jur);
-
-        let mut by_bucket: BTreeMap<String, Vec<(u8, String, String, usize, Sample)>> = BTreeMap::new();
-        for row in rows {
-            if existing.contains_key(&row.id) {
+            if attempted.contains(&row.id) {
                 continue;
             }
             let bytes = row
                 .text_bytes
                 .or_else(|| fs::metadata(public.join(&row.corpus_path)).ok().map(|m| m.len() as usize))
                 .unwrap_or(50_000);
-            let size_tier = if (2_500..=75_000).contains(&bytes) {
+            let size_tier: u8 = if (2_500..=75_000).contains(&bytes) {
                 0
             } else if (1_500..=140_000).contains(&bytes) {
                 1
             } else {
                 2
             };
-            by_bucket.entry(row.bucket).or_default().push((
+            pool.push((
                 size_tier,
+                row.bucket,
+                row.court_level,
+                row.subjurisdiction,
+                venue,
                 row.era,
-                row.court,
                 bytes,
                 Sample {
                     doc: row.id,
@@ -255,50 +282,47 @@ fn diverse_sample(
                 },
             ));
         }
+        counts.insert(jur.clone(), done_in_jur);
 
-        // Order each bucket for era & court diversity within size tier, then round-robin across
-        // buckets prioritizing under-represented genres first.
-        let mut bucket_queues: Vec<(usize, std::collections::VecDeque<Sample>)> = Vec::new();
-        for (bucket, mut items) in by_bucket {
-            items.sort_by(|a, b| a.0.cmp(&b.0).then(a.3.cmp(&b.3)));
-            let mut tiers: [BTreeMap<String, std::collections::VecDeque<Sample>>; 3] = Default::default();
-            for x in items {
-                tiers[x.0 as usize].entry(x.1).or_default().push_back(x.4);
-            }
-            let mut ordered = std::collections::VecDeque::new();
-            for mut by_era in tiers {
-                while !by_era.is_empty() {
-                    let keys: Vec<String> = by_era.keys().cloned().collect();
-                    for k in keys {
-                        if let Some(q) = by_era.get_mut(&k) {
-                            if let Some(s) = q.pop_front() {
-                                ordered.push_back(s);
-                            }
-                            if q.is_empty() {
-                                by_era.remove(&k);
-                            }
-                        }
-                    }
-                }
-            }
-            let count = seen_bucket_counts.get(&bucket).copied().unwrap_or(0);
-            bucket_queues.push((count, ordered));
-        }
-        bucket_queues.sort_by_key(|(c, _)| *c);
-
-        let mut jur_ordered = Vec::new();
-        while !bucket_queues.is_empty() {
-            let mut next_round = Vec::with_capacity(bucket_queues.len());
-            for (count, mut q) in bucket_queues {
-                if let Some(s) = q.pop_front() {
-                    jur_ordered.push((jur.clone(), s));
-                }
-                if !q.is_empty() {
-                    next_round.push((count + 1, q));
-                }
-            }
-            next_round.sort_by_key(|(c, _)| *c);
-            bucket_queues = next_round;
+        // Greedily pick candidates that maximize variance across document type (bucket),
+        // court level, intrajurisdiction (subjurisdiction), court/reporter venue, and era
+        // relative to documents already in version3.
+        let mut jur_ordered = Vec::with_capacity(pool.len());
+        while !pool.is_empty() {
+            let best_idx = pool
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, item)| {
+                    let sb = seen_bucket.get(&item.1).copied().unwrap_or(0);
+                    let sl = seen_level.get(&item.2).copied().unwrap_or(0);
+                    let ss = seen_subjur.get(&item.3).copied().unwrap_or(0);
+                    let sv = seen_venue.get(&item.4).copied().unwrap_or(0);
+                    let se = seen_era.get(&item.5).copied().unwrap_or(0);
+                    let new_bucket = !item.1.is_empty() && sb == 0;
+                    let new_level = !item.2.is_empty() && sl == 0;
+                    let new_subjur = !item.3.is_empty() && ss == 0;
+                    let new_venue = !item.4.is_empty() && sv == 0;
+                    (
+                        item.0 >= 2,
+                        !new_bucket,
+                        !new_level,
+                        !new_subjur,
+                        !new_venue,
+                        sb * 4 + sl * 3 + ss * 3 + sv * 2 + se,
+                        item.0,
+                        item.6,
+                        item.7.doc.as_str(),
+                    )
+                })
+                .map(|(idx, _)| idx)
+                .unwrap();
+            let chosen = pool.swap_remove(best_idx);
+            if !chosen.1.is_empty() { *seen_bucket.entry(chosen.1).or_default() += 1; }
+            if !chosen.2.is_empty() { *seen_level.entry(chosen.2).or_default() += 1; }
+            if !chosen.3.is_empty() { *seen_subjur.entry(chosen.3).or_default() += 1; }
+            if !chosen.4.is_empty() { *seen_venue.entry(chosen.4).or_default() += 1; }
+            if !chosen.5.is_empty() { *seen_era.entry(chosen.5).or_default() += 1; }
+            jur_ordered.push((jur.clone(), chosen.7));
         }
         by_jur.insert(jur, jur_ordered);
     }
@@ -355,7 +379,16 @@ pub(super) fn batch(
     let mut deferred = Vec::new();
     let mut rejected = 0usize;
     let source_items: Vec<(String, Sample)> = if per_jur.is_some() {
-        let (map, _) = diverse_sample(bench, &existing)?;
+        let mut attempted = std::collections::HashSet::new();
+        for entry in fs::read_dir(&root)? {
+            let dir = entry?.path();
+            if dir.is_dir() {
+                if let Some(name) = dir.file_name().and_then(|s| s.to_str()) {
+                    attempted.insert(name.to_owned());
+                }
+            }
+        }
+        let (map, _) = diverse_sample(bench, &existing, &attempted)?;
         map.into_values().flatten().collect()
     } else {
         sample(bench)?
@@ -752,7 +785,7 @@ mod tests {
     fn diverse_sample_covers_all_jurisdictions_and_multiple_buckets() {
         let bench = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../benchmarks");
         let existing = existing_rows(&bench.join("public/gold/version3")).unwrap();
-        let (by_jur, counts) = diverse_sample(&bench, &existing).unwrap();
+        let (by_jur, counts) = diverse_sample(&bench, &existing, &Default::default()).unwrap();
         assert_eq!(by_jur.len(), 16);
         assert_eq!(counts.len(), 16);
         for (jur, items) in &by_jur {
