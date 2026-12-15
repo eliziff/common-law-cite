@@ -804,12 +804,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     return (None, "ibid_intervening_authority", None);
                 }
                 match self.resolved[other] {
-                    Some(target)
-                        if self.linking.locators
-                            && !citation.pinpoints.is_empty()
-                            && self.source_origins.get(&target).is_none_or(|&p| self.citation_part(p))
-                            && !self.locator_fits(&citation.pinpoints, &target, true) =>
-                    {
+                    Some(target) if self.ibid_locator_conflict(&citation.pinpoints, &target) => {
                         (None, "ibid_locator_conflict", None)
                     }
                     Some(target) => (Some(target), "ibid_previous", None),
@@ -875,19 +870,17 @@ impl<'a, 't> Resolver<'a, 't> {
                     positions.first().map_or((None, "ibid_no_previous"), |&(_, position)|
                         self.previous_citation(position, previous))
                 } else { (None, "ibid_no_previous") };
-                let pins = positions.iter().map(|&(_, position)| position)
+                let pins: &[crate::model::Pinpoint] = positions.iter().map(|&(_, position)| position)
                     .find(|&position| self.citations[position].form == Form::Ibid)
-                    .map(|position| self.citations[position].pinpoints.clone()).unwrap_or_default();
+                    .map_or(&[], |position| &self.citations[position].pinpoints);
                 // An ibid after a note of several works continues the one its pinpoint fits.
                 if result.0.is_none() && sibling.is_none() && !pins.is_empty() && history.last_part_sequence == range.sequence {
                     let works = history.previous_note_sources.iter().flatten().collect::<std::collections::HashSet<_>>();
-                    let fitting = works.iter().copied().filter(|work| self.locator_fits(&pins, work, false)).collect::<Vec<_>>();
+                    let fitting = works.iter().copied().filter(|work| self.locator_fits(pins, work, false)).collect::<Vec<_>>();
                     if works.len() > 1 && fitting.len() == 1 { result = (Some(*fitting[0]), "ibid_locator"); }
                 }
                 // A pinpoint the work it would continue cannot hold refuses the link.
-                if self.linking.locators && !pins.is_empty()
-                    && result.0.as_ref().is_some_and(|target| self.source_origins.get(target).is_none_or(|&part| self.citation_part(part))
-                        && !self.locator_fits(&pins, target, true)) {
+                if result.0.as_ref().is_some_and(|target| self.ibid_locator_conflict(pins, target)) {
                     result = (None, "ibid_locator_conflict");
                 }
                 Some((result.0, result.1, None))
@@ -900,6 +893,13 @@ impl<'a, 't> Resolver<'a, 't> {
                 Some(named) => (Some(named), "history_court", note),
                 None => (target, reason, note),
             })
+    }
+
+    fn ibid_locator_conflict(&self, pins: &[crate::model::Pinpoint], target: &Target) -> bool {
+        self.linking.locators
+            && !pins.is_empty()
+            && self.source_origins.get(target).is_none_or(|&part| self.citation_part(part))
+            && !self.locator_fits(pins, target, true)
     }
 
     #[allow(clippy::too_many_arguments)]

@@ -722,10 +722,15 @@ pub(super) fn continues_title(name: &str, after: &str) -> bool {
     let Some(next) = words.next() else { return false; };
     let next = if next == "the" { words.next().unwrap_or_default() } else { next };
     let next_clean = next.trim_end_matches([',', '.', ';', ':', ')', ']', '"', '\u{201d}']);
-    next.starts_with(char::is_uppercase)
-        || (next_clean.len() == 4
-            && next_clean.bytes().all(|b| b.is_ascii_digit())
-            && matches!(next_clean.get(..2), Some("16" | "17" | "18" | "19" | "20")))
+    next.starts_with(char::is_uppercase) || is_year_bytes(next_clean.as_bytes())
+}
+
+const ACT_MODIFIERS: &[&str] = &[
+    "this", "that", "those", "these", "said", "amended", "principal", "relevant", "governing", "applicable",
+];
+
+fn starts_with_post_1700_year(s: &str) -> Option<&str> {
+    s.get(..4).filter(|y| is_year_bytes(y.as_bytes()) && !y.starts_with("16") && !s[4..].starts_with(char::is_alphanumeric))
 }
 
 fn instrument_noun(word: &str) -> bool {
@@ -742,9 +747,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
 {
     if linked {
         let word = raw.split_whitespace().next()?;
-        if matches!(word, "this" | "that" | "those" | "these" | "said" | "amended" | "principal"
-            | "relevant" | "governing" | "applicable")
-        {
+        if ACT_MODIFIERS.contains(&word) {
             let source = raw[word.len()..].trim_start();
             let noun = source.split(|c: char| !c.is_ascii_alphabetic()).next()?;
             if !instrument_noun(noun) && !matches!(noun, "directive" | "regulation" | "regulations" | "act"
@@ -785,10 +788,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
         {
             break;
         }
-        let next_year = i == 0
-            && rest.as_bytes().get(..4).is_some_and(|y| {
-                crate::text::is_year_bytes(y) && !rest.starts_with("16") && !rest[4..].starts_with(char::is_alphanumeric)
-            });
+        let next_year = i == 0 && starts_with_post_1700_year(rest).is_some();
         let acronym_year = i == 0
             && next_year
             && (2..=6).contains(&word.len())
@@ -824,11 +824,7 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             // Only a comma directly on the title can introduce a year.
             // In “the Act”, the closing quote ends the reference.
             if legislation && token.strip_suffix(',') == Some(word) {
-                if let Some(year) = rest.get(..4).filter(|year| {
-                    is_year_bytes(year.as_bytes())
-                        && !year.starts_with("16")
-                        && !rest[4..].starts_with(char::is_alphanumeric)
-                }) {
+                if let Some(year) = starts_with_post_1700_year(rest) {
                     end = raw.len() - rest.len() + year.len();
                 }
             }
@@ -942,15 +938,9 @@ fn provision_reference(
         let name_end = name_start + name.len();
         let mut style_start = name_start;
         if reason == "bare_act_reference" {
-            if let Some(first_word) = name.split_whitespace().next() {
-                if matches!(
-                    first_word,
-                    "this" | "that" | "those" | "these" | "said" | "amended" | "principal"
-                        | "relevant" | "governing" | "applicable"
-                ) {
-                    let after_word = &name[first_word.len()..];
-                    style_start = name_start + (name.len() - after_word.trim_start().len());
-                }
+            if let Some(first_word) = name.split_whitespace().next().filter(|w| ACT_MODIFIERS.contains(w)) {
+                let after_word = &name[first_word.len()..];
+                style_start = name_start + (name.len() - after_word.trim_start().len());
             }
         }
         let mut c = blank_citation(text, Form::Reference, authority, phrase.start..name_end, reason);
