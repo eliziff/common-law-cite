@@ -631,85 +631,84 @@ pub(super) fn case_name_references(
         }
     }
     let r_v_pinpoint = re_static!(
-            r"(?-u:\b)(?P<case>(?:R\.?[ \t]+v\.?|R\.?[ \t]+c\.?|Attorney[ \t]+General(?:[ \t]+\([^()\n]{2,40}\))?[ \t]+v\.?)[ \t]+[A-Z][A-Za-z'’-]+(?:[ \t]+(?:of|the|and|de|du|des|la|le|[A-Z][A-Za-z'’-]+)){0,3})(?:[, \t]+(?:at[ \t]+)?(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\]|at[ \t]+\d))"
-        );
-        let r_paren_v = re_static!(
-            r"(?-u:\b)(?P<case>R\.?[ \t]*\([A-Z][A-Za-z0-9'\u{2019}&., -]{1,60}\)[ \t]+v\.?[ \t]+[A-Z][A-Za-z0-9'\u{2019}&-]+(?:[ \t]+(?:of|the|for|and|&|in|on|to|at|de|du|des|la|le|[A-Z][A-Za-z0-9'\u{2019}&-]+)){0,8})"
-        );
-        let dash_leg_anchor = re_static!(
-            r"^(?P<kind>Act|Code|Regulation|Regulations|Rules|Ordinance|Charter|Constitution|Treaty|Convention|Directive)[ \t]*[-–—](?P<pin>[ \t]*(?:[Cc]lauses?|[Ss]ections?|[Ss]ubsections?|[Aa]rticles?|[Rr]ules?|[Rr]egulations?|[Ss]chedules?|[Pp]arts?|[Ss]s?\.?|[Aa]rts?\.?|[Rr]r?\.?|[Cc]ls?\.?)[ \t]*[0-9][0-9A-Za-z.:()-]*(?:[ \t]*(?:,|and|&|to|–|-)[ \t]*[0-9][0-9A-Za-z.:()-]*)*)"
-        );
-        let case_at_para_anchor = re_static!(r"^at[ \t]+(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\])");
-        let is_non_body = |pos: usize| in_unit(pos, crate::UnitKind::Toc) || in_unit(pos, crate::UnitKind::Index) || in_unit(pos, crate::UnitKind::Heading);
-        let cues = reference_cues(text);
-        let text_bytes = text.as_bytes();
-        if cues.crown {
-            for written in r_v_pinpoint.captures_iter(text).filter_map(|c| c.name("case")).map(|m| m.start()..m.end()) {
-                if !taken.overlaps(&written) && !is_non_body(written.start) {
-                    try_push_tail_reference(text, written, text.len(), Authority::Case, "bare_case_pinpoint_reference", true, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
-                }
-            }
-        }
-        if cues.applicant {
-            for written in r_paren_v.find_iter(text).map(|m| m.start()..m.end()) {
-                if !taken.overlaps(&written) && !is_non_body(written.start) {
-                    let tail = metadata::tail(text, written.end, taken.next_start(written.end, text.len()), TailRules::default());
-                    push_ref(&mut taken, &mut found, name_reference(text, written.clone(), written, Authority::Case, "bare_jr_case_style", tail));
-                }
-            }
-        }
-        for trig in cues.legislation {
-            let (s, e) = (trig.start(), trig.end());
-            if !is_ascii_word_boundary(text_bytes, s, e) || !text[e..].trim_start_matches([' ', '\t']).starts_with(['-', '\u{2013}', '\u{2014}']) {
-                continue;
-            }
-            let win_end = crate::text::line_window_end(text, e, 96);
-            let Some(caps) = dash_leg_anchor.captures(&text[s..win_end]) else { continue };
-            let (Some(kind_m), Some(pin_m)) = (caps.name("kind"), caps.name("pin")) else { continue };
-            let (kind_start, kind_end) = (s + kind_m.start(), s + kind_m.end());
-            let pin_trimmed = pin_m.as_str().trim_start_matches([' ', '\t']);
-            let pin_start = s + pin_m.start() + (pin_m.as_str().len() - pin_trimmed.len());
-            let pin_end = pin_start + pin_trimmed.trim_end_matches(['.', ',', ';', ':']).len();
-            let line_start = line_start_of(text, kind_start);
-            let title_start = line_start + super::walk_backwards_title(
-                text[line_start..kind_start].trim_end_matches([' ', '\t']), 6, false,
-                |w| is_cap_word(w, 1, true),
-                |w| matches!(w, "of" | "the" | "for" | "and" | "&" | "in" | "on" | "to"),
-            );
-            let full = title_start..pin_end;
-            if title_start == kind_start || taken.overlaps(&full) || is_non_body(full.start) { continue; }
-            let auth = legislation_authority_from_title(&text[title_start..kind_end]);
-            let mut tail = metadata::tail(text, pin_end, taken.next_start(pin_end, text.len()), TailRules::default());
-            if let Some((pins, _)) = metadata::pinpoint_group(text, pin_start, pin_end, false) { tail.pinpoints = pins; }
-            push_ref(&mut taken, &mut found, name_reference(text, title_start..kind_end, full, auth, "dash_legislation_pinpoint", tail));
-        }
-        for m in cues.pinpoints {
-            let at_start = m.start() + 1;
-            if !is_ascii_word_boundary(text_bytes, at_start, at_start + 2) { continue; }
-            let Some(&fb) = text[m.end()..].trim_start_matches([' ', '\t']).as_bytes().first() else { continue };
-            if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) || !case_at_para_anchor.is_match(&text[at_start..crate::text::window_end(text, at_start, 32)]) {
-                continue;
-            }
-            let line_start = line_start_of(text, at_start);
-            let before = text[line_start..at_start].trim_end_matches([' ', '\t']);
-            let end = line_start + before.len();
-            let start = line_start + super::walk_backwards_title(
-                before, 5, false,
-                |w| is_cap_word(w, 3, false),
-                |w| matches!(w, "v" | "v." | "c" | "c." | "of" | "the" | "and" | "for" | "on" | "de" | "du" | "des" | "la" | "le"),
-            );
-            let Some(written) = (start < end).then(|| trim_leading_case_signals(text, start, end)).flatten() else { continue };
-            let candidate = &text[written.clone()];
-            let words: Vec<&str> = candidate.split_whitespace().collect();
-            let multiword_mixed = words.len() >= 2 && words.iter().any(|w| w.chars().any(char::is_lowercase));
-            if candidate.chars().count() >= 3 && candidate.chars().next().is_some_and(char::is_uppercase)
-                && (words.iter().any(|w| matches!(*w, "v" | "v." | "c" | "c." | "Re")) || multiword_mixed)
-                && !generic_party(candidate) && !crate::authority_table::has_disqualifying_case_word(candidate)
-                && crate::text::whole_words(text, written.start, written.end) && !taken.overlaps(&written) && !is_non_body(written.start)
-            {
+        r"(?-u:\b)(?P<case>(?:R\.?[ \t]+v\.?|R\.?[ \t]+c\.?|Attorney[ \t]+General(?:[ \t]+\([^()\n]{2,40}\))?[ \t]+v\.?)[ \t]+[A-Z][A-Za-z'’-]+(?:[ \t]+(?:of|the|and|de|du|des|la|le|[A-Z][A-Za-z'’-]+)){0,3})(?:[, \t]+(?:at[ \t]+)?(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\]|at[ \t]+\d))"
+    );
+    let r_paren_v = re_static!(
+        r"(?-u:\b)(?P<case>R\.?[ \t]*\([A-Z][A-Za-z0-9'\u{2019}&., -]{1,60}\)[ \t]+v\.?[ \t]+[A-Z][A-Za-z0-9'\u{2019}&-]+(?:[ \t]+(?:of|the|for|and|&|in|on|to|at|de|du|des|la|le|[A-Z][A-Za-z0-9'\u{2019}&-]+)){0,8})"
+    );
+    let dash_leg_anchor = re_static!(
+        r"^(?P<kind>Act|Code|Regulation|Regulations|Rules|Ordinance|Charter|Constitution|Treaty|Convention|Directive)[ \t]*[-–—](?P<pin>[ \t]*(?:[Cc]lauses?|[Ss]ections?|[Ss]ubsections?|[Aa]rticles?|[Rr]ules?|[Rr]egulations?|[Ss]chedules?|[Pp]arts?|[Ss]s?\.?|[Aa]rts?\.?|[Rr]r?\.?|[Cc]ls?\.?)[ \t]*[0-9][0-9A-Za-z.:()-]*(?:[ \t]*(?:,|and|&|to|–|-)[ \t]*[0-9][0-9A-Za-z.:()-]*)*)"
+    );
+    let case_at_para_anchor = re_static!(r"^at[ \t]+(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\])");
+    let is_non_body = |pos: usize| in_unit(pos, crate::UnitKind::Toc) || in_unit(pos, crate::UnitKind::Index) || in_unit(pos, crate::UnitKind::Heading);
+    let cues = reference_cues(text);
+    let text_bytes = text.as_bytes();
+    if cues.crown {
+        for written in r_v_pinpoint.captures_iter(text).filter_map(|c| c.name("case")).map(|m| m.start()..m.end()) {
+            if !taken.overlaps(&written) && !is_non_body(written.start) {
                 try_push_tail_reference(text, written, text.len(), Authority::Case, "bare_case_pinpoint_reference", true, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
             }
         }
+    }
+    if cues.applicant {
+        for written in r_paren_v.find_iter(text).map(|m| m.start()..m.end()) {
+            if !taken.overlaps(&written) && !is_non_body(written.start) {
+                let tail = metadata::tail(text, written.end, taken.next_start(written.end, text.len()), TailRules::default());
+                push_ref(&mut taken, &mut found, name_reference(text, written.clone(), written, Authority::Case, "bare_jr_case_style", tail));
+            }
+        }
+    }
+    for trig in cues.legislation {
+        let (s, e) = (trig.start(), trig.end());
+        if !is_ascii_word_boundary(text_bytes, s, e) || !text[e..].trim_start_matches([' ', '\t']).starts_with(['-', '\u{2013}', '\u{2014}']) {
+            continue;
+        }
+        let Some(caps) = dash_leg_anchor.captures(&text[s..crate::text::line_window_end(text, e, 96)]) else { continue };
+        let (Some(kind_m), Some(pin_m)) = (caps.name("kind"), caps.name("pin")) else { continue };
+        let (kind_start, kind_end) = (s + kind_m.start(), s + kind_m.end());
+        let pin_trimmed = pin_m.as_str().trim_start_matches([' ', '\t']);
+        let pin_start = s + pin_m.start() + (pin_m.as_str().len() - pin_trimmed.len());
+        let pin_end = pin_start + pin_trimmed.trim_end_matches(['.', ',', ';', ':']).len();
+        let line_start = line_start_of(text, kind_start);
+        let title_start = line_start + super::walk_backwards_title(
+            text[line_start..kind_start].trim_end_matches([' ', '\t']), 6, false,
+            |w| is_cap_word(w, 1, true),
+            |w| matches!(w, "of" | "the" | "for" | "and" | "&" | "in" | "on" | "to"),
+        );
+        let full = title_start..pin_end;
+        if title_start == kind_start || taken.overlaps(&full) || is_non_body(full.start) { continue; }
+        let auth = legislation_authority_from_title(&text[title_start..kind_end]);
+        let mut tail = metadata::tail(text, pin_end, taken.next_start(pin_end, text.len()), TailRules::default());
+        if let Some((pins, _)) = metadata::pinpoint_group(text, pin_start, pin_end, false) { tail.pinpoints = pins; }
+        push_ref(&mut taken, &mut found, name_reference(text, title_start..kind_end, full, auth, "dash_legislation_pinpoint", tail));
+    }
+    for m in cues.pinpoints {
+        let at_start = m.start() + 1;
+        if !is_ascii_word_boundary(text_bytes, at_start, at_start + 2) { continue; }
+        let Some(&fb) = text[m.end()..].trim_start_matches([' ', '\t']).as_bytes().first() else { continue };
+        if !matches!(fb, b'p' | b'P' | b'[' | 0xC2) || !case_at_para_anchor.is_match(&text[at_start..crate::text::window_end(text, at_start, 32)]) {
+            continue;
+        }
+        let line_start = line_start_of(text, at_start);
+        let before = text[line_start..at_start].trim_end_matches([' ', '\t']);
+        let end = line_start + before.len();
+        let start = line_start + super::walk_backwards_title(
+            before, 5, false,
+            |w| is_cap_word(w, 3, false),
+            |w| matches!(w, "v" | "v." | "c" | "c." | "of" | "the" | "and" | "for" | "on" | "de" | "du" | "des" | "la" | "le"),
+        );
+        let Some(written) = (start < end).then(|| trim_leading_case_signals(text, start, end)).flatten() else { continue };
+        let candidate = &text[written.clone()];
+        let words: Vec<&str> = candidate.split_whitespace().collect();
+        let multiword_mixed = words.len() >= 2 && words.iter().any(|w| w.chars().any(char::is_lowercase));
+        if candidate.chars().count() >= 3 && candidate.chars().next().is_some_and(char::is_uppercase)
+            && (words.iter().any(|w| matches!(*w, "v" | "v." | "c" | "c." | "Re")) || multiword_mixed)
+            && !generic_party(candidate) && !crate::authority_table::has_disqualifying_case_word(candidate)
+            && crate::text::whole_words(text, written.start, written.end) && !taken.overlaps(&written) && !is_non_body(written.start)
+        {
+            try_push_tail_reference(text, written, text.len(), Authority::Case, "bare_case_pinpoint_reference", true, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
+        }
+    }
     found
 }
 
@@ -946,12 +945,8 @@ fn jur_paren_len(s: &str) -> Option<usize> {
 }
 
 fn extend_jur_paren(text: &str, start: usize, end: usize) -> usize {
-    if !text[start..end].ends_with(')') {
-        if let Some(ext) = jur_paren_len(&text[end..]) {
-            return end + ext;
-        }
-    }
-    end
+    if text[start..end].ends_with(')') { return end; }
+    end + jur_paren_len(&text[end..]).unwrap_or(0)
 }
 
 /// "Basic Law, art 104", "Code of Criminal Procedure, art. 627".

@@ -275,27 +275,16 @@ pub(crate) fn single_key(citations: &[Citation]) -> Result<String, KeyError> {
 fn neutral(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let court = court_id(citation, registry)?;
-    let court = match court.as_str() {
-        "ccj" => {
-            let has = |target: &str| {
-                citation
-                    .parentheticals
-                    .iter()
-                    .map(|p| p.content.as_str())
-                    .chain(fields.court_text.as_deref())
-                    .any(|s| {
-                        s.split(|c: char| !c.is_ascii_alphanumeric())
-                            .any(|w| w.eq_ignore_ascii_case(target))
-                    })
-            };
-            match (has("aj"), has("oj")) {
-                (true, false) => "ccj-aj".to_owned(),
-                (false, true) => "ccj-oj".to_owned(),
-                _ => return None,
-            }
+    let court = if court == "ccj" {
+        let has = |target: &str| citation.parentheticals.iter().map(|p| p.content.as_str())
+            .chain(fields.court_text.as_deref())
+            .any(|s| s.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w.eq_ignore_ascii_case(target)));
+        match (has("aj"), has("oj")) {
+            (true, false) => "ccj-aj".to_owned(),
+            (false, true) => "ccj-oj".to_owned(),
+            _ => return None,
         }
-        _ => court,
-    };
+    } else { court };
     let y = year(fields.year.as_deref()?)?;
     let n = num(fields.number.as_deref().or(fields.page.as_deref())?)?;
     Some(finish_key(&["neutral", &y, &court, &n]))
@@ -361,29 +350,17 @@ pub(crate) fn reporter_component(
 fn air_court(fields: &crate::model::Fields, span: &str) -> Option<String> {
     let raw = fields.court_text.clone().or_else(|| {
         let tokens: Vec<&str> = span.split_whitespace().collect();
-        if tokens.len() >= 4
-            && fold(tokens[0]) == "air"
-            && tokens[1].len() == 4
-            && tokens[1].bytes().all(|b| b.is_ascii_digit())
-        {
-            let mut middle = &tokens[2..tokens.len() - 1];
-            if middle.len() >= 2
-                && middle
-                    .last()
-                    .is_some_and(|w| ["page", "p.", "p"].iter().any(|k| w.eq_ignore_ascii_case(k)))
-            {
-                middle = &middle[..middle.len() - 1];
-            }
-            (!middle.is_empty()).then(|| middle.join(" "))
-        } else {
-            None
+        if tokens.len() < 4 || fold(tokens[0]) != "air"
+            || tokens[1].len() != 4 || !tokens[1].bytes().all(|b| b.is_ascii_digit())
+        { return None; }
+        let mut middle = &tokens[2..tokens.len() - 1];
+        if middle.len() >= 2 && middle.last().is_some_and(|w| crate::text::matches_ascii_ci(w, &["page", "p.", "p"])) {
+            middle = &middle[..middle.len() - 1];
         }
+        (!middle.is_empty()).then(|| middle.join(" "))
     })?;
     let folded = fold(&raw);
-    if folded == "supremecourt" {
-        return Some("sc".to_owned());
-    }
-    nonempty(folded)
+    if folded == "supremecourt" { Some("sc".to_owned()) } else { nonempty(folded) }
 }
 
 fn nwlr_part(text: &str) -> Option<&str> {
@@ -447,41 +424,26 @@ fn journal(citation: &Citation, registry: &Registry) -> Option<String> {
         return None;
     }
     let page = num(fields.page.as_deref()?)?;
-    let volume = fields
-        .volume
-        .as_deref()
+    let volume = fields.volume.as_deref()
         .map(|volume| volume.split([':', '(']).next().unwrap_or(volume))
-        .and_then(num);
-    let volume = match volume {
-        Some(volume) => volume,
-        None => year(fields.year.as_deref()?)?,
-    };
+        .and_then(num)
+        .or_else(|| fields.year.as_deref().and_then(year))?;
     Some(finish_key(&["journal", &component, &volume, &page]))
 }
 
 fn database(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
-    let surface = fields
-        .reporter_canonical
-        .as_deref()
-        .or(fields.reporter.as_deref())
-        .or(fields.series.as_deref())?;
+    let surface = fields.reporter_canonical.as_deref().or(fields.reporter.as_deref()).or(fields.series.as_deref())?;
     let canonical = registry.reporter_by_surface(surface).map_or(surface, |(_, canonical)| canonical);
     let trimmed = canonical.trim().trim_end_matches('.');
     let trimmed = trimmed.len().checked_sub(3).filter(|&at| trimmed.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(" no")))
         .map_or(trimmed, |at| &trimmed[..at]);
-    // Source reporter grammars capture a database's citation year as
-    // its volume. A parenthetical decision date is separate metadata.
+    // Source reporter grammars capture a database's citation year as its volume.
     let y = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
     // A SOQUIJ number begins with its year ("EYB 2008-151766"): the number is what follows it.
     let number = fields.number.as_deref().or(fields.page.as_deref())?;
-    let number = number
-        .strip_prefix(y.as_str())
-        .and_then(|rest| rest.strip_prefix('-'))
-        .unwrap_or(number);
-    let folded = nonempty(fold(trimmed))?;
-    let n = num(number)?;
-    Some(finish_key(&["database", &folded, &y, &n]))
+    let number = number.strip_prefix(y.as_str()).and_then(|rest| rest.strip_prefix('-')).unwrap_or(number);
+    Some(finish_key(&["database", &nonempty(fold(trimmed))?, &y, &num(number)?]))
 }
 
 fn docket(citation: &Citation, registry: &Registry) -> Option<String> {
@@ -604,33 +566,20 @@ fn regulation_year(value: &str) -> Option<String> {
 fn code(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
     let surface = fields.series.as_deref().or(fields.reporter.as_deref())?;
-    let series = match selected_series(citation, registry, surface) {
-        Some(series) => series.id().to_owned(),
-        None => nonempty(fold(surface))?,
+    let series = selected_series(citation, registry, surface)
+        .map(|s| s.id().to_owned()).or_else(|| nonempty(fold(surface)))?;
+    let raw = fields.section.as_deref().or(fields.page.as_deref())
+        .or_else(|| citation.pinpoints.first().map(|p| p.first.as_str()))?;
+    let trimmed = raw.trim().trim_start_matches(['§', ' ', '\u{a0}']);
+    let sb = trimmed.as_bytes();
+    let section = if sb.first().is_some_and(u8::is_ascii_digit)
+        && sb.iter().all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b':' | b'-' | b'_'))
+    {
+        nonempty(ident(trimmed))?
+    } else {
+        nonempty(ident(CODE_SECTION.captures(trimmed)?.name("section")?.as_str()))?
     };
-    let section = fields
-        .section
-        .as_deref()
-        .or(fields.page.as_deref())
-        .or_else(|| citation.pinpoints.first().map(|pinpoint| pinpoint.first.as_str()));
-    let section = {
-        let section = section?;
-        let trimmed = section.trim().trim_start_matches(['§', ' ', '\u{a0}']);
-        let sb = trimmed.as_bytes();
-        if sb.first().is_some_and(u8::is_ascii_digit)
-            && sb.iter().all(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b':' | b'-' | b'_'))
-        {
-            nonempty(ident(trimmed))?
-        } else {
-            let captures = CODE_SECTION.captures(trimmed)?;
-            nonempty(ident(captures.name("section")?.as_str()))?
-        }
-    };
-    let title = fields
-        .volume
-        .as_deref()
-        .and_then(|value| nonempty(ident(value)))
-        .unwrap_or_else(|| "-".into());
+    let title = fields.volume.as_deref().and_then(|v| nonempty(ident(v))).unwrap_or_else(|| "-".into());
     (title != "-" || section != "-").then(|| finish_key(&["code", &series, &title, &section]))
 }
 

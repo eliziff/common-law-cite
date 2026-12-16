@@ -1919,58 +1919,33 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
 /// inline `(Tag)` groups) before an anchor, returning the byte offset inside `before` where
 /// the title opens (`before.len()` when nothing qualifies).
 pub(super) fn walk_backwards_title(
-    before: &str,
-    max_words: usize,
-    allow_parens: bool,
-    is_cap: impl Fn(&str) -> bool,
-    is_conn: impl Fn(&str) -> bool,
+    before: &str, max_words: usize, allow_parens: bool,
+    is_cap: impl Fn(&str) -> bool, is_conn: impl Fn(&str) -> bool,
 ) -> usize {
     let bytes = before.as_bytes();
-    let mut start = before.len();
-    let mut pos = before.len();
-    let mut words = 0usize;
+    let (mut start, mut pos, mut words) = (before.len(), before.len(), 0usize);
     while pos > 0 && words < max_words {
         if allow_parens && bytes[pos - 1] == b')' {
-            if let Some(open) = before[..pos - 1].rfind('(') {
-                let inner = &before[open + 1..pos - 1];
-                if inner.len() <= 40
-                    && !inner.contains('\n')
-                    && (inner.starts_with("No ")
-                        || inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase))
-                {
-                    start = open;
-                    pos = open;
-                    words += 1;
-                    while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') {
-                        pos -= 1;
-                    }
-                    continue;
-                }
-            }
-            break;
+            let Some(open) = before[..pos - 1].rfind('(').filter(|&o| {
+                let inner = &before[o + 1..pos - 1];
+                inner.len() <= 40 && !inner.contains('\n')
+                    && (inner.starts_with("No ") || inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase))
+            }) else { break };
+            (start, pos, words) = (open, open, words + 1);
+            while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') { pos -= 1; }
+            continue;
         }
         let ws_end = pos;
-        while pos > 0 && !matches!(bytes[pos - 1], b' ' | b'\t') {
-            pos -= 1;
-        }
+        while pos > 0 && !matches!(bytes[pos - 1], b' ' | b'\t') { pos -= 1; }
         let w = &before[pos..ws_end];
         let trimmed = w.trim_start_matches(['(', '[', '"', '“', '‘', '\'']);
         if trimmed.len() < w.len() {
-            if is_cap(trimmed) {
-                start = ws_end - trimmed.len();
-            }
+            if is_cap(trimmed) { start = ws_end - trimmed.len(); }
             break;
-        } else if is_cap(w) {
-            start = pos;
-            words += 1;
-        } else if is_conn(w) && words > 0 {
-            words += 1;
-        } else {
-            break;
-        }
-        while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') {
-            pos -= 1;
-        }
+        } else if is_cap(w) { (start, words) = (pos, words + 1); }
+        else if is_conn(w) && words > 0 { words += 1; }
+        else { break; }
+        while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') { pos -= 1; }
     }
     start
 }
@@ -1978,19 +1953,12 @@ pub(super) fn walk_backwards_title(
 fn trim_outer_whitespace(text: &str, citations: &mut [Citation]) {
     fn trim_span(text: &str, s: &mut crate::model::Span) {
         let trimmed = s.text.trim();
-        if trimmed.is_empty() || trimmed.len() == s.text.len() {
-            return;
-        }
-        let lead = s.text.len() - s.text.trim_start().len();
-        let trail = s.text.len() - s.text.trim_end().len();
-        let start = s.start + lead;
-        let end = s.end.saturating_sub(trail);
+        if trimmed.is_empty() || trimmed.len() == s.text.len() { return; }
+        let start = s.start + (s.text.len() - s.text.trim_start().len());
+        let end = s.end.saturating_sub(s.text.len() - s.text.trim_end().len());
         if start < end && end <= text.len() && text.is_char_boundary(start) && text.is_char_boundary(end) {
             *s = span(text, start..end);
         }
     }
-    for c in citations.iter_mut() {
-        trim_span(text, &mut c.span);
-        trim_span(text, &mut c.full_span);
-    }
+    for c in citations.iter_mut() { trim_span(text, &mut c.span); trim_span(text, &mut c.full_span); }
 }

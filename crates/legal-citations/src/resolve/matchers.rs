@@ -253,6 +253,14 @@ impl<'a, 't> Resolver<'a, 't> {
         }
     }
 
+    fn for_each_part_citation(&self, part_idx: usize, mut f: impl FnMut(&Citation)) {
+        if let Some(note) = self.part_note.get(part_idx).copied().flatten() {
+            for &pos in &self.note_citations[note] { f(&self.citations[pos]); }
+        } else {
+            for citation in self.citations { f(citation); }
+        }
+    }
+
     /// Whether a note part is its citations and little else: the only part whose citation can be taken for its
     /// work when refusing a link ("McCarthy Tétrault, … SBC 2003, c 53" names more than the statute).
     pub(super) fn citation_part(&self, part_idx: usize) -> bool {
@@ -262,20 +270,11 @@ impl<'a, 't> Resolver<'a, 't> {
         let part = &self.source_parts[part_idx];
         let letters = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).count();
         let mut cited = 0;
-        let check = |citation: &Citation, cited: &mut usize| {
+        self.for_each_part_citation(part_idx, |citation| {
             if citation.form == Form::Full && part.start <= citation.full_span.start && citation.full_span.end <= part.end {
-                *cited += letters(&citation.full_span.text);
+                cited += letters(&citation.full_span.text);
             }
-        };
-        if let Some(note) = self.part_note[part_idx] {
-            for &pos in &self.note_citations[note] {
-                check(&self.citations[pos], &mut cited);
-            }
-        } else {
-            for citation in self.citations {
-                check(citation, &mut cited);
-            }
-        }
+        });
         let total = letters(&part.text);
         let result = cited > 0 && total.saturating_sub(cited) <= 20.max(total / 4);
         self.citation_part_cache.borrow_mut()[part_idx] = Some(result);
@@ -417,23 +416,14 @@ impl<'a, 't> Resolver<'a, 't> {
     /// Whether a body-text citation is subordinate to an earlier precedent as subsequent history
     /// (`cert. denied`, `aff'd`, `vacated`) or inside an attached explanatory parenthetical (`(quoting ...)`, `(citing ...)`).
     pub(super) fn is_subordinate_body_citation(&self, position: usize, previous: Option<usize>) -> bool {
-        if self.note_of[position].is_some() {
-            return false;
-        }
+        if self.note_of[position].is_some() { return false; }
         let citation = &self.citations[position];
-        if self.history_targets.contains(&citation.index) {
-            return true;
-        }
+        if self.history_targets.contains(&citation.index) { return true; }
         if let Some(group) = citation.parallel_group {
-            if let Some(&head) = self.parallel_heads.get(&group) {
-                if head < position {
-                    let prev_before_head = (0..head)
-                        .rev()
-                        .find(|&other| self.note_of[other].is_none() && self.citations[other].parallel_group != Some(group));
-                    if self.is_subordinate_body_citation(head, prev_before_head) {
-                        return true;
-                    }
-                }
+            if let Some(&head) = self.parallel_heads.get(&group).filter(|&&h| h < position) {
+                let prev_before = (0..head).rev()
+                    .find(|&o| self.note_of[o].is_none() && self.citations[o].parallel_group != Some(group));
+                if self.is_subordinate_body_citation(head, prev_before) { return true; }
             }
         }
         if let Some(before) = self.text.and_then(|t| t.get(crate::text::window_start(t, citation.span.start, 240)..citation.span.start)) {
@@ -457,11 +447,12 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         let (Some(prev), Some(text)) = (previous, self.text) else { return false };
         let (prev_end, prev_core_end, start) = (self.citations[prev].full_span.end, self.citations[prev].span.end, citation.span.start);
-        if prev_core_end <= start && start < prev_end {
-            if let Some(inner) = text.get(prev_core_end..start).filter(|s| !crate::text::has_blank_line(s)) {
-                let inner_depth = inner.bytes().fold(0i32, |d, b| match b { b'(' => d + 1, b')' => (d - 1).max(0), _ => d });
-                if inner_depth > 0 { return true; }
-            }
+        if prev_core_end <= start && start < prev_end
+            && text.get(prev_core_end..start).filter(|s| !crate::text::has_blank_line(s)).is_some_and(|inner| {
+                inner.bytes().fold(0i32, |d, b| match b { b'(' => d + 1, b')' => (d - 1).max(0), _ => d }) > 0
+            })
+        {
+            return true;
         }
         let Some(gap) = text.get(prev_end..start).filter(|g| prev_end <= start && g.len() <= 1200 && !crate::text::has_blank_line(g)) else {
             return false;
@@ -814,21 +805,15 @@ impl<'a, 't> Resolver<'a, 't> {
                     }
                     map
                 });
-                if let Some(entries) = noted_map.get(&hint_words) {
-                    if let UniqueAuth::One(authority) = collect_unique_auth(
-                        entries
-                            .iter()
-                            .copied()
-                            .filter(|&(_, other)| {
-                                other != position
-                                    && ref_court_tag
-                                        .is_none_or(|tag| candidate_matches_court_tag(&self.citations[other], tag))
-                            })
-                            .map(|(auth, _)| auth),
-                    ) {
-                        return (Some(authority), "name_only");
-                    }
+            if let Some(entries) = noted_map.get(&hint_words) {
+                if let UniqueAuth::One(authority) = collect_unique_auth(entries.iter().copied()
+                    .filter(|&(_, other)| other != position
+                        && ref_court_tag.is_none_or(|tag| candidate_matches_court_tag(&self.citations[other], tag)))
+                    .map(|(auth, _)| auth))
+                {
+                    return (Some(authority), "name_only");
                 }
+            }
             }
         }
         (None, reason)
@@ -931,15 +916,12 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         let (resource, reason) = if registry.is_empty() {
             (None, "abstain_no_match")
-        } else if candidates.len() == self.done_full.len() {
-            short_forms::resolve_name_filtered(hint, registry, |entry| match entry.target {
-                Some(Target::Authority(authority)) => self.done_full_set.contains(&authority),
-                _ => true,
-            })
         } else {
-            let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
+            let allowed = (candidates.len() != self.done_full.len())
+                .then(|| candidates.iter().map(|&(authority, _)| authority).collect::<std::collections::HashSet<_>>());
+            let set = allowed.as_ref().unwrap_or(&self.done_full_set);
             short_forms::resolve_name_filtered(hint, registry, |entry| match entry.target {
-                Some(Target::Authority(authority)) => allowed.contains(&authority),
+                Some(Target::Authority(authority)) => set.contains(&authority),
                 _ => true,
             })
         };
@@ -1069,26 +1051,12 @@ impl<'a, 't> Resolver<'a, 't> {
                 let part = &self.source_parts[index];
                 let mut out = vec![part.text.clone()];
                 if self.linking.body_citation_names {
-                    let note_cites = self.part_note.get(index).copied().flatten()
-                        .map(|n| self.note_citations[n].as_slice());
-                    if let Some(positions) = note_cites {
-                        for &pos in positions {
-                            let citation = &self.citations[pos];
-                            if part.start <= citation.span.start && citation.span.end <= part.end {
-                                for name in [&citation.fields.anchor_title, &citation.fields.anchor_mention].into_iter().flatten() {
-                                    out.push(name.text.clone());
-                                }
-                            }
+                    self.for_each_part_citation(index, |citation| {
+                        if part.start <= citation.span.start && citation.span.end <= part.end {
+                            out.extend([&citation.fields.anchor_title, &citation.fields.anchor_mention]
+                                .into_iter().flatten().map(|n| n.text.clone()));
                         }
-                    } else {
-                        for citation in self.citations {
-                            if part.start <= citation.span.start && citation.span.end <= part.end {
-                                for name in [&citation.fields.anchor_title, &citation.fields.anchor_mention].into_iter().flatten() {
-                                    out.push(name.text.clone());
-                                }
-                            }
-                        }
-                    }
+                    });
                 }
                 out
             }
@@ -1100,16 +1068,10 @@ impl<'a, 't> Resolver<'a, 't> {
     }
 
     pub(super) fn short(&self, position: usize, registry: &[ReferenceSource], previous: Option<usize>) -> (Option<usize>, &'static str) {
-        let citation = &self.citations[position];
-        let reporters = reporter_readings(citation);
+        let reporters = reporter_readings(&self.citations[position]);
         let (authority, reason) = self.short_direct(position, registry, &reporters);
-        if authority.is_some() {
-            return (authority, reason);
-        }
-        if let Some(parallel) = self.parallel_short(position, previous, &reporters) {
-            return (Some(parallel), "short_parallel");
-        }
-        (None, reason)
+        if authority.is_some() { return (authority, reason); }
+        self.parallel_short(position, previous, &reporters).map_or((None, reason), |p| (Some(p), "short_parallel"))
     }
 
     fn short_direct(&self, position: usize, registry: &[ReferenceSource], reporters: &[(Option<&str>, String)]) -> (Option<usize>, &'static str) {
