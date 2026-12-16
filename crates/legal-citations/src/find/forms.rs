@@ -4,7 +4,9 @@ mod index;
 use index::{
     TRIG_DOCKET, TRIG_COMMONWEALTH_DOCKET, TRIG_AUTHOR_YEAR,
     TRIG_LAW_REFORM, TRIG_PARL_PAPER, TRIG_ENCYCLOPEDIA, TRIG_DICTIONARY, TRIG_MY_STATUTE,
-    TRIG_CIVIL_COURT, TRIG_CA_SEC, TRIG_CA_RULES, TRIG_EDITION, TRIG_VOL, TRIG_UKEAT, TRIG_BPR, TRIG_URL,
+    TRIG_CIVIL_COURT, TRIG_CA_SEC, TRIG_CA_RULES, TRIG_EDITION, TRIG_VOL, TRIG_UKEAT, TRIG_BPR, TRIG_URL, TRIG_FED_DOCKET,
+    TRIG_REGNAL, TRIG_PAPER, TRIG_EU, TRIG_FOREIGN_US_CODE, TRIG_IN_PROCEEDING, TRIG_CORRESPONDENCE, TRIG_MANUSCRIPT,
+    TRIG_PARL_CW, TRIG_CA_COURT_FILE, TRIG_US_STATE_CODES, TRIG_US_CONST, TRIG_UK_ET, TRIG_UK_INSTR, TRIG_ECHR,
     TREATY_LITERALS, TRIG_ACT_NO, TRIG_BB_JOUR, TRIG_BOOK, TRIG_CHICAGO_NO, TRIG_DATABASE,
     TRIG_ED_YR, TRIG_INTL, TRIG_JOURNAL, TRIG_PUB, TRIG_RSC_YEARLESS, TRIG_SUBSIDIARY,
     TRIG_INSTRUMENT, TRIG_TREATY, TRIG_UNREP_WORD, TRIG_US_CODE, TRIG_US_LEGISLATIVE, TRIG_US_RULE,
@@ -326,39 +328,12 @@ macro_rules! dfa_pre {
     }};
 }
 
-fn dfa_window_spec(id: &str) -> Option<(&'static aho_corasick::AhoCorasick, usize, usize)> {
-    Some(match id {
-        "cite.secondary.manuscript" => (dfa_pre!(&["forthcoming", "Forthcoming", "unpublished", "Unpublished"]), 120, 16),
-        "cite.foreign.us-code" => (dfa_pre!(&["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "]), 140, 96),
-        "cite.ca.court-file" => (dfa_pre!(&[
-            "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
-            "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
-            "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
-            "IMM-", "Order F", "Order P", "Justice ", "Decision No",
-        ]), 64, 120),
-        "cite.foreign.us-constitution" => (dfa_pre!(&["Const"]), 24, 72),
-        "cite.us.state-codes" => (dfa_pre!(&[
-            "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
-            "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "AS ", "AS\t", "AS\n",
-            "AAC", "VAC", "L.P.R.A.", "La.",
-        ]), 16, 64),
-        _ => return None,
-    })
-}
-
 fn form_prefilter_matches(id: &str, value: &str) -> bool {
     match id {
         "cite.secondary.coursepack" => dfa_pre!(&["Coursepack", "coursepack", "Faculty", "Facult"]).is_match(value),
         "cite.parliamentary.record" => dfa_pre!(&["Journals", "Order Paper", "Notice Paper", "Feuilleton",
             "Votes and Proceedings", "s-verbaux", "Sessional Paper", "Official Report of Debates", "Journal des"]).is_match(value),
-        "cite.parliamentary.commonwealth" => dfa_pre!(&["HC ", "HL ", "Parliamentary Debates", "NZPD", "(Cm ", "(Cmnd ", "(Cmd ", "(Cd "]).is_match(value),
         "cite.foreign.french-instrument" => dfa_pre!(&["Loi ", "Ordonnance ", "cret ", "Arr"]).is_match(value),
-        "cite.secondary.paper" => dfa_pre!(&[
-            "Working Paper", "Working paper", "Research Paper", "Research paper", "Discussion Paper", "Discussion paper",
-            "Occasional Paper", "Occasional paper", "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
-            "delivered at", "delivered to", "delivered for", "delivered before", "presented at", "presented to", "presented for", "presented before",
-            "given at", "given to", "given for", "given before", "prepared at", "prepared to", "prepared for", "prepared before",
-        ]).is_match(value),
         "cite.journal.bracket-year" => dfa_pre!(&["] RTD", "] D", "] JCP", "] Gaz", "] Rev", "] RDI", "] LPA"]).is_match(value),
         "cite.foreign.commonwealth-parliament" => re_static!(
             r"(?-u:\b)(?:Parliamentary\s+Debates|Hansard|Parl(?:iamentary)?\s+Paper\s+No|H[CL]\s+Deb|Ministerial\s+Document\s+Service|B\d{1,3}-(?:1[6-9]|20)\d{2}\b)"
@@ -557,12 +532,24 @@ pub(super) fn form_anchors(
             ("cite.my.statute", TRIG_MY_STATUTE, 160, 80),
             ("cite.foreign.civil-court", TRIG_CIVIL_COURT, 64, 64),
             ("cite.ca.securities", TRIG_CA_SEC, 32, 48),
+            ("cite.secondary.manuscript", TRIG_MANUSCRIPT, 120, 16),
+            ("cite.foreign.us-code", TRIG_FOREIGN_US_CODE, 140, 96),
+            ("cite.ca.court-file", TRIG_CA_COURT_FILE, 64, 120),
+            ("cite.foreign.us-constitution", TRIG_US_CONST, 24, 72),
+            ("cite.us.state-codes", TRIG_US_STATE_CODES, 16, 64),
+            ("cite.parliamentary.commonwealth", TRIG_PARL_CW, 16, 128),
+            ("cite.secondary.paper", TRIG_PAPER, 48, 250),
+            ("cite.in.numbered-proceeding", TRIG_IN_PROCEEDING, 100, 32),
+            ("cite.secondary.correspondence", TRIG_CORRESPONDENCE, 20, 240),
+            ("cite.uk.employment-tribunal", TRIG_UK_ET, 10, 4),
         ];
         let bytes = value.as_bytes();
-        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some((ac, pre, post)) = dfa_window_spec(form.id) {
-            run_windowed(value, form, ac.find_iter(value).map(|m| char_window(value, m.start(), m.end(), pre, post)).collect(), &keep)
-        } else if let Some(&(_, bucket, pre, post)) = SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id) {
-            run_windowed(value, form, to_windows(value, &trig_hits[bucket], pre, post), &keep)
+        let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) = SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id) {
+            if trig_hits[bucket].is_empty() {
+                Vec::new()
+            } else {
+                run_windowed(value, form, to_windows(value, &trig_hits[bucket], pre, post), &keep)
+            }
         } else { match form.id {
             "cite.ca.court-rules" => {
                 let windows = trig_hits[TRIG_CA_RULES].iter().filter_map(|&(s, e)| {
@@ -900,10 +887,19 @@ pub(super) fn form_anchors(
             }
             "cite.journal.colon-page" => {
                 let mut prev_end = 0usize;
-                let windows: Vec<_> = re_static!(r"(?-u)\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d").find_iter(value).filter_map(|anc| {
-                    if anc.start() < prev_end { return None; }
-                    let w = crate::text::line_window_start(value, anc.start(), 140).max(prev_end)
-                        ..crate::text::line_window_end(value, anc.end(), 24);
+                let windows: Vec<_> = memchr::memchr_iter(b':', bytes).filter_map(|c| {
+                    let mut r = c + 1;
+                    while bytes.get(r).is_some_and(|&b| b == b' ' || b == b'\t') { r += 1; }
+                    if !bytes.get(r).is_some_and(u8::is_ascii_digit) { return None; }
+                    let mut l = c;
+                    while l > 0 && matches!(bytes[l - 1], b' ' | b'\t') { l -= 1; }
+                    if l < 6 || bytes[l - 1] != b')' || bytes[l - 6] != b'('
+                        || !matches!(&bytes[l - 5..l - 3], b"19" | b"20")
+                        || !bytes[l - 3].is_ascii_digit() || !bytes[l - 2].is_ascii_digit() { return None; }
+                    let open = l - 6;
+                    if open < prev_end { return None; }
+                    let w = crate::text::line_window_start(value, open, 140).max(prev_end)
+                        ..crate::text::line_window_end(value, r + 1, 24);
                     prev_end = w.end;
                     Some(w)
                 }).collect();
@@ -911,8 +907,21 @@ pub(super) fn form_anchors(
             }
             "cite.database" => {
                 let mut windows = to_windows(value, &trig_hits[TRIG_DATABASE], 32, 80);
-                windows.extend(re_static!(r"(?-u)\[(?:19|20)\d{2}\][ \t]+[A-Z][A-Z.]{0,8}[ \t]+[Nn]o")
-                    .find_iter(value).map(|m| char_window(value, m.start(), m.end(), 16, 48)));
+                windows.extend(memchr::memchr_iter(b'[', bytes).filter_map(|i| {
+                    if i + 10 >= bytes.len() || bytes[i + 5] != b']'
+                        || !matches!(&bytes[i + 1..i + 3], b"19" | b"20")
+                        || !bytes[i + 3].is_ascii_digit() || !bytes[i + 4].is_ascii_digit() { return None; }
+                    let mut p = i + 6;
+                    while bytes.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    if p == i + 6 || !bytes.get(p).is_some_and(u8::is_ascii_uppercase) { return None; }
+                    let mut n = 1usize;
+                    p += 1;
+                    while n < 9 && bytes.get(p).is_some_and(|&b| b.is_ascii_uppercase() || b == b'.') { p += 1; n += 1; }
+                    let ws = p;
+                    while bytes.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    (p > ws && matches!(bytes.get(p..p + 2), Some(b"No" | b"no")))
+                        .then(|| char_window(value, i, p + 2, 16, 48))
+                }));
                 let mut hits = run_windowed(value, form, windows, &keep);
                 for (hit, groups) in &mut hits {
                     if let Some((_, gr_range)) = groups.iter_mut().find(|(k, _)| *k == "ph_gr") {
@@ -929,9 +938,44 @@ pub(super) fn form_anchors(
             }
             "cite.case.international" => {
                 let mut windows = to_windows(value, &trig_hits[TRIG_INTL], 64, 160);
-                windows.extend(re_static!(r"(?-u)No[ \t]+\d{3,6}/\d{2}[ \t]+\(")
-                    .find_iter(value).map(|m| char_window(value, m.start(), m.end(), 48, 120)));
+                windows.extend(memchr::memchr_iter(b'/', bytes).filter_map(|i| {
+                    if !bytes.get(i + 1..i + 3).is_some_and(|d| d[0].is_ascii_digit() && d[1].is_ascii_digit()) { return None; }
+                    let mut r = i + 3;
+                    while bytes.get(r).is_some_and(|&b| b == b' ' || b == b'\t') { r += 1; }
+                    if r == i + 3 || bytes.get(r) != Some(&b'(') { return None; }
+                    let mut l = i;
+                    let mut digits = 0usize;
+                    while l > 0 && digits < 6 && bytes[l - 1].is_ascii_digit() { l -= 1; digits += 1; }
+                    if digits < 3 { return None; }
+                    let d_start = l;
+                    while l > 0 && matches!(bytes[l - 1], b' ' | b'\t') { l -= 1; }
+                    (l < d_start && l >= 2 && &bytes[l - 2..l] == b"No")
+                        .then(|| char_window(value, l - 2, r + 1, 48, 120))
+                }));
                 run_windowed(value, form, windows, &keep)
+            }
+            "cite.int.echr-app" => {
+                let mut windows = to_windows(value, &trig_hits[TRIG_ECHR], 4, 32);
+                windows.extend(memchr::memchr_iter(b'/', bytes).filter_map(|i| {
+                    (i >= 3 && bytes[i - 3..i].iter().all(u8::is_ascii_digit)
+                        && bytes.get(i + 1..i + 3).is_some_and(|d| d[0].is_ascii_digit() && d[1].is_ascii_digit()))
+                        .then(|| char_window(value, i - 3, i + 3, 32, 64))
+                }));
+                if windows.is_empty() { Vec::new() } else { run_windowed(value, form, windows, &keep) }
+            }
+            "cite.foreign.eu" => {
+                if trig_hits[TRIG_EU].is_empty() {
+                    Vec::new()
+                } else {
+                    let mut hits = run_windowed(value, form, to_windows(value, &trig_hits[TRIG_EU], 48, 440), &keep);
+                    for (hit, _) in &mut hits {
+                        let tail = value.get(hit.end..crate::text::line_window_end(value, hit.end, 72)).unwrap_or("");
+                        if let Some(m) = re_static!(r"^\s+of\s+the\s+(?:European\s+Parliament(?:\s+and\s+of\s+the\s+Council)?|Council|Commission)\b").find(tail) {
+                            hit.end += m.end();
+                        }
+                    }
+                    hits
+                }
             }
             "cite.case.unreported" => {
                 let mut windows = Vec::new();
@@ -965,44 +1009,48 @@ pub(super) fn form_anchors(
             }
             "cite.neutral.numberless" => {
                 let registry = crate::registry::registry();
-                re_static!(r"(?-u)\b(?P<year>(?:19|20)\d{2})[ \t]+(?P<court>[A-Z]{2,6}[A-Z0-9]{0,3})\b").captures_iter(value).filter_map(|caps| {
-                    let (whole, y, c) = (caps.get(0)?, caps.name("year")?, caps.name("court")?);
-                    if !registry.has_court_surface(c.as_str()) { return None; }
-                    let (hit, groups) = (whole.range(), vec![("year", y.range()), ("court", c.range())]);
+                dfa_pre!(&["19", "20"]).find_iter(value).filter_map(|m| {
+                    let s = m.start();
+                    if (s > 0 && (bytes[s - 1].is_ascii_alphanumeric() || bytes[s - 1] == b'_'))
+                        || !bytes.get(s + 2..s + 4).is_some_and(|d| d[0].is_ascii_digit() && d[1].is_ascii_digit())
+                    { return None; }
+                    let mut p = s + 4;
+                    while bytes.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    if p == s + 4 { return None; }
+                    let c_start = p;
+                    let mut up = 0usize;
+                    while up < 6 && bytes.get(p).is_some_and(u8::is_ascii_uppercase) { p += 1; up += 1; }
+                    if up < 2 { return None; }
+                    let mut tail = 0usize;
+                    while tail < 3 && bytes.get(p).is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit()) { p += 1; tail += 1; }
+                    if bytes.get(p).is_some_and(|&b| b.is_ascii_alphanumeric() || b == b'_')
+                        || !registry.has_court_surface(&value[c_start..p]) { return None; }
+                    let (hit, groups) = (s..p, vec![("year", s..s + 4), ("court", c_start..p)]);
                     keep(&hit, &groups).then_some((hit, groups))
                 }).collect()
             }
-            "cite.uk.employment-tribunal" => {
-                let windows = dfa_pre!(&["/19", "/20"]).find_iter(value).filter_map(|m| {
-                    let (s, e) = (m.start(), m.end());
-                    (s >= 6 && bytes[s - 6..s].iter().all(u8::is_ascii_digit) && bytes.get(e..e + 2).is_some_and(|d| d.iter().all(u8::is_ascii_digit)))
-                        .then(|| char_window(value, s, e, 10, 4))
-                }).collect();
-                run_windowed(value, form, windows, &keep)
-            }
             "cite.uk.regnal-statute" => {
-                let windows = dfa_pre!(&["Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict", " V", "\tV", "\nV"])
-                    .find_iter(value).filter_map(|m| {
-                        let (s, e) = (m.start(), m.end());
-                        if matches!(&bytes[s..e], b" V" | b"\tV" | b"\nV") {
-                            let prev = bytes[..s].iter().rev().find(|&&b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
-                            if !prev.is_some_and(u8::is_ascii_digit) || bytes.get(e).is_some_and(u8::is_ascii_lowercase) { return None; }
-                        }
-                        Some(char_window(value, s, e, 24, 32))
-                    }).collect();
-                run_windowed(value, form, windows, &keep)
+                let mut windows = to_windows(value, &trig_hits[TRIG_REGNAL], 24, 32);
+                windows.extend(memchr::memchr_iter(b'V', bytes).filter_map(|i| {
+                    if i < 2 || !matches!(bytes[i - 1], b' ' | b'\t' | b'\n')
+                        || bytes.get(i + 1).is_some_and(u8::is_ascii_lowercase)
+                    { return None; }
+                    let prev = bytes[..i - 1].iter().rev().find(|&&b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
+                    if !prev.is_some_and(u8::is_ascii_digit) { return None; }
+                    if !bytes[i + 1..(i + 33).min(bytes.len())].iter().any(|&b| b == b'c' || b == b'C')
+                        && !bytes[i.saturating_sub(15)..i].contains(&b'S')
+                    { return None; }
+                    Some(char_window(value, i - 1, i + 1, 24, 32))
+                }));
+                if windows.is_empty() { Vec::new() } else { run_windowed(value, form, windows, &keep) }
             }
             "cite.foreign.uk-instrument" => {
-                let windows = dfa_pre!(&["/", "ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"]).find_iter(value).filter_map(|m| {
-                    let (s, e) = (m.start(), m.end());
-                    let ok = match &bytes[s..e] {
-                        b"/" => s >= 4 && is_year_bytes(&bytes[s - 4..s]) && bytes.get(e).is_some_and(u8::is_ascii_digit),
-                        b" No" => !bytes.get(e).is_some_and(u8::is_ascii_alphabetic) && bytes[e..(e + 24).min(bytes.len())].iter().any(u8::is_ascii_digit),
-                        _ => true,
-                    };
-                    ok.then(|| char_window(value, s, e, 24, 32))
-                }).collect();
-                run_windowed(value, form, windows, &keep)
+                let mut windows = to_windows(value, &trig_hits[TRIG_UK_INSTR], 24, 32);
+                windows.extend(memchr::memchr_iter(b'/', bytes).filter_map(|i| {
+                    (i >= 4 && is_year_bytes(&bytes[i - 4..i]) && bytes.get(i + 1).is_some_and(u8::is_ascii_digit))
+                        .then(|| char_window(value, i, i + 1, 24, 32))
+                }));
+                if windows.is_empty() { Vec::new() } else { run_windowed(value, form, windows, &keep) }
             }
             "cite.treaty" if TREATY_LITERALS.is_some() => {
                 let mut end = 0;
@@ -1013,7 +1061,9 @@ pub(super) fn form_anchors(
             }
             "cite.book.imprint" => {
                 let (mut ed_windows, mut out, mut skip_until) = (Vec::new(), Vec::new(), 0usize);
-                let has_yr_or_fth = |s: &[u8]| has_year_bytes(s) || (s.len() >= 11 && s.windows(11).any(|w| w.eq_ignore_ascii_case(b"forthcoming")));
+                let has_yr_or_fth = |s: &[u8]| has_year_bytes(s)
+                    || (s.len() >= 11 && memchr::memchr2(b'f', b'F', s).is_some()
+                        && s.windows(11).any(|w| w.eq_ignore_ascii_case(b"forthcoming")));
                 for i in memchr::memchr_iter(b'(', bytes) {
                     if i < skip_until { continue; }
                     let Some(rel) = memchr::memchr3(b')', b'\n', b'(', &bytes[i + 1..(i + 320).min(bytes.len())]) else { continue };
@@ -1021,6 +1071,7 @@ pub(super) fn form_anchors(
                     let close = i + 2 + rel;
                     let inner = &bytes[i + 1..close - 1];
                     skip_until = close;
+                    if inner.len() < 4 { continue; }
                     let ed_before = i >= 3 && {
                         let mut k = i;
                         while k > 0 && matches!(bytes[k - 1], b' ' | b'\t' | b'.' | b',') { k -= 1; }
@@ -1235,12 +1286,6 @@ pub(super) fn form_anchors(
                         hit.end = ext;
                         if let Some(year) = year { groups.push(("year", year)); }
                     },
-                    "cite.foreign.eu" => {
-                        let tail = value.get(hit.end..crate::text::line_window_end(value, hit.end, 72)).unwrap_or("");
-                        if let Some(m) = re_static!(r"^\s+of\s+the\s+(?:European\s+Parliament(?:\s+and\s+of\s+the\s+Council)?|Council|Commission)\b").find(tail) {
-                            hit.end += m.end();
-                        }
-                    }
                     "cite.foreign.eu-case" | "cite.foreign.eu-case-extra" => {
                         if let Some(ext) = extend_eu_case_ecli(value, &hit) { hit = ext; }
                     }
@@ -1298,10 +1343,8 @@ pub(super) fn form_anchors(
     } else {
         // In Safe mode, US federal dockets followed immediately by a court+date parenthetical
         // (`No. 3:17-cv-00101 (D. Alaska, filed May 3, 2017)`, `16-cr-000206 (S.D. Ala. Dec. 7, 2016)`) are unambiguous case citations.
-        let fed_hits: Vec<_> = dfa_pre!(&["-cv-", "-cr-", "-mc-", "-bk-", "-mj-"]).find_iter(value)
-            .map(|m| (m.start(), m.end())).collect();
-        if !fed_hits.is_empty() {
-            scan_trig_regex(value, fed_hits, &DOCKET_RE, Window::Line(24, 24), (Authority::Case, "court_file_grammar"), |s, matched| {
+        if !trig_hits[TRIG_FED_DOCKET].is_empty() {
+            scan_trig_regex(value, trig_hits[TRIG_FED_DOCKET].iter().copied(), &DOCKET_RE, Window::Line(24, 24), (Authority::Case, "court_file_grammar"), |s, matched| {
                 if in_case(s) { return false; }
                 let after = &value[s + matched.len()..crate::text::line_window_end(value, s + matched.len(), 96)];
                 let t = after.trim_start_matches([' ', '\t', ',']);
@@ -1333,7 +1376,19 @@ pub(super) fn form_anchors(
             let look = if treaty_like { 96 } else { 12 };
             let after = &bytes[word_end..(word_end + look).min(bytes.len())];
             let const_of_yr = word == "Constitution" && after.starts_with(b" of ");
-            if !const_of_yr && !after.contains(&b'(') && (treaty_like || !after.windows(2).any(|w| w == b"Ch")) { continue; }
+            if !const_of_yr {
+                if treaty_like {
+                    if !after.contains(&b'(') || !has_year_bytes(&bytes[word_end..(word_end + 104).min(bytes.len())]) { continue; }
+                } else {
+                    let mut p = usize::from(after.first() == Some(&b','));
+                    while after.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    let paren_yr = p > 0 && after.first() != Some(&b',') && after.get(p) == Some(&b'(')
+                        && after.get(p + 1..p + 5).is_some_and(|y| matches!(&y[..2], b"18" | b"19" | b"20") && y[2].is_ascii_digit() && y[3].is_ascii_digit())
+                        && after.get(p + 5) == Some(&b')');
+                    let ch_ok = p > 0 && after.get(p..p + 2) == Some(b"Ch");
+                    if !paren_yr && !ch_ok { continue; }
+                }
+            }
             let w_end = crate::text::line_window_end(value, anchor.end, if treaty_like { 96 } else { 24 });
             let tail_m = if const_of_yr {
                 re_static!(r"^Constitution[ \t]+of[ \t]+(?:1[789]|20)\d{2}\b")

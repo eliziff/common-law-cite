@@ -58,6 +58,17 @@ fn gated_by_window_bucket(id: &str) -> bool {
             | "cite.uk.regnal-statute"
             | "cite.foreign.uk-instrument"
             | "cite.neutral.colon"
+            | "cite.secondary.manuscript"
+            | "cite.foreign.us-code"
+            | "cite.ca.court-file"
+            | "cite.foreign.us-constitution"
+            | "cite.us.state-codes"
+            | "cite.parliamentary.commonwealth"
+            | "cite.secondary.paper"
+            | "cite.foreign.eu"
+            | "cite.in.numbered-proceeding"
+            | "cite.secondary.correspondence"
+            | "cite.int.echr-app"
     )
 }
 
@@ -140,7 +151,22 @@ pub(super) const TRIG_VOL: usize = 29;
 pub(super) const TRIG_UKEAT: usize = 30;
 pub(super) const TRIG_BPR: usize = 31;
 pub(super) const TRIG_URL: usize = 32;
-const WINDOW_COUNT: usize = 33;
+pub(super) const TRIG_FED_DOCKET: usize = 33;
+pub(super) const TRIG_REGNAL: usize = 34;
+pub(super) const TRIG_PAPER: usize = 35;
+pub(super) const TRIG_EU: usize = 36;
+pub(super) const TRIG_FOREIGN_US_CODE: usize = 37;
+pub(super) const TRIG_IN_PROCEEDING: usize = 38;
+pub(super) const TRIG_CORRESPONDENCE: usize = 39;
+pub(super) const TRIG_MANUSCRIPT: usize = 40;
+pub(super) const TRIG_PARL_CW: usize = 41;
+pub(super) const TRIG_CA_COURT_FILE: usize = 42;
+pub(super) const TRIG_US_STATE_CODES: usize = 43;
+pub(super) const TRIG_US_CONST: usize = 44;
+pub(super) const TRIG_UK_ET: usize = 45;
+pub(super) const TRIG_UK_INSTR: usize = 46;
+pub(super) const TRIG_ECHR: usize = 47;
+const WINDOW_COUNT: usize = 48;
 
 pub(super) static TREATY_LITERALS: LazyLock<Option<Vec<&'static str>>> =
     LazyLock::new(|| crate::grammar_literals::entry("cite.treaty").linear());
@@ -232,6 +258,58 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "http", "HTTP", "Http", "www.", "WWW.", "Www.",
         "perma.cc/", "PERMA.CC/", "doi:", "DOI:", "Doi:", "doi.org/", "DOI.ORG/",
     ]));
+    specs.push((TRIG_FED_DOCKET, &["-cv-", "-cr-", "-mc-", "-bk-", "-mj-"]));
+    specs.push((TRIG_REGNAL, &[
+        "Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict",
+    ]));
+    specs.push((TRIG_PAPER, &[
+        "Working Paper", "Working paper", "Research Paper", "Research paper", "Discussion Paper", "Discussion paper",
+        "Occasional Paper", "Occasional paper", "Issues Brief", "Issues brief", "Policy Brief", "Policy brief", "Staff Study",
+        "delivered at", "delivered to", "delivered for", "delivered before", "presented at", "presented to", "presented for", "presented before",
+        "given at", "given to", "given for", "given before", "prepared at", "prepared to", "prepared for", "prepared before",
+    ]));
+    specs.push((TRIG_EU, &["Regulation", "Directive", "Decision", "OJ", " L", " C", "\u{00a0}L", "\u{00a0}C"]));
+    if has_form("cite.foreign.us-code") {
+        specs.push((TRIG_FOREIGN_US_CODE, &["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "]));
+    }
+    if has_form("cite.in.numbered-proceeding") {
+        specs.push((TRIG_IN_PROCEEDING, &[
+            "/19", "/20", "of 19", "of 20", "Of 19", "Of 20", "OF 19", "OF 20",
+            "of  ", "Of  ", "OF  ", "of\t", "of\n", "of\r",
+        ]));
+    }
+    specs.push((TRIG_CORRESPONDENCE, &[
+        "interview", "Interview", "letter", "Letter", "email", "Email", "e-mail", "E-mail",
+        "memorandum", "Memorandum", "correspondence", "Correspondence",
+        "personal communication", "Personal communication",
+    ]));
+    specs.push((TRIG_MANUSCRIPT, &["forthcoming", "Forthcoming", "unpublished", "Unpublished"]));
+    specs.push((TRIG_PARL_CW, &["HC ", "HL ", "Parliamentary Debates", "NZPD", "(Cm ", "(Cmnd ", "(Cmd ", "(Cd "]));
+    if has_form("cite.ca.court-file") {
+        specs.push((TRIG_CA_COURT_FILE, &[
+            "Court File", "Court file", "Action No", "Action Number", "Appeal No", "Appeal Number",
+            "File No", "File Number", "file No", "Bankruptcy Estate", "AUC ", "AER ", "EUB ",
+            "NEB ", "CER ", "OEB ", "BCUC ", "CRTC ", "SOQUIJ ", "CV-", "CT-", "T-", "A-",
+            "IMM-", "Order F", "Order P", "Justice ", "Decision No",
+        ]));
+    }
+    if has_form("cite.us.state-codes") {
+        specs.push((TRIG_US_STATE_CODES, &[
+            "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
+            "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "AS ", "AS\t", "AS\n",
+            "AAC", "VAC", "L.P.R.A.", "La.",
+        ]));
+    }
+    if has_form("cite.foreign.us-constitution") {
+        specs.push((TRIG_US_CONST, &["Const"]));
+    }
+    if has_form("cite.uk.employment-tribunal") {
+        specs.push((TRIG_UK_ET, &["/19", "/20"]));
+    }
+    if has_form("cite.foreign.uk-instrument") {
+        specs.push((TRIG_UK_INSTR, &["ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"]));
+    }
+    specs.push((TRIG_ECHR, &["Series ", "ECHR "]));
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
     }
@@ -325,6 +403,50 @@ pub(super) fn scan(
                     mask &= !(1 << TRIG_US_CODE);
                 }
             }
+        }
+        if (mask & (1 << TRIG_REGNAL)) != 0 {
+            let ok = s > 0
+                && matches!(bytes[s - 1], b' ' | b'\t' | b'\r' | b'\n')
+                && bytes[..s].iter().rev().find(|&&b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n')).is_some_and(u8::is_ascii_digit)
+                && (bytes[e..(e + 32).min(bytes.len())].iter().any(|&b| b == b'c' || b == b'C')
+                    || bytes[s.saturating_sub(14)..s].contains(&b'S'));
+            if !ok { mask &= !(1 << TRIG_REGNAL); }
+        }
+        if (mask & (1 << TRIG_EU)) != 0 {
+            let ok = match bytes[s] {
+                b'O' => true,
+                b' ' | 0xC2 => {
+                    let before = value[..s].trim_end();
+                    let bb = before.as_bytes();
+                    bb.len() >= 4
+                        && matches!(&bb[bb.len() - 4..bb.len() - 2], b"19" | b"20")
+                        && bb[bb.len() - 2].is_ascii_digit() && bb[bb.len() - 1].is_ascii_digit()
+                        && value[e..].trim_start().as_bytes().first().is_some_and(u8::is_ascii_digit)
+                }
+                _ => bytes[e..(e + 64).min(bytes.len())].contains(&b'/'),
+            };
+            if !ok { mask &= !(1 << TRIG_EU); }
+        }
+        if (mask & (1 << TRIG_IN_PROCEEDING)) != 0 {
+            let ok = (bytes[s] == b'/' || (s > 0 && bytes[s - 1].is_ascii_whitespace()))
+                && bytes[s.saturating_sub(24)..s].iter().any(u8::is_ascii_digit);
+            if !ok { mask &= !(1 << TRIG_IN_PROCEEDING); }
+        }
+        if (mask & (1 << TRIG_CORRESPONDENCE)) != 0 {
+            let tail = &bytes[e..(e + 220).min(bytes.len())];
+            if !(tail.contains(&b'(') && crate::text::has_year_bytes(tail)) {
+                mask &= !(1 << TRIG_CORRESPONDENCE);
+            }
+        }
+        if (mask & (1 << TRIG_UK_ET)) != 0 {
+            let ok = s >= 6 && bytes[s - 6..s].iter().all(u8::is_ascii_digit)
+                && bytes.get(e..e + 2).is_some_and(|d| d.iter().all(u8::is_ascii_digit));
+            if !ok { mask &= !(1 << TRIG_UK_ET); }
+        }
+        if (mask & (1 << TRIG_UK_INSTR)) != 0 && &bytes[s..e] == b" No" {
+            let ok = !bytes.get(e).is_some_and(u8::is_ascii_alphabetic)
+                && bytes[e..(e + 24).min(bytes.len())].iter().any(u8::is_ascii_digit);
+            if !ok { mask &= !(1 << TRIG_UK_INSTR); }
         }
         while mask != 0 {
             let b = mask.trailing_zeros() as usize;

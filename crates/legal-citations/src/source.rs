@@ -36,8 +36,6 @@ pattern! {
     QUOTED => "cite.quoted",
     NAMED_CODE => "title.named-code",
     EMBEDDED => "signal.embedded.splitter",
-    ABBREVIATION => "boundary.abbreviation.splitter",
-    COMPANY => "boundary.company.splitter",
     VERSUS => "party.versus-leading",
     SHORT_SIGNAL => "signal.short-form.splitter",
     CONJOINED_SHORT => "ref.conjoined-short-form",
@@ -583,12 +581,108 @@ fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited], inc
         jurisdiction_priority: Vec::new(), anchor_spans, resolved_url: None, fields: SourceFields::default() })
 }
 
-fn inside_quotes(text: &str, position: usize) -> bool {
-    let mut inside = false;
-    for character in text[..position].chars() {
-        match character { '“' => inside = true, '”' => inside = false, '"' => inside = !inside, _ => {} }
+struct QuoteIndex {
+    /// Sorted `(byte_pos, inside_after)` transitions for `"`, `“`, `”`.
+    transitions: Vec<(usize, bool)>,
+}
+
+impl QuoteIndex {
+    fn new(text: &str) -> Self {
+        let bytes = text.as_bytes();
+        let mut transitions = Vec::new();
+        let mut inside = false;
+        for pos in memchr::memchr2_iter(b'"', 0xE2, bytes) {
+            let next = match bytes[pos] {
+                b'"' => !inside,
+                0xE2 if bytes.get(pos + 1..pos + 3) == Some(&[0x80, 0x9C]) => true,
+                0xE2 if bytes.get(pos + 1..pos + 3) == Some(&[0x80, 0x9D]) => false,
+                _ => continue,
+            };
+            if next != inside {
+                inside = next;
+                transitions.push((pos, inside));
+            }
+        }
+        Self { transitions }
     }
-    inside
+
+    #[inline]
+    fn inside(&self, position: usize) -> bool {
+        let idx = self.transitions.partition_point(|&(p, _)| p < position);
+        idx > 0 && self.transitions[idx - 1].1
+    }
+}
+
+#[inline]
+fn is_ascii_word_before(b: &[u8], idx: usize) -> bool {
+    idx > 0 && (b[idx - 1].is_ascii_alphanumeric() || b[idx - 1] == b'_')
+}
+
+/// O(1) suffix check equivalent to `(?i)(?:\be\.g|\bi\.e|\bcf|\bno|\bv|\bpara|\bart|\b[A-Z])\.$`.
+fn is_abbrev_dot(text: &str, dot_pos: usize) -> bool {
+    let b = text.as_bytes();
+    if b.get(dot_pos) != Some(&b'.') { return false; }
+    let before = &b[..dot_pos];
+    if before.last().is_some_and(u8::is_ascii_alphabetic) && !is_ascii_word_before(before, before.len() - 1) {
+        return true;
+    }
+    [b"e.g".as_slice(), b"i.e", b"cf", b"no", b"para", b"art"].iter().any(|kw| {
+        before.len() >= kw.len()
+            && before[before.len() - kw.len()..].eq_ignore_ascii_case(kw)
+            && !is_ascii_word_before(before, before.len() - kw.len())
+    })
+}
+
+/// O(1) suffix check equivalent to `(?i)\b(?:Ltd|Inc|Corp|Co|LLC|LLP)\.$`.
+fn is_company_dot(text: &str, dot_pos: usize) -> bool {
+    let b = text.as_bytes();
+    if b.get(dot_pos) != Some(&b'.') { return false; }
+    let before = &b[..dot_pos];
+    [b"ltd".as_slice(), b"inc", b"corp", b"co", b"llc", b"llp"].iter().any(|kw| {
+        before.len() >= kw.len()
+            && before[before.len() - kw.len()..].eq_ignore_ascii_case(kw)
+            && !is_ascii_word_before(before, before.len() - kw.len())
+    })
+}
+
+/// Single-pass O(N) computation of innermost enclosing `(open, close)` for every `;` in `text`.
+fn semicolon_enclosures(text: &str) -> Vec<(usize, Option<(usize, usize)>)> {
+    let bytes = text.as_bytes();
+    let mut semis: Vec<(usize, [Option<usize>; 4])> = Vec::new();
+    let mut pairs: Vec<(usize, Option<usize>)> = Vec::new();
+    let mut stacks: [Vec<usize>; 3] = Default::default(); // 0: (), 1: [], 2: “”
+    let mut straight_open: Option<usize> = None;
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b';' => semis.push((i, [
+                stacks[0].last().copied(),
+                stacks[1].last().copied(),
+                stacks[2].last().copied(),
+                straight_open,
+            ])),
+            b'(' => { let id = pairs.len(); pairs.push((i + 1, None)); stacks[0].push(id); }
+            b')' => { if let Some(id) = stacks[0].pop() { pairs[id].1 = Some(i); } }
+            b'[' => { let id = pairs.len(); pairs.push((i + 1, None)); stacks[1].push(id); }
+            b']' => { if let Some(id) = stacks[1].pop() { pairs[id].1 = Some(i); } }
+            b'"' => {
+                if let Some(id) = straight_open.take() { pairs[id].1 = Some(i); }
+                else { let id = pairs.len(); pairs.push((i + 1, None)); straight_open = Some(id); }
+            }
+            0xE2 if bytes.get(i + 1..i + 3) == Some(&[0x80, 0x9C]) => {
+                let id = pairs.len(); pairs.push((i + 3, None)); stacks[2].push(id);
+            }
+            0xE2 if bytes.get(i + 1..i + 3) == Some(&[0x80, 0x9D]) => {
+                if let Some(id) = stacks[2].pop() { pairs[id].1 = Some(i); }
+            }
+            _ => {}
+        }
+    }
+    semis.into_iter().map(|(pos, ids)| {
+        let best = ids.into_iter().flatten()
+            .filter_map(|id| pairs[id].1.map(|close| (pairs[id].0, close)))
+            .max_by_key(|&(open, _)| open);
+        (pos, best)
+    }).collect()
 }
 
 fn evidence(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
@@ -650,31 +744,10 @@ fn connective_start(text: &str, position: usize) -> usize {
     }
 }
 
-/// The innermost bracket or quotation around a position that closes after it: the
-/// offsets just inside its opening mark and at its closing mark.
-fn enclosure(text: &str, position: usize) -> Option<(usize, usize)> {
-    let (before, after) = text.split_at(position);
-    let pair = |opening: char, closing: char| {
-        let mut depth = 0;
-        let open = before.char_indices().rev().find(|&(_, character)| {
-            if character == closing { depth += 1; } else if character == opening { if depth == 0 { return true; } depth -= 1; }
-            false
-        })?.0 + opening.len_utf8();
-        depth = 0;
-        let close = position + after.char_indices().find(|&(_, character)| {
-            if character == opening { depth += 1; } else if character == closing { if depth == 0 { return true; } depth -= 1; }
-            false
-        })?.0;
-        Some((open, close))
-    };
-    let straight = || (before.matches('"').count() % 2 == 1).then(|| Some((before.rfind('"')? + 1, position + after.find('"')?)))?;
-    [pair('(', ')'), pair('[', ']'), pair('“', '”'), straight()].into_iter().flatten().max_by_key(|&(open, _)| open)
-}
-
 /// A semicolon divides a note splitter's tier rows where it stands outside brackets and quotes, or
 /// inside them between two sources ("(Lafrance c Nicol, 2017 QCCQ 11602; Prudhomme c Prudhomme, 2019 QCCS 64)").
-fn tier_semicolon(text: &str, position: usize, cited: &[Cited]) -> bool {
-    enclosure(text, position).is_none_or(|(open, close)| {
+fn tier_semicolon(text: &str, position: usize, enc: Option<(usize, usize)>, cited: &[Cited]) -> bool {
+    enc.is_none_or(|(open, close)| {
         let left_start = text[open..position].rfind(';').map_or(open, |semi| open + semi + 1);
         let right_end = text[position + 1..close].find(';').map_or(close, |semi| position + 1 + semi);
         cites_source(text, left_start, position, cited) && cites_source(text, position + 1, right_end, cited)
@@ -686,14 +759,23 @@ fn tier_semicolon(text: &str, position: usize, cited: &[Cited]) -> bool {
 /// source that follows it, and a note reference starts a frame only at a
 /// capitalized name ("Jordan, supra note 2", not "supra note 2").
 fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: bool) -> Vec<Boundary> {
-    let mut boundaries = text.match_indices(';').filter(|(index, _)| !tiered || tier_semicolon(text, *index, cited))
-        .map(|(index, _)| (index, index + 1, "semicolon")).collect::<Vec<_>>();
+    let quotes = QuoteIndex::new(text);
+    let mut boundaries: Vec<Boundary> = if tiered {
+        if memchr::memchr(b';', text.as_bytes()).is_some() {
+            semicolon_enclosures(text).into_iter()
+                .filter(|&(index, enc)| tier_semicolon(text, index, enc, cited))
+                .map(|(index, _)| (index, index + 1, "semicolon")).collect()
+        } else {
+            Vec::new()
+        }
+    } else {
+        memchr::memchr_iter(b';', text.as_bytes()).map(|index| (index, index + 1, "semicolon")).collect()
+    };
     let sentences = find_sentences_linear(text).into_iter()
-        .filter(|&(start, _)| !inside_quotes(text, start))
+        .filter(|&(start, _)| !quotes.inside(start))
         .filter(|&(start, end)| {
-            let prefix = &text[..start + 1];
-            !matches(&ABBREVIATION, prefix)
-                && !(matches(&COMPANY, prefix) && VERSUS.find_screened(&text[end..crate::text::window_end(text, end, 24)])
+            !is_abbrev_dot(text, start)
+                && !(is_company_dot(text, start) && VERSUS.find_screened(&text[end..crate::text::window_end(text, end, 24)])
                     .is_some_and(|matched| matched.start() == 0))
         }).map(|(_, end)| end).collect::<Vec<_>>();
     for (&start, end) in sentences.iter().zip(sentences.iter().copied().skip(1).chain([text.len()])) {
@@ -710,7 +792,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
     let hard = boundaries.iter().flat_map(|&(left, right, _)| [left, right])
         .chain([0, text.len()]).collect::<BTreeSet<_>>();
     for found in AGGRESSIVE_SIGNAL.find_all(text) {
-        if inside_quotes(text, found.start()) { continue; }
+        if quotes.inside(found.start()) { continue; }
         let left = *hard.range(..=found.start()).next_back().unwrap();
         let right = *hard.range(found.end()..).next().unwrap();
         let before = &text[left..found.start()];
@@ -728,7 +810,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         }
     };
     for (position, _) in find_case_starts_linear(text) {
-        if inside_quotes(text, position) { continue; }
+        if quotes.inside(position) { continue; }
         let prefix = &text[..position];
         let tail = prefix.char_indices().rev().nth(11).map_or(prefix, |(start, _)| &prefix[start..]);
         if prefix.ends_with('(') || matches(&CONJUNCTION_END, tail) { continue; }
@@ -736,7 +818,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
     }
     if text.as_bytes().contains(&b'"') || text.contains('\u{201c}') {
         for (position, f_end) in find_author_linear(text).into_iter().skip(1) {
-            if text[f_end..].starts_with('"') && inside_quotes(text, f_end) { continue; }
+            if text[f_end..].starts_with('"') && quotes.inside(f_end) { continue; }
             push_evidenced(&mut boundaries, position, "new_author_title_frame");
         }
     }
@@ -760,7 +842,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         }
     }
     for (position, conj_end) in find_conjunctions_linear(text) {
-        if inside_quotes(text, position) { continue; }
+        if quotes.inside(position) { continue; }
         let start = segment_start(&boundaries, position);
         let name_word = |word: &str| word.starts_with(char::is_uppercase)
             && (word.chars().all(|c| c.is_alphabetic() || "'’-".contains(c))
@@ -803,7 +885,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
     }
     let legal: Vec<usize> = if has_legal_title_pre(text) {
         word_boundary_matches(legal_title_re(), text).map(|(p, _)| p)
-            .filter(|&p| !inside_quotes(text, p) && text[..p].rfind('[') <= text[..p].rfind(']')).collect()
+            .filter(|&p| !quotes.inside(p) && text[..p].rfind('[') <= text[..p].rfind(']')).collect()
     } else { Vec::new() };
     for &position in &legal {
         let start = segment_start(&boundaries, position);
@@ -1028,7 +1110,7 @@ pub(crate) fn warm() {
         URL, ONLINE_ADDRESS, PURE_REFERENCE, LINK, SIGNAL,
         SOURCE_SIGNAL, PARAGRAPH, SECTION, PAGE,
         AGGRESSIVE_SIGNAL, CROSS_REFERENCE, QUOTED,
-        NAMED_CODE, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
+        NAMED_CODE, EMBEDDED, VERSUS,
         SHORT_SIGNAL, CONJOINED_SHORT, CONJUNCTION_END, PROVISION_START, PIN_SEPARATOR,
         PIN_NUMBER, PROVISION_VALUE, ESSAY, IBID, AUTHORS
     );
