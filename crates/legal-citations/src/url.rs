@@ -469,23 +469,16 @@ pub fn irish_statute_book(citation: &Citation) -> Option<String> {
         return None;
     }
     let span = citation.span.text.trim();
-    if let Some(cap) = crate::text::re_static!(r"(?i)^S\.?I\.?\s+No\.?\s*(\d+)\s*(?:/|\s+of\s+)(\d{4})$").captures(span) {
-        let num = crate::text::plain_number(&cap[1]);
-        let year: u32 = cap[2].parse().ok()?;
-        if year >= 1922 && !num.is_empty() {
-            return Some(format!("https://www.irishstatutebook.ie/eli/{year}/si/{num}/made/en/html"));
-        }
-    }
-    if citation.jurisdiction.as_deref() == Some("ie") {
-        if let Some(cap) = crate::text::re_static!(r"(?i)\b(?:Act\s+)?No\.?\s*(\d+)\s+of\s+(\d{4})$").captures(span) {
-            let num = crate::text::plain_number(&cap[1]);
-            let year: u32 = cap[2].parse().ok()?;
-            if year >= 1922 && !num.is_empty() {
-                return Some(format!("https://www.irishstatutebook.ie/eli/{year}/act/{num}/enacted/en/html"));
-            }
-        }
-    }
-    None
+    let (cap, path) = if let Some(c) = crate::text::re_static!(r"(?i)^S\.?I\.?\s+No\.?\s*(\d+)\s*(?:/|\s+of\s+)(\d{4})$").captures(span) {
+        (c, ("si", "made"))
+    } else if citation.jurisdiction.as_deref() == Some("ie") {
+        (crate::text::re_static!(r"(?i)\b(?:Act\s+)?No\.?\s*(\d+)\s+of\s+(\d{4})$").captures(span)?, ("act", "enacted"))
+    } else {
+        return None;
+    };
+    let num = crate::text::plain_number(&cap[1]);
+    let year: u32 = cap[2].parse().ok()?;
+    (year >= 1922 && !num.is_empty()).then(|| format!("https://www.irishstatutebook.ie/eli/{year}/{}/{num}/{}/en/html", path.0, path.1))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
