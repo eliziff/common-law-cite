@@ -1408,7 +1408,31 @@ impl<'a, 't> Resolver<'a, 't> {
         }) {
             return (None, reason, None);
         }
-        let Some(&(first_idx, first_pos)) = self.named_leg_intros.get(&key) else {
+        let found_intro = self.named_leg_intros.get(&key).copied().or_else(|| {
+            let mut hit: Option<(usize, usize)> = None;
+            if key_words.len() >= 2 {
+                for (existing_key, &pair) in &self.named_leg_intros {
+                    let ew: Vec<&str> = existing_key.split_whitespace().collect();
+                    if ew.len() > key_words.len() && key_words.iter().all(|kw| ew.contains(kw)) {
+                        if hit.is_some_and(|(a, _)| a != pair.0) { return None; }
+                        hit = Some(pair);
+                    }
+                }
+            } else if key_words.len() == 1 && (3..=8).contains(&key.len()) {
+                let raw = citation.style.as_ref().map_or("", |s| s.text.trim());
+                if raw.bytes().all(|b| b.is_ascii_uppercase()) {
+                    for &pair @ (auth, pos) in self.named_leg_intros.values() {
+                        let c = &self.citations[pos];
+                        if acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == raw {
+                            if hit.is_some_and(|(a, _)| a != auth) { return None; }
+                            hit = Some(pair);
+                        }
+                    }
+                }
+            }
+            hit
+        });
+        let Some((first_idx, first_pos)) = found_intro else {
             self.named_leg_intros.insert(key, (citation.index, position));
             return (None, reason, None);
         };

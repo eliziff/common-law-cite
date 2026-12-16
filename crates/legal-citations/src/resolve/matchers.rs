@@ -203,7 +203,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     || citation_title_has_any(citation, &[
                         "constitution", "charter", "charte", "convention", "treaty",
                         "protocol", "covenant", "directive", "regulation", "regulations",
-                        "code", "statute", "articles", "loi",
+                        "code", "statute", "articles", "loi", "order", "law",
                     ])),
             K::Schedule | K::Clause | K::Division | K::Recital | K::Item | K::Preamble => !case && (strict || !article),
             K::Part | K::Chapter => !case,
@@ -950,20 +950,11 @@ impl<'a, 't> Resolver<'a, 't> {
             }
             return (Some(authority), "name_only");
         }
-        if reason != "abstain_no_match" || !case_name_reference {
-            return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
-        }
-        if self.linking.name_matching && !hw.is_empty() {
-            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party_words(&hw));
-            if !is_gen {
-                match collect_unique_auth(candidates.iter().filter(|&&(_, o)| self.name_words(o).iter().any(|n| contains_words(n, &hw))).map(|&(a, _)| a)) {
-                    UniqueAuth::One(authority) => return (Some(authority), "name_only"),
-                    UniqueAuth::Many => return (None, "ambiguous_name"),
-                    UniqueAuth::None => {}
-                }
-            }
-        }
-        if (2..=8).contains(&hint.len()) && hint.chars().all(|c| c.is_ascii_uppercase()) {
+        if reason == "abstain_no_match"
+            && (3..=8).contains(&hint.len())
+            && hint.bytes().all(|b| b.is_ascii_uppercase())
+            && !crate::find::is_non_statute_acronym(hint)
+        {
             let matches_acronym = |c: &Citation| {
                 c.authority.is_legislation()
                     && (acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == hint
@@ -975,6 +966,19 @@ impl<'a, 't> Resolver<'a, 't> {
                     .map(|(auth, _)| auth),
             ) {
                 return (Some(authority), "acronym");
+            }
+        }
+        if reason != "abstain_no_match" || !case_name_reference {
+            return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
+        }
+        if self.linking.name_matching && !hw.is_empty() {
+            let is_gen = cached_is_generic.unwrap_or_else(|| crate::find::generic_party_words(&hw));
+            if !is_gen {
+                match collect_unique_auth(candidates.iter().filter(|&&(_, o)| self.name_words(o).iter().any(|n| contains_words(n, &hw))).map(|&(a, _)| a)) {
+                    UniqueAuth::One(authority) => return (Some(authority), "name_only"),
+                    UniqueAuth::Many => return (None, "ambiguous_name"),
+                    UniqueAuth::None => {}
+                }
             }
         }
         (None, "no_match")
@@ -1040,6 +1044,18 @@ impl<'a, 't> Resolver<'a, 't> {
 
     fn short_direct(&self, position: usize, registry: &[ReferenceSource], reporters: &[(Option<&str>, String)]) -> (Option<usize>, &'static str) {
         let citation = &self.citations[position];
+        if let Some(key) = citation.key.as_deref() {
+            if let Some(authority) = unique_resource(
+                self.earlier_full(position)
+                    .filter(|&(_, other)| {
+                        let c = &self.citations[other];
+                        c.authority == crate::Authority::Case && c.key.as_deref() == Some(key)
+                    })
+                    .map(|(authority, _)| Some(authority)),
+            ) {
+                return (Some(authority), "short_reporter");
+            }
+        }
         let Some(volume) = citation.fields.volume.as_deref().map(normal_number) else {
             return (None, "short_no_match");
         };

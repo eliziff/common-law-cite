@@ -2557,3 +2557,31 @@ fn round11_commonwealth_dockets_south_asia_roman_acts_eu_and_cap_re() {
             "expected {needle:?} in {out:#?}");
     }
 }
+
+#[test]
+fn round13_demoted_neutral_short_article_order_acronym_and_named_intro_subset() {
+    let text = concat!(
+        "See Re Application [2018] UKSC 27 [1]. Later, [2018] UKSC 27 [3] was applied.\n",
+        "Under Article 33(1) of the Criminal Justice (Northern Ireland) Order 1996 (\"the 1996 Order\") ",
+        "and the Human Rights Act 1998. Later, Article 33(1) of the 1996 Order and Section 12(3) of the HRA apply.\n",
+        "Article 8 of the European Convention on Human Rights applies. ",
+        "Under Article 14 of the European Convention and Article 12 of the Convention and Article 6 of the ECHR.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let uksc_full = out.iter().find(|c| c.span.text == "[2018] UKSC 27" && c.form == legal_citations::Form::Full).expect("full UKSC");
+    let uksc_short = out.iter().find(|c| c.span.text == "[2018] UKSC 27" && c.form == legal_citations::Form::Short).expect("short UKSC");
+    assert_eq!(uksc_short.antecedent, Some(uksc_full.index), "{out:#?}");
+    let order = out.iter().find(|c| c.span.text == "Criminal Justice (Northern Ireland) Order 1996").unwrap_or_else(|| panic!("1996 Order: {out:#?}"));
+    let order_ref = out.iter().find(|c| c.span.text == "Article 33(1) of the 1996 Order").unwrap_or_else(|| panic!("ref 1996 Order: {out:#?}"));
+    assert_eq!(order_ref.antecedent, Some(order.index), "{out:#?}");
+    let hra = out.iter().find(|c| c.span.text == "Human Rights Act 1998").unwrap_or_else(|| panic!("HRA 1998: {out:#?}"));
+    let hra_ref = out.iter().find(|c| c.span.text == "Section 12(3) of the HRA").unwrap_or_else(|| panic!("ref HRA: {out:#?}"));
+    assert_eq!(hra_ref.antecedent, Some(hra.index), "{out:#?}");
+    let echr = out.iter().find(|c| c.span.text.contains("European Convention on Human Rights")).unwrap_or_else(|| panic!("ECHR intro: {out:#?}"));
+    let ec_ref = out.iter().find(|c| c.span.text == "Article 14 of the European Convention").unwrap_or_else(|| panic!("European Convention: {out:#?}"));
+    let conv_ref = out.iter().find(|c| c.span.text == "Article 12 of the Convention").unwrap_or_else(|| panic!("the Convention: {out:#?}"));
+    let echr_ref = out.iter().find(|c| c.span.text == "Article 6 of the ECHR").unwrap_or_else(|| panic!("the ECHR: {out:#?}"));
+    assert_eq!(ec_ref.antecedent, Some(echr.index), "{out:#?}");
+    assert_eq!(conv_ref.antecedent, Some(echr.index), "{out:#?}");
+    assert_eq!(echr_ref.antecedent, Some(echr.index), "{out:#?}");
+}
