@@ -1391,7 +1391,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let (authority, reason) = self.by_name(position, reference_name(&self.citations[position]), records);
         if authority.is_some() {
             (authority.map(Target::Authority), reason, None)
-        } else if matches!(reason, "no_match" | "ambiguous_name") {
+        } else if matches!(reason, "no_match" | "ambiguous_name" | "generic_hint") {
             self.resolve_named_leg_intro(position, unmatched.unwrap_or(reason))
         } else {
             (None, unmatched.unwrap_or(reason), None)
@@ -1894,7 +1894,23 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
     {
         return Some(trimmed.to_ascii_lowercase());
     }
-    let ws = names::words(trimmed);
+    let mut ws = names::words(trimmed);
+    while ws.len() >= 3
+        && matches!(
+            ws.last().map(String::as_str),
+            Some("cth" | "can" | "uk" | "us" | "au" | "za" | "my" | "in" | "ke" | "ng" | "ph"
+                | "scot" | "wales" | "eng" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt"
+                | "nz" | "imp" | "ire" | "hk" | "sg")
+        )
+    {
+        ws.pop();
+    }
+    if ws.len() >= 3
+        && ws.last().is_some_and(|w| w.len() == 4 && w.bytes().all(|b| b.is_ascii_digit()))
+        && ws[ws.len() - 2] == "of"
+    {
+        ws.remove(ws.len() - 2);
+    }
     if ws.len() < 2 { return None; }
     // Subdivision phrases ("Sixth Schedule to the Constitution", "Chapter XXI of the Sanitation Code",
     // "Part IV of the Act") locate a part of another instrument rather than naming a distinct statute.

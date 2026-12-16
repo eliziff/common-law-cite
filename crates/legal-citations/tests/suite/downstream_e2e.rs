@@ -451,3 +451,31 @@ fn out_of_order_footnote_numbers_do_not_invert_body_citation_order() {
     assert_eq!(extracted["resolutions"][0]["antecedent"], 1, "{extracted}");
     assert_eq!(extracted["resolutions"][1]["antecedent"], 0, "{extracted}");
 }
+
+#[test]
+fn authority_clustering_brackets_divisions_and_legislation_boundaries() {
+    // Bracketed parallel English Report with `per <Judge>` joins its nominate report.
+    let br = extract("See Smith v Jones (1860) 2 El & El 695 at 702 per Cockburn CJ [121 ER 261 at 264].", &Options::default());
+    assert_eq!(authorities(&br).len(), 1, "{:?}", authorities(&br));
+
+    // Neutral citation with and without division suffix cluster when they share the case style.
+    let div = extract("See Smith v Jones [2021] EWHC 798 (Ch) and later Smith v Jones [2021] EWHC 798.", &Options::default());
+    assert_eq!(authorities(&div).len(), 1, "{:?}", authorities(&div));
+
+    // Yearless statute clusters with its whole-statute counterpart, NOT with a single code section,
+    // and Regulations under an Act stay separate from the parent Act.
+    let leg = extract(
+        "The State Immunity Act (\"SIA\") applies; see State Immunity Act, RSC 1985, c S-18. \
+         The National Labor Relations Act (NLRA) is codified in part at National Labor Relations Act, 29 U.S.C. § 158(d). \
+         The Competition Act (Chapter 50B) differs from Competition Act (Chapter 50B) Competition (Fees) Regulations 2007.",
+        &Options::default(),
+    );
+    let groups = authorities(&leg);
+    let cluster_of = |needle: &str| {
+        let idx = leg.iter().find(|c| c.full_span.text.contains(needle)).unwrap().index;
+        groups.iter().position(|g| g.contains(&idx))
+    };
+    assert_eq!(cluster_of("SIA"), cluster_of("RSC 1985, c S-18"));
+    assert_ne!(cluster_of("NLRA"), cluster_of("29 U.S.C. § 158(d)"));
+    assert_ne!(cluster_of("Chapter 50B)"), cluster_of("Fees) Regulations 2007"));
+}

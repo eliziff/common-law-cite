@@ -590,7 +590,7 @@ fn ca_statute_from_groups(get: &impl Fn(&str) -> Option<String>, has_schedule_la
     } else if let Some(regnal) = get("regnal") {
         fields.regnal = Some(regnal);
         fields.chapter = get("regnal_chapter");
-    } else if let Some(stat_year) = get("stat_year") {
+    } else if let Some(stat_year) = get("stat_year").or_else(|| get("yr_jur")) {
         fields.year = Some(stat_year);
         fields.chapter = get("stat_chapter");
     } else {
@@ -628,7 +628,9 @@ fn ca_statute_from_groups(get: &impl Fn(&str) -> Option<String>, has_schedule_la
             let regulation = get("regulation")?;
             // The number follows the instrument's word (`PEI Reg EC342/06`, `NWT Reg R-071-2022`, `YOIC 2020/68`);
             // a series that names none (`NLR 54/02`) ends at the first digit.
-            let split = regulation.rfind("Reg").map(|at| at + 3).or_else(|| regulation.rfind("OIC").map(|at| at + 3))
+            let split = regulation.rfind("Reg").map(|at| at + 3)
+                .filter(|&at| !regulation[at..].starts_with(|c: char| c.is_ascii_alphabetic()))
+                .or_else(|| regulation.rfind("OIC").map(|at| at + 3))
                 .map(|at| {
                     let rest = regulation[at..].trim_start_matches('.').trim_start();
                     let rest = rest.strip_prefix("(Nu)").unwrap_or(rest);

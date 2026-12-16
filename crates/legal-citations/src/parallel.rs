@@ -72,8 +72,21 @@ fn case_like(citation: &Citation) -> bool {
         }
 }
 
+fn unstyled_report_like(citation: &Citation) -> bool {
+    citation.form == Form::Full
+        && citation.authority == Authority::Journal
+        && citation.style.is_none()
+        && citation.span.text.starts_with(['(', '['])
+        && citation.fields.reporter.as_deref().is_some_and(|surface| {
+            !surface.contains("Rev")
+                && !surface.contains("Law")
+                && !surface.contains("Jour")
+                && !registry::registry().any_journal_by_surface(surface, registry::Journal::verified)
+        })
+}
+
 fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
-    if !case_like(previous) || !case_like(current) {
+    if !case_like(previous) || (!case_like(current) && !(unstyled_report_like(current) && (previous.style.is_some() || previous.parallel_group.is_some()))) {
         return false;
     }
     if current.style.is_some() || current.signal.is_some() {
@@ -107,13 +120,24 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
     } else if crate::text::has_blank_line(gap) {
         false
     } else {
-        // Semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), equals (`AIR 2005 SC 1 = (2005) 3 SCC 1`), slash, or parenthesized parallel.
+        // Semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), equals (`AIR 2005 SC 1 = (2005) 3 SCC 1`),
+        // slash, or parenthesized/bracketed parallel (`(1860) 2 El & El 695 [121 ER 261]`).
+        let enclosed = |open: &str, close: char| {
+            let trimmed = gap.trim();
+            let opens_ok = trimmed == open
+                || (open == "["
+                    && trimmed.ends_with('[')
+                    && trimmed[..trimmed.len() - 1].trim().len() <= 40
+                    && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
+            opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
+        };
         ((previous.style.is_some() || previous.parallel_group.is_some())
             && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';') && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
             || gap.chars().all(|c| c == ':' || c.is_whitespace())
             || gap.chars().all(|c| c == '/' || c.is_whitespace())
             || gap.chars().all(|c| c == '=' || c.is_whitespace())
-            || (gap.trim() == "(" && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(')')))
+            || enclosed("(", ')')
+            || enclosed("[", ']')
     };
     gap_ok && !distinct(previous, current)
 }
@@ -132,15 +156,28 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     fn canonical<'a>(citation: &'a Citation, key: Option<&'a str>) -> Option<&'a str> {
         citation.alias.as_ref().map(|target| target.key.as_str()).or(key.filter(|_| citation.format == Some(Format::Neutral)))
     }
-    if let (Some(left), Some(right)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
-        if left != right { return true; }
+    fn neutral_division_compatible(left: &Citation, right: &Citation) -> bool {
+        if left.format != Some(Format::Neutral) || right.format != Some(Format::Neutral) { return false; }
+        let (Some(ly), Some(ry), Some(ln), Some(rn)) = (
+            left.fields.year.as_deref(), right.fields.year.as_deref(),
+            left.fields.number.as_deref(), right.fields.number.as_deref(),
+        ) else { return false };
+        if ly != ry || ln != rn { return false; }
+        let (Some(lc), Some(rc)) = (left.court.as_ref().map(|c| c.id.as_str()), right.court.as_ref().map(|c| c.id.as_str())) else { return false };
+        lc.strip_prefix(rc).is_some_and(|r| r.starts_with('-')) || rc.strip_prefix(lc).is_some_and(|r| r.starts_with('-'))
     }
-    // A decision has one neutral citation and one CanLII identifier.
-    if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
-        let identity = |citation: &Citation, key: Option<&str>| key.map(str::to_owned).unwrap_or_else(||
-            format!("{:?}:{:?}:{:?}", citation.fields.year, citation.fields.series, citation.fields.number));
-        if identity(left, keys[0]) != identity(right, keys[1]) {
-            return true;
+    let same_neutral_parent = neutral_division_compatible(left, right);
+    if !same_neutral_parent {
+        if let (Some(left), Some(right)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
+            if left != right { return true; }
+        }
+        // A decision has one neutral citation and one CanLII identifier.
+        if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
+            let identity = |citation: &Citation, key: Option<&str>| key.map(str::to_owned).unwrap_or_else(||
+                format!("{:?}:{:?}:{:?}", citation.fields.year, citation.fields.series, citation.fields.number));
+            if identity(left, keys[0]) != identity(right, keys[1]) {
+                return true;
+            }
         }
     }
     let reg = registry::registry();
@@ -155,16 +192,18 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             .filter(|courts| !courts.is_empty());
         (None, courts)
     }
-    match (explicit_or_reporter_courts(left, reg), explicit_or_reporter_courts(right, reg)) {
-        ((Some(lc), _), (Some(rc), _)) if lc != rc => return true,
-        ((Some(lc), _), (None, Some(rc_list))) if !rc_list.iter().any(|rc| rc == lc) => return true,
-        ((None, Some(lc_list)), (Some(rc), _)) if !lc_list.iter().any(|lc| lc == rc) => return true,
-        ((None, Some(lc_list)), (None, Some(rc_list)))
-            if !lc_list.iter().any(|lc| rc_list.iter().any(|rc| rc == lc)) =>
-        {
-            return true;
+    if !same_neutral_parent {
+        match (explicit_or_reporter_courts(left, reg), explicit_or_reporter_courts(right, reg)) {
+            ((Some(lc), _), (Some(rc), _)) if lc != rc => return true,
+            ((Some(lc), _), (None, Some(rc_list))) if !rc_list.iter().any(|rc| rc == lc) => return true,
+            ((None, Some(lc_list)), (Some(rc), _)) if !lc_list.iter().any(|lc| lc == rc) => return true,
+            ((None, Some(lc_list)), (None, Some(rc_list)))
+                if !lc_list.iter().any(|lc| rc_list.iter().any(|rc| rc == lc)) =>
+            {
+                return true;
+            }
+            _ => {}
         }
-        _ => {}
     }
     if left.court.is_none() || right.court.is_none() {
         fn span_court_tag(c: &Citation) -> Option<&str> {
@@ -261,6 +300,12 @@ fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
             member.fields.year_number = year_number;
         }
         if rank == 0 { continue; }
+        if member.authority == Authority::Journal {
+            member.authority = Authority::Case;
+            if member.format == Some(Format::Publication) {
+                member.format = Some(Format::Reporter);
+            }
+        }
         fill(&mut member.parties, &parties);
         fill(&mut member.style, &style);
         fill(&mut member.short_name, &short_name);

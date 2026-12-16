@@ -960,7 +960,7 @@ pub(super) fn form_anchors(
                         }
                     })
                     .collect();
-                let windows = to_windows(value, &filtered, 1, 32);
+                let windows = to_windows(value, &filtered, 8, 32);
                 let mut numbered = run_windowed(value, form, windows, &keep);
                 for (hit, groups) in &mut numbered {
                     // "Act" belongs to a preceding title if there is one.

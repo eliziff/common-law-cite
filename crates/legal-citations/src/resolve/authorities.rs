@@ -115,13 +115,16 @@ fn cluster_authorities(
         _ => citation.antecedent.is_some() || source_parts.contains_key(&citation.index),
     };
     let mut by_key: HashMap<&str, usize> = HashMap::new();
-    let mut by_leg_title: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
-    let mut by_leg_title_year: HashMap<(crate::model::Authority, String, u16), Vec<usize>> = HashMap::new();
+    let mut by_leg_title: HashMap<(bool, String), usize> = HashMap::new();
+    let mut by_leg_title_year: HashMap<(bool, String, u16), Vec<usize>> = HashMap::new();
+    let mut by_leg_base: HashMap<(bool, String), Vec<usize>> = HashMap::new();
+    let mut by_cap_chapter: HashMap<String, Vec<usize>> = HashMap::new();
     let mut definitions: HashMap<_, Vec<usize>> = HashMap::new();
     let mut by_case_core: HashMap<String, usize> = HashMap::new();
     let mut by_case_style: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
     let mut by_full_style_exact: HashMap<(crate::model::Authority, Vec<String>), Vec<usize>> = HashMap::new();
     let mut by_work_prefix: HashMap<(crate::model::Authority, String), usize> = HashMap::new();
+    let mut last_full_leg: Option<usize> = None;
     let mut record_full_style = |auth: crate::model::Authority, sw: Vec<String>, pos: usize| {
         if link_early_refs && sw.len() >= 2 {
             by_full_style_exact.entry((auth, sw)).or_default().push(pos);
@@ -193,15 +196,43 @@ fn cluster_authorities(
                 }
             }
             if citation.authority.is_legislation() {
+                if let Some(prev_pos) = last_full_leg {
+                    let prev = &citations[prev_pos];
+                    let adjacent = citation.span.start >= prev.full_span.end
+                        && citation.span.start - prev.full_span.end <= 4
+                        && citation.style.is_none()
+                        && prev.fields.chapter.is_none()
+                        && prev.fields.number.is_none()
+                        && (citation.fields.chapter.is_some() || citation.fields.number.is_some())
+                        && match (prev.fields.year_number, citation.fields.year_number) {
+                            (Some(a), Some(b)) => (a - b).abs() <= 1,
+                            _ => true,
+                        };
+                    if adjacent {
+                        union(&mut parent, prev_pos, position);
+                    }
+                }
+                last_full_leg = Some(position);
                 if let Some(short) = citation.explicit_short_name.as_deref() {
                     let title = citation.style.as_ref().unwrap_or(&citation.span);
                     definitions.entry((citation.authority, title.text.as_str(), short)).or_default().push(position);
                 }
+                let is_reg = citation.authority == crate::model::Authority::Regulation;
                 if let Some(title) = keyless_legislation_cluster_key(citation) {
-                    union_first(&mut by_leg_title, (citation.authority, title), &mut parent, position);
+                    union_first(&mut by_leg_title, (is_reg, title), &mut parent, position);
                 }
                 if let Some((base, yr)) = legislation_title_year_key(citation) {
-                    by_leg_title_year.entry((citation.authority, base, yr)).or_default().push(position);
+                    by_leg_title_year.entry((is_reg, base, yr)).or_default().push(position);
+                }
+                if let Some(base) = legislation_base_title(citation) {
+                    by_leg_base.entry((is_reg, base)).or_default().push(position);
+                }
+                if let Some(key) = citation.key.as_deref() {
+                    if let Some(rest) = key.split(":cap:").nth(1) {
+                        if let Some((_, ch)) = rest.split_once(':') {
+                            by_cap_chapter.entry(ch.to_owned()).or_default().push(position);
+                        }
+                    }
                 }
                 if let Some(style) = citation.style.as_ref().filter(|_| link_early_refs) {
                     record_full_style(citation.authority, super::names::words(&style.text), position);
@@ -241,7 +272,65 @@ fn cluster_authorities(
             }
         }
     }
-    let linked_early_refs = link_early_references(citations, &mut parent, &by_full_style_exact, &source_parts, link_early_refs);
+    // Unite leading-jurisdiction prefixed dated statutes ("United Kingdom Terrorism Act 2006"
+    // with "Terrorism Act 2006") when no competing enactment shares that unprefixed title+year.
+    for ((is_reg, base, yr), positions) in &by_leg_title_year {
+        if let Some(stripped) = strip_leading_jurisdiction(base) {
+            if let Some(targets) = by_leg_title_year.get(&(*is_reg, stripped.to_owned(), *yr)) {
+                let first_root = find_root(&mut parent, targets[0]);
+                if targets.iter().all(|&t| find_root(&mut parent, t) == first_root) {
+                    for &p in positions {
+                        union(&mut parent, first_root, p);
+                    }
+                }
+            }
+        }
+    }
+    // Unite a yearless, keyless titled statute ("State Immunity Act", "Airports Authority of India Act")
+    // with its unique keyed or dated full counterpart ("State Immunity Act, RSC 1985, c S-18",
+    // "Airports Authority of India Act, 1994") when no other dated/keyed version shares that base title.
+    for positions in by_leg_base.values().filter(|v| v.len() > 1) {
+        let mut specific_roots = Vec::new();
+        for &i in positions {
+            let c = &citations[i];
+            let section_code = c.key.as_deref().is_some_and(|k| k.contains(":code:"));
+            if !section_code && (c.key.is_some() || c.fields.year.is_some() || c.fields.number.is_some()) {
+                let r = find_root(&mut parent, i);
+                if !specific_roots.contains(&r) { specific_roots.push(r); }
+            }
+        }
+        if let [only_root] = specific_roots.as_slice() {
+            for &i in positions {
+                let c = &citations[i];
+                if c.key.is_none() && c.fields.year.is_none() && c.fields.number.is_none() {
+                    union(&mut parent, *only_root, i);
+                }
+            }
+        }
+    }
+    // Unite editionless `Cap 352` with its unique revised-edition counterpart `Cap. 352 [R.E. 2023]`
+    // when titles do not conflict.
+    for positions in by_cap_chapter.values().filter(|v| v.len() > 1) {
+        let mut dated_roots = Vec::new();
+        for &i in positions {
+            if citations[i].fields.year.is_some() {
+                let r = find_root(&mut parent, i);
+                if !dated_roots.contains(&r) { dated_roots.push(r); }
+            }
+        }
+        if let [only_root] = dated_roots.as_slice() {
+            let root_base = legislation_base_title(&citations[*only_root]);
+            for &i in positions {
+                if citations[i].fields.year.is_none() {
+                    let b = legislation_base_title(&citations[i]);
+                    if b.is_none() || root_base.is_none() || b == root_base {
+                        union(&mut parent, *only_root, i);
+                    }
+                }
+            }
+        }
+    }
+    let linked_early_refs = link_early_references(citations, &mut parent, &by_full_style_exact, &by_leg_base, &source_parts, link_early_refs);
     for (left, right) in links {
         if let (Some(left), Some(right)) = (position_of(*left), position_of(*right)) {
             union(&mut parent, left, right);
@@ -277,21 +366,33 @@ fn link_early_references(
     citations: &[Citation],
     parent: &mut [usize],
     by_full_style_exact: &HashMap<(crate::model::Authority, Vec<String>), Vec<usize>>,
+    by_leg_base: &HashMap<(bool, String), Vec<usize>>,
     source_parts: &HashMap<usize, usize>,
     enabled: bool,
 ) -> Vec<bool> {
-    if !enabled || by_full_style_exact.is_empty() {
+    if !enabled || (by_full_style_exact.is_empty() && by_leg_base.is_empty()) {
         return Vec::new();
     }
     let mut linked = vec![false; citations.len()];
+    let mut link_unique = |position: usize, targets: &[usize]| -> bool {
+        let mut root = None;
+        if targets.iter().all(|&t| { let r = find_root(parent, t); *root.get_or_insert(r) == r }) {
+            if let Some(r) = root {
+                union(parent, position, r);
+                linked[position] = true;
+                return true;
+            }
+        }
+        false
+    };
     for (position, citation) in citations.iter().enumerate() {
         if citation.form != Form::Reference
             || citation.antecedent.is_some()
             || source_parts.contains_key(&citation.index)
-            || !citation
-                .reasons
-                .iter()
-                .any(|r| matches!(r.as_str(), "bare_case_style" | "statute_short_name"))
+            || !citation.reasons.iter().any(|r| matches!(
+                r.as_str(),
+                "bare_case_style" | "bare_jr_case_style" | "statute_short_name" | "pre_of_named_source" | "defined_instrument_reference"
+            ))
         {
             continue;
         }
@@ -308,11 +409,13 @@ fn link_early_references(
             continue;
         }
         if let Some(targets) = by_full_style_exact.get(&(citation.authority, sw)) {
-            let mut root = None;
-            if targets.iter().all(|&t| { let r = find_root(parent, t); *root.get_or_insert(r) == r }) {
-                if let Some(r) = root {
-                    union(parent, position, r);
-                    linked[position] = true;
+            if link_unique(position, targets) { continue; }
+        }
+        if citation.authority.is_legislation() {
+            if let Some(base) = legislation_base_title(citation) {
+                let is_reg = citation.authority == crate::model::Authority::Regulation;
+                if let Some(targets) = by_leg_base.get(&(is_reg, base)) {
+                    link_unique(position, targets);
                 }
             }
         }
@@ -345,6 +448,59 @@ fn strip_trailing_jurisdiction(words: &mut Vec<String>) {
     }
 }
 
+fn strip_leading_jurisdiction(s: &str) -> Option<&str> {
+    for prefix in [
+        "united kingdom ", "united states ", "new zealand ", "south african ", "hong kong ",
+        "uk ", "us ", "australian ", "canadian ", "indian ", "singapore ", "irish ", "nsw ", "ontario ", "victorian ",
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            if rest.len() >= 8 { return Some(rest); }
+        }
+    }
+    None
+}
+
+fn normalize_leg_words(words: &mut Vec<String>) {
+    strip_trailing_jurisdiction(words);
+    // Drop `"of"` right before a trailing 4-digit year ("Data Protection Act of 2018" -> "Data Protection Act 2018").
+    if words.len() >= 3
+        && words.last().is_some_and(|w| four_digit_year(w, 1600).is_some())
+        && words[words.len() - 2] == "of"
+    {
+        words.remove(words.len() - 2);
+    }
+    for w in words.iter_mut() {
+        match w.as_str() {
+            "regulations" => *w = "regulation".into(),
+            "acts" => *w = "act".into(),
+            "conventions" => *w = "convention".into(),
+            _ => {}
+        }
+    }
+}
+
+/// Base title without trailing jurisdiction, enactment year, or `"of YYYY"` for cross-matching
+/// yearless/keyless mentions against keyed/dated enactments.
+fn legislation_base_title(citation: &Citation) -> Option<String> {
+    let mut words = statute_words(citation);
+    normalize_leg_words(&mut words);
+    if words.last().is_some_and(|w| four_digit_year(w, 1600).is_some()) {
+        words.pop();
+    }
+    if words.last().is_some_and(|w| w == "of")
+        && words.get(words.len().saturating_sub(2)).is_some_and(|w| w.bytes().all(|b| b.is_ascii_digit()))
+    {
+        words.truncate(words.len() - 2);
+    }
+    let mut joined = words.join(" ");
+    if let Some(rest) = joined.strip_prefix("code of civil procedure") {
+        joined = format!("civil procedure code{rest}");
+    } else if let Some(rest) = joined.strip_prefix("code of criminal procedure") {
+        joined = format!("criminal procedure code{rest}");
+    }
+    (words.len() >= 2 && joined.len() >= 8).then_some(joined)
+}
+
 fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
     // A shared title cannot override a statute's explicit chapter and revision.
     if citation.key.is_some() {
@@ -363,7 +519,11 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
         let next_is_num = words.get(i + 1).is_some_and(|n| {
             n.bytes().next().is_some_and(|b| b.is_ascii_digit()) && four_digit_year(n, 1600).is_none()
         });
+        let headword_follows = words[i + 1..].iter().any(|t| {
+            matches!(t.as_str(), "act" | "regulation" | "regulations" | "order" | "rules" | "rule" | "code" | "treaty" | "convention")
+        });
         (next_is_num
+            && !headword_follows
             && matches!(
                 w.as_str(),
                 "section" | "sections" | "sec" | "s" | "ss" | "article" | "articles" | "art" | "arts"
@@ -373,7 +533,7 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
     }) {
         words.truncate(cut);
     }
-    strip_trailing_jurisdiction(&mut words);
+    normalize_leg_words(&mut words);
     if words.is_empty() {
         return None;
     }
@@ -399,7 +559,7 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
 /// so numbered and unnumbered citations of the same statute cluster together unless two distinct act numbers exist.
 fn legislation_title_year_key(citation: &crate::model::Citation) -> Option<(String, u16)> {
     let mut words = statute_words(citation);
-    strip_trailing_jurisdiction(&mut words);
+    normalize_leg_words(&mut words);
     let year = citation
         .fields
         .year_number

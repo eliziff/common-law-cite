@@ -483,8 +483,20 @@ pub(crate) fn chapter_number(chapter: &str) -> &str {
 
 fn statute(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
-    let chapter = nonempty(ident(chapter_number(fields.chapter.as_deref()?)))?;
-    let (jurisdiction, series) = series_parts(citation, registry);
+    let (jurisdiction, mut series) = series_parts(citation, registry);
+    if jurisdiction == "ph" {
+        series = match series.as_str() {
+            "republicact" => "ra".into(),
+            "executiveorder" => "eo".into(),
+            "presidentialdecree" => "pd".into(),
+            _ => series,
+        };
+    }
+    let raw_ch = chapter_number(fields.chapter.as_deref()?);
+    let mut chapter = nonempty(ident(raw_ch))?;
+    if series == "cap" && chapter.contains('.') {
+        chapter = chapter.replace('.', "-");
+    }
     let year = fields
         .year
         .as_deref()

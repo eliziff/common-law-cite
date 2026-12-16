@@ -937,6 +937,7 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     let mut ov_by_reason: HashMap<String, usize> = HashMap::new();
     let mut ov_fp_by_reason: HashMap<String, (usize, Vec<String>)> = HashMap::new();
     let mut ov_total = 0usize;
+    let mut missed_clusters: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
 
     let pred_field_text = |p: &Citation, field: usize| -> String {
         match field {
@@ -964,7 +965,49 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     for doc_gold in docs {
         let response = &preds_by_doc[&doc_gold.doc];
         let all_preds = &response.citations;
+        let clusters: HashMap<_, _> = response
+            .authorities
+            .iter()
+            .enumerate()
+            .flat_map(|(id, group)| group.iter().map(move |&idx| (idx, id)))
+            .collect();
         let match_for_m = match_predictions(&doc_gold.mentions, all_preds, &mut Default::default());
+        {
+            let mut first_src: HashMap<usize, usize> = HashMap::new();
+            for (gi, m) in doc_gold.mentions.iter().enumerate() {
+                if m.role == MentionRole::Src {
+                    if let Some(a) = m.auth {
+                        let first_gi = *first_src.entry(a).or_insert(gi);
+                        if first_gi != gi {
+                            if let (Some(pi), Some(fpi)) = (match_for_m[gi], match_for_m[first_gi]) {
+                                let (p, fp) = (&all_preds[pi], &all_preds[fpi]);
+                                let linked = (p.parallel_group.is_some() && p.parallel_group == fp.parallel_group)
+                                    || p.antecedent == Some(fp.index)
+                                    || fp.antecedent == Some(p.index)
+                                    || (p.antecedent.is_some() && p.antecedent == fp.antecedent)
+                                    || (p.key.is_some() && p.key == fp.key)
+                                    || clusters.get(&p.index).is_some_and(|id| Some(id) == clusters.get(&fp.index));
+                                if !linked {
+                                    let auth_type = doc_gold.authorities.get(&a)
+                                        .map_or_else(|| "unknown".to_owned(), |t| format!("{t:?}"));
+                                    let bucket = format!("{auth_type}:{:?}->{:?}:k{}/{}", fp.form, p.form,
+                                        usize::from(fp.key.is_some()), usize::from(p.key.is_some()));
+                                    let entry = missed_clusters.entry(bucket).or_default();
+                                    entry.0 += 1;
+                                    let jur = doc_gold.doc.split('-').next().unwrap_or("");
+                                    if entry.1.len() < 8 && !entry.1.iter().any(|s| s.starts_with(jur)) {
+                                        let fmt_p = |c: &Citation| format!("{:?} r={} key={:?} st={:?} sp={:?}",
+                                            c.authority, c.reasons.first().map_or("", String::as_str),
+                                            c.key, c.style.as_ref().map(|s| &s.text), &c.span.text);
+                                        entry.1.push(format!("{}: FIRST({}) vs NEXT({})", doc_gold.doc, fmt_p(fp), fmt_p(p)));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let mut used = vec![false; all_preds.len()];
         for &index in match_for_m.iter().flatten() {
             used[index] = true;
@@ -1203,6 +1246,13 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     for item in missed_full_case { eprintln!("  {item}"); }
     eprintln!("=== MISSED FORMAL LEG (no overlap, diverse docs) ===");
     for item in missed_formal_leg { eprintln!("  {item}"); }
+    eprintln!("=== MISSED CLUSTERS BY AUTHORITY TYPE ===");
+    let mut cl_rows: Vec<_> = missed_clusters.into_iter().collect();
+    cl_rows.sort_by_key(|a| std::cmp::Reverse(a.1 .0));
+    for (auth_type, (count, samples)) in cl_rows {
+        eprintln!("-- [{auth_type}] (missed={count}) --");
+        for sample in samples { eprintln!("    {sample}"); }
+    }
     eprintln!("=== OVERLAP-ONLY BREAKDOWN (total={ov_total}) ===");
     let mut sig_rows: Vec<_> = ov_sig_counts.into_iter().collect();
     sig_rows.sort_by_key(|a| std::cmp::Reverse(a.1));
