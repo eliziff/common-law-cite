@@ -11,7 +11,7 @@ use crate::model::{
     PinpointKind,
 };
 use crate::text::javascript_whitespace;
-use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
+use legal_grammar::CompiledEcmascriptGrammar;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -34,9 +34,6 @@ crate::prefilter::grammars! {
     built EXPLANATION: CompiledEcmascriptGrammar = linear("parenthetical.explanation");
     built RECORD: CompiledEcmascriptGrammar = linear("parenthetical.record");
     built LAW_PUBLICATION: CompiledEcmascriptGrammar = linear("parenthetical.law");
-    built POST_CITATION: [CompiledGrammar; 3] = ["parenthetical.us.post-full", "parenthetical.us.post-law",
-        "parenthetical.us.post-journal"].map(|id|
-        legal_grammar::compile_python_table_entry(id).expect("pinned post-citation grammar"));
     built HISTORY: CompiledEcmascriptGrammar = linear("ref.history");
     built EDITORIAL: CompiledEcmascriptGrammar = linear("bracket.editorial");
 }
@@ -129,15 +126,18 @@ pub(crate) fn defined_short_form(text: &str) -> Option<&str> {
     })
 }
 
-pub(crate) fn defined_short_form_suffix(text: &str) -> Option<&str> {
-    let trimmed = text.trim_end().trim_end_matches('.');
-    let close = trimmed.strip_suffix(')')?;
+pub(crate) fn trailing_paren_inner(text: &str) -> Option<&str> {
+    let close = text.strip_suffix(')')?;
     let mut depth = 1i32;
     let open = close.char_indices().rev().find_map(|(at, ch)| {
         depth += match ch { ')' => 1, '(' => -1, _ => 0 };
         (depth == 0).then_some(at)
     })?;
-    defined_short_form(&close[open + 1..])
+    Some(&close[open + 1..])
+}
+
+pub(crate) fn defined_short_form_suffix(text: &str) -> Option<&str> {
+    defined_short_form(trailing_paren_inner(text.trim_end().trim_end_matches('.'))?)
 }
 
 pub(crate) fn strip_short_form(text: &str) -> String {
@@ -156,20 +156,11 @@ pub(crate) fn strip_short_form(text: &str) -> String {
 /// A parenthetical may hold nested parentheses but never runs on for pages.
 const MAX_PARENTHETICAL: usize = 600;
 
-#[allow(dead_code)]
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum PostCitation { Case, Law, Journal }
-
 /// What [`tail`] may read after a core.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct TailRules {
     /// Native core boundary when the source locator starts inside that core.
     pub core_end: Option<usize>,
-    /// Pinned metadata grammar, source token end and the farthest point a
-    /// full case's date may follow: the paragraph boundary or the first later
-    /// citation not joined to it as a parallel. Only a full case's date can
-    /// follow tokens beyond the next core boundary.
-    pub post_citation: Option<(PostCitation, usize, usize)>,
     /// A Bluebook pinpoint with no keyword: `410 U.S. 113, 153`.
     pub bare_page: bool,
     /// OSCOLA pinpoints after `(n 4)`: a bare page (`353`) or a bracketed
@@ -184,9 +175,6 @@ pub(crate) struct TailRules {
 /// The pinpoints, parentheticals and bracketed short form after a core.
 #[derive(Default)]
 pub(crate) struct Tail {
-    pub extra: Option<String>,
-    pub publisher: Option<String>,
-    pub court_date: Option<CourtReading>,
     pub paren_date: Option<CourtReading>,
     pub pinpoints: Vec<Pinpoint>,
     pub pin_cite: Option<crate::Span>,
@@ -281,45 +269,25 @@ fn parse_paren_subs(s: &str) -> usize {
 /// Match a lowercase Roman page number (`i..clv`) with `(?![A-Za-z])`.
 fn parse_roman_page(s: &str) -> Option<usize> {
     let b = s.as_bytes();
-    let max = b
-        .iter()
-        .take(12)
-        .take_while(|c| matches!(c, b'i' | b'v' | b'x' | b'l' | b'c'))
-        .count();
-    if max == 0 || b.get(max).is_some_and(u8::is_ascii_alphabetic) {
-        return None;
-    }
+    let max = b.iter().take(12).take_while(|c| matches!(c, b'i' | b'v' | b'x' | b'l' | b'c')).count();
+    if max == 0 || b.get(max).is_some_and(u8::is_ascii_alphabetic) { return None; }
     let cand = &b[..max];
-    let match_units = |u: &[u8], require_nonempty: bool| -> bool {
-        if u == b"ix" || u == b"iv" {
-            return true;
-        }
-        let rest = if let Some(after) = u.strip_prefix(b"v") { after } else { u };
-        rest.len() <= 3 && rest.iter().all(|&c| c == b'i') && (!require_nonempty || !u.is_empty())
+    let match_units = |u: &[u8], nonempty: bool| -> bool {
+        if matches!(u, b"ix" | b"iv") { return true; }
+        let rest = u.strip_prefix(b"v").unwrap_or(u);
+        rest.len() <= 3 && rest.iter().all(|&c| c == b'i') && (!nonempty || !u.is_empty())
     };
-    if matches!(cand, b"lv" | b"cv" | b"cl" | b"clv") {
-        return Some(max);
-    }
+    if matches!(cand, b"lv" | b"cv" | b"cl" | b"clv") { return Some(max); }
     let mut i = usize::from(cand.first() == Some(&b'c'));
-    let mut ok = false;
-    if let Some(after) = cand.get(i..).and_then(|r| r.strip_prefix(b"xc").or_else(|| r.strip_prefix(b"xl"))) {
-        ok = match_units(after, false);
+    let ok = if let Some(after) = cand.get(i..).and_then(|r| r.strip_prefix(b"xc").or_else(|| r.strip_prefix(b"xl"))) {
+        match_units(after, false)
     } else {
-        let mut j = i + usize::from(cand.get(i) == Some(&b'l'));
-        let x_start = j;
-        while cand.get(j) == Some(&b'x') && j - x_start < 3 {
-            j += 1;
-        }
-        if j > x_start && match_units(&cand[j..], false) {
-            ok = true;
-        }
-    }
-    if ok {
-        return Some(max);
-    }
-    if cand.get(i) == Some(&b'l') {
-        i += 1;
-    }
+        let x_start = i + usize::from(cand.get(i) == Some(&b'l'));
+        let x_end = x_start + cand[x_start..].iter().take(3).take_while(|&&c| c == b'x').count();
+        x_end > x_start && match_units(&cand[x_end..], false)
+    };
+    if ok { return Some(max); }
+    if cand.get(i) == Some(&b'l') { i += 1; }
     match_units(&cand[i..], true).then_some(max)
 }
 
@@ -1048,86 +1016,50 @@ impl CourtReading {
 }
 
 fn is_valid_court_token(tok: &str, idx: usize) -> bool {
-    if tok.is_empty() {
-        return false;
-    }
-    if idx > 0 && matches!(tok, "of" | "&") {
-        return true;
-    }
     let b = tok.as_bytes();
-    if idx == 0 && crate::text::is_year_bytes(tok.as_bytes()) {
-        return false;
-    }
-    // `[A-Z][A-Za-z]*\.`
+    if b.is_empty() || (idx == 0 && crate::text::is_year_bytes(b)) { return false; }
+    if idx > 0 && matches!(tok, "of" | "&") { return true; }
+    // `[A-Z][A-Za-z]*\.` or `[A-Z][A-Z.&]{1,11}` or `[A-Z0-9][A-Za-z0-9'&-]{0,5}\.?`
     if b[0].is_ascii_uppercase()
-        && b.ends_with(b".")
-        && b[1..b.len() - 1].iter().all(u8::is_ascii_alphabetic)
+        && ((b.ends_with(b".") && b[1..b.len() - 1].iter().all(u8::is_ascii_alphabetic))
+            || ((2..=12).contains(&b.len()) && b[1..].iter().all(|&c| c.is_ascii_uppercase() || c == b'.' || c == b'&')))
     {
         return true;
     }
-    // `[A-Z][A-Z.&]{1,11}`
-    if (2..=12).contains(&b.len())
-        && b[0].is_ascii_uppercase()
-        && b[1..]
-            .iter()
-            .all(|&c| c.is_ascii_uppercase() || c == b'.' || c == b'&')
-    {
-        return true;
-    }
-    // `[A-Z0-9][A-Za-z0-9'&-]{0,5}\.?`
     let core = tok.strip_suffix('.').unwrap_or(tok).as_bytes();
-    !core.is_empty()
-        && core.len() <= 6
-        && core[0].is_ascii_alphanumeric()
-        && !core[0].is_ascii_lowercase()
-        && core[1..]
-            .iter()
-            .all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'\'' | b'&' | b'-'))
+    (1..=6).contains(&core.len())
+        && core[0].is_ascii_alphanumeric() && !core[0].is_ascii_lowercase()
+        && core[1..].iter().all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'\'' | b'&' | b'-'))
 }
 
-fn is_valid_court(court: &str) -> bool {
-    if court.is_empty() {
-        return false;
-    }
-    let mut rest = court;
+fn is_valid_court(mut rest: &str) -> bool {
     let mut count = 0usize;
     while !rest.is_empty() {
-        if count >= 6 {
-            return false;
-        }
+        if count >= 6 { return false; }
         let ws_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
         let chunk = &rest[..ws_end];
         let tok_len = if is_valid_court_token(chunk, count) {
             ws_end
-        } else if let Some(dot) = chunk.find('.') {
-            let prefix = &chunk[..=dot];
-            if !is_valid_court_token(prefix, count) {
-                return false;
-            }
+        } else if let Some(dot) = chunk.find('.').filter(|&d| is_valid_court_token(&chunk[..=d], count)) {
             dot + 1
         } else {
             return false;
         };
         count += 1;
-        rest = &rest[tok_len..];
-        if tok_len == ws_end {
-            rest = rest.trim_start();
-        }
+        rest = if tok_len == ws_end { rest[tok_len..].trim_start() } else { &rest[tok_len..] };
     }
     count > 0
 }
+
 pub(crate) fn read_court(content: &str) -> Option<CourtReading> {
     let trimmed = content.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
+    if trimmed.is_empty() { return None; }
     if crate::text::is_year_bytes(trimmed.as_bytes()) {
         return Some(CourtReading::year_only(trimmed.to_owned()));
     }
     if trimmed.as_bytes().last().is_some_and(u8::is_ascii_digit) {
         if let Some(captures) = COURT_DATE.captures(trimmed) {
-            let whole = captures.get(0).unwrap();
-            let d_start = whole.start();
+            let d_start = captures.get(0).unwrap().start();
             let before = &trimmed[..d_start];
             if d_start == 0 || before.ends_with(['.', ',']) || before.ends_with(char::is_whitespace) {
                 let court_raw = before.trim_end().trim_end_matches(',').trim_end();
@@ -1153,7 +1085,6 @@ fn parenthetical(text: &str, range: Range<usize>) -> (Parenthetical, Option<Cour
     } else if RECORD.is_match(&content) {
         ParentheticalKind::Record
     } else if !content.is_empty() && content.bytes().all(|byte| byte.is_ascii_digit()) {
-        // A bare numbered subdivision after a pinpoint is not a court; a bare year is the decision's date.
         if crate::text::is_year_bytes(content.as_bytes()) {
             paren_date = Some(CourtReading::year_only(content.clone()));
             ParentheticalKind::Date
@@ -1161,26 +1092,13 @@ fn parenthetical(text: &str, range: Range<usize>) -> (Parenthetical, Option<Cour
             ParentheticalKind::Explanatory
         }
     } else if let Some(reading) = read_court(&content) {
-        let kind = if reading.court.is_some() {
-            ParentheticalKind::Court
-        } else {
-            ParentheticalKind::Date
-        };
-        if reading.date.is_some() {
-            paren_date = Some(reading);
-        }
+        let kind = if reading.court.is_some() { ParentheticalKind::Court } else { ParentheticalKind::Date };
+        if reading.date.is_some() { paren_date = Some(reading); }
         kind
     } else {
         ParentheticalKind::Explanatory
     };
-    (
-        Parenthetical {
-            kind,
-            span: span(text, range),
-            content,
-        },
-        paren_date,
-    )
+    (Parenthetical { kind, span: span(text, range), content }, paren_date)
 }
 
 /// `[Hansman]` right after the pinpoints. The sentence period after the
@@ -1562,24 +1480,13 @@ fn tail_cannot_start(rest: &str, bare_page: bool, oscola: bool) -> bool {
 
 pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> Tail {
     // Fast O(1) exit when no pinpoint, parenthetical, short form, or history can possibly begin here.
-    if rules.inner.is_none()
-        && rules.core_end.is_none_or(|ce| ce == start)
-        && rules.post_citation.is_none()
-    {
+    if rules.inner.is_none() && rules.core_end.is_none_or(|ce| ce == start) {
         let rest = text.get(start..limit).unwrap_or("");
         if rest.is_empty() || tail_cannot_start(rest, rules.bare_page, rules.oscola) {
-            return Tail {
-                end: start,
-                ..Tail::default()
-            };
+            return Tail { end: start, ..Tail::default() };
         }
     }
     let mut result = Tail { end: start, ..Tail::default() };
-    let push_paren = |result: &mut Tail, range: Range<usize>| {
-        let (part, paren_date) = parenthetical(text, range);
-        if result.paren_date.is_none() { result.paren_date = paren_date; }
-        result.parentheticals.push(part);
-    };
     if let Some(core) = rules.core_end.filter(|&core| core < start) {
         // An inline reference can end inside the citation token.
         result = native_tail(text, core, start);
@@ -1684,50 +1591,6 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             continue;
         }
         break;
-    }
-    if let Some((source, start, reach)) = rules.post_citation {
-        // Full cases may span parallel citation tokens. Other source forms
-        // stop at the next citation as well as the paragraph boundary.
-        // A window that ends before it starts (the next citation begins first) reads nothing.
-        let window = text.get(start..if source == PostCitation::Case { reach } else { reach.min(limit) }).unwrap_or_default();
-        let end = window.char_indices().nth(300).map_or(window.len(), |(at, _)| at);
-        let can_run = !window.is_empty()
-            && !matches!(window.as_bytes()[0], b';' | b'\n' | b'\r')
-            && (source != PostCitation::Case || window.as_bytes()[..end].contains(&b'('));
-        if can_run {
-            if let Some(captures) = POST_CITATION[source as usize].captures(&window[..end]).expect("post-citation match") {
-                let group = |name| captures.name(name).map(|value| value.as_str().to_owned());
-                if let Some(extra) = captures.name("extra") {
-                    result.court_date = Some(CourtReading {
-                        court: group("court").map(|value| value.trim().to_owned()).filter(|value| !value.is_empty()),
-                        date: group("year_2"), year: group("year_3"),
-                        month: group("month_3"), day: group("day"),
-                    });
-                    let extra_text = extra.as_str().trim_matches(crate::text::python_whitespace);
-                    result.extra = (!extra_text.is_empty()).then(|| extra_text.to_owned());
-                    let matched_end = start + captures.get(0).unwrap().end();
-                    let mut at = start + extra.end();
-                    // The source grammar has a court/date parenthetical and at
-                    // most one following explanation. Reuse the shared balanced
-                    // extent reader so an explanation can contain another cite.
-                    for _ in 0..2 {
-                        let Some(range) = citation_parenthetical(text, at, matched_end) else { break };
-                        at = range.end;
-                        if !result.parentheticals.iter().any(|part| part.span.start == range.start) {
-                            push_paren(&mut result, range);
-                        }
-                    }
-                    cursor = cursor.max(at);
-                } else if source != PostCitation::Case {
-                    result.publisher = group("publisher");
-                    result.court_date = Some(CourtReading {
-                        court: None, date: group("year"), year: group("year"),
-                        month: group("month"), day: group("day"),
-                    });
-                    cursor = cursor.max(start + captures.get(0).unwrap().end());
-                }
-            }
-        }
     }
     // A parenthetical that defines the short name the document uses for the citation
     // ("(“Century Services”)", "(the “CCAA”)", "('Sadler')", "(hereafter the Fanti case)")

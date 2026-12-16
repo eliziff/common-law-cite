@@ -291,12 +291,6 @@ pub(super) fn apply_tail(citation: &mut Citation, tail: &mut metadata::Tail) {
     citation.parentheticals = std::mem::take(&mut tail.parentheticals);
     citation.fields.pin_cite = tail.pin_cite.take();
     citation.fields.pin_cite_kind = tail.pin_cite_kind.take();
-    if let Some(date) = tail.court_date.take() {
-        citation.fields.court_text = date.court;
-        citation.fields.year = date.year;
-        citation.fields.month = date.month;
-        citation.fields.day = date.day;
-    }
     if let Some(date) = tail.paren_date.take() {
         citation.fields.year = citation.fields.year.take().or(date.year);
         citation.fields.month = citation.fields.month.take().or(date.month);
@@ -860,7 +854,6 @@ fn full_citation(
         limit,
         TailRules {
             core_end: Some(core.end),
-            post_citation: None,
             bare_page,
             oscola: false,
             leg_parens: kind.is_legislation(),
@@ -1065,8 +1058,6 @@ fn full_citation(
     if pre_of_leg || pre_of_case {
         attach_pre_of_locator(text, previous_end, &mut citation, pre_of_leg);
     }
-    citation.fields.extra = tail.extra;
-    citation.fields.publisher = citation.fields.publisher.take().or(tail.publisher);
     citation.parties = citation.style.as_ref().filter(|_| citation.authority == Authority::Case)
         .and_then(|style| metadata::parties(&style.text));
     // Part I of the Constitution Act, 1982 is the Charter, by the name McGill gives it, whether or
@@ -1215,21 +1206,7 @@ pub(super) fn title_initials_match(title: &str, raw: &str) -> bool {
 }
 
 fn style_parenthetical_short_name(style: &str) -> Option<String> {
-    let trimmed = style.trim_end();
-    if !trimmed.ends_with(')') {
-        return None;
-    }
-    let inner_end = trimmed.len() - 1;
-    let mut depth = 1i32;
-    let open = trimmed[..inner_end].char_indices().rev().find_map(|(at, ch)| {
-        depth += match ch {
-            ')' => 1,
-            '(' => -1,
-            _ => 0,
-        };
-        (depth == 0).then_some(at)
-    })?;
-    let inner = trimmed[open + 1..inner_end].trim();
+    let inner = metadata::trailing_paren_inner(style.trim_end())?.trim();
     if let Some(defined) = metadata::defined_short_form(inner) {
         return Some(defined.to_owned());
     }
