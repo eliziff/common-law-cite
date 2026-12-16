@@ -1371,6 +1371,9 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
 
 /// A style span ends before the comma and spaces that join it to the core.
 pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
+    if start >= end {
+        return start;
+    }
     fn trim(s: &str) -> &str {
         s.trim_end_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | '[' | '(' | '<'))
     }

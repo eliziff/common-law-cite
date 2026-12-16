@@ -55,7 +55,7 @@ jobs:
       - name: Build WASM release bundle
         working-directory: common-law-cite
         run: |
-          cargo build --locked -p legal-citations-wasm --target wasm32-unknown-unknown --jobs 1 --release
+          cargo build -p legal-citations-wasm --target wasm32-unknown-unknown --jobs 1 --release
           mkdir -p _site/wasm/pkg
           cp -r site/. _site/
           cp crates/legal-citations-wasm/js/index.js crates/legal-citations-wasm/js/api.js _site/wasm/

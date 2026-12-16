@@ -1875,7 +1875,7 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
         else { continue; };
         let styled_start = case_style_start(text, vol_start, taken.previous_end(vol_start));
         let style_range = (styled_start < vol_start && text[styled_start..vol_start].chars().any(char::is_alphabetic))
-            .then_some(styled_start..trim_style_end(text, styled_start, vol_start));
+            .then(|| styled_start..trim_style_end(text, styled_start, vol_start));
         let st_text = style_range.as_ref().map(|sr| trim_style_punct(&text[sr.clone()])).filter(|s| !s.is_empty());
         let party_key = st_text.and_then(leading_party);
         let limit = taken.next_start(page_end, text.len())
