@@ -1,4 +1,4 @@
-//! CourtListener's citation lookup: the United States' publisher.
+//! United States public sources: CourtListener (cases), Cornell LII (U.S.C.), and eCFR (C.F.R.).
 
 use super::*;
 use crate::key;
@@ -35,4 +35,44 @@ pub fn courtlistener(citation: &Citation) -> Option<String> {
         })
         .collect::<String>();
     Some(format!("https://www.courtlistener.com/c/{reporter}/{volume}/{page}/"))
+}
+
+/// Deterministic public URL for a US federal code citation:
+/// `42 U.S.C. § 1983(a)` → `https://www.law.cornell.edu/uscode/text/42/1983`,
+/// `29 C.F.R. § 1910.1200` → `https://www.ecfr.gov/current/title-29/section-1910.1200`.
+pub fn us_code(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.format != Some(Format::Code) || citation.is_ambiguous() {
+        return None;
+    }
+    let fields = &citation.fields;
+    let title: u16 = fields.volume.as_deref()?.trim().parse().ok()?;
+    let series: String = fields
+        .series
+        .as_deref()?
+        .bytes()
+        .filter(u8::is_ascii_alphabetic)
+        .map(|b| b.to_ascii_lowercase() as char)
+        .collect();
+    let raw_section = fields.section.as_deref()?.trim();
+    let section = raw_section
+        .split(['(', ' ', ',', ';'])
+        .next()?
+        .trim_end_matches('.');
+    if section.is_empty()
+        || !section.as_bytes()[0].is_ascii_digit()
+        || !section
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.'))
+    {
+        return None;
+    }
+    match series.as_str() {
+        "usc" | "usca" | "uscs" if (1..=54).contains(&title) => {
+            Some(format!("https://www.law.cornell.edu/uscode/text/{title}/{section}"))
+        }
+        "cfr" if (1..=50).contains(&title) => {
+            Some(format!("https://www.ecfr.gov/current/title-{title}/section-{section}"))
+        }
+        _ => None,
+    }
 }

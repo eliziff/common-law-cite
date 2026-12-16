@@ -38,19 +38,22 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
-      - name: Build WASM release bundle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build WASM release bundle and React site
         working-directory: common-law-cite
         run: |
           cargo build -p legal-citations-wasm --target wasm32-unknown-unknown --jobs 1 --release
-          mkdir -p _site/wasm/pkg
-          cp -r site/. _site/
-          cp crates/legal-citations-wasm/js/index.js crates/legal-citations-wasm/js/api.js _site/wasm/
-          wasm-bindgen --target web --no-typescript --out-dir _site/wasm/pkg target/wasm32-unknown-unknown/release/legal_citations_wasm.wasm
-          rm -f _site/wasm/pkg/.gitignore _site/wasm/pkg/package.json
+          mkdir -p site/wasm/pkg
+          cp crates/legal-citations-wasm/js/index.js crates/legal-citations-wasm/js/api.js site/wasm/
+          wasm-bindgen --target web --no-typescript --out-dir site/wasm/pkg target/wasm32-unknown-unknown/release/legal_citations_wasm.wasm
+          rm -f site/wasm/pkg/.gitignore site/wasm/pkg/package.json
+          (cd site && npm ci && npm run build)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: common-law-cite/_site
+          path: common-law-cite/site/dist
 
   deploy:
     needs: build

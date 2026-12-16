@@ -407,4 +407,24 @@ fn commonwealth_caselaw_urls() {
         link("HKSAR v Lai [2021] HKCFA 3").as_deref(),
         Some("https://www.hklii.hk/en/cases/hkcfa/2021/3")
     );
+    assert_eq!(
+        link("Smith v Minister [2020] IESC 1").as_deref(),
+        Some("https://www.bailii.org/ie/cases/IESC/2020/1.html")
+    );
+    assert_eq!(
+        link("Doe v State [2020] NSWCA 1").as_deref(),
+        Some("https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWCA/2020/1.html")
+    );
+    assert_eq!(
+        link("Doe v Minister [2020] ZAGPJHC 1").as_deref(),
+        Some("https://www.saflii.org/za/cases/ZAGPJHC/2020/1.html")
+    );
+    assert_eq!(
+        text_link("42 U.S.C. § 1983(a)").as_deref(),
+        Some("https://www.law.cornell.edu/uscode/text/42/1983")
+    );
+    assert_eq!(
+        text_link("29 C.F.R. § 1910.1200").as_deref(),
+        Some("https://www.ecfr.gov/current/title-29/section-1910.1200")
+    );
 }

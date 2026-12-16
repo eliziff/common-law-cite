@@ -365,6 +365,11 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
             { found = found.or_else(|| legislation_gov_uk(citation)); }
             found
         }
+        Format::Code => {
+            #[cfg(feature = "us")]
+            { found = us_code(citation); }
+            found
+        }
         Format::Url => citation
             .fields
             .url

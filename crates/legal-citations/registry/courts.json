@@ -7579,7 +7579,8 @@
     ],
     "region": "au-nsw",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWCA/{year}/{number}.html"
   },
   {
     "id": "nswcca",
@@ -7592,7 +7593,8 @@
     ],
     "region": "au-nsw",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWCCA/{year}/{number}.html"
   },
   {
     "id": "nswsc",
@@ -7605,7 +7607,8 @@
     ],
     "region": "au-nsw",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWSC/{year}/{number}.html"
   },
   {
     "id": "vsca",
@@ -7618,7 +7621,8 @@
     ],
     "region": "au-vic",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/vic/VSCA/{year}/{number}.html"
   },
   {
     "id": "vsc",
@@ -7631,7 +7635,8 @@
     ],
     "region": "au-vic",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/vic/VSC/{year}/{number}.html"
   },
   {
     "id": "qca",
@@ -7644,7 +7649,8 @@
     ],
     "region": "au-qld",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/qld/QCA/{year}/{number}.html"
   },
   {
     "id": "qsc",
@@ -7657,7 +7663,8 @@
     ],
     "region": "au-qld",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/qld/QSC/{year}/{number}.html"
   },
   {
     "id": "wasca",
@@ -7670,7 +7677,8 @@
     ],
     "region": "au-wa",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/wa/WASCA/{year}/{number}.html"
   },
   {
     "id": "wasc",
@@ -7683,7 +7691,8 @@
     ],
     "region": "au-wa",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/wa/WASC/{year}/{number}.html"
   },
   {
     "id": "sasca",
@@ -7694,7 +7703,8 @@
     "start": 2021,
     "region": "au-sa",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/sa/SASCA/{year}/{number}.html"
   },
   {
     "id": "sasc",
@@ -7707,7 +7717,8 @@
     ],
     "region": "au-sa",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/sa/SASC/{year}/{number}.html"
   },
   {
     "id": "tassc",
@@ -7720,7 +7731,8 @@
     ],
     "region": "au-tas",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/tas/TASSC/{year}/{number}.html"
   },
   {
     "id": "tascca",
@@ -7746,7 +7758,8 @@
     ],
     "region": "au-act",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/act/ACTCA/{year}/{number}.html"
   },
   {
     "id": "actsc",
@@ -7759,7 +7772,8 @@
     ],
     "region": "au-act",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/act/ACTSC/{year}/{number}.html"
   },
   {
     "id": "ntca-au",
@@ -7772,7 +7786,8 @@
     ],
     "region": "au-nt",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nt/NTCA/{year}/{number}.html"
   },
   {
     "id": "ntsc-au",
@@ -7785,7 +7800,8 @@
     ],
     "region": "au-nt",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nt/NTSC/{year}/{number}.html"
   },
   {
     "id": "nzsc",
@@ -7921,7 +7937,8 @@
     "evidence": "https://ww2.courts.ie/view/Judgments/8b1bbc92-ca23-4802-b4aa-d27862502153/c876911d-4596-464e-a051-09dff8f52139/IESC%2030.2026%20BOI%20v%20Murray%20%26%20anor.pdf",
     "region": "ie",
     "level": "colr",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/ie/cases/IESC/{year}/{number}.html"
   },
   {
     "id": "ieca",
@@ -7935,7 +7952,8 @@
     "evidence": "https://ww2.courts.ie/view/Judgments/8b1bbc92-ca23-4802-b4aa-d27862502153/c876911d-4596-464e-a051-09dff8f52139/IESC%2030.2026%20BOI%20v%20Murray%20%26%20anor.pdf",
     "region": "ie",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/ie/cases/IECA/{year}/{number}.html"
   },
   {
     "id": "iehc",
@@ -7949,7 +7967,8 @@
     "evidence": "https://ww2.courts.ie/view/Judgments/8b1bbc92-ca23-4802-b4aa-d27862502153/c876911d-4596-464e-a051-09dff8f52139/IESC%2030.2026%20BOI%20v%20Murray%20%26%20anor.pdf",
     "region": "ie",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/ie/cases/IEHC/{year}/{number}.html"
   },
   {
     "id": "nzempc",
@@ -8902,7 +8921,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAGPPHC/{year}/{number}.html"
   },
   {
     "id": "zagpjhc",
@@ -8915,7 +8935,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAGPJHC/{year}/{number}.html"
   },
   {
     "id": "zawchc",
@@ -8928,7 +8949,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAWCHC/{year}/{number}.html"
   },
   {
     "id": "zakzdhc",
@@ -8941,7 +8963,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAKZDHC/{year}/{number}.html"
   },
   {
     "id": "zakzphc",
@@ -8954,7 +8977,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAKZPHC/{year}/{number}.html"
   },
   {
     "id": "zaecghc",

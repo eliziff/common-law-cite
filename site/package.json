@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.553.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "tailwind-merge": "3.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.14",
+    "@types/react": "19.2.10",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.25.9",
+    "tailwindcss": "4.1.14"
+  }
+}
