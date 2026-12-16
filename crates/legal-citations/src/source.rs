@@ -370,46 +370,12 @@ pub fn fragment_locator(fragment: &str) -> Option<FragmentLocator> {
 type Anchor = (usize, usize, &'static str);
 type Boundary = (usize, usize, &'static str);
 
-pub(super) trait SourceMatcher {
-    fn is_matched(&self, text: &str) -> bool;
-    fn is_full_matched(&self, text: &str) -> bool;
+pub(super) fn matches(pattern: &Screened<CompiledEcmascriptGrammar>, text: &str) -> bool {
+    pattern.is_match_screened(text)
 }
 
-impl SourceMatcher for Screened<CompiledGrammar> {
-    fn is_matched(&self, text: &str) -> bool {
-        self.may_match(text) && self.is_match(text).expect("source grammar match")
-    }
-    fn is_full_matched(&self, text: &str) -> bool {
-        self.may_match(text) && self.find(text).expect("source grammar match")
-            .is_some_and(|found| found.start() == 0 && found.end() == text.len())
-    }
-}
-
-impl SourceMatcher for Screened<CompiledEcmascriptGrammar> {
-    fn is_matched(&self, text: &str) -> bool {
-        self.is_match_screened(text)
-    }
-    fn is_full_matched(&self, text: &str) -> bool {
-        self.find_screened(text)
-            .is_some_and(|found| found.start() == 0 && found.end() == text.len())
-    }
-}
-
-impl<T: SourceMatcher> SourceMatcher for LazyLock<T> {
-    fn is_matched(&self, text: &str) -> bool {
-        (**self).is_matched(text)
-    }
-    fn is_full_matched(&self, text: &str) -> bool {
-        (**self).is_full_matched(text)
-    }
-}
-
-pub(super) fn matches(pattern: &impl SourceMatcher, text: &str) -> bool {
-    pattern.is_matched(text)
-}
-
-pub(super) fn full_match(pattern: &impl SourceMatcher, text: &str) -> bool {
-    pattern.is_full_matched(text)
+pub(super) fn full_match(pattern: &Screened<CompiledEcmascriptGrammar>, text: &str) -> bool {
+    pattern.find_screened(text).is_some_and(|found| found.start() == 0 && found.end() == text.len())
 }
 
 fn anchors_in(start: usize, end: usize, cited: &[Cited]) -> Vec<Anchor> {
@@ -755,26 +721,23 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             boundaries.push((found.start(), found.start(), "source_signal"));
         }
     }
-    for (f_start, _) in find_case_starts_linear(text) {
-        let position = f_start;
+    let push_evidenced = |boundaries: &mut Vec<Boundary>, pos: usize, reason: &'static str| {
+        let (start, end) = (segment_start(boundaries, pos), segment_end(boundaries, pos, text.len()));
+        if evidence(text, start, pos, cited) && evidence(text, pos, end, cited) {
+            boundaries.push((pos, pos, reason));
+        }
+    };
+    for (position, _) in find_case_starts_linear(text) {
         if inside_quotes(text, position) { continue; }
         let prefix = &text[..position];
         let tail = prefix.char_indices().rev().nth(11).map_or(prefix, |(start, _)| &prefix[start..]);
         if prefix.ends_with('(') || matches(&CONJUNCTION_END, tail) { continue; }
-        let start = segment_start(&boundaries, position);
-        let end = segment_end(&boundaries, position, text.len());
-        if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
-            boundaries.push((position, position, "new_case_frame"));
-        }
+        push_evidenced(&mut boundaries, position, "new_case_frame");
     }
     if text.as_bytes().contains(&b'"') || text.contains('\u{201c}') {
         for (position, f_end) in find_author_linear(text).into_iter().skip(1) {
             if text[f_end..].starts_with('"') && inside_quotes(text, f_end) { continue; }
-            let start = segment_start(&boundaries, position);
-            let end = segment_end(&boundaries, position, text.len());
-            if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
-                boundaries.push((position, position, "new_author_title_frame"));
-            }
+            push_evidenced(&mut boundaries, position, "new_author_title_frame");
         }
     }
     if crate::text::contains_ascii_ci(text, b"note") {
@@ -786,8 +749,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
                 if start <= segment_start(&boundaries, position) || !name[start..].starts_with(|c: char| c.is_uppercase()) { continue; }
                 position = start;
             }
-            let start = segment_start(&boundaries, position);
-            if evidence(text, start, position, cited) {
+            if evidence(text, segment_start(&boundaries, position), position, cited) {
                 boundaries.push((position, position, "new_note_reference"));
             }
         }
@@ -800,23 +762,16 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
     for (position, conj_end) in find_conjunctions_linear(text) {
         if inside_quotes(text, position) { continue; }
         let start = segment_start(&boundaries, position);
-        // An "and" between two capitalized words joins one name's, a body's or its authors' ("Parliamentary Research
-        // Branch: Political and Social Affairs Division", "Kerri A Froc and Elizabeth Sheehy"): a citation ends with
-        // a number, a bracket or a parenthesis, never such a word. Where prose leads into the name ("… as well as
-        // Kerri A Froc and …"), a new source starts with it.
         let name_word = |word: &str| word.starts_with(char::is_uppercase)
             && (word.chars().all(|c| c.is_alphabetic() || "'’-".contains(c))
                 || word.len() <= 3 && word.ends_with('.') && word[..word.len() - 1].chars().all(char::is_uppercase));
         let mut words = text[start..position].trim_end().rsplit(char::is_whitespace);
         if !text[position..].starts_with('&') && !text[conj_end..].starts_with("the ") && words.clone().next().is_some_and(name_word) {
-            let mut name = position;
-            let mut lead = None;
-            for word in words.by_ref() {
-                if word.is_empty() { continue; }
+            let (mut name, mut lead) = (position, None);
+            for word in words.by_ref().filter(|w| !w.is_empty()) {
                 if !name_word(word) { lead = Some(word); break; }
                 name = word.as_ptr() as usize - text.as_ptr() as usize;
             }
-            // An article opens the name it leads ("…, the Marsh and Bog Protection Act, RSA 2031, c M-9").
             if let Some(article) = lead.filter(|word| matches!(*word, "the" | "a" | "an")) {
                 name = article.as_ptr() as usize - text.as_ptr() as usize;
             }
@@ -827,26 +782,17 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             }
             continue;
         }
-        // An "&" joins names (authors, editors, a journal's or a firm's) unless a citation ends just before it, at
-        // most its court after it ("2018 BCCA 408 & Cassandro v Glass", "1995 CanLII 9050 (ABKB) & Heritage …").
         if text[position..].starts_with('&') && !cited.iter().any(|&(_, left, right, _)| start <= left && right <= position && {
             let tail = text[right..position].trim_matches([' ', ',', '\u{a0}']);
             tail.is_empty() || tail.len() > 1 && tail.starts_with('(') && tail.ends_with(')')
                 && !tail[1..tail.len() - 1].contains(['(', ')'].as_slice())
         }) { continue; }
-        // An "and" inside a style of cause ("Singh v Minister of Employment and Immigration, [1985] 1 SCR 177") is
-        // the name's: no citation reaches between the case's "v" and it. A statute's chapter ("7 Vict c 12") is no
-        // style of cause: the party after its "v" or "c" starts with a capital.
         let case = find_case_starts_linear(&text[start..position]).into_iter()
             .filter(|&(_, end)| text[start + end..].starts_with(char::is_uppercase)).last()
             .map(|(_, end)| start + end);
         if case.is_some_and(|after| !cited.iter().any(|&(_, left, right, _)| left < position && after < right)) { continue; }
         let end = segment_end(&boundaries, position, text.len());
-        // Before a book's publication facts, a conjunction is its title's ("eds, Dialogues About Human Rights and Legal
-        // Pluralism (Dordrecht: Springer, 2013)") unless a citation is complete before it: an anchor or a supra with no
-        // new title after.
-        let first = cited.iter().filter(|&&(_, left, _, _)| position <= left && left < end)
-            .min_by_key(|&&(_, left, _, _)| left);
+        let first = cited.iter().filter(|&&(_, left, _, _)| position <= left && left < end).min_by_key(|&&(_, left, _, _)| left);
         if first.is_some_and(|&(_, _, _, kind)| kind == "book") && cited.iter()
             .filter(|&&(_, left, right, _)| start <= left && right <= position).map(|&(_, _, right, _)| right)
             .chain(crate::short_forms::reference_ends(&text[start..position]).map(|end| start + end)).max()
@@ -855,20 +801,14 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             boundaries.push((position, position, "conjoined_citation"));
         }
     }
-    let legal = if has_legal_title_pre(text) {
-        word_boundary_matches(legal_title_re(), text)
-            .map(|(position, _)| position)
-            .filter(|&position| !inside_quotes(text, position) && text[..position].rfind('[') <= text[..position].rfind(']'))
-            .collect::<Vec<_>>()
-    } else {
-        Vec::new()
-    };
+    let legal: Vec<usize> = if has_legal_title_pre(text) {
+        word_boundary_matches(legal_title_re(), text).map(|(p, _)| p)
+            .filter(|&p| !inside_quotes(text, p) && text[..p].rfind('[') <= text[..p].rfind(']')).collect()
+    } else { Vec::new() };
     for &position in &legal {
         let start = segment_start(&boundaries, position);
-        if !legal.iter().any(|&prior| start <= prior && prior < position) { continue; }
-        let end = segment_end(&boundaries, position, text.len());
-        if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
-            boundaries.push((position, position, "new_legal_source_frame"));
+        if legal.iter().any(|&prior| start <= prior && prior < position) {
+            push_evidenced(&mut boundaries, position, "new_legal_source_frame");
         }
     }
     let semicolons = boundaries.iter().filter(|(left, right, _)| right > left)

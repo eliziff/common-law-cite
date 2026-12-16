@@ -107,18 +107,11 @@ pub(crate) fn statute_acronym(head: &str) -> Option<String> {
 
 fn dedup_folded(values: &mut Vec<String>) {
     if values.len() <= 1 {
-        if let Some(first) = values.first() {
-            if legal_text::fold(first).is_empty() {
-                values.clear();
-            }
-        }
+        if values.first().is_some_and(|v| legal_text::fold(v).is_empty()) { values.clear(); }
         return;
     }
     let mut seen = HashSet::new();
-    values.retain(|value| {
-        let key = legal_text::fold(value);
-        !key.is_empty() && seen.insert(key)
-    });
+    values.retain(|value| { let key = legal_text::fold(value); !key.is_empty() && seen.insert(key) });
 }
 
 /// The short forms a work's citation implies: a case's style and parties, an act's title and acronym, a work's authors.
@@ -285,25 +278,18 @@ pub fn reference_info(text: &str) -> ReferenceInfo {
 
 /// Whether a text is an ibid (`Form::Ibid`), a supra (`Form::Supra`), or neither.
 pub(crate) fn reference_form(text: &str) -> Option<crate::Form> {
-    let has_ibid_cue = [b"ibid".as_slice(), b"id.", b"id ", b"id,"]
-        .into_iter().any(|k| crate::text::contains_ascii_ci(text, k))
-        || text.trim().eq_ignore_ascii_case("id");
-    if has_ibid_cue && IBID.is_match(text) {
+    let has_any = |ks: &[&[u8]]| ks.iter().any(|k| crate::text::contains_ascii_ci(text, k));
+    if (has_any(&[b"ibid", b"id.", b"id ", b"id,"]) || text.trim().eq_ignore_ascii_case("id")) && IBID.is_match(text) {
         return Some(crate::Form::Ibid);
     }
-    let has_supra_cue = [b"supra".as_slice(), b"above", b"ci-dessus", b"note"]
-        .into_iter().any(|k| crate::text::contains_ascii_ci(text, k))
-        || text.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N" | b" n"));
-    (has_supra_cue && SUPRA.is_match(text)).then_some(crate::Form::Supra)
+    ((has_any(&[b"supra", b"above", b"ci-dessus", b"note"])
+        || text.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N" | b" n")))
+        && SUPRA.is_match(text))
+        .then_some(crate::Form::Supra)
 }
 
-/// Whether a text is an ibid's ("ibid"), a supra's ("supra") or neither ("").
 pub(crate) fn reference_kind(text: &str) -> &'static str {
-    match reference_form(text) {
-        Some(crate::Form::Ibid) => "ibid",
-        Some(crate::Form::Supra) => "supra",
-        _ => "",
-    }
+    match reference_form(text) { Some(crate::Form::Ibid) => "ibid", Some(crate::Form::Supra) => "supra", _ => "" }
 }
 
 /// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in the text's order.
@@ -363,16 +349,8 @@ pub(crate) fn provision_mentions(text: &str) -> Vec<(std::ops::Range<usize>, Opt
 /// Whether a part names a year, as a cited work does and plain prose seldom does.
 pub(crate) fn names_year(text: &str) -> bool {
     let b = text.as_bytes();
-    if b.len() < 4 { return false; }
-    for i in 0..=b.len() - 4 {
-        if crate::text::is_year_bytes(&b[i..i + 4])
-            && (i == 0 || !b[i - 1].is_ascii_digit())
-            && (i + 4 == b.len() || !b[i + 4].is_ascii_digit())
-        {
-            return true;
-        }
-    }
-    false
+    b.windows(4).enumerate().any(|(i, w)| crate::text::is_year_bytes(w)
+        && (i == 0 || !b[i - 1].is_ascii_digit()) && b.get(i + 4).is_none_or(|c| !c.is_ascii_digit()))
 }
 
 /// The source a name names by its short form, a bracketed definition or a party's name; never by words
@@ -920,29 +898,21 @@ fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>)
 /// Whether two words are one letter apart (one added, dropped or changed), or, when `allow_swap`,
 /// have two neighbouring letters swapped ("Hyrniak", "Hryniak").
 fn edit_distance_one(left: &str, right: &str, allow_swap: bool) -> bool {
-    let (left, right) = (left.chars().collect::<Vec<_>>(), right.chars().collect::<Vec<_>>());
-    if left == right || left.len().abs_diff(right.len()) > 1 { return false; }
+    let (l, r): (Vec<_>, Vec<_>) = (left.chars().collect(), right.chars().collect());
+    if l == r || l.len().abs_diff(r.len()) > 1 { return false; }
     let (mut i, mut j, mut edits) = (0, 0, 0);
-    while i < left.len() && j < right.len() {
-        if left[i] == right[j] { i += 1; j += 1; continue; }
-        if allow_swap && left.len() == right.len() && i + 1 < left.len()
-            && left[i] == right[j + 1] && left[i + 1] == right[j]
-        {
-            edits += 1;
-            if edits > 1 { return false; }
-            i += 2;
-            j += 2;
-            continue;
-        }
+    while i < l.len() && j < r.len() {
+        if l[i] == r[j] { i += 1; j += 1; continue; }
         edits += 1;
         if edits > 1 { return false; }
-        match left.len().cmp(&right.len()) {
-            std::cmp::Ordering::Greater => i += 1,
-            std::cmp::Ordering::Less => j += 1,
-            std::cmp::Ordering::Equal => { i += 1; j += 1; }
+        if allow_swap && l.len() == r.len() && i + 1 < l.len() && l[i] == r[j + 1] && l[i + 1] == r[j] {
+            i += 2; j += 2;
+        } else {
+            i += usize::from(l.len() >= r.len());
+            j += usize::from(r.len() >= l.len());
         }
     }
-    edits + (left.len() - i) + (right.len() - j) <= 1
+    edits + (l.len() - i) + (r.len() - j) <= 1
 }
 
 /// The words a lead-in writes before a name, which are no part of it ("In Lewis v. Bankole",

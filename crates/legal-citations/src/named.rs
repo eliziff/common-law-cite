@@ -22,19 +22,11 @@ enum FastRegex {
 
 impl FastRegex {
     fn compile(pattern: &str) -> Self {
-        // Convert Python named groups `(?P<name>...)` to Rust `(?<name>...)` for linear `regex::Regex`.
         let rust_pat = pattern.replace("(?P<", "(?<");
-        if let Ok(re) = regex::RegexBuilder::new(&rust_pat)
-            .size_limit(4 << 20)
-            .dfa_size_limit(4 << 20)
-            .build()
-        {
-            return Self::Linear(re);
-        }
-        Self::Backtracking(
-            legal_grammar::compile_python_pattern(pattern, "")
-                .unwrap_or_else(|error| panic!("named shape {pattern}: {error}")),
-        )
+        regex::RegexBuilder::new(&rust_pat).size_limit(4 << 20).dfa_size_limit(4 << 20).build()
+            .map(Self::Linear)
+            .unwrap_or_else(|_| Self::Backtracking(legal_grammar::compile_python_pattern(pattern, "")
+                .unwrap_or_else(|error| panic!("named shape {pattern}: {error}"))))
     }
 
     fn capture_into(
@@ -603,48 +595,103 @@ fn trie_step(nodes: &[TrieNode], edge_keys: &[u8], edge_children: &[u32], node: 
     }
 }
 
+/// Walk the flat name trie from `(cur_node, start, j)`, emitting every matching citation shape.
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn walk_trie_from(
+    text: &str, bytes: &[u8], index: &Index, selection: &Selection,
+    start: usize, mut cur_node: u32, mut j: usize, mut depth1: bool,
+    tail_read: &mut Vec<(String, Range<usize>)>, head_read: &mut Vec<(String, Range<usize>)>,
+    found: &mut Vec<Named>,
+) {
+    let (nodes, edge_keys, edge_children, pats, len) = (
+        index.trie_nodes.as_slice(), index.trie_edge_keys.as_slice(),
+        index.trie_edge_children.as_slice(), index.trie_pats.as_slice(), bytes.len(),
+    );
+    while cur_node != TRIE_NONE {
+        let node = nodes[cur_node as usize];
+        if node.pat_len > 0 && (j >= len || !bytes[j].is_ascii_alphabetic())
+            && (selection.roman_pages || bytes[j..(j + 64).min(len)].iter().any(|&c| c.is_ascii_digit() || c == b'_'))
+        {
+            let (span_str, mut cached_end) = (&text[start..j], None);
+            let span_ascii = span_str.is_ascii();
+            for &pat_u32 in &pats[node.pat_start as usize..node.pat_start as usize + node.pat_len as usize] {
+                let pat_idx = pat_u32 as usize;
+                let cased = compacted_eq(span_str, &index.names[pat_idx]);
+                if index.is_short[pat_idx] && !cased { continue; }
+                let marks = &index.marks[pat_idx];
+                let bad_mark = if span_ascii {
+                    span_str.as_bytes().iter().any(|&c| !c.is_ascii_alphanumeric() && !c.is_ascii_whitespace()
+                        && c != b'.' && !marks.as_bytes().contains(&c) && (!cased || matches!(c, b',' | b';')))
+                } else {
+                    span_str.chars().any(|c| !c.is_alphanumeric() && !c.is_whitespace()
+                        && c != '.' && !marks.contains(c) && (!cased || matches!(c, ',' | ';')))
+                };
+                if bad_mark { continue; }
+                let end = *cached_end.get_or_insert_with(|| name_end(text, start, j));
+                let shapes = &index.by_shape[pat_idx];
+                read_name(text, start..end, shapes, index, selection, tail_read, head_read, found);
+                for ending in &index.endings[pat_idx] {
+                    if text[end..].starts_with(ending.as_str()) {
+                        read_name(text, start..end + ending.len(), shapes, index, selection, tail_read, head_read, found);
+                    }
+                }
+            }
+        }
+        if node.edge_len == 0 { break; }
+        loop {
+            while j < len && bytes[j] < 0x80 && !bytes[j].is_ascii_alphanumeric() { j += 1; }
+            if j >= len { cur_node = TRIE_NONE; break; }
+            let nb = bytes[j];
+            if nb < 0x80 {
+                let key = if depth1 { depth1 = false; nb } else { nb.to_ascii_lowercase() };
+                cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, key);
+                j += 1;
+                break;
+            }
+            let ch = text[j..].chars().next().unwrap();
+            let clen = ch.len_utf8();
+            if ch.is_alphanumeric() {
+                depth1 = false;
+                for &cb in &bytes[j..j + clen] {
+                    cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
+                    if cur_node == TRIE_NONE { break; }
+                }
+                j += clen;
+                break;
+            }
+            j += clen;
+        }
+    }
+}
+
 /// Every citation the selected rows name in `text`, overlapping ones resolved as [`resolve`] does.
 pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
     let index = index(selection);
     let mut found = Vec::new();
     if !index.trie_nodes.is_empty() {
-        let bytes = text.as_bytes();
-        let nodes = index.trie_nodes.as_slice();
-        let edge_keys = index.trie_edge_keys.as_slice();
-        let edge_children = index.trie_edge_children.as_slice();
-        let pats = index.trie_pats.as_slice();
-        let mut tail_read = Vec::with_capacity(8);
-        let mut head_read = Vec::with_capacity(8);
-        let mut prev_alpha = false;
-        let len = bytes.len();
-        let mut i = 0usize;
-        let root2 = &*index.trie_root2;
+        let (bytes, len, root2) = (text.as_bytes(), text.len(), &*index.trie_root2);
+        let (mut tail_read, mut head_read) = (Vec::with_capacity(8), Vec::with_capacity(8));
+        let (mut prev_alpha, mut i) = (false, 0usize);
         while i < len {
             let b = bytes[i];
             if b < 0x80 {
                 if !b.is_ascii_alphanumeric() {
                     prev_alpha = false;
                     i += 1;
-                    while i < len && bytes[i] < 0x80 && !bytes[i].is_ascii_alphanumeric() {
-                        i += 1;
-                    }
+                    while i < len && bytes[i] < 0x80 && !bytes[i].is_ascii_alphanumeric() { i += 1; }
                     continue;
                 }
                 if prev_alpha {
                     if b.is_ascii_alphabetic() {
                         i += 1;
-                        while i < len && bytes[i].is_ascii_alphabetic() {
-                            i += 1;
-                        }
-                    } else {
-                        prev_alpha = false;
-                        i += 1;
-                    }
+                        while i < len && bytes[i].is_ascii_alphabetic() { i += 1; }
+                    } else { prev_alpha = false; i += 1; }
                     continue;
                 }
                 let is_alpha = b.is_ascii_alphabetic();
                 let first_node = index.trie_root[b as usize];
-                let (mut cur_node, mut j, mut depth1) = if first_node == TRIE_NONE {
+                let (cur_node, j, depth1) = if first_node == TRIE_NONE {
                     (TRIE_NONE, i + 1, false)
                 } else if is_alpha && i + 1 < len && bytes[i + 1].is_ascii_alphabetic() {
                     let b1 = bytes[i + 1];
@@ -655,183 +702,24 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
                     (first_node, i + 1, true)
                 };
                 if cur_node != TRIE_NONE {
-                    let start = i;
-                    while cur_node != TRIE_NONE {
-                        let node = nodes[cur_node as usize];
-                        if node.pat_len > 0 {
-                            let raw_end = j;
-                            if (raw_end >= len || !bytes[raw_end].is_ascii_alphabetic())
-                                && (selection.roman_pages
-                                    || bytes[raw_end..(raw_end + 64).min(len)]
-                                        .iter()
-                                        .any(|&c| c.is_ascii_digit() || c == b'_'))
-                            {
-                                let span_str = &text[start..raw_end];
-                                let span_ascii = span_str.is_ascii();
-                                let pat_slice = &pats[node.pat_start as usize..node.pat_start as usize + node.pat_len as usize];
-                                let mut cached_end: Option<usize> = None;
-                                for &pat_u32 in pat_slice {
-                                    let pat_idx = pat_u32 as usize;
-                                    let name = &index.names[pat_idx];
-                                    let cased = compacted_eq(span_str, name);
-                                    if index.is_short[pat_idx] && !cased {
-                                        continue;
-                                    }
-                                    let marks = &index.marks[pat_idx];
-                                    let has_bad_mark = if span_ascii {
-                                        span_str.as_bytes().iter().any(|&c| {
-                                            !c.is_ascii_alphanumeric()
-                                                && !c.is_ascii_whitespace()
-                                                && c != b'.'
-                                                && !marks.as_bytes().contains(&c)
-                                                && (!cased || matches!(c, b',' | b';'))
-                                        })
-                                    } else {
-                                        span_str.chars().any(|character| {
-                                            !character.is_alphanumeric()
-                                                && !character.is_whitespace()
-                                                && character != '.'
-                                                && !marks.contains(character)
-                                                && (!cased || matches!(character, ',' | ';'))
-                                        })
-                                    };
-                                    if has_bad_mark { continue; }
-                                    let end = *cached_end.get_or_insert_with(|| name_end(text, start, raw_end));
-                                    let shapes = &index.by_shape[pat_idx];
-                                    read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-                                    for ending in &index.endings[pat_idx] {
-                                        if text[end..].starts_with(ending.as_str()) {
-                                            read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if node.edge_len == 0 { break; }
-                        // Advance `j` past non-alphanumeric separators to the next alphanumeric character.
-                        loop {
-                            while j < len && bytes[j] < 0x80 && !bytes[j].is_ascii_alphanumeric() {
-                                j += 1;
-                            }
-                            if j >= len {
-                                cur_node = TRIE_NONE;
-                                break;
-                            }
-                            let nb = bytes[j];
-                            if nb < 0x80 {
-                                let key = if depth1 { depth1 = false; nb } else { nb.to_ascii_lowercase() };
-                                cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, key);
-                                j += 1;
-                                break;
-                            } else {
-                                let ch = text[j..].chars().next().unwrap();
-                                let clen = ch.len_utf8();
-                                if ch.is_alphanumeric() {
-                                    depth1 = false;
-                                    for &cb in &bytes[j..j + clen] {
-                                        cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
-                                        if cur_node == TRIE_NONE { break; }
-                                    }
-                                    j += clen;
-                                    break;
-                                }
-                                j += clen;
-                            }
-                        }
-                    }
+                    walk_trie_from(text, bytes, &index, selection, i, cur_node, j, depth1, &mut tail_read, &mut head_read, &mut found);
                 }
-                if is_alpha {
-                    prev_alpha = true;
-                    i += 1;
-                    while i < len && bytes[i].is_ascii_alphabetic() {
-                        i += 1;
-                    }
-                } else {
-                    prev_alpha = false;
-                    i += 1;
-                }
+                prev_alpha = is_alpha;
+                i += 1;
+                if is_alpha { while i < len && bytes[i].is_ascii_alphabetic() { i += 1; } }
                 continue;
             }
-            if !prev_alpha {
-                let first_node = index.trie_root[b as usize];
-                if first_node != TRIE_NONE && text.is_char_boundary(i) {
-                    let start = i;
-                    let mut cur_node = first_node;
-                    let ch = text[i..].chars().next().unwrap();
-                    let mut j = if ch.is_alphanumeric() {
-                        let clen = ch.len_utf8();
-                        for &cb in &bytes[i + 1..i + clen] {
-                            cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
-                            if cur_node == TRIE_NONE { break; }
-                        }
-                        i + clen
-                    } else {
-                        cur_node = TRIE_NONE;
-                        i + 1
-                    };
-                    while cur_node != TRIE_NONE {
-                        let node = nodes[cur_node as usize];
-                        if node.pat_len > 0 {
-                            let raw_end = j;
-                            if (raw_end >= len || !bytes[raw_end].is_ascii_alphabetic())
-                                && (selection.roman_pages
-                                    || bytes[raw_end..(raw_end + 64).min(len)]
-                                        .iter()
-                                        .any(|&c| c.is_ascii_digit() || c == b'_'))
-                            {
-                                let span_str = &text[start..raw_end];
-                                let pat_slice = &pats[node.pat_start as usize..node.pat_start as usize + node.pat_len as usize];
-                                let mut cached_end: Option<usize> = None;
-                                for &pat_u32 in pat_slice {
-                                    let pat_idx = pat_u32 as usize;
-                                    let name = &index.names[pat_idx];
-                                    let cased = compacted_eq(span_str, name);
-                                    if index.is_short[pat_idx] && !cased { continue; }
-                                    let marks = &index.marks[pat_idx];
-                                    let has_bad_mark = span_str.chars().any(|character| {
-                                        !character.is_alphanumeric()
-                                            && !character.is_whitespace()
-                                            && character != '.'
-                                            && !marks.contains(character)
-                                            && (!cased || matches!(character, ',' | ';'))
-                                    });
-                                    if has_bad_mark { continue; }
-                                    let end = *cached_end.get_or_insert_with(|| name_end(text, start, raw_end));
-                                    let shapes = &index.by_shape[pat_idx];
-                                    read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-                                    for ending in &index.endings[pat_idx] {
-                                        if text[end..].starts_with(ending.as_str()) {
-                                            read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if node.edge_len == 0 { break; }
-                        loop {
-                            while j < len && bytes[j] < 0x80 && !bytes[j].is_ascii_alphanumeric() {
-                                j += 1;
-                            }
-                            if j >= len { cur_node = TRIE_NONE; break; }
-                            let nb = bytes[j];
-                            if nb < 0x80 {
-                                cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, nb.to_ascii_lowercase());
-                                j += 1;
-                                break;
-                            } else {
-                                let ch = text[j..].chars().next().unwrap();
-                                let clen = ch.len_utf8();
-                                if ch.is_alphanumeric() {
-                                    for &cb in &bytes[j..j + clen] {
-                                        cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
-                                        if cur_node == TRIE_NONE { break; }
-                                    }
-                                    j += clen;
-                                    break;
-                                }
-                                j += clen;
-                            }
-                        }
+            if !prev_alpha && index.trie_root[b as usize] != TRIE_NONE && text.is_char_boundary(i) {
+                let mut cur_node = index.trie_root[b as usize];
+                let ch = text[i..].chars().next().unwrap();
+                if ch.is_alphanumeric() {
+                    let clen = ch.len_utf8();
+                    for &cb in &bytes[i + 1..i + clen] {
+                        cur_node = trie_step(&index.trie_nodes, &index.trie_edge_keys, &index.trie_edge_children, cur_node, cb.to_ascii_lowercase());
+                        if cur_node == TRIE_NONE { break; }
+                    }
+                    if cur_node != TRIE_NONE {
+                        walk_trie_from(text, bytes, &index, selection, i, cur_node, i + clen, false, &mut tail_read, &mut head_read, &mut found);
                     }
                 }
             }
@@ -864,80 +752,43 @@ pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
 #[allow(clippy::too_many_arguments)]
 fn read_name(text: &str, name: Range<usize>, by_shape: &[(usize, Vec<Row>, Vec<Row>)], index: &Index,
     selection: &Selection, tail_read: &mut Vec<(String, Range<usize>)>, head_read: &mut Vec<(String, Range<usize>)>, found: &mut Vec<Named>) {
-    // Hoist name-level properties out of `by_shape` and bound the trailing slice to 128 bytes.
-    let tail_end = crate::text::window_end(text, name.end, 128);
-    let tail_slice = &text[name.end..tail_end];
-    if !selection.roman_pages
-        && !tail_slice.as_bytes()[..tail_slice.len().min(48)]
-            .iter()
-            .any(|&b| b.is_ascii_digit() || b == b'_')
-    {
+    let tail_slice = &text[name.end..crate::text::window_end(text, name.end, 128)];
+    if !selection.roman_pages && !tail_slice.as_bytes()[..tail_slice.len().min(48)].iter().any(|&b| b.is_ascii_digit() || b == b'_') {
         return;
     }
-    let two_digits = tail_slice.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_digit() && b[1].is_ascii_digit());
     let joined = text[..name.end].ends_with('.')
-        && two_digits
-        && text[name.clone()].chars().filter(|character| character.is_alphanumeric()).count() >= 2;
+        && tail_slice.as_bytes().get(..2).is_some_and(|b| b[0].is_ascii_digit() && b[1].is_ascii_digit())
+        && text[name.clone()].chars().filter(|c| c.is_alphanumeric()).count() >= 2;
     let shift = usize::from(joined);
     let padded = joined.then(|| format!(" {tail_slice}"));
     let rest = padded.as_deref().unwrap_or(tail_slice);
-
     let window_start_pos = crate::text::window_start(text, name.start, HEAD_WINDOW);
     let head_slice = &text[window_start_pos..name.start];
-    let head_has_digit = head_slice
-        .as_bytes()
-        .iter()
-        .rev()
-        .take(32)
-        .any(u8::is_ascii_digit);
+    let head_has_digit = head_slice.as_bytes().iter().rev().take(32).any(u8::is_ascii_digit);
 
     for (shape, rows, variations) in by_shape {
         let Some(Shape::Slot { head, head_needs_digit, tail, short }) = index.shapes.get(shape)
             .map(|held| held.get_or_init(|| compile(*shape, selection))) else { continue };
-        // A citation that opens with its name opens at a boundary, as a head does.
-        if head.is_none() && text[..name.start].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
-        // Fast O(1) digit pre-check before invoking head regex.
-        if *head_needs_digit && !head_has_digit { continue; }
-        // Anchored `tail` at byte 0 of `rest` rejects non-citations in O(1) before scanning the 160-byte `head` slice.
+        if (head.is_none() && text[..name.start].ends_with(|c: char| c.is_ascii_alphanumeric()))
+            || (*head_needs_digit && !head_has_digit) { continue; }
         tail_read.clear();
-        let Some((tail_range, short_at_rel)) = tail
-            .capture_into(rest, name.end - shift, tail_read, "__tail")
-            .or_else(|| {
-                tail_read.clear();
-                short
-                    .as_ref()
-                    .and_then(|short| short.capture_into(rest, name.end - shift, tail_read, "__tail"))
-            })
-        else {
-            continue;
-        };
+        let Some((tail_range, short_at_rel)) = tail.capture_into(rest, name.end - shift, tail_read, "__tail")
+            .or_else(|| { tail_read.clear(); short.as_ref()?.capture_into(rest, name.end - shift, tail_read, "__tail") })
+        else { continue };
         if !selection.roman_pages && !arabic(text, tail_read) { continue; }
         head_read.clear();
         let start = match head {
             None => name.start,
             Some(head) => {
                 // Support footnote-digit immediately before bracketed year (`1[1942] 1 D.L.R. 81`).
-                let (matched_range, _) = match head.capture_into(head_slice, window_start_pos, head_read, "__head") {
-                    Some(found) => found,
-                    None => {
-                        head_read.clear();
-                        // Retry from the last `[` or `(` if a digit sits right before it (e.g. `1[1942]`).
-                        let bracket_pos = head_slice.rfind(['[', '(']).filter(|&bp| {
-                            bp > 0 && head_slice.as_bytes()[bp - 1].is_ascii_digit()
-                        });
-                        match bracket_pos.and_then(|bp| {
-                            head.capture_into(&head_slice[bp..], window_start_pos + bp, head_read, "__head")
-                                .map(|(r, s)| (bp + r.start..bp + r.end, s))
-                        }) {
-                            Some(found) => found,
-                            None => continue,
-                        }
-                    }
-                };
-                let matched = matched_range.start;
-                // A head the window's edge, not a boundary, opens.
-                if matched == 0 && text[..window_start_pos].ends_with(|character: char| character.is_ascii_alphanumeric()) { continue; }
-                window_start_pos + matched
+                let Some((matched_range, _)) = head.capture_into(head_slice, window_start_pos, head_read, "__head").or_else(|| {
+                    head_read.clear();
+                    let bp = head_slice.rfind(['[', '(']).filter(|&bp| bp > 0 && head_slice.as_bytes()[bp - 1].is_ascii_digit())?;
+                    head.capture_into(&head_slice[bp..], window_start_pos + bp, head_read, "__head")
+                        .map(|(r, s)| (bp + r.start..bp + r.end, s))
+                }) else { continue };
+                if matched_range.start == 0 && text[..window_start_pos].ends_with(|c: char| c.is_ascii_alphanumeric()) { continue; }
+                window_start_pos + matched_range.start
             }
         };
         if !selection.roman_pages && (!arabic(text, head_read) || !arabic(text, tail_read)) { continue; }
