@@ -4,14 +4,20 @@ use super::{
 };
 use num_bigint::BigUint;
 
-fn strip_signals(text: &str) -> String {
-    let mut value = text.trim().to_owned();
+use std::borrow::Cow;
+
+fn strip_signals(text: &str) -> Cow<'_, str> {
+    let trimmed = text.trim();
+    if SIGNAL.find_screened(trimmed).is_none() {
+        return Cow::Borrowed(trimmed);
+    }
+    let mut value = trimmed.to_owned();
     for _ in 0..3 {
         let stripped = SIGNAL.replace_all(&value, "");
         if stripped == value { break; }
         value = stripped.trim().to_owned();
     }
-    value
+    Cow::Owned(value)
 }
 
 fn short_form(text: &str, kind: &str) -> String {
@@ -27,16 +33,15 @@ fn short_form(text: &str, kind: &str) -> String {
     }
     if crate::short_forms::is_reference(text) {
         if matches(&IBID, text) { return "Ibid".into(); }
-        let value = strip_signals(text);
-        let end = crate::short_forms::supra_position(&value).unwrap_or(value.len());
-        return value[..end].trim_matches([' ', ',', ';', ':', '.']).into();
+        let end = crate::short_forms::supra_position(text).unwrap_or(text.len());
+        return text[..end].trim_matches([' ', ',', ';', ':', '.']).into();
     }
     if matches!(kind, "journal" | "book" | "essay_collection" | "report") {
-        let prefix = if let Some(position) = text.find(['"', '“']) {
+        let (prefix, from_colon) = if let Some(position) = text.find(['"', '“']) {
             let prefix = text[..position].trim_matches([' ', ',']);
-            prefix.rsplit_once(':').map_or(prefix, |(_, tail)| tail.trim())
-        } else { text.split(',').next().unwrap_or(text).trim() };
-        let prefix = strip_signals(prefix);
+            prefix.rsplit_once(':').map_or((prefix, false), |(_, tail)| (tail.trim(), true))
+        } else { (text.split(',').next().unwrap_or(text).trim(), false) };
+        let prefix = if from_colon { strip_signals(prefix) } else { Cow::Borrowed(prefix) };
         return AUTHORS.split(&prefix)
             .filter_map(crate::short_forms::surname).collect::<Vec<_>>().join(" and ");
     }
@@ -264,7 +269,8 @@ pub(super) fn extract_fields_inner(
         "other".to_owned()
     };
     let mut reasons = Vec::new();
-    if embedded_source(&styled, citations) { reasons.push("embedded_second_source"); }
+    let need_embedded = full_fields || !citations.iter().any(|c| c.form == crate::Form::Full);
+    if need_embedded && embedded_source(&styled, citations) { reasons.push("embedded_second_source"); }
     if full_fields {
         if styled.is_empty() { reasons.push("missing_citation_surface"); }
         let bare = bare_citation(&styled, kind, citations);
@@ -272,7 +278,7 @@ pub(super) fn extract_fields_inner(
         SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
             corrected: text.into(), kind: kind.into(), link_candidate: link, pinpoint_fragments: fragments,
             page_pinpoints: pages, bare_citation: bare, short_form: sf,
-            citation_with_style: styled, reasons: reasons.into_iter().map(String::from).collect() }
+            citation_with_style: styled.into_owned(), reasons: reasons.into_iter().map(String::from).collect() }
     } else {
         SourceFields { status: "complete".into(), corrected: String::new(), kind: kind.into(),
             link_candidate: link, pinpoint_fragments: fragments, page_pinpoints: pages,

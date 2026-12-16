@@ -599,7 +599,6 @@ pub(super) fn form_anchors(
             ("cite.my.statute", TRIG_MY_STATUTE, 160, 80),
             ("cite.foreign.civil-court", TRIG_CIVIL_COURT, 64, 64),
             ("cite.ca.securities", TRIG_CA_SEC, 32, 48),
-            ("cite.ca.court-rules", TRIG_CA_RULES, 120, 80),
         ];
         let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(ac, pre, post)) =
             dfa_window_spec(form.id).as_ref()
@@ -613,11 +612,44 @@ pub(super) fn form_anchors(
             SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id)
         {
             run_windowed(value, form, to_windows(value, &trig_hits[bucket], pre, post), &keep)
+        } else if form.id == "cite.ca.court-rules" {
+            let bytes = value.as_bytes();
+            let windows = trig_hits[TRIG_CA_RULES]
+                .iter()
+                .filter_map(|&(s, e)| {
+                    let keep_hit = match &bytes[s..e] {
+                        b"CPR " => bytes[e..(e + 20).min(bytes.len())].iter().any(u8::is_ascii_digit),
+                        b"Rules" => {
+                            let tail = &bytes[e..(e + 120).min(bytes.len())];
+                            has_year_bytes(tail)
+                                || tail.windows(3).any(|w| w[0] == b',' && w[1] == b' ' && matches!(w[2], b'r' | b'R'))
+                                || (tail.contains(&b',') && tail.iter().any(u8::is_ascii_digit))
+                                || bytes[s.saturating_sub(12)..s].ends_with(b"Procedure ")
+                                || bytes[s.saturating_sub(8)..s].ends_with(b"Court ")
+                        }
+                        _ => true,
+                    };
+                    keep_hit.then(|| char_window(value, s, e, 120, 80))
+                })
+                .collect();
+            run_windowed(value, form, windows, &keep)
         } else if form.id == "cite.secondary.law-reform" {
             let bytes = value.as_bytes();
-            let windows = to_windows(value, &trig_hits[TRIG_LAW_REFORM], 48, 160)
-                .into_iter()
-                .filter(|w| bytes[w.clone()].iter().any(u8::is_ascii_digit))
+            let windows = trig_hits[TRIG_LAW_REFORM]
+                .iter()
+                .filter_map(|&(s, e)| {
+                    let w = char_window(value, s, e, 48, 160);
+                    let slice = &bytes[w.clone()];
+                    let ok = match bytes[s] {
+                        b'D' => bytes[e..(e + 8).min(bytes.len())].iter().any(u8::is_ascii_digit),
+                        b'A' if bytes[s + 1] != b'g' && bytes[s + 1] != b's' => slice.iter().any(u8::is_ascii_digit),
+                        b'S' if bytes[s + 1] == b'O' => slice.iter().any(u8::is_ascii_digit),
+                        b'R' if bytes[s + 1] != b'e' || bytes.get(s + 2) == Some(&b'q') => slice.iter().any(u8::is_ascii_digit),
+                        b'B' if bytes[s + 1] == b'u' && bytes.get(s + 2) == Some(&b'd') => slice.iter().any(u8::is_ascii_digit),
+                        _ => slice.contains(&b'(') && has_year_bytes(slice),
+                    };
+                    ok.then_some(w)
+                })
                 .collect();
             run_windowed(value, form, windows, &keep)
         } else {
@@ -934,7 +966,31 @@ pub(super) fn form_anchors(
                 let filtered: Vec<(usize, usize)> = trig_hits[TRIG_ACT_NO]
                     .iter()
                     .copied()
-                    .filter(|&(_, end)| bytes[end..(end + 28).min(bytes.len())].iter().any(u8::is_ascii_digit))
+                    .filter(|&(s, end)| {
+                        let tail = &bytes[end..(end + 28).min(bytes.len())];
+                        if !tail.iter().any(u8::is_ascii_digit) { return false; }
+                        if matches!(bytes[s], b'P' | b'G') && !bytes[s..end].starts_with(b"Proclamation") {
+                            return true;
+                        }
+                        let mut p = usize::from(tail.first() == Some(&b','));
+                        while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                        match tail.get(p) {
+                            Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O')),
+                            Some(b) if b.is_ascii_digit() => {
+                                let d = tail[p..].iter().take_while(|c| c.is_ascii_digit()).count();
+                                let rest = &tail[p + d..];
+                                rest.first() == Some(&b'/') || (matches!(rest.first(), Some(b' ' | b'\t')) && {
+                                    let r = &rest[rest.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
+                                    matches!(r.first(), Some(b'o' | b'O' | b'1' | b'2'))
+                                })
+                            }
+                            Some(b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M') => {
+                                let r = tail[p..].iter().take_while(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M')).count();
+                                matches!(tail.get(p + r), Some(b' ' | b'\t'))
+                            }
+                            _ => false,
+                        }
+                    })
                     .collect();
                 let windows = to_windows(value, &filtered, 1, 32);
                 let mut numbered = run_windowed(value, form, windows, &keep);
@@ -1277,11 +1333,32 @@ pub(super) fn form_anchors(
                         continue;
                     }
                     if anchor.start < prev_end { continue; }
+                    let win_end = crate::text::line_window_end(value, if is_ty { word_end } else { anchor.end }, if is_ty { 32 } else { 48 });
+                    if is_ty {
+                        if !title_year_follows(&value[word_end..win_end]) { continue; }
+                    } else if form.id == "cite.statute.titled" {
+                        let after_noun = &value[word_end..win_end];
+                        let after_comma = after_noun.strip_prefix(',').unwrap_or(after_noun);
+                        let trimmed = after_comma.trim_start();
+                        let quick_ok = match trimmed.as_bytes().first() {
+                            Some(b'[') => trimmed.as_bytes().get(1).is_some_and(u8::is_ascii_uppercase),
+                            Some(b'(') => trimmed.as_bytes().get(1).is_some_and(|&b| b.is_ascii_uppercase() || matches!(b, b't' | b'h' | b'"' | b'\'' | 0xE2)),
+                            Some(b'1' | b'2') if trimmed.as_bytes().get(..4).is_some_and(is_year_bytes) => {
+                                after_comma.len() < after_noun.len()
+                                    || trimmed[4..].trim_start().as_bytes().first().is_some_and(|&b| matches!(b, b'(' | b'['))
+                            }
+                            _ => false,
+                        };
+                        if !quick_ok { continue; }
+                        let tail_re = re_static!(
+                            r#"^(?:,\s*(?:1[6-9]|20)\d{2}\b|(?:,?\s+(?:1[6-9]|20)\d{2})?\s*(?:\[[A-Z][A-Za-z0-9 '\u{2019}-]{0,30}\]|\((?:[A-Z][A-Z0-9]{2,9}(?:\s+(?:Act|Code|Law|Rules|Order|Regulation))?|(?:the\s+|hereinafter\b|hereafter\b|["\u{201c}'\u{2018}])[^()\n]{1,90})\)))"#
+                        );
+                        if !tail_re.is_match(after_noun) { continue; }
+                    }
                     let raw_win_start = crate::text::line_window_start(value, anchor.start, 220).max(prev_end);
                     let mut win_start = value[raw_win_start..anchor.start]
                         .rfind([';', ':', '"', '\u{201c}', '\u{201d}'])
                         .map_or(raw_win_start, |sep| raw_win_start + sep + value[raw_win_start + sep..].chars().next().unwrap().len_utf8());
-                    let win_end = crate::text::line_window_end(value, if is_ty { word_end } else { anchor.end }, if is_ty { 32 } else { 48 });
                     if win_start >= win_end { continue; }
                     if is_ty || form.id == "cite.statute.titled" {
                         // Walk backward over valid statute-title tokens to reject prose ("this Act",
@@ -1338,25 +1415,6 @@ pub(super) fn form_anchors(
                             continue;
                         }
                         win_start += cur;
-                    }
-                    if is_ty {
-                        if !title_year_follows(&value[word_end..win_end]) { continue; }
-                    } else if form.id == "cite.statute.titled" {
-                        // Immediately after the instrument noun, `cite.statute.titled` requires `, YYYY`,
-                        // `[Short]`, `(Term)`, or `YYYY [Short]/(Term)`.
-                        let after_noun = &value[word_end..win_end];
-                        let after_comma = after_noun.strip_prefix(',').unwrap_or(after_noun);
-                        let trimmed = after_comma.trim_start();
-                        let ok = match trimmed.as_bytes().first() {
-                            Some(b'[') => trimmed.as_bytes().get(1).is_some_and(u8::is_ascii_uppercase),
-                            Some(b'(') => trimmed.as_bytes().get(1).is_some_and(|&b| b.is_ascii_uppercase() || matches!(b, b't' | b'h' | b'"' | b'\'' | 0xE2)),
-                            Some(b'1' | b'2') if trimmed.as_bytes().get(..4).is_some_and(is_year_bytes) => {
-                                after_comma.len() < after_noun.len()
-                                    || trimmed[4..].trim_start().as_bytes().first().is_some_and(|&b| matches!(b, b'(' | b'['))
-                            }
-                            _ => false,
-                        };
-                        if !ok { continue; }
                     }
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end]) {
                         shift_match(&mut hit, &mut groups, win_start);

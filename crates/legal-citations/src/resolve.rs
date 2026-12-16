@@ -477,45 +477,55 @@ impl<'a, 't> Resolver<'a, 't> {
         self.name_words[position].get_or_init(|| self.names(position).iter().map(|name| words(name)).collect())
     }
 
-    /// The note a supra's name cites, and the note its number names, where the name is exactly
-    /// one earlier full citation's short form or name and the numbered note cites something else.
-    /// `names` holds each full citation's normalized short forms where it stands in a note, and
-    /// `numbered` the numbers of the notes that hold a full citation.
-    fn name_note_drift(&self, position: usize, names: &[Vec<String>], numbered: &std::collections::HashSet<u64>)
-        -> Option<i64> {
-        let citation = &self.citations[position];
-        let text = written_text(citation);
-        let written = u64::from(citation.fields.note?);
-        let hint = legal_text::fold(&short_forms::supra_hint(text, true));
-        if hint.is_empty() { return None; }
-        let notes = self.notes?;
-        let rank = self.reading_rank(notes);
-        let pos_rank = rank(position);
-        let mut named = self.citations.iter().enumerate().filter(|&(at, _)|
-            rank(at) < pos_rank
-                && names[at].contains(&hint))
-            .filter_map(|(at, _)| self.note_of[at]).map(|note| u64::from(notes[note].number)).collect::<Vec<_>>();
-        named.dedup();
-        let [cited] = named.as_slice() else { return None };
-        (numbered.contains(&written) && *cited != written).then(|| *cited as i64 - written as i64)
-    }
-
     /// How far each supra whose name is exactly one earlier citation's numbers another note than that
     /// citation's: the citation's note less the one written.
     fn renumbering(&self) -> Vec<i64> {
-        if !self.citations.iter().any(|c| c.form == Form::Supra) {
+        let Some(notes) = self.notes else { return Vec::new(); };
+        if !self.citations.iter().any(|c| c.form == Form::Supra && c.fields.note.is_some()) {
             return Vec::new();
         }
-        let noted_full = |at: usize| self.citations[at].form == Form::Full && self.note_of[at].is_some();
-        let names = (0..self.citations.len()).map(|at| if noted_full(at) {
-            let other = &self.citations[at];
-            [other.explicit_short_name.as_deref(), other.short_name.as_deref()].into_iter().flatten()
-                .map(legal_text::fold).collect()
-        } else { Vec::new() }).collect::<Vec<_>>();
-        let numbered = self.notes.map(|notes| (0..self.citations.len()).filter(|&at| noted_full(at))
-            .filter_map(|at| self.note_of[at]).map(|note| u64::from(notes[note].number)).collect()).unwrap_or_default();
-        (0..self.citations.len()).filter(|&at| self.citations[at].form == Form::Supra)
-            .filter_map(|at| self.name_note_drift(at, &names, &numbered)).collect()
+        let rank = self.reading_rank(notes);
+        let mut by_name: HashMap<String, Vec<(usize, u64)>> = HashMap::new();
+        let mut numbered = HashSet::new();
+        for (at, other) in self.citations.iter().enumerate() {
+            if other.form != Form::Full { continue; }
+            let Some(note) = self.note_of[at] else { continue };
+            let note_num = u64::from(notes[note].number);
+            numbered.insert(note_num);
+            for raw in [other.explicit_short_name.as_deref(), other.short_name.as_deref()].into_iter().flatten() {
+                let entry = by_name.entry(legal_text::fold(raw)).or_default();
+                if entry.last().is_none_or(|&(p, _)| p != at) {
+                    entry.push((at, note_num));
+                }
+            }
+        }
+        let mut drifts = Vec::new();
+        for (at, citation) in self.citations.iter().enumerate() {
+            if citation.form != Form::Supra { continue; }
+            let Some(written) = citation.fields.note.map(u64::from) else { continue };
+            if !numbered.contains(&written) { continue; }
+            let hint = legal_text::fold(&short_forms::supra_hint(written_text(citation), true));
+            if hint.is_empty() { continue; }
+            let Some(matches) = by_name.get(&hint) else { continue };
+            let pos_rank = rank(at);
+            let mut cited: Option<u64> = None;
+            let mut unique = true;
+            for &(other, note_num) in matches {
+                if rank(other) < pos_rank {
+                    match cited {
+                        None => cited = Some(note_num),
+                        Some(prev) if prev == note_num => {}
+                        Some(_) => { unique = false; break; }
+                    }
+                }
+            }
+            if unique {
+                if let Some(cited) = cited.filter(|&c| c != written) {
+                    drifts.push(cited as i64 - written as i64);
+                }
+            }
+        }
+        drifts
     }
 
     /// Logical reading-order rank for `position` given `notes`: when any note supplies a body `anchor`,

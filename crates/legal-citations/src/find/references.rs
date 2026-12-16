@@ -265,72 +265,83 @@ impl Occurrences {
         let mut starts = vec![Vec::new(); patterns.len()];
         // Small dictionaries cost more to compile than to search directly.
         // Cap the repeated scans on long documents.
-        if patterns.len() <= 3 || (patterns.len() <= 8 && text.len() <= 32 * 1024) {
-            for (positions, &name) in starts.iter_mut().zip(&patterns) {
-                let search = memchr::memmem::Finder::new(name);
-                if patterns.len() <= 3 {
-                    positions.extend(search.find_iter(text.as_bytes()));
-                } else {
-                    // A later search range can begin inside an earlier match.
-                    let mut at = 0;
-                    while let Some(offset) = search.find(&text.as_bytes()[at..]) {
-                        at += offset;
-                        positions.push(at);
-                        at += 1;
-                    }
-                }
-            }
-        } else if patterns.iter().all(|p| p.len() >= 2 && p.as_bytes()[0].is_ascii_alphanumeric()) {
-            // Zero-build word-start 2-byte-indexed scan: when all patterns begin with ASCII
-            // uppercase (99% of docs), uses portable 8-byte SWAR to jump straight over lowercase
-            // prose, spaces, digits, and punctuation at memory bandwidth.
-            let mut entries: Vec<(u8, u8, u32)> = patterns
-                .iter()
-                .enumerate()
-                .map(|(idx, p)| (p.as_bytes()[0], p.as_bytes()[1], idx as u32))
-                .collect();
-            entries.sort_unstable_by_key(|&(b0, b1, _)| (b0, b1));
-            let mut first_range = [(0u32, 0u32); 256];
-            let mut second_mask = [0u128; 256];
-            let mut flat: Vec<(u8, u32)> = Vec::with_capacity(entries.len());
-            let mut idx = 0usize;
-            while idx < entries.len() {
-                let b0 = entries[idx].0;
-                let lo = flat.len() as u32;
-                let mut mask = 0u128;
-                while idx < entries.len() && entries[idx].0 == b0 {
-                    let b1 = entries[idx].1;
-                    mask |= 1u128 << (b1 & 127);
-                    flat.push((b1, entries[idx].2));
-                    idx += 1;
-                }
-                first_range[b0 as usize] = (lo, flat.len() as u32);
-                second_mask[b0 as usize] = mask;
-            }
+        let search_memmem = |starts: &mut [Vec<usize>], pat_idx: usize, name: &str| {
+            let search = memchr::memmem::Finder::new(name);
             let bytes = text.as_bytes();
-            let last = bytes.len().saturating_sub(1);
-            let all_upper = patterns.iter().all(|p| p.as_bytes()[0].is_ascii_uppercase());
-            let mut check_at = |i: usize| {
-                let b0 = bytes[i];
-                let m = second_mask[b0 as usize];
-                if m != 0 {
-                    let b1 = bytes[i + 1];
-                    if (m & (1u128 << (b1 & 127))) != 0 {
-                        let (lo, hi) = first_range[b0 as usize];
-                        let slice = &flat[lo as usize..hi as usize];
-                        let mut k = slice.partition_point(|&(eb1, _)| eb1 < b1);
-                        while k < slice.len() && slice[k].0 == b1 {
-                            let pat_idx = slice[k].1 as usize;
-                            let p = patterns[pat_idx].as_bytes();
-                            if bytes.get(i..i + p.len()) == Some(p) {
-                                starts[pat_idx].push(i);
+            let mut at = 0;
+            while let Some(offset) = search.find(&bytes[at..]) {
+                at += offset;
+                starts[pat_idx].push(at);
+                at += 1;
+            }
+        };
+        if patterns.len() <= 3 || (patterns.len() <= 8 && text.len() <= 32 * 1024) {
+            for (pat_idx, &name) in patterns.iter().enumerate() {
+                if patterns.len() <= 3 {
+                    starts[pat_idx].extend(memchr::memmem::Finder::new(name).find_iter(text.as_bytes()));
+                } else {
+                    search_memmem(&mut starts, pat_idx, name);
+                }
+            }
+        } else {
+            // Partition into ASCII-uppercase-led patterns (>= 2 bytes, 98%+ of names) and the
+            // remaining lowercase/digit/non-ASCII patterns so a single `"the Act"` or accented
+            // name never disables the 8-byte SWAR uppercase scanner.
+            let mut upper_entries: Vec<(u8, u8, u32)> = Vec::with_capacity(patterns.len());
+            let mut other_idxs: Vec<usize> = Vec::new();
+            for (idx, &p) in patterns.iter().enumerate() {
+                let pb = p.as_bytes();
+                if pb.len() >= 2 && pb[0].is_ascii_uppercase() {
+                    upper_entries.push((pb[0], pb[1], idx as u32));
+                } else {
+                    other_idxs.push(idx);
+                }
+            }
+            if upper_entries.len() <= 3 {
+                for &(_, _, pat_idx) in &upper_entries {
+                    search_memmem(&mut starts, pat_idx as usize, patterns[pat_idx as usize]);
+                }
+            } else {
+                upper_entries.sort_unstable_by_key(|&(b0, b1, _)| (b0, b1));
+                let mut first_range = [(0u32, 0u32); 256];
+                let mut second_mask = [0u128; 256];
+                let mut flat: Vec<(u8, u32)> = Vec::with_capacity(upper_entries.len());
+                let mut idx = 0usize;
+                while idx < upper_entries.len() {
+                    let b0 = upper_entries[idx].0;
+                    let lo = flat.len() as u32;
+                    let mut mask = 0u128;
+                    while idx < upper_entries.len() && upper_entries[idx].0 == b0 {
+                        let b1 = upper_entries[idx].1;
+                        mask |= 1u128 << (b1 & 127);
+                        flat.push((b1, upper_entries[idx].2));
+                        idx += 1;
+                    }
+                    first_range[b0 as usize] = (lo, flat.len() as u32);
+                    second_mask[b0 as usize] = mask;
+                }
+                let bytes = text.as_bytes();
+                let last = bytes.len().saturating_sub(1);
+                let mut check_at = |i: usize| {
+                    let b0 = bytes[i];
+                    let m = second_mask[b0 as usize];
+                    if m != 0 {
+                        let b1 = bytes[i + 1];
+                        if (m & (1u128 << (b1 & 127))) != 0 {
+                            let (lo, hi) = first_range[b0 as usize];
+                            let slice = &flat[lo as usize..hi as usize];
+                            let mut k = slice.partition_point(|&(eb1, _)| eb1 < b1);
+                            while k < slice.len() && slice[k].0 == b1 {
+                                let pat_idx = slice[k].1 as usize;
+                                let p = patterns[pat_idx].as_bytes();
+                                if bytes.get(i..i + p.len()) == Some(p) {
+                                    starts[pat_idx].push(i);
+                                }
+                                k += 1;
                             }
-                            k += 1;
                         }
                     }
-                }
-            };
-            if all_upper {
+                };
                 // Portable 8-byte SWAR detecting ASCII uppercase bytes (0x41..=0x5A) with zero
                 // inter-lane carry: `!chunk & (a + 0x3F..) & !(a + 0x25..) & 0x80..` where `a = chunk & 0x7F..`.
                 let mut i = 0usize;
@@ -357,31 +368,17 @@ impl Occurrences {
                     }
                     i += 1;
                 }
-            } else {
-                let mut i = 0usize;
-                while i < last {
-                    let b0 = bytes[i];
-                    if !b0.is_ascii_alphanumeric() {
-                        i += 1;
-                        while i < last && !bytes[i].is_ascii_alphanumeric() {
-                            i += 1;
-                        }
-                        continue;
-                    }
-                    check_at(i);
-                    i += 1;
-                    while i < last && bytes[i].is_ascii_alphanumeric() {
-                        i += 1;
-                    }
-                }
             }
-        } else {
-            let automaton = aho_corasick::AhoCorasick::builder()
-                .kind(Some(aho_corasick::AhoCorasickKind::ContiguousNFA))
-                .build(&patterns)
-                .expect("name automaton");
-            for matched in automaton.find_overlapping_iter(text) {
-                starts[matched.pattern().as_usize()].push(matched.start());
+            if other_idxs.len() <= 4 {
+                for &pat_idx in &other_idxs {
+                    search_memmem(&mut starts, pat_idx, patterns[pat_idx]);
+                }
+            } else {
+                let other_pats: Vec<&str> = other_idxs.iter().map(|&idx| patterns[idx]).collect();
+                let automaton = aho_corasick::AhoCorasick::new(&other_pats).expect("name automaton");
+                for matched in automaton.find_overlapping_iter(text) {
+                    starts[other_idxs[matched.pattern().as_usize()]].push(matched.start());
+                }
             }
         }
         Self { slots, starts }

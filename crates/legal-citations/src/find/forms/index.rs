@@ -14,9 +14,9 @@ struct Owners {
 struct TriggerDfa {
     ac: aho_corasick::AhoCorasick,
     owners: Vec<Owners>,
-    /// Requirement literals of <= 2 bytes checked via SIMD `memchr`/`memmem` instead of
+    /// Single-byte requirement literals checked via SIMD `memchr` instead of
     /// firing match callbacks on every punctuation byte in the document.
-    short_reqs: Vec<(&'static str, Vec<(usize, u8)>)>,
+    short_reqs: Vec<(u8, Vec<(usize, u8)>)>,
     /// Group bits still required per branch before scanning, and each active form's branches.
     missing: Vec<u8>,
     active_forms: Vec<&'static CitationForm>,
@@ -95,7 +95,10 @@ impl TriggerDfa {
         Self {
             ac,
             owners: patterns.into_values().collect(),
-            short_reqs: short_map.into_iter().collect(),
+            short_reqs: short_map
+                .into_iter()
+                .map(|(word, reqs)| (word.as_bytes()[0], reqs))
+                .collect(),
             missing,
             active_forms: forms,
             branches,
@@ -291,13 +294,8 @@ pub(super) fn scan(
     let bytes = value.as_bytes();
     let st = trigger_dfa(jurisdictions);
     let mut missing = st.missing.clone();
-    for (word, reqs) in &st.short_reqs {
-        let b = word.as_bytes();
-        let present = if b.len() == 1 {
-            memchr::memchr(b[0], bytes).is_some()
-        } else {
-            memchr::memmem::find(bytes, b).is_some()
-        };
+    for &(b, ref reqs) in &st.short_reqs {
+        let present = memchr::memchr(b, bytes).is_some();
         if present {
             for &(branch, bit) in reqs {
                 missing[branch] &= !bit;

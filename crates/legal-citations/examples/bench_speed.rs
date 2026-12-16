@@ -93,14 +93,14 @@ fn main() {
     let json_mode = args.iter().any(|a| a == "--json");
     let (n_s, mb_s, c_s, med_s, best_s) = benchmark("US", &["us"], usize::MAX, 5, Tier::Safe, exclude_restricted);
     let (n_m, mb_m, c_m, med_m, best_m) = benchmark("US", &["us"], usize::MAX, 5, Tier::Moderate, exclude_restricted);
-    let all16 = [
-        "au", "ca", "carib", "hk", "ie", "in", "int", "ke", "my", "ng", "nz", "ph", "sg", "uk",
-        "us", "za",
+    let all23 = [
+        "au", "bd", "ca", "carib", "hk", "ie", "in", "int", "ke", "lk", "mw", "my", "ng", "nir",
+        "nz", "ph", "sct", "sg", "tz", "uk", "us", "vu", "za",
     ];
-    let (n_a, mb_a, c_a, med_a, best_a) = benchmark("all-16-jur", &all16, usize::MAX, 3, Tier::Safe, exclude_restricted);
+    let (n_a, mb_a, c_a, med_a, best_a) = benchmark("all-23-jur", &all23, usize::MAX, 3, Tier::Safe, exclude_restricted);
     if json_mode {
         println!(
-            "{{\"us_safe\":{{\"docs\":{n_s},\"mb\":{mb_s:.4},\"cites\":{c_s},\"median_secs\":{med_s:.5},\"best_secs\":{best_s:.5},\"mb_per_sec\":{:.3}}},\"us_moderate\":{{\"docs\":{n_m},\"mb\":{mb_m:.4},\"cites\":{c_m},\"median_secs\":{med_m:.5},\"best_secs\":{best_m:.5},\"mb_per_sec\":{:.3}}},\"all_16_safe\":{{\"docs\":{n_a},\"mb\":{mb_a:.4},\"cites\":{c_a},\"median_secs\":{med_a:.5},\"best_secs\":{best_a:.5},\"mb_per_sec\":{:.3}}}}}",
+            "{{\"us_safe\":{{\"docs\":{n_s},\"mb\":{mb_s:.4},\"cites\":{c_s},\"median_secs\":{med_s:.5},\"best_secs\":{best_s:.5},\"mb_per_sec\":{:.3}}},\"us_moderate\":{{\"docs\":{n_m},\"mb\":{mb_m:.4},\"cites\":{c_m},\"median_secs\":{med_m:.5},\"best_secs\":{best_m:.5},\"mb_per_sec\":{:.3}}},\"all_23_safe\":{{\"docs\":{n_a},\"mb\":{mb_a:.4},\"cites\":{c_a},\"median_secs\":{med_a:.5},\"best_secs\":{best_a:.5},\"mb_per_sec\":{:.3}}}}}",
             mb_s / med_s,
             mb_m / med_m,
             mb_a / med_a
