@@ -6911,7 +6911,8 @@
     "end": 2009,
     "region": "uk",
     "level": "colr",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/uk/cases/UKHL/{year}/{number}.html"
   },
   {
     "id": "uksc",
@@ -7355,7 +7356,8 @@
     ],
     "region": "uk",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://caselaw.nationalarchives.gov.uk/eat/{year}/{number}"
   },
   {
     "id": "et",
@@ -7378,7 +7380,8 @@
     ],
     "region": "uk-sc",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSIH_{number}.html"
   },
   {
     "id": "csoh",
@@ -7391,7 +7394,8 @@
     ],
     "region": "uk-sc",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSOH_{number}.html"
   },
   {
     "id": "hcjac",
@@ -7404,7 +7408,8 @@
     ],
     "region": "uk-sc",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/scot/cases/ScotHC/{year}/{year}_HCJAC_{number}.html"
   },
   {
     "id": "hcj",
@@ -7427,7 +7432,8 @@
     ],
     "region": "uk-ni",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.bailii.org/nie/cases/NICA/{year}/{number}.html"
   },
   {
     "id": "niqb",
@@ -7441,7 +7447,8 @@
     "end": 2022,
     "region": "uk-ni",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/nie/cases/NIQB/{year}/{number}.html"
   },
   {
     "id": "nikb",
@@ -7452,7 +7459,8 @@
     "start": 2022,
     "region": "uk-ni",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/nie/cases/NIKB/{year}/{number}.html"
   },
   {
     "id": "nich",
@@ -7465,7 +7473,8 @@
     ],
     "region": "uk-ni",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/nie/cases/NICh/{year}/{number}.html"
   },
   {
     "id": "nifam",
@@ -7478,7 +7487,8 @@
     ],
     "region": "uk-ni",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/nie/cases/NIFam/{year}/{number}.html"
   },
   {
     "id": "hca",
@@ -7537,7 +7547,8 @@
     "end": 2021,
     "region": "au",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FamCA/{year}/{number}.html"
   },
   {
     "id": "fcca",
@@ -7552,7 +7563,8 @@
     "end": 2021,
     "region": "au",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FCCA/{year}/{number}.html"
   },
   {
     "id": "aata",
@@ -7566,7 +7578,8 @@
     "end": 2024,
     "region": "au",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/AATA/{year}/{number}.html"
   },
   {
     "id": "nswca",
@@ -7745,7 +7758,8 @@
     ],
     "region": "au-tas",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/tas/TASCCA/{year}/{number}.html"
   },
   {
     "id": "actca",
@@ -7857,7 +7871,8 @@
     ],
     "region": "nz",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.nzlii.org/nz/cases/NZDC/{year}/{number}.html"
   },
   {
     "id": "nzfc",
@@ -7870,7 +7885,8 @@
     ],
     "region": "nz",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.nzlii.org/nz/cases/NZFC/{year}/{number}.html"
   },
   {
     "id": "icj",
@@ -7923,7 +7939,8 @@
     "evidence": "https://www.judiciaryni.uk/files/judiciaryni/decisions/Queen%20v%20Jason%20Peter%20Balandowitz.pdf",
     "region": "uk-ni",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.bailii.org/nie/cases/NICC/{year}/{number}.html"
   },
   {
     "id": "iesc",
@@ -7982,7 +7999,8 @@
     "evidence": "https://employmentcourt.govt.nz/judgments/decisions/",
     "region": "nz",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.nzlii.org/nz/cases/NZEmpC/{year}/{number}.html"
   },
   {
     "id": "nzenvc",
@@ -7996,7 +8014,8 @@
     "evidence": "https://www.environmentcourt.govt.nz/cases-online/",
     "region": "nz",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.nzlii.org/nz/cases/NZEnvC/{year}/{number}.html"
   },
   {
     "id": "nzera",
@@ -8010,7 +8029,8 @@
     "evidence": "https://determinations.era.govt.nz/determination/view/21245",
     "region": "nz",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.nzlii.org/nz/cases/NZERA/{year}/{number}.html"
   },
   {
     "id": "sgca",
@@ -8024,7 +8044,8 @@
     "evidence": "https://www.judiciary.gov.sg/docs/default-source/amendments-docs/2012/supreme_court_amendment_no-_3_of_2012.pdf",
     "region": "sg",
     "level": "colr",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGCA_{number}"
   },
   {
     "id": "sghc",
@@ -8038,7 +8059,8 @@
     "evidence": "https://www.judiciary.gov.sg/docs/default-source/amendments-docs/2012/supreme_court_amendment_no-_3_of_2012.pdf",
     "region": "sg",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGHC_{number}"
   },
   {
     "id": "hkcfa",
@@ -8129,7 +8151,8 @@
     "end": 2021,
     "region": "au",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FamCAFC/{year}/{number}.html"
   },
   {
     "id": "fedcfamc1a",
@@ -8144,7 +8167,8 @@
     "start": 2021,
     "region": "au",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FedCFamC1A/{year}/{number}.html"
   },
   {
     "id": "fedcfamc1f",
@@ -8159,7 +8183,8 @@
     "start": 2021,
     "region": "au",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FedCFamC1F/{year}/{number}.html"
   },
   {
     "id": "fedcfamc2f",
@@ -8174,7 +8199,8 @@
     "start": 2021,
     "region": "au",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FedCFamC2F/{year}/{number}.html"
   },
   {
     "id": "fedcfamc2g",
@@ -8189,7 +8215,8 @@
     "start": 2021,
     "region": "au",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FedCFamC2G/{year}/{number}.html"
   },
   {
     "id": "fmca",
@@ -8233,7 +8260,8 @@
     "evidence": "https://www.caselaw.nsw.gov.au/about",
     "region": "au-nsw",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWLEC/{year}/{number}.html"
   },
   {
     "id": "nswdc",
@@ -8247,7 +8275,8 @@
     "evidence": "https://www.caselaw.nsw.gov.au/about",
     "region": "au-nsw",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWDC/{year}/{number}.html"
   },
   {
     "id": "nswcatap",
@@ -8261,7 +8290,8 @@
     "evidence": "https://www.caselaw.nsw.gov.au/about",
     "region": "au-nsw",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWCATAP/{year}/{number}.html"
   },
   {
     "id": "vcc",
@@ -8275,7 +8305,8 @@
     "evidence": "https://www.countycourt.vic.gov.au/files/documents/2024-09/judgment-smit-v-state-victoria.pdf",
     "region": "au-vic",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/vic/VCC/{year}/{number}.html"
   },
   {
     "id": "vcat",
@@ -8289,7 +8320,8 @@
     "evidence": "https://www.vcat.vic.gov.au/media/195/download",
     "region": "au-vic",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/vic/VCAT/{year}/{number}.html"
   },
   {
     "id": "qdc",
@@ -8303,7 +8335,8 @@
     "evidence": "https://www.queenslandjudgments.com.au/caselaw/qdc",
     "region": "au-qld",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/qld/QDC/{year}/{number}.html"
   },
   {
     "id": "qcat",
@@ -8317,7 +8350,8 @@
     "evidence": "https://www.queenslandjudgments.com.au/caselaw/qcat",
     "region": "au-qld",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/qld/QCAT/{year}/{number}.html"
   },
   {
     "id": "wadc",
@@ -8331,7 +8365,8 @@
     "evidence": "https://www.legalaid.wa.gov.au/sites/default/files/inline-files/What%27s%20New%20Weekly%20Alert%2001%20November%202024.pdf",
     "region": "au-wa",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/wa/WADC/{year}/{number}.html"
   },
   {
     "id": "sascfc",
@@ -8346,7 +8381,8 @@
     "end": 2020,
     "region": "au-sa",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/sa/SASCFC/{year}/{number}.html"
   },
   {
     "id": "sadc",
@@ -8360,7 +8396,8 @@
     "evidence": "https://www.courts.sa.gov.au/wp-content/uploads/wp-download-manager-files/documents/bench%20books/South%20Australian%20Criminal%20Trials%20Bench%20Book.pdf",
     "region": "au-sa",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/sa/SADC/{year}/{number}.html"
   },
   {
     "id": "tasfc",
@@ -8375,7 +8412,8 @@
     "start": 2010,
     "region": "au-tas",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/tas/TASFC/{year}/{number}.html"
   },
   {
     "id": "ewfc-b",
@@ -8869,7 +8907,8 @@
     ],
     "region": "sg",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGHCI_{number}"
   },
   {
     "id": "sghca",
@@ -8991,7 +9030,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAECGHC/{year}/{number}.html"
   },
   {
     "id": "zafshc",
@@ -9004,7 +9044,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZAFSHC/{year}/{number}.html"
   },
   {
     "id": "zalac",
@@ -9017,7 +9058,8 @@
     ],
     "region": "za",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "caselaw": "https://www.saflii.org/za/cases/ZALAC/{year}/{number}.html"
   },
   {
     "id": "zalcjhb",
@@ -9030,7 +9072,8 @@
     ],
     "region": "za",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.saflii.org/za/cases/ZALCJHB/{year}/{number}.html"
   },
   {
     "id": "hkdc",
@@ -9043,7 +9086,8 @@
     ],
     "region": "hk",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.hklii.hk/en/cases/hkdc/{year}/{number}"
   },
   {
     "id": "hkfc",
@@ -9056,7 +9100,8 @@
     ],
     "region": "hk",
     "level": "ljc",
-    "type": "trial"
+    "type": "trial",
+    "caselaw": "https://www.hklii.hk/en/cases/hkfc/{year}/{number}"
   },
   {
     "id": "hkld",
@@ -9069,7 +9114,8 @@
     ],
     "region": "hk",
     "level": "tribunal",
-    "type": "tribunal"
+    "type": "tribunal",
+    "caselaw": "https://www.hklii.hk/en/cases/hkld/{year}/{number}"
   },
   {
     "id": "kesc",

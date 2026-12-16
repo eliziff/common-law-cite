@@ -5,11 +5,35 @@ use crate::model::Authority;
 use crate::text::four_digit_year;
 use legal_text::fold;
 
-/// legislation.gov.uk for a UK public general Act: `/ukpga/1998/42` by
-/// calendar year (1963 on) or `/ukpga/Vict/30-31/3` by regnal year.
+/// legislation.gov.uk for UK & devolved legislation:
+/// - UK public general Acts: `/ukpga/1998/42` (1963+) or `/ukpga/Vict/30-31/3`
+/// - UK & Scottish Statutory Instruments: `SI 2020/1` → `/uksi/2020/1`, `SSI 2020/1` → `/ssi/2020/1`
+/// - Devolved Acts: `2020 asp 1` → `/asp/2020/1`, `2020 asc 1` → `/asc/2020/1`, `2016 anaw 1` → `/anaw/2016/1`
 pub fn legislation_gov_uk(citation: &Citation) -> Option<String> {
-    if citation.form != Form::Full || !matches!(citation.authority, Authority::Statute | Authority::Constitution) {
+    if citation.form != Form::Full
+        || !matches!(
+            citation.authority,
+            Authority::Statute | Authority::Constitution | Authority::Regulation
+        )
+    {
         return None;
+    }
+    let span = citation.span.text.trim();
+    if let Some(cap) = crate::text::re_static!(r"(?i)^(SI|SSI)\s+(\d{4})/(\d+)$").captures(span) {
+        let path = if cap[1].eq_ignore_ascii_case("ssi") { "ssi" } else { "uksi" };
+        let year: u32 = cap[2].parse().ok()?;
+        let num = crate::text::plain_number(&cap[3]);
+        if year >= 1948 && !num.is_empty() {
+            return Some(format!("https://www.legislation.gov.uk/{path}/{year}/{num}"));
+        }
+    }
+    if let Some(cap) = crate::text::re_static!(r"(?i)^(\d{4})\s+(asp|asc|anaw)\s+(\d+)$").captures(span) {
+        let year: u32 = cap[1].parse().ok()?;
+        let kind = cap[2].to_ascii_lowercase();
+        let num = crate::text::plain_number(&cap[3]);
+        if year >= 1999 && !num.is_empty() {
+            return Some(format!("https://www.legislation.gov.uk/{kind}/{year}/{num}"));
+        }
     }
     let jurisdiction = citation.jurisdiction.as_deref()?;
     if jurisdiction != "uk" {

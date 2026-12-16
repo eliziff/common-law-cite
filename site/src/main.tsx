@@ -308,9 +308,11 @@ function AuthoritiesDemo() {
                 <HelpPopover label="About the links" icon={Info}>
                   <span className="block">
                     Links are generated only where a deterministic public URL recipe is known:
-                    Canada (CanLII, Justice Laws), US (CourtListener, Cornell LII U.S.C., eCFR), UK
-                    (Find Case Law, legislation.gov.uk), Australia (AustLII), New Zealand (NZLII),
-                    South Africa (SAFLII), Hong Kong (HKLII), and Ireland (BAILII).
+                    Canada (CanLII, Justice Laws), US (CourtListener, Cornell LII U.S.C., eCFR), UK,
+                    Scotland & Northern Ireland (Find Case Law, legislation.gov.uk, BAILII),
+                    Australia (AustLII), New Zealand (NZLII), South Africa (SAFLII), Hong Kong
+                    (HKLII, e-Legislation), Singapore (eLitigation), Ireland (BAILII), and EU
+                    (EUR-Lex).
                   </span>
                   <span className="mt-2 block">
                     Everything runs locally in WebAssembly. No text leaves your browser.

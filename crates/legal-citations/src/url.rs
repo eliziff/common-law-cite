@@ -347,36 +347,115 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
             return Some(page);
         }
     }
-    match citation.format? {
-        Format::Neutral | Format::CanLii => {
+    match citation.format {
+        Some(Format::Neutral | Format::CanLii) => {
             #[cfg(feature = "canada")]
             if decision { found = canlii_case(citation, language); }
             found.or_else(|| caselaw(citation))
         }
-        Format::Reporter => {
+        Some(Format::Reporter) => {
             #[cfg(feature = "us")]
             { found = courtlistener(citation); }
             found
         }
-        Format::StatuteVolume | Format::RegulationSeries => {
+        Some(Format::Database) => eu_ecli(citation),
+        Some(Format::StatuteVolume | Format::RegulationSeries) => {
             #[cfg(feature = "canada")]
             { found = canlii_legislation(citation).or_else(|| justice_laws(citation, language)); }
             #[cfg(feature = "uk")]
             { found = found.or_else(|| legislation_gov_uk(citation)); }
-            found
+            found.or_else(|| hk_elegislation(citation))
         }
-        Format::Code => {
+        Some(Format::Code) => {
             #[cfg(feature = "us")]
             { found = us_code(citation); }
             found
         }
-        Format::Url => citation
+        Some(Format::Url) => citation
             .fields
             .url
             .clone()
             .filter(|url| url.starts_with("https://") || url.starts_with("http://")),
+        None => {
+            #[cfg(feature = "uk")]
+            { found = legislation_gov_uk(citation); }
+            found.or_else(|| eu_eli(citation))
+        }
         _ => None,
     }
+}
+
+/// Official EUR-Lex ELI for EU Regulations, Directives, and Decisions (`Regulation (EU) 2016/679`).
+pub fn eu_eli(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.is_ambiguous() {
+        return None;
+    }
+    let series = citation.fields.series.as_deref()?.trim();
+    let lower = series.to_ascii_lowercase();
+    let kind = if lower.starts_with("regulation (eu") || lower.starts_with("regulation (ec") || lower.starts_with("regulation (eec") {
+        "reg"
+    } else if lower.starts_with("directive (eu") || lower.starts_with("directive (ec") || lower.starts_with("directive (eec") {
+        "dir"
+    } else if lower.starts_with("decision (eu") || lower.starts_with("decision (ec") {
+        "dec"
+    } else {
+        return None;
+    };
+    let num_pair = citation.fields.number.as_deref()?.trim();
+    let (a, b) = num_pair.split_once('/')?;
+    if !a.chars().all(|c| c.is_ascii_digit()) || !b.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    // Modern EU numbering is YYYY/N (e.g. 2016/679); older EC numbering is N/YYYY (e.g. 95/46 or 44/2001).
+    let (year, num) = if a.len() == 4 {
+        (a, crate::text::plain_number(b))
+    } else if b.len() == 4 {
+        (b, crate::text::plain_number(a))
+    } else {
+        return None;
+    };
+    if num.is_empty() {
+        return None;
+    }
+    Some(format!("https://eur-lex.europa.eu/eli/{kind}/{year}/{num}/oj"))
+}
+
+/// Official EUR-Lex ECLI lookup for CJEU / General Court / Civil Service Tribunal judgments (`ECLI:EU:C:2020:559`).
+pub fn eu_ecli(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.format != Some(Format::Database) {
+        return None;
+    }
+    if !citation.fields.reporter.as_deref().is_some_and(|r| r.eq_ignore_ascii_case("ECLI")) {
+        return None;
+    }
+    let raw = citation.fields.number.as_deref()?.trim();
+    let ecli = raw.strip_prefix("ECLI:").or_else(|| raw.strip_prefix("ecli:")).unwrap_or(raw);
+    let mut parts = ecli.split(':');
+    let (Some("EU"), Some(court @ ("C" | "T" | "F")), Some(year), Some(num), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return None;
+    };
+    if year.len() != 4 || !year.chars().all(|c| c.is_ascii_digit()) || num.is_empty() || !num.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some(format!("https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:{court}:{year}:{num}"))
+}
+
+/// Official Hong Kong e-Legislation (`Cap. 32` → `https://www.elegislation.gov.hk/hk/cap32`),
+/// emitted ONLY when jurisdiction is explicitly Hong Kong (`hk`) so `Cap.` in other Commonwealth countries is never mislinked.
+pub fn hk_elegislation(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.jurisdiction.as_deref() != Some("hk") {
+        return None;
+    }
+    if !citation.fields.series.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("Cap") || s.eq_ignore_ascii_case("Cap.")) {
+        return None;
+    }
+    let ch = citation.fields.chapter.as_deref()?.trim();
+    if ch.is_empty() || !ch.bytes().all(|b| b.is_ascii_alphanumeric()) || !ch.as_bytes()[0].is_ascii_digit() {
+        return None;
+    }
+    Some(format!("https://www.elegislation.gov.hk/hk/cap{}", ch.to_ascii_lowercase()))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).

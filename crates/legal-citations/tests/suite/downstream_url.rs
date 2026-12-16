@@ -347,9 +347,9 @@ fn uk_find_case_law() {
     assert_eq!(link("Smith v Jones [2019] EWHC 123 (Ch)"), fcl("ewhc/ch/2019/123"));
     assert_eq!(link("Smith v Jones [2016] EWHC 7 (Mercantile)"), fcl("ewhc/mercantile/2016/7"));
     assert_eq!(link("Brown v Black [2019] UKUT 10 (LC)"), fcl("ukut/lc/2019/10"));
-    // EWHC without its division, House of Lords, lettered family series: abstain.
+    // EWHC without its division, lettered family series: abstain; UKHL resolves to BAILII.
     assert_eq!(link("[2019] EWHC 123"), None);
-    assert_eq!(link("[2005] UKHL 1"), None);
+    assert_eq!(link("[2005] UKHL 1"), Some("https://www.bailii.org/uk/cases/UKHL/2005/1.html".into()));
     assert_eq!(link("[2020] EWFC 12 (B)"), None);
 }
 
@@ -426,5 +426,53 @@ fn commonwealth_caselaw_urls() {
     assert_eq!(
         text_link("29 C.F.R. § 1910.1200").as_deref(),
         Some("https://www.ecfr.gov/current/title-29/section-1910.1200")
+    );
+    assert_eq!(
+        text_link("Spandeck [2020] SGCA 1").as_deref(),
+        Some("https://www.elitigation.sg/gd/s/2020_SGCA_1")
+    );
+    assert_eq!(
+        text_link("Case [2020] SGHC(I) 1").as_deref(),
+        Some("https://www.elitigation.sg/gd/s/2020_SGHCI_1")
+    );
+    assert_eq!(
+        text_link("Opinion [2020] CSIH 1").as_deref(),
+        Some("https://www.bailii.org/scot/cases/ScotCS/2020/2020_CSIH_1.html")
+    );
+    assert_eq!(
+        text_link("Appeal [2020] NICA 1").as_deref(),
+        Some("https://www.bailii.org/nie/cases/NICA/2020/1.html")
+    );
+    assert_eq!(
+        text_link("SI 2020/1").as_deref(),
+        Some("https://www.legislation.gov.uk/uksi/2020/1")
+    );
+    assert_eq!(
+        text_link("SSI 2020/1").as_deref(),
+        Some("https://www.legislation.gov.uk/ssi/2020/1")
+    );
+    assert_eq!(
+        text_link("Regulation (EU) 2016/679").as_deref(),
+        Some("https://eur-lex.europa.eu/eli/reg/2016/679/oj")
+    );
+    assert_eq!(
+        text_link("Directive (EU) 2019/790").as_deref(),
+        Some("https://eur-lex.europa.eu/eli/dir/2019/790/oj")
+    );
+    assert_eq!(
+        text_link("ECLI:EU:C:2020:559").as_deref(),
+        Some("https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:C:2020:559")
+    );
+    // Bare Cap. without HK jurisdiction must abstain so other Commonwealth jurisdictions are not mislinked.
+    assert_eq!(text_link("Cap. 32"), None);
+    let hk_opts = legal_citations::Options {
+        jurisdictions: Some(vec!["hk".into()]),
+        jurisdiction_priority: vec!["hk".into()],
+        ..Default::default()
+    };
+    let hk_cites = legal_citations::extract("Companies Ordinance (Cap. 32)", &hk_opts);
+    assert_eq!(
+        hk_cites.iter().find_map(|c| legal_citations::url::url(c, Language::En)).as_deref(),
+        Some("https://www.elegislation.gov.hk/hk/cap32")
     );
 }

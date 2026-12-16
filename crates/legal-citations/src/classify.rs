@@ -373,6 +373,12 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
             reading.fields.day = reading.fields.day.or(date.day);
         }
     }
+    if reading.reason == "cap_statute_grammar"
+        && reading.jurisdiction.is_none()
+        && options.jurisdiction_priority.first().map(String::as_str) == Some("hk")
+    {
+        reading.jurisdiction = Some("hk".to_owned());
+    }
     let court = resolve(&mut reading, citation, options);
     if let Some(authority) = reading.authority {
         citation.authority = authority;
