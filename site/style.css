@@ -9,7 +9,7 @@
 body { margin: 0; background: #f8f7f4; color: #262425; font: 15px "Segoe UI", sans-serif }
 .wrap { width: min(1240px, 92%); margin: auto }
 header { background: white; border-bottom: 1px solid var(--line) }
-header .wrap, .brand, a, .privacy, button, .intro, .toolbar, h2, .actions, .samples, .foot, .legend {
+header .wrap, .brand, a, .privacy, button, .intro, .toolbar, h2, .actions, .foot, .legend {
   display: flex; align-items: center; gap: 8px;
 }
 header .wrap { height: 74px; gap: 23px; font-size: 14px }
@@ -42,11 +42,7 @@ h2 svg { color: var(--wine); width: 21px; height: 21px }
 .source { display: flex; flex-direction: column }
 .results { max-height: max(595px, 80vh); overflow: auto }
 .results .toolbar { position: sticky; top: 0; background: white; z-index: 1 }
-.samples, .foot { color: var(--muted); font-size: 13px; height: 49px }
-.samples { padding: 0 22px; border-bottom: 1px solid var(--line); gap: 5px; background: #fcfbfa }
-.samples button { padding: 4px 11px; font-size: 13px; border: 1px solid transparent }
-.samples button:first-child { margin-left: 6px }
-.samples [aria-pressed=true] { color: var(--wine); background: #f7ecee; border-color: #ebd5da }
+.foot { color: var(--muted); font-size: 13px; height: 43px; border-top: 1px solid var(--line); border-bottom: none }
 .editor { flex: 1; min-height: 370px; position: relative }
 textarea, #marks {
   position: absolute; inset: 0; margin: 0; border: none; width: 100%; height: 100%; resize: none;
@@ -57,7 +53,6 @@ textarea:focus { outline-offset: -2px }
 #marks { color: transparent; pointer-events: none; scrollbar-color: transparent transparent }
 mark, .legend:before { color: transparent; background: var(--mark); border-radius: 3px }
 .legend:before { content: ""; width: 14px; height: 12px }
-.foot { height: 43px; border-top: 1px solid var(--line); border-bottom: none }
 .actions { position: relative; gap: 0; color: white }
 .actions > button { background: var(--wine); height: 38px; padding: 0 14px; border-radius: 7px 0 0 7px }
 .actions > button:hover { color: white; background: #672033 }
@@ -91,7 +86,7 @@ tbody:last-child tr:last-child td { border: none }
   .results .toolbar { border-radius: 13px 13px 0 0 }
   label { flex: 1; min-width: 0 }
   select { width: 100%; padding: 0 4px }
-  .toolbar, .foot, .samples { padding: 0 12px }
+  .toolbar, .foot { padding: 0 12px }
   .toolbar { height: 60px }
   h2 { font-size: 16px; gap: 5px }
   .actions > button, #options { padding: 0 8px; font-size: 13px }

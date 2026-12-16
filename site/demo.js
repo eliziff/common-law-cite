@@ -1,23 +1,5 @@
 import { init, api } from "./wasm/index.js";
 
-const samples = [
-  `The applicant seeks to exclude the evidence from the search. In R v Grant, 2009 SCC 32 at para 71, the Court set out three factors that guide this inquiry.
-
-In R v Harrison, 2009 SCC 34 at para 22, the Court considered a similar roadside stop. The officer here also lacked grounds to detain the driver. See R v Mann, 2004 SCC 52 at para 34.
-
-The search of the phone raises a separate issue under the Canadian Charter of Rights and Freedoms. In R v Fearon, 2014 SCC 77 at para 83, the Court set limits on such searches.
-
-The Crown relies on the Criminal Code, RSC 1985, c C-46, s 495. Applying R v Grant, 2009 SCC 32, the evidence should be excluded.`,
-
-  `The warrant did not authorize a search of the phone. See Riley v. California, 573 U.S. 373, 134 S. Ct. 2473 (2014). The same privacy concerns arise when police obtain location data. Carpenter v. United States, 585 U.S. 296 (2018).
-
-The plaintiff seeks damages under 42 U.S.C. § 1983. The city disputes whether an official policy caused the violation. See Monell v. Department of Social Services, 436 U.S. 658 (1978).`,
-
-  `The claimant challenges the scale of the court fees. In R (UNISON) v Lord Chancellor [2017] UKSC 51, the Court considered whether the fees prevented access to justice.
-
-The claimant also relies on the Human Rights Act 1998. On proportionality, see Bank Mellat v HM Treasury [2013] UKSC 39 at [20].`
-];
-
 const $ = selector => document.querySelector(selector);
 const brief = $("#brief");
 const marks = $("#marks");
@@ -25,7 +7,6 @@ const table = $("table");
 const status = $("#status");
 const options = $("#options");
 const formats = $("#formats");
-const buttons = document.querySelectorAll(".samples button");
 const groups = {
   Cases: ["case"],
   Legislation: ["statute", "regulation", "constitution", "court_rule", "bill"],
@@ -114,13 +95,11 @@ function render(rows) {
 }
 
 let ready = false;
-let sample = -1;
 let timer;
 let rows = [];
 function update() {
   clearTimeout(timer);
   const text = brief.value;
-  buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === sample));
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   $("#words").textContent = words.toLocaleString() + (words === 1 ? " word" : " words");
   $("#reset").disabled = !text;
@@ -130,7 +109,7 @@ function update() {
   $("#total").textContent = "";
   toggle(false);
   if (!ready) return;
-  status.textContent = words ? "Finding authorities…" : "Paste text or choose a sample to see authorities.";
+  status.textContent = words ? "Finding authorities…" : "Paste text to extract its authorities.";
   if (!words) return;
   timer = setTimeout(() => {
     try {
@@ -142,19 +121,11 @@ function update() {
     } catch (error) {
       status.textContent = "Could not extract authorities. " + error.message;
     }
-  }, sample < 0 ? 160 : 0);
+  }, 160);
 }
 
-function loadSample(i) {
-  sample = i;
-  brief.value = samples[i] ?? "";
-  brief.scrollTop = 0;
-  update();
-}
-buttons.forEach((button, i) => button.onclick = () => loadSample(i));
-$("#reset").onclick = () => { loadSample(-1); brief.focus(); };
-brief.onpaste = () => { if (sample >= 0) brief.select(); };
-brief.oninput = () => { sample = -1; update(); };
+$("#reset").onclick = () => { brief.value = ""; brief.scrollTop = 0; update(); brief.focus(); };
+brief.oninput = update;
 $("#jurisdiction").onchange = $("#style").onchange = update;
 
 function toggle(open) {
@@ -238,7 +209,7 @@ $("#rich").onclick = () => copy("Table");
 $("#markdown").onclick = () => copy("Markdown");
 $("#csv").onclick = () => copy("CSV");
 
-loadSample(0);
+update();
 try {
   await init();
   ready = true;
