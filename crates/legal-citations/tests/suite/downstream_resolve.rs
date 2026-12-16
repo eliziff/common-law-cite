@@ -2634,3 +2634,55 @@ fn round15_note_above_acronym_noun_bracket_ibid_gdpr_callout_and_self_titled_sta
     let ibid = out.iter().find(|c| c.form == legal_citations::Form::Ibid).expect("ibid");
     assert_eq!(ibid.antecedent, None, "must not jump across skipped bracketed notes: {out:#?}");
 }
+
+#[test]
+fn round17_global_cases_statutes_and_fp_guards() {
+    let int_opts = legal_citations::Options {
+        jurisdiction_priority: vec!["int".into()],
+        ..Default::default()
+    };
+    let int_text = concat!(
+        "See Case 85/76, Joined Cases 7 and 9/54, [1998] ECR-SC I-A-495, Series A no. 35, ",
+        "ECHR 2005-IV, ST/AI/1999/16, CCPR/C/50/D/488/1992, and the Rome Statute of the International Criminal Court (1998)."
+    );
+    let out = legal_citations::extract(int_text, &int_opts);
+    for needle in [
+        "Case 85/76",
+        "Joined Cases 7 and 9/54",
+        "[1998] ECR-SC I-A-495",
+        "Series A no. 35",
+        "ECHR 2005-IV",
+        "ST/AI/1999/16",
+        "CCPR/C/50/D/488/1992",
+        "Rome Statute of the International Criminal Court (1998)",
+    ] {
+        assert!(out.iter().any(|c| c.full_span.text.contains(needle) || c.span.text.contains(needle)),
+            "missing {needle:?} in {out:#?}");
+    }
+
+    let sa_opts = legal_citations::Options {
+        jurisdiction_priority: vec!["lk".into(), "bd".into(), "in".into()],
+        ..Default::default()
+    };
+    let sa_text = concat!(
+        "See 2021 SCC Online Del 4023, LEX/BDHC/0174/1989, AIR 2005 Ker.115, ",
+        "S.C. (F/R) Application No. 611/2012, 3BLT(AD)168, and G. N. No. 92 of 2018."
+    );
+    let sa_out = legal_citations::extract(sa_text, &sa_opts);
+    for needle in [
+        "2021 SCC Online Del 4023",
+        "LEX/BDHC/0174/1989",
+        "AIR 2005 Ker.115",
+        "S.C. (F/R) Application No. 611/2012",
+        "3BLT(AD)168",
+        "G. N. No. 92 of 2018",
+    ] {
+        assert!(sa_out.iter().any(|c| c.full_span.text.contains(needle) || c.span.text.contains(needle)),
+            "missing {needle:?} in {sa_out:#?}");
+    }
+
+    // FP guards: plain dates ("22 Apr 2009", "12 Mar 2000"), acronyms ("CAPIC"), and bare "Discussion Paper proposes".
+    let fp_text = "Filed on 22 Apr 2009 and 12 Mar 2000 by CAPIC. The Discussion Paper proposes reforms.";
+    let fp_out = legal_citations::extract(fp_text, &legal_citations::Options::default());
+    assert!(fp_out.is_empty(), "expected zero FPs, got {fp_out:#?}");
+}

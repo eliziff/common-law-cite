@@ -127,7 +127,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     // not establish a citation; the registry or direct alias evidence does.
     let mut additional = Vec::new();
     for span in reporters {
-        if no_report(value, span.clone()) || numbered_on(&value[span.end..]) { continue; }
+        if no_report(value, span.clone()) || month_reporter(&value[span.clone()]) || numbered_on(&value[span.end..]) { continue; }
         let next = anchors.partition_point(|anchor| anchor.span.end <= span.start);
         let overlap = anchors.get_mut(next).filter(|anchor| anchor.span.start < span.end);
         if overlap.as_ref().is_some_and(|anchor| span.start >= anchor.span.start || anchor.span.end > span.end) { continue; }

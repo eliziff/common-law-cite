@@ -935,6 +935,7 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
     let mut ov_sig_docs: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
     let mut ov_sig_samples: HashMap<String, Vec<String>> = HashMap::new();
     let mut ov_by_reason: HashMap<String, usize> = HashMap::new();
+    let mut ov_fp_by_reason: HashMap<String, (usize, Vec<String>)> = HashMap::new();
     let mut ov_total = 0usize;
 
     let pred_field_text = |p: &Citation, field: usize| -> String {
@@ -1040,6 +1041,17 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
                         doc_gold.doc,
                         diff_parts.join("; ")
                     ));
+                }
+            }
+        }
+        for (pi, p) in all_preds.iter().enumerate() {
+            if !ov_used[pi] {
+                let reason = p.reasons.first().cloned().unwrap_or_default();
+                let entry = ov_fp_by_reason.entry(reason).or_default();
+                entry.0 += 1;
+                if entry.1.len() < 6 {
+                    let s: String = p.span.text.chars().take(60).collect();
+                    entry.1.push(format!("{}: {s:?}", doc_gold.doc));
                 }
             }
         }
@@ -1154,6 +1166,12 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
             "  {reason:32} TP={tp:5} FP={fp:4}  ratio={ratio:6.1}:1  P={:.2}%",
             pct(tp, tp + fp)
         );
+    }
+    eprintln!("=== PURE OVERLAP FP BY REASON (sorted by count) ===");
+    let mut ov_fp_rows: Vec<_> = ov_fp_by_reason.into_iter().collect();
+    ov_fp_rows.sort_by_key(|a| std::cmp::Reverse(a.1 .0));
+    for (reason, (count, samples)) in ov_fp_rows.into_iter().take(25) {
+        eprintln!("  {reason:32} ovFP={count:4}  samples={}", samples.join(" | "));
     }
     eprintln!("=== RESOLUTION BY REASON (sorted by wrong, then unanswered) ===");
     let mut res_rows: Vec<_> = res_by_reason.into_iter().collect();

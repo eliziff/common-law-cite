@@ -155,8 +155,8 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         specs.push((TRIG_US_RULE, &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."]));
     }
     specs.push((TRIG_DATABASE, &[
-        "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
-        "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
+        "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "Indlaw", "JE ", "EYB",
+        "REJB", "AZ-", "MANU/", "LEX/", "ECLI:", "eKLR", "G.R.",
     ]));
     specs.push((TRIG_INTL, &[
         "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
@@ -164,7 +164,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
     ]));
     specs.push((TRIG_SUBSIDIARY, &[
-        "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
+        "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "G. N.", "GN ", "GN.", "G.N ", "S.R.O.",
         "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
     ]));
     if has_form("cite.us.code-section") {
@@ -181,11 +181,11 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
         "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
     ]));
-    specs.push((TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation", "President", "P.O.", "P. O.", "Government Notice"]));
+    specs.push((TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation", "Regulation", "President", "P.O.", "P. O.", "Government Notice"]));
     specs.push((TRIG_INSTRUMENT, &[
         "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
         "Bill", "Ordinance", "Measure", "Order", "Convention", "Treaty", "Law",
-        "Charter", "Covenant", "Protocol", "Sanhita", "Adhiniyam",
+        "Charter", "Covenant", "Protocol", "Statute", "Constitution", "Sanhita", "Adhiniyam",
     ]));
     specs.push((TRIG_ED_YR, &[
         " ed, ", " ed., ", " ed. ", " ed (", " ed)", " ed.)",

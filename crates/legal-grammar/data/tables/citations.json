@@ -833,7 +833,7 @@
         "reason": "paper_grammar",
         "linear": true
       },
-      "pattern": "\\((?:[Pp]aper|[Aa]ddress|[Pp]resentation|[Ll]ecture|[Rr]emarks|[Kk]eynote(?:\\s+[Aa]ddress)?|[Ss]peech|[Pp]anel)\\s+(?:delivered|presented|given|prepared)\\s+(?:at|to|for|before)\\s+[^()\\n]{3,200}?(?:1[6-9]|20)\\d{2}\\)|\\b(?:Working|Research|Discussion|Occasional)\\s+[Pp]aper(?:\\s+[Ss]eries)?(?:(?:,\\s*|\\s+)(?:No\\.?\\s*|N[°º]\\s*|#)?[A-Za-z0-9/-]{1,20})?(?:\\s*\\([^()\\n]{0,40}(?:1[6-9]|20)\\d{2}\\))?|\\b(?:Issues|Policy)\\s+[Bb]rief\\s*\\((?:1[6-9]|20)\\d{2}\\)\\s+[A-Z][^;\\n()]{2,80}|\\bStaff\\s+Study\\s+\\d+\\s*\\([^()\\n]{2,80}(?:1[6-9]|20)\\d{2}\\)",
+      "pattern": "\\((?:[Pp]aper|[Aa]ddress|[Pp]resentation|[Ll]ecture|[Rr]emarks|[Kk]eynote(?:\\s+[Aa]ddress)?|[Ss]peech|[Pp]anel)\\s+(?:delivered|presented|given|prepared)\\s+(?:at|to|for|before)\\s+[^()\\n]{3,200}?(?:1[6-9]|20)\\d{2}\\)|\\b(?:Working|Research|Discussion|Occasional)\\s+[Pp]aper(?:\\s+[Ss]eries)?(?:(?:,\\s*|\\s+)(?:No\\.?\\s*|N[°º]\\s*|#)?[A-Za-z]{0,6}[/-]?\\d[A-Za-z0-9/-]{0,14}(?:\\s*\\([^()\\n]{0,40}(?:1[6-9]|20)\\d{2}\\))?|\\s*\\([^()\\n]{0,40}(?:1[6-9]|20)\\d{2}\\))|\\b(?:Issues|Policy)\\s+[Bb]rief\\s*\\((?:1[6-9]|20)\\d{2}\\)\\s+[A-Z][^;\\n()]{2,80}|\\bStaff\\s+Study\\s+\\d+\\s*\\([^()\\n]{2,80}(?:1[6-9]|20)\\d{2}\\)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide's secondary-source forms (papers delivered, working/research/discussion papers, policy briefs, staff studies)."
@@ -1382,7 +1382,7 @@
     {
       "id": "cite.foreign.eu-case",
       "source": {
-        "jurisdictions": ["uk", "ie", "int", "eu"],
+        "jurisdictions": ["uk", "uk-sc", "uk-ni", "ie", "int", "eu"],
         "authority": "case",
         "reason": "foreign_court_grammar",
         "guides": [
@@ -1390,7 +1390,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:{{eu_docket}}|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b{{eu_docket}}(?:\\s*(?:,|and|&)\\s*{{eu_docket}})*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR\\s+(?:I{1,3}[-\\u2011\\u2013])?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:{{eu_docket}}|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b{{eu_docket}}(?:\\s*(?:,|and|&)\\s*{{eu_docket}})*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR(?:[-\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2011\\u2013](?:[AB][-\\u2011\\u2013])?)?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR(?:[-\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2011\\u2013](?:[AB][-\\u2011\\u2013])?)?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European courts' case numbers with their report, ECR pages and ECLI identifiers. A case number counts only as 'Case C-26/99' or with its ECR report, so a court file number such as 'T-1340/70' is not one."
@@ -1461,7 +1461,7 @@
         "authority": "statute",
         "reason": "numbered_statute_grammar"
       },
-      "pattern": "\\b(?:(?:Act|Law|Bill|Decree|Ordinance|Proclamation),?[ \\t]+(?<designation>(?:No\\.?[ \\t]*)?(?:(?<number>\\d{1,4})(?:[ \\t]+(?:of[ \\t]+)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2}))|(?<roman>[IVXLCDM]{1,8})[ \\t]+of[ \\t]+(?<roman_year>(?:18|19|20)\\d{2})))|(?:(?:Acting[ \\t]+)?President['’\u201e]s[ \\t]+Order|P\\.?[ \\t]*O\\.|Government[ \\t]+Notice)[ \\t]+No\\.?[ \\t]*\\d{1,4}(?:[ \\t]+of[ \\t]+|/)(?:18|19|20)\\d{2})\\b",
+      "pattern": "\\b(?:(?:Act|Law|Bill|Decree|Ordinance|Proclamation|Regulation),?[ \\t]+(?<designation>(?:[Nn][Oo]\\.?[ \\t]*)?(?:(?<number>\\d{1,4})(?:[ \\t]+(?:[Oo]f[ \\t]+)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2}))|(?<roman>[IVXLCDM]{1,8})[ \\t]+[Oo]f[ \\t]+(?<roman_year>(?:18|19|20)\\d{2})))|(?:(?:Acting[ \\t]+)?President['’\u201e]s[ \\t]+Order|P\\.?[ \\t]*O\\.|Government[ \\t]+Notice)[ \\t]+(?:[Nn][Oo]\\.?[ \\t]*)?\\d{1,4}(?:[ \\t]+[Oo]f[ \\t]+|/)(?:18|19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Commonwealth judgments cite annual enactments by number and year. The instrument word can stand alone ('Act 66 of 1995') or close the title ('Labour Relations Act 66 of 1995'). Some printed numbers omit 'of'.",
@@ -1502,7 +1502,7 @@
         "reason": "cap_statute_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Cap|CAP)\\.?\\s*(?<chapter>[A-Z]?\\d{1,4}(?:[.:]\\d{1,3})?[A-Z]?|[IVXLCDM]{2,12})(?:\\s*,\\s*R\\.?\\s+(?<rule>\\d{1,3}))?(?:\\s*,?\\s*sub\\.?\\s*leg\\.?\\s+(?<sub_leg>[A-Z0-9]{1,6}))?(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+(?:Rev\\.?\\s*)?[Ee]d\\.?)?|(?:Chap(?:ter)?|cap)\\.?\\s*(?<chap_col>\\d{1,4}:\\d{1,3}[A-Z]?))\\b",
+      "pattern": "\\b(?:(?:Cap|CAP)(?:\\.\\s*|\\s+)(?<chapter>[A-Z]?\\d{1,4}(?:[.:]\\d{1,3})?[A-Z]?|[IVXLCDM]{2,12})(?:\\s*,\\s*R\\.?\\s+(?<rule>\\d{1,3}))?(?:\\s*,?\\s*sub\\.?\\s*leg\\.?\\s+(?<sub_leg>[A-Z0-9]{1,6}))?(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+(?:Rev\\.?\\s*)?[Ee]d\\.?)?|(?:Chap(?:ter)?|cap)(?:\\.\\s*|\\s+)(?<chap_col>\\d{1,4}:\\d{1,3}[A-Z]?))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from Hong Kong and Singapore statute citation practice ('Cap 32', 'Cap. 622', 'Cap 50, 2006 Rev Ed', 'Cap 43, 2020 Rev Ed').",
@@ -2826,7 +2826,7 @@
         "reason": "database_grammar",
         "linear": true
       },
-      "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<service>Carswell[A-Z][A-Za-z]{1,8}|WLNR|WL|(?:U\\.S\\.\\s+(?:(?:Dist\\.|App\\.)\\s+)?)?LEXIS|SCC\\s+OnLine\\s+(?:SC|PC|FC|All|AP|Bom|Cal|Chh|Del|Gau|Goa|Guj|HP|Hyd|J\\s*&\\s*K|Jhar|Kar|Ker|Mad|Mani|Megh|MP|Ori|Pat|P\\s*&\\s*H|Raj|Sikk|Tel|Tri|Utt|NCLAT|NCLT|NGT|SAT|ITAT|CESTAT|CAT|NCDRC|APTEL|CCI|TDSAT))\\s+(?<number>\\d+)\\b|\\[(?<ql_year>(?:19|20)\\d{2})\\]\\s+(?<ql_service>[A-Z](?:\\.?[A-Z]){1,4}\\.?)\\s+[Nn]o\\.?\\s+(?<ql_number>\\d+)\\b|\\bJE\\s+(?<je_number>\\d{2,4}-\\d{1,5})\\b|\\b(?<soquij>EYB|REJB)\\s+(?<soquij_number>(?:19|20)\\d{2}-\\d{1,8})\\b|\\bAZ-(?<azimut_number>\\d{8})\\b|\\bMANU/(?<manu_court>[A-Z]{2,6})/(?<manu_number>\\d{1,6})/(?<manu_year>(?:19|20)\\d{2})\\b|\\b(?<ecli>ECLI:[A-Z]{2}:[A-Z0-9]+:(?<ecli_year>\\d{4}):[A-Z0-9:-]+(?:\\.[A-Z0-9:-]+)*)\\b|\\[(?<eklr_year>(?:19|20)\\d{2})\\]\\s+(?<eklr>eKLR)\\b|(?<ph_gr>\\bG\\.R\\.\\s+Nos?\\.?\\s+(?:L-)?\\d+)\\b",
+      "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<service>Carswell[A-Z][A-Za-z]{1,8}|WLNR|WL|(?:U\\.S\\.\\s+(?:(?:Dist\\.|App\\.)\\s+)?)?LEXIS|(?:SCC\\s*On[Ll]ine|Indlaw)\\s+(?:[A-Z][A-Za-z]{1,8}|[A-Z]\\s*&\\s*[A-Z]))\\s+(?<number>\\d+)\\b|\\[(?<ql_year>(?:19|20)\\d{2})\\]\\s+(?<ql_service>[A-Z](?:\\.?[A-Z]){1,4}\\.?)\\s+[Nn]o\\.?\\s+(?<ql_number>\\d+)\\b|\\bJE\\s+(?<je_number>\\d{2,4}-\\d{1,5})\\b|\\b(?<soquij>EYB|REJB)\\s+(?<soquij_number>(?:19|20)\\d{2}-\\d{1,8})\\b|\\bAZ-(?<azimut_number>\\d{8})\\b|\\b(?:MANU|LEX)/(?<manu_court>[A-Z]{2,8})/(?<manu_number>\\d{1,6})/(?<manu_year>(?:19|20)\\d{2})\\b|\\b(?<ecli>ECLI:[A-Z]{2}:[A-Z0-9]+:(?<ecli_year>\\d{4}):[A-Z0-9:-]+(?:\\.[A-Z0-9:-]+)*)\\b|\\[(?<eklr_year>(?:19|20)\\d{2})\\]\\s+(?<eklr>eKLR)\\b|(?<ph_gr>\\bG\\.R\\.\\s+Nos?\\.?\\s+(?:L-)?\\d+)\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Commercial database and court docket/ECLI identifiers that stand in for a report citation: Westlaw Canada (2019 CarswellOnt 123), Westlaw (2019 WL 123456), Lexis (2019 U.S. Dist. LEXIS 12), Quicklaw ([2019] OJ No 45), SOQUIJ/Azimut, Indian SCC OnLine & Manupatra, European ECLI, Kenya eKLR, and Philippines G.R. No.",
@@ -3883,7 +3883,7 @@
         "reason": "un_document_grammar",
         "linear": true
       },
-      "pattern": "\\b[AES]/(?:RES|CN\\.\\d+|HRC|CONF\\.\\d+|\\d{4})/\\d{1,5}(?:/[A-Za-z0-9.]+)*\\b",
+      "pattern": "\\b(?:[AES]/\\s*(?:RES|CN\\.\\d+|HRC|CONF\\.\\d+|\\d{4})/\\d{1,5}(?:/[A-Za-z0-9.]+)*|ST/(?:AI|SGB|IC)/(?:(?:19|20)\\d{2}/)?\\d{1,5}(?:/[A-Za-z0-9.]+)*|CCPR/C/\\d{1,3}/D/\\d{1,5}/(?:19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: UN document symbols (A/CN.4/532, A/RES/70/1, E/1988/39/Add.1).",
@@ -4333,7 +4333,7 @@
         "reason": "reporter_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:\\d{1,3}\\s*(?:DLR|BLD|BLC|MLR|ADC|CLR)\\s*(?:\\((?:AD|HCD|HC|SC|Spl)\\)\\s*){0,2}\\((?:19|20)\\d{2}\\)\\s*\\d{1,4}|\\d{1,3}(?:DLR|BLD|BLC|MLR)\\((?:AD|HCD|HC|SC|Spl)\\)\\d{1,4}|\\d{1,3}\\s+(?:DLR|BLD|BLC)\\s+(?:AD|HCD)\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+\\(BLR\\)\\s+\\d{1,4})\\b|\\[(?:19|20)\\d{2}\\]\\s+\\d{1,2}\\(\\d{1,2}\\)\\s+MLR\\s+\\d{1,4}\\b|\\((?:19|20)\\d{2}\\)\\s+(?:BLD|DLR|BLC)\\s+\\((?:AD|HCD|Spl)\\)(?:\\s+\\((?:AD|HCD|Spl)\\))?\\s+\\d{1,4}\\b",
+      "pattern": "\\b(?:\\d{1,3}\\s*(?:DLR|BLD|BLC|BLT|MLR|ADC|CLR)\\s*(?:\\((?:AD|HCD|HC|SC|Spl)\\)\\s*){0,2}\\((?:19|20)\\d{2}\\)\\s*\\d{1,4}|\\d{1,3}(?:DLR|BLD|BLC|BLT|MLR)\\((?:AD|HCD|HC|SC|Spl)\\)\\d{1,4}|\\d{1,3}\\s+(?:DLR|BLD|BLC|BLT)\\s+(?:AD|HCD)\\s+\\d{1,4}|\\d{1,3}NLR\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+\\(BLR\\)\\s+\\d{1,4})\\b|\\[(?:19|20)\\d{2}\\]\\s+\\d{1,2}\\(\\d{1,2}\\)\\s+MLR\\s+\\d{1,4}\\b|\\((?:19|20)\\d{2}\\)\\s+(?:BLD|DLR|BLC)\\s+\\((?:AD|HCD|Spl)\\)(?:\\s+\\((?:AD|HCD|Spl)\\))?\\s+\\d{1,4}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: South Asian and Malawian compact/post-reporter-year law reports ('42 DLR (AD) (1990) 171', '39DLR(AD)85', '2012 (BLR) 238', '[1993] 16(1) MLR 472').",
@@ -4625,12 +4625,12 @@
     {
       "id": "cite.foreign.eu-case-extra",
       "source": {
-        "jurisdictions": ["uk", "ie", "int", "eu"],
+        "jurisdictions": ["uk", "uk-sc", "uk-ni", "ie", "int", "eu"],
         "authority": "case",
         "reason": "eu_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|case\\s+{{eu_docket}}|{{eu_docket}}(?:\\s*(?:&|and)\\s*{{eu_docket}})*)",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|\\d{1,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4})*/(?:5[3-9]|[678]\\d)\\b)|[Cc]ase\\s+(?:{{eu_docket}}|\\d{1,4}/(?:5[3-9]|[678]\\d)\\b)|{{eu_docket}}(?:\\s*(?:&|and)\\s*{{eu_docket}})*)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",
@@ -4695,7 +4695,7 @@
         "reason": "international_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]pp\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}/\\d{2}|nos?\\.\\s+\\d{4,6}/\\d{2})(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b",
+      "pattern": "\\b(?:(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]pp\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}/\\d{2}|nos?\\.\\s+\\d{4,6}/\\d{2})(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b|\\b(?:Series\\s+[AB],?\\s+[Nn]os?\\.?\\s+\\d{1,4}|ECHR\\s+(?:19|20)\\d{2}(?:-[IVX]{1,4}|\\s*\\(extracts\\)))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: ECHR and international court Application Numbers ('Application No. 11921/86', 'App No 74025/01', 'no. 42293/98', 'Application Nos. 147/95 and 149/96').",
@@ -4745,7 +4745,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:SC\\.\\d{1,5}/(?:19|20)\\d{2}|SC/(?:HCCA/LA|HC/\\s*LA|SPL/LA|Appeal|FR|Writ)[/\\s]+\\d{1,5}/\\d{2,4}|CA/[A-Z]{1,4}/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|CACV|CACC|FAMV|FACV|FACC)\\s+\\d{1,5}/(?:19|20)\\d{2})\\b",
+      "pattern": "\\b(?:SC\\.\\d{1,5}/(?:19|20)\\d{2}|S\\.?C\\.?(?:/|\\s+)(?:\\((?:C\\.?H\\.?C\\.?|F/?R|Spl\\.?|LA|H\\.?C\\.?C\\.?A\\.?)\\)\\s*|(?:HCCA/LA|HC/\\s*LA|SPL/LA|CHC|FR|Appeal|Writ)(?:[/\\s]+|\\b)\\s*)(?:(?:Appeal|Application|LA\\.?)\\s+)?(?:No\\.?\\s*)?\\d{1,5}[A-Z]?/\\d{2,4}|CA/[A-Z]{1,4}/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|CACV|CACC|FAMV|FACV|FACC)\\s+\\d{1,5}/(?:19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Nigerian, Singapore, and Hong Kong court docket/suit numbers ('SC.5/2015', 'CA/L/123/2018', 'HC/SUM 2488/2018', 'DCCJ 3602/2023').",
@@ -4838,7 +4838,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:Appeal|Case|Application|Misc\\.? Application)|Criminal (?:Appeal|Case)|Confirmation Case|Constitutional Case|Commercial (?:Appeal|Case)|Land (?:Case|Appeal)|Misc(?:ellaneous)?\\.? (?:(?:Civil|Criminal) )?(?:Cause|Application|Appeal)|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|I\\.A\\.|E\\.P\\.|Crl\\.A\\.|CWP\\.?|CA|LPA|W\\.P\\.?|W\\.A\\.?|Review Application)\\s*[Nn][Oo]s?\\.?\\s*|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)\\d{1,6}(?:(?:-|\\s+and\\s+)\\d{1,6})?(?:\\s+of\\s+|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?)\\b",
+      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:Appeal|Case|Application|Misc\\.? Application)|Criminal (?:Appeal|Case|Bail Application)|Administration Appeal|Confirmation Case|Constitutional (?:Case|Reference)|Judicial Review Case|Commercial (?:Appeal|Case)|Land (?:Case|Appeal)|Revision|Misc(?:ellaneous)?\\.? (?:(?:Civil|Criminal) )?(?:Cause|Application|Appeal)|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|I\\.A\\.|E\\.P\\.|Crl\\.A\\.|CWP\\.?|CPLA|CA|LPA|W\\.P\\.?|W\\.A\\.?|Review Application)\\s*(?:[Nn][Oo]s?\\.?|Number)?\\s*|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)\\d{1,6}(?:(?:-|\\s+and\\s+)\\d{1,6})?(?:\\s+[Oo]f\\s+|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?)\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Indian original suits, appeals, applications and writ petitions with a file number and year.",
@@ -4877,7 +4877,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:EMPC\\s+\\d{1,5}/(?:19|20)\\d{2}|WAI\\s+\\d{1,5}|(?:Case\\s+)?CCT\\s+\\d{1,4}/\\d{2,4}|SLP\\s*\\((?:Civil|Crl\\.?)\\)\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2}|Crl\\.?\\s*M\\.?C\\.?\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2})\\b",
+      "pattern": "\\b(?:EMPC\\s+\\d{1,5}/(?:19|20)\\d{2}|WAI\\s+\\d{1,5}|(?:Case\\s+)?CCT\\s+\\d{1,4}/\\d{2,4}|SLP\\s*\\((?:Civil|Crl\\.?|C)\\)\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2}|Crl\\.?\\s*M\\.?C\\.?\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: NZ Employment Court/Waitangi Tribunal, South African Constitutional Court, and Indian SLP/Crl.M.C. dockets ('EMPC 161/2015', 'WAI 2959', 'Case CCT 52/04', 'SLP (Civil) No. 11967 of 2016').",
@@ -4930,12 +4930,12 @@
     {
       "id": "cite.in.reports-extended",
       "source": {
-        "jurisdictions": ["in"],
+        "jurisdictions": ["in", "lk", "bd"],
         "authority": "case",
         "reason": "in_reports_grammar",
         "linear": true
       },
-      "pattern": "(?:\\bA\\.?I\\.?R\\.?\\s+(?:19|20)\\d{2}\\s+(?:Supreme\\s+Court|SC|S\\.C\\.|SCW|Rajasthan|Madras|Patna|Calcutta|Bombay|Delhi|Kerala|Karnataka|Gujarat|Allahabad|Punjab|Haryana|Orissa|Andhra|Gauhati|Mad\\.?|Bom\\.?|Cal\\.?|Ker\\.?|All\\.?|Del\\.?|Pat\\.?|Raj\\.?|Kar\\.?|Guj\\.?|Ori\\.?)\\s+(?:[Pp]age\\s+)?\\d{1,5}|\\b(?:19|20)\\d{2}\\s+(?:\\(\\d{1,2}\\)\\s+(?:SCC|P\\.?L\\.?J\\.?R\\.?|BLJR)|AIR\\s+SCW?|SCC\\s+Online\\s+[A-Z]{2,6}|SCC\\s*\\((?:Cri|Civ|L&S|Tax)\\)|Supp\\s+SCC|LiveLaw\\s*\\([A-Z]{2,6}\\)|Crl\\.?\\s*L\\.?J\\.?)\\s+\\d{1,5}|\\bJT\\s+(?:19|20)\\d{2}\\s*\\(\\d{1,2}\\)\\s*SC\\s*\\d{1,5}|(?:\\((?:18|19|20)\\d{2}\\)\\s+)?\\bI\\.?L\\.?R\\.?\\s+(?:\\((?:18|19|20)\\d{2}\\)\\s+|\\d{1,4}\\s+)?(?:All|Bom|Cal|Mad|Lah|Pat|Rang|Nag|Luck|Cuttack|Cut|Ker|Del|Delhi|Punj|Raj|Kar|Kant|Ori|Assam|HP|MP|AP|East\\s+Pun)\\.?\\s+\\d{1,5})\\b",
+      "pattern": "(?:\\bA\\.?I\\.?R\\.?\\s+(?:19|20)\\d{2}\\s+(?:Supreme\\s+Court|SC|S\\.C\\.|SCW|Rajasthan|Madras|Patna|Calcutta|Bombay|Delhi|Kerala|Karnataka|Gujarat|Allahabad|Punjab|Haryana|Orissa|Andhra|Gauhati|Lahore|Nagpur|Oudh|Rangoon|Assam|Mysore|Mad\\.?|Bom\\.?|Cal\\.?|Ker\\.?|All\\.?|Del\\.?|Pat\\.?|Raj\\.?|Kar\\.?|Guj\\.?|Ori\\.?|M\\.?P\\.?|A\\.?P\\.?|H\\.?P\\.?)\\s*(?:[Pp]age\\s+)?\\d{1,5}|\\b(?:19|20)\\d{2}\\s*(?:\\(\\d{1,2}\\)\\s*(?:SCC|P\\.?L\\.?J\\.?R\\.?|BLJR|ALD|ALT|GLT(?:\\s*\\([A-Z]{2,4}\\))?|Kar\\.?\\s*L\\.?J\\.?|Arb\\.?\\s*LR|All\\s+ER|SLR|ELT|MLJ|KLJ|KLT|BomCR|Mh\\.?L\\.?J\\.?|CTC|GLR|GLH|MPHT|MPLJ|O\\.?L\\.?R\\.?|CLT|D\\.?L\\.?T\\.?|Cr\\.?L\\.?J\\.?)|\\s+(?:AIR\\s+SCW?|SCC\\s*On[Ll]ine\\s+[A-Z]{2,6}|SCC\\s*\\((?:Cri|Civ|L&S|Tax)\\)|Supp\\s+SCC|LiveLaw\\s*\\([A-Z]{2,6}\\)|Crl\\.?\\s*L\\.?J\\.?))\\s*\\d{1,5}(?:\\([A-Z]{2,6}\\))?|\\bJT\\s+(?:19|20)\\d{2}\\s*\\(\\d{1,2}\\)\\s*SC\\s*\\d{1,5}|(?:\\((?:18|19|20)\\d{2}\\)\\s+)?\\bI\\.?L\\.?R\\.?\\s+(?:\\((?:18|19|20)\\d{2}\\)\\s+|\\d{1,4}\\s+)?(?:All|Bom|Cal|Mad|Lah|Pat|Rang|Nag|Luck|Cuttack|Cut|Ker|Del|Delhi|Punj|Raj|Kar|Kant|Ori|Assam|HP|MP|AP|East\\s+Pun)\\.?\\s+\\d{1,5})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Extended Indian reporters ('AIR 1977 Rajasthan 46', 'AIR 2006 Supreme Court 2432', 'AIR 2002 SC page 3652', '2009 (1) SCC 768', '2011 (3) PLJR 547', '2022 SCC Online SC 392', '1974 SCC (Cri) 727', '2023 LiveLaw (SC) 604', 'JT 2013 (3) SC 444').",
@@ -4989,7 +4989,7 @@
         "reason": "commonwealth_subsidiary_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:P\\.?U\\.?\\([AB]\\)\\s*\\d{1,5}/(?:19|20)\\d{2}|G\\.?N\\.?\\s*(?:No\\.?\\s*)?\\d{1,5}(?:\\s+of\\s+|/)(?:19|20)\\d{2}|S\\.?R\\.?O\\.?\\s*(?:No\\.?\\s*)?\\d{1,5}\\s+of\\s+(?:19|20)\\d{2}|L\\.?N\\.?\\s*\\d{1,5}/(?:19|20)\\d{2}|Cap\\.?\\s*[A-Z]?\\s*\\d{1,4}\\s+LFN\\s+(?:19|20)\\d{2}|(?:UNGA|G\\.?A\\.?)\\s+Res\\.?\\s*\\d{1,3}/\\d{1,4}|\\d{1,2}\\s+C\\.?F\\.?R\\.?(?:\\s+(?:Part|Pt\\.?|pt\\.?)\\s+\\d{1,4}|\\s+§\\s*\\d{1,4}(?:\\.\\d+)*))\\b",
+      "pattern": "\\b(?:P\\.?U\\.?\\([AB]\\)\\s*\\d{1,5}/(?:19|20)\\d{2}|G\\.?\\s*N\\.?\\s*(?:[Nn][Oo]\\.?\\s*)?\\d{1,5}(?:\\s+[Oo]f\\s+(?:\\d{1,2}/\\d{1,2}/)?|/)(?:19|20)\\d{2}|S\\.?R\\.?O\\.?\\s*(?:No\\.?\\s*)?\\d{1,5}\\s+of\\s+(?:19|20)\\d{2}|L\\.?N\\.?\\s*\\d{1,5}/(?:19|20)\\d{2}|Cap\\.?\\s*[A-Z]?\\s*\\d{1,4}\\s+LFN\\s+(?:19|20)\\d{2}|(?:UNGA|G\\.?A\\.?)\\s+Res\\.?\\s*\\d{1,3}/\\d{1,4}|\\d{1,2}\\s+C\\.?F\\.?R\\.?(?:\\s+(?:Part|Pt\\.?|pt\\.?)\\s+\\d{1,4}|\\s+§\\s*\\d{1,4}(?:\\.\\d+)*))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Commonwealth subsidiary legislation, LFN caps, UNGA resolutions, and US CFR Parts ('PU(A) 325/2000', 'G.N. 3038 of 1996', 'G.N. 1683/1955', 'S.R.O. No. 4 of 2015', 'LN 154/1970', 'Cap E 14 LFN 2004', 'UNGA Res 57/187', '16 C.F.R. Part 310', '17 C.F.R. Pt. 205').",

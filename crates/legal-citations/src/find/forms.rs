@@ -1476,22 +1476,35 @@ pub(super) fn form_anchors(
     for (bucket, re, win, fam, need_work) in trig_passes {
         scan_trig_regex(value, trig_hits[bucket].iter().copied(), re, win, fam, |s, _| !in_case(s) && (!need_work || has_work_prefix(s, true, true)), &mut found);
     }
-    // Parenthesized-year statutes and chapters, anchored on the same instrument words.
+    // Parenthesized-year statutes, treaties, constitutions, and chapters, anchored on instrument words.
     {
         let bytes = value.as_bytes();
         let mut py_prev = 0usize;
         for anchor in &instruments {
             if anchor.start < py_prev { continue; }
             let word_end = anchor.start + bytes[anchor.start..].iter().take_while(|b| b.is_ascii_alphabetic()).count();
-            let after = &bytes[word_end..(word_end + 12).min(bytes.len())];
-            if !after.contains(&b'(') && !after.windows(2).any(|w| w == b"Ch") { continue; }
-            let w_end = crate::text::line_window_end(value, anchor.end, 24);
-            if let Some(tail_m) = re_static!(r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)").find(&value[anchor.start..w_end]) {
-                let hit_end = anchor.start + tail_m.end();
-                let title_start = statute_style_start_above(value, anchor.start, floors.paragraph_floor(anchor.start).max(py_prev));
-                if title_start < anchor.start && !in_case(title_start) {
+            let word = &value[anchor.start..word_end];
+            let treaty_like = matches!(word, "Statute" | "Convention" | "Treaty" | "Covenant" | "Charter" | "Protocol" | "Constitution");
+            let look = if treaty_like { 96 } else { 12 };
+            let after = &bytes[word_end..(word_end + look).min(bytes.len())];
+            if !after.contains(&b'(') && (treaty_like || !after.windows(2).any(|w| w == b"Ch")) { continue; }
+            let w_end = crate::text::line_window_end(value, anchor.end, if treaty_like { 96 } else { 24 });
+            let tail_m = if treaty_like {
+                re_static!(r"^(?:Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10})?[ \t]+\((?:18|19|20)\d{2}\))")
+                    .captures(&value[anchor.start..w_end])
+                    .map(|c| (c.get(0).unwrap().end(), c.name("of").is_some()))
+            } else {
+                re_static!(r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)")
+                    .find(&value[anchor.start..w_end])
+                    .map(|m| (m.end(), false))
+            };
+            if let Some((m_end, has_of)) = tail_m {
+                let hit_end = anchor.start + m_end;
+                let title_start = statute_style_start_above(value, word_end, floors.paragraph_floor(anchor.start).max(py_prev));
+                if (title_start < anchor.start || has_of) && !in_case(title_start) {
+                    let span_start = title_start.min(anchor.start);
                     py_prev = hit_end;
-                    found.push(Anchor::new(title_start..hit_end, (Authority::Statute, "statute_grammar")));
+                    found.push(Anchor::new(span_start..hit_end, (Authority::Statute, "statute_grammar")));
                 }
             }
         }
