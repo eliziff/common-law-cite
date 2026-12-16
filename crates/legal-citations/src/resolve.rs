@@ -191,15 +191,9 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
     let in_authority_list: std::collections::HashSet<_> = citations.iter()
         .filter(|c| lists.iter().any(|range| range.contains(&c.span.start)))
         .map(|c| c.index).collect();
-    let full_indices: std::collections::HashSet<usize> = citations
-        .iter()
-        .filter(|c| c.form == Form::Full)
-        .map(|c| c.index)
-        .collect();
+    let full_indices: HashSet<usize> = citations.iter().filter(|c| c.form == Form::Full).map(|c| c.index).collect();
     let clustered = authorities::full_clusters(citations, links).into_iter().flat_map(|cluster| {
-        let first = cluster
-            .iter()
-            .copied()
+        let first = cluster.iter().copied()
             .find(|index| full_indices.contains(index) && !in_authority_list.contains(index))
             .or_else(|| cluster.iter().copied().find(|index| full_indices.contains(index)))
             .unwrap_or(cluster[0]);
@@ -208,28 +202,28 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
     let full_authority: Vec<_> = citations.iter().map(|citation|
         clustered.get(&citation.index).copied().unwrap_or_else(|| authority_of_full(citation))).collect();
     let mut authority_members = HashMap::<usize, Vec<usize>>::new();
-    for (position, _) in citations.iter().enumerate().filter(|(_, citation)| citation.form == Form::Full) {
-        authority_members.entry(full_authority[position]).or_default().push(position);
-    }
     let mut history_heads: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut parallel_heads: HashMap<usize, usize> = HashMap::new();
+    let mut ambiguous_indices = HashSet::new();
     for (position, citation) in citations.iter().enumerate() {
+        if citation.form == Form::Full {
+            authority_members.entry(full_authority[position]).or_default().push(position);
+        }
         for item in &citation.history {
             if let Some(target_idx) = item.target {
                 history_heads.entry(target_idx).or_default().push(position);
             }
         }
-    }
-    let history_targets: HashSet<usize> = history_heads.keys().copied().collect();
-    let mut parallel_heads: HashMap<usize, usize> = HashMap::new();
-    for (position, citation) in citations.iter().enumerate() {
         if note_of[position].is_none() {
             if let Some(group) = citation.parallel_group {
                 parallel_heads.entry(group).or_insert(position);
             }
         }
+        if citation.is_ambiguous() {
+            ambiguous_indices.insert(citation.index);
+        }
     }
-    let ambiguous_indices: std::collections::HashSet<usize> = citations.iter()
-        .filter(|c| c.is_ambiguous()).map(|c| c.index).collect();
+    let history_targets: HashSet<usize> = history_heads.keys().copied().collect();
     let note_count = notes.map_or(0, <[_]>::len);
     let mut note_citations = vec![Vec::new(); note_count];
     for (position, &note) in note_of.iter().enumerate() {
@@ -239,18 +233,14 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
     let mut part_note = vec![None; source_parts.len()];
     if let Some(notes) = notes {
         for (part_idx, part) in source_parts.iter().enumerate() {
-            if notes_sorted {
-                if let Some(n) = notes.partition_point(|n| n.start <= part.start).checked_sub(1).filter(|&n| part.end <= notes[n].end) {
-                    note_parts[n].push(part_idx);
-                    part_note[part_idx] = Some(n);
-                }
+            let n = if notes_sorted {
+                notes.partition_point(|n| n.start <= part.start).checked_sub(1).filter(|&n| part.end <= notes[n].end)
             } else {
-                for (n, range) in notes.iter().enumerate() {
-                    if range.start <= part.start && part.end <= range.end {
-                        note_parts[n].push(part_idx);
-                        part_note[part_idx] = Some(n);
-                    }
-                }
+                notes.iter().position(|r| r.start <= part.start && part.end <= r.end)
+            };
+            if let Some(n) = n {
+                note_parts[n].push(part_idx);
+                part_note[part_idx] = Some(n);
             }
         }
     }
@@ -1409,28 +1399,24 @@ impl<'a, 't> Resolver<'a, 't> {
             return (None, reason, None);
         }
         let found_intro = self.named_leg_intros.get(&key).copied().or_else(|| {
-            let mut hit: Option<(usize, usize)> = None;
+            fn pick_unique(mut iter: impl Iterator<Item = (usize, usize)>) -> Option<(usize, usize)> {
+                let first = iter.next()?;
+                iter.all(|(a, _)| a == first.0).then_some(first)
+            }
             if key_words.len() >= 2 {
-                for (existing_key, &pair) in &self.named_leg_intros {
+                pick_unique(self.named_leg_intros.iter().filter_map(|(existing_key, &pair)| {
                     let ew: Vec<&str> = existing_key.split_whitespace().collect();
-                    if ew.len() > key_words.len() && key_words.iter().all(|kw| ew.contains(kw)) {
-                        if hit.is_some_and(|(a, _)| a != pair.0) { return None; }
-                        hit = Some(pair);
-                    }
-                }
+                    (ew.len() > key_words.len() && key_words.iter().all(|kw| ew.contains(kw))).then_some(pair)
+                }))
             } else if key_words.len() == 1 && (3..=8).contains(&key.len()) {
                 let raw = citation.style.as_ref().map_or("", |s| s.text.trim());
-                if raw.bytes().all(|b| b.is_ascii_uppercase()) {
-                    for &pair @ (auth, pos) in self.named_leg_intros.values() {
+                raw.bytes().all(|b| b.is_ascii_uppercase()).then(|| {
+                    pick_unique(self.named_leg_intros.values().copied().filter(|&(_, pos)| {
                         let c = &self.citations[pos];
-                        if acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == raw {
-                            if hit.is_some_and(|(a, _)| a != auth) { return None; }
-                            hit = Some(pair);
-                        }
-                    }
-                }
-            }
-            hit
+                        acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == raw
+                    }))
+                }).flatten()
+            } else { None }
         });
         let Some((first_idx, first_pos)) = found_intro else {
             self.named_leg_intros.insert(key, (citation.index, position));
@@ -1497,14 +1483,8 @@ impl<'a, 't> Resolver<'a, 't> {
             let found = self.local_legislation(position, 120, true, true, false, false, fits);
             return (found, if found.is_some() { "bare_act_legislation" } else { "no_match" });
         }
-        let bare_foundational_key = match ref_noun_clean.as_deref() {
-            Some("constitution") => Some("constitution"),
-            Some("charter") => Some("charter"),
-            Some("convention") => Some("convention"),
-            Some("covenant") => Some("covenant"),
-            Some("treaty") => Some("treaty"),
-            _ => None,
-        };
+        let bare_foundational_key = ["constitution", "charter", "convention", "covenant", "treaty"]
+            .into_iter().find(|&k| ref_noun_clean.as_deref() == Some(k));
         let has_bare_foundational = bare_foundational_key.is_some_and(|k| self.bare_foundational_intros.contains_key(k));
         let mut matching_authorities: std::collections::BTreeSet<usize> = if !is_bare_prov && has_bare_foundational {
             std::collections::BTreeSet::new()
@@ -1785,47 +1765,20 @@ impl<'a, 't> Resolver<'a, 't> {
         set.contains(lower_word)
     }
 
-    fn prior_statute_index(&self) -> &[PriorStatuteWord] {
-        self.prior_statute_words.get_or_init(|| {
-            self.text.map(index_prior_statute_words).unwrap_or_default()
-        })
-    }
-
     fn has_named_statute_in(
-        &self,
-        start_pos: usize,
-        end_pos: usize,
-        pin_kind: Option<PinpointKind>,
-        ref_noun: Option<&str>,
-        only_spans: &[(usize, usize)],
-        only_auth: Option<usize>,
+        &self, start_pos: usize, end_pos: usize, pin_kind: Option<PinpointKind>,
+        ref_noun: Option<&str>, only_spans: &[(usize, usize)], only_auth: Option<usize>,
     ) -> bool {
-        if self.text.is_none() || start_pos >= end_pos {
-            return false;
-        }
-        let entries = self.prior_statute_index();
-        if entries.is_empty() {
-            return false;
-        }
-        let noun_lower = ref_noun
-            .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
+        if self.text.is_none() || start_pos >= end_pos { return false; }
+        let entries = self.prior_statute_words.get_or_init(|| self.text.map(index_prior_statute_words).unwrap_or_default());
+        if entries.is_empty() { return false; }
+        let noun_lower = ref_noun.map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
         let first = entries.partition_point(|e| e.prev_off < start_pos);
-        for entry in &entries[first..] {
-            if entry.word_end > end_pos {
-                break;
-            }
-            if !statute_word_compatible(entry.kind, noun_lower.as_deref(), pin_kind) {
-                continue;
-            }
-            if only_spans.iter().any(|&(s, e)| s <= entry.prev_off && entry.prev_off < e) {
-                continue;
-            }
-            if only_auth.is_some_and(|auth| self.authority_words_contains(auth, &entry.prev_lower)) {
-                continue;
-            }
-            return true;
-        }
-        false
+        entries[first..].iter().take_while(|e| e.word_end <= end_pos).any(|entry| {
+            statute_word_compatible(entry.kind, noun_lower.as_deref(), pin_kind)
+                && !only_spans.iter().any(|&(s, e)| s <= entry.prev_off && entry.prev_off < e)
+                && !only_auth.is_some_and(|auth| self.authority_words_contains(auth, &entry.prev_lower))
+        })
     }
 
     /// Whether text before `before_pos` (outside occurrences belonging to `only`) names a
@@ -2113,11 +2066,9 @@ pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[cra
         let Some(anchor) = note.anchor.filter(|&anchor| anchor <= text.len() && text.is_char_boundary(anchor)
             && (anchor <= note.start || note.end <= anchor)) else { continue };
         // The text the note hangs from: its paragraph's, back to the marker of the note before it at the furthest.
-        let bound = anchors
-            .partition_point(|&other| other < anchor)
-            .checked_sub(1)
+        let bound = anchors.partition_point(|&other| other < anchor).checked_sub(1)
             .map_or(0, |idx| anchors[idx])
-            .max(paragraph_start(text, anchor));
+            .max(crate::text::rfind_blank_line_end(&text[..anchor]).unwrap_or(0));
         let pos = cit_order.partition_point(|&(start, _)| start < note.start);
         let Some(&(_, cit_idx)) = cit_order.get(pos).filter(|&&(start, _)| start < note.end) else { continue };
         let citation = &mut citations[cit_idx];
@@ -2142,13 +2093,6 @@ pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[cra
             citation.fields.anchor_title = Some(span(text, start..end));
         }
     }
-}
-
-/// Where the paragraph holding `at` opens: past the last blank line before it. The text a note's marker hangs from
-/// is its own paragraph's, never the one before ("V. Conclusion 49" in a table of contents is no style of cause), and
-/// never past the marker of the note before it.
-fn paragraph_start(text: &str, at: usize) -> usize {
-    crate::text::rfind_blank_line_end(&text[..at]).unwrap_or(0)
 }
 
 /// A note that cites a decision without its style of cause, because the text names the decision

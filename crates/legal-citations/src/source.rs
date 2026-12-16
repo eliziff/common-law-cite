@@ -503,45 +503,33 @@ static CASE_START_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
         .expect("case start prefilter")
 });
 
-fn find_case_starts_linear(text: &str) -> Vec<(usize, usize)> {
-    if !CASE_START_PRE.is_match(text) {
-        return Vec::new();
-    }
-    let re = crate::text::re_static!(
+fn case_start_re() -> &'static regex::Regex {
+    crate::text::re_static!(
         r"(?:R\.?[ \t\r\n\u{00a0}]+v\.?|Reference[ \t\r\n\u{00a0}]+re|In[ \t\r\n\u{00a0}]+re|[A-Z][A-Za-z'\u{2019}().& -]{1,70}[ \t\r\n\u{00a0}]+(?:v\.?|c))[ \t\r\n\u{00a0}]+"
-    );
-    let mut out = Vec::new();
+    )
+}
+
+fn word_boundary_matches<'a>(re: &'a regex::Regex, text: &'a str) -> impl Iterator<Item = (usize, usize)> + 'a {
     let mut pos = 0usize;
-    while pos < text.len() {
-        let Some(m) = re.find_at(text, pos) else { break };
-        if !is_word_char_before(text, m.start()) {
-            out.push((m.start(), m.end()));
-            pos = m.end();
-        } else {
-            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
-            pos = m.start() + step;
+    std::iter::from_fn(move || {
+        while pos < text.len() {
+            let m = re.find_at(text, pos)?;
+            if !is_word_char_before(text, m.start()) {
+                pos = m.end();
+                return Some((m.start(), m.end()));
+            }
+            pos = m.start() + text[m.start()..].chars().next().map_or(1, char::len_utf8);
         }
-    }
-    out
+        None
+    })
+}
+
+fn find_case_starts_linear(text: &str) -> Vec<(usize, usize)> {
+    if CASE_START_PRE.is_match(text) { word_boundary_matches(case_start_re(), text).collect() } else { Vec::new() }
 }
 
 fn has_case_start_linear(text: &str) -> bool {
-    if !CASE_START_PRE.is_match(text) {
-        return false;
-    }
-    let re = crate::text::re_static!(
-        r"(?:R\.?[ \t\r\n\u{00a0}]+v\.?|Reference[ \t\r\n\u{00a0}]+re|In[ \t\r\n\u{00a0}]+re|[A-Z][A-Za-z'\u{2019}().& -]{1,70}[ \t\r\n\u{00a0}]+(?:v\.?|c))[ \t\r\n\u{00a0}]+"
-    );
-    let mut pos = 0usize;
-    while pos < text.len() {
-        let Some(m) = re.find_at(text, pos) else { return false };
-        if !is_word_char_before(text, m.start()) {
-            return true;
-        }
-        let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
-        pos = m.start() + step;
-    }
-    false
+    CASE_START_PRE.is_match(text) && word_boundary_matches(case_start_re(), text).next().is_some()
 }
 
 fn has_legal_title_pre(text: &str) -> bool {
@@ -552,33 +540,8 @@ fn has_legal_title_pre(text: &str) -> bool {
     PRE.is_match(text)
 }
 
-fn find_word_boundary_linear(re: &regex::Regex, text: &str) -> Vec<(usize, usize)> {
-    let mut out = Vec::new();
-    let mut pos = 0usize;
-    while pos < text.len() {
-        let Some(m) = re.find_at(text, pos) else { break };
-        if !is_word_char_before(text, m.start()) {
-            out.push((m.start(), m.end()));
-            pos = m.end();
-        } else {
-            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
-            pos = m.start() + step;
-        }
-    }
-    out
-}
-
 fn has_word_boundary_linear(re: &regex::Regex, text: &str) -> bool {
-    let mut pos = 0usize;
-    while pos < text.len() {
-        let Some(m) = re.find_at(text, pos) else { return false };
-        if !is_word_char_before(text, m.start()) {
-            return true;
-        }
-        let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
-        pos = m.start() + step;
-    }
-    false
+    word_boundary_matches(re, text).next().is_some()
 }
 
 fn secondary_re() -> &'static regex::Regex {
@@ -597,28 +560,16 @@ fn find_author_linear(text: &str) -> Vec<(usize, usize)> {
     let re = crate::text::re_static!(
         r#"[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*(?:[ \t\r\n\u{00a0}]+(?:&|and|et[ \t\r\n\u{00a0}]+al|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*)){1,8}[ \t\r\n\u{00a0}]*,?[ \t\r\n\u{00a0}]*["\u{201c}]"#
     );
-    let mut out = Vec::new();
-    let mut pos = 0usize;
-    while pos < text.len() {
-        let Some(m) = re.find_at(text, pos) else { break };
-        let qlen = text[..m.end()].chars().next_back().map_or(1, char::len_utf8);
-        let end = m.end() - qlen;
-        if !is_word_char_before(text, m.start()) {
-            out.push((m.start(), end));
-            pos = m.end();
-        } else {
-            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
-            pos = m.start() + step;
-        }
-    }
-    out
+    word_boundary_matches(re, text)
+        .map(|(s, e)| (s, e - text[..e].chars().next_back().map_or(1, char::len_utf8)))
+        .collect()
 }
 
 fn find_note_start_linear(text: &str) -> Vec<(usize, usize)> {
     let re = crate::text::re_static!(
         r"[A-Za-z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*(?:[ \t\r\n\u{00a0}]+(?:[eE][tT][ \t\r\n\u{00a0}]+[aA][lL]|&|[aA][nN][dD]|[A-Za-z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*)){0,6}[ \t\r\n\u{00a0}]+[nN][oO][tT][eE][ \t\r\n\u{00a0}]+[0-9]+(?-u:\b)"
     );
-    find_word_boundary_linear(re, text)
+    word_boundary_matches(re, text).collect()
 }
 
 fn has_secondary_pre(text: &str) -> bool {
@@ -630,7 +581,7 @@ fn has_secondary_pre(text: &str) -> bool {
 fn anchor_spans(text: &str, found: &[Anchor]) -> Vec<(usize, usize)> {
     let mut spans = found.iter().map(|&(start, end, _)| (start, end)).collect::<Vec<_>>();
     if has_secondary_pre(text) {
-        spans.extend(find_word_boundary_linear(secondary_re(), text));
+        spans.extend(word_boundary_matches(secondary_re(), text));
     }
     if text.as_bytes().contains(&b'"') || text.contains('\u{201c}') {
         spans.extend(QUOTED.find_all(text).map(|found| (found.start(), found.end())));
@@ -645,12 +596,8 @@ fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited], inc
     let value = raw.trim();
     if value.is_empty() { return None; }
     let start = start + raw.len() - raw.trim_start().len();
-    let pure_reference = (crate::text::contains_ascii_ci(value, b"ibid")
-        || crate::text::contains_ascii_ci(value, b"supra")
-        || crate::text::contains_ascii_ci(value, b"id.")
-        || crate::text::contains_ascii_ci(value, b"id ")
-        || crate::text::contains_ascii_ci(value, b"above")
-        || crate::text::contains_ascii_ci(value, b"note")
+    let pure_reference = ([b"ibid".as_slice(), b"supra", b"id.", b"id ", b"above", b"note"]
+            .into_iter().any(|k| crate::text::contains_ascii_ci(value, k))
         || value.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N")))
         && full_match(&PURE_REFERENCE, value);
     let found = if pure_reference { Vec::new() } else { anchors_in(start, start + value.len(), cited) };
@@ -909,8 +856,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         }
     }
     let legal = if has_legal_title_pre(text) {
-        find_word_boundary_linear(legal_title_re(), text)
-            .into_iter()
+        word_boundary_matches(legal_title_re(), text)
             .map(|(position, _)| position)
             .filter(|&position| !inside_quotes(text, position) && text[..position].rfind('[') <= text[..position].rfind(']'))
             .collect::<Vec<_>>()

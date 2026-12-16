@@ -286,25 +286,16 @@ pub fn reference_info(text: &str) -> ReferenceInfo {
 
 /// Whether a text is an ibid (`Form::Ibid`), a supra (`Form::Supra`), or neither.
 pub(crate) fn reference_form(text: &str) -> Option<crate::Form> {
-    let bytes = text.as_bytes();
-    let has_ibid_cue = crate::text::contains_ascii_ci(text, b"ibid")
-        || crate::text::contains_ascii_ci(text, b"id.")
-        || crate::text::contains_ascii_ci(text, b"id ")
-        || crate::text::contains_ascii_ci(text, b"id,")
+    let has_ibid_cue = [b"ibid".as_slice(), b"id.", b"id ", b"id,"]
+        .into_iter().any(|k| crate::text::contains_ascii_ci(text, k))
         || text.trim().eq_ignore_ascii_case("id");
     if has_ibid_cue && IBID.is_match(text) {
         return Some(crate::Form::Ibid);
     }
-    let has_supra_cue = crate::text::contains_ascii_ci(text, b"supra")
-        || crate::text::contains_ascii_ci(text, b"above")
-        || crate::text::contains_ascii_ci(text, b"ci-dessus")
-        || crate::text::contains_ascii_ci(text, b"note")
-        || bytes.windows(2).any(|w| matches!(w, b"(n" | b"(N" | b" n"));
-    if has_supra_cue && SUPRA.is_match(text) {
-        Some(crate::Form::Supra)
-    } else {
-        None
-    }
+    let has_supra_cue = [b"supra".as_slice(), b"above", b"ci-dessus", b"note"]
+        .into_iter().any(|k| crate::text::contains_ascii_ci(text, k))
+        || text.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N" | b" n"));
+    (has_supra_cue && SUPRA.is_match(text)).then_some(crate::Form::Supra)
 }
 
 /// Whether a text is an ibid's ("ibid"), a supra's ("supra") or neither ("").
@@ -553,11 +544,6 @@ impl Name {
 
 /// The name tiers: the note `number` names, else the registry's short forms, names and texts, else a bracketed
 /// definition. A numbered note that cites another work than the name, or none, leaves the name to the other tiers.
-fn resolve_hint<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, registry: &[R], sequence: Option<u32>,
-    rules: &Matching) -> (Option<Target>, &'static str) {
-    resolve_hint_filtered(number, hint, registry, sequence, rules, |_| true)
-}
-
 fn resolve_hint_filtered<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, registry: &[R], sequence: Option<u32>,
     rules: &Matching, allow: impl Fn(&ReferenceSource) -> bool) -> (Option<Target>, &'static str) {
     let name = Name::new(hint, rules);
@@ -575,46 +561,30 @@ fn resolve_hint_filtered<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: 
     ] {
         // A name read past its numbered note is matched only to an exact short form,
         // never to loose token subsets or body words in an unrelated note.
-        if numbered.is_some() && matches!(method, "token_sf" | "token_verb") { continue; }
-        if (method == "exact_sf" && name.wanted.is_empty())
-            || (matches!(method, "token_sf" | "token_verb") && name.tokens.is_empty())
+        if (numbered.is_some() && method != "exact_sf")
+            || if method == "exact_sf" { name.wanted.is_empty() } else { name.tokens.is_empty() }
         {
             continue;
         }
-        let mut any = false;
-        let mut unique: Option<Option<Target>> = None;
-        let mut conflict = false;
-        for entry in entries(registry) {
-            if !allow(entry) { continue; }
+        let (mut any, mut conflict, mut unique) = (false, false, None::<Option<Target>>);
+        for entry in entries(registry).filter(|e| allow(e)) {
             let matches_method = match method {
                 "exact_sf" => entry.short_form.is_some() && name.short_of(entry) == name.wanted,
                 "token_sf" => entry.short_form.is_some() && name.short_named(entry),
                 _ => name.named_by(entry),
             };
-            if !matches_method { continue; }
-            if !rules.fits.is_none_or(|fits| entry.target.is_none() || fits(entry)) { continue; }
+            if !matches_method || !rules.fits.is_none_or(|fits| entry.target.is_none() || fits(entry)) { continue; }
             any = true;
-            if name.words {
-                if let Some(t) = entry.target {
-                    match unique {
-                        None => unique = Some(Some(t)),
-                        Some(Some(prev)) if prev != t => { conflict = true; break; }
-                        _ => {}
-                    }
-                }
-            } else {
-                match unique {
-                    None => unique = Some(entry.target),
-                    Some(prev) if prev != entry.target => { conflict = true; break; }
-                    _ => {}
-                }
+            if name.words && entry.target.is_none() { continue; }
+            match unique {
+                None => unique = Some(entry.target),
+                Some(prev) if prev != entry.target => { conflict = true; break; }
+                _ => {}
             }
         }
         if !any { continue; }
         if !conflict {
-            if let Some(Some(target)) = unique {
-                return (Some(target), method);
-            }
+            if let Some(Some(target)) = unique { return (Some(target), method); }
         }
         abstain = ambiguous;
         break;
@@ -721,7 +691,7 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
     }
     // A name one letter off the only work of the note that writes it so ("Campell" for Campbell).
     if let [word] = word_tokens(hint, 5).as_slice() {
-        let near = note_sources.iter().copied().filter(|entry| work_words(entry).iter().any(|held| one_letter_apart(word, held)));
+        let near = note_sources.iter().copied().filter(|entry| work_words(entry).iter().any(|held| edit_distance_one(word, held, false)));
         if let Some(target) = unique_identified(near) { return (Some(target), "near_name"); }
     }
     // A name that names no work anywhere ("The English statute") leaves the note to say which: its one work.
@@ -740,7 +710,7 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
             let held = work_words(entry);
             let exact = words.iter().filter(|word| held.contains(*word)).count();
             let near = words.iter().filter(|word| !held.contains(*word) && word.chars().count() >= 5
-                && held.iter().any(|other| near_word(word, other))).count();
+                && held.iter().any(|other| edit_distance_one(word, other, true))).count();
             (exact, near)
         };
         let elsewhere = || entries(registry).any(|entry| !entry.in_note(number) && entry.target.is_some()
@@ -957,9 +927,6 @@ fn edit_distance_one(left: &str, right: &str, allow_swap: bool) -> bool {
     edits + (left.len() - i) + (right.len() - j) <= 1
 }
 
-fn one_letter_apart(left: &str, right: &str) -> bool { edit_distance_one(left, right, false) }
-fn near_word(left: &str, right: &str) -> bool { edit_distance_one(left, right, true) }
-
 /// The words a lead-in writes before a name, which are no part of it ("In Lewis v. Bankole",
 /// "Both Professor Iacobucci", "C'est … dans Lavoie").
 fn lead_in(word: &str) -> bool {
@@ -1087,10 +1054,10 @@ pub(crate) fn reading_hints(text: &str) -> Vec<String> {
 pub(crate) fn resolve_supra(text: &str, number: Option<u64>, registry: &[&ReferenceSource], sequence: Option<u32>,
     rules: &Matching) -> (Option<Target>, &'static str) {
     let hints = reading_hints(text);
-    if hints.is_empty() { return resolve_hint(number, "", registry, sequence, rules); }
+    if hints.is_empty() { return resolve_hint_filtered(number, "", registry, sequence, rules, |_| true); }
     let mut first = None;
     for hint in &hints {
-        let result = resolve_hint(number, hint, registry, sequence, rules);
+        let result = resolve_hint_filtered(number, hint, registry, sequence, rules, |_| true);
         if result.0.is_some() { return result; }
         first.get_or_insert(result);
     }
