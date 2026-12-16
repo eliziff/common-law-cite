@@ -85,13 +85,16 @@ function extractAuthorities(text: string, jurisdiction: string, style: string): 
   const readings = api.authorities({ citations, authorities }) as Reading[];
   const byIndex = new Map(citations.map((c) => [c.index, c]));
 
-  const rows: AuthorityRow[] = readings.map((reading, i) => {
+  const rows: AuthorityRow[] = [];
+  for (let i = 0; i < readings.length; i++) {
+    const reading = readings[i];
+    // Groups with no full citation (unresolved ibid, supra, short forms, bare pinpoints) are not authorities.
+    if (reading.representative === undefined) continue;
+    const citation = byIndex.get(reading.representative);
+    if (!citation) continue;
     const members = authorities[i]
       .map((idx) => byIndex.get(idx))
       .filter((c): c is Citation => Boolean(c));
-    const citation =
-      (reading.representative !== undefined ? byIndex.get(reading.representative) : undefined) ??
-      members[0];
     const kind =
       Object.keys(GROUPS).find((key) => GROUPS[key].includes(citation.authority)) ?? "Other";
     const mentions = new Set(members.map((c) => c.parallelGroup ?? `single-${c.index}`)).size;
@@ -115,12 +118,15 @@ function extractAuthorities(text: string, jurisdiction: string, style: string): 
     const name = reading.name && reading.name !== core ? reading.name : "";
     const title = formatted || name || core;
     const detail = !formatted && name ? core : "";
-    const parent = reading.historyOf !== undefined ? readings[reading.historyOf] : undefined;
+    const parent =
+      reading.historyOf !== undefined && readings[reading.historyOf]?.representative !== undefined
+        ? readings[reading.historyOf]
+        : undefined;
     const history = parent
-      ? `Subsequent history of ${parent.citation || parent.name || byIndex.get(authorities[reading.historyOf!][0])?.span.text || ""}`
+      ? `Subsequent history of ${parent.citation || parent.name || ""}`
       : "";
 
-    return {
+    rows.push({
       kind,
       title,
       detail,
@@ -128,8 +134,8 @@ function extractAuthorities(text: string, jurisdiction: string, style: string): 
       mentions,
       parallels: Math.max(0, members.length - mentions),
       url,
-    };
-  });
+    });
+  }
 
   const ordered = Object.keys(GROUPS).flatMap((kind) => rows.filter((row) => row.kind === kind));
   return {
