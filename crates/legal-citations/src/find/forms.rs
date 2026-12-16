@@ -2194,7 +2194,7 @@ fn extend_treaty_span(value: &str, hit: &mut Hit) {
         r"(?:\(\s*(?:adopted|opened\s+for\s+signature|signed|done)(?:\s+(?:on|at))?\s+[^()\n]{3,120}\)\s*$|(?:,\s*|^\s*)(?P<clause>(?:opened\s+for\s+signature|signed|done)(?:\s+(?:on|at))?\s+(?:\b(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Conv|No)\.|[^.;\n]){0,45}\d(?:\b(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Conv|No)\.|[^.;\n]){2,85}(?:,|\s+reprinted\s+in)\s*)$)"
     ).captures(before) {
         let start = caps.name("clause").map_or_else(|| caps.get(0).unwrap().start(), |c| c.start());
-        if !before[start..].contains("\n\n") {
+        if !crate::text::has_blank_line(&before[start..]) {
             hit.start = w_start + start;
         }
     }

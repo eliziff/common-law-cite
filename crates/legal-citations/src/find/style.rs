@@ -517,7 +517,7 @@ pub(crate) fn statute_style_start(text: &str, core_start: usize, floor: usize) -
 /// [`statute_style_start`] above a paragraph floor already found.
 pub(super) fn statute_style_start_above(text: &str, core_start: usize, paragraph: usize) -> usize {
     let floor = styled_floor(text, paragraph, core_start);
-    let floor = text[floor..core_start].rfind("\n\n").map_or(floor, |p| floor + p + 2);
+    let floor = crate::text::rfind_blank_line_end(&text[floor..core_start]).map_or(floor, |end| floor + end);
     let floor = floor.max(crate::text::window_start(text, core_start, 240));
     if !text[floor..core_start].as_bytes().iter().any(|&b| b.is_ascii_uppercase() || b >= 0x80) {
         return core_start;
@@ -663,7 +663,7 @@ pub(super) fn eu_judgment_style_start(text: &str, core_start: usize, floor: usiz
     let name = after.trim_start();
     if name.is_empty()
         || name.contains(';')
-        || name.contains("\n\n")
+        || crate::text::has_blank_line(name)
         || name.split_whitespace().count() > 14
         || !name.starts_with(char::is_uppercase)
         || matches!(name.split_whitespace().next(), Some("Article" | "Art." | "Paragraph" | "Para." | "See" | "In"))
@@ -715,13 +715,6 @@ pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize
     if has_quote {
         let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
         if quoted < core_start {
-            // A blank line before a complete author and title separates
-            // them from the preceding entry, even if it ended without a stop.
-            if let Some(gap) = text[quoted..core_start].rfind("\n\n") {
-                let start = quoted + gap + 2;
-                let entry = matched_style_above(&*QUOTED_WORK, "work", text, core_start, start);
-                if entry < core_start { return extend_quoted_author(text, entry, floor); }
-            }
             return extend_quoted_author(text, quoted, floor);
         }
         // An unsigned work opens with its quoted title where the work begins: past

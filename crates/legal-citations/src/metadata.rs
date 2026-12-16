@@ -1377,7 +1377,7 @@ pub(crate) fn pre_locator(text: &str, floor: usize, start: usize, allow_direct: 
     let before = text.get(base..start)?;
     let (end, direct) = if ends_with_pre_of_connector(before) {
         let Some(m) = OF_TITLE.find(before) else { return None };
-        if before[m.start()..].contains("\n\n") { return None; }
+        if crate::text::has_blank_line(&before[m.start()..]) { return None; }
         (m.start(), false)
     } else if allow_direct {
         let trimmed = before.trim_end_matches([' ', '\t', '\u{a0}']);

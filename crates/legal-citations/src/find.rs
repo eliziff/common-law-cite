@@ -748,7 +748,7 @@ fn full_citation(
             // An order's words may open the citation itself ("…, Order of Madam Justice Ash dated …, No. S-1").
             .chain(ORDER_OF.find_all(&text[previous_end..core.end]).map(|found| found.start())
                 .filter(|at| previous_end + at < core.start)).max()?;
-        let floor = text[previous_end..at].rfind("\n\n").map_or(previous_end, |blank| previous_end + blank + 2);
+        let floor = crate::text::rfind_blank_line_end(&text[previous_end..at]).map_or(previous_end, |end| previous_end + end);
         Some((case_style_start(text, at, floor), at)).filter(|(start, _)| *start < at)
     }).flatten();
     let mut online_lead = core.start;
@@ -1517,8 +1517,8 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                 break;
             }
             let gap = &text[prev.full_span.end..cursor];
-            if !gap.trim_matches(|c: char| matches!(c, ',' | ';' | ' ' | '\t' | '\n')).is_empty()
-                || gap.contains("\n\n")
+            if !gap.trim_matches(|c: char| matches!(c, ',' | ';' | ' ' | '\t' | '\n' | '\r')).is_empty()
+                || crate::text::has_blank_line(gap)
             {
                 break;
             }
@@ -1793,7 +1793,7 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
             || (citation.authority == Authority::Journal && citation.fields.url.is_some());
         if core.contains("....")
             || citation.full_span.text.contains("....")
-            || (core.contains("\n\n") && !wrapped_ok)
+            || (crate::text::has_blank_line(core) && !wrapped_ok)
             || [" RAM 1500", " RAM 2500", " RAM 3500"].iter().any(|m| core.contains(m))
         {
             continue;

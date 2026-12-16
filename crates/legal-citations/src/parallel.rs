@@ -104,7 +104,7 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
         gap.contains(',')
             || previous.full_span.text.trim_end().ends_with(',')
             || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
-    } else if gap.contains("\n\n") {
+    } else if crate::text::has_blank_line(gap) {
         false
     } else {
         // Semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), equals (`AIR 2005 SC 1 = (2005) 3 SCC 1`), slash, or parenthesized parallel.
