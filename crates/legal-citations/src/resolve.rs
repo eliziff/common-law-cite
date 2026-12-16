@@ -1458,36 +1458,54 @@ impl<'a, 't> Resolver<'a, 't> {
         let ref_noun_clean = ref_noun
             .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
         if is_bare_prov && !self.linking.principal_statute {
-            // 1. Same-paragraph exact root-section continuation (`s. 24(1) of the Charter ... s. 24(2)`):
-            // requires a unique compatible statute earlier in the same paragraph that cited the same root.
+            if citation.pinpoints.iter().any(|p| p.first.contains('/')) {
+                return (None, "no_match");
+            }
+            // Same-paragraph exact root-section continuation (`s. 24(1) of the Charter ... s. 24(2)`),
+            // plus cross-paragraph unique specific-root affinity (`>= 25` or dotted root within 2,500 chars
+            // with no intervening distinct statute name).
             let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key).collect();
             if !ref_roots.is_empty() {
-                let mut same_root = std::collections::BTreeSet::new();
+                let mut same_para = std::collections::BTreeSet::new();
+                let mut doc_roots = std::collections::BTreeSet::new();
+                let mut doc_latest = 0usize;
+                let has_specific_root = ref_roots.iter().any(|(_, r)| {
+                    let lead: String = r.chars().take_while(char::is_ascii_digit).collect();
+                    r.contains('.') || lead.parse::<u32>().is_ok_and(|n| n >= 25)
+                });
                 for &other in &self.done_leg_refs {
-                    if other == position
-                        || is_bare_ref(&self.citations[other])
-                        || !self.local_preceding(position, other, 450, true)
-                    {
+                    if other == position || is_bare_ref(&self.citations[other]) {
                         continue;
                     }
                     let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
+                    let other_end = cite_end(&self.citations[other]);
+                    if other_end > citation.span.start {
+                        continue;
+                    }
                     if self.citations[other].pinpoints.iter().filter_map(provision_root_key).any(|k| ref_roots.contains(&k)) {
-                        same_root.insert(self.full_authority[auth_pos]);
+                        let auth = self.full_authority[auth_pos];
+                        if self.local_preceding(position, other, 1_200, true) {
+                            same_para.insert(auth);
+                        }
+                        if has_specific_root && self.citations[auth_pos].authority != Authority::CourtRule {
+                            doc_roots.insert(auth);
+                            doc_latest = doc_latest.max(other_end);
+                        }
                     }
                 }
-                if same_root.len() == 1 {
-                    let only = *same_root.iter().next().unwrap();
+                if same_para.len() == 1 {
+                    let only = *same_para.iter().next().unwrap();
                     if fits(only) {
                         return (Some(only), "bare_provision_same_root");
                     }
                 }
-            }
-            // 2. Same-paragraph unique-statute continuation (`section 4 of the Act ... section 6`
-            // or `section 4(1) of the Act ... subsection (2)`): stands alone with strictly one
-            // compatible statute in the entire current paragraph (no second statute earlier in it).
-            if self.stands_alone(position) {
-                if let Some(only) = self.unique_paragraph_legislation(position, 260, fits) {
-                    return (Some(only), "bare_provision_local");
+                if doc_roots.len() == 1 && citation.span.start.saturating_sub(doc_latest) <= 2_500 {
+                    let only = *doc_roots.iter().next().unwrap();
+                    if !self.has_named_statute_in(doc_latest, citation.span.start, pin_kind, None, &[], Some(only))
+                        && fits(only)
+                    {
+                        return (Some(only), "bare_provision_root_affinity");
+                    }
                 }
             }
             return (None, "no_match");
@@ -1847,7 +1865,8 @@ pub(super) fn candidate_matches_leg_noun(candidate: &Citation, noun: &str, exclu
         "constitution" => has("constitution") && !citation_title_has_any(candidate, &["order", "ordinance", "bill", "amendment"]),
         "charter" | "charte" => citation_title_has_any(candidate, &["charter", "charte"]),
         "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
-        "convention" | "covenant" | "protocol" | "directive" | "bill" | "order" => has(noun),
+        "directive" => has("directive") && !citation_title_has_any(candidate, &["regulation", "regulations", "act", "order"]),
+        "convention" | "covenant" | "protocol" | "bill" | "order" => has(noun),
         "regulation" | "regulations" => candidate.authority == Authority::Regulation
             || citation_title_has_any(candidate, &["regulation", "regulations"]),
         "rule" | "rules" => candidate.authority == Authority::CourtRule

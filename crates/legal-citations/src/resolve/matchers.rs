@@ -831,7 +831,8 @@ impl<'a, 't> Resolver<'a, 't> {
         let hint_words = words(hint);
         let is_inst = |w: &str| matches!(w,
             "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
-                | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution");
+                | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution"
+                | "agreement" | "treaty" | "convention" | "protocol");
         if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_inst(w)) { return false; }
         let is_stop = |w: &str| w.bytes().all(|b| b.is_ascii_digit()) || matches!(w,
             "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"

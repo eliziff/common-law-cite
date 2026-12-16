@@ -2421,19 +2421,22 @@ fn iteration23_in_re_ex_parte_estate_and_short_defs() {
 
 #[test]
 fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
-    // 1. Safe mode resolves a bare provision and "of the Act" when strictly one statute appears in the paragraph.
+    // 1. Safe mode resolves a bare provision sharing a section root and "of the Act" when strictly one statute appears in the paragraph.
     let text = concat!(
-        "Under the Companies Act 2006, directors owe statutory duties. ",
-        "Section 172 requires good faith, and s 174 of the Act sets the standard of care.\n\n",
+        "Under section 172(1) of the Companies Act 2006, directors owe statutory duties. ",
+        "Section 172(2) expands the rule, and s 174 of the Act sets the standard of care.\n\n",
+        "Under section 172(3), courts assess good faith.\n\n",
         "Article 12(1) of the Constitution guarantees equality. ",
         "The court also compared Article 14 of the Constitution of India. ",
         "Under Article 126 of the Constitution, relief may be granted.",
     );
     let out = legal_citations::extract(text, &legal_citations::Options::default());
     let ca2006 = out.iter().find(|c| c.span.text == "Companies Act 2006").expect("Companies Act 2006");
-    let s172 = out.iter().find(|c| c.span.text == "Section 172").expect("Section 172");
+    let s172_2 = out.iter().find(|c| c.span.text == "Section 172(2)").expect("Section 172(2)");
+    let s172_3 = out.iter().find(|c| c.span.text == "section 172(3)").expect("section 172(3)");
     let s174 = out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "s 174")).expect("s 174");
-    assert_eq!(s172.antecedent, Some(ca2006.index), "{out:#?}");
+    assert_eq!(s172_2.antecedent, Some(ca2006.index), "{out:#?}");
+    assert_eq!(s172_3.antecedent, Some(ca2006.index), "{out:#?}");
     assert_eq!(s174.antecedent, Some(ca2006.index), "{out:#?}");
 
     // 2. A later qualified constitution ("Constitution of India") must not hijack bare "the Constitution".
@@ -2441,10 +2444,29 @@ fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
     let bare2 = out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Article 126")).expect("Art 126");
     assert_eq!(bare2.antecedent, Some(bare1.index), "{out:#?}");
 
-    // 3. Parenthesized reporter citations are extracted cleanly.
-    let paren = legal_citations::extract("See (2012) 1 Sri LR 268 and ([2018] 2 SCR 10).", &legal_citations::Options::default());
+    // 3. Parenthesized reporter citations, CAP chapters, zero-space bracketed neutrals, and Directive/Agreement guards.
+    let paren = legal_citations::extract(
+        "See (2012) 1 Sri LR 268, ([2018] 2 SCR 10), Penal Code [CAP 135], and [2015]NICA 61.",
+        &legal_citations::Options::default(),
+    );
     assert!(paren.iter().any(|c| c.span.text == "(2012) 1 Sri LR 268"), "{paren:#?}");
     assert!(paren.iter().any(|c| c.span.text == "[2018] 2 SCR 10"), "{paren:#?}");
+    assert!(paren.iter().any(|c| c.span.text == "CAP 135"), "{paren:#?}");
+    assert!(paren.iter().any(|c| c.span.text == "[2015]NICA 61"), "{paren:#?}");
+
+    let guards = legal_citations::extract(
+        concat!(
+            "Under the Electronic Commerce (EC Directive) Regulations 2002, reg 19 applies. ",
+            "Article 14 of the Directive is separate. ",
+            "The European Union (Withdrawal Agreement) Act 2020 implements domestic law. ",
+            "Article 13(3) of the Withdrawal Agreement is international.",
+        ),
+        &legal_citations::Options::default(),
+    );
+    let dir = guards.iter().find(|c| c.span.text == "Article 14 of the Directive").expect("Directive");
+    let wa = guards.iter().find(|c| c.span.text == "Article 13(3) of the Withdrawal Agreement").expect("WA");
+    assert_eq!(dir.antecedent, None, "{guards:#?}");
+    assert_eq!(wa.antecedent, None, "{guards:#?}");
 }
 
 #[test]
