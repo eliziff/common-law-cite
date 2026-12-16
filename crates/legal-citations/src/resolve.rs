@@ -972,8 +972,22 @@ impl<'a, 't> Resolver<'a, 't> {
                 courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
                 Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
             (Some(Form::Ibid), _) => {
-                let prior = sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence));
-                let mut result = if let Some(target) = prior {
+                let before_ibid = positions.first().map(|&(_, pos)| &self.citations[pos])
+                    .filter(|c| c.form == Form::Ibid)
+                    .and_then(|c| part.text.get(..c.span.start.saturating_sub(part.start)))
+                    .unwrap_or("");
+                let intervening_cite = before_ibid.as_bytes().windows(5).enumerate().any(|(i, w)| {
+                    w[4] == b')' && matches!(w[0], b'1' | b'2') && crate::text::is_year_bytes(&w[..4])
+                        && before_ibid[..i].rfind('(').is_some_and(|open| i - open <= 40)
+                });
+                let prior = if intervening_cite {
+                    None
+                } else {
+                    sibling.or_else(|| history.last_part_target.filter(|_| history.last_part_sequence == range.sequence))
+                };
+                let mut result = if intervening_cite {
+                    (None, "ibid_intervening_authority")
+                } else if let Some(target) = prior {
                     let reason = if target.is_none() { "ibid_after_unresolved" }
                         else if sibling.is_some() { "ibid_previous" } else { "ibid_previous_note" };
                     (target, reason)
@@ -1231,8 +1245,13 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        // An ibid never continues a bare locator, bare provision, or a citation inside a subordinate history/parenthetical clause.
-        if self.has_ibid_or_short && !is_bare_locator(citation) && !has_reason(citation, "bare_provision_reference") && !self.is_subordinate_body_citation(position, *previous) {
+        // An ibid never continues a bare locator, bare provision, pinpointless inline acronym, or subordinate clause.
+        if self.has_ibid_or_short
+            && !is_bare_locator(citation)
+            && !has_reason(citation, "bare_provision_reference")
+            && !(has_reason(citation, "defined_instrument_reference") && citation.pinpoints.is_empty())
+            && !self.is_subordinate_body_citation(position, *previous)
+        {
             *previous = Some(position);
         }
         let source_part = target.and_then(|target| self.source_origins.get(&target).copied());

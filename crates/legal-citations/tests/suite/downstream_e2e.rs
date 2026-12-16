@@ -479,3 +479,52 @@ fn authority_clustering_brackets_divisions_and_legislation_boundaries() {
     assert_ne!(cluster_of("NLRA"), cluster_of("29 U.S.C. § 158(d)"));
     assert_ne!(cluster_of("Chapter 50B)"), cluster_of("Fees) Regulations 2007"));
 }
+
+#[test]
+fn resolution_guards_inline_acronyms_amendments_and_reference_origins() {
+    // Pinpointless inline acronym (`AIA`) does not hijack `Id.` from the preceding case.
+    let aia = extract(
+        "The Anti-Injunction Act (\"AIA\") applies. Mey v. Pintas, 2024 WL 2814701, at *5 (N.D.W. Va. May 17, 2024). \
+         Although limited by the AIA, the court granted relief. Id.",
+        &Options::default(),
+    );
+    let id_cite = aia.iter().find(|c| c.form == Form::Ibid).unwrap();
+    let mey_idx = aia.iter().find(|c| c.span.text.contains("2814701")).unwrap().index;
+    assert_eq!(id_cite.antecedent, Some(mey_idx));
+
+    // Exact base-title match disambiguates the principal Act from its Amendment Act.
+    let both = extract(
+        "See Criminal Procedure Act 2009 (Vic) and Criminal Procedure (Amendment) Act 2012 (Vic). \
+         Section 12 of the Criminal Procedure Act governs.",
+        &Options::default(),
+    );
+    let principal = both.iter().find(|c| c.span.text.contains("2009")).unwrap().index;
+    let ref_both = both.iter().find(|c| c.form == Form::Reference).unwrap();
+    assert_eq!(ref_both.antecedent, Some(principal));
+
+    // A note-number supra naming a different author in a container-supra footnote never resolves to the earlier chapter.
+    let n1 = "Marc Hertogh, A Heuristic Model, in 2 Yearbook 63 (Linda Reif ed., 1998).";
+    let n2 = "Barbara Tigerstrom, Economic Rights, in 2 Yearbook, supra note 1, at 3.";
+    let n3 = "Tigerstrom, supra note 2, at 5.";
+    let full = format!("{n1}\n\n{n2}\n\n{n3}");
+    let s1 = 0..n1.len();
+    let s2 = (s1.end + 2)..(s1.end + 2 + n2.len());
+    let s3 = (s2.end + 2)..(s2.end + 2 + n3.len());
+    let res = legal_citations::api::call_value(
+        "extract",
+        serde_json::json!({
+            "text": full,
+            "options": {
+                "resolve": true,
+                "notes": [
+                    {"number": 1, "sequence": 0, "start": s1.start, "end": s1.end},
+                    {"number": 2, "sequence": 0, "start": s2.start, "end": s2.end},
+                    {"number": 3, "sequence": 0, "start": s3.start, "end": s3.end}
+                ]
+            }
+        }),
+    )
+    .unwrap();
+    let tiger = res["resolutions"].as_array().unwrap().last().unwrap();
+    assert!(tiger["antecedent"].is_null(), "{res}");
+}

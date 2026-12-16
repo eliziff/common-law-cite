@@ -760,6 +760,14 @@ impl<'a, 't> Resolver<'a, 't> {
                 && !hint.as_bytes().windows(4).any(|w| matches!(w[0], b'1' | b'2') && w.iter().all(u8::is_ascii_digit))
             {
                 fn stem(w: &str) -> &str { w.strip_suffix('s').filter(|s| s.len() >= 4).unwrap_or(w) }
+                let mut norm_hw = words(&hint);
+                super::authorities::normalize_leg_words(&mut norm_hw);
+                let exact_base = (norm_hw.len() >= 2).then(|| norm_hw.join(" "));
+                let auth_exact = exact_base.as_deref().is_some_and(|eb| {
+                    self.authority_members.get(&authority).into_iter().flatten().any(|&p| {
+                        super::authorities::legislation_base_title(&self.citations[p]).as_deref() == Some(eb)
+                    })
+                });
                 let hw: Vec<String> = words(&hint).into_iter()
                     .filter(|w| w.len() >= 3 && !matches!(w.as_str(), "the" | "and" | "for"))
                     .collect();
@@ -767,6 +775,8 @@ impl<'a, 't> Resolver<'a, 't> {
                     let has_competing = self.done_leg_full.iter().any(|&other| {
                         self.full_authority[other] != authority
                             && self.citations[other].span.start < self.citations[position].span.start
+                            && (!auth_exact
+                                || super::authorities::legislation_base_title(&self.citations[other]).as_deref().is_none_or(|b| Some(b) == exact_base.as_deref()))
                             && self.name_words(other).iter().any(|nw| hw.iter().all(|h| nw.iter().any(|w| stem(w) == stem(h))))
                     });
                     let end = self.citations[position].full_span.end.max(self.citations[position].span.end);
@@ -827,7 +837,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let is_inst = |w: &str| matches!(w,
             "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
                 | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution"
-                | "agreement" | "treaty" | "convention" | "protocol");
+                | "agreement" | "treaty" | "convention" | "protocol" | "bill" | "bills" | "order" | "orders" | "decree");
         if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_inst(w)) { return false; }
         let is_stop = |w: &str| w.bytes().all(|b| b.is_ascii_digit()) || matches!(w,
             "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"
@@ -835,13 +845,20 @@ impl<'a, 't> Resolver<'a, 't> {
                 | "uk" | "can" | "us" | "nz" | "sg" | "hk" | "my" | "za" | "ie");
         let hint_core: Vec<&str> = hint_words.iter().map(String::as_str).filter(|w| !is_stop(w) && !is_inst(w)).collect();
         if hint_core.is_empty() { return false; }
+        let hint_has_amend_or_bill = hint_words.iter().any(|w| matches!(w.as_str(), "amendment" | "amending" | "bill" | "bills"));
         let mut saw_titled_leg = false;
         for &(_, pos) in candidates.iter().filter(|&&(auth, pos)| auth == authority && self.citations[pos].authority.is_legislation()) {
             let c = &self.citations[pos];
             if c.explicit_short_name.as_deref().is_some_and(|sf| words(sf) == hint_words) { return false; }
             let title_words = words(c.style.as_ref().map(|s| s.text.as_str()).unwrap_or(c.span.text.as_str()));
+            let span_words = words(&c.span.text);
             let Some(inst_idx) = title_words.iter().rposition(|w| is_inst(w)) else { continue };
             saw_titled_leg = true;
+            let cand_amend_or_bill = title_words.iter().chain(span_words.iter())
+                .any(|w| matches!(w.as_str(), "amendment" | "amending" | "bill" | "bills"));
+            if cand_amend_or_bill && !hint_has_amend_or_bill {
+                continue;
+            }
             if title_words[..inst_idx].iter().map(String::as_str).filter(|w| !is_stop(w)).all(|w| hint_core.contains(&w)) {
                 return false;
             }
@@ -970,6 +987,22 @@ impl<'a, 't> Resolver<'a, 't> {
         if let Some(auth) = self.legislation_acronym_match(hint, candidates) {
             return (Some(auth), "acronym");
         }
+        if reason.starts_with("abstain_ambiguous") && hw.len() >= 2 && hw.last().is_some_and(|w| matches!(w.as_str(),
+            "act" | "acts" | "code" | "codes" | "rules" | "rule" | "regulations" | "regulation"
+                | "ordinance" | "directive" | "law" | "laws" | "statute" | "charter" | "constitution"
+                | "agreement" | "treaty" | "convention" | "protocol" | "bill" | "bills" | "order" | "orders"))
+        {
+            let mut norm_hw = hw.clone();
+            super::authorities::normalize_leg_words(&mut norm_hw);
+            let wanted = norm_hw.join(" ");
+            if let UniqueAuth::One(auth) = collect_unique_auth(candidates.iter().copied()
+                .filter(|&(_, o)| self.citations[o].authority.is_legislation()
+                    && super::authorities::legislation_base_title(&self.citations[o]).as_deref() == Some(wanted.as_str()))
+                .map(|(a, _)| a))
+            {
+                return (Some(auth), "name_only");
+            }
+        }
         if reason != "abstain_no_match" || !case_name_reference {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
         }
@@ -1011,6 +1044,11 @@ impl<'a, 't> Resolver<'a, 't> {
             return None;
         };
         let title_matches = |title: &str| {
+            let lower = title.to_ascii_lowercase();
+            let is_amend_or_bill = (lower.contains("amendment") || lower.contains("amending")
+                || (lower.contains("bill") && !noun.is_some_and(|n| n.eq_ignore_ascii_case("bill"))))
+                && !acr.ends_with('A') && !acr.ends_with('B');
+            if is_amend_or_bill { return false; }
             let Some(noun) = noun else { return acronym_of(title) == acr; };
             let mut prefix_end = None;
             for word in title.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()) {

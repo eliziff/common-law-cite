@@ -340,7 +340,7 @@ fn strip_leading_jurisdiction(s: &str) -> Option<&str> {
     ].into_iter().find_map(|p| s.strip_prefix(p).filter(|r| r.len() >= 8))
 }
 
-fn normalize_leg_words(words: &mut Vec<String>) {
+pub(super) fn normalize_leg_words(words: &mut Vec<String>) {
     strip_trailing_jurisdiction(words);
     strip_of_before_year(words, 1600);
     for w in words.iter_mut() {
@@ -369,7 +369,7 @@ fn canonical_code_title(words: &[String]) -> String {
 }
 
 /// Base title without trailing jurisdiction, enactment year, or `"<num> of"` for cross-matching enactments.
-fn legislation_base_title(citation: &Citation) -> Option<String> {
+pub(super) fn legislation_base_title(citation: &Citation) -> Option<String> {
     let mut words = statute_words(citation);
     normalize_leg_words(&mut words);
     if words.last().is_some_and(|w| four_digit_year(w, 1600).is_some()) { words.pop(); }

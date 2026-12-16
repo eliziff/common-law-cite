@@ -638,7 +638,16 @@ fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64
         });
         if let Some(target) = name.pick(exact) { return (Some(target), "note_short_form"); }
     }
-    let matching = note_sources.iter().copied().filter(|entry| name.named_by(entry)).collect::<Vec<_>>();
+    let origin_agrees = |entry: &ReferenceSource| {
+        if !REFERENCE.is_match(&entry.verbatim) { return true; }
+        let Some(target) = entry.target else { return true };
+        let mut origins = entries(registry)
+            .filter(|e| e.target == Some(target) && e.note != entry.note && !REFERENCE.is_match(&e.verbatim))
+            .peekable();
+        if origins.peek().is_none() { return true; }
+        origins.any(|o| name.named_by(o) || (!name.wanted.is_empty() && name.short_of(o) == name.wanted))
+    };
+    let matching = note_sources.iter().copied().filter(|entry| name.named_by(entry) && origin_agrees(entry)).collect::<Vec<_>>();
     if let Some(target) = name.pick(matching.iter().copied()) { return (Some(target), "note_number"); }
     // A title may also occur verbatim in another work's description of it. The
     // distinguishing words of a printed short name are stronger evidence.
