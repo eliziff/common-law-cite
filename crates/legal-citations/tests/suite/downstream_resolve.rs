@@ -2686,3 +2686,45 @@ fn round17_global_cases_statutes_and_fp_guards() {
     let fp_out = legal_citations::extract(fp_text, &legal_citations::Options::default());
     assert!(fp_out.is_empty(), "expected zero FPs, got {fp_out:#?}");
 }
+
+#[test]
+fn round19_bare_noun_before_pin_ambiguous_act_fallback_corporate_supra_and_comma_treaty() {
+    let opts = legal_citations::Options {
+        resolve: true,
+        detection_tier: legal_citations::Tier::Safe,
+        resolution_tier: legal_citations::Tier::Safe,
+        ..Default::default()
+    };
+    // 1. Bare instrument noun before pinpoint ("Code, s 268.1(1)", "Act Section 94") resolves safely.
+    let code_text = "Under the Criminal Code Act 1995 (Cth), offences are defined. See Code, s 268.1(1).";
+    let out = legal_citations::extract(code_text, &opts);
+    let cc = out.iter().find(|c| c.span.text.contains("Criminal Code")).expect("Criminal Code");
+    let code_ref = out.iter().find(|c| c.span.text == "Code, s 268.1(1)").expect("Code ref");
+    assert_eq!(code_ref.antecedent, Some(cc.index), "{out:#?}");
+
+    // 2. Two Acts defined as "(the Act)" fall through to exact root/paragraph resolution instead of failing as ambiguous_name.
+    let amb_text = concat!(
+        "This concerns the Anti-Discrimination Act 1977 (NSW) (the Act).\n\n",
+        "Under s 88 of the Transport Administration Act 1988 (NSW) (the Act), passes issue. ",
+        "Section 88(1A) of the Act clarifies eligibility.\n",
+    );
+    let out = legal_citations::extract(amb_text, &opts);
+    let taa = out.iter().find(|c| c.span.text == "Transport Administration Act 1988 (NSW)").expect("TAA");
+    let s88 = out.iter().find(|c| c.span.text == "Section 88(1A) of the Act").expect("s 88(1A)");
+    assert_eq!(s88.antecedent, Some(taa.index), "{out:#?}");
+
+    // 3. Single-word distinctive corporate party prefix resolves "(supra)" in Safe mode.
+    let corp_text = "See Petrofina S.A. v. AOT Ltd., [1991] 3 All ER 161. In Petrofina (supra), the court agreed.";
+    let out = legal_citations::extract(corp_text, &opts);
+    let petro = out.iter().find(|c| c.span.text == "[1991] 3 All ER 161").expect("Petrofina");
+    let supra = out.iter().find(|c| c.form == legal_citations::Form::Supra).expect("supra");
+    assert_eq!(supra.antecedent, Some(petro.index), "{out:#?}");
+
+    // 4. Serialized comma inside treaty title ("International Covenant on Economic, Social and Cultural Rights").
+    let treaty_text = "Article 12 of the International Covenant on Economic, Social and Cultural Rights protects health.";
+    let out = legal_citations::extract(treaty_text, &opts);
+    assert!(
+        out.iter().any(|c| c.span.text == "Article 12 of the International Covenant on Economic, Social and Cultural Rights"),
+        "expected full ICESCR title span: {out:#?}"
+    );
+}

@@ -814,9 +814,15 @@ impl<'a, 't> Resolver<'a, 't> {
         let titled = |position: usize| {
             let at = self.citations[position].full_span.start.saturating_sub(part.start);
             let Some(before) = part.text.get(..at) else { return false };
-            let Some(close) = before.rfind(['”', '"']) else { return false };
-            let Some(open) = before[..close].rfind(['“', '"']) else { return false };
-            before[..open].trim_end().ends_with(',') && before[close..].chars().skip(1).any(char::is_alphanumeric)
+            let quoted = |open_ch: &[char], close_ch: &[char], min_words: usize| {
+                let Some(close) = before.rfind(close_ch) else { return false };
+                let Some(open) = before[..close].rfind(open_ch) else { return false };
+                before[..open].trim_end().ends_with(',')
+                    && before[close..].chars().skip(1).any(char::is_alphanumeric)
+                    && (min_words == 0 || before[open..close].split_whitespace().count() >= min_words)
+            };
+            quoted(&['\u{201c}', '"'], &['\u{201d}', '"'], 0)
+                || quoted(&['\u{2018}', '\''], &['\u{2019}', '\''], 2)
         };
         let passing = full.is_empty() && !positions.is_empty() && positions.iter().all(|&(_, position)| titled(position));
         let own_target = if ref_form.is_none() || passing {
@@ -1175,7 +1181,10 @@ impl<'a, 't> Resolver<'a, 't> {
                     let (target, reason) = self.bare_locator_target(position, history);
                     (target, reason, None)
                 }
-                Form::Reference if is_bare_ref(citation) => {
+                Form::Reference if is_bare_ref(citation)
+                    || (citation.authority.is_legislation()
+                        && citation.style.as_ref().is_some_and(|s| is_generic_leg_noun(&s.text))) =>
+                {
                     let (authority, reason) = self.resolve_bare_legislation(position);
                     (authority.map(Target::Authority), reason, None)
                 }
@@ -1316,13 +1325,9 @@ impl<'a, 't> Resolver<'a, 't> {
                 .or_else(|| citation.style.as_ref().map(|s| s.text.as_str()))
                 .or(citation.short_name.as_deref());
             if let Some(name) = name {
-                let generic_noun = crate::text::matches_ascii_ci(name.trim(), &[
-                    "act", "the act", "regulations", "the regulations", "regulation", "the regulation",
-                    "order", "the order", "rules", "the rules", "code", "the code",
-                    "law", "the law", "bill", "the bill", "ordinance", "the ordinance", "charter", "the charter",
-                ]);
+                let generic_noun = is_generic_leg_noun(name);
                 match self.resolve_table_alias(name, citation.span.start, is_leg, true) {
-                    crate::authority_table::AliasLookup::Ambiguous if is_leg => return Some((None, "ambiguous_name", None)),
+                    crate::authority_table::AliasLookup::Ambiguous if is_leg && !generic_noun => return Some((None, "ambiguous_name", None)),
                     crate::authority_table::AliasLookup::Unique(auth) if generic_noun && is_leg && self.generic_alias_superseded_by_root(citation, auth) => {
                         if let Some(local_auth) = self
                             .position_of(citation.index)
@@ -1467,7 +1472,8 @@ impl<'a, 't> Resolver<'a, 't> {
         // same-paragraph local continuations; document-wide proximity/frequency inference across
         // multiple statutes requires principal_statute.
         let pin_kind = citation.pinpoints.first().map(|p| p.kind);
-        let ref_noun = citation.span.text.split_whitespace().last();
+        let ref_noun = citation.style.as_ref().map_or(citation.span.text.as_str(), |s| s.text.as_str())
+            .split_whitespace().last();
         let ref_noun_clean = ref_noun
             .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
         if is_bare_prov {
@@ -1735,7 +1741,8 @@ impl<'a, 't> Resolver<'a, 't> {
                 && reference.style.as_ref().is_some_and(|s| !s.text.trim().contains(char::is_whitespace)));
         if !is_bare_act && !has_reason(reference, "bare_provision_reference") { return true; }
         if is_bare_act {
-            let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
+            let Some(raw_noun) = reference.style.as_ref().map_or(reference.span.text.as_str(), |s| s.text.as_str())
+                .split_whitespace().last() else { return true };
             let noun = raw_noun.trim_end_matches(|c: char| !c.is_alphabetic());
             let mut buf = [0u8; 16];
             let Some(slot) = buf.get_mut(..noun.len()) else { return true };
@@ -1831,6 +1838,15 @@ fn has_reason(c: &Citation, tag: &str) -> bool { c.reasons.iter().any(|r| r == t
 #[inline]
 fn is_bare_ref(c: &Citation) -> bool {
     c.reasons.iter().any(|r| matches!(r.as_str(), "bare_provision_reference" | "bare_act_reference"))
+}
+
+#[inline]
+fn is_generic_leg_noun(name: &str) -> bool {
+    crate::text::matches_ascii_ci(name.trim(), &[
+        "act", "the act", "regulations", "the regulations", "regulation", "the regulation",
+        "order", "the order", "rules", "the rules", "code", "the code",
+        "law", "the law", "bill", "the bill", "ordinance", "the ordinance", "charter", "the charter",
+    ])
 }
 
 #[inline]

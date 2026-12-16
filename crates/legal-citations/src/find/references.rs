@@ -896,11 +896,17 @@ fn provision_title<'a>(raw: &'a str, linked: bool, known: &impl Fn(&str) -> bool
             break;
         }
         if token.len() > word.len() {
-            // Only a comma directly on the title can introduce a year.
-            // In “the Act”, the closing quote ends the reference.
+            // Only a comma directly on the title can introduce a year, or continue a serialized
+            // "of/on <A>, <B> and <C>" clause inside a treaty/statute name (e.g. Economic, Social and Cultural Rights).
             if legislation && token.strip_suffix(',') == Some(word) {
                 if let Some(year) = starts_with_post_1700_year(rest) {
                     end = raw.len() - rest.len() + year.len();
+                } else if !instrument_noun(word) && !year
+                    && rest.starts_with(char::is_uppercase)
+                    && [" of ", " on ", " for "].iter().any(|p| raw[..offset].contains(p))
+                    && rest.split_whitespace().take(4).any(|w| matches!(w, "and" | "&"))
+                {
+                    continue;
                 }
             }
             break;
@@ -1033,9 +1039,11 @@ fn provision_reference(
         }
         c
     } else if let Some(title) = title_before_pin(text, phrase.start, taken.previous_end(phrase.start)) {
-        let mut c = blank_citation(text, Form::Reference, Authority::Statute, title.start..end, "short_form_reference");
+        let is_bare_noun = instrument_noun(&text[title.clone()]);
+        let mut c = blank_citation(text, Form::Reference, Authority::Statute, title.start..end,
+            if is_bare_noun { "bare_act_reference" } else { "short_form_reference" });
         c.style = Some(span(text, title.clone()));
-        if !instrument_noun(&text[title.clone()]) {
+        if !is_bare_noun {
             c.short_name = Some(text[title].to_owned());
         }
         c

@@ -948,9 +948,31 @@ impl<'a, 't> Resolver<'a, 't> {
             if two_party == TwoParty::Mismatch {
                 return (None, "two_party_mismatch");
             }
+            let corporate_party_prefix = hw.len() == 1
+                && hw[0].len() >= 5
+                && !cached_is_generic.unwrap_or_else(|| crate::find::generic_party_words(&hw))
+                && candidates.iter().any(|&(id, other)| {
+                    id == authority
+                        && self.citations[other].authority == crate::Authority::Case
+                        && self.citations[other].parties.as_ref().is_some_and(|p| {
+                            [p.plaintiff.as_deref(), p.defendant.as_deref()].into_iter().flatten().any(|side| {
+                                let sw = words(side);
+                                sw.first().is_some_and(|w| w == &hw[0])
+                                    && sw[1..].iter().all(|w| matches!(
+                                        w.as_str(),
+                                        "ltd" | "limited" | "inc" | "incorporated" | "corp" | "corporation"
+                                            | "co" | "company" | "pty" | "pvt" | "plc" | "llc" | "llp" | "lp"
+                                            | "sa" | "s" | "a" | "nv" | "bv" | "ag" | "gmbh" | "sdn" | "bhd"
+                                            | "nominees" | "holdings" | "group" | "properties" | "enterprises"
+                                            | "industries" | "international" | "ors" | "anr" | "et" | "al"
+                                    ))
+                            })
+                        })
+                });
             if case_name_reference && !self.linking.name_matching
                 && !matches!(reason, "exact_sf" | "bracket_definition" | "verbatim")
                 && two_party != TwoParty::Match
+                && !corporate_party_prefix
                 && !(hw.len() >= 2 && candidates.iter().any(|&(id, other)| id == authority && self.name_words(other).iter().any(|name| contains_words(name, &hw))))
             {
                 if let Some(auth) = self.legislation_acronym_match(hint, candidates) {
