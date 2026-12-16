@@ -683,7 +683,11 @@ pub(super) fn instrument_kind(title: &str, reading: &mut Reading) {
         reading.authority = Some(Authority::Constitution);
     } else if captures.name("court_rule").is_some() {
         reading.authority = Some(Authority::CourtRule);
-    } else if captures.name("treaty").is_some() && !statute_volume && reading.format.is_none() {
+    } else if captures.name("treaty").is_some() && !statute_volume && reading.format.is_none()
+        && !title.split(|c: char| !c.is_alphabetic()).any(|w| crate::text::matches_ascii_ci(w, &[
+            "act", "acts", "ordinance", "bill", "measure", "adhiniyam", "sanhita",
+        ]))
+    {
         reading.authority = Some(Authority::Treaty);
     } else if captures.name("regulation").is_some() && reading.format.is_none() {
         reading.authority = Some(Authority::Regulation);

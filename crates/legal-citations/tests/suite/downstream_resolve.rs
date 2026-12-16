@@ -2780,3 +2780,43 @@ fn round29_parallel_keys_clustering_and_amendment_guard() {
     let s148_2 = amend.iter().find(|c| c.span.text == "Section 148(2)").expect("s 148(2)");
     assert_eq!(s148_2.antecedent, None, "{amend:#?}");
 }
+
+#[test]
+fn round31_treaty_act_classification_as_amended_by_and_named_ibid() {
+    let opts = legal_citations::Options::default();
+
+    // 1. Implementing Acts naming a Charter/Convention stay Statute (not Treaty) so `s 21` resolves.
+    let act_text = concat!(
+        "Under the Charter of the United Nations Act 1945 (Cth) (Charter Act), sanctions apply. ",
+        "He was charged under s 21 of the Charter Act.",
+    );
+    let out = legal_citations::extract(act_text, &opts);
+    let charter_act = out.iter().find(|c| c.span.text.contains("Charter of the United Nations Act")).expect("Charter Act");
+    assert_eq!(charter_act.authority, legal_citations::Authority::Statute, "{out:#?}");
+    let s21 = out.iter().find(|c| c.span.text == "s 21 of the Charter Act").expect("s 21");
+    assert_eq!(s21.antecedent, Some(charter_act.index), "{out:#?}");
+
+    // 2. Subordinate `as amended by the X (Amendment) Act` does not hijack `of that Act`.
+    let amend_text = concat!(
+        "The Data Protection Act 1988, as amended by the Data Protection (Amendment) Act 2003, ",
+        "transposes the directive. Section 1(1) of that Act defines personal data.",
+    );
+    let out = legal_citations::extract(amend_text, &opts);
+    let dpa03 = out.iter().find(|c| c.span.text == "Data Protection (Amendment) Act 2003").expect("DPA 2003");
+    let s1 = out.iter().find(|c| c.span.text == "Section 1(1) of that Act").expect("s 1(1)");
+    assert_ne!(s1.antecedent, Some(dpa03.index), "{out:#?}");
+
+    // 3. Possessive jurisdiction prefix before an acronym (`Alberta's AHCI Act`) resolves cleanly,
+    // and Bluebook journal articles with `passim` extract and anchor `id.`.
+    let poss_text = concat!(
+        "Under the Alberta Health Care Insurance Act, R.S.A. 2000, c. A-20, see s. 26(2) of Alberta\u{2019}s AHCI Act.\n\n",
+        "See Lawrence Lessig, What an Originalist Would Understand, 102 CALIF. L. REV. 1 passim (2014). But cf. id. at 5.",
+    );
+    let out = legal_citations::extract(poss_text, &opts);
+    let ahci = out.iter().find(|c| c.span.text == "R.S.A. 2000, c. A-20").expect("AHCI");
+    let s26 = out.iter().find(|c| c.span.text.contains("AHCI Act")).expect("s 26(2)");
+    assert_eq!(s26.antecedent, Some(ahci.index), "{out:#?}");
+    let lessig = out.iter().find(|c| c.span.text.contains("102 CALIF. L. REV. 1")).expect("Lessig");
+    let id = out.iter().find(|c| c.form == legal_citations::Form::Ibid).expect("id.");
+    assert_eq!(id.antecedent, Some(lessig.index), "{out:#?}");
+}

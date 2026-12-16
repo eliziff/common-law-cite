@@ -1296,7 +1296,7 @@ pub(super) fn form_anchors(
     }
     let trig_passes: [(usize, &regex::Regex, Window, Family, bool); 6] = [
         (TRIG_CHICAGO_NO, re_static!(r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"), Window::Text(12, 36), (Authority::Journal, "article_grammar"), true),
-        (TRIG_BB_JOUR, re_static!(r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?)?[ \t]+\((?:18|19|20)\d{2}\)"), Window::Line(64, 64), (Authority::Journal, "article_grammar"), false),
+        (TRIG_BB_JOUR, re_static!(r"(?-u:\b)\d{1,4}[ \t]+[A-Z][A-Z0-9.&'\u{2019} -]{4,80}[ \t]+\d{1,5}(?:,[ \t]*\d{1,5}(?:[-\u{2013}]\d{1,5})?|[ \t]+passim)?[ \t]+\((?:18|19|20)\d{2}\)"), Window::Line(64, 64), (Authority::Journal, "article_grammar"), false),
         (TRIG_RSC_YEARLESS, re_static!(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b"), Window::Text(0, 24), (Authority::Statute, "ca_statute_grammar"), false),
         (TRIG_PUB, re_static!(r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"), Window::Line(48, 28), (Authority::Book, "book_grammar"), true),
         (TRIG_VOL, re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"), Window::Line(80, 48), (Authority::Journal, "article_grammar"), false),

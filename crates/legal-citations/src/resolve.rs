@@ -948,13 +948,19 @@ impl<'a, 't> Resolver<'a, 't> {
         // The work of the note before that an ibid opening its part names ("Tham, “Anti-Assignment Clauses”, ibid at
         // 290", "See also Ktunaxa ibid at para 79"), which the plain "Name, ibid" form does not read. Words that name
         // no work there leave the ibid to the rules below: they are as often a lead-in as a name.
-        let part_named = positions.first().filter(|_| ref_form == Some(Form::Ibid)).map(|&(_, position)| &self.citations[position])
+        let part_prior_names = positions.first().filter(|_| ref_form == Some(Form::Ibid)).map(|&(_, position)| &self.citations[position])
             .filter(|citation| citation.form == Form::Ibid)
             .and_then(|citation| part.text.get(..citation.span.start.saturating_sub(part.start)))
-            .and_then(|prior| {
-                let (start, end) = history.previous_note_records;
-                short_forms::ibid_names(prior).iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
-            });
+            .map(ibid_names_in)
+            .unwrap_or_default();
+        let part_named = (!part_prior_names.is_empty()).then(|| {
+            let (start, end) = history.previous_note_records;
+            part_prior_names.iter().find_map(|name| short_forms::resolve_named(name, &history.records[start..end]))
+        }).flatten();
+        let part_tail_named_unmatched = part_named.is_none() && !part_prior_names.is_empty()
+            && positions.first().map(|&(_, pos)| &self.citations[pos])
+                .and_then(|c| part.text.get(..c.span.start.saturating_sub(part.start)))
+                .is_some_and(|prior| prior.trim_end().ends_with(','));
         let ibid_hint = (ref_form == Some(Form::Ibid))
             .then(|| short_forms::ibid_hint(strip_note_number(&part.text)))
             .filter(|hint| !hint.is_empty());
@@ -974,6 +980,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 Some(self.resolve_supra_text(&part.text, &history.records[..prior_records], Some(range.sequence), ibid_pos))
             }
             (Some(Form::Ibid), _) if part_named.is_some() => Some((part_named, "ibid_named", None)),
+            (Some(Form::Ibid), _) if part_tail_named_unmatched => Some((None, "ibid_named_unmatched", None)),
             (Some(Form::Ibid), _) if history.passed_history.as_ref().is_some_and(|(_, courts)|
                 courts.iter().any(|court| part.text.contains(&format!("({court})")))) =>
                 Some((history.passed_history.as_ref().and_then(|(target, _)| *target), "ibid_history", None)),
@@ -1720,6 +1727,18 @@ impl<'a, 't> Resolver<'a, 't> {
                 if self.note_of.get(other).copied().flatten() != my_note || other_end > citation.span.start || self.citations[other].span.start < para_start { continue; }
             } else if !self.local_preceding(position, other, max_gap, no_blank) { continue; }
             let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
+            // A statute introduced solely as a subordinate amending clause ("as amended by the X (Amendment) Act 2003")
+            // is not the principal Act targeted by a following "of that Act" / "of the Act".
+            let amended_by_subordinate = citation_title_has_any(&self.citations[other], &["amendment", "amending"])
+                && self.text.and_then(|t| {
+                    let s = self.citations[other].style.as_ref().map_or(self.citations[other].span.start, |st| st.start);
+                    t.get(crate::text::window_start(t, s, 32)..s)
+                }).is_some_and(|before| {
+                    let b = before.trim_end();
+                    let b = b.strip_suffix("the").or_else(|| b.strip_suffix("The")).map_or(b, str::trim_end);
+                    crate::text::ends_ascii_ci(b, &["as amended by"])
+                });
+            if amended_by_subordinate { continue; }
             let auth = self.full_authority[auth_pos];
             if !whole_paragraph && !fits(auth) { continue; }
             if require_unique { seen.insert(auth); }
@@ -1907,7 +1926,16 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
 pub(super) fn ibid_names_in(between: &str) -> Vec<String> {
     let names = short_forms::ibid_names(between);
     if !names.is_empty() { return names; }
-    short_forms::ibid_names(strip_note_number(between.rsplit('\n').next().unwrap_or(between)))
+    let line = strip_note_number(between.rsplit('\n').next().unwrap_or(between));
+    let names = short_forms::ibid_names(line);
+    if !names.is_empty() { return names; }
+    if let Some((_, tail)) = line.rsplit_once(". ") {
+        let trimmed = tail.trim_end();
+        if trimmed.ends_with(',') && trimmed.chars().any(char::is_uppercase) {
+            return short_forms::ibid_names(tail);
+        }
+    }
+    Vec::new()
 }
 
 fn provision_root_key(pin: &crate::Pinpoint) -> Option<(PinpointKind, String)> {

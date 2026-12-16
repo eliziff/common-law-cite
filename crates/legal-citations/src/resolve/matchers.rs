@@ -723,14 +723,27 @@ impl<'a, 't> Resolver<'a, 't> {
     /// Refuse loose token-subset matches where a statute/rule short name drops a core distinguishing modifier.
     fn legislation_modifier_mismatch(&self, hint: &str, authority: usize, candidates: &[(usize, usize)]) -> bool {
         let hint_words = words(hint);
-        if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_leg_inst_word(w)) { return false; }
+        if hint_words.is_empty() { return false; }
+        let hint_amend = hint_words.iter().any(|w| matches!(w.as_str(), "amendment" | "amending" | "bill" | "bills"));
+        if hint_words.len() < 2 || !hint_words.last().is_some_and(|w| is_leg_inst_word(w)) {
+            let trimmed = hint.trim().trim_matches(|c: char| !c.is_alphanumeric());
+            let is_all_caps_acr = (2..=6).contains(&trimmed.len()) && trimmed.bytes().all(|b| b.is_ascii_uppercase());
+            if hint_amend || !is_all_caps_acr { return false; }
+            let mut saw_leg = false;
+            for &(_, pos) in candidates.iter().filter(|&&(auth, pos)| auth == authority && self.citations[pos].authority.is_legislation()) {
+                let c = &self.citations[pos];
+                if c.explicit_short_name.as_deref().is_some_and(|sf| words(sf) == hint_words) { return false; }
+                saw_leg = true;
+                if !citation_title_has_any(c, &["amendment", "amending"]) { return false; }
+            }
+            return saw_leg;
+        }
         let is_stop = |w: &str| w.bytes().all(|b| b.is_ascii_digit()) || matches!(w,
             "the" | "of" | "for" | "and" | "in" | "on" | "to" | "at" | "by" | "with" | "from"
                 | "no" | "cth" | "nsw" | "vic" | "qld" | "sa" | "wa" | "tas" | "act" | "nt"
                 | "uk" | "can" | "us" | "nz" | "sg" | "hk" | "my" | "za" | "ie");
         let hint_core: Vec<&str> = hint_words.iter().map(String::as_str).filter(|w| !is_stop(w) && !is_leg_inst_word(w)).collect();
         if hint_core.is_empty() { return false; }
-        let hint_amend = hint_words.iter().any(|w| matches!(w.as_str(), "amendment" | "amending" | "bill" | "bills"));
         let mut saw_titled_leg = false;
         for &(_, pos) in candidates.iter().filter(|&&(auth, pos)| auth == authority && self.citations[pos].authority.is_legislation()) {
             let c = &self.citations[pos];
@@ -915,6 +928,9 @@ impl<'a, 't> Resolver<'a, 't> {
             "covenant", "statute",
         ];
         let trimmed = crate::text::without_article(hint.trim());
+        let trimmed = trimmed.split_once(' ').and_then(|(head, rest)| {
+            (head.ends_with("'s") || head.ends_with("\u{2019}s")).then_some(rest.trim_start())
+        }).unwrap_or(trimmed);
         let (acr, noun) = if let Some((head, tail)) = trimmed.rsplit_once(' ') {
             if !(2..=8).contains(&head.len())
                 || !head.bytes().all(|b| b.is_ascii_uppercase())
