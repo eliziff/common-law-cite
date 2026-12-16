@@ -1226,7 +1226,17 @@ pub(crate) fn short_form_references(
                     continue;
                 }
                 if defined_here && !is_attributive_acronym_use(text, start, matched_end, name) {
-                    standalone.push((matched, ref_authority));
+                    let after_sub = text[matched_end..].strip_prefix(':')
+                        .is_some_and(|r| r.trim_start_matches([' ', '\t']).starts_with(char::is_uppercase));
+                    let before_line = &text[line_start_of(text, start)..start];
+                    let in_report_title = after_sub || {
+                        let bt = before_line.trim_end_matches([' ', '\t']);
+                        let bt = bt.strip_suffix("the").or_else(|| bt.strip_suffix("The")).map_or(bt, |s| s.trim_end_matches([' ', '\t']));
+                        crate::text::ends_ascii_ci(bt, &["review of", "review of interactions between", "report on", "inquiry into"])
+                    };
+                    if !in_report_title {
+                        standalone.push((matched, ref_authority));
+                    }
                 } else if pinless_kept {
                     push_ref(&mut taken, &mut found, name_reference(text, matched.clone(), start..matched_end, ref_authority, "short_form_mention", cached_tail.unwrap()));
                 }

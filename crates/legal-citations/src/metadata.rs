@@ -1628,7 +1628,22 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             cursor = end;
             continue;
         }
-        if let Some(range) = citation_parenthetical(text, cursor, limit) {
+        let next_paren = citation_parenthetical(text, cursor, limit).or_else(|| {
+            // Skip a newline-wrapped footnote callout (`(\n4\n)`) directly before a short-form definition (`(‘the GDPR’)`).
+            let rest = text.get(cursor..limit)?;
+            let trimmed = rest.trim_start_matches([' ', '\t']);
+            let after_open = trimmed.strip_prefix('(')?;
+            let close = after_open.find(')')?;
+            let inside = &after_open[..close];
+            let num = inside.trim();
+            if !inside.contains('\n') || !(1..=3).contains(&num.len()) || !num.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            let after_callout = cursor + (rest.len() - trimmed.len()) + 1 + close + 1;
+            citation_parenthetical(text, after_callout, limit)
+                .filter(|r| defined_short_form(&text[r.start + 1..r.end - 1]).is_some())
+        });
+        if let Some(range) = next_paren {
             // The source-specific post-citation grammar below owns any
             // explanatory extent crossing the next recognized citation.
             if range.end > limit {

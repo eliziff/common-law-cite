@@ -567,7 +567,7 @@
     },
     {
       "id": "ref.back",
-      "pattern": "(?<ibid>\\bibid(?:em)?\\b(?!\\s+(?:Ltd|Limited|Inc|Corporation|Corp)\\b)\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra\\.?)\\s*\\)|\\[\\s*(?<bracket_supra>supra\\.?)\\s*\\]|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?!\\s+(?:orbital|(?:Part|Section)\\s+[IVXLCDM]+\\b))(?:,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)(?:\\.\\s*|\\s+)(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\((?:notes?|nn?\\.?)\\s+(?<paren_note_above>\\d+)\\s+above\\)|\\b(?:notes?|nn?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\b(?:op|loc)\\.?\\s*cit\\.?)(?:,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<opcit_note>\\d+))?",
+      "pattern": "(?<ibid>\\bibid(?:em)?\\b(?!\\s+(?:Ltd|Limited|Inc|Corporation|Corp)\\b)\\.?|\\bidem\\b\\.?|\\bid\\s*\\.|\\bid\\b(?=\\s+(?:fn\\.?|at\\b|para\\b|pp?\\.|\\[\\d))|\\bas\\s+above\\.?(?=\\s*(?:[,.;:\\n\\[]|$|at\\b|para\\b|pp?\\.|s\\.)))|\\(\\s*(?<paren_supra>supra\\.?)\\s*\\)|\\[\\s*(?<bracket_supra>supra\\.?)\\s*\\]|(?<cited_above>\\bcited\\s+above\\b|\\babove-cited\\b)|\\b(?<supra>supra)\\b(?!\\s+(?:orbital|(?:Part|Section)\\s+[IVXLCDM]+\\b))(?:,?\\s+(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<supra_note>\\d+)\\b|\\.?)|\\b(?<above>above)\\s+(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<above_note>\\d+)\\b|\\((?<oscola>(?:n|fn)(?:\\.\\s*|\\s+)(?<oscola_note>\\d+)(?:\\s+above)?)\\)|\\((?:(?:foot)?notes?|nn?\\.?|fns?\\.?)\\s+(?<paren_note_above>\\d+)\\s+above\\)|\\b(?:(?:foot)?notes?|nn?\\.?|fns?\\.?)\\s+(?<note_above>\\d+)\\s+above\\b|\\bet\\s+al\\.?,?\\s+note\\s+(?<etal_note>\\d{1,4})\\b|(?<precite>\\bpr[ée]cit[ée]e?s?)\\b(?:,?\\s+(?:note|n)\\s+(?<precite_note>\\d+))?|(?<opcit>\\b(?:op|loc)\\.?\\s*cit\\.?)(?:,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(?<opcit_note>\\d+))?",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Superset of ref.inline.toa and ref.supra-note.linking: Ibid/ibidem, eyecite's Id./id., McGill/Commonwealth (supra)/supra (with or without a note), International 'cited above', AGLC 'above n 4', OSCOLA '(n 4)', French précité and op. cit.",
@@ -1886,7 +1886,7 @@
     },
     {
       "id": "ref.registry.note",
-      "pattern": "(?:(?:\\b(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))|\\b(?:ibid\\.?|idem\\.?|id\\.),?\\s+(?:at\\s+)?(?:notes?\\s+|fns?(?:\\.\\s*|\\s+)))(\\d+)\\b",
+      "pattern": "(?:(?:\\b(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\()(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))|\\b(?:ibid\\.?|idem\\.?|id\\.),?\\s+(?:at\\s+)?(?:(?:foot)?notes?\\s+|fns?(?:\\.\\s*|\\s+)))(\\d+)\\b|\\b(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))(\\d+)\\s+(?:above|supra)\\b",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N', 'above n N', 'ibid, fn N', 'ibid at note N' and OSCOLA '(n N)' name a note as 'supra note N' does.",
@@ -1923,7 +1923,7 @@
     },
     {
       "id": "ref.registry.supra",
-      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d|\\((?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+(?:\\s+above)?\\)|\\b(?:op|loc)\\.?\\s*cit\\.?|\\bpr[ée]cit[ée]e?s?\\b|(?:,|\\()\\s*cited\\s+above\\b|\\babove-cited\\b",
+      "pattern": "\\bsupra\\b|\\babove,?\\s+(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d|\\b(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\s+above\\b|\\((?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+(?:\\s+above)?\\)|\\b(?:op|loc)\\.?\\s*cit\\.?|\\bpr[ée]cit[ée]e?s?\\b|(?:,|\\()\\s*cited\\s+above\\b|\\babove-cited\\b",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N' and 'above n N' (AGLC's form, which some Canadian writers use: 'Stratas 2017, above note 6 at 7') and OSCOLA '(n N)' name a note as 'supra note N' does. Above alone, as prose uses it, is no reference.",
@@ -2027,7 +2027,7 @@
     },
     {
       "id": "ref.registry.hint-start",
-      "pattern": "^\\s*([^,;]+?)(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
+      "pattern": "^\\s*([^,;]+?)(?:(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b|\\s*,?\\s+(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\s+(?:above|supra)\\b)",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N', 'above n N' (AGLC), OSCOLA '(n N)', 'op. cit. n.N', 'loc. cit. n.N', and French 'précité, note N' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",
@@ -2064,7 +2064,7 @@
     },
     {
       "id": "ref.registry.hint-any",
-      "pattern": "([^,;]+?)(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b",
+      "pattern": "([^,;]+?)(?:(?:\\s*,?\\s*(?:supra|above|(?:op|loc)\\.?\\s*cit\\.?|pr[ée]cit[ée]e?s?),?\\s+(?:at\\s+)?|\\s*,?\\s*\\()(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\b|\\s*,?\\s+(?:(?:foot)?notes?\\s+|(?:nn?|fns?)(?:\\.\\s*|\\s+))\\d+\\s+(?:above|supra)\\b)",
       "flags": "i",
       "canonical": {},
       "provenance": "Authored: 'above note N', 'above n N' (AGLC), OSCOLA '(n N)', 'op. cit. n.N', 'loc. cit. n.N', and French 'précité, note N' name a note as 'supra note N' does. A note abbreviated n or nn without a period ('supra n 26') names it too.",

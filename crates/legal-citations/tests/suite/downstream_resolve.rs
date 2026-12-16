@@ -2585,3 +2585,52 @@ fn round13_demoted_neutral_short_article_order_acronym_and_named_intro_subset() 
     assert_eq!(conv_ref.antecedent, Some(echr.index), "{out:#?}");
     assert_eq!(echr_ref.antecedent, Some(echr.index), "{out:#?}");
 }
+
+#[test]
+fn round15_note_above_acronym_noun_bracket_ibid_gdpr_callout_and_self_titled_statute() {
+    // 1. Post-positioned `note N above` / `n N above` + `Footnote N above`
+    let notes_text = concat!(
+        "1. Leung Kwok Hung v Secretary for Justice [2020] 2 HKLRD 771.\n",
+        "2. See Leung, note 1 above at [12].\n",
+        "3. See n 1 above at [14].\n",
+    );
+    let out = legal_citations::extract(notes_text, &legal_citations::Options::default());
+    let leung = out.iter().find(|c| c.span.text == "[2020] 2 HKLRD 771").expect("leung");
+    let n1 = out.iter().find(|c| c.span.text == "note 1 above").expect("note 1 above");
+    let n2 = out.iter().find(|c| c.span.text == "n 1 above").expect("n 1 above");
+    assert_eq!(n1.antecedent, Some(leung.index), "{out:#?}");
+    assert_eq!(n2.antecedent, Some(leung.index), "{out:#?}");
+
+    // 2. `<ACRONYM> <Noun>` (`ADR Act`, `DDT Rules`) + newline footnote callout before GDPR definition
+    //    + self-titled statute not stealing unrelated statute on preceding line
+    let stat_text = concat!(
+        "Legislation Cited: Competition and Consumer Act 2010 (Cth) Schedule 2 Australian Consumer Law\n",
+        "Conveyancing Act 1919 (NSW)\n",
+        "Under the Administrative Decisions Review Act 1997 and the Dust Diseases Tribunal Rules 2019, ",
+        "section 58 of the ADR Act and r 4(2) of the DDT Rules apply.\n",
+        "Under Regulation (EU) 2016/679 (\n4\n) (‘the GDPR’), Article 12 of the GDPR applies.\n",
+    );
+    let out = legal_citations::extract(stat_text, &legal_citations::Options::default());
+    let conv = out.iter().find(|c| c.span.text == "Conveyancing Act 1919 (NSW)").expect("Conveyancing");
+    assert_eq!(conv.style, None, "must not steal preceding line's statute title: {conv:#?}");
+    let adr = out.iter().find(|c| c.span.text == "Administrative Decisions Review Act 1997").expect("ADR");
+    let adr_ref = out.iter().find(|c| c.span.text == "section 58 of the ADR Act").expect("ADR ref");
+    assert_eq!(adr_ref.antecedent, Some(adr.index), "{out:#?}");
+    let ddt = out.iter().find(|c| c.span.text == "Dust Diseases Tribunal Rules 2019").expect("DDT");
+    let ddt_ref = out.iter().find(|c| c.span.text == "r 4(2) of the DDT Rules").expect("DDT ref");
+    assert_eq!(ddt_ref.antecedent, Some(ddt.index), "{out:#?}");
+    let reg = out.iter().find(|c| c.span.text == "Regulation (EU) 2016/679").expect("GDPR reg");
+    let gdpr_ref = out.iter().find(|c| c.span.text == "Article 12 of the GDPR").expect("GDPR ref");
+    assert_eq!(gdpr_ref.antecedent, Some(reg.index), "{out:#?}");
+
+    // 3. Bracketed endnotes `[11]...[12]` block `ibid` across skipped unparsed notes
+    let endnotes = concat!(
+        "[10]\n[2020] 1 HKLRD 988.\n",
+        "[11]\nContained in CSO No 807/06.\n",
+        "[12]\nMemorandum on Land Conversion.\n",
+        "[13]\nIbid., at [10].\n",
+    );
+    let out = legal_citations::extract(endnotes, &legal_citations::Options::default());
+    let ibid = out.iter().find(|c| c.form == legal_citations::Form::Ibid).expect("ibid");
+    assert_eq!(ibid.antecedent, None, "must not jump across skipped bracketed notes: {out:#?}");
+}

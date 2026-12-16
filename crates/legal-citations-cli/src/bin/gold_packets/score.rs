@@ -925,9 +925,12 @@ fn span_snippet(s: &Option<TextSpan>) -> &str {
 fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractResponse>) {
     let mut fp_counts: HashMap<(String, String), usize> = HashMap::new();
     let mut det_by_reason: HashMap<String, (usize, usize)> = HashMap::new();
-    let mut res_by_reason: HashMap<String, (usize, usize)> = HashMap::new();
+    let mut res_by_reason: HashMap<String, (usize, usize, usize)> = HashMap::new();
+    let mut wrong_by_reason: HashMap<String, Vec<String>> = HashMap::new();
+    let mut unans_by_reason: HashMap<String, Vec<String>> = HashMap::new();
+    let mut missed_full_case: Vec<String> = Vec::new();
+    let mut missed_formal_leg: Vec<String> = Vec::new();
     let mut missed_refs: Vec<String> = Vec::new();
-    let mut wrong_res: Vec<String> = Vec::new();
     let mut ov_sig_counts: HashMap<String, usize> = HashMap::new();
     let mut ov_sig_docs: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
     let mut ov_sig_samples: HashMap<String, Vec<String>> = HashMap::new();
@@ -1042,7 +1045,7 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
         }
         for &(gi, m) in &occs {
             let hit = match_for_m[gi].map(|pi| &all_preds[pi]);
-            if hit.is_none() && missed_refs.len() < 15 {
+            if hit.is_none() {
                 let label = if m.cite.is_some() {
                     span_snippet(&m.cite)
                 } else if m.name.is_some() {
@@ -1050,7 +1053,30 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
                 } else {
                     span_snippet(&m.pin)
                 };
-                missed_refs.push(format!("{}: {:?}", doc_gold.doc, label));
+                if missed_refs.len() < 15 {
+                    missed_refs.push(format!("{}: {:?}", doc_gold.doc, label));
+                }
+                let ty = authority_type_label(doc_gold, m);
+                let has_ov = all_preds.iter().any(|p| {
+                    m.fields().into_iter().flatten().any(|g| p.span.start < g.end && g.start < p.span.end)
+                });
+                if !has_ov && m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+                    if ty == "case" && missed_full_case.len() < 25
+                        && !missed_full_case.iter().any(|s| s.starts_with(&doc_gold.doc))
+                    {
+                        missed_full_case.push(format!(
+                            "{}: name={:?} cite={:?}",
+                            doc_gold.doc, span_snippet(&m.name), span_snippet(&m.cite)
+                        ));
+                    } else if ty == "leg" && m.cite.is_some() && missed_formal_leg.len() < 25
+                        && !missed_formal_leg.iter().any(|s| s.starts_with(&doc_gold.doc))
+                    {
+                        missed_formal_leg.push(format!(
+                            "{}: name={:?} cite={:?}",
+                            doc_gold.doc, span_snippet(&m.name), span_snippet(&m.cite)
+                        ));
+                    }
+                }
             }
         }
         for row in resolution::rows(&doc_gold.mentions, response) {
@@ -1065,14 +1091,35 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
                 Outcome::Right => re.0 += 1,
                 Outcome::Wrong => {
                     re.1 += 1;
-                    if wrong_res.len() < 35 {
-                        wrong_res.push(format!(
-                            "[{rr}] {}: {:?} -> {:?}, expected {:?}, got {:?}",
+                    let bucket = wrong_by_reason.entry(rr.to_owned()).or_default();
+                    if bucket.len() < 6 && !bucket.iter().any(|s| s.starts_with(&doc_gold.doc)) {
+                        bucket.push(format!(
+                            "{}: {:?} (style={:?}) -> {:?}, exp={:?}, got={:?}",
                             doc_gold.doc,
                             h.span.text,
+                            h.style.as_ref().map(|s| s.text.as_str()),
                             resolution::target(response, h).map(|(_, _, text)| text),
                             doc_gold.mentions[row.gold_index].auth,
                             row.target_auth
+                        ));
+                    }
+                }
+                Outcome::Unanswered => {
+                    re.2 += 1;
+                    let bucket = unans_by_reason.entry(rr.to_owned()).or_default();
+                    if bucket.len() < 5 && !bucket.iter().any(|s| s.starts_with(&doc_gold.doc)) {
+                        let gm = &doc_gold.mentions[row.gold_index];
+                        let target = gm.auth.and_then(|a| {
+                            doc_gold.mentions.iter().find(|x| x.role == MentionRole::Src && x.auth == Some(a))
+                                .map(|x| format!("{} | {}", span_snippet(&x.name), span_snippet(&x.cite)))
+                        });
+                        bucket.push(format!(
+                            "{}: {:?} (style={:?}, form={:?}) exp={:?}",
+                            doc_gold.doc,
+                            h.span.text,
+                            h.style.as_ref().map(|s| s.text.as_str()),
+                            h.form,
+                            target
                         ));
                     }
                 }
@@ -1108,24 +1155,36 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
             pct(tp, tp + fp)
         );
     }
-    eprintln!("=== RESOLUTION BY REASON (sorted by wrong) ===");
+    eprintln!("=== RESOLUTION BY REASON (sorted by wrong, then unanswered) ===");
     let mut res_rows: Vec<_> = res_by_reason.into_iter().collect();
-    res_rows.sort_by_key(|a| std::cmp::Reverse(a.1 .1));
-    for (reason, (right, wrong)) in res_rows {
-        let ratio = if wrong > 0 {
-            right as f64 / wrong as f64
-        } else {
-            f64::INFINITY
-        };
+    res_rows.sort_by_key(|a| std::cmp::Reverse((a.1 .1, a.1 .2)));
+    for (reason, (right, wrong, unans)) in &res_rows {
+        let ratio = if *wrong > 0 { *right as f64 / *wrong as f64 } else { f64::INFINITY };
         eprintln!(
-            "  {reason:36} R={right:4} W={wrong:3}  ratio={ratio:6.1}:1  wrong={:.2}%",
-            pct(wrong, right + wrong)
+            "  {reason:36} R={right:4} W={wrong:3} U={unans:5}  ratio={ratio:6.1}:1  wrong={:.2}%",
+            pct(*wrong, right + wrong)
         );
     }
-    eprintln!("=== SAMPLE WRONG RESOLUTIONS (first 10) ===");
-    for item in wrong_res {
-        eprintln!("  {item}");
+    eprintln!("=== SAMPLE WRONG RESOLUTIONS BY REASON ===");
+    for (reason, (_, wrong, _)) in res_rows.iter().filter(|(_, (_, w, _))| *w > 0).take(12) {
+        eprintln!("-- [{reason}] (W={wrong}) --");
+        for item in wrong_by_reason.get(reason).into_iter().flatten() {
+            eprintln!("    {item}");
+        }
     }
+    eprintln!("=== SAMPLE UNANSWERED RESOLUTIONS BY REASON ===");
+    let mut unans_rows = res_rows.clone();
+    unans_rows.sort_by_key(|a| std::cmp::Reverse(a.1 .2));
+    for (reason, (_, _, unans)) in unans_rows.iter().filter(|(_, (_, _, u))| *u > 0).take(12) {
+        eprintln!("-- [{reason}] (U={unans}) --");
+        for item in unans_by_reason.get(reason).into_iter().flatten() {
+            eprintln!("    {item}");
+        }
+    }
+    eprintln!("=== MISSED FULL CASES (no overlap, diverse docs) ===");
+    for item in missed_full_case { eprintln!("  {item}"); }
+    eprintln!("=== MISSED FORMAL LEG (no overlap, diverse docs) ===");
+    for item in missed_formal_leg { eprintln!("  {item}"); }
     eprintln!("=== OVERLAP-ONLY BREAKDOWN (total={ov_total}) ===");
     let mut sig_rows: Vec<_> = ov_sig_counts.into_iter().collect();
     sig_rows.sort_by_key(|a| std::cmp::Reverse(a.1));

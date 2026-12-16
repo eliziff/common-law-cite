@@ -790,7 +790,19 @@ fn full_citation(
         Authority::Statute if anchor.claimed_style.is_some_and(|(s, _)| s >= previous_end) => {
             anchor.claimed_style.unwrap().0
         }
-        Authority::Statute => statute_style_start(text, title_end, previous_end),
+        Authority::Statute => {
+            let floor = if core_text.split_whitespace().skip(1).any(|w| matches!(
+                w.trim_end_matches([',', '.', ';', ':']),
+                "Act" | "Acts" | "Code" | "Law" | "Laws" | "Statute" | "Ordinance" | "Order"
+                    | "Rule" | "Rules" | "Regulation" | "Regulations" | "Charter" | "Constitution"
+                    | "Bill" | "Directive" | "Treaty" | "Convention" | "By-law" | "Bylaw"
+            )) {
+                previous_end.max(text[..title_end].rfind('\n').map_or(0, |nl| nl + 1))
+            } else {
+                previous_end
+            };
+            statute_style_start(text, title_end, floor)
+        }
         Authority::Treaty => treaty_style_start(text, core.start, previous_end),
         // A dictionary or encyclopedia entry opens with its own title.
         _ if matches!(kind_reason, "dictionary_grammar" | "encyclopedia_grammar") => core.start,

@@ -318,7 +318,7 @@ pub(crate) fn reference_kind(text: &str) -> &'static str {
 
 /// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in the text's order.
 fn note_digits(text: &str) -> impl Iterator<Item = &str> {
-    REGISTRY_NOTE.captures_iter(text).map(|found| found.get(1).expect("note group").as_str())
+    REGISTRY_NOTE.captures_iter(text).map(|found| found.get(1).or_else(|| found.get(2)).expect("note group").as_str())
 }
 
 /// The note numbers a reference writes ([`note_digits`]); one past every note's is read as the largest number.

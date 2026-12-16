@@ -588,13 +588,21 @@ impl<'a, 't> Resolver<'a, 't> {
                 if has_intervening_para("\n\n") || has_intervening_para("\r\n\r\n") {
                     return (None, "ibid_intervening_paragraph");
                 }
-                // Single-newline intervening numbered footnote (`\n138 Some citation.\n139 Ibid.`).
-                let mut prev_numbered_line = false;
+                // Single-newline intervening numbered footnote (`\n138 Some citation.\n139 Ibid.` or `\n[11] ...\n[12] Ibid.`).
+                let (mut prev_numbered_line, mut bracket_notes) = (false, 0u8);
                 for line in between.split('\n').skip(1) {
                     if prev_numbered_line {
                         return (None, "ibid_intervening_note_line");
                     }
                     let t = line.trim();
+                    if t.strip_prefix('[').and_then(|s| s.split_once(']'))
+                        .is_some_and(|(num, _)| (1..=4).contains(&num.len()) && num.bytes().all(|b| b.is_ascii_digit()))
+                    {
+                        bracket_notes = bracket_notes.saturating_add(1);
+                        if bracket_notes >= 2 {
+                            return (None, "ibid_intervening_note_line");
+                        }
+                    }
                     let digits = t.bytes().take_while(u8::is_ascii_digit).count();
                     if (1..=4).contains(&digits) && t[digits..].trim_start_matches(['.', ')', ' ', '\t']).len() >= 8 {
                         prev_numbered_line = true;
@@ -671,6 +679,8 @@ impl<'a, 't> Resolver<'a, 't> {
             "regulation", "regulations", "statute", "ordinance", "order", "bill",
             "according to", "see", "see also", "cf", "compare", "supra", "infra",
             "above", "below", "cited above", "cited below",
+            "ltd", "ltd.", "inc", "inc.", "corp", "corp.", "co", "co.",
+            "llc", "llp", "ors", "ors.", "anr", "anr.", "pvt", "pvt.", "brief",
         ];
         if GENERIC_HINTS.iter().any(|g| hint.trim().eq_ignore_ascii_case(g)) {
             return (None, "generic_hint");
@@ -943,6 +953,9 @@ impl<'a, 't> Resolver<'a, 't> {
                 && two_party != TwoParty::Match
                 && !(hw.len() >= 2 && candidates.iter().any(|&(id, other)| id == authority && self.name_words(other).iter().any(|name| contains_words(name, &hw))))
             {
+                if let Some(auth) = self.legislation_acronym_match(hint, candidates) {
+                    return (Some(auth), "acronym");
+                }
                 return (None, "safe_name_abstain");
             }
             if !matches!(reason, "exact_sf" | "bracket_definition") && self.legislation_modifier_mismatch(hint, authority, candidates) {
@@ -950,23 +963,8 @@ impl<'a, 't> Resolver<'a, 't> {
             }
             return (Some(authority), "name_only");
         }
-        if reason == "abstain_no_match"
-            && (3..=8).contains(&hint.len())
-            && hint.bytes().all(|b| b.is_ascii_uppercase())
-            && !crate::find::is_non_statute_acronym(hint)
-        {
-            let matches_acronym = |c: &Citation| {
-                c.authority.is_legislation()
-                    && (acronym_of(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str())) == hint
-                        || c.fields.instrument_title.as_deref().is_some_and(|t| acronym_of(t) == hint))
-            };
-            if let UniqueAuth::One(authority) = collect_unique_auth(
-                candidates.iter().copied()
-                    .filter(|&(_, other)| matches_acronym(&self.citations[other]))
-                    .map(|(auth, _)| auth),
-            ) {
-                return (Some(authority), "acronym");
-            }
+        if let Some(auth) = self.legislation_acronym_match(hint, candidates) {
+            return (Some(auth), "acronym");
         }
         if reason != "abstain_no_match" || !case_name_reference {
             return (None, if reason.starts_with("abstain_ambiguous") { "ambiguous_name" } else { "no_match" });
@@ -982,6 +980,56 @@ impl<'a, 't> Resolver<'a, 't> {
             }
         }
         (None, "no_match")
+    }
+
+    fn legislation_acronym_match(&self, hint: &str, candidates: &[(usize, usize)]) -> Option<usize> {
+        const NOUNS: &[&str] = &[
+            "act", "rules", "rule", "regulations", "regulation", "order", "code", "law",
+            "bill", "charter", "convention", "directive", "ordinance", "treaty", "protocol",
+            "covenant", "statute",
+        ];
+        let trimmed = crate::text::without_article(hint.trim());
+        let (acr, noun) = if let Some((head, tail)) = trimmed.rsplit_once(' ') {
+            if !(2..=8).contains(&head.len())
+                || !head.bytes().all(|b| b.is_ascii_uppercase())
+                || crate::find::is_non_statute_acronym(head)
+                || !crate::text::matches_ascii_ci(tail, NOUNS)
+            {
+                return None;
+            }
+            (head, Some(tail))
+        } else if (3..=8).contains(&trimmed.len())
+            && trimmed.bytes().all(|b| b.is_ascii_uppercase())
+            && !crate::find::is_non_statute_acronym(trimmed)
+        {
+            (trimmed, None)
+        } else {
+            return None;
+        };
+        let title_matches = |title: &str| {
+            let Some(noun) = noun else { return acronym_of(title) == acr; };
+            let mut prefix_end = None;
+            for word in title.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()) {
+                if word.eq_ignore_ascii_case(noun) {
+                    prefix_end = Some(word.as_ptr() as usize - title.as_ptr() as usize);
+                    break;
+                }
+            }
+            prefix_end.is_some_and(|e| acronym_of(title) == acr || acronym_of(&title[..e]) == acr)
+        };
+        match collect_unique_auth(
+            candidates.iter().copied()
+                .filter(|&(_, other)| {
+                    let c = &self.citations[other];
+                    c.authority.is_legislation()
+                        && (title_matches(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str()))
+                            || c.fields.instrument_title.as_deref().is_some_and(title_matches))
+                })
+                .map(|(auth, _)| auth),
+        ) {
+            UniqueAuth::One(authority) => Some(authority),
+            _ => None,
+        }
     }
 
     /// The record of a work a later reference can name: a part of `note`, or a citation; `kind` is the kind of work
