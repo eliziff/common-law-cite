@@ -1306,7 +1306,7 @@ pub(super) fn form_anchors(
                             before, 15, true,
                             |w| w.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
                                 && w.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '&' | '-')),
-                            |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in" | "against"),
+                            |w| matches!(w, "of" | "the" | "and" | "for" | "to" | "etc" | "on" | "in" | "against" | "with" | "from"),
                         )
                     };
                     if title_start < anchor.start {
@@ -1368,7 +1368,7 @@ pub(super) fn form_anchors(
                                     let bare = tok.trim_matches(|c: char| matches!(c, ',' | '.' | '(' | ')'));
                                     let is_conn = matches!(
                                         bare,
-                                        "of" | "the" | "and" | "for" | "to" | "on" | "in" | "against"
+                                        "of" | "the" | "and" | "for" | "to" | "on" | "in" | "against" | "with" | "from"
                                             | "a" | "an" | "etc" | "de" | "du" | "des" | "la" | "le"
                                             | "les" | "au" | "aux" | "sur" | "et" | "relatif" | "relative"
                                             | "concernant" | "portant" | "modifiant" | "respecting"

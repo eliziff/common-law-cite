@@ -540,10 +540,10 @@ fn book_from_groups(get: &impl Fn(&str) -> Option<String>) -> Reading {
 
 /// `[2016] 1 SCR 631`, `(1992) 175 CLR 1`, `410 U.S. 113`, `123 F.3d at 456`,
 /// and the journals written the same way (`(2019) 97 Can Bar Rev 1`).
-fn reported_from_parts(captures: &Captures<'_>, journal: bool) -> Option<Reading> {
+fn reported_from_parts(captures: &Captures<'_>, journal: bool, unbr_year: Option<&str>) -> Option<Reading> {
     let fields = Fields {
         reporter: Some(group(captures, "reporter")?),
-        year: group(captures, "year"),
+        year: group(captures, "year").or_else(|| unbr_year.map(str::to_owned)),
         volume: group(captures, "volume"),
         page: group(captures, "page"),
         ..Fields::default()
@@ -871,6 +871,23 @@ fn parse_ecli(core: &str, reason: &'static str) -> Option<Reading> {
     None
 }
 
+/// Split a leading unbracketed `YYYY ` off `YYYY vol Rep P` (`2005 1 SC (HL) 7`, `1986 8 EHRR 116`).
+fn split_unbracketed_year_volume(core: &str) -> (Option<&str>, &str) {
+    let b = core.as_bytes();
+    if b.len() > 6 && matches!(&b[..2], b"17" | b"18" | b"19" | b"20")
+        && b[2].is_ascii_digit() && b[3].is_ascii_digit() && b[4].is_ascii_whitespace()
+    {
+        let rest = core[4..].trim_start();
+        let vol_digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        if (1..=3).contains(&vol_digits)
+            && rest.as_bytes().get(vol_digits).is_some_and(u8::is_ascii_whitespace)
+        {
+            return (Some(&core[..4]), rest);
+        }
+    }
+    (None, core)
+}
+
 pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
     if let Some(air_reason) = ["reporter_grammar", "in_reports_grammar"].into_iter().find(|&r| r == reason) {
         if let Some(reading) = parse_in_reports(core, air_reason) {
@@ -887,11 +904,12 @@ pub(crate) fn read(core: &str, reason: &str) -> Option<Reading> {
         }
     }
     // Preserve verified reporter and journal forms before generic families.
-    let parts = crate::find::reporter_parts(core);
+    let (unbr_year, parts_core) = split_unbracketed_year_volume(core);
+    let parts = crate::find::reporter_parts(parts_core);
     let verified = parts.as_ref().and_then(|captures| captures.name("reporter")).is_some_and(|surface| {
         verified_publication(surface.as_str()) != (false, false)
     });
-    let publication = |journal| parts.as_ref().and_then(|captures| reported_from_parts(captures, journal));
+    let publication = |journal| parts.as_ref().and_then(|captures| reported_from_parts(captures, journal, unbr_year));
     let neutral_with_publication = |mut reading: Reading| {
         if reading.court.as_deref().is_some_and(|surface|
             registry().has_reporter_surface(surface)

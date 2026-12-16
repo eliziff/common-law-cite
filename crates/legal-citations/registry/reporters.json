@@ -3022,7 +3022,13 @@
   "abbreviation": "SLT",
   "edition_order": [
    "SLT"
-  ]
+  ],
+  "variations": {
+   "SLT (Sh Ct)": "SLT",
+   "SLT (Notes)": "SLT",
+   "SLT (Lands Tr)": "SLT",
+   "SLT (Lyon Ct)": "SLT"
+  }
  },
  {
   "name": "European Human Rights Reports",
@@ -12459,7 +12465,11 @@
   "variations": {
    "D.L.R.": "DLR",
    "DLR (AD)": "DLR",
-   "DLR (HCD)": "DLR"
+   "DLR (HCD)": "DLR",
+   "DLR(AD)": "DLR",
+   "DLR(HCD)": "DLR",
+   "DLR AD": "DLR",
+   "DLR HCD": "DLR"
   }
  },
  {
@@ -12482,7 +12492,14 @@
   "variations": {
    "B.L.D.": "BLD",
    "BLD (AD)": "BLD",
-   "BLD (HCD)": "BLD"
+   "BLD (HCD)": "BLD",
+   "BLD (Spl)": "BLD",
+   "BLD(AD)": "BLD",
+   "BLD(HCD)": "BLD",
+   "BLD(Spl)": "BLD",
+   "BLD AD": "BLD",
+   "BLD HCD": "BLD",
+   "BLD Spl": "BLD"
   }
  },
  {
@@ -12504,7 +12521,12 @@
   ],
   "variations": {
    "B.L.C.": "BLC",
-   "BLC (AD)": "BLC"
+   "BLC (AD)": "BLC",
+   "BLC (HCD)": "BLC",
+   "BLC(AD)": "BLC",
+   "BLC(HCD)": "BLC",
+   "BLC AD": "BLC",
+   "BLC HCD": "BLC"
   }
  },
  {
@@ -12526,7 +12548,39 @@
   ],
   "variations": {
    "B.L.T.": "BLT",
-   "BLT (AD)": "BLT"
+   "BLT (AD)": "BLT",
+   "BLT (HCD)": "BLT",
+   "BLT(AD)": "BLT",
+   "BLT(HCD)": "BLT",
+   "BLT AD": "BLT",
+   "BLT HCD": "BLT"
+  }
+ },
+ {
+  "name": "Mainstream Law Reports",
+  "kind": "general",
+  "jurisdiction": "bd",
+  "editions": {
+   "MLR": {
+    "start": null,
+    "end": null
+   }
+  },
+  "year_volume": false,
+  "source": "authored",
+  "citation_id": "mlr-bd",
+  "abbreviation": "MLR",
+  "edition_order": [
+   "MLR"
+  ],
+  "variations": {
+   "M.L.R.": "MLR",
+   "MLR (AD)": "MLR",
+   "MLR (HCD)": "MLR",
+   "MLR(AD)": "MLR",
+   "MLR(HCD)": "MLR",
+   "MLR AD": "MLR",
+   "MLR HCD": "MLR"
   }
  },
  {

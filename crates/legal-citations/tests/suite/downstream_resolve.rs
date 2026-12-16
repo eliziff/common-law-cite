@@ -2446,3 +2446,35 @@ fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
     assert!(paren.iter().any(|c| c.span.text == "(2012) 1 Sri LR 268"), "{paren:#?}");
     assert!(paren.iter().any(|c| c.span.text == "[2018] 2 SCR 10"), "{paren:#?}");
 }
+
+#[test]
+fn round2_unbracketed_year_series_statute_titles_and_crlf_paragraphs() {
+    let text = concat!(
+        "See Smith v Jones 2005 1 SC (HL) 7, Brown v Green 1986 8 EHRR 116, ",
+        "2005 SLT (Sh Ct) 12, and State v Doe 71 DLR (AD) 52.\n",
+        "Under the Judicature Act No. 2 of 1980 and the Adults with Incapacity (Scotland) Act 2000.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    assert!(out.iter().any(|c| c.span.text == "2005 1 SC (HL) 7" && c.style.as_ref().map(|s| s.text.as_str()) == Some("Smith v Jones")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "1986 8 EHRR 116" && c.style.as_ref().map(|s| s.text.as_str()) == Some("Brown v Green")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "2005 SLT (Sh Ct) 12"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "71 DLR (AD) 52"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "No. 2 of 1980" && c.style.as_ref().map(|s| s.text.as_str()) == Some("Judicature Act")), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Adults with Incapacity (Scotland) Act 2000"), "{out:#?}");
+
+    // CRLF paragraph boundary + same-root guard lets a new paragraph's Act beat a distant ("the Act") alias,
+    // and an Order mentioning "Constitution" does not hijack bare "the Constitution".
+    let crlf = concat!(
+        "The Companies Act 2006 (\"the Act\") sets out duties.\r\n\r\n",
+        "In support of prescription, I was referred to section 6(1) of the Prescription and Limitation (Scotland) Act 1973. ",
+        "Section 6(1) of the Act provides a five-year period.\r\n\r\n",
+        "Under the Provisional Constitution of Bangladesh Order 1972, temporary arrangements were made. ",
+        "Article 7(1) of the Constitution is supreme.",
+    );
+    let crlf_out = legal_citations::extract(crlf, &legal_citations::Options::default());
+    let presc = crlf_out.iter().find(|c| c.span.text == "Prescription and Limitation (Scotland) Act 1973").expect("1973 Act");
+    let s6 = crlf_out.iter().find(|c| c.span.text == "Section 6(1) of the Act").expect("Section 6(1) of the Act");
+    assert_eq!(s6.antecedent, Some(presc.index), "{crlf_out:#?}");
+    let art7 = crlf_out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Article 7(1)")).expect("Article 7(1)");
+    assert_eq!(art7.antecedent, None, "{crlf_out:#?}");
+}

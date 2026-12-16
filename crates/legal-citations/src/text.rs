@@ -56,6 +56,18 @@ pub(crate) fn line_window_end(text: &str, at: usize, bytes: usize) -> usize {
         .map_or(end, |nl| at + nl)
 }
 
+/// Whether `text` contains a blank line (`\n\n` or `\r\n\r\n`).
+#[inline]
+pub(crate) fn has_blank_line(text: &str) -> bool {
+    text.contains("\n\n") || text.contains("\r\n\r\n")
+}
+
+/// Byte offset immediately after the last blank line (`\n\n` or `\r\n\r\n`) in `text`.
+#[inline]
+pub(crate) fn rfind_blank_line_end(text: &str) -> Option<usize> {
+    text.rfind("\n\n").map(|i| i + 2).max(text.rfind("\r\n\r\n").map(|i| i + 4))
+}
+
 /// Whether `text[start..end]` is whole words: no letter or digit runs on at either side.
 pub(crate) fn whole_words(text: &str, start: usize, end: usize) -> bool {
     !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)

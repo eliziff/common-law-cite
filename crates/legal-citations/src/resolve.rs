@@ -1300,31 +1300,8 @@ impl<'a, 't> Resolver<'a, 't> {
                     return false;
                 }
             }
-            if generic_noun {
-                // When a bare generic noun like "s 317A of the Act" repeats the exact provision
-                // of a different named statute just cited in the same paragraph/nearby (which the
-                // defined "(the Act)" never cited), don't hijack the reference back to "(the Act)".
-                let auth_latest = self.authority_members.get(&auth).into_iter().flatten()
-                    .filter(|&&pos| self.citations[pos].span.start < citation.span.start)
-                    .map(|&pos| self.citations[pos].span.end).max().unwrap_or(0);
-                if let Some(root) = citation.pinpoints.first().and_then(provision_root_key) {
-                    let has_root = |c: &Citation| c.pinpoints.iter().any(|p| provision_root_key(p).as_ref() == Some(&root));
-                    let auth_used_root = self.authority_positions.get(&auth).is_some_and(|positions| {
-                        positions.iter().any(|&idx| {
-                            let c = &self.citations[idx];
-                            c.span.start < citation.span.start && has_root(c)
-                        })
-                    });
-                    if !auth_used_root && self.done_leg_full.iter().any(|&other| {
-                        let c = &self.citations[other];
-                        self.full_authority[other] != auth && c.span.start > auth_latest
-                            && c.span.end < citation.span.start && citation.span.start.saturating_sub(c.span.end) <= 1_000
-                            && self.text.and_then(|t| t.get(c.span.end..citation.span.start)).is_none_or(|b| !b.contains("\n\n"))
-                            && has_root(c)
-                    }) {
-                        return false;
-                    }
-                }
+            if generic_noun && self.generic_alias_superseded_by_root(citation, auth) {
+                return false;
             }
             true
         };
@@ -1353,6 +1330,19 @@ impl<'a, 't> Resolver<'a, 't> {
                 ]);
                 match self.resolve_table_alias(name, citation.span.start, is_leg, true) {
                     crate::authority_table::AliasLookup::Ambiguous if is_leg => return Some((None, "ambiguous_name", None)),
+                    crate::authority_table::AliasLookup::Unique(auth) if generic_noun && is_leg && self.generic_alias_superseded_by_root(citation, auth) => {
+                        if let Some(local_auth) = self
+                            .position_of(citation.index)
+                            .and_then(|pos| {
+                                self.unique_paragraph_legislation(pos, 1_000, |a| {
+                                    self.locator_fits(&citation.pinpoints, &Target::Authority(a), true)
+                                })
+                            })
+                            .filter(|&a| a != auth)
+                        {
+                            return Some((Some(Target::Authority(local_auth)), "bare_act_legislation", None));
+                        }
+                    }
                     crate::authority_table::AliasLookup::Unique(auth) if auth_ok(auth, generic_noun) => {
                         let found = self.fit_target(citation, Target::Authority(auth), is_leg || self.linking.locators);
                         if is_leg || found.0.is_some() { return Some(found); }
@@ -1382,7 +1372,7 @@ impl<'a, 't> Resolver<'a, 't> {
             (Some(a), Some(b)) => a == b,
             (None, None) => citation.span.start.saturating_sub(other_end) <= max_gap
                 && self.text.and_then(|t| t.get(other_end..citation.span.start)).is_none_or(|between| {
-                    (!no_blank || !between.contains("\n\n"))
+                    (!no_blank || !crate::text::has_blank_line(between))
                         && !self.has_named_statute_in(other_end, citation.span.start, citation.pinpoints.first().map(|p| p.kind), None, &[], None)
                 }),
             _ => false,
@@ -1433,13 +1423,15 @@ impl<'a, 't> Resolver<'a, 't> {
         let citation = &self.citations[position];
         let is_bare_prov = has_reason(citation, "bare_provision_reference");
         let fits = |auth: usize| self.locator_fits(&citation.pinpoints, &Target::Authority(auth), true);
-        let is_demonstrative = citation.style.as_ref().is_some_and(|s| {
-            s.start > citation.span.start
-                && citation.span.text.get(..s.start - citation.span.start)
+        let lead_word = citation.style.as_ref().and_then(|s| {
+            (s.start > citation.span.start).then(|| {
+                citation.span.text.get(..s.start - citation.span.start)
                     .and_then(|lead| lead.split_whitespace().last())
-                    .is_some_and(|w| matches!(w, "that" | "those"))
+            }).flatten()
         });
-        if !is_bare_prov && !is_demonstrative {
+        let is_that = lead_word.is_some_and(|w| matches!(w, "that" | "those"));
+        let is_this = lead_word.is_some_and(|w| matches!(w, "this" | "these"));
+        if !is_bare_prov && !is_that && !is_this {
             if let Some(style) = citation.style.as_ref() {
                 let stripped = style.text.split_once(char::is_whitespace).and_then(|(head, rest)| {
                     crate::text::matches_ascii_ci(head, &[
@@ -1451,7 +1443,9 @@ impl<'a, 't> Resolver<'a, 't> {
                     if let crate::authority_table::AliasLookup::Unique(auth) =
                         self.resolve_table_alias(candidate_name, citation.span.start, true, true)
                     {
-                        if fits(auth) { return (Some(auth), "bare_act_legislation"); }
+                        if !self.generic_alias_superseded_by_root(citation, auth) && fits(auth) {
+                            return (Some(auth), "bare_act_legislation");
+                        }
                     }
                 }
             }
@@ -1476,12 +1470,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     {
                         continue;
                     }
-                    let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
-                        Some(other)
-                    } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
-                        self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
-                    } else { None };
-                    let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+                    let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
                     if self.citations[other].pinpoints.iter().filter_map(provision_root_key).any(|k| ref_roots.contains(&k)) {
                         same_root.insert(self.full_authority[auth_pos]);
                     }
@@ -1539,7 +1528,7 @@ impl<'a, 't> Resolver<'a, 't> {
             // Bare foundational instrument ("s 109 of the Constitution", "s 7 of the Charter")
             // with no earlier formal/named counterpart in the document: link repeats to first mention
             // provided no distinct named Constitution/Charter appears earlier in the text.
-            if !is_bare_prov && !is_demonstrative && !self.in_authority_list.contains(&citation.index) {
+            if !is_bare_prov && !is_that && !is_this && !self.in_authority_list.contains(&citation.index) {
                 if let Some(key) = bare_foundational_key {
                     if let Some(&(first_idx, first_pos)) = self.bare_foundational_intros.get(key) {
                         let first_cite = &self.citations[first_pos];
@@ -1558,7 +1547,7 @@ impl<'a, 't> Resolver<'a, 't> {
             }
             return (None, "no_match");
         }
-        if !is_bare_prov && !is_demonstrative && matching_authorities.len() == 1 {
+        if !is_bare_prov && !is_that && !is_this && matching_authorities.len() == 1 {
             let only = *matching_authorities.iter().next().unwrap();
             let near_ok = is_foundational || self.authority_positions.get(&only).is_some_and(|positions| {
                 positions.iter().any(|&other| {
@@ -1578,7 +1567,7 @@ impl<'a, 't> Resolver<'a, 't> {
             // is a local anaphor pointing to the immediately preceding compatible legislation
             // in the same paragraph/note when unambiguous. A non-demonstrative "the Act" only
             // resolves locally when strictly one compatible statute appears in the current paragraph.
-            let found = if !is_bare_prov && is_demonstrative {
+            let found = if !is_bare_prov && is_that {
                 self.nearest_local_legislation(position, 350, true, true, true, fits)
             } else if !is_bare_prov {
                 self.unique_paragraph_legislation(position, 350, fits)
@@ -1617,7 +1606,45 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// Strictly unique compatible statute in the current paragraph (from the last `\n\n` up to
     /// `position`), with its latest mention within `max_gap` bytes and zero other statutes in the
-    /// paragraph. Returns `None` if two distinct statutes appear anywhere in the same paragraph.
+    /// True when a bare generic alias ("s 6(1) of the Act") repeats the exact provision root
+    /// of a different statute just cited in the same paragraph that `auth` never cited.
+    fn generic_alias_superseded_by_root(&self, citation: &Citation, auth: usize) -> bool {
+        let Some(root) = citation.pinpoints.first().and_then(provision_root_key) else { return false };
+        let has_root = |c: &Citation| c.pinpoints.iter().any(|p| provision_root_key(p).as_ref() == Some(&root));
+        let auth_used_root = self.authority_positions.get(&auth).is_some_and(|ps| {
+            ps.iter().any(|&p| self.citations[p].span.start < citation.span.start && has_root(&self.citations[p]))
+        });
+        if auth_used_root { return false; }
+        let auth_latest = self.authority_members.get(&auth).into_iter().flatten()
+            .filter(|&&pos| self.citations[pos].span.start < citation.span.start)
+            .map(|&pos| self.citations[pos].span.end).max().unwrap_or(0);
+        self.done_leg_refs.iter().any(|&other| {
+            let c = &self.citations[other];
+            self.legislation_auth_pos(other).is_some_and(|p| self.full_authority[p] != auth)
+                && c.span.start > auth_latest
+                && c.span.end < citation.span.start
+                && citation.span.start.saturating_sub(c.span.end) <= 1_000
+                && self.text.and_then(|t| t.get(c.span.end..citation.span.start)).is_none_or(|b| !crate::text::has_blank_line(b))
+                && has_root(c)
+        })
+    }
+
+    /// Authority position for a completed legislative citation (either full or already resolved).
+    #[inline]
+    fn legislation_auth_pos(&self, other: usize) -> Option<usize> {
+        let c = &self.citations[other];
+        if c.form == Form::Full && c.authority.is_legislation() {
+            Some(other)
+        } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
+            self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
+        } else {
+            None
+        }
+    }
+
+    /// Strictly unique compatible statute in the current paragraph (from the last blank line up to
+    /// `position`), provided the most recent mention of it is within `max_gap` bytes and no other
+    /// compatible statute name appears anywhere in the current paragraph.
     fn unique_paragraph_legislation(
         &self,
         position: usize,
@@ -1631,7 +1658,7 @@ impl<'a, 't> Resolver<'a, 't> {
         } else {
             self.text
                 .and_then(|t| t.get(..citation.span.start))
-                .and_then(|before| before.rfind("\n\n").map(|i| i + 2))
+                .and_then(crate::text::rfind_blank_line_end)
                 .unwrap_or(0)
         };
         let mut seen = std::collections::BTreeSet::new();
@@ -1640,22 +1667,14 @@ impl<'a, 't> Resolver<'a, 't> {
             if other == position || is_bare_ref(&self.citations[other]) {
                 continue;
             }
-            let other_note = self.note_of.get(other).copied().flatten();
-            if other_note != my_note {
+            if self.note_of.get(other).copied().flatten() != my_note {
                 continue;
             }
             let other_end = cite_end(&self.citations[other]);
             if other_end > citation.span.start || self.citations[other].span.start < para_start {
                 continue;
             }
-            let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
-                Some(other)
-            } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
-                self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
-            } else {
-                None
-            };
-            let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+            let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
             let auth = self.full_authority[auth_pos];
             seen.insert(auth);
             if seen.len() > 1 {
@@ -1695,12 +1714,7 @@ impl<'a, 't> Resolver<'a, 't> {
             {
                 continue;
             }
-            let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
-                Some(other)
-            } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
-                self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
-            } else { None };
-            let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+            let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
             let auth = self.full_authority[auth_pos];
             if !fits(auth) { continue; }
             if require_unique { seen.insert(auth); }
@@ -1714,7 +1728,9 @@ impl<'a, 't> Resolver<'a, 't> {
 
     fn legislation_fits(&self, reference: &Citation, candidate_pos: usize) -> bool {
         let candidate = &self.citations[candidate_pos];
-        let is_bare_act = has_reason(reference, "bare_act_reference");
+        let is_bare_act = has_reason(reference, "bare_act_reference")
+            || (has_reason(reference, "pre_of_named_source")
+                && reference.style.as_ref().is_some_and(|s| !s.text.trim().contains(char::is_whitespace)));
         if !is_bare_act && !has_reason(reference, "bare_provision_reference") { return true; }
         if is_bare_act {
             let Some(raw_noun) = reference.span.text.split_whitespace().last() else { return true };
@@ -1828,7 +1844,7 @@ impl<'a, 't> Resolver<'a, 't> {
 pub(super) fn candidate_matches_leg_noun(candidate: &Citation, noun: &str, exclude_plural_acts: bool) -> Option<bool> {
     let has = |w: &str| citation_title_has_any(candidate, &[w]);
     Some(match noun {
-        "constitution" => has("constitution"),
+        "constitution" => has("constitution") && !citation_title_has_any(candidate, &["order", "ordinance", "bill", "amendment"]),
         "charter" | "charte" => citation_title_has_any(candidate, &["charter", "charte"]),
         "treaty" => candidate.authority == Authority::Treaty || has("treaty"),
         "convention" | "covenant" | "protocol" | "directive" | "bill" | "order" => has(noun),
@@ -2144,7 +2160,7 @@ pub(crate) fn anchor_titles(text: &str, citations: &mut [Citation], notes: &[cra
 /// is its own paragraph's, never the one before ("V. Conclusion 49" in a table of contents is no style of cause), and
 /// never past the marker of the note before it.
 fn paragraph_start(text: &str, at: usize) -> usize {
-    text[..at].rfind("\n\n").map_or(0, |found| found + 2)
+    crate::text::rfind_blank_line_end(&text[..at]).unwrap_or(0)
 }
 
 /// A note that cites a decision without its style of cause, because the text names the decision

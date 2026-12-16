@@ -437,7 +437,7 @@ impl<'a, 't> Resolver<'a, 't> {
             }
         }
         if let Some(before) = self.text.and_then(|t| t.get(crate::text::window_start(t, citation.span.start, 240)..citation.span.start)) {
-            let para = before.rsplit("\n\n").next().unwrap_or(before);
+            let para = &before[crate::text::rfind_blank_line_end(before).unwrap_or(0)..];
             if para.as_bytes().contains(&b'(') {
                 let mut depth = 0i32;
                 let open_pos = para.char_indices().rev().find_map(|(idx, ch)| match ch {
@@ -458,12 +458,12 @@ impl<'a, 't> Resolver<'a, 't> {
         let (Some(prev), Some(text)) = (previous, self.text) else { return false };
         let (prev_end, prev_core_end, start) = (self.citations[prev].full_span.end, self.citations[prev].span.end, citation.span.start);
         if prev_core_end <= start && start < prev_end {
-            if let Some(inner) = text.get(prev_core_end..start).filter(|s| !s.contains("\n\n")) {
+            if let Some(inner) = text.get(prev_core_end..start).filter(|s| !crate::text::has_blank_line(s)) {
                 let inner_depth = inner.bytes().fold(0i32, |d, b| match b { b'(' => d + 1, b')' => (d - 1).max(0), _ => d });
                 if inner_depth > 0 { return true; }
             }
         }
-        let Some(gap) = text.get(prev_end..start).filter(|g| prev_end <= start && g.len() <= 1200 && !g.contains("\n\n")) else {
+        let Some(gap) = text.get(prev_end..start).filter(|g| prev_end <= start && g.len() <= 1200 && !crate::text::has_blank_line(g)) else {
             return false;
         };
         let after_comma = gap.trim_start().strip_prefix(',').unwrap_or(gap).trim_start();
@@ -578,7 +578,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 return (None, "ibid_too_far");
             }
             if let Some(between) = between {
-                if gap > 400 && between.contains("\n\n") {
+                if gap > 400 && crate::text::has_blank_line(between) {
                     return (None, "ibid_paragraph_gap");
                 }
                 // An entire non-empty paragraph between `previous` and `ibid` (e.g. an intervening
@@ -617,12 +617,10 @@ impl<'a, 't> Resolver<'a, 't> {
                     (1..=4).contains(&d)
                         && tail[d..].trim_matches(|c: char| matches!(c, '.' | ')' | ' ' | '\t')).is_empty()
                 };
-                if !self.linking.implied_ibid && opens_numbered_note && (between.contains("\n\n") || between.contains("\r\n\r\n")) {
+                if !self.linking.implied_ibid && opens_numbered_note && crate::text::has_blank_line(between) {
                     if let Some(text) = self.text {
                         let prev_start = self.citations[previous].span.start;
-                        let para_start = text[..prev_start].rfind("\n\n").map(|i| i + 2)
-                            .max(text[..prev_start].rfind("\r\n\r\n").map(|i| i + 4))
-                            .unwrap_or(0);
+                        let para_start = crate::text::rfind_blank_line_end(&text[..prev_start]).unwrap_or(0);
                         let multiple = (0..previous).rev()
                             .take_while(|&i| self.citations[i].span.start >= para_start)
                             .any(|i| self.resolved[i].is_some_and(|other| other != link));

@@ -138,6 +138,21 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
                 || crate::registry::registry().has_journal_surface(surface));
         if !registered && !crate::aliases::observed_form(&value[span.clone()]) { continue; }
         if let Some(anchor) = overlap {
+            // Extend an anchor to include an unbracketed leading year (`2005 1 SC (HL) 7`, `1986 8 EHRR 116`)
+            // when the splitter captured the exact same ending with a 4-digit year prefix.
+            if span.start < anchor.span.start
+                && span.end == anchor.span.end
+                && value.get(span.start..anchor.span.start).is_some_and(|lead| {
+                    let y = lead.trim();
+                    y.len() == 4 && matches!(&y.as_bytes()[..2], b"17" | b"18" | b"19" | b"20")
+                        && y.bytes().all(|b| b.is_ascii_digit())
+                })
+            {
+                anchor.span.start = span.start;
+                if let Some((fl, st)) = anchor.claimed_style {
+                    anchor.claimed_style = Some((fl.min(span.start), st.min(span.start)));
+                }
+            }
             anchor.source_span = Some(span);
             if anchor.family.is_none_or(|(a, _)| a == Authority::Unknown) {
                 anchor.family = source.reading.as_ref().map(|r| r.family()).or(source.family);
@@ -435,7 +450,7 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     let linear_splitter = crate::text::re_static!(
-        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]+\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?[ \t\r\n]+[0-9]{1,5}"
+        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;
@@ -467,11 +482,9 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
             } else {
                 s[leading_digits(s)..].trim_start()
             };
-            // Optional second volume `\d{1,4}\s+` after `[year]` or `(year)`
-            if s.starts_with(['[', '(']) {
-                let d = leading_digits(rest);
-                if d > 0 { rest = rest[d..].trim_start(); }
-            }
+            // Optional second volume `\d{1,4}\s+` after `[year]`, `(year)`, or unbracketed `YYYY vol`
+            let d = leading_digits(rest);
+            if d > 0 { rest = rest[d..].trim_start(); }
             !crate::text::matches_ascii_ci(first_word(rest), &["at", "and", "in", "para", "paras", "of", "to", "by", "online"])
         };
         if rep_ok {
