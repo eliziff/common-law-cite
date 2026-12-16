@@ -16,28 +16,17 @@ and bindings for Rust, Python (abi3), WebAssembly/JS, and CLI.
 
 ## Benchmarks
 
-### US-only comparison vs `eyecite`
+![US citation benchmark: common-law-cite vs eyecite](docs/assets/us-vs-eyecite.svg)
 
-Measured on the same **64 clean public-domain and `CC BY 4.0` US legal documents** (`2.55 MB`, `9,681` gold citations; full extract + resolve):
+![Accuracy across 16 jurisdictions](docs/assets/jurisdiction-benchmark.svg)
 
-![US Benchmark: common-law-cite vs eyecite](docs/assets/us-vs-eyecite.svg)
+| Suite (single-threaded, `safe`) | Speed | Detection Precision | Reference Resolution |
+|---|---:|---:|---:|
+| **All 16 jurisdictions** (`1,024` public docs, `52.4 MB`) | **197 docs/s** (`10.1 MB/s`) | **96.1%** | **98.5%** |
+| **US only** (`64` public docs, `2.55 MB`) | **195 docs/s** (`7.76 MB/s`, **46× faster**) | **96.8%** | **97.8%** |
+| `eyecite` 2.7.8 (Python, same 64 US docs) | 4.3 docs/s (`0.17 MB/s`) | 95.8% | 88.6% |
 
-| Engine | Speed (extract + resolve) | Mention Precision | Mention Recall | Mention F1 | Resolution Accuracy |
-|---|---:|---:|---:|---:|---:|
-| **`common-law-cite` (`safe`)** | **1.95 MB/s** (`1.31s`, **30.4× faster**) | **96.83%** | **64.31%** | **77.29%** | **97.76%** (`1,612 / 37`) |
-| **`common-law-cite` (`moderate`)** | **1.91 MB/s** (`1.33s`, **29.8× faster**) | **96.39%** | **68.31%** | **79.95%** | **97.07%** (`1,658 / 50`) |
-| `eyecite` 2.7.8 (Python) | 0.064 MB/s (`39.80s`) | 95.84% | 48.05% | 64.01% | 88.56% (`720 / 93`) |
-
-### Multi-jurisdictional benchmark (16 jurisdictions)
-
-Evaluated on **1,024 openly licensed gold documents** (`64` per jurisdiction; `162,565` external gold citations across judgments, briefs/factums, reports, Advocate General opinions, and open-access scholarship; `2.44 MB/s` median Rust release throughput on `52.36 MB`):
-
-![Multi-Jurisdictional Benchmark (16 Jurisdictions)](docs/assets/jurisdiction-benchmark.svg)
-
-- **Mention detection (overlap matching):** **96.10%** precision / **69.66%** F1 in `safe` mode (**95.67%** precision / **73.06%** F1 in `moderate` mode). Overlap matching checks whether the parser found the citation without penalizing minor style/pinpoint boundary differences.
-- **Reference resolution (`ibid`, `Id.`, `supra`, short forms, bare names):** **98.24%** verified accuracy in `safe` mode (**19,736** right / **353** wrong) and **98.16%** in `moderate` mode (**22,871** right / **428** wrong).
-- **Out-of-sample check:** On the 548 newly held-out documents added in the 64-per-jurisdiction expansion (`88,747` citations), `safe` overlap precision holds at **95.77%** (vs **96.47%** on the earlier 476 documents), authority clustering at **79.53%** (vs **81.72%**), and verified resolution at **97.63%** (vs **98.98%**).
-- Charts are regenerated from `gold-packets score`, `tools/eyecite-gold.py`, and `bench_us` using [`tools/render_benchmark_charts.py`](tools/render_benchmark_charts.py).
+Regenerate charts from `gold-packets score`, [`tools/eyecite-gold.py`](tools/eyecite-gold.py), and `bench_speed` with [`tools/render_benchmark_charts.py`](tools/render_benchmark_charts.py).
 
 ## eyecite compatibility
 

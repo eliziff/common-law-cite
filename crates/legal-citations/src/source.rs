@@ -53,13 +53,6 @@ pattern! {
 }
 pattern! {
     SOURCE_SIGNAL => "signal.source",
-    AUTHOR => "ref.quoted-work-author",
-    SENTENCE => "boundary.sentence.splitter",
-    CASE_START => "boundary.case.splitter",
-    SECONDARY => "cite.secondary",
-    LEGAL_TITLE => "title.legal.splitter",
-    CONJUNCTION => "boundary.conjunction",
-    NOTE_START => "ref.note-reference",
 }
 
 /// A citation the finder read: from its style to the end of its core, its core, and the anchor its authority makes.
@@ -180,7 +173,7 @@ impl SourcePart {
 
     /// The part's fields, once its text, anchors and jurisdictions are settled. Those fields read the finder's
     /// `citations` inside the part.
-    fn read_fields(&mut self, citations: &[crate::Citation], sorted_cites: bool) {
+    fn read_fields(&mut self, citations: &[crate::Citation], sorted_cites: bool, full_fields: bool) {
         let slice = if sorted_cites {
             let start_idx = citations.partition_point(|citation| citation.span.start < self.start);
             &citations[start_idx..]
@@ -196,7 +189,7 @@ impl SourcePart {
                     && citation.span.end <= self.end
             })
             .collect::<Vec<_>>();
-        self.fields = extract_fields(&self.text, &self.anchors, &cited);
+        self.fields = fields::extract_fields_inner(&self.text, &self.anchors, &cited, full_fields);
     }
 }
 
@@ -216,6 +209,11 @@ pub(crate) fn read_host_fields(parts: &mut [SourcePart]) {
 /// source ("and …", "as added by …").
 pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     citations: &[crate::Citation], jurisdiction_priority: &[String]) -> Vec<SourcePart> {
+    split_notes_inner(text, notes, citations, jurisdiction_priority, true)
+}
+
+pub(crate) fn split_notes_inner(text: &str, notes: &[crate::NoteRange],
+    citations: &[crate::Citation], jurisdiction_priority: &[String], include_anchor_spans: bool) -> Vec<SourcePart> {
     let mut cited = cited_extents(citations);
     cited.sort_unstable_by_key(|c| (c.0, c.1, c.2));
     let mut parts = Vec::new();
@@ -239,7 +237,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
                 .filter(|&&(_, _, end, _)| end <= note.end)
                 .map(|&(from, start, end, kind)| (from - note.start, start - note.start, end - note.start, kind))
                 .collect::<Vec<_>>();
-            split_with(value, true, us_jurisdiction(jurisdiction_priority), true, &within).parts
+            split_with(value, true, us_jurisdiction(jurisdiction_priority), true, &within, include_anchor_spans).parts
         });
         for mut part in selected {
             part.jurisdiction_priority = jurisdiction_priority.to_vec();
@@ -255,7 +253,7 @@ pub fn split_notes(text: &str, notes: &[crate::NoteRange],
     parts.sort_by_key(|part| (part.start, part.end));
     let sorted_cites = citations.windows(2).all(|w| w[0].span.start <= w[1].span.start);
     merge_split_citations(text, notes, &mut parts, citations, sorted_cites);
-    for part in &mut parts { part.read_fields(citations, sorted_cites); }
+    for part in &mut parts { part.read_fields(citations, sorted_cites, include_anchor_spans); }
     parts
 }
 
@@ -432,29 +430,229 @@ fn has_anchor_in(start: usize, end: usize, cited: &[Cited]) -> bool {
     cited.iter().any(|&(_, left, right, _)| start <= left && right <= end)
 }
 
+/// Fast linear/screened helpers for the source splitter's hot boundary and evidence patterns
+/// (replaces `fancy_regex` backtracking in `recall_boundaries`, `evidence`, and `anchor_spans`).
+fn is_word_char_before(text: &str, pos: usize) -> bool {
+    text[..pos].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+#[inline]
+fn skip_source_ws(bytes: &[u8], mut pos: usize) -> usize {
+    while pos < bytes.len() {
+        match bytes[pos] {
+            b' ' | b'\t' | b'\r' | b'\n' => pos += 1,
+            0xC2 if bytes.get(pos + 1) == Some(&0xA0) => pos += 2,
+            _ => break,
+        }
+    }
+    pos
+}
+
+fn find_sentences_linear(text: &str) -> Vec<(usize, usize)> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    for pos in memchr::memchr3_iter(b'.', b'!', b'?', bytes) {
+        let end = skip_source_ws(bytes, pos + 1);
+        if end == pos + 1 { continue; }
+        let after = text[end..].trim_start_matches(['(', '[', '"', '\'', '\u{2018}', '\u{201c}']);
+        if after.as_bytes().first().is_some_and(u8::is_ascii_uppercase) {
+            out.push((pos, end));
+        }
+    }
+    out
+}
+
+fn find_conjunctions_linear(text: &str) -> Vec<(usize, usize)> {
+    #[inline]
+    fn is_word_b(b: u8) -> bool {
+        b.is_ascii_alphanumeric() || b == b'_'
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    for pos in memchr::memchr_iter(b'&', bytes) {
+        let end = skip_source_ws(bytes, pos + 1);
+        if end > pos + 1 && bytes.get(end).is_some_and(u8::is_ascii_uppercase) {
+            out.push((pos, end));
+        }
+    }
+    for kw in [b"and".as_slice(), b"or".as_slice()] {
+        for pos in memchr::memmem::find_iter(bytes, kw) {
+            if pos > 0 && is_word_b(bytes[pos - 1]) { continue; }
+            let kw_end = pos + kw.len();
+            if bytes.get(kw_end).is_some_and(|&b| is_word_b(b)) { continue; }
+            let end = skip_source_ws(bytes, kw_end);
+            if end == kw_end { continue; }
+            let after = &text[end..];
+            let next = after
+                .strip_prefix("the")
+                .filter(|r| r.starts_with(char::is_whitespace))
+                .map_or(after, str::trim_start);
+            if next.as_bytes().first().is_some_and(u8::is_ascii_uppercase) {
+                out.push((pos, end));
+            }
+        }
+    }
+    if out.len() > 1 {
+        out.sort_unstable_by_key(|&(s, _)| s);
+    }
+    out
+}
+
+static CASE_START_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+    aho_corasick::AhoCorasick::new([" v ", " v.", " v\t", " c ", " c\t", "Reference", "In re"])
+        .expect("case start prefilter")
+});
+
+fn find_case_starts_linear(text: &str) -> Vec<(usize, usize)> {
+    if !CASE_START_PRE.is_match(text) {
+        return Vec::new();
+    }
+    let re = crate::text::re_static!(
+        r"(?:R\.?[ \t\r\n\u{00a0}]+v\.?|Reference[ \t\r\n\u{00a0}]+re|In[ \t\r\n\u{00a0}]+re|[A-Z][A-Za-z'\u{2019}().& -]{1,70}[ \t\r\n\u{00a0}]+(?:v\.?|c))[ \t\r\n\u{00a0}]+"
+    );
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    while pos < text.len() {
+        let Some(m) = re.find_at(text, pos) else { break };
+        if !is_word_char_before(text, m.start()) {
+            out.push((m.start(), m.end()));
+            pos = m.end();
+        } else {
+            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
+            pos = m.start() + step;
+        }
+    }
+    out
+}
+
+fn has_case_start_linear(text: &str) -> bool {
+    if !CASE_START_PRE.is_match(text) {
+        return false;
+    }
+    let re = crate::text::re_static!(
+        r"(?:R\.?[ \t\r\n\u{00a0}]+v\.?|Reference[ \t\r\n\u{00a0}]+re|In[ \t\r\n\u{00a0}]+re|[A-Z][A-Za-z'\u{2019}().& -]{1,70}[ \t\r\n\u{00a0}]+(?:v\.?|c))[ \t\r\n\u{00a0}]+"
+    );
+    let mut pos = 0usize;
+    while pos < text.len() {
+        let Some(m) = re.find_at(text, pos) else { return false };
+        if !is_word_char_before(text, m.start()) {
+            return true;
+        }
+        let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
+        pos = m.start() + step;
+    }
+    false
+}
+
+fn has_legal_title_pre(text: &str) -> bool {
+    static PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+        aho_corasick::AhoCorasick::new(["Act", "Code", "Rule", "Regulation", "Convention", "Treaty"])
+            .expect("legal title prefilter")
+    });
+    PRE.is_match(text)
+}
+
+fn find_word_boundary_linear(re: &regex::Regex, text: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    while pos < text.len() {
+        let Some(m) = re.find_at(text, pos) else { break };
+        if !is_word_char_before(text, m.start()) {
+            out.push((m.start(), m.end()));
+            pos = m.end();
+        } else {
+            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
+            pos = m.start() + step;
+        }
+    }
+    out
+}
+
+fn has_word_boundary_linear(re: &regex::Regex, text: &str) -> bool {
+    let mut pos = 0usize;
+    while pos < text.len() {
+        let Some(m) = re.find_at(text, pos) else { return false };
+        if !is_word_char_before(text, m.start()) {
+            return true;
+        }
+        let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
+        pos = m.start() + step;
+    }
+    false
+}
+
+fn secondary_re() -> &'static regex::Regex {
+    crate::text::re_static!(
+        r"[A-Z][^.;]{2,220}\((?:[^()]|\([^()]*\)){0,160}(?:17|18|19|20)[0-9]{2}\)(?:[ \t\r\n\u{00a0}]*\[[^\]]+\])?(?:[ \t\r\n\u{00a0}]+at(?-u:\b)|[ \t\r\n\u{00a0}]*[,.;]|[ \t\r\n\u{00a0}]*$)"
+    )
+}
+
+fn legal_title_re() -> &'static regex::Regex {
+    crate::text::re_static!(
+        r"(?:(?:and[ \t\r\n\u{00a0}]+)?the[ \t\r\n\u{00a0}]+)?[A-Z][A-Za-z'\u{2019}() -]{1,100}?[ \t\r\n\u{00a0}]+(?:Act|Code|Rules?|Regulations?|Convention|Treaty)(?-u:\b)"
+    )
+}
+
+fn find_author_linear(text: &str) -> Vec<(usize, usize)> {
+    let re = crate::text::re_static!(
+        r#"[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*(?:[ \t\r\n\u{00a0}]+(?:&|and|et[ \t\r\n\u{00a0}]+al|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*)){1,8}[ \t\r\n\u{00a0}]*,?[ \t\r\n\u{00a0}]*["\u{201c}]"#
+    );
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    while pos < text.len() {
+        let Some(m) = re.find_at(text, pos) else { break };
+        let qlen = text[..m.end()].chars().next_back().map_or(1, char::len_utf8);
+        let end = m.end() - qlen;
+        if !is_word_char_before(text, m.start()) {
+            out.push((m.start(), end));
+            pos = m.end();
+        } else {
+            let step = text[m.start()..].chars().next().map_or(1, char::len_utf8);
+            pos = m.start() + step;
+        }
+    }
+    out
+}
+
+fn find_note_start_linear(text: &str) -> Vec<(usize, usize)> {
+    let re = crate::text::re_static!(
+        r"[A-Za-z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*(?:[ \t\r\n\u{00a0}]+(?:[eE][tT][ \t\r\n\u{00a0}]+[aA][lL]|&|[aA][nN][dD]|[A-Za-z][A-Za-zÀ-ÖØ-öø-ÿ\u{0300}-\u{036f}.'\u{2019}\-]*)){0,6}[ \t\r\n\u{00a0}]+[nN][oO][tT][eE][ \t\r\n\u{00a0}]+[0-9]+(?-u:\b)"
+    );
+    find_word_boundary_linear(re, text)
+}
+
+fn has_secondary_pre(text: &str) -> bool {
+    text.as_bytes().contains(&b'(') && text.as_bytes().contains(&b')') && crate::text::has_year_bytes(text.as_bytes())
+}
+
 /// Exact source-grammar anchors for connecting a discovered full citation to
 /// a split part. This does not alter the splitter's boundary decisions.
 fn anchor_spans(text: &str, found: &[Anchor]) -> Vec<(usize, usize)> {
     let mut spans = found.iter().map(|&(start, end, _)| (start, end)).collect::<Vec<_>>();
-    {
-        let pattern = &*SECONDARY;
-        spans.extend(pattern.find_all(text).map(|found| {
-            let found = found.expect("source citation anchor");
-            (found.start(), found.end())
-        }));
+    if has_secondary_pre(text) {
+        spans.extend(find_word_boundary_linear(secondary_re(), text));
     }
-    spans.extend(QUOTED.find_all(text).map(|found| (found.start(), found.end())));
+    if text.as_bytes().contains(&b'"') || text.contains('\u{201c}') {
+        spans.extend(QUOTED.find_all(text).map(|found| (found.start(), found.end())));
+    }
     spans.sort_unstable();
     spans.dedup();
     spans
 }
 
-fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited]) -> Option<SourcePart> {
+fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited], include_anchor_spans: bool) -> Option<SourcePart> {
     let raw = &text[start..end];
     let value = raw.trim();
     if value.is_empty() { return None; }
     let start = start + raw.len() - raw.trim_start().len();
-    let pure_reference = full_match(&PURE_REFERENCE, value);
+    let pure_reference = (crate::text::contains_ascii_ci(value, b"ibid")
+        || crate::text::contains_ascii_ci(value, b"supra")
+        || crate::text::contains_ascii_ci(value, b"id.")
+        || crate::text::contains_ascii_ci(value, b"id ")
+        || crate::text::contains_ascii_ci(value, b"above")
+        || crate::text::contains_ascii_ci(value, b"note")
+        || value.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N")))
+        && full_match(&PURE_REFERENCE, value);
     let found = if pure_reference { Vec::new() } else { anchors_in(start, start + value.len(), cited) };
     let kinds = if pure_reference { vec!["reference".into()] } else {
         if strict && (found.is_empty() || found.windows(2).any(|pair| {
@@ -463,8 +661,11 @@ fn part(text: &str, start: usize, end: usize, strict: bool, cited: &[Cited]) -> 
         })) { return None; }
         found.iter().map(|(_, _, kind)| (*kind).to_owned()).collect()
     };
-    let anchor_spans = anchor_spans(value, &found).into_iter().map(|(left, right)|
-        (start + left, start + right)).collect();
+    let anchor_spans = if include_anchor_spans {
+        anchor_spans(value, &found).into_iter().map(|(left, right)| (start + left, start + right)).collect()
+    } else {
+        Vec::new()
+    };
     Some(SourcePart { start, end: start + value.len(), text: value.into(), anchors: kinds,
         jurisdiction_priority: Vec::new(), anchor_spans, resolved_url: None, fields: SourceFields::default() })
 }
@@ -482,13 +683,13 @@ fn evidence(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
     has_anchor_in(start, end, cited)
         || matches(&CROSS_REFERENCE, slice)
         || crate::short_forms::supra_position(slice).is_some()
-        || matches(&QUOTED, slice)
-        || (slice.contains(',') && SINGLE_QUOTED_TITLE.captures_iter(slice).any(|found|
+        || ((slice.contains('"') || slice.contains('\u{201c}')) && matches(&QUOTED, slice))
+        || (slice.contains(',') && (slice.contains('\'') || slice.contains('\u{2018}')) && SINGLE_QUOTED_TITLE.captures_iter(slice).any(|found|
             slice[..found.get(0).unwrap().start()].trim_end().ends_with(',') && found[1].split_whitespace().count() >= 2))
-        || ((matches(&CASE_START, slice) || (slice.contains(',') && matches(&PAGE, slice)))
+        || ((has_case_start_linear(slice) || (slice.contains(',') && matches(&PAGE, slice)))
             && crate::short_forms::names_year(slice))
-        || matches(&SECONDARY, slice)
-        || matches(&LEGAL_TITLE, slice)
+        || (has_secondary_pre(slice) && has_word_boundary_linear(secondary_re(), slice))
+        || (has_legal_title_pre(slice) && has_word_boundary_linear(legal_title_re(), slice))
         || matches(&NAMED_CODE, slice)
         || matches(&PROVISION_START, slice)
 }
@@ -509,7 +710,7 @@ fn cites(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
     slice.contains(|character: char| character.is_ascii_digit())
         || evidence(text, start, end, cited)
         || crate::short_forms::is_reference(slice)
-        || matches(&CASE_START, slice)
+        || has_case_start_linear(slice)
         || matches(&PARAGRAPH, slice)
         || matches(&SECTION, slice)
         || matches(&PAGE, slice)
@@ -519,7 +720,7 @@ fn cites(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
 /// Text that names a source, not only a cross-reference or a title: a source anchor, a case name or an ibid/supra.
 fn cites_source(text: &str, start: usize, end: usize, cited: &[Cited]) -> bool {
     has_anchor_in(start, end, cited)
-        || matches(&CASE_START, &text[start..end])
+        || has_case_start_linear(&text[start..end])
         || crate::short_forms::is_reference(&text[start..end])
 }
 
@@ -574,14 +775,14 @@ fn tier_semicolon(text: &str, position: usize, cited: &[Cited]) -> bool {
 fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: bool) -> Vec<Boundary> {
     let mut boundaries = text.match_indices(';').filter(|(index, _)| !tiered || tier_semicolon(text, *index, cited))
         .map(|(index, _)| (index, index + 1, "semicolon")).collect::<Vec<_>>();
-    let sentences = SENTENCE.find_all(text).map(|found| found.expect("sentence boundary"))
-        .filter(|found| !inside_quotes(text, found.start()))
-        .filter(|found| {
-            let prefix = &text[..found.start() + 1];
+    let sentences = find_sentences_linear(text).into_iter()
+        .filter(|&(start, _)| !inside_quotes(text, start))
+        .filter(|&(start, end)| {
+            let prefix = &text[..start + 1];
             !matches(&ABBREVIATION, prefix)
-                && !(matches(&COMPANY, prefix) && VERSUS.find_screened(&text[found.end()..])
+                && !(matches(&COMPANY, prefix) && VERSUS.find_screened(&text[end..crate::text::window_end(text, end, 24)])
                     .is_some_and(|matched| matched.start() == 0))
-        }).map(|found| found.end()).collect::<Vec<_>>();
+        }).map(|(_, end)| end).collect::<Vec<_>>();
     for (&start, end) in sentences.iter().zip(sentences.iter().copied().skip(1).chain([text.len()])) {
         if extended_us && cited.iter().any(|&(_, left, right, _)| left < start && start < right) { continue; }
         // A book's publication facts belong to the title before them, whatever it ends with ("eds, Is Two-Tier
@@ -607,35 +808,40 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             boundaries.push((found.start(), found.start(), "source_signal"));
         }
     }
-    for (pattern, reason) in [(&*CASE_START, "new_case_frame"), (&*AUTHOR, "new_author_title_frame"),
-        (&*NOTE_START, "new_note_reference")] {
-        // A text's first frame starts it, but a case's may follow a source cited before it ("Criminal Code, RSC
-        // 1985, c C-46, s 33.1: R v Brown, 2022 SCC 18"); the evidence on both sides decides.
-        for found in pattern.find_all(text).skip(usize::from(reason != "new_case_frame")) {
-            let found = found.expect("source frame");
-            let mut position = found.start();
-            // An author comes before a title's opening quote, not its closing one ("…the Regulation of Private Care" in …).
-            if reason == "new_author_title_frame" && text[found.end()..].starts_with('"') && inside_quotes(text, found.end()) { continue; }
-            // A tier's note reference starts at the name a supra follows ("…at para 145, | Tsilhqot’in, supra
-            // note 2"), never between the name and its supra.
-            if tiered && reason == "new_note_reference" && text[position..].starts_with(|c: char| c.is_lowercase()) {
+    for (f_start, _) in find_case_starts_linear(text) {
+        let position = f_start;
+        if inside_quotes(text, position) { continue; }
+        let prefix = &text[..position];
+        let tail = prefix.char_indices().rev().nth(11).map_or(prefix, |(start, _)| &prefix[start..]);
+        if prefix.ends_with('(') || matches(&CONJUNCTION_END, tail) { continue; }
+        let start = segment_start(&boundaries, position);
+        let end = segment_end(&boundaries, position, text.len());
+        if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
+            boundaries.push((position, position, "new_case_frame"));
+        }
+    }
+    if text.as_bytes().contains(&b'"') || text.contains('\u{201c}') {
+        for (position, f_end) in find_author_linear(text).into_iter().skip(1) {
+            if text[f_end..].starts_with('"') && inside_quotes(text, f_end) { continue; }
+            let start = segment_start(&boundaries, position);
+            let end = segment_end(&boundaries, position, text.len());
+            if evidence(text, start, position, cited) && evidence(text, position, end, cited) {
+                boundaries.push((position, position, "new_author_title_frame"));
+            }
+        }
+    }
+    if crate::text::contains_ascii_ci(text, b"note") {
+        for (mut position, _) in find_note_start_linear(text).into_iter().skip(1) {
+            if tiered && text[position..].starts_with(|c: char| c.is_lowercase()) {
                 let Some(name) = text[..position].trim_end().strip_suffix(',') else { continue };
                 let start = name.rfind(',').map_or(0, |comma| comma + 1);
                 let start = start + name[start..].len() - name[start..].trim_start().len();
                 if start <= segment_start(&boundaries, position) || !name[start..].starts_with(|c: char| c.is_uppercase()) { continue; }
                 position = start;
             }
-            if reason == "new_case_frame" {
-                // A case named in a title's words starts no source ("“Last Among Equals: …, R v Brown, and …”").
-                if inside_quotes(text, position) { continue; }
-                let prefix = &text[..position];
-                let tail = prefix.char_indices().rev().nth(11).map_or(prefix, |(start, _)| &prefix[start..]);
-                if prefix.ends_with('(') || matches(&CONJUNCTION_END, tail) { continue; }
-            }
             let start = segment_start(&boundaries, position);
-            let end = segment_end(&boundaries, position, text.len());
-            if evidence(text, start, position, cited) && (reason == "new_note_reference" || evidence(text, position, end, cited)) {
-                boundaries.push((position, position, reason));
+            if evidence(text, start, position, cited) {
+                boundaries.push((position, position, "new_note_reference"));
             }
         }
     }
@@ -644,9 +850,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             boundaries.push((found.start(), found.start(), "conjoined_short_form"));
         }
     }
-    for found in CONJUNCTION.find_all(text) {
-        let found = found.expect("conjoined citation");
-        let position = found.start();
+    for (position, conj_end) in find_conjunctions_linear(text) {
         if inside_quotes(text, position) { continue; }
         let start = segment_start(&boundaries, position);
         // An "and" between two capitalized words joins one name's, a body's or its authors' ("Parliamentary Research
@@ -657,7 +861,7 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             && (word.chars().all(|c| c.is_alphabetic() || "'’-".contains(c))
                 || word.len() <= 3 && word.ends_with('.') && word[..word.len() - 1].chars().all(char::is_uppercase));
         let mut words = text[start..position].trim_end().rsplit(char::is_whitespace);
-        if !text[position..].starts_with('&') && !text[found.end()..].starts_with("the ") && words.clone().next().is_some_and(name_word) {
+        if !text[position..].starts_with('&') && !text[conj_end..].starts_with("the ") && words.clone().next().is_some_and(name_word) {
             let mut name = position;
             let mut lead = None;
             for word in words.by_ref() {
@@ -686,9 +890,9 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
         // An "and" inside a style of cause ("Singh v Minister of Employment and Immigration, [1985] 1 SCR 177") is
         // the name's: no citation reaches between the case's "v" and it. A statute's chapter ("7 Vict c 12") is no
         // style of cause: the party after its "v" or "c" starts with a capital.
-        let case = CASE_START.find_all(&text[start..position]).map(|found| found.expect("source frame"))
-            .filter(|found| text[start + found.end()..].starts_with(char::is_uppercase)).last()
-            .map(|found| start + found.end());
+        let case = find_case_starts_linear(&text[start..position]).into_iter()
+            .filter(|&(_, end)| text[start + end..].starts_with(char::is_uppercase)).last()
+            .map(|(_, end)| start + end);
         if case.is_some_and(|after| !cited.iter().any(|&(_, left, right, _)| left < position && after < right)) { continue; }
         let end = segment_end(&boundaries, position, text.len());
         // Before a book's publication facts, a conjunction is its title's ("eds, Dialogues About Human Rights and Legal
@@ -704,9 +908,15 @@ fn recall_boundaries(text: &str, extended_us: bool, cited: &[Cited], tiered: boo
             boundaries.push((position, position, "conjoined_citation"));
         }
     }
-    let legal = LEGAL_TITLE.find_all(text).map(|found| found.expect("legal title").start())
-        .filter(|&position| !inside_quotes(text, position) && text[..position].rfind('[') <= text[..position].rfind(']'))
-        .collect::<Vec<_>>();
+    let legal = if has_legal_title_pre(text) {
+        find_word_boundary_linear(legal_title_re(), text)
+            .into_iter()
+            .map(|(position, _)| position)
+            .filter(|&position| !inside_quotes(text, position) && text[..position].rfind('[') <= text[..position].rfind(']'))
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
     for &position in &legal {
         let start = segment_start(&boundaries, position);
         if !legal.iter().any(|&prior| start <= prior && prior < position) { continue; }
@@ -734,17 +944,17 @@ pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -
 
 /// [`split`] on the citations read in `text` already.
 pub(crate) fn split_cited(text: &str, recall_first: bool, jurisdiction_priority: &[String], citations: &[crate::Citation]) -> SourceSplit {
-    let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(citations));
+    let mut result = split_with(text, recall_first, us_jurisdiction(jurisdiction_priority), false, &cited_extents(citations), true);
     let sorted_cites = citations.windows(2).all(|w| w[0].span.start <= w[1].span.start);
     for part in &mut result.parts {
         part.jurisdiction_priority = jurisdiction_priority.to_vec();
-        part.read_fields(citations, sorted_cites);
+        part.read_fields(citations, sorted_cites, true);
     }
     result
 }
 
 /// With a note splitter's tier rules when `tiered` ([`recall_boundaries`]); `cited`, the finder's citations.
-fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, cited: &[Cited]) -> SourceSplit {
+fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, cited: &[Cited], include_anchor_spans: bool) -> SourceSplit {
     let abstain = |reason| SourceSplit { status: "abstain", parts: Vec::new(), delimiters: Vec::new(), reasons: vec![reason] };
     if text.trim().is_empty() { return abstain("empty"); }
     let boundaries = if recall_first {
@@ -781,14 +991,14 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
             if !top[position] { continue; }
             let start = boundaries.iter().filter(|(_, right, _)| *right <= position).map(|(_, right, _)| *right).max().unwrap_or(0);
             let end = boundaries.iter().filter(|(left, _, _)| *left >= position).map(|(left, _, _)| *left).min().unwrap_or(text.len());
-            if part(text, start, position, true, cited).is_some() && part(text, position, end, true, cited).is_some() {
+            if part(text, start, position, true, cited, false).is_some() && part(text, position, end, true, cited, false).is_some() {
                 boundaries.push((position, position, "explicit_source_signal"));
             }
         }
         boundaries.sort_unstable();
         if boundaries.is_empty() {
             return if full_match(&PURE_REFERENCE, text) {
-                SourceSplit { status: "deterministic_complete", parts: vec![part(text, 0, text.len(), true, cited).unwrap()],
+                SourceSplit { status: "deterministic_complete", parts: vec![part(text, 0, text.len(), true, cited, include_anchor_spans).unwrap()],
                     delimiters: Vec::new(), reasons: vec!["pure_reference"] }
             } else { abstain("no_supported_boundary") };
         }
@@ -805,13 +1015,15 @@ fn split_with(text: &str, recall_first: bool, extended_us: bool, tiered: bool, c
     let starts = std::iter::once(0).chain(boundaries.iter().map(|(_, right, _)| *right));
     let ends = boundaries.iter().map(|(left, _, _)| *left).chain([text.len()]);
     let mut parts = Vec::new();
+    let mut aborted = false;
     for (start, end) in starts.zip(ends) {
-        match part(text, start, end, !recall_first, cited) {
+        match part(text, start, end, !recall_first, cited, include_anchor_spans) {
             Some(part) => parts.push(part),
-            None if !recall_first => return abstain("unconsumed_or_ambiguous_clause"),
+            None if !recall_first => { aborted = true; break; }
             None => {},
         }
     }
+    if aborted { return abstain("unconsumed_or_ambiguous_clause"); }
     if parts.is_empty() { return abstain("empty_parts"); }
     // Pinpoints written after a semicolon, with or without the short form, are the citation's before them
     // ("2031 ONSC 42 at paras 9–11; 15 [Alder]").
@@ -917,7 +1129,9 @@ pub fn extract_text_fields(text: &str, extended_us: bool) -> SourceFields {
 /// Whether a span of prose between two citations names an intervening unparsed authority
 /// (case style, secondary work, or legal title) using the same grammars as the note splitter.
 pub(crate) fn has_intervening_authority(text: &str) -> bool {
-    matches(&CASE_START, text) || matches(&SECONDARY, text) || matches(&LEGAL_TITLE, text)
+    has_case_start_linear(text)
+        || (has_secondary_pre(text) && has_word_boundary_linear(secondary_re(), text))
+        || (has_legal_title_pre(text) && has_word_boundary_linear(legal_title_re(), text))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
@@ -926,9 +1140,9 @@ pub(crate) fn warm() {
         PURE_CLAUSE, DOUBLE_QUOTED_TITLE, SINGLE_QUOTED_TITLE;
         screened
         URL, ONLINE_ADDRESS, PURE_REFERENCE, LINK, SIGNAL,
-        SOURCE_SIGNAL, AUTHOR, PARAGRAPH, SECTION, PAGE, SENTENCE,
-        AGGRESSIVE_SIGNAL, CASE_START, CROSS_REFERENCE, QUOTED, SECONDARY, LEGAL_TITLE,
-        NAMED_CODE, CONJUNCTION, NOTE_START, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
+        SOURCE_SIGNAL, PARAGRAPH, SECTION, PAGE,
+        AGGRESSIVE_SIGNAL, CROSS_REFERENCE, QUOTED,
+        NAMED_CODE, EMBEDDED, ABBREVIATION, COMPANY, VERSUS,
         SHORT_SIGNAL, CONJOINED_SHORT, CONJUNCTION_END, PROVISION_START, PIN_SEPARATOR,
         PIN_NUMBER, PROVISION_VALUE, ESSAY, IBID, AUTHORS
     );

@@ -451,6 +451,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         text: request.text.as_deref(),
         authority_list: None,
         authority_table: None,
+        need_urls: true,
     });
     crate::resolve::set_antecedents(&mut citations, &resolutions);
     let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions);

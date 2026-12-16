@@ -224,7 +224,7 @@ fn select_cores(text: &str, found: Vec<Anchor>, form_matches: &mut [Anchor]) -> 
             continue;
         }
         // A report directly before ", supra" is the short title that supra names.
-        if SUPRA_AFTER.is_match_screened(&text[end..]) { continue; }
+        if SUPRA_AFTER.is_match_screened(&text[end..crate::text::window_end(text, end, 32)]) { continue; }
         if anchor.repaired || matches!(anchor.family, Some((Authority::Unknown, _))) {
             if let Some(reading) = &anchor.reading { anchor.family = Some(reading.family()); }
         }
@@ -435,7 +435,7 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     let linear_splitter = crate::text::re_static!(
-        r"(?i)(?:\[(?:17|18|19|20)\d{2}(?:-\d{2,4})?\]\s+(?:\d{1,4}\s+)?|\((?:17|18|19|20)\d{2}\),?\s+(?:\d{1,4}\s+)?|\d{1,4}\s+)[A-Z][A-Za-z&.'’-]{1,16}(?:\s+[A-Z][A-Za-z&.'’-]{1,16}){0,4}(?:\s+\((?:\d+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?\s+\d{1,5}"
+        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]+\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?)\))?[ \t\r\n]+[0-9]{1,5}"
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;
@@ -475,6 +475,12 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
         if rep_ok {
             hits.push(start..end);
             pos = end;
+        } else if value.as_bytes()[start].is_ascii_digit() {
+            let mut next = start + 1;
+            while next < value.len() && value.as_bytes()[next].is_ascii_digit() {
+                next += 1;
+            }
+            pos = next;
         } else {
             pos = crate::text::window_end(value, start, 1);
         }

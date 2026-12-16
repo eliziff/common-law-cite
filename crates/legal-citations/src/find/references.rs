@@ -211,7 +211,7 @@ struct ReferenceCues {
 /// Scan once, then let the readers claim matches in their usual priority order.
 fn reference_cues(text: &str) -> ReferenceCues {
     use std::sync::LazyLock;
-    use aho_corasick::{AhoCorasick, AhoCorasickKind};
+    use aho_corasick::{AhoCorasick, MatchKind};
 
     #[derive(Clone, Copy)]
     enum Cue { Crown, Applicant, Legislation, Pinpoint }
@@ -225,13 +225,13 @@ fn reference_cues(text: &str) -> ReferenceCues {
         ];
         let (patterns, owners): (Vec<&str>, Vec<Cue>) = groups.iter()
             .flat_map(|&(cue, words)| words.iter().map(move |&word| (word, cue))).unzip();
-        let ac = AhoCorasick::builder().kind(Some(AhoCorasickKind::DFA))
+        let ac = AhoCorasick::builder().match_kind(MatchKind::LeftmostLongest)
             .build(patterns).expect("reference cues");
         (ac, owners)
     });
     let (ac, owners) = &*INDEX;
     let mut cues = ReferenceCues::default();
-    for hit in ac.find_overlapping_iter(text) {
+    for hit in ac.find_iter(text) {
         match owners[hit.pattern().as_usize()] {
             Cue::Crown => cues.crown = true,
             Cue::Applicant => cues.applicant = true,
@@ -277,6 +277,101 @@ impl Occurrences {
                         at += offset;
                         positions.push(at);
                         at += 1;
+                    }
+                }
+            }
+        } else if patterns.iter().all(|p| p.len() >= 2 && p.as_bytes()[0].is_ascii_alphanumeric()) {
+            // Zero-build word-start 2-byte-indexed scan: when all patterns begin with ASCII
+            // uppercase (99% of docs), uses portable 8-byte SWAR to jump straight over lowercase
+            // prose, spaces, digits, and punctuation at memory bandwidth.
+            let mut entries: Vec<(u8, u8, u32)> = patterns
+                .iter()
+                .enumerate()
+                .map(|(idx, p)| (p.as_bytes()[0], p.as_bytes()[1], idx as u32))
+                .collect();
+            entries.sort_unstable_by_key(|&(b0, b1, _)| (b0, b1));
+            let mut first_range = [(0u32, 0u32); 256];
+            let mut second_mask = [0u128; 256];
+            let mut flat: Vec<(u8, u32)> = Vec::with_capacity(entries.len());
+            let mut idx = 0usize;
+            while idx < entries.len() {
+                let b0 = entries[idx].0;
+                let lo = flat.len() as u32;
+                let mut mask = 0u128;
+                while idx < entries.len() && entries[idx].0 == b0 {
+                    let b1 = entries[idx].1;
+                    mask |= 1u128 << (b1 & 127);
+                    flat.push((b1, entries[idx].2));
+                    idx += 1;
+                }
+                first_range[b0 as usize] = (lo, flat.len() as u32);
+                second_mask[b0 as usize] = mask;
+            }
+            let bytes = text.as_bytes();
+            let last = bytes.len().saturating_sub(1);
+            let all_upper = patterns.iter().all(|p| p.as_bytes()[0].is_ascii_uppercase());
+            let mut check_at = |i: usize| {
+                let b0 = bytes[i];
+                let m = second_mask[b0 as usize];
+                if m != 0 {
+                    let b1 = bytes[i + 1];
+                    if (m & (1u128 << (b1 & 127))) != 0 {
+                        let (lo, hi) = first_range[b0 as usize];
+                        let slice = &flat[lo as usize..hi as usize];
+                        let mut k = slice.partition_point(|&(eb1, _)| eb1 < b1);
+                        while k < slice.len() && slice[k].0 == b1 {
+                            let pat_idx = slice[k].1 as usize;
+                            let p = patterns[pat_idx].as_bytes();
+                            if bytes.get(i..i + p.len()) == Some(p) {
+                                starts[pat_idx].push(i);
+                            }
+                            k += 1;
+                        }
+                    }
+                }
+            };
+            if all_upper {
+                // Portable 8-byte SWAR detecting ASCII uppercase bytes (0x41..=0x5A) with zero
+                // inter-lane carry: `!chunk & (a + 0x3F..) & !(a + 0x25..) & 0x80..` where `a = chunk & 0x7F..`.
+                let mut i = 0usize;
+                while i + 8 <= last {
+                    let chunk = u64::from_le_bytes(bytes[i..i + 8].try_into().unwrap());
+                    let a = chunk & 0x7F7F_7F7F_7F7F_7F7F;
+                    let mut hits = !chunk
+                        & a.wrapping_add(0x3F3F_3F3F_3F3F_3F3F)
+                        & !a.wrapping_add(0x2525_2525_2525_2525)
+                        & 0x8080_8080_8080_8080;
+                    while hits != 0 {
+                        let lane = (hits.trailing_zeros() >> 3) as usize;
+                        let pos = i + lane;
+                        if pos == 0 || !bytes[pos - 1].is_ascii_alphanumeric() {
+                            check_at(pos);
+                        }
+                        hits &= hits - 1;
+                    }
+                    i += 8;
+                }
+                while i < last {
+                    if bytes[i].is_ascii_uppercase() && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) {
+                        check_at(i);
+                    }
+                    i += 1;
+                }
+            } else {
+                let mut i = 0usize;
+                while i < last {
+                    let b0 = bytes[i];
+                    if !b0.is_ascii_alphanumeric() {
+                        i += 1;
+                        while i < last && !bytes[i].is_ascii_alphanumeric() {
+                            i += 1;
+                        }
+                        continue;
+                    }
+                    check_at(i);
+                    i += 1;
+                    while i < last && bytes[i].is_ascii_alphanumeric() {
+                        i += 1;
                     }
                 }
             }
@@ -535,8 +630,7 @@ pub(super) fn case_name_references(
             push_ref(&mut taken, &mut found, citation);
         }
     }
-    {
-        let r_v_pinpoint = re_static!(
+    let r_v_pinpoint = re_static!(
             r"(?-u:\b)(?P<case>(?:R\.?[ \t]+v\.?|R\.?[ \t]+c\.?|Attorney[ \t]+General(?:[ \t]+\([^()\n]{2,40}\))?[ \t]+v\.?)[ \t]+[A-Z][A-Za-z'’-]+(?:[ \t]+(?:of|the|and|de|du|des|la|le|[A-Z][A-Za-z'’-]+)){0,3})(?:[, \t]+(?:at[ \t]+)?(?:[Pp]aras?\.?|[Pp]aragraphs?|¶¶?|\[\d+\]|at[ \t]+\d))"
         );
         let r_paren_v = re_static!(
@@ -616,7 +710,6 @@ pub(super) fn case_name_references(
                 try_push_tail_reference(text, written, text.len(), Authority::Case, "bare_case_pinpoint_reference", true, |t| !t.pinpoints.is_empty(), &mut taken, &mut found);
             }
         }
-    }
     found
 }
 

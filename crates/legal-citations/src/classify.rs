@@ -120,13 +120,18 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             }
         }
         mark_not_read(citation, options, candidates.iter().map(|entry| entry.jurisdiction()));
-        let readings = candidates.iter().map(|entry| interpretation(
-            "journal", entry.id(), entry.abbreviation().to_owned(), entry.jurisdiction().map(str::to_owned),
-        )).collect();
-        let scores = candidates.iter().map(|entry| journal_score(*entry, &reading.fields,
-            reading.jurisdiction.as_deref(), options)).collect();
-        if let Some(journal) = select(citation, readings, scores,
-            reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at]) {
+        let chosen = if let [only] = candidates.as_slice() {
+            journal_score(*only, &reading.fields, reading.jurisdiction.as_deref(), options).map(|_| *only)
+        } else {
+            let readings = candidates.iter().map(|entry| interpretation(
+                "journal", entry.id(), entry.abbreviation().to_owned(), entry.jurisdiction().map(str::to_owned),
+            )).collect();
+            let scores = candidates.iter().map(|entry| journal_score(*entry, &reading.fields,
+                reading.jurisdiction.as_deref(), options)).collect();
+            select(citation, readings, scores,
+                reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at])
+        };
+        if let Some(journal) = chosen {
             reading.fields.reporter_canonical = Some(journal.abbreviation().to_owned());
             reading.set_jurisdiction(journal.jurisdiction());
         }
@@ -197,15 +202,22 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
     ) {
         let candidates = reading.fields.series.as_deref().map(|surface| registry.series_candidates(surface)).unwrap_or_default();
         mark_not_read(citation, options, candidates.iter().map(|entry| Some(entry.jurisdiction())));
-        let readings = candidates.iter().map(|entry| interpretation(
-            "series", entry.id(), entry.abbreviation().to_owned(), Some(entry.jurisdiction().to_owned()),
-        )).collect();
-        let scores = candidates.iter().map(|entry| {
-            if !options.reads_jurisdiction(Some(entry.jurisdiction())) { return None; }
-            if reading.jurisdiction.as_deref().is_some_and(|w| !compatible_jurisdiction(w, entry.jurisdiction())) { return None; }
-            Some((false, priority(Some(entry.jurisdiction()), options), false, false, false, false, false))
-        }).collect();
-        if let Some(series) = select(citation, readings, scores, reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at]) {
+        let chosen = if let [only] = candidates.as_slice() {
+            (options.reads_jurisdiction(Some(only.jurisdiction()))
+                && !reading.jurisdiction.as_deref().is_some_and(|w| !compatible_jurisdiction(w, only.jurisdiction())))
+                .then_some(*only)
+        } else {
+            let readings = candidates.iter().map(|entry| interpretation(
+                "series", entry.id(), entry.abbreviation().to_owned(), Some(entry.jurisdiction().to_owned()),
+            )).collect();
+            let scores = candidates.iter().map(|entry| {
+                if !options.reads_jurisdiction(Some(entry.jurisdiction())) { return None; }
+                if reading.jurisdiction.as_deref().is_some_and(|w| !compatible_jurisdiction(w, entry.jurisdiction())) { return None; }
+                Some((false, priority(Some(entry.jurisdiction()), options), false, false, false, false, false))
+            }).collect();
+            select(citation, readings, scores, reading.jurisdiction.as_ref().map(|_| "explicit_jurisdiction")).map(|at| candidates[at])
+        };
+        if let Some(series) = chosen {
             reading.set_jurisdiction(Some(series.jurisdiction()));
             if series.language() == Some("fr") {
                 reading.language = Some("fr");
@@ -318,8 +330,12 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
     reading.fields.year = reading.fields.year.or_else(|| citation.fields.year.clone());
     reading.fields.month = reading.fields.month.or_else(|| citation.fields.month.clone());
     reading.fields.day = reading.fields.day.or_else(|| citation.fields.day.clone());
-    let style = citation.style.as_ref().map_or("", |style| style.text.as_str()).to_owned();
-    if reading.authority == Some(Authority::Book) && BOOK_CHAPTER.is_match(&style).unwrap_or(false) {
+    let style = citation.style.as_ref().map_or("", |style| style.text.as_str());
+    if reading.authority == Some(Authority::Book)
+        && (style.contains("in ") || style.contains("dans "))
+        && (style.contains("ed") || style.contains("éd") || style.contains("dir"))
+        && BOOK_CHAPTER.is_match(style).unwrap_or(false)
+    {
         reading.authority = Some(Authority::BookChapter);
     }
     // The Charter's title styles its citation, so its language is read here, where the style is known.
@@ -330,8 +346,9 @@ pub(crate) fn apply(citation: &mut Citation, mut reading: Reading, options: &cra
         reading.authority,
         Some(Authority::Statute | Authority::Regulation)
     ) {
-        let title = if style.is_empty() { citation.span.text.as_str() } else { style.as_str() };
-        instrument_kind(title, &mut reading);    }
+        let title = if style.is_empty() { citation.span.text.as_str() } else { style };
+        instrument_kind(title, &mut reading);
+    }
     // A chapter-numbered Quebec regulation carries its number as a rule
     // (`RLRQ, c C-25.01, r 0.1`; `RRQ 1981, c M-20, r 1`): part of its identity, not a pinpoint.
     if reading.format == Some(Format::StatuteVolume)

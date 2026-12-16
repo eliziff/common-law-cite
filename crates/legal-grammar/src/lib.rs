@@ -737,7 +737,12 @@ fn compile_backtracking_entry(entry: &GrammarEntry, defs: &HashMap<String, Strin
 }
 
 fn ecmascript_source(entry: &GrammarEntry, defs: &HashMap<String, String>) -> Result<String> {
-    let source = expanded_entry(entry, defs)?;
+    let expanded = expanded_entry(entry, defs)?;
+    let source = if entry.flags.contains('i') && !entry.rust {
+        expand_ascii_case_insensitive(&expanded)
+    } else {
+        expanded
+    };
     if entry.rust { Ok(source) } else { expand_ecmascript_portable(&source) }
 }
 
@@ -751,7 +756,7 @@ fn compile_ecmascript_entry_with(
     let portable = if anchored { format!(r"\A(?:{portable})") } else { portable };
     let mut builder = LinearRegexBuilder::new(&portable);
     builder
-        .case_insensitive(entry.flags.contains('i'))
+        .case_insensitive(entry.rust && entry.flags.contains('i'))
         .multi_line(entry.flags.contains('m'))
         .dot_matches_new_line(entry.flags.contains('s'));
     if let Some(limit) = dfa_size_limit { builder.dfa_size_limit(limit); }

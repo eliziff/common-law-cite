@@ -63,10 +63,6 @@ name = "export-types"
 path = "src/bin/export_types.rs"
 required-features = ["binding-types", "data"]
 
-[[test]]
-name = "registry_sources"
-required-features = ["registry-source"]
-
 [dev-dependencies]
 legal-citations-data.workspace = true
 

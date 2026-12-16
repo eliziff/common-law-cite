@@ -430,12 +430,17 @@ pub(crate) fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str
 /// assert_eq!(citations[0].span.text, "2016 SCC 27");
 /// ```
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> {
-    extract_with_parts(text, options).0
+    extract_inner(text, options, false).0
 }
 
 /// Keep engine failures visible to Rust callers and benchmarks. The JSON boundary
 /// reports an error for the affected request so a batch can continue.
 pub(crate) fn extract_with_parts(text: &str, options: &Options)
+    -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
+    extract_inner(text, options, true)
+}
+
+fn extract_inner(text: &str, options: &Options, include_parts_and_urls: bool)
     -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>) {
     // Captions describe the current document. Exclude them before building source
     // records so a body reference cannot resolve to the document's own header.
@@ -462,12 +467,12 @@ pub(crate) fn extract_with_parts(text: &str, options: &Options)
     if authority_list.is_empty() {
         authority_list = legal_structure::authority_list_ranges(text, &citations, notes);
     }
-    let keep = |c: &Citation| outside_caption(c) && (!options.skip_authority_lists
-        || !authority_list.iter().any(|range| range.contains(&c.span.start)));
     if options.skip_authority_lists {
-        citations.retain(keep);
+        citations.retain(|c| outside_caption(c) && !authority_list.iter().any(|range| range.contains(&c.span.start)));
         for (index, citation) in citations.iter_mut().enumerate() { citation.index = index; }
     }
+    let keep = |c: &Citation| outside_caption(c) && (!options.skip_authority_lists
+        || !authority_list.iter().any(|range| range.contains(&c.span.start)));
     crate::prof::measure(&crate::prof::META_KEY_NS, || {
         metadata::attach(text, &mut citations);
         resolve::anchor_titles(text, &mut citations, notes);
@@ -502,13 +507,13 @@ pub(crate) fn extract_with_parts(text: &str, options: &Options)
     let priority: Vec<String> = options.jurisdiction_priority.iter()
         .filter(|place| options.reads_jurisdiction(Some(place.split(':').next().unwrap_or(place)))).cloned().collect();
     let parts = crate::prof::measure(&crate::prof::SPLIT_NOTES_NS, || {
-        source::split_notes(text, notes, &citations, &priority)
+        source::split_notes_inner(text, notes, &citations, &priority, include_parts_and_urls)
     });
+    let linking = Linking::chosen(options.linking.as_ref(), options.resolution_tier);
     for mut ibid in find::note_at_ibids(text, notes, &citations).into_iter().filter(keep) {
         ibid.index = citations.len();
         citations.push(ibid);
     }
-    let linking = Linking::chosen(options.linking.as_ref(), options.resolution_tier);
     resolve::classify_repeated_citations(&mut citations, &authority_list);
     let authority_table = authority_table::AuthorityTable::build(&citations, &parts, notes);
     let short_refs = crate::prof::measure(&crate::prof::SHORT_FORM_REFS_NS, || {
@@ -574,6 +579,7 @@ pub(crate) fn extract_with_parts(text: &str, options: &Options)
                 text: Some(text),
                 authority_list: Some(&authority_list),
                 authority_table: Some(&authority_table),
+                need_urls: include_parts_and_urls,
             })
         });
         resolve::set_antecedents(&mut citations, &resolutions);

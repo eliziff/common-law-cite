@@ -15,7 +15,7 @@ fn strip_signals(text: &str) -> String {
 }
 
 fn short_form(text: &str, kind: &str) -> String {
-    if let Some(value) = crate::metadata::explicit_short_form_label(text)
+    if let Some(value) = text.contains('[').then(|| crate::metadata::explicit_short_form_label(text)).flatten()
         .or_else(|| crate::metadata::defined_short_form_suffix(text))
     {
         if !value.chars().all(char::is_numeric)
@@ -67,6 +67,9 @@ fn pin_values(value: &str, expand_ranges: bool) -> Vec<String> {
 }
 
 fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<String>, Vec<String>) {
+    if !text.bytes().any(|b| b.is_ascii_digit()) {
+        return (Vec::new(), Vec::new());
+    }
     let case = matches!(kind, "case" | "unreported");
     let law = matches!(kind, "statute" | "regulation" | "legislation");
     let unresolved = matches!(kind, "" | "other");
@@ -190,41 +193,90 @@ fn typeset_space(character: char) -> bool {
 
 /// The fields of a source written `text`, with the splitter's `anchors` in it and the finder's `citations`.
 pub(super) fn extract_fields(text: &str, anchors: &[String], citations: &[&crate::Citation]) -> SourceFields {
+    extract_fields_inner(text, anchors, citations, true)
+}
+
+pub(super) fn extract_fields_inner(
+    text: &str,
+    anchors: &[String],
+    citations: &[&crate::Citation],
+    full_fields: bool,
+) -> SourceFields {
     // The fields are text, with no offsets to keep.
-    let spaced = spaced(text.trim());
-    let text = spaced.as_str();
+    let trimmed = text.trim();
+    let spaced_owned;
+    let text = if trimmed.chars().any(typeset_space) {
+        spaced_owned = spaced(trimmed);
+        spaced_owned.as_str()
+    } else {
+        trimmed
+    };
     let kind = kind(text, anchors);
     let styled = strip_signals(text);
-    let (fragments, pages) = pinpoints(&styled, kind, citations);
-    // An address written after "online:" without its scheme or brackets is read when no other is written.
-    let found = URL.find_screened(text).map(|found| (found.as_str(), found.end(), false))
-        .or_else(|| ONLINE_ADDRESS.captures_screened(text)
-            .map(|found| { let address = found.name("address").unwrap(); (address.as_str(), address.end(), true) }));
-    // A site's name written before the address it stands for ("<publications.gc.ca>
-    // [https://publications.gc.ca/collections/…pdf]") gives way to that address.
-    let found = found.map(|(raw, end, unbracketed)| {
-        let site = |link: &str| link.split_once("://").map_or(link, |(_, rest)| rest).trim_start_matches("www.").to_owned();
-        let domain = site(bare_link(raw));
-        let full = (!domain.contains('/')).then(|| URL.find_screened(&text[end..])).flatten()
-            .filter(|next| site(bare_link(next.as_str())).strip_prefix(domain.as_str()).is_some_and(|path| path.starts_with('/')));
-        full.map_or((raw, end, unbracketed), |next| (next.as_str(), end + next.end(), false))
-    });
-    let link = found.map_or_else(|| "other".to_owned(), |(raw, end, unbracketed)| {
-        let link = bare_link(raw);
-        match broken_address_tail(text, end, raw) {
-            Some(tail) if rejoins(link, tail) => format!("{link}{tail}"),
-            // An unbracketed address a space visibly breaks, past mending, is no address to link.
-            Some(_) if unbracketed => "other".to_owned(),
-            _ => link.to_owned(),
+    let sf = short_form(&styled, kind);
+    // In `crate::extract()` (`full_fields == false`), `pinpoints` and `link_candidate` are only
+    // consulted by `Resolver::is_source` when no citation, kind, anchor or short form already
+    // identifies the part as a source.
+    let need_pin_and_url = full_fields
+        || (citations.is_empty() && kind == "other" && anchors.is_empty() && sf.is_empty());
+    let (fragments, pages) = if need_pin_and_url {
+        pinpoints(&styled, kind, citations)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let link = if need_pin_and_url {
+        // An address written after "online:" without its scheme or brackets is read when no other is written.
+        let may_have_url = text.contains("://")
+            || text.contains('<')
+            || crate::text::contains_ascii_ci(text, b"www.")
+            || crate::text::contains_ascii_ci(text, b"doi")
+            || crate::text::contains_ascii_ci(text, b"perma.cc");
+        let found = if may_have_url {
+            URL.find_screened(text).map(|found| (found.as_str(), found.end(), false))
+        } else {
+            None
         }
-    });
+        .or_else(|| {
+            crate::text::contains_ascii_ci(text, b"online")
+                .then(|| ONLINE_ADDRESS.captures_screened(text))
+                .flatten()
+                .map(|found| { let address = found.name("address").unwrap(); (address.as_str(), address.end(), true) })
+        });
+        // A site's name written before the address it stands for ("<publications.gc.ca>
+        // [https://publications.gc.ca/collections/…pdf]") gives way to that address.
+        let found = found.map(|(raw, end, unbracketed)| {
+            let site = |link: &str| link.split_once("://").map_or(link, |(_, rest)| rest).trim_start_matches("www.").to_owned();
+            let domain = site(bare_link(raw));
+            let full = (!domain.contains('/')).then(|| URL.find_screened(&text[end..])).flatten()
+                .filter(|next| site(bare_link(next.as_str())).strip_prefix(domain.as_str()).is_some_and(|path| path.starts_with('/')));
+            full.map_or((raw, end, unbracketed), |next| (next.as_str(), end + next.end(), false))
+        });
+        found.map_or_else(|| "other".to_owned(), |(raw, end, unbracketed)| {
+            let link = bare_link(raw);
+            match broken_address_tail(text, end, raw) {
+                Some(tail) if rejoins(link, tail) => format!("{link}{tail}"),
+                // An unbracketed address a space visibly breaks, past mending, is no address to link.
+                Some(_) if unbracketed => "other".to_owned(),
+                _ => link.to_owned(),
+            }
+        })
+    } else {
+        "other".to_owned()
+    };
     let mut reasons = Vec::new();
     if embedded_source(&styled, citations) { reasons.push("embedded_second_source"); }
-    if styled.is_empty() { reasons.push("missing_citation_surface"); }
-    let bare = bare_citation(&styled, kind, citations);
-    if bare.is_empty() { reasons.push("missing_bare_citation"); }
-    SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
-        corrected: text.into(), kind: kind.into(), link_candidate: link, pinpoint_fragments: fragments,
-        page_pinpoints: pages, bare_citation: bare, short_form: short_form(&styled, kind),
-        citation_with_style: styled, reasons: reasons.into_iter().map(String::from).collect() }
+    if full_fields {
+        if styled.is_empty() { reasons.push("missing_citation_surface"); }
+        let bare = bare_citation(&styled, kind, citations);
+        if bare.is_empty() { reasons.push("missing_bare_citation"); }
+        SourceFields { status: if reasons.is_empty() { "complete" } else { "partial" }.into(),
+            corrected: text.into(), kind: kind.into(), link_candidate: link, pinpoint_fragments: fragments,
+            page_pinpoints: pages, bare_citation: bare, short_form: sf,
+            citation_with_style: styled, reasons: reasons.into_iter().map(String::from).collect() }
+    } else {
+        SourceFields { status: "complete".into(), corrected: String::new(), kind: kind.into(),
+            link_candidate: link, pinpoint_fragments: fragments, page_pinpoints: pages,
+            bare_citation: String::new(), short_form: sf, citation_with_style: String::new(),
+            reasons: reasons.into_iter().map(String::from).collect() }
+    }
 }

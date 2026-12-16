@@ -8,7 +8,7 @@
 //! what precedes the name (its head, anchored where the name starts) and what follows it (its tail, anchored where it
 //! ends). A shape that writes no `$reporter` has no slot for a name, and is read whole where the text holds the
 //! literals every match of it contains.
-use aho_corasick::{AhoCorasick, MatchKind};
+use aho_corasick::AhoCorasick;
 use legal_grammar::table::{Blob, Rows, Strings, Words};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -265,16 +265,33 @@ enum Shape {
     },
 }
 
+const TRIE_NONE: u32 = u32::MAX;
+
+#[derive(Clone, Copy)]
+struct TrieNode {
+    edge_start: u32,
+    edge_len: u16,
+    pat_start: u32,
+    pat_len: u16,
+}
+
 /// A selection's rows, ready to scan for.
 struct Index {
-    /// Every name and variation, compacted ([`compact`]), and the automatons finding them.
+    /// Every name and variation, compacted ([`compact`]).
     names: Vec<String>,
-    /// Case-sensitive automaton for short names (`len <= 3`), eliminating lowercase prose hits.
-    small_automaton: Option<AhoCorasick>,
-    small_pos: Vec<usize>,
-    /// Case-insensitive automaton for longer names (`len > 3`), keeping full mixed-case recall.
-    large_automaton: Option<AhoCorasick>,
-    large_pos: Vec<usize>,
+    /// Whether `names[i].chars().count() <= 3` (requires exact case).
+    is_short: Vec<bool>,
+    /// Flat word-start byte trie over `names`: byte 0 is matched case-sensitively
+    /// via `trie_root`, subsequent bytes ASCII-case-insensitively via `trie_edges`.
+    trie_root: [u32; 256],
+    /// L1-cached 2-byte exact-case jump table (`[A-Za-z][A-Za-z]` -> depth-2 node) so
+    /// 2-3 letter capitalized prose words ("In", "At", "Or", "No") never hit uppercase
+    /// short reporters ("IN", "AT", "OR", "NO").
+    trie_root2: Box<[[u32; 52]; 52]>,
+    trie_nodes: Vec<TrieNode>,
+    trie_edge_keys: Vec<u8>,
+    trie_edge_children: Vec<u32>,
+    trie_pats: Vec<u32>,
     /// For each name, the punctuation its surfaces end with past what [`name_end`] reads ("," of "Chase,").
     endings: Vec<Vec<String>>,
     /// For each name, the marks other than a period its surfaces hold within them ("," of "Holt, Eq", "&" of "Nfld &
@@ -339,36 +356,79 @@ impl Index {
                 }
             }
         }
-        let mut small_names: Vec<&str> = Vec::new();
-        let mut small_pos: Vec<usize> = Vec::new();
-        let mut large_names: Vec<&str> = Vec::new();
-        let mut large_pos: Vec<usize> = Vec::new();
-        for (pos, name) in names.iter().enumerate() {
-            if name.chars().count() <= 3 {
-                small_names.push(name.as_str());
-                small_pos.push(pos);
+        let is_short: Vec<bool> = names.iter().map(|n| n.chars().count() <= 3).collect();
+        // Build a compact flat trie: byte 0 exact-case via `trie_root`, byte 1 exact-case
+        // for `is_short` (both cases for long names), remaining bytes ASCII-lowercased.
+        #[derive(Default)]
+        struct BuildNode {
+            edges: Vec<(u8, u32)>,
+            pats: Vec<u32>,
+        }
+        let mut trie_root = [TRIE_NONE; 256];
+        let mut build_nodes: Vec<BuildNode> = Vec::with_capacity(names.len() * 2);
+        let insert_edge = |build_nodes: &mut Vec<BuildNode>, cur: u32, key: u8| -> u32 {
+            if let Some(&(_, child)) = build_nodes[cur as usize].edges.iter().find(|&&(k, _)| k == key) {
+                child
             } else {
-                large_names.push(name.as_str());
-                large_pos.push(pos);
+                let child = build_nodes.len() as u32;
+                build_nodes[cur as usize].edges.push((key, child));
+                build_nodes.push(BuildNode::default());
+                child
+            }
+        };
+        for (pos, name) in names.iter().enumerate() {
+            let b = name.as_bytes();
+            if b.is_empty() { continue; }
+            let mut root = trie_root[b[0] as usize];
+            if root == TRIE_NONE {
+                root = build_nodes.len() as u32;
+                trie_root[b[0] as usize] = root;
+                build_nodes.push(BuildNode::default());
+            }
+            if b.len() == 1 {
+                build_nodes[root as usize].pats.push(pos as u32);
+                continue;
+            }
+            let b1 = b[1];
+            let keys1: [Option<u8>; 2] = if !is_short[pos] && b1.is_ascii_alphabetic() {
+                [Some(b1.to_ascii_lowercase()), Some(b1.to_ascii_uppercase())]
+            } else {
+                [Some(b1), None]
+            };
+            for key1 in keys1.into_iter().flatten() {
+                let mut cur = insert_edge(&mut build_nodes, root, key1);
+                for &byte in &b[2..] {
+                    cur = insert_edge(&mut build_nodes, cur, byte.to_ascii_lowercase());
+                }
+                build_nodes[cur as usize].pats.push(pos as u32);
             }
         }
-        let build_ac = |pats: &[&str], ci: bool| {
-            let kind = if pats.len() <= 6_500 {
-                aho_corasick::AhoCorasickKind::DFA
-            } else {
-                aho_corasick::AhoCorasickKind::ContiguousNFA
-            };
-            (!pats.is_empty()).then(|| {
-                AhoCorasick::builder()
-                    .match_kind(MatchKind::Standard)
-                    .kind(Some(kind))
-                    .ascii_case_insensitive(ci)
-                    .build(pats)
-                    .expect("named row names")
-            })
-        };
-        let small_automaton = build_ac(&small_names, false);
-        let large_automaton = build_ac(&large_names, true);
+        let mut trie_nodes = Vec::with_capacity(build_nodes.len());
+        let mut trie_edge_keys = Vec::new();
+        let mut trie_edge_children = Vec::new();
+        let mut trie_pats = Vec::new();
+        for mut bn in build_nodes {
+            bn.edges.sort_unstable_by_key(|&(k, _)| k);
+            let edge_start = trie_edge_keys.len() as u32;
+            let edge_len = bn.edges.len() as u16;
+            for (k, c) in bn.edges {
+                trie_edge_keys.push(k);
+                trie_edge_children.push(c);
+            }
+            let pat_start = trie_pats.len() as u32;
+            let pat_len = bn.pats.len() as u16;
+            trie_pats.extend(bn.pats);
+            trie_nodes.push(TrieNode { edge_start, edge_len, pat_start, pat_len });
+        }
+        let mut trie_root2 = Box::new([[TRIE_NONE; 52]; 52]);
+        for (row, b0) in (b'A'..=b'Z').chain(b'a'..=b'z').enumerate() {
+            let n1 = trie_root[b0 as usize];
+            if n1 != TRIE_NONE {
+                for (col, b1) in (b'A'..=b'Z').chain(b'a'..=b'z').enumerate() {
+                    trie_root2[row][col] = trie_step(&trie_nodes, &trie_edge_keys, &trie_edge_children, n1, b1);
+                }
+            }
+        }
         let mut whole: Vec<_> = whole.into_iter().collect();
         whole.sort();
         let by_shape = rows.iter().map(|named| {
@@ -386,7 +446,7 @@ impl Index {
             }
             by_shape
         }).collect();
-        Self { names, small_automaton, small_pos, large_automaton, large_pos, endings, marks, by_shape, shapes, whole }
+        Self { names, is_short, trie_root, trie_root2, trie_nodes, trie_edge_keys, trie_edge_children, trie_pats, endings, marks, by_shape, shapes, whole }
     }
 }
 
@@ -499,90 +559,284 @@ fn arabic(text: &str, groups: &[(String, Range<usize>)]) -> bool {
     groups.iter().filter(|(name, _)| name == "page").all(|(_, page)| text[page.clone()].chars().all(|character| character.is_ascii_digit() || character == '_'))
 }
 
+/// Whether the alphanumeric characters of `span_str` match `name` in exact case.
+#[inline]
+fn compacted_eq(span_str: &str, name: &str) -> bool {
+    let nb = name.as_bytes();
+    if span_str.is_ascii() {
+        let mut k = 0usize;
+        for &b in span_str.as_bytes() {
+            if b.is_ascii_alphanumeric() {
+                if k >= nb.len() || nb[k] != b {
+                    return false;
+                }
+                k += 1;
+            }
+        }
+        k == nb.len()
+    } else {
+        let mut ni = name.chars();
+        for ch in span_str.chars() {
+            if ch.is_alphanumeric() {
+                if ni.next() != Some(ch) {
+                    return false;
+                }
+            }
+        }
+        ni.next().is_none()
+    }
+}
+
+#[inline]
+fn trie_step(nodes: &[TrieNode], edge_keys: &[u8], edge_children: &[u32], node: u32, byte: u8) -> u32 {
+    let n = nodes[node as usize];
+    let start = n.edge_start as usize;
+    let keys = &edge_keys[start..start + n.edge_len as usize];
+    if keys.len() <= 16 {
+        for (idx, &k) in keys.iter().enumerate() {
+            if k == byte { return edge_children[start + idx]; }
+            if k > byte { return TRIE_NONE; }
+        }
+        TRIE_NONE
+    } else {
+        keys.binary_search(&byte).map_or(TRIE_NONE, |idx| edge_children[start + idx])
+    }
+}
+
 /// Every citation the selected rows name in `text`, overlapping ones resolved as [`resolve`] does.
 pub fn find(text: &str, selection: &Selection) -> Vec<Named> {
     let index = index(selection);
     let mut found = Vec::new();
-    if index.small_automaton.is_some() || index.large_automaton.is_some() {
-        let (compacted, starts) = compact(text);
-        // Where the character a compacted byte comes from ends in `text`.
-        let ends = |at: usize| {
-            let s = starts[at] as usize;
-            if text.as_bytes()[s] < 0x80 {
-                s + 1
-            } else {
-                s + text[s..].chars().next().map_or(0, char::len_utf8)
-            }
-        };
+    if !index.trie_nodes.is_empty() {
+        let bytes = text.as_bytes();
+        let nodes = index.trie_nodes.as_slice();
+        let edge_keys = index.trie_edge_keys.as_slice();
+        let edge_children = index.trie_edge_children.as_slice();
+        let pats = index.trie_pats.as_slice();
         let mut tail_read = Vec::with_capacity(8);
         let mut head_read = Vec::with_capacity(8);
-        let mut handle_hit = |pat_idx: usize, hit_start: usize, hit_end: usize| {
-            let name = &index.names[pat_idx];
-            // Only a name of more than three letters and digits may differ in case, and only after its first: "FCJ no",
-            // "EWCA CIV", but not "Le" for L.E., "In" for I.N. or "so" for So.
-            if name.is_ascii() {
-                let slice = &compacted.as_bytes()[hit_start..hit_end];
-                if slice[0] != name.as_bytes()[0] || (name.len() <= 3 && slice != name.as_bytes()) {
-                    return;
+        let mut prev_alpha = false;
+        let len = bytes.len();
+        let mut i = 0usize;
+        let root2 = &*index.trie_root2;
+        while i < len {
+            let b = bytes[i];
+            if b < 0x80 {
+                if !b.is_ascii_alphanumeric() {
+                    prev_alpha = false;
+                    i += 1;
+                    while i < len && bytes[i] < 0x80 && !bytes[i].is_ascii_alphanumeric() {
+                        i += 1;
+                    }
+                    continue;
                 }
-            } else if compacted[hit_start..].chars().next() != name.chars().next()
-                || name.chars().count() <= 3 && compacted[hit_start..hit_end] != *name
-            {
-                return;
+                if prev_alpha {
+                    if b.is_ascii_alphabetic() {
+                        i += 1;
+                        while i < len && bytes[i].is_ascii_alphabetic() {
+                            i += 1;
+                        }
+                    } else {
+                        prev_alpha = false;
+                        i += 1;
+                    }
+                    continue;
+                }
+                let is_alpha = b.is_ascii_alphabetic();
+                let first_node = index.trie_root[b as usize];
+                let (mut cur_node, mut j, mut depth1) = if first_node == TRIE_NONE {
+                    (TRIE_NONE, i + 1, false)
+                } else if is_alpha && i + 1 < len && bytes[i + 1].is_ascii_alphabetic() {
+                    let b1 = bytes[i + 1];
+                    let row = if b <= b'Z' { (b - b'A') as usize } else { 26 + (b - b'a') as usize };
+                    let col = if b1 <= b'Z' { (b1 - b'A') as usize } else { 26 + (b1 - b'a') as usize };
+                    (root2[row][col], i + 2, false)
+                } else {
+                    (first_node, i + 1, true)
+                };
+                if cur_node != TRIE_NONE {
+                    let start = i;
+                    while cur_node != TRIE_NONE {
+                        let node = nodes[cur_node as usize];
+                        if node.pat_len > 0 {
+                            let raw_end = j;
+                            if (raw_end >= len || !bytes[raw_end].is_ascii_alphabetic())
+                                && (selection.roman_pages
+                                    || bytes[raw_end..(raw_end + 64).min(len)]
+                                        .iter()
+                                        .any(|&c| c.is_ascii_digit() || c == b'_'))
+                            {
+                                let span_str = &text[start..raw_end];
+                                let span_ascii = span_str.is_ascii();
+                                let pat_slice = &pats[node.pat_start as usize..node.pat_start as usize + node.pat_len as usize];
+                                let mut cached_end: Option<usize> = None;
+                                for &pat_u32 in pat_slice {
+                                    let pat_idx = pat_u32 as usize;
+                                    let name = &index.names[pat_idx];
+                                    let cased = compacted_eq(span_str, name);
+                                    if index.is_short[pat_idx] && !cased {
+                                        continue;
+                                    }
+                                    let marks = &index.marks[pat_idx];
+                                    let has_bad_mark = if span_ascii {
+                                        span_str.as_bytes().iter().any(|&c| {
+                                            !c.is_ascii_alphanumeric()
+                                                && !c.is_ascii_whitespace()
+                                                && c != b'.'
+                                                && !marks.as_bytes().contains(&c)
+                                                && (!cased || matches!(c, b',' | b';'))
+                                        })
+                                    } else {
+                                        span_str.chars().any(|character| {
+                                            !character.is_alphanumeric()
+                                                && !character.is_whitespace()
+                                                && character != '.'
+                                                && !marks.contains(character)
+                                                && (!cased || matches!(character, ',' | ';'))
+                                        })
+                                    };
+                                    if has_bad_mark { continue; }
+                                    let end = *cached_end.get_or_insert_with(|| name_end(text, start, raw_end));
+                                    let shapes = &index.by_shape[pat_idx];
+                                    read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
+                                    for ending in &index.endings[pat_idx] {
+                                        if text[end..].starts_with(ending.as_str()) {
+                                            read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if node.edge_len == 0 { break; }
+                        // Advance `j` past non-alphanumeric separators to the next alphanumeric character.
+                        loop {
+                            while j < len && bytes[j] < 0x80 && !bytes[j].is_ascii_alphanumeric() {
+                                j += 1;
+                            }
+                            if j >= len {
+                                cur_node = TRIE_NONE;
+                                break;
+                            }
+                            let nb = bytes[j];
+                            if nb < 0x80 {
+                                let key = if depth1 { depth1 = false; nb } else { nb.to_ascii_lowercase() };
+                                cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, key);
+                                j += 1;
+                                break;
+                            } else {
+                                let ch = text[j..].chars().next().unwrap();
+                                let clen = ch.len_utf8();
+                                if ch.is_alphanumeric() {
+                                    depth1 = false;
+                                    for &cb in &bytes[j..j + clen] {
+                                        cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
+                                        if cur_node == TRIE_NONE { break; }
+                                    }
+                                    j += clen;
+                                    break;
+                                }
+                                j += clen;
+                            }
+                        }
+                    }
+                }
+                if is_alpha {
+                    prev_alpha = true;
+                    i += 1;
+                    while i < len && bytes[i].is_ascii_alphabetic() {
+                        i += 1;
+                    }
+                } else {
+                    prev_alpha = false;
+                    i += 1;
+                }
+                continue;
             }
-            let start = starts[hit_start] as usize;
-            // Fast O(1) word-boundary prefilter: a reporter/court abbreviation cannot start or end
-            // in the middle of an alphabetic word ("F" inside "Federal", "Or" inside "Order").
-            if start > 0 && text.as_bytes()[start - 1].is_ascii_alphabetic() {
-                return;
-            }
-            let raw_end = ends(hit_end - 1);
-            if raw_end < text.len() && text.as_bytes()[raw_end].is_ascii_alphabetic() {
-                return;
-            }
-            if !selection.roman_pages
-                && !text.as_bytes()[raw_end..(raw_end + 64).min(text.len())]
-                    .iter()
-                    .any(|&b| b.is_ascii_digit() || b == b'_')
-            {
-                return;
-            }
-            // A comma or semicolon parts two names; any other mark does too where the name is read in another case.
-            let (marks, cased) = (&index.marks[pat_idx], compacted[hit_start..hit_end] == *name);
-            let span_str = &text[start..raw_end];
-            let has_bad_mark = if span_str.is_ascii() {
-                span_str.as_bytes().iter().any(|&b| {
-                    !b.is_ascii_alphanumeric()
-                        && !b.is_ascii_whitespace()
-                        && b != b'.'
-                        && !marks.as_bytes().contains(&b)
-                        && (!cased || matches!(b, b',' | b';'))
-                })
-            } else {
-                span_str.chars().any(|character| {
-                    !character.is_alphanumeric()
-                        && !character.is_whitespace()
-                        && character != '.'
-                        && !marks.contains(character)
-                        && (!cased || matches!(character, ',' | ';'))
-                })
-            };
-            if has_bad_mark { return; }
-            let end = name_end(text, start, raw_end);
-            let shapes = &index.by_shape[pat_idx];
-            read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
-            for ending in &index.endings[pat_idx] {
-                if text[end..].starts_with(ending.as_str()) {
-                    read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
+            if !prev_alpha {
+                let first_node = index.trie_root[b as usize];
+                if first_node != TRIE_NONE && text.is_char_boundary(i) {
+                    let start = i;
+                    let mut cur_node = first_node;
+                    let ch = text[i..].chars().next().unwrap();
+                    let mut j = if ch.is_alphanumeric() {
+                        let clen = ch.len_utf8();
+                        for &cb in &bytes[i + 1..i + clen] {
+                            cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
+                            if cur_node == TRIE_NONE { break; }
+                        }
+                        i + clen
+                    } else {
+                        cur_node = TRIE_NONE;
+                        i + 1
+                    };
+                    while cur_node != TRIE_NONE {
+                        let node = nodes[cur_node as usize];
+                        if node.pat_len > 0 {
+                            let raw_end = j;
+                            if (raw_end >= len || !bytes[raw_end].is_ascii_alphabetic())
+                                && (selection.roman_pages
+                                    || bytes[raw_end..(raw_end + 64).min(len)]
+                                        .iter()
+                                        .any(|&c| c.is_ascii_digit() || c == b'_'))
+                            {
+                                let span_str = &text[start..raw_end];
+                                let pat_slice = &pats[node.pat_start as usize..node.pat_start as usize + node.pat_len as usize];
+                                let mut cached_end: Option<usize> = None;
+                                for &pat_u32 in pat_slice {
+                                    let pat_idx = pat_u32 as usize;
+                                    let name = &index.names[pat_idx];
+                                    let cased = compacted_eq(span_str, name);
+                                    if index.is_short[pat_idx] && !cased { continue; }
+                                    let marks = &index.marks[pat_idx];
+                                    let has_bad_mark = span_str.chars().any(|character| {
+                                        !character.is_alphanumeric()
+                                            && !character.is_whitespace()
+                                            && character != '.'
+                                            && !marks.contains(character)
+                                            && (!cased || matches!(character, ',' | ';'))
+                                    });
+                                    if has_bad_mark { continue; }
+                                    let end = *cached_end.get_or_insert_with(|| name_end(text, start, raw_end));
+                                    let shapes = &index.by_shape[pat_idx];
+                                    read_name(text, start..end, shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
+                                    for ending in &index.endings[pat_idx] {
+                                        if text[end..].starts_with(ending.as_str()) {
+                                            read_name(text, start..end + ending.len(), shapes, &index, selection, &mut tail_read, &mut head_read, &mut found);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if node.edge_len == 0 { break; }
+                        loop {
+                            while j < len && bytes[j] < 0x80 && !bytes[j].is_ascii_alphanumeric() {
+                                j += 1;
+                            }
+                            if j >= len { cur_node = TRIE_NONE; break; }
+                            let nb = bytes[j];
+                            if nb < 0x80 {
+                                cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, nb.to_ascii_lowercase());
+                                j += 1;
+                                break;
+                            } else {
+                                let ch = text[j..].chars().next().unwrap();
+                                let clen = ch.len_utf8();
+                                if ch.is_alphanumeric() {
+                                    for &cb in &bytes[j..j + clen] {
+                                        cur_node = trie_step(nodes, edge_keys, edge_children, cur_node, cb.to_ascii_lowercase());
+                                        if cur_node == TRIE_NONE { break; }
+                                    }
+                                    j += clen;
+                                    break;
+                                }
+                                j += clen;
+                            }
+                        }
+                    }
                 }
             }
-        };
-        for (ac, pos_map) in [(&index.small_automaton, &index.small_pos), (&index.large_automaton, &index.large_pos)] {
-            if let Some(ac) = ac {
-                for hit in ac.find_overlapping_iter(&compacted) {
-                    handle_hit(pos_map[hit.pattern().as_usize()], hit.start(), hit.end());
-                }
-            }
+            prev_alpha = false;
+            i += 1;
         }
     }
     for (shape, rows) in &index.whole {

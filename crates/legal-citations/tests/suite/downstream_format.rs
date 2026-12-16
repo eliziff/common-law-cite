@@ -1,6 +1,6 @@
 // The citation engine's data (legal-citations-data): this runs the engine.
 use legal_citations_data as _;
-mod downstream_common;
+use super::downstream_common;
 
 use downstream_common::*;
 use legal_citations::format::{

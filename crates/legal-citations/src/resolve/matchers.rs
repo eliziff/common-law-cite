@@ -6,7 +6,6 @@ use super::{
 };
 use crate::short_forms;
 use crate::text::decimal;
-use std::collections::HashMap;
 
 impl<'a, 't> Resolver<'a, 't> {
     /// A supra's own clause in its part: the whole part where the supra is its one citation and writes no short name;
@@ -36,12 +35,11 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// Whether the citation is the subsequent history of a citation earlier in its note.
     pub(super) fn is_history(&self, note: usize, before: usize, index: usize) -> bool {
-        self.history_targets.contains(&index)
-            && self.citations.iter().enumerate().any(|(position, other)| {
-                self.note_of[position] == Some(note)
-                    && other.span.start < before
-                    && other.history.iter().any(|item| item.target == Some(index))
+        self.history_heads.get(&index).is_some_and(|heads| {
+            heads.iter().any(|&position| {
+                self.note_of[position] == Some(note) && self.citations[position].span.start < before
             })
+        })
     }
 
     /// Whether a part names a source: a citation, a recognized kind of work, a grammar anchor, a pinpoint
@@ -55,15 +53,6 @@ impl<'a, 't> Resolver<'a, 't> {
             || !fields.page_pinpoints.is_empty() || !fields.pinpoint_fragments.is_empty()
             || (!fields.link_candidate.is_empty() && fields.link_candidate != "other")
             || short_forms::names_year(&part.text)
-    }
-
-    /// Whether a part starts inside parentheses an earlier part of its note opened.
-    pub(super) fn inside_parentheses(&self, note: usize, start: usize) -> bool {
-        let depth = self.note_parts[note].iter().map(|&idx| &self.source_parts[idx])
-            .filter(|part| part.end <= start)
-            .flat_map(|part| part.text.chars()).fold(0i32, |depth, c| match c {
-                '(' => depth + 1, ')' => (depth - 1).max(0), _ => depth });
-        depth > 0
     }
 
     /// A supra read from `text` against the works `registry` holds. `at`: the reference's position among the
@@ -266,16 +255,31 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// Whether a note part is its citations and little else: the only part whose citation can be taken for its
     /// work when refusing a link ("McCarthy Tétrault, … SBC 2003, c 53" names more than the statute).
-    pub(super) fn citation_part(&self, part: usize) -> bool {
-        let part = &self.source_parts[part];
+    pub(super) fn citation_part(&self, part_idx: usize) -> bool {
+        if let Some(cached) = self.citation_part_cache.borrow()[part_idx] {
+            return cached;
+        }
+        let part = &self.source_parts[part_idx];
         let letters = |text: &str| text.chars().filter(|c| c.is_alphanumeric()).count();
         let mut cited = 0;
-        for citation in self.citations.iter().filter(|citation| citation.form == Form::Full
-            && part.start <= citation.full_span.start && citation.full_span.end <= part.end) {
-            cited += letters(&citation.full_span.text);
+        let check = |citation: &Citation, cited: &mut usize| {
+            if citation.form == Form::Full && part.start <= citation.full_span.start && citation.full_span.end <= part.end {
+                *cited += letters(&citation.full_span.text);
+            }
+        };
+        if let Some(note) = self.part_note[part_idx] {
+            for &pos in &self.note_citations[note] {
+                check(&self.citations[pos], &mut cited);
+            }
+        } else {
+            for citation in self.citations {
+                check(citation, &mut cited);
+            }
         }
         let total = letters(&part.text);
-        cited > 0 && total.saturating_sub(cited) <= 20.max(total / 4)
+        let result = cited > 0 && total.saturating_sub(cited) <= 20.max(total / 4);
+        self.citation_part_cache.borrow_mut()[part_idx] = Some(result);
+        result
     }
 
     /// What the host knows of a citation's work, by its key: the request's ([`crate::Options::extents`]), else what
@@ -309,8 +313,8 @@ impl<'a, 't> Resolver<'a, 't> {
     pub(super) fn bare_locator_target(&self, position: usize, history: &History) -> (Option<Target>, &'static str) {
         let citation = &self.citations[position];
         let statute = |target: &Target| match target {
-            Target::Authority(index) => self.positions.get(index)
-                .map(|&pos| &self.citations[pos])
+            Target::Authority(index) => self.position_of(*index)
+                .map(|pos| &self.citations[pos])
                 .is_some_and(|other| other.authority.is_legislation()) && self.locator_fits(&citation.pinpoints, target, true),
             Target::Source(_) => false,
         };
@@ -324,10 +328,12 @@ impl<'a, 't> Resolver<'a, 't> {
         // before ends on.
         let implied = self.linking.implied_ibid.then(|| {
             let start = citation.span.start;
-            let before = (0..self.citations.len()).filter(|&other| other != position && self.done[other]
-                && self.note_of[other].is_some() && self.note_of[other] == self.note_of[position]
-                && !is_bare_locator(&self.citations[other]) && self.citations[other].span.end <= start)
-                .max_by_key(|&other| self.citations[other].span.start);
+            let before = self.note_of[position].and_then(|note| {
+                self.note_citations[note].iter().copied().filter(|&other| {
+                    other != position && self.done[other]
+                        && !is_bare_locator(&self.citations[other]) && self.citations[other].span.end <= start
+                }).max_by_key(|&other| self.citations[other].span.start)
+            });
             match before {
                 Some(other) => self.resolved[other],
                 None => history.previous_note_sources.iter().rev().find_map(|&target| target),
@@ -367,21 +373,17 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// The statute a document cites far more than any other before a reference ([`crate::Linking::principal_statute`]):
     /// cited at least three times, and at least twice as often as the next.
-    fn principal_statute(&self, position: usize) -> Option<Target> {
-        let legislation = self.citations.iter().filter(|citation| citation.authority.is_legislation())
-            .map(|citation| citation.index).collect::<std::collections::HashSet<_>>();
-        let mut counts = HashMap::<Target, usize>::new();
-        for other in (0..self.citations.len()).filter(|&other| self.done[other] && other != position
-            && !is_bare_locator(&self.citations[other])) {
-            let Some(target @ Target::Authority(index)) = self.resolved[other] else { continue };
-            if legislation.contains(&index) { *counts.entry(target).or_default() += 1; }
+    fn principal_statute(&self, _position: usize) -> Option<Target> {
+        let (mut first, mut second) = (None::<(Target, usize)>, 0usize);
+        for (&target, &count) in &self.leg_target_counts {
+            if first.is_none_or(|(_, best)| count > best) {
+                if let Some((_, best)) = first { second = second.max(best); }
+                first = Some((target, count));
+            } else if count > second {
+                second = count;
+            }
         }
-        let mut ranked = counts.into_iter().collect::<Vec<_>>();
-        ranked.sort_by_key(|left| std::cmp::Reverse(left.1));
-        match ranked.as_slice() {
-            [(target, count), rest @ ..] if *count >= 3 && rest.first().is_none_or(|(_, next)| *count >= 2 * next) => Some(*target),
-            _ => None,
-        }
+        first.filter(|&(_, count)| count >= 3 && count >= 2 * second).map(|(target, _)| target)
     }
 
     /// The clause of the text a reference's note hangs from: its words before the note's marker, back to the
@@ -436,19 +438,21 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         if let Some(before) = self.text.and_then(|t| t.get(crate::text::window_start(t, citation.span.start, 240)..citation.span.start)) {
             let para = before.rsplit("\n\n").next().unwrap_or(before);
-            let mut depth = 0i32;
-            let open_pos = para.char_indices().rev().find_map(|(idx, ch)| match ch {
-                ')' => { depth += 1; None }
-                '(' if depth == 0 => Some(idx),
-                '(' => { depth -= 1; None }
-                _ => None,
-            });
-            const PAREN_LEADS: [&str; 8] = [
-                "citing ", "quoting ", "quoted in ", "cited in ",
-                "relying on ", "see also ", "accord ", "discussed in ",
-            ];
-            if open_pos.is_some_and(|open| crate::text::starts_ascii_ci(para[open + 1..].trim_start(), &PAREN_LEADS)) {
-                return true;
+            if para.as_bytes().contains(&b'(') {
+                let mut depth = 0i32;
+                let open_pos = para.char_indices().rev().find_map(|(idx, ch)| match ch {
+                    ')' => { depth += 1; None }
+                    '(' if depth == 0 => Some(idx),
+                    '(' => { depth -= 1; None }
+                    _ => None,
+                });
+                const PAREN_LEADS: [&str; 8] = [
+                    "citing ", "quoting ", "quoted in ", "cited in ",
+                    "relying on ", "see also ", "accord ", "discussed in ",
+                ];
+                if open_pos.is_some_and(|open| crate::text::starts_ascii_ci(para[open + 1..].trim_start(), &PAREN_LEADS)) {
+                    return true;
+                }
             }
         }
         let (Some(prev), Some(text)) = (previous, self.text) else { return false };
@@ -471,6 +475,7 @@ impl<'a, 't> Resolver<'a, 't> {
             "citing ", "quoting ", "quoted in ", "cited in ", "discussed in ", "referring to ",
         ];
         if !gap.contains(';') && crate::text::starts_ascii_ci(after_comma, &HISTORY_LEADS) { return true; }
+        if !gap.as_bytes().contains(&b'(') { return false; }
         let prev_full = &self.citations[prev].full_span.text;
         let mut depth = 0i32;
         let mut chars = gap.char_indices().peekable();
@@ -501,16 +506,35 @@ impl<'a, 't> Resolver<'a, 't> {
     /// Court of Appeal's and a later "Ibid at para 3 (SCC)" the Supreme Court's again.
     pub(super) fn history_named(&self, target: &Target, text: &str) -> Option<Target> {
         let Target::Authority(authority) = target else { return None };
+        if self.history_targets.is_empty() || !text.contains('(') {
+            return None;
+        }
+        let own = self.authority_members.get(authority).map(Vec::as_slice).unwrap_or(&[]);
+        if own.is_empty() {
+            return None;
+        }
+        let mut heads: Vec<usize> = Vec::new();
+        for &pos in own {
+            if let Some(h) = self.history_heads.get(&self.citations[pos].index) {
+                heads.extend_from_slice(h);
+            }
+        }
+        let has_own_history = own.iter().any(|&pos| !self.citations[pos].history.is_empty());
+        if !has_own_history && heads.is_empty() {
+            return None;
+        }
         let histories = |position: usize| self.citations[position].history.iter()
-            .filter_map(|item| item.target).filter_map(|index| self.positions.get(&index).copied()).collect::<Vec<_>>();
-        let own = (0..self.citations.len()).filter(|&position| self.full_authority[position] == *authority).collect::<Vec<_>>();
-        let heads = (0..self.citations.len())
-            .filter(|&position| histories(position).iter().any(|other| own.contains(other))).collect::<Vec<_>>();
-        let chain = own.iter().chain(&heads).flat_map(|&position| std::iter::once(position).chain(histories(position)));
+            .filter_map(|item| item.target).filter_map(|index| self.position_of(index));
         let named = |citation: &Citation| citation.court.iter().flat_map(court_spellings)
             .any(|court| has_wrapped_ascii(text, b'(', &court, b')', false));
-        let mut found = chain.filter(|&position| named(&self.citations[position]))
-            .map(|position| self.full_authority[position]).collect::<Vec<_>>();
+        let mut found = Vec::new();
+        for &position in own.iter().chain(&heads) {
+            for pos in std::iter::once(position).chain(histories(position)) {
+                if named(&self.citations[pos]) {
+                    found.push(self.full_authority[pos]);
+                }
+            }
+        }
         found.sort_unstable();
         found.dedup();
         match found.as_slice() { [one] if one != authority => Some(Target::Authority(*one)), _ => None }
@@ -616,7 +640,7 @@ impl<'a, 't> Resolver<'a, 't> {
         let mut fallback = [0usize; 1];
         let target_positions: &[usize] = match &link {
             Target::Authority(authority) => self.authority_members.get(authority).map(Vec::as_slice)
-                .unwrap_or_else(|| self.positions.get(authority).map_or(&[], |&at| { fallback[0] = at; &fallback })),
+                .unwrap_or_else(|| self.position_of(*authority).map_or(&[], |at| { fallback[0] = at; &fallback })),
             Target::Source(_) => &[],
         };
         // The printed first page can only rule out a page pinpoint.
@@ -673,21 +697,27 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         let is_leg_ref = self.citations[position].authority.is_legislation();
         let ref_court_tag = explicit_court_tag(&self.citations[position].full_span.text);
-        let candidates = self
-            .earlier_full(position)
-            .filter(|&(_, other)| {
-                let auth_ok = !is_leg_ref
-                    || self.citations[other].authority.is_legislation()
-                    || self.citations[other].authority == crate::Authority::Unknown;
-                let court_ok = ref_court_tag.is_none_or(|tag| {
-                    candidate_matches_court_tag(&self.citations[other], tag)
-                });
-                auth_ok && court_ok
-            })
-            .collect::<Vec<_>>();
-        let (target, reason) = self.name_in_registry(&hint, registry, &candidates, true);
+        let filtered_candidates;
+        let candidates: &[(usize, usize)] = if !is_leg_ref && ref_court_tag.is_none() {
+            &self.done_full
+        } else {
+            filtered_candidates = self
+                .earlier_full(position)
+                .filter(|&(_, other)| {
+                    let auth_ok = !is_leg_ref
+                        || self.citations[other].authority.is_legislation()
+                        || self.citations[other].authority == crate::Authority::Unknown;
+                    let court_ok = ref_court_tag.is_none_or(|tag| {
+                        candidate_matches_court_tag(&self.citations[other], tag)
+                    });
+                    auth_ok && court_ok
+                })
+                .collect::<Vec<_>>();
+            &filtered_candidates
+        };
+        let (target, reason) = self.name_in_registry(&hint, registry, candidates, true);
         let (target, reason) = if target.is_none() && is_leg_ref && matches!(reason, "no_match" | "safe_name_abstain" | "ambiguous_name") {
-            match self.year_qualified_legislation(position, &hint, &candidates) {
+            match self.year_qualified_legislation(position, &hint, candidates) {
                 UniqueAuth::One(auth) => (Some(auth), "name_only"),
                 UniqueAuth::Many => (None, "ambiguous_name"),
                 UniqueAuth::None => (target, reason),
@@ -761,15 +791,35 @@ impl<'a, 't> Resolver<'a, 't> {
         if self.notes.is_some() && self.note_of.get(position).copied().flatten().is_none() {
             let hint_words = words(&hint);
             if !hint_words.is_empty() && !crate::find::generic_party_words(&hint_words) {
-                if let UniqueAuth::One(authority) = collect_unique_auth(
-                    self.citations.iter().enumerate()
-                        .filter(|&(other, c)| other != position && self.note_of.get(other).copied().flatten().is_some()
-                            && c.form == Form::Full && !cites_record(c)
-                            && ref_court_tag.is_none_or(|tag| candidate_matches_court_tag(c, tag))
-                            && self.name_words(other).contains(&hint_words))
-                        .map(|(other, _)| self.full_authority[other]),
-                ) {
-                    return (Some(authority), "name_only");
+                let noted_map = self.noted_full_by_words.get_or_init(|| {
+                    let mut map: std::collections::HashMap<Vec<String>, Vec<(usize, usize)>> = std::collections::HashMap::new();
+                    for (other, c) in self.citations.iter().enumerate() {
+                        if self.note_of.get(other).copied().flatten().is_some()
+                            && c.form == Form::Full
+                            && !cites_record(c)
+                        {
+                            let auth = self.full_authority[other];
+                            for nw in self.name_words(other) {
+                                map.entry(nw.clone()).or_default().push((auth, other));
+                            }
+                        }
+                    }
+                    map
+                });
+                if let Some(entries) = noted_map.get(&hint_words) {
+                    if let UniqueAuth::One(authority) = collect_unique_auth(
+                        entries
+                            .iter()
+                            .copied()
+                            .filter(|&(_, other)| {
+                                other != position
+                                    && ref_court_tag
+                                        .is_none_or(|tag| candidate_matches_court_tag(&self.citations[other], tag))
+                            })
+                            .map(|(auth, _)| auth),
+                    ) {
+                        return (Some(authority), "name_only");
+                    }
                 }
             }
         }
@@ -825,20 +875,65 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         let mut cached_is_generic = None;
         if case_name_reference && !hw.is_empty() {
-            if let UniqueAuth::One(authority) = collect_unique_auth(
-                candidates.iter().filter(|&&(_, other)| self.name_words(other).contains(&hw)).map(|&(a, _)| a),
-            ) {
+            fn words_hash(ws: &[String]) -> u64 {
+                let mut h = 0xcbf29ce484222325u64;
+                for w in ws {
+                    for &b in w.as_bytes() {
+                        h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3);
+                    }
+                    h = (h ^ 0xff).wrapping_mul(0x100000001b3);
+                }
+                h
+            }
+            let unique = if candidates.len() <= 16 {
+                collect_unique_auth(
+                    candidates.iter().filter(|&&(_, other)| self.name_words(other).contains(&hw)).map(|&(a, _)| a),
+                )
+            } else {
+                let mut idx_guard = self.done_full_by_hash.borrow_mut();
+                let (indexed, map) = &mut *idx_guard;
+                if *indexed < self.done_full.len() {
+                    for &(auth, other) in &self.done_full[*indexed..] {
+                        for nw in self.name_words(other) {
+                            map.entry(words_hash(nw)).or_default().push((auth, other));
+                        }
+                    }
+                    *indexed = self.done_full.len();
+                }
+                if let Some(entries) = map.get(&words_hash(&hw)) {
+                    let all_done = std::ptr::eq(candidates.as_ptr(), self.done_full.as_ptr());
+                    collect_unique_auth(
+                        entries
+                            .iter()
+                            .filter(|&&e @ (_, other)| {
+                                (all_done || candidates.contains(&e)) && self.name_words(other).contains(&hw)
+                            })
+                            .map(|&(a, _)| a),
+                    )
+                } else {
+                    UniqueAuth::None
+                }
+            };
+            if let UniqueAuth::One(authority) = unique {
                 let is_gen = crate::find::generic_party_words(&hw);
                 cached_is_generic = Some(is_gen);
                 if !is_gen { return (Some(authority), "name_only"); }
             }
         }
-        let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
-        let pool = registry.iter().filter(|entry| match entry.target {
-            Some(Target::Authority(authority)) => allowed.contains(&authority),
-            _ => true,
-        }).collect::<Vec<_>>();
-        let (resource, reason) = short_forms::resolve_name(hint, &pool);
+        let (resource, reason) = if registry.is_empty() {
+            (None, "abstain_no_match")
+        } else if candidates.len() == self.done_full.len() {
+            short_forms::resolve_name_filtered(hint, registry, |entry| match entry.target {
+                Some(Target::Authority(authority)) => self.done_full_set.contains(&authority),
+                _ => true,
+            })
+        } else {
+            let allowed = candidates.iter().map(|(authority, _)| *authority).collect::<std::collections::HashSet<_>>();
+            short_forms::resolve_name_filtered(hint, registry, |entry| match entry.target {
+                Some(Target::Authority(authority)) => allowed.contains(&authority),
+                _ => true,
+            })
+        };
         if let Some(Target::Authority(authority)) = resource {
             let two_party = two_party_status(&hw, authority, candidates, self);
             if two_party == TwoParty::Mismatch {
@@ -893,25 +988,42 @@ impl<'a, 't> Resolver<'a, 't> {
         let names = match target {
             // A decision a note cites without its style of cause is also known by the one the text gives before the
             // note's marker ("… decision in Quebec (Attorney General) v Senneville¹").
-            Some(Target::Authority(index)) => self.positions.get(&index).copied()
+            Some(Target::Authority(index)) => self.position_of(index)
                 .map(|position| self.names(position).iter().cloned()
                     .chain(self.citations[position].fields.anchor_title.as_ref().map(|title| title.text.clone())).collect())
                 .unwrap_or_default(),
             Some(Target::Source(index)) => {
                 let part = &self.source_parts[index];
-                std::iter::once(part.text.clone()).chain(self.citations.iter()
-                    .filter(|citation| self.linking.body_citation_names && part.start <= citation.span.start
-                        && citation.span.end <= part.end)
-                    .flat_map(|citation| [&citation.fields.anchor_title, &citation.fields.anchor_mention])
-                    .flatten().map(|name| name.text.clone())).collect()
+                let mut out = vec![part.text.clone()];
+                if self.linking.body_citation_names {
+                    let note_cites = self.part_note.get(index).copied().flatten()
+                        .map(|n| self.note_citations[n].as_slice());
+                    if let Some(positions) = note_cites {
+                        for &pos in positions {
+                            let citation = &self.citations[pos];
+                            if part.start <= citation.span.start && citation.span.end <= part.end {
+                                for name in [&citation.fields.anchor_title, &citation.fields.anchor_mention].into_iter().flatten() {
+                                    out.push(name.text.clone());
+                                }
+                            }
+                        }
+                    } else {
+                        for citation in self.citations {
+                            if part.start <= citation.span.start && citation.span.end <= part.end {
+                                for name in [&citation.fields.anchor_title, &citation.fields.anchor_mention].into_iter().flatten() {
+                                    out.push(name.text.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+                out
             }
             None => Vec::new(),
         };
-        let inferred = if self.linking.inferred_short_forms && target.is_some() {
-            short_forms::infer(&verbatim, kind)
-        } else { Vec::new() };
+        let infer_kind = (self.linking.inferred_short_forms && target.is_some()).then_some(kind);
         ReferenceSource { note: note.map(|note| note.number), sequence: note.map(|note| note.sequence), verbatim, target,
-            names, short_form, inferred, part, ..ReferenceSource::default() }
+            names, short_form, infer_kind, part, ..ReferenceSource::default() }
     }
 
     pub(super) fn short(&self, position: usize, registry: &[ReferenceSource], previous: Option<usize>) -> (Option<usize>, &'static str) {
@@ -1039,7 +1151,6 @@ impl<'a, 't> Resolver<'a, 't> {
         // Guard against an earlier unparsed statute of the same year and noun in the prefix.
         if let Some(prefix) = self.text.and_then(|t| t.get(..self.citations[position].span.start)) {
             let year_str = year.to_string();
-            let auth_words = self.authority_words(auth);
             let mut off = 0usize;
             while let Some(rel) = prefix[off..].find(&year_str) {
                 let at = off + rel;
@@ -1053,7 +1164,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     if let Some(cap) = toks.find(|w| !(w.eq_ignore_ascii_case("of") || w.eq_ignore_ascii_case("no") || w.eq_ignore_ascii_case(noun))) {
                         if cap.len() >= 3 && cap.as_bytes()[0].is_ascii_uppercase()
                             && !matches!(cap, "The" | "This" | "That" | "Said" | "Same" | "Amended" | "Principal")
-                            && !auth_words.contains(&cap.to_ascii_lowercase())
+                            && !self.authority_words_contains(auth, &cap.to_ascii_lowercase())
                         {
                             return UniqueAuth::Many;
                         }

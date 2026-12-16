@@ -141,6 +141,7 @@ pub(crate) fn defined_short_form_suffix(text: &str) -> Option<&str> {
 }
 
 pub(crate) fn strip_short_form(text: &str) -> String {
+    if !text.contains('[') { return text.to_owned(); }
     let mut output = String::with_capacity(text.len());
     let mut last = 0;
     for found in SHORT_FORM_SUFFIX.find_iter(text) {

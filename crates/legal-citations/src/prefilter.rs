@@ -104,11 +104,6 @@ impl Screened<CompiledGrammar> {
         Self::new(move || backtracking(id), Dialect::Backtracking.literals(id))
     }
 
-    /// Every match in `text`, as [`fancy_regex::Regex::find_iter`] finds them.
-    pub(crate) fn find_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = fancy_regex::Result<fancy_regex::Match<'t>>> + 't {
-        self.may_match(text).then(|| self.grammar().find_iter(text)).into_iter().flatten()
-    }
-
     pub(crate) fn captures_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = fancy_regex::Result<legal_grammar::GrammarCaptures<'t>>> + 't {
         self.may_match(text).then(|| self.grammar().captures_iter(text)).into_iter().flatten()
     }
@@ -157,15 +152,6 @@ impl Screened<CompiledEcmascriptGrammar> {
         screened.leading = crate::grammar_literals::entry(id).leading();
         screened
     }
-
-    /// [`Self::linear`] with `bytes` of room for its lazily built automaton
-    /// ([`legal_grammar::compile_ecmascript_table_entry_with_dfa_size`]).
-    pub(crate) fn linear_with_dfa_size(id: &'static str, bytes: usize) -> Self {
-        let mut screened = Self::linear(id);
-        screened.compile = Box::new(move || or_panic(legal_grammar::compile_ecmascript_table_entry_with_dfa_size(id, bytes)));
-        screened
-    }
-
 
     pub(crate) fn find_all<'t>(&'t self, text: &'t str) -> impl Iterator<Item = regex::Match<'t>> + 't {
         self.may_match(text).then(|| self.grammar().find_iter(text)).into_iter().flatten()

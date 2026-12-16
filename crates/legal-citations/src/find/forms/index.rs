@@ -1,41 +1,90 @@
 //! Index the literals required by each grammar alternative and the positions
 //! used by windowed readers. An alternative survives if every group has a hit.
 use super::{CitationForm, FORMS};
-use std::sync::LazyLock;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, RwLock};
 
 /// A literal can open multiple grammars and supply positions to several window scanners.
 #[derive(Default)]
 struct Owners {
-    mask: u32,
+    mask: u64,
     requirements: Vec<(usize, u8)>,
 }
 
 struct TriggerDfa {
     ac: aho_corasick::AhoCorasick,
     owners: Vec<Owners>,
-    /// Group bits still required per branch before scanning, and each form's branches.
+    /// Requirement literals of <= 2 bytes checked via SIMD `memchr`/`memmem` instead of
+    /// firing match callbacks on every punctuation byte in the document.
+    short_reqs: Vec<(&'static str, Vec<(usize, u8)>)>,
+    /// Group bits still required per branch before scanning, and each active form's branches.
     missing: Vec<u8>,
+    active_forms: Vec<&'static CitationForm>,
     branches: Vec<std::ops::Range<usize>>,
 }
 
+/// Direct-handled forms already gated by a shared `specs` window bucket or fast `memchr` scan
+/// that do not need their grammar `requirements()` mixed into `FORM_TRIGGERS`.
+fn gated_by_window_bucket(id: &str) -> bool {
+    matches!(
+        id,
+        "cite.us.code-section"
+            | "cite.foreign.us-legislative"
+            | "cite.us.court-rule"
+            | "cite.us.named-court-rule"
+            | "cite.subsidiary.commonwealth"
+            | "cite.parliamentary.paper"
+            | "cite.secondary.encyclopedia"
+            | "cite.secondary.dictionary"
+            | "cite.my.statute"
+            | "cite.foreign.civil-court"
+            | "cite.ca.securities"
+            | "cite.ca.court-rules"
+            | "cite.secondary.law-reform"
+            | "cite.statute.numbered"
+            | "cite.foreign.titled-statute"
+            | "cite.statute.titled"
+            | "cite.statute.title-year"
+            | "cite.treaty.titled"
+            | "cite.treaty"
+            | "cite.book.imprint"
+            | "cite.journal.article"
+            | "cite.case.unreported"
+            | "cite.url"
+            | "cite.secondary.periodical"
+            | "cite.secondary.dated"
+            | "cite.secondary.news"
+            | "cite.uk.employment-tribunal"
+            | "cite.foreign.uk-instrument"
+            | "cite.neutral.colon"
+    )
+}
+
 impl TriggerDfa {
-    fn new(specs: &[(usize, &[&'static str])], forms: &[CitationForm]) -> Self {
+    fn new(specs: &[(usize, &[&'static str])], forms: Vec<&'static CitationForm>) -> Self {
         let mut patterns = std::collections::BTreeMap::<&'static str, Owners>::new();
         for &(bucket, words) in specs {
             for &word in words {
-                patterns.entry(word).or_default().mask |= 1u32 << bucket;
+                patterns.entry(word).or_default().mask |= 1u64 << bucket;
             }
         }
+        let mut short_map = std::collections::BTreeMap::<&'static str, Vec<(usize, u8)>>::new();
         let mut missing = Vec::new();
         let mut branches = Vec::with_capacity(forms.len());
-        for form in forms {
+        for &form in &forms {
             let first = missing.len();
-            for (branch, group, word) in crate::grammar_literals::entry(form.id).requirements() {
-                let at = first + branch;
-                if at == missing.len() { missing.push(0); }
-                let bit = 1 << group;
-                missing[at] |= bit;
-                patterns.entry(word).or_default().requirements.push((at, bit));
+            if !gated_by_window_bucket(form.id) {
+                for (branch, group, word) in crate::grammar_literals::entry(form.id).requirements() {
+                    let at = first + branch;
+                    if at == missing.len() { missing.push(0); }
+                    let bit = 1 << group;
+                    missing[at] |= bit;
+                    if word.len() == 1 && !patterns.contains_key(word) {
+                        short_map.entry(word).or_default().push((at, bit));
+                    } else {
+                        patterns.entry(word).or_default().requirements.push((at, bit));
+                    }
+                }
             }
             branches.push(first..missing.len());
         }
@@ -43,7 +92,14 @@ impl TriggerDfa {
             .kind(Some(aho_corasick::AhoCorasickKind::DFA))
             .build(patterns.keys().copied())
             .expect("form triggers");
-        Self { ac, owners: patterns.into_values().collect(), missing, branches }
+        Self {
+            ac,
+            owners: patterns.into_values().collect(),
+            short_reqs: short_map.into_iter().collect(),
+            missing,
+            active_forms: forms,
+            branches,
+        }
     }
 }
 
@@ -61,71 +117,148 @@ pub(super) const TRIG_ACT_NO: usize = 10;
 pub(super) const TRIG_ED_YR: usize = 11;
 pub(super) const TRIG_BOOK: usize = 12;
 pub(super) const TRIG_JOURNAL: usize = 13;
-pub(super) const TRIG_QUOTE: usize = 14;
-pub(super) const TRIG_US_LEGISLATIVE: usize = 15;
-pub(super) const TRIG_TREATY: usize = 16;
-pub(super) const TRIG_INSTRUMENT: usize = 17;
-pub(super) const TRIG_DOCKET: usize = 18;
-pub(super) const TRIG_COMMONWEALTH_DOCKET: usize = 19;
-pub(super) const TRIG_AUTHOR_YEAR: usize = 20;
-pub(super) const TRIG_LAW_REFORM: usize = 21;
-pub(super) const TRIG_PARL_PAPER: usize = 22;
-pub(super) const TRIG_ENCYCLOPEDIA: usize = 23;
-pub(super) const TRIG_DICTIONARY: usize = 24;
-pub(super) const TRIG_MY_STATUTE: usize = 25;
-pub(super) const TRIG_CIVIL_COURT: usize = 26;
-pub(super) const TRIG_CA_SEC: usize = 27;
-pub(super) const TRIG_CA_RULES: usize = 28;
-const WINDOW_COUNT: usize = 29;
+pub(super) const TRIG_US_LEGISLATIVE: usize = 14;
+pub(super) const TRIG_TREATY: usize = 15;
+pub(super) const TRIG_INSTRUMENT: usize = 16;
+pub(super) const TRIG_DOCKET: usize = 17;
+pub(super) const TRIG_COMMONWEALTH_DOCKET: usize = 18;
+pub(super) const TRIG_AUTHOR_YEAR: usize = 19;
+pub(super) const TRIG_LAW_REFORM: usize = 20;
+pub(super) const TRIG_PARL_PAPER: usize = 21;
+pub(super) const TRIG_ENCYCLOPEDIA: usize = 22;
+pub(super) const TRIG_DICTIONARY: usize = 23;
+pub(super) const TRIG_MY_STATUTE: usize = 24;
+pub(super) const TRIG_CIVIL_COURT: usize = 25;
+pub(super) const TRIG_CA_SEC: usize = 26;
+pub(super) const TRIG_CA_RULES: usize = 27;
+pub(super) const TRIG_EDITION: usize = 28;
+pub(super) const TRIG_VOL: usize = 29;
+pub(super) const TRIG_UKEAT: usize = 30;
+pub(super) const TRIG_BPR: usize = 31;
+pub(super) const TRIG_URL: usize = 32;
+const WINDOW_COUNT: usize = 33;
 
 pub(super) static TREATY_LITERALS: LazyLock<Option<Vec<&'static str>>> =
     LazyLock::new(|| crate::grammar_literals::entry("cite.treaty").linear());
 
-static FORM_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
-    let mut specs: Vec<(usize, &[&str])> = vec![
-        (TRIG_US_RULE, &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."]),
-        (TRIG_DATABASE, &[
-            "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
-            "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
-        ]),
-        (TRIG_INTL, &[
-            "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
-            "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
-            "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
-        ]),
-        (TRIG_SUBSIDIARY, &[
-            "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
-            "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
-        ]),
-        (TRIG_US_CODE, &["§", " r.", "\tr.", "Code", "Statutes", "Laws"]),
-        (TRIG_UNREP_WORD, &["unreported", "Unreported", "UNREPORTED"]),
-        (TRIG_CHICAGO_NO, &[", no ", ", no. ", ", No ", ", No. "]),
-        (TRIG_BB_JOUR, &[
-            "LAW REVIEW", "LAW JOURNAL", "YEARBOOK OF", "HUM. RTS.",
-            "L. REV.", "LAW REV.", "LEGAL STUDIES",
-        ]),
-        (TRIG_RSC_YEARLESS, &["R.S.C.", "RSC", "R.S.O.", "R.S.B.C.", "R.S.A.", "R.S.Q."]),
-        (TRIG_PUB, &[
-            "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
-            "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
-        ]),
-        (TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation"]),
-        (TRIG_INSTRUMENT, &[
-            "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
-            "Bill", "Ordinance", "Measure", "Order", "Convention", "Treaty", "Law",
-            "Charter", "Covenant", "Protocol", "Sanhita", "Adhiniyam",
-        ]),
-        (TRIG_ED_YR, &[
-            " ed, ", " ed., ", " ed. ", " ed (", " ed)", " ed.)",
-            "Press ", "Publishing ", "Publishers ", "Maxwell ", "Butterworths ", "LexisNexis",
-        ]),
-        (TRIG_BOOK, &[
-            "(", " ed.", " ed,", " ed ", " Ed.", " Ed,", " Ed ",
-            "\ted.", "\ted,", "\ted ", "\tEd.", "\tEd,", "\tEd ",
-        ]),
-        (TRIG_JOURNAL, &["(", "\"", "\u{201d}", "\u{00bb}", ". 19", ". 20"]),
-        (TRIG_QUOTE, &["\"", "\u{201d}", "'", "\u{2019}"]),
-        (TRIG_US_LEGISLATIVE, &["Cong", "Gen Assem", "Leg", "Committee Print"]),
+fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
+    let active_forms: Vec<&'static CitationForm> = FORMS
+        .iter()
+        .filter(|form| {
+            form.source.jurisdictions.is_empty()
+                || form.source.jurisdictions.iter().any(|code| crate::listed(jurisdictions, Some(code)))
+        })
+        .collect();
+    let has_form = |id: &str| active_forms.iter().any(|f| f.id == id);
+    let mut specs: Vec<(usize, &[&str])> = Vec::with_capacity(WINDOW_COUNT);
+    if has_form("cite.us.court-rule") || has_form("cite.us.named-court-rule") {
+        specs.push((TRIG_US_RULE, &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."]));
+    }
+    specs.push((TRIG_DATABASE, &[
+        "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "JE ", "EYB",
+        "REJB", "AZ-", "MANU/", "ECLI:", "eKLR", "G.R.",
+    ]));
+    specs.push((TRIG_INTL, &[
+        "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
+        "ICC-", "SCSL-", "STL-", "ICSID", "GATT", "WTO", "OEA/Ser", "USA-",
+        "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
+    ]));
+    specs.push((TRIG_SUBSIDIARY, &[
+        "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "GN ", "G.N ", "S.R.O.",
+        "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
+    ]));
+    if has_form("cite.us.code-section") {
+        specs.push((TRIG_US_CODE, &["§", " r.", "\tr.", "Code", "Statutes", "Laws"]));
+    }
+    specs.push((TRIG_UNREP_WORD, &["unreported", "Unreported", "UNREPORTED"]));
+    specs.push((TRIG_CHICAGO_NO, &[", no ", ", no. ", ", No ", ", No. "]));
+    specs.push((TRIG_BB_JOUR, &[
+        "LAW REVIEW", "LAW JOURNAL", "YEARBOOK OF", "HUM. RTS.",
+        "L. REV.", "LAW REV.", "LEGAL STUDIES",
+    ]));
+    specs.push((TRIG_RSC_YEARLESS, &["R.S.C.", "RSC", "R.S.O.", "R.S.B.C.", "R.S.A.", "R.S.Q."]));
+    specs.push((TRIG_PUB, &[
+        "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
+        "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
+    ]));
+    specs.push((TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation"]));
+    specs.push((TRIG_INSTRUMENT, &[
+        "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
+        "Bill", "Ordinance", "Measure", "Order", "Convention", "Treaty", "Law",
+        "Charter", "Covenant", "Protocol", "Sanhita", "Adhiniyam",
+    ]));
+    specs.push((TRIG_ED_YR, &[
+        " ed, ", " ed., ", " ed. ", " ed (", " ed)", " ed.)",
+        "Press ", "Publishing ", "Publishers ", "Maxwell ", "Butterworths ", "LexisNexis",
+    ]));
+    specs.push((TRIG_BOOK, &[
+        " ed.", " ed,", " ed ", " Ed.", " Ed,", " Ed ",
+        "\ted.", "\ted,", "\ted ", "\tEd.", "\tEd,", "\tEd ",
+    ]));
+    specs.push((TRIG_JOURNAL, &[". 19", ". 20"]));
+    specs.push((TRIG_US_LEGISLATIVE, &["Cong", "Gen Assem", "Leg", "Committee Print"]));
+    specs.push((TRIG_LAW_REFORM, &[
+        "Report", "Paper", "Bulletin", "Procedures", "Agreement", "Strategy", "Assessment",
+        "Directive", "AUC", "AER", "SOC", "RRA", "Request for Regulatory Appeal", "Budget",
+    ]));
+    specs.push((TRIG_PARL_PAPER, &[
+        "Hansard", "Debates", "Evidence", "Minutes of Proceedings",
+        "Votes and Proceedings", "Journals", "Bill ", "BILL ",
+    ]));
+    specs.push((TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]));
+    specs.push((TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]));
+    if has_form("cite.my.statute") {
+        specs.push((TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta"]));
+    }
+    specs.push((TRIG_CIVIL_COURT, &[
+        "Cass ", "Ass pl", "Ch mixte", "Cons const", "CE,", "CE ", "CA ",
+        "Trib ", "T confl", "Tconfl", "Court,", "BGH", "BVerfG", "],",
+    ]));
+    if has_form("cite.ca.securities") {
+        specs.push((TRIG_CA_SEC, &["Notice ", "Instrument ", "Policy ", "NI ", "NP ", "MI ", "CP "]));
+    }
+    if has_form("cite.ca.court-rules") {
+        specs.push((TRIG_CA_RULES, &["Rules", "Règles", "Regles", "CPR "]));
+    }
+    specs.push((TRIG_EDITION, &["Edition", "edition", "Release "]));
+    specs.push((TRIG_VOL, &["Vol.", "Vol "]));
+    specs.push((TRIG_UKEAT, &["UKEAT/", "SCCA "]));
+    specs.push((TRIG_BPR, &[" BPR "]));
+    specs.push((TRIG_URL, &[
+        "http", "HTTP", "Http", "www.", "WWW.", "Www.",
+        "perma.cc/", "PERMA.CC/", "doi:", "DOI:", "Doi:", "doi.org/", "DOI.ORG/",
+    ]));
+    if let Some(words) = TREATY_LITERALS.as_deref() {
+        specs.push((TRIG_TREATY, words));
+    }
+    TriggerDfa::new(&specs, active_forms)
+}
+
+static FORM_TRIGGERS_DEFAULT: LazyLock<Arc<TriggerDfa>> =
+    LazyLock::new(|| Arc::new(build_trigger_dfa(None)));
+
+static FORM_TRIGGERS_BY_JUR: LazyLock<RwLock<HashMap<Vec<String>, Arc<TriggerDfa>>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+
+fn trigger_dfa(jurisdictions: Option<&[String]>) -> Arc<TriggerDfa> {
+    let Some(jurs) = jurisdictions else {
+        return Arc::clone(&FORM_TRIGGERS_DEFAULT);
+    };
+    if let Ok(map) = FORM_TRIGGERS_BY_JUR.read() {
+        if let Some(found) = map.get(jurs) {
+            return Arc::clone(found);
+        }
+    }
+    let key = jurs.to_vec();
+    let built = Arc::new(build_trigger_dfa(Some(&key)));
+    if let Ok(mut map) = FORM_TRIGGERS_BY_JUR.write() {
+        return Arc::clone(map.entry(key).or_insert(built));
+    }
+    built
+}
+
+static MODERATE_TRIGGERS: LazyLock<(aho_corasick::AhoCorasick, Vec<u32>)> = LazyLock::new(|| {
+    let specs: &[(usize, &[&str])] = &[
         (TRIG_DOCKET, &[
             "-cv-", "-cr-", "-mc-", "-bk-", "-mj-",
             "VID ", "NSD ", "QUD ", "WAD ", "SAD ", "ACD ", "TAD ", "NTD ",
@@ -136,40 +269,41 @@ static FORM_TRIGGERS: LazyLock<TriggerDfa> = LazyLock::new(|| {
             "Application No", "LPELR", "NWLR", "CA/", "SC/", "CARILAW", "JustisOne",
         ]),
         (TRIG_AUTHOR_YEAR, &["(19", "(20", ", 19", ", 20"]),
-        (TRIG_LAW_REFORM, &[
-            "Report", "Paper", "Bulletin", "Procedures", "Agreement", "Strategy", "Assessment",
-            "Directive", "AUC", "AER", "SOC", "RRA", "Request for Regulatory Appeal", "Budget",
-        ]),
-        (TRIG_PARL_PAPER, &[
-            "Hansard", "Debates", "Evidence", "Minutes of Proceedings",
-            "Votes and Proceedings", "Journals", "Bill ", "BILL ",
-        ]),
-        (TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]),
-        (TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]),
-        (TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta"]),
-        (TRIG_CIVIL_COURT, &[
-            "Cass ", "Ass pl", "Ch mixte", "Cons const", "CE,", "CE ", "CA ",
-            "Trib ", "T confl", "Tconfl", "Court,", "BGH", "BVerfG", "],",
-        ]),
-        (TRIG_CA_SEC, &["Notice ", "Instrument ", "Policy ", "NI ", "NP ", "MI ", "CP "]),
-        (TRIG_CA_RULES, &["Rules", "Règles", "Regles", "CPR "]),
     ];
-    if let Some(words) = TREATY_LITERALS.as_deref() {
-        specs.push((TRIG_TREATY, words));
+    let mut patterns = std::collections::BTreeMap::<&'static str, u32>::new();
+    for &(bucket, words) in specs {
+        for &word in words {
+            *patterns.entry(word).or_default() |= 1u32 << bucket;
+        }
     }
-    TriggerDfa::new(&specs, &FORMS)
+    let ac = aho_corasick::AhoCorasick::new(patterns.keys().copied()).expect("moderate triggers");
+    (ac, patterns.into_values().collect())
 });
 
 type TriggerHits = [Vec<(usize, usize)>; WINDOW_COUNT];
 
-pub(super) fn scan(value: &str, moderate: bool) -> (TriggerHits, impl Iterator<Item = &'static CitationForm>) {
-    let mut buckets = TriggerHits::default();
-    const MODERATE_ONLY_MASK: u32 =
-        (1 << TRIG_DOCKET) | (1 << TRIG_COMMONWEALTH_DOCKET) | (1 << TRIG_AUTHOR_YEAR);
-    let enabled = if moderate { u32::MAX } else { !MODERATE_ONLY_MASK };
+pub(super) fn scan(
+    value: &str,
+    moderate: bool,
+    jurisdictions: Option<&[String]>,
+) -> (TriggerHits, Vec<&'static CitationForm>) {
+    let mut buckets: TriggerHits = std::array::from_fn(|_| Vec::new());
     let bytes = value.as_bytes();
-    let st = &*FORM_TRIGGERS;
+    let st = trigger_dfa(jurisdictions);
     let mut missing = st.missing.clone();
+    for (word, reqs) in &st.short_reqs {
+        let b = word.as_bytes();
+        let present = if b.len() == 1 {
+            memchr::memchr(b[0], bytes).is_some()
+        } else {
+            memchr::memmem::find(bytes, b).is_some()
+        };
+        if present {
+            for &(branch, bit) in reqs {
+                missing[branch] &= !bit;
+            }
+        }
+    }
     // A repeated literal can add window positions, but satisfies its groups only once.
     let mut seen = vec![false; st.owners.len()];
     for m in st.ac.find_overlapping_iter(value) {
@@ -179,7 +313,10 @@ pub(super) fn scan(value: &str, moderate: bool) -> (TriggerHits, impl Iterator<I
             for &(branch, bit) in &owners.requirements { missing[branch] &= !bit; }
             seen[pattern] = true;
         }
-        let mut mask = owners.mask & enabled;
+        let mut mask = owners.mask;
+        if mask == 0 {
+            continue;
+        }
         let (s, e) = (m.start(), m.end());
         if (mask & (1 << TRIG_US_CODE)) != 0 {
             let matched = &bytes[s..e];
@@ -196,12 +333,31 @@ pub(super) fn scan(value: &str, moderate: bool) -> (TriggerHits, impl Iterator<I
             mask &= mask - 1;
         }
     }
-    let candidates = FORMS.iter().zip(&st.branches).filter_map(move |(form, branches)| {
-        (branches.is_empty() || missing[branches.clone()].contains(&0)).then_some(form)
-    });
+    if moderate {
+        let (ac, masks) = &*MODERATE_TRIGGERS;
+        for m in ac.find_overlapping_iter(value) {
+            let mut mask = masks[m.pattern().as_usize()];
+            let (s, e) = (m.start(), m.end());
+            while mask != 0 {
+                let b = mask.trailing_zeros() as usize;
+                buckets[b].push((s, e));
+                mask &= mask - 1;
+            }
+        }
+    }
+    let candidates: Vec<&'static CitationForm> = st
+        .active_forms
+        .iter()
+        .copied()
+        .zip(&st.branches)
+        .filter_map(|(form, branches)| {
+            (branches.is_empty() || missing[branches.clone()].contains(&0)).then_some(form)
+        })
+        .collect();
     (buckets, candidates)
 }
 
 pub(super) fn warm() {
-    LazyLock::force(&FORM_TRIGGERS);
+    LazyLock::force(&FORM_TRIGGERS_DEFAULT);
+    LazyLock::force(&MODERATE_TRIGGERS);
 }

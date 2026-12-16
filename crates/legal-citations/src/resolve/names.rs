@@ -173,7 +173,9 @@ pub(crate) fn candidate_names(citation: &Citation) -> Vec<String> {
         names.extend(parties.plaintiff.clone());
         names.extend(parties.defendant.clone());
     }
-    names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority));
+    if !(citation.authority == crate::model::Authority::Case && citation.parties.is_some() && citation.style.is_some()) {
+        names.extend(crate::short_forms::infer(&citation.full_span.text, citation.authority));
+    }
     if names.is_empty() {
         names.push(citation.full_span.text.clone());
     }

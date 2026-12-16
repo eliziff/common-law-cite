@@ -301,6 +301,16 @@ pub(super) struct ReporterScoreContext<'a> {
     pub(super) options: &'a crate::Options,
 }
 
+fn fold_eq(a: &str, b: &str) -> bool {
+    if a.is_ascii() && b.is_ascii() {
+        let ia = a.bytes().filter(u8::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase());
+        let ib = b.bytes().filter(u8::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase());
+        ia.eq(ib)
+    } else {
+        fold(a) == fold(b)
+    }
+}
+
 /// `mirrored`: a reporters-db row carries this reporter's identity, so the editions the US grammars read speak for it.
 /// `editions_hold`: [`named_editions_hold`].
 pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &ReporterScoreContext<'_>) -> Option<Score> {
@@ -315,7 +325,7 @@ pub(super) fn reporter_score(reporter: Reporter, canonical: &str, ctx: &Reporter
         options,
     } = *ctx;
     // Prefer an exact dotted reporter to its undotted homonym when no year brackets are present.
-    let variant = fold(canonical) != fold(surface);
+    let variant = !fold_eq(canonical, surface);
     let punctuation_mismatch = open.is_none() && surface.contains('.') && (variant || !canonical.contains('.'));
     if jurisdiction.zip(reporter.jurisdiction()).is_some_and(|(w, c)| !compatible_jurisdiction(w, c)) { return None; }
     if explicit.is_some_and(|courts| !courts.iter().any(|court| reporter_supports_court(reporter, *court))) { return None; }
@@ -353,7 +363,8 @@ pub(super) fn reporter_for(
     let explicit = precomputed_explicit.filter(|courts| candidates.iter()
         .any(|(reporter, _)| courts.iter().any(|court| reporter_supports_court(*reporter, *court))));
     let ca_possible = options.reads_jurisdiction(Some("ca"))
-        || candidates.iter().any(|(reporter, _)| reporter.jurisdiction().is_some_and(|j| within(j, "ca")));
+        && (candidates.is_empty()
+            || candidates.iter().any(|(reporter, _)| reporter.jurisdiction().is_none_or(|j| within(j, "ca"))));
     let observed = ca_possible.then(|| crate::aliases::observed_court(citation)).flatten().filter(|court| {
         let supported = candidates.iter().any(|(reporter, _)| reporter_supports_court(*reporter, *court));
         if !supported { citation.reasons.push("observed_alias_conflict".to_owned()); }

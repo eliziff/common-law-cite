@@ -169,21 +169,27 @@ fn cluster_authorities(
             }
             if citation.authority == crate::model::Authority::Case {
                 if let Some(style) = citation.style.as_ref() {
-                    let sw = super::names::words(&style.text);
-                    // A docket can identify a different order between the same parties.
-                    // Only a shared key, core or printed parallel links it to a report.
-                    let clusterable_style = (sw.len() >= 3 && sw.iter().any(|w| w == "v"))
-                        || (sw.len() >= 2 && crate::metadata::single_party(&style.text));
-                    if citation.format != Some(crate::Format::Docket) && clusterable_style {
-                        let entry = by_case_style.entry(sw.clone()).or_default();
-                        for &other in entry.iter() {
-                            if !crate::parallel::distinct(&citations[other], citation) {
-                                union(&mut parent, position, other);
+                    let maybe_clusterable = citation.format != Some(crate::Format::Docket)
+                        && (style.text.as_bytes().windows(3).any(|w| {
+                            matches!(w[1], b'v' | b'V') && !w[0].is_ascii_alphanumeric() && !w[2].is_ascii_alphanumeric()
+                        }) || crate::metadata::single_party(&style.text));
+                    if link_early_refs || maybe_clusterable {
+                        let sw = super::names::words(&style.text);
+                        // A docket can identify a different order between the same parties.
+                        // Only a shared key, core or printed parallel links it to a report.
+                        let clusterable_style = (sw.len() >= 3 && sw.iter().any(|w| w == "v"))
+                            || (sw.len() >= 2 && crate::metadata::single_party(&style.text));
+                        if citation.format != Some(crate::Format::Docket) && clusterable_style {
+                            let entry = by_case_style.entry(sw.clone()).or_default();
+                            for &other in entry.iter() {
+                                if !crate::parallel::distinct(&citations[other], citation) {
+                                    union(&mut parent, position, other);
+                                }
                             }
+                            entry.push(position);
                         }
-                        entry.push(position);
+                        record_full_style(crate::model::Authority::Case, sw, position);
                     }
-                    record_full_style(crate::model::Authority::Case, sw, position);
                 }
             }
             if citation.authority.is_legislation() {

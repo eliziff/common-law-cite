@@ -44,5 +44,6 @@ dbg_macro = "warn"
 todo = "warn"
 
 [profile.release]
-codegen-units = 16
+codegen-units = 4
+lto = "thin"
 strip = true
