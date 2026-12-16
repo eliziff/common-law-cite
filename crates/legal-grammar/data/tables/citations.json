@@ -1461,7 +1461,7 @@
         "authority": "statute",
         "reason": "numbered_statute_grammar"
       },
-      "pattern": "\\b(?:Act|Law|Bill|Decree|Ordinance|Proclamation),?[ \\t]+(?<designation>(?:No\\.?[ \\t]+)?(?<number>\\d{1,4})(?:[ \\t]+(?:of[ \\t]+)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2})))\\b",
+      "pattern": "\\b(?:(?:Act|Law|Bill|Decree|Ordinance|Proclamation),?[ \\t]+(?<designation>(?:No\\.?[ \\t]*)?(?:(?<number>\\d{1,4})(?:[ \\t]+(?:of[ \\t]+)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2}))|(?<roman>[IVXLCDM]{1,8})[ \\t]+of[ \\t]+(?<roman_year>(?:18|19|20)\\d{2})))|(?:(?:Acting[ \\t]+)?President['’\u201e]s[ \\t]+Order|P\\.?[ \\t]*O\\.|Government[ \\t]+Notice)[ \\t]+No\\.?[ \\t]*\\d{1,4}(?:[ \\t]+of[ \\t]+|/)(?:18|19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Commonwealth judgments cite annual enactments by number and year. The instrument word can stand alone ('Act 66 of 1995') or close the title ('Labour Relations Act 66 of 1995'). Some printed numbers omit 'of'.",
@@ -1502,7 +1502,7 @@
         "reason": "cap_statute_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Cap|CAP)\\.?\\s*(?<chapter>[A-Z]?\\d{1,4}(?:[.:]\\d{1,3})?[A-Z]?|[IVXLCDM]{2,12})(?:\\s*,\\s*R\\.?\\s+(?<rule>\\d{1,3}))?(?:\\s*,?\\s*sub\\.?\\s*leg\\.?\\s+(?<sub_leg>[A-Z0-9]{1,6}))?(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+(?:Rev\\.?\\s*)?[Ee]d\\.?)?|Chap\\.?\\s*(?<chap_col>\\d{1,4}:\\d{1,3}[A-Z]?))\\b",
+      "pattern": "\\b(?:(?:Cap|CAP)\\.?\\s*(?<chapter>[A-Z]?\\d{1,4}(?:[.:]\\d{1,3})?[A-Z]?|[IVXLCDM]{2,12})(?:\\s*,\\s*R\\.?\\s+(?<rule>\\d{1,3}))?(?:\\s*,?\\s*sub\\.?\\s*leg\\.?\\s+(?<sub_leg>[A-Z0-9]{1,6}))?(?:\\s*,\\s*(?<year>(?:19|20)\\d{2})\\s+(?:Rev\\.?\\s*)?[Ee]d\\.?)?|(?:Chap(?:ter)?|cap)\\.?\\s*(?<chap_col>\\d{1,4}:\\d{1,3}[A-Z]?))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from Hong Kong and Singapore statute citation practice ('Cap 32', 'Cap. 622', 'Cap 50, 2006 Rev Ed', 'Cap 43, 2020 Rev Ed').",
@@ -4326,6 +4326,25 @@
       ]
     },
     {
+      "id": "cite.south-asia.reports-compact",
+      "source": {
+        "jurisdictions": ["bd", "lk", "mw", "in"],
+        "authority": "case",
+        "reason": "reporter_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:\\d{1,3}\\s*(?:DLR|BLD|BLC|MLR|ADC|CLR)\\s*(?:\\((?:AD|HCD|HC|SC|Spl)\\)\\s*){0,2}\\((?:19|20)\\d{2}\\)\\s*\\d{1,4}|\\d{1,3}(?:DLR|BLD|BLC|MLR)\\((?:AD|HCD|HC|SC|Spl)\\)\\d{1,4}|\\d{1,3}\\s+(?:DLR|BLD|BLC)\\s+(?:AD|HCD)\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+\\(BLR\\)\\s+\\d{1,4})\\b|\\[(?:19|20)\\d{2}\\]\\s+\\d{1,2}\\(\\d{1,2}\\)\\s+MLR\\s+\\d{1,4}\\b|\\((?:19|20)\\d{2}\\)\\s+(?:BLD|DLR|BLC)\\s+\\((?:AD|HCD|Spl)\\)(?:\\s+\\((?:AD|HCD|Spl)\\))?\\s+\\d{1,4}\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: South Asian and Malawian compact/post-reporter-year law reports ('42 DLR (AD) (1990) 171', '39DLR(AD)85', '2012 (BLR) 238', '[1993] 16(1) MLR 472').",
+      "vectors": [
+        { "input": "42 DLR (AD) (1990) 171", "groups": {} },
+        { "input": "39DLR(AD)85", "groups": {} },
+        { "input": "2012 (BLR) 238", "groups": {} },
+        { "input": "[1993] 16(1) MLR 472", "groups": {} }
+      ]
+    },
+    {
       "id": "cite.za.proclamation",
       "source": {
         "jurisdictions": ["za"],
@@ -4698,12 +4717,12 @@
     {
       "id": "cite.eu.oj-short",
       "source": {
-        "jurisdictions": ["uk", "ie", "int", "eu"],
+        "jurisdictions": ["uk", "uk-sc", "uk-ni", "ie", "int", "eu"],
         "authority": "statute",
         "reason": "eu_oj_grammar",
         "linear": true
       },
-      "pattern": "\\bOJ\\s+[CL]\\s+\\d{1,4}(?:/\\d{1,4})?\\b",
+      "pattern": "\\b(?:OJ\\s+[CL]\\s+\\d{1,4}(?:/\\d{1,4})?|(?:(?:19|20)\\d{2}|[789]\\d)/\\d{1,4}/?(?:EEC|EC|EU|Euratom)|COM\\s*\\((?:19|20)\\d{2}\\)\\s*\\d{1,4}(?:\\s+final)?)\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Short EU Official Journal citations ('OJ C 96', 'OJ L 119/1').",
@@ -4721,12 +4740,12 @@
     {
       "id": "cite.docket.ng-sg-hk",
       "source": {
-        "jurisdictions": ["ng", "sg", "hk"],
+        "jurisdictions": ["ng", "sg", "hk", "lk"],
         "authority": "case",
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:SC\\.\\d{1,5}/(?:19|20)\\d{2}|CA/[A-Z]{1,4}/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|CACV|CACC|FAMV|FACV|FACC)\\s+\\d{1,5}/(?:19|20)\\d{2})\\b",
+      "pattern": "\\b(?:SC\\.\\d{1,5}/(?:19|20)\\d{2}|SC/(?:HCCA/LA|HC/\\s*LA|SPL/LA|Appeal|FR|Writ)[/\\s]+\\d{1,5}/\\d{2,4}|CA/[A-Z]{1,4}/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|CACV|CACC|FAMV|FACV|FACC)\\s+\\d{1,5}/(?:19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Nigerian, Singapore, and Hong Kong court docket/suit numbers ('SC.5/2015', 'CA/L/123/2018', 'HC/SUM 2488/2018', 'DCCJ 3602/2023').",
@@ -4814,12 +4833,12 @@
     {
       "id": "cite.in.numbered-proceeding",
       "source": {
-        "jurisdictions": ["in"],
+        "jurisdictions": ["in", "bd", "lk", "mw", "tz", "ke", "vu", "ng", "my", "sg", "carib"],
         "authority": "case",
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:Appeal|Misc\\.? Application)|Criminal Appeal|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|I\\.A\\.|E\\.P\\.|Crl\\.A\\.|CWP\\.?|CA|LPA|W\\.P\\.?|W\\.A\\.?|Review Application)\\s*N[Oo]s?\\.?\\s*|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)\\d{1,6}(?:(?:-|\\s+and\\s+)\\d{1,6})?(?:\\s+of\\s+|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?)\\b",
+      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:Appeal|Case|Application|Misc\\.? Application)|Criminal (?:Appeal|Case)|Confirmation Case|Constitutional Case|Commercial (?:Appeal|Case)|Land (?:Case|Appeal)|Misc(?:ellaneous)?\\.? (?:(?:Civil|Criminal) )?(?:Cause|Application|Appeal)|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|I\\.A\\.|E\\.P\\.|Crl\\.A\\.|CWP\\.?|CA|LPA|W\\.P\\.?|W\\.A\\.?|Review Application)\\s*[Nn][Oo]s?\\.?\\s*|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)\\d{1,6}(?:(?:-|\\s+and\\s+)\\d{1,6})?(?:\\s+of\\s+|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?)\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Indian original suits, appeals, applications and writ petitions with a file number and year.",

@@ -2528,3 +2528,32 @@ fn round9_zero_space_neutral_court_rules_and_spaced_section_suffix() {
     assert_eq!(s36a.antecedent, Some(tax.index), "{out:#?}");
     assert!(!out.iter().any(|c| c.span.text == "section 36 A"), "prose 'A court' must not attach: {out:#?}");
 }
+
+#[test]
+fn round11_commonwealth_dockets_south_asia_roman_acts_eu_and_cap_re() {
+    let text = concat!(
+        "See Abed Ali v The State 42 DLR (AD) (1990) 171, WASA v Superior 51DLR(AD)56, ",
+        "Woodman v Commissioner 2012 (BLR) 238, Umma v Hameed SC/Appeal/99/2014, ",
+        "Rep v Domingo Confirmation Case No 850 of 1990 (HC), and Mlavi v Mwaikambo Land Case No. 13 of 2019.\n",
+        "Statutes: Act No. VI of 2000, (P.O. No.27 of 1972), (cap 7:01, Laws of Malawi), ",
+        "Cap. 310 [R.E. 2019], Directive (2008/98/EC), and COM(2008) 614.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    for needle in [
+        "42 DLR (AD) (1990) 171",
+        "51DLR(AD)56",
+        "2012 (BLR) 238",
+        "SC/Appeal/99/2014",
+        "Confirmation Case No 850 of 1990",
+        "Land Case No. 13 of 2019",
+        "Act No. VI of 2000",
+        "P.O. No.27 of 1972",
+        "cap 7:01",
+        "Cap. 310 [R.E. 2019]",
+        "2008/98/EC",
+        "COM(2008) 614",
+    ] {
+        assert!(out.iter().any(|c| c.span.text.contains(needle) || c.full_span.text.contains(needle)),
+            "expected {needle:?} in {out:#?}");
+    }
+}

@@ -181,7 +181,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "University Press", "Clarendon Press", "LexisNexis", "Butterworths",
         "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
     ]));
-    specs.push((TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation"]));
+    specs.push((TRIG_ACT_NO, &["Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation", "President", "P.O.", "P. O.", "Government Notice"]));
     specs.push((TRIG_INSTRUMENT, &[
         "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
         "Bill", "Ordinance", "Measure", "Order", "Convention", "Treaty", "Law",
