@@ -39,45 +39,29 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
     }
     if let Some(dot) = text[start..core_start].find(". ") {
         let after_dot = &text[start + dot + 2..core_start];
-        if after_dot.starts_with(|c: char| c.is_ascii_uppercase())
-            && !CASE_VERSUS.find_screened(after_dot).is_some_and(|v| v.start() == 0)
-        {
+        if after_dot.starts_with(|c: char| c.is_ascii_uppercase()) && !CASE_VERSUS.find_screened(after_dot).is_some_and(|v| v.start() == 0) {
             if let Some(sig) = INTRODUCTORY_PREFIX.find_screened(after_dot).filter(|m| m.start() == 0) {
                 start += dot + 2 + sig.end();
             }
         }
     }
-    // A style of cause must have balanced parentheses: the digit-tolerant
-    // name grammar may otherwise start mid-parenthetical ("1998) v. Smith").
-    let depth = text[start..core_start].bytes().try_fold(0i32, |d, b| match b {
-        b'(' => Some(d + 1),
-        b')' => (d > 0).then_some(d - 1),
-        _ => Some(d),
-    })?;
+    let depth = text[start..core_start].bytes().try_fold(0i32, |d, b| match b { b'(' => Some(d + 1), b')' => (d > 0).then_some(d - 1), _ => Some(d) })?;
     (depth == 0).then_some(start)
 }
 
-/// For every byte of `window`, whether it sits outside quotes, parentheses
-/// and brackets (and outside a URL, whose `;` is not a delimiter).
+/// For every byte of `window`, whether it sits outside quotes, parentheses, brackets, and URLs.
 pub(crate) fn top_level(window: &str) -> Vec<bool> {
-    let masked = if window.contains("://") || window.contains("www.") {
-        ONLINE_SOURCE.find_all(window)
-            .map(|matched| matched.start()..matched.end())
-            .collect::<Vec<_>>()
-    } else {
-        Vec::new()
-    };
+    let masked: Vec<_> = if window.contains("://") || window.contains("www.") {
+        ONLINE_SOURCE.find_all(window).map(|m| m.start()..m.end()).collect()
+    } else { Vec::new() };
     let mut positions = vec![false; window.len() + 1];
-    let (mut round, mut square, mut curly, mut smart, mut straight) = (0u32, 0u32, 0u32, false, false);
-    let mut masked_index = 0;
-    for (index, character) in window.char_indices() {
-        while masked_index < masked.len() && index >= masked[masked_index].end { masked_index += 1; }
-        if masked.get(masked_index).is_some_and(|range| range.contains(&index)) {
-            continue;
-        }
+    let (mut round, mut square, mut curly, mut smart, mut straight, mut mi) = (0u32, 0u32, 0u32, false, false, 0usize);
+    for (index, ch) in window.char_indices() {
+        while mi < masked.len() && index >= masked[mi].end { mi += 1; }
+        if masked.get(mi).is_some_and(|r| r.contains(&index)) { continue; }
         positions[index] = !smart && !straight && round == 0 && square == 0 && curly == 0;
         let quoted = smart || straight;
-        match character {
+        match ch {
             '\u{201c}' => smart = true,
             '\u{201d}' => smart = false,
             '"' => straight = !straight,
@@ -170,14 +154,10 @@ fn for_each_styled_floor_rev(window: &str, mut f: impl FnMut(usize, usize) -> bo
 /// Ferns? Notes on …", "Reeds; or, …") is passed over.
 pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize {
     let floor = clamp_style_floor(text, floor, core_start);
-    let window = &text[floor..core_start];
+    let (window, mut result) = (&text[floor..core_start], floor);
     let quoted = quotations(window);
-    let mut result = floor;
     for_each_styled_floor_rev(window, |ms, me| {
-        if quoted.iter().any(|quote| quote.start < ms && me <= quote.end) {
-            return false;
-        }
-        if ends_no_sentence(&window[ms..me], &window[me..], &text[floor + me..]) {
+        if quoted.iter().any(|q| q.start < ms && me <= q.end) || ends_no_sentence(&window[ms..me], &window[me..], &text[floor + me..]) {
             return false;
         }
         result = floor + me;
@@ -186,19 +166,12 @@ pub(crate) fn styled_floor(text: &str, floor: usize, core_start: usize) -> usize
     result
 }
 
-/// Bound backward style floor scans so long prose gaps between citations never scan tens of kilobytes.
 #[inline]
 fn clamp_style_floor(text: &str, floor: usize, core_start: usize) -> usize {
     const MAX_STYLE_WINDOW: usize = 600;
-    if core_start.saturating_sub(floor) <= MAX_STYLE_WINDOW {
-        return floor;
-    }
+    if core_start.saturating_sub(floor) <= MAX_STYLE_WINDOW { return floor; }
     let min_floor = crate::text::window_start(text, core_start, MAX_STYLE_WINDOW);
-    // Align to the next newline inside the clamped window when one exists, so quotes/lines aren't split.
-    text.get(min_floor..core_start)
-        .and_then(|s| s.find('\n').map(|nl| min_floor + nl + 1))
-        .unwrap_or(min_floor)
-        .max(floor)
+    text.get(min_floor..core_start).and_then(|s| s.find('\n').map(|nl| min_floor + nl + 1)).unwrap_or(min_floor).max(floor)
 }
 
 const ABBREVIATION_PERIODS: &[&str] = &[
@@ -239,21 +212,12 @@ fn ends_no_sentence(matched: &str, after: &str, rest: &str) -> bool {
 /// The quotations `window` holds whole, each from its opening mark to the mark
 /// that closes it. Curly quotations nest; straight ones pair in turn.
 fn quotations(window: &str) -> Vec<Hit> {
-    if !window.contains('"') && !window.contains('\u{201c}') {
-        return Vec::new();
-    }
-    let mut found = Vec::new();
-    let (mut depth, mut opened, mut straight) = (0usize, 0, None);
-    for (at, character) in window.char_indices() {
-        match character {
-            '\u{201c}' => {
-                if depth == 0 { opened = at; }
-                depth += 1;
-            }
-            '\u{201d}' if depth > 0 => {
-                depth -= 1;
-                if depth == 0 { found.push(opened..at); }
-            }
+    if !window.contains('"') && !window.contains('\u{201c}') { return Vec::new(); }
+    let (mut found, mut depth, mut opened, mut straight) = (Vec::new(), 0usize, 0, None);
+    for (at, ch) in window.char_indices() {
+        match ch {
+            '\u{201c}' => { if depth == 0 { opened = at; } depth += 1; }
+            '\u{201d}' if depth > 0 => { depth -= 1; if depth == 0 { found.push(opened..at); } }
             '"' if depth == 0 => match straight.take() {
                 Some(start) => found.push(start..at),
                 None => straight = Some(at),
@@ -265,10 +229,7 @@ fn quotations(window: &str) -> Vec<Hit> {
 }
 
 pub(super) fn scope_floor(scopes: &[usize], at: usize) -> usize {
-    scopes[..scopes.partition_point(|&start| start <= at)]
-        .last()
-        .copied()
-        .unwrap_or(0)
+    scopes[..scopes.partition_point(|&start| start <= at)].last().copied().unwrap_or(0)
 }
 
 #[inline]
@@ -1214,17 +1175,12 @@ pub(super) fn antecedent_name(text: &str, core_start: usize, floor: usize) -> Op
 
 /// A style span ends before the comma and spaces that join it to the core.
 pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
-    if start >= end {
-        return start;
-    }
-    fn trim(s: &str) -> &str {
-        s.trim_end_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | '[' | '(' | '<'))
-    }
+    if start >= end { return start; }
+    fn trim(s: &str) -> &str { s.trim_end_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | '[' | '(' | '<')) }
     let mut s = trim(&text[start..end]);
     for suffix in ["reported as", "reported in"] {
         let cut = s.len().saturating_sub(suffix.len());
-        if cut > 0
-            && s.as_bytes()[cut..].eq_ignore_ascii_case(suffix.as_bytes())
+        if cut > 0 && s.as_bytes()[cut..].eq_ignore_ascii_case(suffix.as_bytes())
             && matches!(s.as_bytes()[cut - 1], b' ' | b'\t' | b'\r' | b'\n' | b',')
         {
             s = trim(&s[..cut]);
@@ -1235,33 +1191,20 @@ pub(super) fn trim_style_end(text: &str, start: usize, end: usize) -> usize {
 }
 
 pub(crate) fn span(text: &str, range: Hit) -> Span {
-    Span {
-        text: text[range.clone()].to_owned(),
-        start: range.start,
-        end: range.end,
-    }
+    Span { text: text[range.clone()].to_owned(), start: range.start, end: range.end }
 }
 
 /// The introductory signal immediately in front of `start`, normalized.
 pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
-    if floor >= start {
-        return None;
-    }
+    if floor >= start { return None; }
     let win_start = floor.max(crate::text::window_start(text, start, 80));
     let slice = text.get(win_start..start)?;
-    let trimmed = slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'));
-    let last_b = *trimmed.as_bytes().last()?;
-    if !(last_b.is_ascii_alphabetic() || last_b == b'.' || last_b >= 0x80) {
-        return None;
-    }
+    let last_b = *slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')).as_bytes().last()?;
+    if !(last_b.is_ascii_alphabetic() || last_b == b'.' || last_b >= 0x80) { return None; }
     let captures = INTRODUCTORY_SIGNAL.captures_screened(slice)?;
     let whole = captures.get(0)?;
-    if win_start > floor
-        && whole.start() == 0
-        && !matches!(
-            text[..win_start].chars().next_back(),
-            Some(';' | '(' | ':' | '.' | ',' | '\n' | '\u{2014}' | '\u{2013}')
-        )
+    if win_start > floor && whole.start() == 0
+        && !matches!(text[..win_start].chars().next_back(), Some(';' | '(' | ':' | '.' | ',' | '\n' | '\u{2014}' | '\u{2013}'))
     {
         return None;
     }
@@ -1271,10 +1214,6 @@ pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
         if !normalized.is_empty() { normalized.push(' '); }
         normalized.extend(word.chars().flat_map(char::to_lowercase));
     }
-    let normalized = if normalized.contains("e g") { normalized.replace("e g", "eg") } else { normalized };
-    Some(Span {
-        start: win_start + matched.start(),
-        end: win_start + matched.end(),
-        text: normalized,
-    })
+    let text = if normalized.contains("e g") { normalized.replace("e g", "eg") } else { normalized };
+    Some(Span { start: win_start + matched.start(), end: win_start + matched.end(), text })
 }
