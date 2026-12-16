@@ -53,13 +53,14 @@ fn editorial_bracket(text: &str, start: usize, limit: usize) -> Option<usize> {
     is_editorial(body[..close].trim_start()).then_some(start + open + close + 2)
 }
 
-pub(crate) fn is_editorial(text: &str) -> bool {
-    EDITORIAL.is_match(text)
+fn strip_word_ci<'a>(s: &'a str, word: &str) -> Option<&'a str> {
+    (s.get(..word.len()).is_some_and(|h| h.eq_ignore_ascii_case(word))
+        && !s[word.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
+        .then(|| &s[word.len()..])
 }
 
-pub(crate) fn is_explanation(text: &str) -> bool {
-    EXPLANATION.is_match(text)
-}
+pub(crate) fn is_editorial(text: &str) -> bool { EDITORIAL.is_match(text) }
+pub(crate) fn is_explanation(text: &str) -> bool { EXPLANATION.is_match(text) }
 
 const EN_MONTHS: [&str; 12] = [
     "January", "February", "March", "April", "May", "June",
@@ -86,43 +87,33 @@ pub(crate) fn is_date_bracket(text: &str) -> bool {
         has_year |= crate::text::is_year_bytes(alnum.as_bytes());
         has_day |= (1..=2).contains(&alnum.len()) && alnum.bytes().all(|b| b.is_ascii_digit());
         let alpha = raw.trim_matches(|c: char| !c.is_alphabetic());
-        has_month |= EN_MONTHS.iter().chain(&EN_MONTH_ABBREVS).chain(FR_MONTHS).any(|&m| {
-            if alpha.is_ascii() { alpha.eq_ignore_ascii_case(m) } else { alpha.to_lowercase() == m }
-        });
+        has_month |= EN_MONTHS.iter().chain(&EN_MONTH_ABBREVS).chain(FR_MONTHS)
+            .any(|&m| if alpha.is_ascii() { alpha.eq_ignore_ascii_case(m) } else { alpha.to_lowercase() == m });
     }
     has_year && has_day && has_month
 }
 
 pub(crate) fn explicit_short_form_label(text: &str) -> Option<&str> {
-    SHORT_FORM_SUFFIX.captures(text)?.name("short").map(|matched| matched.as_str().trim())
+    SHORT_FORM_SUFFIX.captures(text)?.name("short").map(|m| m.as_str().trim())
 }
 
 pub(crate) fn defined_short_form(text: &str) -> Option<&str> {
     let text = text.trim();
-    // "hereinafter the X or Y (Z) ..." defines X first, and the whole
-    // parenthetical remains the printed definition.
     let primary = if crate::text::starts_ascii_ci(text, &["hereinafter ", "hereafter ", "referred to as ", "cited as "]) {
         text.split_once(" or ").map_or(text, |(first, _)| first)
-    } else {
-        text
-    };
+    } else { text };
     fn read(candidate: &str) -> Option<&str> {
-        let captures = DEFINED_TERM.captures(candidate)?;
-        ["short", "single_short", "bare_short", "unquoted_short"]
-            .into_iter()
-            .find_map(|name| captures.name(name))
-            .map(|matched| matched.as_str().trim())
+        let caps = DEFINED_TERM.captures(candidate)?;
+        ["short", "single_short", "bare_short", "unquoted_short"].into_iter().find_map(|n| caps.name(n)).map(|m| m.as_str().trim())
     }
     read(primary).or_else(|| {
         let (left, right) = text.split_once(" or ")?;
-        let is_quoted = |s: &str| s.starts_with(['"', '\'', '\u{2018}', '\u{201c}']);
-        let left = left.trim();
-        let right = right.trim();
-        (is_quoted(left)).then(|| read(left)).flatten()
-            .or_else(|| is_quoted(right).then(|| read(right)).flatten().filter(|s| {
-                let bare = crate::text::without_article(s);
-                bare.contains(char::is_whitespace) || bare.bytes().all(|b| b.is_ascii_uppercase())
-            }))
+        let is_q = |s: &str| s.starts_with(['"', '\'', '\u{2018}', '\u{201c}']);
+        let (left, right) = (left.trim(), right.trim());
+        is_q(left).then(|| read(left)).flatten().or_else(|| is_q(right).then(|| read(right)).flatten().filter(|s| {
+            let bare = crate::text::without_article(s);
+            bare.contains(char::is_whitespace) || bare.bytes().all(|b| b.is_ascii_uppercase())
+        }))
     })
 }
 
@@ -188,31 +179,24 @@ pub(crate) struct Tail {
 /// `7(2)` and `(4)` → `7(4)`; `191` and `92` → `192`; otherwise `last` as written.
 fn range_end(first: &str, last: &str) -> String {
     if last.starts_with('(') {
-        let base = first.find('(').map_or(first, |at| &first[..at]);
-        return format!("{base}{last}");
+        return format!("{}{last}", first.find('(').map_or(first, |at| &first[..at]));
     }
-    let digits = |value: &str| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit());
+    let digits = |v: &str| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit());
     if digits(first) && digits(last) && last.len() < first.len() {
         let expanded = format!("{}{last}", &first[..first.len() - last.len()]);
-        if expanded.parse::<u64>().ok() > first.parse::<u64>().ok() {
-            return expanded;
-        }
+        if expanded.parse::<u64>().ok() > first.parse::<u64>().ok() { return expanded; }
     }
     last.to_owned()
 }
 
-/// Length of an `@ [ (sic) ] <digit>` locator introducer at the start of `s`.
 fn at_pin_lead(s: &str) -> Option<usize> {
     let mut n = 1 + skip_ws(s.strip_prefix('@')?);
-    if crate::text::starts_ascii_ci(&s[n..], &["(sic)", "[sic]"]) {
-        n += 5 + skip_ws(&s[n + 5..]);
-    }
+    if crate::text::starts_ascii_ci(&s[n..], &["(sic)", "[sic]"]) { n += 5 + skip_ws(&s[n + 5..]); }
     s[n..].starts_with(|c: char| c.is_ascii_digit()).then_some(n)
 }
 
 fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
-    let mut pos = 0usize;
-    let mut has_comma = false;
+    let (mut pos, mut has_comma) = (0usize, false);
     for (at, ch) in s.char_indices() {
         if ch == ',' { has_comma = true; } else if !ch.is_whitespace() { pos = at; break; }
         pos = at + ch.len_utf8();
@@ -231,9 +215,7 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
     }
     if rest.get(..2).is_some_and(|h| h.eq_ignore_ascii_case("op")) {
         let ws = skip_ws(&rest[2..]);
-        if ws > 0 && rest[2 + ws..].starts_with(|c: char| c.is_ascii_digit()) {
-            return (pos + 2 + ws, true, has_comma);
-        }
+        if ws > 0 && rest[2 + ws..].starts_with(|c: char| c.is_ascii_digit()) { return (pos + 2 + ws, true, has_comma); }
     }
     if let Some(after_a) = rest.strip_prefix('à') {
         let ws1 = skip_ws(after_a);
@@ -337,33 +319,20 @@ pub(crate) fn spaced_subdivisions(s: &str) -> usize {
 fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
     let b = s.as_bytes();
     let parse_seg = |mut pos: usize| -> Option<usize> {
-        if b.get(pos) == Some(&b'*') {
-            pos += 1;
-        }
+        if b.get(pos) == Some(&b'*') { pos += 1; }
         let d_start = pos;
-        while b.get(pos).is_some_and(u8::is_ascii_digit) {
-            pos += 1;
-        }
-        if pos == d_start {
-            return None;
-        }
-        // A provision can have a suffix before its subdivisions (189A(13),
-        // 139ZI(1), 164-A, or spaced 36 A before `(`, punctuation, or `of`/`to`/`and`/`or`).
-        // A lowercase sentence word glued to a number is prose.
+        while b.get(pos).is_some_and(u8::is_ascii_digit) { pos += 1; }
+        if pos == d_start { return None; }
         let hyphen = usize::from(provision && b.get(pos) == Some(&b'-'));
         if b.get(pos + hyphen).is_some_and(u8::is_ascii_uppercase) {
             let letters = b[pos + hyphen..].iter().take_while(|c| c.is_ascii_uppercase()).count();
-            if !b.get(pos + hyphen + letters).is_some_and(u8::is_ascii_alphabetic) {
-                pos += hyphen + letters;
-            }
+            if !b.get(pos + hyphen + letters).is_some_and(u8::is_ascii_alphabetic) { pos += hyphen + letters; }
         } else if provision && b.get(pos) == Some(&b' ') && b.get(pos + 1).is_some_and(u8::is_ascii_uppercase) {
             let letters = b[pos + 1..].iter().take_while(|c| c.is_ascii_uppercase()).count();
             if (1..=2).contains(&letters) && !b.get(pos + 1 + letters).is_some_and(u8::is_ascii_alphabetic) {
                 let end = pos + 1 + letters;
-                let suf = &s[pos + 1..end];
                 let after = &s[end..];
-                let ok_after = after.is_empty()
-                    || after.starts_with(['(', ',', ';', '.', ')', ']'])
+                let ok_after = after.is_empty() || after.starts_with(['(', ',', ';', '.', ')', ']'])
                     || (after.starts_with([' ', '\t']) && {
                         let tail = after.trim_start_matches([' ', '\t']);
                         tail.starts_with('(') || ["of", "to", "and", "or"].into_iter().any(|w| {
@@ -371,13 +340,9 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
                                 && !tail[w.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
                         })
                     });
-                if ok_after && (suf != "I" || after.starts_with('(')) {
-                    pos = end;
-                }
+                if ok_after && (&s[pos + 1..end] != "I" || after.starts_with('(')) { pos = end; }
             }
-        } else if b.get(pos).is_some_and(u8::is_ascii_lowercase)
-            && !b.get(pos + 1).is_some_and(u8::is_ascii_alphabetic)
-        {
+        } else if b.get(pos).is_some_and(u8::is_ascii_lowercase) && !b.get(pos + 1).is_some_and(u8::is_ascii_alphabetic) {
             pos += 1;
         }
         Some(pos)
@@ -387,7 +352,6 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
             let Some(next) = parse_seg(pos + 1) else { break };
             pos = next;
         }
-        // Multi-segment hyphenated code provisions (e.g. `Article 706-53-5`) have 2+ `-seg` parts, never a range.
         if provision && b.get(pos) == Some(&b'-') {
             if let Some(n1) = parse_seg(pos + 1).filter(|&n1| b.get(n1) == Some(&b'-') && parse_seg(n1 + 1).is_some()) {
                 pos = n1;
@@ -399,74 +363,42 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
         }
         pos += parse_paren_subs(&s[pos..]);
         if provision {
-            // Latin ordinal provision modifiers ("Article 270 quater 1", "Art. 43 bis (2)").
             let ws = skip_horiz_ws(&s[pos..]);
             if ws > 0 {
-                let tail = &s[pos + ws..];
                 if let Some(ord) = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies"]
-                    .into_iter()
-                    .find(|w| tail.get(..w.len()).is_some_and(|h| h.eq_ignore_ascii_case(w))
-                        && !tail[w.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
+                    .into_iter().find(|&w| strip_word_ci(&s[pos + ws..], w).is_some())
                 {
                     pos += ws + ord.len();
                     let sub_ws = skip_horiz_ws(&s[pos..]);
-                    if sub_ws > 0 {
-                        if let Some(sub_end) = parse_seg(pos + sub_ws) {
-                            pos = sub_end;
-                        }
-                    }
+                    if sub_ws > 0 { if let Some(sub_end) = parse_seg(pos + sub_ws) { pos = sub_end; } }
                     pos += parse_paren_subs(&s[pos..]);
                 }
             }
             pos += spaced_subdivisions(&s[pos..]);
         }
-        if b.get(pos) == Some(&b'%') {
-            return None;
-        }
-        return Some((pos, false));
+        return (b.get(pos) != Some(&b'%')).then_some((pos, false));
     }
     parse_roman_page(s).map(|len| (len, true))
 }
 
-#[inline]
-fn skip_ws(s: &str) -> usize {
-    s.len() - s.trim_start_matches(char::is_whitespace).len()
-}
-
-#[inline]
-fn skip_horiz_ws(s: &str) -> usize {
-    s.bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count()
-}
+#[inline] fn skip_ws(s: &str) -> usize { s.len() - s.trim_start_matches(char::is_whitespace).len() }
+#[inline] fn skip_horiz_ws(s: &str) -> usize { s.bytes().take_while(|&c| matches!(c, b' ' | b'\t')).count() }
 
 fn match_range_sep(s: &str) -> Option<usize> {
-    if let Some(c) = s.chars().next().filter(|c| matches!(c, '-' | '–' | '—')) {
-        return Some(c.len_utf8());
-    }
-    if s.starts_with("to") {
-        return Some(2);
-    }
-    if s.starts_with("through ") {
-        return Some(7);
-    }
-    s.starts_with('à').then_some('à'.len_utf8())
+    if let Some(c) = s.chars().next().filter(|c| matches!(c, '-' | '–' | '—')) { return Some(c.len_utf8()); }
+    if s.starts_with("to") { Some(2) }
+    else if s.starts_with("through ") { Some(7) }
+    else { s.starts_with('à').then_some('à'.len_utf8()) }
 }
 
 fn match_list_sep(s: &str) -> Option<usize> {
     let conjunction = |text: &str| {
-        if let Some(len) = [
-            "as well as", "read together with", "read with", "in conjunction with",
-            "combined with", "together with", "along with", "r/w",
-        ].into_iter().find_map(|word| {
-            let head = text.get(..word.len())?;
-            (head.eq_ignore_ascii_case(word)
-                && !text[word.len()..].starts_with(|c: char| c.is_ascii_alphabetic()))
-            .then_some(word.len())
-        }) {
-            return Some(len);
-        }
-        ["and/or", "and", "or", "&", "et"].into_iter()
-            .find(|word| text.strip_prefix(word).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic())))
-            .map(str::len)
+        ["as well as", "read together with", "read with", "in conjunction with",
+            "combined with", "together with", "along with", "r/w"]
+            .into_iter().find(|&w| strip_word_ci(text, w).is_some()).map(str::len)
+            .or_else(|| ["and/or", "and", "or", "&", "et"].into_iter()
+                .find(|&w| text.strip_prefix(w).is_some_and(|r| !r.starts_with(|c: char| c.is_ascii_alphabetic())))
+                .map(str::len))
     };
     if let Some(after_comma) = s.strip_prefix(',') {
         let ws = skip_ws(after_comma);
@@ -477,72 +409,40 @@ fn match_list_sep(s: &str) -> Option<usize> {
 
 /// One keyword-led pinpoint group at `start`: `at paras 62-64 and 70`,
 /// `, s 7(2)`, `au para 23`, `at 553, 559`.
-pub(crate) fn pinpoint_group(
-    text: &str,
-    start: usize,
-    limit: usize,
-    bare_page: bool,
-) -> Option<(Vec<Pinpoint>, Range<usize>)> {
-    let cap = crate::text::window_end(text, start, 256).min(limit);
-    let slice = &text[start..cap];
-    let trimmed = slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':'));
-    if !locator_word_can_start(trimmed, bare_page) {
-        return None;
-    }
+pub(crate) fn pinpoint_group(text: &str, start: usize, limit: usize, bare_page: bool) -> Option<(Vec<Pinpoint>, Range<usize>)> {
+    let slice = &text[start..crate::text::window_end(text, start, 256).min(limit)];
+    if !locator_word_can_start(slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')), bare_page) { return None; }
     let (lead_end, led, has_comma) = parse_locator_lead(slice);
     let rest = &slice[lead_end..];
-    let keyword = if rest.get(..8).is_some_and(|word| word.eq_ignore_ascii_case("preamble"))
-        && !rest[8..].starts_with(char::is_alphanumeric)
-    {
+    let keyword = if rest.get(..8).is_some_and(|w| w.eq_ignore_ascii_case("preamble")) && !rest[8..].starts_with(char::is_alphanumeric) {
         Some((PinpointKind::Preamble, 0))
-    } else {
-        PinpointKind::read_label(rest)
-    };
-    if keyword.is_none() && !led && !(bare_page && has_comma) {
-        return None;
-    }
+    } else { PinpointKind::read_label(rest) };
+    if keyword.is_none() && !led && !(bare_page && has_comma) { return None; }
     let (kind, len) = keyword.unwrap_or((PinpointKind::Page, 0));
-    let cursor = lead_end + len;
-    let cursor = cursor + skip_ws(&slice[cursor..]);
-    // An isolated heading followed by a numbered paragraph begins a new
-    // block ("Article 2\n\n(2) In certain circumstances ..."). In running
-    // text keep allowing wrapped numbers ("under section 81\n\n(2) (b)").
+    let cursor = lead_end + len + skip_ws(&slice[lead_end + len..]);
     let slice = if (start == 0 || text[..start].ends_with('\n')) && keyword.is_some() {
         slice.split_once("\n\n(").filter(|(head, rest)| {
             head.len() > cursor && head[cursor..].bytes().all(|c| c.is_ascii_digit())
-                && rest.split_once(") ").is_some_and(|(n, prose)| {
-                    !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) && prose.starts_with(char::is_uppercase)
-                })
+                && rest.split_once(") ").is_some_and(|(n, prose)| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) && prose.starts_with(char::is_uppercase))
         }).map_or(slice, |(head, _)| head)
     } else { slice };
     let pinpoints = locator_values(slice, text, start, cursor, kind);
     let mut end = pinpoints.last()?.span.end;
     if !bare_page && pinpoints.first().is_some_and(|p| p.kind == PinpointKind::Article) {
-        if let Some(gloss_end) = echr_art_gloss_end(text, end, limit) {
-            end = gloss_end;
-        }
+        if let Some(gloss_end) = echr_art_gloss_end(text, end, limit) { end = gloss_end; }
     }
-    if keyword.is_none() && !led
-        && text[end..limit].trim_start().starts_with(char::is_alphabetic)
-        && !starts_with_per_judge(&text[end..limit])
-        && !starts_with_judge_title(&text[end..limit])
+    if keyword.is_none() && !led && text[end..limit].trim_start().starts_with(char::is_alphabetic)
+        && !starts_with_per_judge(&text[end..limit]) && !starts_with_judge_title(&text[end..limit])
         && !bare_multi_before_prose(&pinpoints, text[end..limit].trim_start_matches([' ', '\t']))
-    {
-        return None;
-    }
+    { return None; }
     Some((pinpoints, clean_pin_cite(text, start..end)?))
 }
 
-/// Attach an ECHR cross-reference parenthetical (`(art. 5-4)`, `(art. 5-1, art. 5-2, art. 5-4)`)
-/// immediately after an `Article` pinpoint so `pin_cite` and following `of the Convention` attach.
 fn echr_art_gloss_end(text: &str, end: usize, limit: usize) -> Option<usize> {
     let tail = text.get(end..crate::text::window_end(text, end, 96).min(limit))?;
     let after = tail.trim_start_matches([' ', '\t']).strip_prefix('(')?;
     if !after.get(..4).is_some_and(|h| h.eq_ignore_ascii_case("art."))
-        || !after[4..].trim_start_matches([' ', '\t']).starts_with(|c: char| c.is_ascii_digit())
-    {
-        return None;
-    }
+        || !after[4..].trim_start_matches([' ', '\t']).starts_with(|c: char| c.is_ascii_digit()) { return None; }
     let close = after.find(')')?;
     (!after[..close].contains(['\n', '('])
         && after[..close].split(|c: char| !c.is_alphabetic())
@@ -769,106 +669,59 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         let mut last = None;
         if kind == PinpointKind::Page {
             if let Some((consumed, next_first, l2)) = marginal_letter_range(&slice[save_after_first..], &first) {
-                first = next_first;
-                last = Some(l2.to_owned());
-                cursor = save_after_first + consumed;
+                (first, last, cursor) = (next_first, Some(l2.to_owned()), save_after_first + consumed);
             }
         }
         if last.is_none() {
             if let Some(rsep) = match_range_sep(&slice[cursor..]) {
-                cursor += rsep;
-                cursor += skip_ws(&slice[cursor..]);
+                cursor += rsep + skip_ws(&slice[cursor + rsep..]);
                 if let Some((_, rlen)) = PinpointKind::read_label(&slice[cursor..]).filter(|(k, _)| *k == kind) {
-                    cursor += rlen;
-                    cursor += skip_ws(&slice[cursor..]);
+                    cursor += rlen + skip_ws(&slice[cursor + rlen..]);
                 }
                 let last_start = cursor;
                 if let Some(last_len) = locator_value(&slice[cursor..], kind) {
                     cursor += last_len;
                     last = Some(range_end(&first, &slice[last_start..cursor]));
-                } else {
-                    let parens = parse_paren_subs(&slice[cursor..]);
-                    if parens > 0 {
-                        cursor += parens;
-                        last = Some(range_end(&first, &slice[last_start..cursor]));
-                    } else {
-                        cursor = save_after_first;
-                    }
-                }
-            } else {
-                cursor = save_after_first;
-            }
+                } else if let Some(parens) = Some(parse_paren_subs(&slice[cursor..])).filter(|&p| p > 0) {
+                    cursor += parens;
+                    last = Some(range_end(&first, &slice[last_start..cursor]));
+                } else { cursor = save_after_first; }
+            } else { cursor = save_after_first; }
         }
         let suf_ws = skip_ws(&slice[cursor..]);
         let after_ws = &slice[cursor + suf_ws..];
-        if after_ws.starts_with("ff")
-            && !after_ws[2..].starts_with(|c: char| c.is_ascii_alphabetic())
-        {
-            cursor = cursor + suf_ws + 2;
+        if after_ws.starts_with("ff") && !after_ws[2..].starts_with(|c: char| c.is_ascii_alphabetic()) {
+            cursor += suf_ws + 2;
             if slice.as_bytes().get(cursor) == Some(&b'.')
-                && slice.as_bytes().get(cursor + 1).is_some_and(|&b| matches!(b, b',' | b';' | b')' | b']'))
-            {
-                cursor += 1;
-            }
-        } else if suf_ws > 0
-            && after_ws.get(..2).is_some_and(|h| h.eq_ignore_ascii_case("et"))
-        {
+                && slice.as_bytes().get(cursor + 1).is_some_and(|&b| matches!(b, b',' | b';' | b')' | b']')) { cursor += 1; }
+        } else if suf_ws > 0 && after_ws.get(..2).is_some_and(|h| h.eq_ignore_ascii_case("et")) {
             let mid = skip_ws(&after_ws[2..]);
-            if mid > 0
-                && after_ws[2 + mid..].get(..3).is_some_and(|h| h.eq_ignore_ascii_case("seq"))
-                && !after_ws[2 + mid + 3..].starts_with(|c: char| c.is_ascii_alphabetic())
-            {
-                cursor = cursor + suf_ws + 2 + mid + 3;
-                if slice.as_bytes().get(cursor) == Some(&b'.') {
-                    cursor += 1;
-                }
+            if mid > 0 && strip_word_ci(&after_ws[2 + mid..], "seq").is_some() {
+                cursor += suf_ws + 5 + mid;
+                if slice.as_bytes().get(cursor) == Some(&b'.') { cursor += 1; }
             }
         }
-        pinpoints.push(Pinpoint {
-            kind,
-            span: span(text, start + item_start..start + cursor),
-            first,
-            last,
-        });
-        let sep_ws = skip_ws(&slice[cursor..]);
-        let separator = cursor + sep_ws;
-        // "Clause (a) of subsection (1) of section 26" is a single
-        // locator. Stop before "of" introducing the name of the instrument.
+        pinpoints.push(Pinpoint { kind, span: span(text, start + item_start..start + cursor), first, last });
+        let separator = cursor + skip_ws(&slice[cursor..]);
         let of = slice[separator..].strip_prefix("of").is_some_and(|s| s.starts_with(char::is_whitespace))
             && !matches!(kind, PinpointKind::Page | PinpointKind::Footnote);
         let len = if of { Some(2) } else { match_slash_sep(&slice[separator..], kind).or_else(|| match_list_sep(&slice[separator..])) };
         if len.is_none() {
-            if let Some(after_judge) = step_sep_and_judge(slice, separator, None, kind, |_| true) {
-                cursor = after_judge;
-                continue;
-            }
+            if let Some(after_judge) = step_sep_and_judge(slice, separator, None, kind, |_| true) { cursor = after_judge; continue; }
             if slice[separator..].starts_with(':') { break; }
         }
         let next = separator + len.unwrap_or(0);
         let next = next + skip_ws(&slice[next..]);
         let label = PinpointKind::read_label(&slice[next..]);
-        // Don't swallow the English pronoun `I` after a numeric provision ("Article 706-53-9, I consider").
-        if label.is_none()
-            && pinpoints.last().is_some_and(|p| p.first.starts_with(|c: char| c.is_ascii_digit()))
-            && slice[next..].starts_with('I')
-            && !slice[next + 1..].starts_with(|c: char| c.is_ascii_alphabetic())
-        {
-            break;
-        }
-        // In "BL 26 and Article 21 of the BoR" the label begins
-        // another citation. "BL 26 and 27" is one locator list.
-        if implicit && label.is_some() { break; }
-        if of && label.is_none() { break; }
-        // O 46 r 6 / Pt 40 rr 9 and 10 / 315 n.1 / 706 para 13 / s 304 Part I / Art 6 § 1 / para 28 Sched 6 / Annex VIII, Art. 11(2) / Ch. III, Art. 12.
+        if (label.is_none() && pinpoints.last().is_some_and(|p| p.first.starts_with(|c: char| c.is_ascii_digit()))
+            && slice[next..].starts_with('I') && !slice[next + 1..].starts_with(|c: char| c.is_ascii_alphabetic()))
+            || (implicit && label.is_some()) || (of && label.is_none()) { break; }
         use PinpointKind as PK;
         let at_led = text[..start].ends_with("at ") || text[..start].ends_with("At ")
             || crate::text::starts_ascii_ci(slice.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')), &["at ", "au "]);
         let nested = label.is_some_and(|(k, _)| matches!(
             (kind, k),
-            (PK::Order, PK::Rule)
-                | (PK::Page, PK::Footnote | PK::Paragraph)
-                | (PK::Section, PK::Part)
-                | (PK::Paragraph, PK::Schedule)
+            (PK::Order, PK::Rule) | (PK::Page, PK::Footnote | PK::Paragraph) | (PK::Section, PK::Part) | (PK::Paragraph, PK::Schedule)
                 | (PK::Part, PK::Division | PK::Section | PK::Rule | PK::Regulation | PK::Clause)
                 | (PK::Division, PK::Section | PK::Rule | PK::Regulation | PK::Clause)
                 | (PK::Article, PK::Paragraph | PK::Subsection | PK::Section | PK::Clause)
@@ -877,43 +730,28 @@ fn locator_values(slice: &str, text: &str, start: usize, mut cursor: usize, mut 
         ) || (!at_led && (len.is_none() || slice[separator..next].trim() == ",") && matches!(
             (kind, k),
             (PK::Section, PK::Article | PK::Rule | PK::Chapter | PK::Schedule | PK::Division)
-                | (PK::Subsection, PK::Section | PK::Article)
-                | (PK::Rule, PK::Section | PK::Order | PK::Part | PK::Schedule)
-                | (PK::Clause, PK::Article | PK::Section | PK::Schedule | PK::Part)
-                | (PK::Paragraph, PK::Section | PK::Article | PK::Rule)
+                | (PK::Subsection, PK::Section | PK::Article) | (PK::Rule, PK::Section | PK::Order | PK::Part | PK::Schedule)
+                | (PK::Clause, PK::Article | PK::Section | PK::Schedule | PK::Part) | (PK::Paragraph, PK::Section | PK::Article | PK::Rule)
         )));
         let is_unit = |k: PK| matches!(k, PK::Section | PK::Subsection | PK::Article | PK::Clause | PK::Regulation | PK::Rule);
         let is_struct = |k: PK| matches!(k, PK::Schedule | PK::Part | PK::Division | PK::Chapter | PK::Preamble);
         let conj_leg_pair = !at_led && !of && len.is_some() && slice[separator..next].trim() != ","
             && label.is_some_and(|(k, _)| (is_unit(kind) && is_struct(k)) || (is_struct(kind) && is_unit(k)) || (is_struct(kind) && is_struct(k)));
-        if label.is_some() && slice[separator..next].trim() == ","
-            && !nested
-            && !matches!(kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division | PinpointKind::Preamble)
-            && !(matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division)
-                && matches!(kind, PinpointKind::Rule | PinpointKind::Section | PinpointKind::Regulation | PinpointKind::Clause)
-                && label.is_some_and(|(k, _)| k == kind || k == pinpoints[0].kind))
-        {
-            break;
-        }
+        if label.is_some() && slice[separator..next].trim() == "," && !nested
+            && !matches!(kind, PK::Order | PK::Part | PK::Division | PK::Preamble)
+            && !(matches!(pinpoints[0].kind, PK::Order | PK::Part | PK::Division)
+                && matches!(kind, PK::Rule | PK::Section | PK::Regulation | PK::Clause)
+                && label.is_some_and(|(k, _)| k == kind || k == pinpoints[0].kind)) { break; }
         if len.is_none() && !nested { break; }
         if label.is_none() {
-            if let Some(jlen) = judge_prefix_len(&slice[next..], kind) {
-                cursor = next + jlen;
-                continue;
-            }
+            if let Some(jlen) = judge_prefix_len(&slice[next..], kind) { cursor = next + jlen; continue; }
         }
         cursor = next;
-        if let Some((next_kind, length)) = label.filter(|(k, _)| {
-            *k == kind
-                || nested
-                || conj_leg_pair
-                || of
-                || kind == PinpointKind::Preamble
-                || (*k == pinpoints[0].kind && matches!(pinpoints[0].kind, PinpointKind::Order | PinpointKind::Part | PinpointKind::Division))
-        }) {
+        if let Some((next_kind, length)) = label.filter(|(k, _)| *k == kind || nested || conj_leg_pair || of || kind == PK::Preamble
+            || (*k == pinpoints[0].kind && matches!(pinpoints[0].kind, PK::Order | PK::Part | PK::Division)))
+        {
             kind = next_kind;
-            cursor += length;
-            cursor += skip_ws(&slice[cursor..]);
+            cursor += length + skip_ws(&slice[cursor + length..]);
         }
     }
     pinpoints
@@ -1088,60 +926,32 @@ fn parenthetical(text: &str, range: Range<usize>) -> (Parenthetical, Option<Cour
     (Parenthetical { kind, span: span(text, range), content }, paren_date)
 }
 
-/// `[Hansman]` right after the pinpoints. The sentence period after the
-/// bracket ends the sentence, not the citation.
 fn explicit_short_form(text: &str, start: usize, limit: usize) -> Option<(String, crate::Span)> {
     let tail = text.get(start..limit)?;
     let bracket = tail.trim_start();
     if !bracket.starts_with('[') { return None; }
-    // The label grammar allows 60 Unicode scalars between the brackets.
-    let window = &bracket[..crate::text::window_end(bracket, 0, 2 + 60 * 4)];
-    let end = tail.len() - bracket.len() + window.find(']')? + 1;
-    let captures = SHORT_FORM_SUFFIX.captures(&tail[..end])?;
-    if captures.get(0).unwrap().start() != 0 {
-        return None;
-    }
+    let end = tail.len() - bracket.len() + bracket[..crate::text::window_end(bracket, 0, 2 + 60 * 4)].find(']')? + 1;
+    let captures = SHORT_FORM_SUFFIX.captures(&tail[..end]).filter(|c| c.get(0).unwrap().start() == 0)?;
     let label = captures.name("short").unwrap();
     let short = label.as_str().trim();
-    if short.chars().all(|character| character.is_ascii_digit())
-        || is_date_bracket(short)
-        || EDITORIAL.is_match(short)
-    {
+    if short.chars().all(|c| c.is_ascii_digit()) || is_date_bracket(short) || EDITORIAL.is_match(short) { return None; }
+    let mut prev_tab = false;
+    if short.split(|c: char| !c.is_alphanumeric()).any(|w| { let bad = prev_tab && w.starts_with(|c: char| c.is_ascii_digit()); prev_tab = w.eq_ignore_ascii_case("tab"); bad }) {
         return None;
     }
-    // A book's tab ("[TAB 2]", "[BOA TAB 1]", "[Monitor's BOA, Tab 16]") says where the authority
-    // is filed; it names nothing.
-    let mut prev_tab = false;
-    for word in short.split(|character: char| !character.is_alphanumeric()) {
-        if prev_tab && word.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            return None;
-        }
-        prev_tab = word.eq_ignore_ascii_case("tab");
-    }
-    // The grammar consumes the whitespace before the opening bracket.
     Some((short.to_owned(), span(text, start + label.start() - 1..start + end)))
 }
 
-/// An unlabelled page after "Ibid" or "(n 4)" needs horizontal space.
 fn bare_pages(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
     let rest = &text[start..limit];
     let body = rest.trim_start_matches([' ', '\t', '\u{a0}']);
     let at = start + rest.len() - body.len();
-    if at == start || !body.starts_with(|c: char| c.is_ascii_digit()) {
-        return None;
-    }
-    // A bare transcript location ("id. 119:12-14") is not a page of
-    // the report. Require a page without a line number here.
-    if body.trim_start_matches(|c: char| c.is_ascii_digit()).starts_with(':') {
-        return None;
-    }
+    if at == start || !body.starts_with(|c: char| c.is_ascii_digit()) || body.trim_start_matches(|c: char| c.is_ascii_digit()).starts_with(':') { return None; }
     let pins = locator_values(body, text, at, 0, PinpointKind::Page);
     let end = pins.last()?.span.end;
     (!text[end..limit].starts_with(char::is_alphanumeric)).then_some((pins, end))
 }
 
-/// The typed value excludes brackets. The span includes the printed
-/// brackets in both body and note citations, even across a range.
 fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
     let slice = text.get(start..limit)?;
     let (mut cursor, _, _) = parse_locator_lead(slice);
@@ -1150,13 +960,11 @@ fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<P
         if !after.starts_with(|c: char| c.is_ascii_digit()) { return None; }
         let (len, _) = parse_locator_atom(after, false)?;
         let first = &after[..len];
-        let mut cur = len + skip_ws(&after[len..]);
-        let mut inner_last = None;
+        let (mut cur, mut inner_last) = (len + skip_ws(&after[len..]), None);
         if let Some(dash) = match_range_sep(&after[cur..]).filter(|_| !crate::text::is_year_bytes(first.as_bytes())) {
             let after_dash = cur + dash + skip_ws(&after[cur + dash..]);
             if let Some((len2, _)) = parse_locator_atom(&after[after_dash..], false) {
-                inner_last = Some(range_end(first, &after[after_dash..after_dash + len2]));
-                cur = after_dash + len2;
+                (inner_last, cur) = (Some(range_end(first, &after[after_dash..after_dash + len2])), after_dash + len2);
             }
         }
         (len <= 20 && after[cur..].starts_with(']')).then(|| (first, inner_last, at + cur + 2))
@@ -1169,28 +977,15 @@ fn bracketed_paragraphs(text: &str, start: usize, limit: usize) -> Option<(Vec<P
         if last.is_none() {
             if let Some(length) = match_range_sep(&slice[separator..]) {
                 let at = separator + length;
-                if let Some((value, None, close)) = read(at + skip_ws(&slice[at..])) {
-                    last = Some(value.to_owned());
-                    cursor = close;
-                }
+                if let Some((value, None, close)) = read(at + skip_ws(&slice[at..])) { (last, cursor) = (Some(value.to_owned()), close); }
             }
         }
-        pins.push(Pinpoint {
-            kind: PinpointKind::Paragraph,
-            span: span(text, start + open..start + cursor),
-            first: first.to_owned(),
-            last,
-        });
+        pins.push(Pinpoint { kind: PinpointKind::Paragraph, span: span(text, start + open..start + cursor), first: first.to_owned(), last });
         cursor += skip_ws(&slice[cursor..]);
         let list_len = match_list_sep(&slice[cursor..]);
-        if let Some(next) = step_sep_and_judge(&slice[cursor..], 0, list_len, PinpointKind::Paragraph, |s| !s.starts_with('[')) {
-            cursor += next;
-        } else if let Some(len) = list_len {
-            cursor += len;
-            cursor += skip_ws(&slice[cursor..]);
-        } else {
-            break;
-        }
+        if let Some(next) = step_sep_and_judge(&slice[cursor..], 0, list_len, PinpointKind::Paragraph, |s| !s.starts_with('[')) { cursor += next; }
+        else if let Some(len) = list_len { cursor += len + skip_ws(&slice[cursor + len..]); }
+        else { break; }
     }
     let end = pins.last()?.span.end;
     Some((pins, end))
@@ -1320,29 +1115,17 @@ pub(crate) fn pre_of_locator(text: &str, floor: usize, start: usize) -> Option<(
     pre_locator(text, floor, start, false)
 }
 
-pub(crate) fn parenthesized_pinpoints(
-    text: &str,
-    part: &Parenthetical,
-    strict_tail: bool,
-    allow_leg: bool,
-) -> Option<(Range<usize>, Vec<Pinpoint>, usize)> {
-    let inner_start = part.span.start + 1;
-    let inner_end = part.span.end.saturating_sub(1);
+pub(crate) fn parenthesized_pinpoints(text: &str, part: &Parenthetical, strict_tail: bool, allow_leg: bool) -> Option<(Range<usize>, Vec<Pinpoint>, usize)> {
+    let (inner_start, inner_end) = (part.span.start + 1, part.span.end.saturating_sub(1));
     let inner = text.get(inner_start..inner_end)?;
     let trimmed = inner.trim_start();
     let tail_ok = crate::text::starts_ascii_ci(trimmed, &["at ", "p ", "p.", "pp ", "pp.", "para", "§", "¶"])
         || (trimmed.starts_with('[') && !trimmed[1..].as_bytes().get(..4).is_some_and(crate::text::is_year_bytes))
-        || (allow_leg
-            && (crate::text::starts_ascii_ci(trimmed, &["preamble"])
-                || PinpointKind::read_label(trimmed).is_some()));
-    let any_ok = tail_ok || (!strict_tail && crate::text::starts_ascii_ci(trimmed, &["s ", "ss ", "sec", "art", "[", "see [", "see at "]));
-    if !any_ok {
-        return None;
-    }
+        || (allow_leg && (crate::text::starts_ascii_ci(trimmed, &["preamble"]) || PinpointKind::read_label(trimmed).is_some()));
+    if !tail_ok && (strict_tail || !crate::text::starts_ascii_ci(trimmed, &["s ", "ss ", "sec", "art", "[", "see [", "see at "])) { return None; }
     let trimmed_start = inner_start + (inner.len() - trimmed.len());
     let saw_see = crate::text::starts_ascii_ci(trimmed, &["see "]);
-    let lead = if saw_see { 3 } else if crate::text::starts_ascii_ci(trimmed, &["at "]) { 2 } else { 0 };
-    let scan_start = trimmed_start + lead;
+    let scan_start = trimmed_start + if saw_see { 3 } else if crate::text::starts_ascii_ci(trimmed, &["at "]) { 2 } else { 0 };
     let (pinpoints, phrase_start, end) = pinpoint_group(text, scan_start, inner_end, true)
         .map(|(pins, phrase)| (pins, if saw_see { phrase.start } else { trimmed_start }, phrase.end))
         .or_else(|| {
@@ -1350,35 +1133,23 @@ pub(crate) fn parenthesized_pinpoints(
             let (pins, end) = bracketed_paragraphs(text, clean, inner_end)?;
             Some((pins, if saw_see { clean } else { trimmed_start }, end))
         })?;
-    if pinpoints.is_empty() || end + 1 < inner_end.saturating_sub(1) {
-        return None;
-    }
-    Some((clean_pin_cite(text, phrase_start..end)?, pinpoints, part.span.end))
+    (!pinpoints.is_empty() && end + 1 >= inner_end.saturating_sub(1))
+        .then(|| clean_pin_cite(text, phrase_start..end).map(|r| (r, pinpoints, part.span.end)))?
 }
 
 pub(crate) fn note_at_locator(text: &str, start: usize, limit: usize) -> Option<(Vec<Pinpoint>, usize)> {
     let slice = text.get(start..limit)?;
-    if slice.starts_with('[') {
-        return bracketed_paragraphs(text, start, limit);
-    }
-    if let Some((pinpoints, phrase)) = pinpoint_group(text, start, limit, false) {
-        if !pinpoints.is_empty() && phrase.start == start {
-            return Some((pinpoints, phrase.end));
-        }
+    if slice.starts_with('[') { return bracketed_paragraphs(text, start, limit); }
+    if let Some((pinpoints, phrase)) = pinpoint_group(text, start, limit, false).filter(|(p, ph)| !p.is_empty() && ph.start == start) {
+        return Some((pinpoints, phrase.end));
     }
     if slice.starts_with(|c: char| c.is_ascii_digit()) {
         let pins = locator_values(slice, text, start, 0, PinpointKind::Page);
         let end = pins.last()?.span.end;
         let tail = text[end..limit].trim_start_matches([' ', '\t']);
-        let valid_after = tail.is_empty()
-            || bare_multi_before_prose(&pins, tail)
-            || tail.starts_with(['.', ',', ';', ')', ':', '(', '['])
-            || ["per ", "citing ", "quoting ", "referring ", "above", "below", "at ", "see "]
-                .iter()
-                .any(|kw| tail.starts_with(kw));
-        if valid_after {
-            return Some((pins, end));
-        }
+        if tail.is_empty() || bare_multi_before_prose(&pins, tail) || tail.starts_with(['.', ',', ';', ')', ':', '(', '['])
+            || ["per ", "citing ", "quoting ", "referring ", "above", "below", "at ", "see "].iter().any(|kw| tail.starts_with(kw))
+        { return Some((pins, end)); }
     }
     None
 }
@@ -1466,86 +1237,57 @@ fn tail_cannot_start(rest: &str, bare_page: bool, oscola: bool) -> bool {
 }
 
 pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> Tail {
-    // Fast O(1) exit when no pinpoint, parenthetical, short form, or history can possibly begin here.
-    if rules.inner.is_none() && rules.core_end.is_none_or(|ce| ce == start) {
-        let rest = text.get(start..limit).unwrap_or("");
-        if rest.is_empty() || tail_cannot_start(rest, rules.bare_page, rules.oscola) {
-            return Tail { end: start, ..Tail::default() };
-        }
+    if rules.inner.is_none() && rules.core_end.is_none_or(|ce| ce == start)
+        && text.get(start..limit).is_none_or(|r| r.is_empty() || tail_cannot_start(r, rules.bare_page, rules.oscola))
+    {
+        return Tail { end: start, ..Tail::default() };
     }
-    let mut result = Tail { end: start, ..Tail::default() };
-    if let Some(core) = rules.core_end.filter(|&core| core < start) {
-        // An inline reference can end inside the citation token.
-        result = native_tail(text, core, start);
-        result.end = start;
+    let mut result = match rules.core_end.filter(|&core| core < start) {
+        Some(core) => Tail { end: start, ..native_tail(text, core, start) },
+        None => Tail { end: start, ..Tail::default() },
+    };
+    if let Some((is, ie)) = rules.inner {
+        if let Some((pins, phrase)) = pinpoint_group(text, is, ie, false) { result.append_group(text, is, pins, phrase.end); }
     }
-    if let Some((inner_start, inner_end)) = rules.inner {
-        if let Some((pinpoints, phrase)) = pinpoint_group(text, inner_start, inner_end, false) {
-            result.append_group(text, inner_start, pinpoints, phrase.end);
-        }
-    }
-    let mut cursor = start;
-    let mut bare_page = rules.bare_page;
+    let (mut cursor, mut bare_page, mut judge_pin_parens) = (start, rules.bare_page, 0usize);
     if rules.oscola {
-        if let Some((pinpoints, end)) = bare_pages(text, cursor, limit) {
-            result.append_group(text, cursor, pinpoints, end);
-            cursor = end;
-        }
+        if let Some((pins, end)) = bare_pages(text, cursor, limit) { result.append_group(text, cursor, pins, end); cursor = end; }
     }
-    let mut judge_pin_parens = 0usize;
     while cursor < limit {
-        let bare_page_now = bare_page
-            || (result.pin_cite_kind == Some(PinpointKind::Page)
-                && result.pinpoints.last().is_some_and(|p| p.kind == PinpointKind::Paragraph));
+        let bare_now = bare_page || (result.pin_cite_kind == Some(PinpointKind::Page) && result.pinpoints.last().is_some_and(|p| p.kind == PinpointKind::Paragraph));
         if judge_pin_parens == 0 || result.pin_cite_kind == Some(PinpointKind::Page) {
             let prev_len = result.pin_cite.as_ref().map(|p| (p.clone(), result.pinpoints.len()));
-            if let Some(end) = result.read_group(text, cursor, limit, bare_page_now) {
+            if let Some(end) = result.read_group(text, cursor, limit, bare_now) {
                 if judge_pin_parens > 0 {
-                    // Absorb intermediate judge parentheticals (e.g. `(Kiefel CJ, Bell and Keane JJ)`) into `pin_cite`.
-                    let drain_from = result.parentheticals.len().saturating_sub(judge_pin_parens);
-                    result.parentheticals.drain(drain_from..);
+                    let from = result.parentheticals.len().saturating_sub(judge_pin_parens);
+                    result.parentheticals.drain(from..);
                     judge_pin_parens = 0;
                 }
-                cursor = end;
-                bare_page = false;
+                (cursor, bare_page) = (end, false);
                 continue;
             }
             if judge_pin_parens > 0 {
-                if let Some((phrase, count)) = prev_len {
-                    result.pin_cite = Some(phrase);
-                    result.pinpoints.truncate(count);
-                }
+                if let Some((phrase, count)) = prev_len { result.pin_cite = Some(phrase); result.pinpoints.truncate(count); }
                 break;
             }
         }
-        if let Some(end) = editorial_bracket(text, cursor, limit) {
-            cursor = end;
-            continue;
-        }
+        if let Some(end) = editorial_bracket(text, cursor, limit) { cursor = end; continue; }
         let next_paren = citation_parenthetical(text, cursor, limit).or_else(|| {
-            // Skip a newline-wrapped footnote callout (`(\n4\n)`) directly before a short-form definition (`(‘the GDPR’)`).
             let rest = text.get(cursor..limit)?;
             let trimmed = rest.trim_start_matches([' ', '\t']);
             let after_open = trimmed.strip_prefix('(')?;
             let close = after_open.find(')')?;
             let inside = &after_open[..close];
             let num = inside.trim();
-            if !inside.contains('\n') || !(1..=3).contains(&num.len()) || !num.bytes().all(|b| b.is_ascii_digit()) {
-                return None;
-            }
-            let after_callout = cursor + (rest.len() - trimmed.len()) + 1 + close + 1;
-            citation_parenthetical(text, after_callout, limit)
+            if !inside.contains('\n') || !(1..=3).contains(&num.len()) || !num.bytes().all(|b| b.is_ascii_digit()) { return None; }
+            citation_parenthetical(text, cursor + (rest.len() - trimmed.len()) + close + 2, limit)
                 .filter(|r| defined_short_form(&text[r.start + 1..r.end - 1]).is_some())
         });
         if let Some(range) = next_paren {
-            // The source-specific post-citation grammar below owns any
-            // explanatory extent crossing the next recognized citation.
-            if range.end > limit {
-                break;
-            }
+            if range.end > limit { break; }
             cursor = range.end;
             let (part, paren_date) = parenthetical(text, range);
-            if result.pinpoints.is_empty() && part.kind == crate::ParentheticalKind::Explanatory {
+            if result.pinpoints.is_empty() && part.kind == ParentheticalKind::Explanatory {
                 if let Some((phrase, pins, _)) = parenthesized_pinpoints(text, &part, true, rules.leg_parens) {
                     result.append_group(text, phrase.start, pins, phrase.end);
                     judge_pin_parens = 0;
@@ -1558,52 +1300,24 @@ pub(crate) fn tail(text: &str, start: usize, limit: usize, rules: TailRules) -> 
             judge_pin_parens = if is_judge { judge_pin_parens + 1 } else { 0 };
             continue;
         }
-        // The label may follow a court or precede a pinpoint:
-        // "429 (CA) [Appeal] at [51]". Read it once, where it occurs.
         if result.short.is_none() {
-            if let Some((short, extent)) = explicit_short_form(text, cursor, limit) {
-                (result.short, result.short_span) = (Some(short), Some(extent));
-            }
+            if let Some((short, extent)) = explicit_short_form(text, cursor, limit) { (result.short, result.short_span) = (Some(short), Some(extent)); }
         }
         if let Some(label) = &result.short_span {
-            if cursor <= label.start && text[cursor..label.start].trim().is_empty() {
-                cursor = label.end;
-                bare_page = false;
-                continue;
-            }
+            if cursor <= label.start && text[cursor..label.start].trim().is_empty() { (cursor, bare_page) = (label.end, false); continue; }
         }
-        if let Some(next_cursor) = skip_per_judge_before_pin(text, cursor, limit, &mut result) {
-            cursor = next_cursor;
-            bare_page = false;
-            continue;
-        }
+        if let Some(next_cursor) = skip_per_judge_before_pin(text, cursor, limit, &mut result) { (cursor, bare_page) = (next_cursor, false); continue; }
         break;
     }
-    // A parenthetical that defines the short name the document uses for the citation
-    // ("(“Century Services”)", "(the “CCAA”)", "('Sadler')", "(hereafter the Fanti case)")
-    // is its explicit short form, as a bracket is.
     if result.short.is_none() {
-        if let Some((short, span)) = result.parentheticals.iter().find_map(|part| {
-            defined_short_form(&part.content).map(|short| (short.to_owned(), part.span.clone()))
-        }) {
-            result.short = Some(short);
-            result.short_span = Some(span);
+        if let Some((short, span)) = result.parentheticals.iter().find_map(|p| defined_short_form(&p.content).map(|s| (s.to_owned(), p.span.clone()))) {
+            (result.short, result.short_span) = (Some(short), Some(span));
         }
     }
-    // Explanatory is also the fallback for unclassified parentheticals.
-    // Only exclude recognized prose, keeping its metadata and any earlier
-    // court, date, locator or defined name in the citation.
     for part in result.parentheticals.iter().rev() {
-        if part.span.end != cursor
-            || part.kind != ParentheticalKind::Explanatory
-            || part.span.start < start
-            || result.short_span.as_ref().is_some_and(|s| s.end == cursor)
-            || !EXPLANATION.is_match(&part.content)
-        {
-            break;
-        }
-        cursor = start + text[start..part.span.start]
-            .trim_end_matches(|ch: char| javascript_whitespace(ch) || ch == ',').len();
+        if part.span.end != cursor || part.kind != ParentheticalKind::Explanatory || part.span.start < start
+            || result.short_span.as_ref().is_some_and(|s| s.end == cursor) || !EXPLANATION.is_match(&part.content) { break; }
+        cursor = start + text[start..part.span.start].trim_end_matches(|ch: char| javascript_whitespace(ch) || ch == ',').len();
     }
     result.end = cursor.max(result.end);
     result
