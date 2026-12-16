@@ -2820,3 +2820,37 @@ fn round31_treaty_act_classification_as_amended_by_and_named_ibid() {
     let id = out.iter().find(|c| c.form == legal_citations::Form::Ibid).expect("id.");
     assert_eq!(id.antecedent, Some(lessig.index), "{out:#?}");
 }
+
+#[test]
+fn round33_global_case_and_legislation_recall() {
+    let opts = legal_citations::Options::default();
+    let text = concat!(
+        "See Alpha v Beta (2010) LPELR-366 (SC) and Gamma v Delta (2016) LPELR \u{2013} 616(CA).\n",
+        "In Case 6-72 Europemballage and Opinion 2/13, EU law applied.\n",
+        "See Smith v. Jones, No. 3:17-cv-00101 (D. Alaska, filed May 3, 2017).\n",
+        "Compare Police Act, LFN 2004, Order No. 122 of 2014, Civil Procedure Rules No. 49 of 2002, ",
+        "Rep. Act No. 10173, B.P. Blg. 22, and the Irish Constitution of 1937.\n",
+        "Also see CAC 6 of 1988 and SC/CV/123/2020.\n",
+    );
+    let out = legal_citations::extract(text, &opts);
+    for needle in [
+        "LPELR-366",
+        "616(CA)",
+        "Case 6-72",
+        "Opinion 2/13",
+        "3:17-cv-00101",
+        "Police Act, LFN 2004",
+        "Order No. 122 of 2014",
+        "Rules No. 49 of 2002",
+        "Rep. Act No. 10173",
+        "B.P. Blg. 22",
+        "Constitution of 1937",
+        "CAC 6 of 1988",
+        "SC/CV/123/2020",
+    ] {
+        assert!(
+            out.iter().any(|c| c.span.text.contains(needle) || c.full_span.text.contains(needle)),
+            "missing `{needle}` in {out:#?}"
+        );
+    }
+}

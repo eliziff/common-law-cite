@@ -231,9 +231,11 @@ fn title_year_follows(after: &str) -> bool {
     let after = after.strip_prefix(',').unwrap_or(after);
     let trimmed = after.trim_start();
     if trimmed.len() == after.len() { return false; }
-    let after_of = trimmed.strip_prefix("of").and_then(|r| {
-        let t = r.trim_start();
-        (t.len() < r.len()).then_some(t)
+    let after_of = ["of", "L.F.N.", "LFN"].into_iter().find_map(|p| {
+        trimmed.strip_prefix(p).and_then(|r| {
+            let t = r.trim_start();
+            (t.len() < r.len()).then_some(t)
+        })
     }).unwrap_or(trimmed);
     after_of.as_bytes().get(..4).is_some_and(is_year_bytes)
         && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
@@ -1287,12 +1289,26 @@ pub(super) fn form_anchors(
         }
     }
     // 2-6, 8, 10-12. Trigger-windowed post-form citation passes.
+    static DOCKET_RE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.docket.numbered"));
     if moderate {
-        static DOCKET_RE: LazyLock<CompiledEcmascriptGrammar> = LazyLock::new(|| linear("cite.docket.numbered"));
         scan_trig_regex(value, trig_hits[TRIG_DOCKET].iter().copied(), &DOCKET_RE, Window::Text(24, 24), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
         scan_trig_regex(value, trig_hits[TRIG_COMMONWEALTH_DOCKET].iter().copied(),
             re_static!(r"(?-u:\b)(?:(?:(?:Criminal|Civil|Misc\.?|Election|Constitutional|HCA|HCMP|CACV|SCCivApp)[ \t]+)?(?:[Ss]uit|[Cc]ase|Appeal|Petition|Application)[ \t]+No\.?[ \t]+[A-Z0-9./-]{2,24}(?:[ \t]+of[ \t]+(?:19|20)\d{2})?|\((?:19|20)\d{2}\)[ \t]+LPELR[ \t]*[-\u{2013}][ \t]*\d{3,7}|\d{1,2}[ \t]+NWLR[ \t]*\(Pt\.?[ \t]*\d{1,4}\)[ \t]*\d{1,4}|(?:CA|SC)/[A-Z]{1,4}/\d{1,5}[A-Z]?/\d{2,4}|(?:AG|AI|BB|BM|BS|BZ|DM|GD|GY|JM|KN|KY|LC|MS|TT|VC|VG)[ \t]+(?:19|20)\d{2}[ \t]+(?:CA|HC|SC|PC)[ \t]+\d{1,4}(?:[ \t]+\((?:CARILAW|JustisOne)\))?)\b"),
             Window::Line(32, 56), (Authority::Case, "court_file_grammar"), |s, _| !in_case(s), &mut found);
+    } else {
+        // In Safe mode, US federal dockets followed immediately by a court+date parenthetical
+        // (`No. 3:17-cv-00101 (D. Alaska, filed May 3, 2017)`, `16-cr-000206 (S.D. Ala. Dec. 7, 2016)`) are unambiguous case citations.
+        let fed_hits: Vec<_> = dfa_pre!(&["-cv-", "-cr-", "-mc-", "-bk-", "-mj-"]).find_iter(value)
+            .map(|m| (m.start(), m.end())).collect();
+        if !fed_hits.is_empty() {
+            scan_trig_regex(value, fed_hits, &DOCKET_RE, Window::Line(24, 24), (Authority::Case, "court_file_grammar"), |s, matched| {
+                if in_case(s) { return false; }
+                let after = &value[s + matched.len()..crate::text::line_window_end(value, s + matched.len(), 96)];
+                let t = after.trim_start_matches([' ', '\t', ',']);
+                let Some(open) = t.find('(').filter(|&p| p <= 20) else { return false };
+                t[open..].find(')').is_some_and(|close| has_year_bytes(t[open..open + close].as_bytes()))
+            }, &mut found);
+        }
     }
     let trig_passes: [(usize, &regex::Regex, Window, Family, bool); 6] = [
         (TRIG_CHICAGO_NO, re_static!(r"(?-u:\b)\d{1,4},[ \t]*[Nn]o\.?[ \t]+\d{1,4}[ \t]*\((?:19|20)\d{2}\)[ \t]*:[ \t]*\d{1,5}(?:[\u{2013}-]\d{1,5})?"), Window::Text(12, 36), (Authority::Journal, "article_grammar"), true),
@@ -1313,13 +1329,17 @@ pub(super) fn form_anchors(
             if anchor.start < py_prev { continue; }
             let word_end = anchor.start + bytes[anchor.start..].iter().take_while(|b| b.is_ascii_alphabetic()).count();
             let word = &value[anchor.start..word_end];
-            let treaty_like = matches!(word, "Statute" | "Convention" | "Treaty" | "Covenant" | "Charter" | "Protocol" | "Constitution");
+            let treaty_like = matches!(word, "Statute" | "Convention" | "Treaty" | "Covenant" | "Charter" | "Protocol" | "Constitution" | "Declaration");
             let look = if treaty_like { 96 } else { 12 };
             let after = &bytes[word_end..(word_end + look).min(bytes.len())];
-            if !after.contains(&b'(') && (treaty_like || !after.windows(2).any(|w| w == b"Ch")) { continue; }
+            let const_of_yr = word == "Constitution" && after.starts_with(b" of ");
+            if !const_of_yr && !after.contains(&b'(') && (treaty_like || !after.windows(2).any(|w| w == b"Ch")) { continue; }
             let w_end = crate::text::line_window_end(value, anchor.end, if treaty_like { 96 } else { 24 });
-            let tail_m = if treaty_like {
-                re_static!(r"^(?:Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10})?[ \t]+\((?:18|19|20)\d{2}\))")
+            let tail_m = if const_of_yr {
+                re_static!(r"^Constitution[ \t]+of[ \t]+(?:1[789]|20)\d{2}\b")
+                    .find(&value[anchor.start..w_end]).map(|m| (m.end(), true))
+            } else if treaty_like {
+                re_static!(r"^(?:Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution|Declaration)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10})?[ \t]+\((?:18|19|20)\d{2}\))")
                     .captures(&value[anchor.start..w_end])
                     .map(|c| (c.get(0).unwrap().end(), c.name("of").is_some()))
             } else {
