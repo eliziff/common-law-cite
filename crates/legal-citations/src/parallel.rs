@@ -61,81 +61,55 @@ pub fn group(text: &str, citations: &mut [Citation]) {
 }
 
 fn case_like(citation: &Citation) -> bool {
-    citation.form == Form::Full
-        && match citation.authority {
-            Authority::Case => true,
-            Authority::Unknown => matches!(
-                citation.format,
-                Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database)
-            ),
-            _ => false,
-        }
+    citation.form == Form::Full && match citation.authority {
+        Authority::Case => true,
+        Authority::Unknown => matches!(citation.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database)),
+        _ => false,
+    }
 }
 
 fn unstyled_report_like(citation: &Citation) -> bool {
-    citation.form == Form::Full
-        && citation.authority == Authority::Journal
-        && citation.style.is_none()
+    citation.form == Form::Full && citation.authority == Authority::Journal && citation.style.is_none()
         && citation.span.text.starts_with(['(', '['])
-        && citation.fields.reporter.as_deref().is_some_and(|surface| {
-            !surface.contains("Rev")
-                && !surface.contains("Law")
-                && !surface.contains("Jour")
-                && !registry::registry().any_journal_by_surface(surface, registry::Journal::verified)
-        })
+        && citation.fields.reporter.as_deref().is_some_and(|s| !s.contains("Rev") && !s.contains("Law") && !s.contains("Jour")
+            && !registry::registry().any_journal_by_surface(s, registry::Journal::verified))
 }
 
 fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
-    if !case_like(previous) || (!case_like(current) && !(unstyled_report_like(current) && (previous.style.is_some() || previous.parallel_group.is_some()))) {
-        return false;
-    }
-    if current.style.is_some() || current.signal.is_some() {
+    let styled_prev = previous.style.is_some() || previous.parallel_group.is_some();
+    if !case_like(previous) || (!case_like(current) && !(unstyled_report_like(current) && styled_prev))
+        || current.style.is_some() || current.signal.is_some()
+    {
         return false;
     }
     let start = current.full_span.start;
-    // A shared trailing court/date extends the first full span across its
-    // parallels. Compare the core and its own locators, while still excluding
-    // citations nested inside an explanatory parenthetical.
+    // A shared trailing court/date extends the first full span across its parallels; compare the core
+    // and its own locators while excluding citations nested inside an explanatory parenthetical.
     let end = if previous.full_span.end > start {
-        if previous.parentheticals.iter().any(|part|
-            part.span.start <= current.span.start && current.span.start < part.span.end) {
+        if previous.parentheticals.iter().any(|p| p.span.start <= current.span.start && current.span.start < p.span.end) {
             return false;
         }
-        previous.pinpoints.iter().map(|pin| pin.span.end)
-            .chain(previous.parentheticals.iter().map(|part| part.span.end))
-            .filter(|end| *end <= start).max().unwrap_or(previous.span.end)
-            .max(previous.span.end)
+        previous.pinpoints.iter().map(|p| p.span.end).chain(previous.parentheticals.iter().map(|p| p.span.end))
+            .filter(|&e| e <= start).max().unwrap_or(previous.span.end).max(previous.span.end)
     } else { previous.full_span.end };
-    if start < end {
-        return false;
-    }
-    let Some(gap) = text.get(end..start) else {
-        return false;
-    };
+    let Some(gap) = (start >= end).then(|| text.get(end..start)).flatten() else { return false };
     let gap_ok = if gap.chars().all(|c| c == ',' || c.is_whitespace()) {
-        // Comma-separated (`2015 SCC 5, [2015] 1 SCR 331`) or same-line space-separated parallel.
-        gap.contains(',')
-            || previous.full_span.text.trim_end().ends_with(',')
-            || (!gap.contains('\n') && (previous.style.is_some() || previous.parallel_group.is_some() || previous.format != current.format))
+        gap.contains(',') || previous.full_span.text.trim_end().ends_with(',')
+            || (!gap.contains('\n') && (styled_prev || previous.format != current.format))
     } else if crate::text::has_blank_line(gap) {
         false
     } else {
-        // Semicolon (`FCAFC 272; 135 FCR`), colon (`INSC 496 : 6 SCC 162`), equals (`AIR 2005 SC 1 = (2005) 3 SCC 1`),
-        // slash, or parenthesized/bracketed parallel (`(1860) 2 El & El 695 [121 ER 261]`).
+        // Semicolon (`FCAFC 272; 135 FCR`), colon, equals, slash, or parenthesized/bracketed parallel.
         let enclosed = |open: &str, close: char| {
             let trimmed = gap.trim();
             let opens_ok = trimmed == open
-                || (open == "["
-                    && trimmed.ends_with('[')
-                    && trimmed[..trimmed.len() - 1].trim().len() <= 40
+                || (open == "[" && trimmed.ends_with('[') && trimmed[..trimmed.len() - 1].trim().len() <= 40
                     && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
             opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
         };
-        ((previous.style.is_some() || previous.parallel_group.is_some())
-            && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';') && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
-            || gap.chars().all(|c| c == ':' || c.is_whitespace())
-            || gap.chars().all(|c| c == '/' || c.is_whitespace())
-            || gap.chars().all(|c| c == '=' || c.is_whitespace())
+        (styled_prev && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';')
+                && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
+            || [':', '/', '='].into_iter().any(|sep| gap.chars().all(|c| c == sep || c.is_whitespace()))
             || enclosed("(", ')')
             || enclosed("[", ']')
     };
@@ -146,128 +120,77 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if left.is_ambiguous() || right.is_ambiguous() { return true; }
     if let (Some(ls), Some(rs)) = (left.explicit_short_name.as_deref(), right.explicit_short_name.as_deref()) {
-        if fold(ls) != fold(rs) {
-            return true;
-        }
+        if fold(ls) != fold(rs) { return true; }
     }
     let keys = [key::identity(left), key::identity(right)];
-    // Evidence-backed aliases can contradict a printed parallel even when
-    // the two members use different reporters and have no written courts.
-    fn canonical<'a>(citation: &'a Citation, key: Option<&'a str>) -> Option<&'a str> {
-        citation.alias.as_ref().map(|target| target.key.as_str()).or(key.filter(|_| citation.format == Some(Format::Neutral)))
+    fn canonical<'a>(c: &'a Citation, k: Option<&'a str>) -> Option<&'a str> {
+        c.alias.as_ref().map(|t| t.key.as_str()).or(k.filter(|_| c.format == Some(Format::Neutral)))
     }
-    fn neutral_division_compatible(left: &Citation, right: &Citation) -> bool {
-        if left.format != Some(Format::Neutral) || right.format != Some(Format::Neutral) { return false; }
-        let (Some(ly), Some(ry), Some(ln), Some(rn)) = (
-            left.fields.year.as_deref(), right.fields.year.as_deref(),
-            left.fields.number.as_deref(), right.fields.number.as_deref(),
-        ) else { return false };
-        if ly != ry || ln != rn { return false; }
-        let (Some(lc), Some(rc)) = (left.court.as_ref().map(|c| c.id.as_str()), right.court.as_ref().map(|c| c.id.as_str())) else { return false };
-        lc.strip_prefix(rc).is_some_and(|r| r.starts_with('-')) || rc.strip_prefix(lc).is_some_and(|r| r.starts_with('-'))
-    }
-    let same_neutral_parent = neutral_division_compatible(left, right);
+    let same_neutral_parent = left.format == Some(Format::Neutral) && right.format == Some(Format::Neutral)
+        && left.fields.year.is_some() && left.fields.year == right.fields.year
+        && left.fields.number.is_some() && left.fields.number == right.fields.number
+        && matches!((left.court.as_ref().map(|c| c.id.as_str()), right.court.as_ref().map(|c| c.id.as_str())),
+            (Some(lc), Some(rc)) if lc.strip_prefix(rc).is_some_and(|r| r.starts_with('-')) || rc.strip_prefix(lc).is_some_and(|r| r.starts_with('-')));
+    let reg = registry::registry();
     if !same_neutral_parent {
-        if let (Some(left), Some(right)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
-            if left != right { return true; }
+        if let (Some(l), Some(r)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
+            if l != r { return true; }
         }
         // A decision has one neutral citation and one CanLII identifier.
         if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
-            let identity = |citation: &Citation, key: Option<&str>| key.map(str::to_owned).unwrap_or_else(||
-                format!("{:?}:{:?}:{:?}", citation.fields.year, citation.fields.series, citation.fields.number));
-            if identity(left, keys[0]) != identity(right, keys[1]) {
-                return true;
-            }
+            let id = |c: &Citation, k: Option<&str>| k.map(str::to_owned)
+                .unwrap_or_else(|| format!("{:?}:{:?}:{:?}", c.fields.year, c.fields.series, c.fields.number));
+            if id(left, keys[0]) != id(right, keys[1]) { return true; }
         }
-    }
-    let reg = registry::registry();
-    fn explicit_or_reporter_courts<'a>(citation: &'a Citation, reg: &registry::Registry) -> (Option<&'a str>, Option<registry::StrSlice>) {
-        if let Some(court) = &citation.court {
-            return (Some(court.id.as_str()), None);
+        fn courts_of<'a>(c: &'a Citation, reg: &registry::Registry) -> (Option<&'a str>, Option<registry::StrSlice>) {
+            if let Some(court) = &c.court { return (Some(court.id.as_str()), None); }
+            let cs = key::selected_reporter(c, reg).map(|(r, _)| r)
+                .or_else(|| c.fields.reporter_id.as_deref().and_then(|id| reg.reporter(id)))
+                .map(|r| r.courts()).filter(|cs| !cs.is_empty());
+            (None, cs)
         }
-        let courts = key::selected_reporter(citation, reg)
-            .map(|(rep, _)| rep)
-            .or_else(|| citation.fields.reporter_id.as_deref().and_then(|id| reg.reporter(id)))
-            .map(|rep| rep.courts())
-            .filter(|courts| !courts.is_empty());
-        (None, courts)
-    }
-    if !same_neutral_parent {
-        match (explicit_or_reporter_courts(left, reg), explicit_or_reporter_courts(right, reg)) {
+        match (courts_of(left, reg), courts_of(right, reg)) {
             ((Some(lc), _), (Some(rc), _)) if lc != rc => return true,
-            ((Some(lc), _), (None, Some(rc_list))) if !rc_list.iter().any(|rc| rc == lc) => return true,
-            ((None, Some(lc_list)), (Some(rc), _)) if !lc_list.iter().any(|lc| lc == rc) => return true,
-            ((None, Some(lc_list)), (None, Some(rc_list)))
-                if !lc_list.iter().any(|lc| rc_list.iter().any(|rc| rc == lc)) =>
-            {
-                return true;
-            }
+            ((Some(lc), _), (None, Some(rcs))) if !rcs.iter().any(|rc| rc == lc) => return true,
+            ((None, Some(lcs)), (Some(rc), _)) if !lcs.iter().any(|lc| lc == rc) => return true,
+            ((None, Some(lcs)), (None, Some(rcs))) if !lcs.iter().any(|lc| rcs.iter().any(|rc| rc == lc)) => return true,
             _ => {}
         }
     }
     if left.court.is_none() || right.court.is_none() {
-        fn span_court_tag(c: &Citation) -> Option<&str> {
+        fn span_court(c: &Citation) -> Option<&str> {
             crate::resolve::explicit_court_tag(&c.span.text)
                 .or_else(|| crate::resolve::parenthetical_court_abbrev(&c.span.text))
                 .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|ct| (2..=6).contains(&ct.len()) && ct.bytes().all(|b| b.is_ascii_uppercase())))
         }
-        if let (Some(lt), Some(rt)) = (span_court_tag(left), span_court_tag(right)) {
+        if let (Some(lt), Some(rt)) = (span_court(left), span_court(right)) {
             let compat = |g: &str, f: &str| matches!(g, "CA" | "HC" | "FC" | "SC") && (f.ends_with(g) || f.starts_with(g));
-            if !lt.eq_ignore_ascii_case(rt) && !compat(lt, rt) && !compat(rt, lt) {
-                return true;
-            }
+            if !lt.eq_ignore_ascii_case(rt) && !compat(lt, rt) && !compat(rt, lt) { return true; }
         }
     }
-    fn us_court_tier(citation: &Citation) -> Option<u8> {
-        if citation.court.as_ref().is_some_and(|c| c.id == "scotus") {
-            return Some(3);
-        }
-        match citation.fields.reporter_id.as_deref() {
+    let us_tier = |c: &Citation| if c.court.as_ref().is_some_and(|c| c.id == "scotus") { Some(3u8) } else {
+        match c.fields.reporter_id.as_deref() {
             Some("us" | "s-ct" | "l-ed") => Some(3),
             Some("f-2d" | "f-3d" | "f-4th" | "f-appx") => Some(2),
             Some("f-supp" | "b-r" | "fed-cl") => Some(1),
             _ => None,
         }
-    }
-    if let (Some(lt), Some(rt)) = (us_court_tier(left), us_court_tier(right)) {
-        if lt != rt {
-            return true;
-        }
-    }
-    let reporter = |citation: &Citation| {
-        citation
-            .fields
-            .reporter_canonical
-            .as_deref()
-            .or(citation.fields.reporter.as_deref())
-            .map(fold)
     };
-    // Two cites to one reporter name one decision only at one volume and page, in one of its editions, with one key.
+    if let (Some(lt), Some(rt)) = (us_tier(left), us_tier(right)) { if lt != rt { return true; } }
+    let reporter = |c: &Citation| c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()).map(fold);
+    // Two cites to one reporter name one decision only at one volume and page, in one edition, with one key.
     if left.format == Some(Format::Reporter) && right.format == Some(Format::Reporter)
         && reporter(left).is_some() && reporter(left) == reporter(right)
     {
         if left.fields.volume != right.fields.volume || left.fields.page != right.fields.page
-            || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some()
-                && left.fields.reporter_id != right.fields.reporter_id) {
-            return true;
-        }
-        if let [Some(left), Some(right)] = &keys {
-            if left != right { return true; }
-        }
-    }
-    let year = |citation: &Citation| {
-        citation
-            .fields
-            .year
-            .as_deref()
-            .and_then(|year| year.trim_matches(|c: char| !c.is_ascii_digit()).parse::<i32>().ok())
-    };
-    if let (Some(left_year), Some(right_year)) = (year(left), year(right)) {
-        if (left_year - right_year).abs() > 2 {
+            || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some() && left.fields.reporter_id != right.fields.reporter_id)
+            || matches!(&keys, [Some(l), Some(r)] if l != r)
+        {
             return true;
         }
     }
-    false
+    let year = |c: &Citation| c.fields.year.as_deref().and_then(|y| y.trim_matches(|ch: char| !ch.is_ascii_digit()).parse::<i32>().ok());
+    matches!((year(left), year(right)), (Some(l), Some(r)) if (l - r).abs() > 2)
 }
 
 fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
@@ -275,57 +198,38 @@ fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
     if crate::metadata::parenthetical_date(last).is_some() {
         let end = last.full_span.end;
         let first = &mut citations[members[0]];
-        if end > first.full_span.end {
-            first.full_span = crate::find::span(text, first.full_span.start..end);
-        }
+        if end > first.full_span.end { first.full_span = crate::find::span(text, first.full_span.start..end); }
     }
     let first = &citations[members[0]];
-    let parties = first.parties.clone();
-    let style = first.style.clone();
-    let short_name = first.short_name.clone();
-    let explicit_short_name = first.explicit_short_name.clone();
+    let (parties, style, short_name, explicit_short_name) = (
+        first.parties.clone(), first.style.clone(), first.short_name.clone(), first.explicit_short_name.clone(),
+    );
     let court = members.iter().find_map(|&at| citations[at].court.clone());
     let jurisdiction = members.iter().find_map(|&at| citations[at].jurisdiction.clone());
     let year = members.iter().find_map(|&at| citations[at].fields.year.clone());
     let year_number = members.iter().find_map(|&at| citations[at].fields.year.as_ref().map(|_| citations[at].fields.year_number)).flatten();
-    fn fill<T: Clone>(slot: &mut Option<T>, src: &Option<T>) {
-        if slot.is_none() { slot.clone_from(src); }
-    }
+    fn fill<T: Clone>(slot: &mut Option<T>, src: &Option<T>) { if slot.is_none() { slot.clone_from(src); } }
     for (rank, &at) in members.iter().enumerate() {
-        let member = &mut citations[at];
-        fill(&mut member.court, &court);
-        fill(&mut member.jurisdiction, &jurisdiction);
-        if member.fields.year.is_none() {
-            member.fields.year.clone_from(&year);
-            member.fields.year_number = year_number;
-        }
+        let m = &mut citations[at];
+        fill(&mut m.court, &court);
+        fill(&mut m.jurisdiction, &jurisdiction);
+        if m.fields.year.is_none() { m.fields.year.clone_from(&year); m.fields.year_number = year_number; }
         if rank == 0 { continue; }
-        if member.authority == Authority::Journal {
-            member.authority = Authority::Case;
-            if member.format == Some(Format::Publication) {
-                member.format = Some(Format::Reporter);
-            }
+        if m.authority == Authority::Journal {
+            m.authority = Authority::Case;
+            if m.format == Some(Format::Publication) { m.format = Some(Format::Reporter); }
         }
-        fill(&mut member.parties, &parties);
-        fill(&mut member.style, &style);
-        fill(&mut member.short_name, &short_name);
-        fill(&mut member.explicit_short_name, &explicit_short_name);
+        fill(&mut m.parties, &parties);
+        fill(&mut m.style, &style);
+        fill(&mut m.short_name, &short_name);
+        fill(&mut m.explicit_short_name, &explicit_short_name);
     }
 }
 
-/// Indices of the members of parallel group `group` (the group's first
-/// index), in document order. A citation outside any group is its own group.
+/// Indices of the members of parallel group `group`, in document order. A citation outside any group is its own group.
 pub fn members(citations: &[Citation], group: usize) -> Vec<usize> {
-    let members = citations
-        .iter()
-        .filter(|citation| citation.parallel_group == Some(group))
-        .map(|citation| citation.index)
-        .collect::<Vec<_>>();
-    if members.is_empty() {
-        vec![group]
-    } else {
-        members
-    }
+    let ms: Vec<_> = citations.iter().filter(|c| c.parallel_group == Some(group)).map(|c| c.index).collect();
+    if ms.is_empty() { vec![group] } else { ms }
 }
 
 /// How strongly a consumer should prefer this citation within its group:

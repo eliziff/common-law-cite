@@ -1605,24 +1605,15 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// Resolve a bare provision (`s. 24(2)`, `section 172`) by exact root-section continuation in
     /// the same paragraph, or unique cross-paragraph specific-root affinity (`>= 25` or dotted).
-    fn resolve_bare_provision_by_root(
-        &self,
-        position: usize,
-        pin_kind: Option<PinpointKind>,
-        fits: &impl Fn(usize) -> bool,
-    ) -> Option<(usize, &'static str)> {
+    fn resolve_bare_provision_by_root(&self, position: usize, pin_kind: Option<PinpointKind>, fits: &impl Fn(usize) -> bool) -> Option<(usize, &'static str)> {
         let citation = &self.citations[position];
         let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key).collect();
         if ref_roots.is_empty() { return None; }
         let has_specific_root = ref_roots.iter().any(|(_, r)| {
-            let lead_len = r.bytes().take_while(u8::is_ascii_digit).count();
-            r.contains('.') || r[..lead_len].parse::<u32>().is_ok_and(|n| n >= 25)
+            let lead = r.bytes().take_while(u8::is_ascii_digit).count();
+            r.contains('.') || r[..lead].parse::<u32>().is_ok_and(|n| n >= 25)
         });
-        let (mut same_para, mut doc_roots, mut doc_latest) = (
-            std::collections::BTreeSet::new(),
-            std::collections::BTreeSet::new(),
-            0usize,
-        );
+        let (mut same_para, mut doc_roots, mut doc_latest) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new(), 0usize);
         for key in &ref_roots {
             let Some(entries) = self.done_leg_by_root.get(key) else { continue };
             for &(other, auth_pos, is_bare) in entries {
@@ -1630,9 +1621,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 let other_end = cite_end(&self.citations[other]);
                 if other_end > citation.span.start { continue; }
                 let auth = self.full_authority[auth_pos];
-                if self.local_preceding(position, other, 1_200, true) {
-                    same_para.insert(auth);
-                }
+                if self.local_preceding(position, other, 1_200, true) { same_para.insert(auth); }
                 if has_specific_root && self.citations[auth_pos].authority != Authority::CourtRule {
                     doc_roots.insert(auth);
                     doc_latest = doc_latest.max(other_end);
@@ -1645,10 +1634,7 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         if doc_roots.len() == 1 && citation.span.start.saturating_sub(doc_latest) <= 2_500 {
             let only = *doc_roots.iter().next().unwrap();
-            if (self.linking.principal_statute
-                || !self.has_named_statute_in(doc_latest, citation.span.start, pin_kind, None, &[], Some(only)))
-                && fits(only)
-            {
+            if (self.linking.principal_statute || !self.has_named_statute_in(doc_latest, citation.span.start, pin_kind, None, &[], Some(only))) && fits(only) {
                 return Some((only, "bare_provision_root_affinity"));
             }
         }
@@ -1658,21 +1644,15 @@ impl<'a, 't> Resolver<'a, 't> {
     /// True when a bare generic alias ("s 6(1) of the Act") repeats the exact provision root
     /// of a different statute just cited in the same paragraph that `auth` never cited.
     fn generic_alias_superseded_by_root(&self, citation: &Citation, auth: usize) -> bool {
-        let Some(root) = citation.pinpoints.first().and_then(provision_root_key) else { return false };
-        let Some(entries) = self.done_leg_by_root.get(&root) else { return false };
-        if entries.iter().any(|&(pos, auth_pos, _)| {
-            self.full_authority[auth_pos] == auth && self.citations[pos].span.start < citation.span.start
-        }) {
+        let Some(entries) = citation.pinpoints.first().and_then(provision_root_key).and_then(|r| self.done_leg_by_root.get(&r)) else { return false };
+        if entries.iter().any(|&(pos, auth_pos, _)| self.full_authority[auth_pos] == auth && self.citations[pos].span.start < citation.span.start) {
             return false;
         }
         let auth_latest = self.authority_members.get(&auth).into_iter().flatten()
-            .filter(|&&pos| self.citations[pos].span.start < citation.span.start)
-            .map(|&pos| self.citations[pos].span.end).max().unwrap_or(0);
+            .filter(|&&pos| self.citations[pos].span.start < citation.span.start).map(|&pos| self.citations[pos].span.end).max().unwrap_or(0);
         entries.iter().rev().any(|&(other, auth_pos, _)| {
             let c = &self.citations[other];
-            self.full_authority[auth_pos] != auth
-                && c.span.start > auth_latest
-                && c.span.end < citation.span.start
+            self.full_authority[auth_pos] != auth && c.span.start > auth_latest && c.span.end < citation.span.start
                 && citation.span.start.saturating_sub(c.span.end) <= 1_000
                 && self.text.and_then(|t| t.get(c.span.end..citation.span.start)).is_none_or(|b| !crate::text::has_blank_line(b))
         })
@@ -1682,63 +1662,41 @@ impl<'a, 't> Resolver<'a, 't> {
     #[inline]
     fn legislation_auth_pos(&self, other: usize) -> Option<usize> {
         let c = &self.citations[other];
-        if c.form == Form::Full && c.authority.is_legislation() {
-            Some(other)
-        } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
+        if c.form == Form::Full && c.authority.is_legislation() { Some(other) }
+        else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
             self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
-        } else {
-            None
-        }
+        } else { None }
     }
 
-    /// Strictly unique compatible statute in the current paragraph (from the last blank line up to
-    /// `position`), provided the most recent mention of it is within `max_gap` bytes and no other
-    /// compatible statute name appears anywhere in the current paragraph.
     fn unique_paragraph_legislation(&self, position: usize, max_gap: usize, fits: impl Fn(usize) -> bool) -> Option<usize> {
         self.local_legislation(position, max_gap, true, true, true, true, fits)
     }
 
-    fn local_legislation(
-        &self,
-        position: usize,
-        max_gap: usize,
-        no_blank: bool,
-        skip_bare: bool,
-        require_unique: bool,
-        whole_paragraph: bool,
-        fits: impl Fn(usize) -> bool,
-    ) -> Option<usize> {
+    fn local_legislation(&self, position: usize, max_gap: usize, no_blank: bool, skip_bare: bool, require_unique: bool, whole_paragraph: bool, fits: impl Fn(usize) -> bool) -> Option<usize> {
         let citation = &self.citations[position];
         let my_note = self.note_of.get(position).copied().flatten();
         let para_start = if whole_paragraph && my_note.is_none() {
             self.text.and_then(|t| t.get(..citation.span.start)).and_then(crate::text::rfind_blank_line_end).unwrap_or(0)
         } else { 0 };
-        let mut seen = std::collections::BTreeSet::new();
-        let mut best: Option<(usize, usize)> = None;
+        let (mut seen, mut best) = (std::collections::BTreeSet::new(), None::<(usize, usize)>);
         for &other in self.done_leg_refs.iter().rev() {
             if other == position || (skip_bare && is_bare_ref(&self.citations[other])) { continue; }
             let other_end = cite_end(&self.citations[other]);
             if whole_paragraph {
-                if self.note_of.get(other).copied().flatten() != my_note
-                    || other_end > citation.span.start || self.citations[other].span.start < para_start
-                { continue; }
-            } else if !self.local_preceding(position, other, max_gap, no_blank) {
-                continue;
-            }
+                if self.note_of.get(other).copied().flatten() != my_note || other_end > citation.span.start || self.citations[other].span.start < para_start { continue; }
+            } else if !self.local_preceding(position, other, max_gap, no_blank) { continue; }
             let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
             let auth = self.full_authority[auth_pos];
             if !whole_paragraph && !fits(auth) { continue; }
             if require_unique { seen.insert(auth); }
             if whole_paragraph && seen.len() > 1 { return None; }
-            if best.is_none_or(|(prev_end, _)| other_end > prev_end) {
-                best = Some((other_end, auth));
-            }
+            if best.is_none_or(|(prev_end, _)| other_end > prev_end) { best = Some((other_end, auth)); }
         }
         let (other_end, auth) = best?;
-        if (require_unique && seen.len() != 1) || (whole_paragraph && (citation.span.start.saturating_sub(other_end) > max_gap || !fits(auth))) {
-            return None;
-        }
-        if whole_paragraph && self.has_named_statute_in(para_start, citation.span.start, citation.pinpoints.first().map(|p| p.kind), None, &[], Some(auth)) {
+        if (require_unique && seen.len() != 1)
+            || (whole_paragraph && (citation.span.start.saturating_sub(other_end) > max_gap || !fits(auth)
+                || self.has_named_statute_in(para_start, citation.span.start, citation.pinpoints.first().map(|p| p.kind), None, &[], Some(auth))))
+        {
             return None;
         }
         Some(auth)
@@ -1747,19 +1705,16 @@ impl<'a, 't> Resolver<'a, 't> {
     fn legislation_fits(&self, reference: &Citation, candidate_pos: usize) -> bool {
         let candidate = &self.citations[candidate_pos];
         let is_bare_act = has_reason(reference, "bare_act_reference")
-            || (has_reason(reference, "pre_of_named_source")
-                && reference.style.as_ref().is_some_and(|s| !s.text.trim().contains(char::is_whitespace)));
+            || (has_reason(reference, "pre_of_named_source") && reference.style.as_ref().is_some_and(|s| !s.text.trim().contains(char::is_whitespace)));
         if !is_bare_act && !has_reason(reference, "bare_provision_reference") { return true; }
         if is_bare_act {
-            let Some(raw_noun) = reference.style.as_ref().map_or(reference.span.text.as_str(), |s| s.text.as_str())
-                .split_whitespace().last() else { return true };
+            let Some(raw_noun) = reference.style.as_ref().map_or(reference.span.text.as_str(), |s| s.text.as_str()).split_whitespace().last() else { return true };
             let noun = raw_noun.trim_end_matches(|c: char| !c.is_alphabetic());
             let mut buf = [0u8; 16];
             let Some(slot) = buf.get_mut(..noun.len()) else { return true };
             slot.copy_from_slice(noun.as_bytes());
             slot.make_ascii_lowercase();
-            let lower = std::str::from_utf8(slot).unwrap_or("");
-            return candidate_matches_leg_noun(candidate, lower, false).unwrap_or(true);
+            return candidate_matches_leg_noun(candidate, std::str::from_utf8(slot).unwrap_or(""), false).unwrap_or(true);
         }
         if reference.span.text.trim_start().get(..3).is_some_and(|h| h.eq_ignore_ascii_case("reg"))
             && !candidate_matches_leg_noun(candidate, "regulation", false).unwrap_or(false)
@@ -1771,21 +1726,15 @@ impl<'a, 't> Resolver<'a, 't> {
 
     pub(super) fn authority_words_contains(&self, auth: usize, lower_word: &str) -> bool {
         let mut cache = self.authority_words_cache.borrow_mut();
-        let set = cache.entry(auth).or_insert_with(|| {
+        cache.entry(auth).or_insert_with(|| {
             let fallback_pos = self.position_of(auth);
-            let members = self.authority_members.get(&auth).map(Vec::as_slice)
-                .unwrap_or_else(|| fallback_pos.as_slice());
-            members.iter()
-                .flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
+            let members = self.authority_members.get(&auth).map(Vec::as_slice).unwrap_or_else(|| fallback_pos.as_slice());
+            members.iter().flat_map(|&pos| [self.citations[pos].style.as_ref().map(|s| s.text.as_str()), Some(self.citations[pos].span.text.as_str())])
                 .flatten().flat_map(words).collect()
-        });
-        set.contains(lower_word)
+        }).contains(lower_word)
     }
 
-    fn has_named_statute_in(
-        &self, start_pos: usize, end_pos: usize, pin_kind: Option<PinpointKind>,
-        ref_noun: Option<&str>, only_spans: &[(usize, usize)], only_auth: Option<usize>,
-    ) -> bool {
+    fn has_named_statute_in(&self, start_pos: usize, end_pos: usize, pin_kind: Option<PinpointKind>, ref_noun: Option<&str>, only_spans: &[(usize, usize)], only_auth: Option<usize>) -> bool {
         if self.text.is_none() || start_pos >= end_pos { return false; }
         let entries = self.prior_statute_words.get_or_init(|| self.text.map(index_prior_statute_words).unwrap_or_default());
         if entries.is_empty() { return false; }
@@ -1798,23 +1747,11 @@ impl<'a, 't> Resolver<'a, 't> {
         })
     }
 
-    /// Whether text before `before_pos` (outside occurrences belonging to `only`) names a
-    /// compatible statute whose core title does not match `only` — preventing bare "the Act" from
-    /// hijacking a different statute whose own introduction lacked a year.
-    fn has_prior_conflicting_statute(
-        &self,
-        only: usize,
-        before_pos: usize,
-        pin_kind: Option<PinpointKind>,
-        ref_noun: Option<&str>,
-    ) -> bool {
+    fn has_prior_conflicting_statute(&self, only: usize, before_pos: usize, pin_kind: Option<PinpointKind>, ref_noun: Option<&str>) -> bool {
         if self.text.is_none() { return false; }
-        let only_spans: Vec<(usize, usize)> = self.authority_positions.get(&only).into_iter().flatten().copied()
-            .chain(self.position_of(only))
-            .map(|idx| &self.citations[idx])
-            .filter(|c| !self.in_authority_list.contains(&c.index))
-            .map(|c| (c.full_span.start.min(c.span.start), cite_end(c)))
-            .collect();
+        let only_spans: Vec<_> = self.authority_positions.get(&only).into_iter().flatten().copied().chain(self.position_of(only))
+            .map(|idx| &self.citations[idx]).filter(|c| !self.in_authority_list.contains(&c.index))
+            .map(|c| (c.full_span.start.min(c.span.start), cite_end(c))).collect();
         self.has_named_statute_in(0, before_pos, pin_kind, ref_noun, &only_spans, Some(only))
     }
 }
@@ -1895,22 +1832,8 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
         return Some(trimmed.to_ascii_lowercase());
     }
     let mut ws = names::words(trimmed);
-    while ws.len() >= 3
-        && matches!(
-            ws.last().map(String::as_str),
-            Some("cth" | "can" | "uk" | "us" | "au" | "za" | "my" | "in" | "ke" | "ng" | "ph"
-                | "scot" | "wales" | "eng" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt"
-                | "nz" | "imp" | "ire" | "hk" | "sg")
-        )
-    {
-        ws.pop();
-    }
-    if ws.len() >= 3
-        && ws.last().is_some_and(|w| w.len() == 4 && w.bytes().all(|b| b.is_ascii_digit()))
-        && ws[ws.len() - 2] == "of"
-    {
-        ws.remove(ws.len() - 2);
-    }
+    authorities::strip_trailing_jurisdiction(&mut ws);
+    authorities::strip_of_before_year(&mut ws, 0);
     if ws.len() < 2 { return None; }
     // Subdivision phrases ("Sixth Schedule to the Constitution", "Chapter XXI of the Sanitation Code",
     // "Part IV of the Act") locate a part of another instrument rather than naming a distinct statute.
@@ -2208,58 +2131,30 @@ fn instrument_title(c: &Citation) -> Option<&str> {
 /// Repeated instrument names become references. An unstyled pinpoint to a
 /// previously cited report or neutral citation becomes a short case citation.
 /// A table of authorities cannot introduce either.
-pub(crate) fn classify_repeated_citations(
-    citations: &mut [Citation],
-    authority_list: &[std::ops::Range<usize>],
-) {
-    let mut seen: std::collections::HashSet<(String, String, String)> = std::collections::HashSet::new();
-    let mut instruments = std::collections::HashSet::new();
+pub(crate) fn classify_repeated_citations(citations: &mut [Citation], authority_list: &[std::ops::Range<usize>]) {
+    let (mut seen, mut instruments) = (std::collections::HashSet::<(String, String, String)>::new(), std::collections::HashSet::new());
     for c in citations.iter_mut() {
-        if c.form != Form::Full
-            || c.authority != Authority::Case && c.fields.instrument_title.is_none()
+        if c.form != Form::Full || (c.authority != Authority::Case && c.fields.instrument_title.is_none())
             || authority_list.iter().any(|r| r.contains(&c.span.start))
         {
             continue;
         }
         if let Some(title) = instrument_title(c) {
-            if instruments.contains(title) {
-                c.form = Form::Reference;
-            } else {
-                instruments.insert(title.to_owned());
-            }
+            if !instruments.insert(title.to_owned()) { c.form = Form::Reference; }
             continue;
         }
         let key = match c.format {
-            Some(crate::model::Format::Reporter) => {
-                let (Some(vol), Some(rep), Some(page)) = (
-                    c.fields.volume.as_deref(),
-                    c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()),
-                    c.fields.page.as_deref(),
-                ) else {
-                    continue;
-                };
-                (vol.to_owned(), rep.to_ascii_lowercase(), page.to_owned())
+            Some(Format::Reporter) => {
+                let (Some(v), Some(r), Some(p)) = (c.fields.volume.as_deref(), c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()), c.fields.page.as_deref()) else { continue };
+                (v.to_owned(), r.to_ascii_lowercase(), p.to_owned())
             }
-            Some(crate::model::Format::Neutral) => {
-                let (Some(year), Some(court), Some(num)) = (
-                    c.fields.year.as_deref(),
-                    c.court
-                        .as_ref()
-                        .map(|court| court.id.as_str())
-                        .or(c.fields.reporter.as_deref()),
-                    c.fields.number.as_deref().or(c.fields.page.as_deref()),
-                ) else {
-                    continue;
-                };
-                (year.to_owned(), court.to_ascii_lowercase(), num.to_owned())
+            Some(Format::Neutral) => {
+                let (Some(y), Some(ct), Some(n)) = (c.fields.year.as_deref(), c.court.as_ref().map(|ct| ct.id.as_str()).or(c.fields.reporter.as_deref()), c.fields.number.as_deref().or(c.fields.page.as_deref())) else { continue };
+                (y.to_owned(), ct.to_ascii_lowercase(), n.to_owned())
             }
             _ => continue,
         };
-        let explicit_at = c
-            .fields
-            .pin_cite
-            .as_ref()
-            .is_some_and(|pin| pin.text.trim_start().to_ascii_lowercase().starts_with("at "));
+        let explicit_at = c.fields.pin_cite.as_ref().is_some_and(|p| p.text.trim_start().get(..3).is_some_and(|h| h.eq_ignore_ascii_case("at ")));
         if c.style.is_none() && !c.pinpoints.is_empty() && !explicit_at && seen.contains(&key) {
             c.form = Form::Short;
         } else {
