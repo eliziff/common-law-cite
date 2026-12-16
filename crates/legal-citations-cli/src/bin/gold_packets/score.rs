@@ -155,6 +155,9 @@ struct ScoreReport {
     lookup: lookup::Report,
     by_shape: BTreeMap<String, RoleRecallStats>,
     by_authority_type: BTreeMap<String, RoleRecallStats>,
+    overlap_by_authority_type: BTreeMap<String, RoleRecallStats>,
+    overlap_full_by_authority_type: BTreeMap<String, RoleRecallStats>,
+    overlap_cited_by_authority_type: BTreeMap<String, RoleRecallStats>,
     style: SpanFieldStats,
     cite: SpanFieldStats,
     pinpoint: SpanFieldStats,
@@ -480,6 +483,9 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
     let mut results = BTreeMap::new();
     let (mut gold, mut pred, mut matched, mut overlap_matched) = (0, 0, 0, 0);
     let mut by_type = BTreeMap::new();
+    let mut ov_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
+    let mut ov_full_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
+    let mut ov_cited_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
     let mut recall_by_quotation = ByQuotation::<CitationRecall>::default();
     let mut resolution_overall = ResolutionStats::default();
     let mut resolution_by_quotation = ByQuotation::<ResolutionStats>::default();
@@ -541,7 +547,7 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
         unaligned_links += links;
         pred += row.predictions.len();
         matched += pairs.iter().flatten().count();
-        overlap_matched += overlap_tp_spans(
+        let ov_hits = overlap_hits_spans(
             &doc.mentions,
             row.predictions.iter().filter_map(|p| {
                 [p.name, p.cite, p.pin, p.short, p.reporter, p.reference]
@@ -550,15 +556,22 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
                     .reduce(|(as_, ae), (s, e)| (as_.min(s), ae.max(e)))
             }),
         );
-        for (gi, m) in occurrences(&doc.mentions) {
+        overlap_matched += ov_hits.iter().filter(|&&h| h).count();
+        for ((gi, m), hit) in occurrences(&doc.mentions).zip(ov_hits) {
             let pair = pairs[gi];
             recall_by_quotation.for_mention(m).add(m, pair.is_some());
             gold += 1;
-            let counts = by_type
-                .entry(authority_type_label(&doc, m).to_owned())
-                .or_insert([0usize; 2]);
+            let ty = authority_type_label(&doc, m).to_owned();
+            let counts = by_type.entry(ty.clone()).or_insert([0usize; 2]);
             counts[0] += 1;
             counts[1] += usize::from(pair.is_some());
+            ov_by_type.entry(ty.clone()).or_default().add(hit);
+            if m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+                ov_full_by_type.entry(ty.clone()).or_default().add(hit);
+            }
+            if m.cite.is_some() {
+                ov_cited_by_type.entry(ty).or_default().add(hit);
+            }
         }
         results.insert(
             row.doc,
@@ -578,6 +591,9 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
             "detection_overlap": detection_stats(count, gold, pred, overlap_matched),
             "recall_by_quotation": recall_by_quotation,
             "gold_exact_by_type": by_type,
+            "overlap_by_authority_type": ov_by_type,
+            "overlap_full_by_authority_type": ov_full_by_type,
+            "overlap_cited_by_authority_type": ov_cited_by_type,
             "resolution_overall": resolution_overall,
             "resolution_by_quotation": resolution_by_quotation,
             "resolution_by_reference_fields": resolution_by_reference_fields,
@@ -588,14 +604,13 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-fn overlap_tp(ms: &[Mention], preds: &[Citation]) -> usize {
-    overlap_tp_spans(ms, preds.iter().map(|p| (p.span.start, p.span.end)))
+fn overlap_hits(ms: &[Mention], preds: &[Citation]) -> Vec<bool> {
+    overlap_hits_spans(ms, preds.iter().map(|p| (p.span.start, p.span.end)))
 }
 
-fn overlap_tp_spans(ms: &[Mention], spans: impl Iterator<Item = (usize, usize)>) -> usize {
+fn overlap_hits_spans(ms: &[Mention], spans: impl Iterator<Item = (usize, usize)>) -> Vec<bool> {
     let occs: Vec<_> = occurrences(ms).map(|(_, m)| m).collect();
     let mut used = vec![false; occs.len()];
-    let mut tp = 0usize;
     for (ps, pe) in spans {
         if let Some(pos) = occs.iter().enumerate().position(|(idx, m)| {
             !used[idx]
@@ -605,10 +620,9 @@ fn overlap_tp_spans(ms: &[Mention], spans: impl Iterator<Item = (usize, usize)>)
                     .any(|g| ps < g.end && g.start < pe)
         }) {
             used[pos] = true;
-            tp += 1;
         }
     }
-    tp
+    used
 }
 
 fn score_doc_set(
@@ -628,6 +642,9 @@ fn score_doc_set(
 
     let mut type_gold: BTreeMap<String, usize> = BTreeMap::new();
     let mut type_rec: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ov_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
+    let mut ov_full_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
+    let mut ov_cited_by_type: BTreeMap<String, RoleRecallStats> = BTreeMap::new();
 
     let mut field_totals = std::array::from_fn(|_| SpanFieldStats::default());
 
@@ -663,7 +680,8 @@ fn score_doc_set(
         let ms = &doc_gold.mentions;
         total_mentions += ms.len();
         pred_n += all_preds.len();
-        overlap_tp_total += overlap_tp(ms, all_preds);
+        let ov_hits = overlap_hits(ms, all_preds);
+        overlap_tp_total += ov_hits.iter().filter(|&&h| h).count();
 
         let match_for_m = match_predictions(ms, all_preds, &mut field_totals);
         lookup.record(doc_gold, all_preds, &match_for_m);
@@ -697,7 +715,7 @@ fn score_doc_set(
         let bucket = meta.map_or_else(String::new, |m| m.bucket.clone());
         let era = meta.map_or_else(String::new, |m| m.era.clone());
 
-        for (gi, m) in occurrences(ms) {
+        for ((gi, m), ov_hit) in occurrences(ms).zip(ov_hits) {
             let hit = match_for_m[gi].is_some();
             recall_by_scope.external.add(m, hit);
             recall_by_quotation.for_mention(m).add(m, hit);
@@ -715,6 +733,22 @@ fn score_doc_set(
                 *shape_rec.entry(role_key.to_owned()).or_default() += 1;
                 *shape_rec.entry(format!("shape:{shape_key}")).or_default() += 1;
                 *type_rec.entry(auth_type_key.to_owned()).or_default() += 1;
+            }
+            ov_by_type
+                .entry(auth_type_key.to_owned())
+                .or_default()
+                .add(ov_hit);
+            if m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+                ov_full_by_type
+                    .entry(auth_type_key.to_owned())
+                    .or_default()
+                    .add(ov_hit);
+            }
+            if m.cite.is_some() {
+                ov_cited_by_type
+                    .entry(auth_type_key.to_owned())
+                    .or_default()
+                    .add(ov_hit);
             }
 
             // History grading: check against all preds near the mention or its principal
@@ -852,6 +886,9 @@ fn score_doc_set(
         detection_overlap,
         by_shape,
         by_authority_type,
+        overlap_by_authority_type: ov_by_type,
+        overlap_full_by_authority_type: ov_full_by_type,
+        overlap_cited_by_authority_type: ov_cited_by_type,
         style,
         cite,
         pinpoint,
