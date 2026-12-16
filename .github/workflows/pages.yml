@@ -1,20 +1,6 @@
 name: GitHub Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'site/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'crates/legal-grammar/src/**'
-      - 'crates/legal-grammar/data/**'
-      - 'crates/legal-citations/src/**'
-      - 'crates/legal-citations/registry/**'
-      - 'crates/legal-citations-model/src/**'
-      - 'crates/legal-citations-data/**'
-      - 'crates/legal-citations-wasm/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
