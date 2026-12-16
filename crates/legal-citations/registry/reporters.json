@@ -12238,6 +12238,9 @@
   "variations": {
    "Sri L.R.": "Sri LR",
    "Sri. L.R.": "Sri LR",
+   "Sri.LR.": "Sri LR",
+   "Sri. LR": "Sri LR",
+   "Sri LR.": "Sri LR",
    "SLLR": "Sri LR",
    "SLR": "Sri LR",
    "S.L.R.": "Sri LR"

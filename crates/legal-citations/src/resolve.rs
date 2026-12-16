@@ -1456,23 +1456,67 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        // Safe resolution handles unambiguous single-authority bare Act references;
-        // proximity/frequency inference across multiple statutes requires principal_statute.
-        if is_bare_prov && !self.linking.principal_statute { return (None, "no_match"); }
+        // Safe resolution handles unambiguous single-authority bare Act references and tight
+        // same-paragraph local continuations; document-wide proximity/frequency inference across
+        // multiple statutes requires principal_statute.
         let pin_kind = citation.pinpoints.first().map(|p| p.kind);
         let ref_noun = citation.span.text.split_whitespace().last();
         let ref_noun_clean = ref_noun
             .map(|n| n.trim_end_matches(|c: char| !c.is_alphabetic()).to_ascii_lowercase());
+        if is_bare_prov && !self.linking.principal_statute {
+            // 1. Same-paragraph exact root-section continuation (`s. 24(1) of the Charter ... s. 24(2)`):
+            // requires a unique compatible statute earlier in the same paragraph that cited the same root.
+            let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key).collect();
+            if !ref_roots.is_empty() {
+                let mut same_root = std::collections::BTreeSet::new();
+                for &other in &self.done_leg_refs {
+                    if other == position
+                        || is_bare_ref(&self.citations[other])
+                        || !self.local_preceding(position, other, 450, true)
+                    {
+                        continue;
+                    }
+                    let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
+                        Some(other)
+                    } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
+                        self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
+                    } else { None };
+                    let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+                    if self.citations[other].pinpoints.iter().filter_map(provision_root_key).any(|k| ref_roots.contains(&k)) {
+                        same_root.insert(self.full_authority[auth_pos]);
+                    }
+                }
+                if same_root.len() == 1 {
+                    let only = *same_root.iter().next().unwrap();
+                    if fits(only) {
+                        return (Some(only), "bare_provision_same_root");
+                    }
+                }
+            }
+            // 2. Same-paragraph unique-statute continuation (`section 4 of the Act ... section 6`
+            // or `section 4(1) of the Act ... subsection (2)`): stands alone with strictly one
+            // compatible statute in the entire current paragraph (no second statute earlier in it).
+            if self.stands_alone(position) {
+                if let Some(only) = self.unique_paragraph_legislation(position, 260, fits) {
+                    return (Some(only), "bare_provision_local");
+                }
+            }
+            return (None, "no_match");
+        }
         let bare_foundational_key = match ref_noun_clean.as_deref() {
             Some("constitution") => Some("constitution"),
             Some("charter") => Some("charter"),
             _ => None,
         };
         let has_bare_foundational = bare_foundational_key.is_some_and(|k| self.bare_foundational_intros.contains_key(k));
-        let mut matching_authorities: std::collections::BTreeSet<usize> = self.done_leg_full.iter().copied()
-            .filter(|&other| self.citations[other].span.start < citation.span.start
-                && self.resolved[other].is_some() && self.legislation_fits(citation, other))
-            .map(|other| self.full_authority[other]).collect();
+        let mut matching_authorities: std::collections::BTreeSet<usize> = if !is_bare_prov && has_bare_foundational {
+            std::collections::BTreeSet::new()
+        } else {
+            self.done_leg_full.iter().copied()
+                .filter(|&other| self.citations[other].span.start < citation.span.start
+                    && self.resolved[other].is_some() && self.legislation_fits(citation, other))
+                .map(|other| self.full_authority[other]).collect()
+        };
         // Also include undated named legislative introductions (e.g. "Constitution of Kenya" for
         // "the Constitution", "European Convention on Human Rights" for "the Convention",
         // "Penal Code" for "the Code") when they fit the bare noun — unless a standalone bare
@@ -1532,10 +1576,15 @@ impl<'a, 't> Resolver<'a, 't> {
         if !self.linking.principal_statute {
             // An explicit demonstrative ("s 151C of that Act", "Art. 82 of that Regulation")
             // is a local anaphor pointing to the immediately preceding compatible legislation
-            // in the same paragraph/note when unambiguous.
-            let found = (!is_bare_prov && is_demonstrative)
-                .then(|| self.nearest_local_legislation(position, 350, true, true, true, fits))
-                .flatten();
+            // in the same paragraph/note when unambiguous. A non-demonstrative "the Act" only
+            // resolves locally when strictly one compatible statute appears in the current paragraph.
+            let found = if !is_bare_prov && is_demonstrative {
+                self.nearest_local_legislation(position, 350, true, true, true, fits)
+            } else if !is_bare_prov {
+                self.unique_paragraph_legislation(position, 350, fits)
+            } else {
+                None
+            };
             return (found, if found.is_some() { "bare_act_legislation" } else { "no_match" });
         }
         if is_bare_prov && !citation.pinpoints.is_empty() {
@@ -1564,6 +1613,67 @@ impl<'a, 't> Resolver<'a, 't> {
             position, if is_bare_prov { 120 } else { 350 }, is_bare_prov, is_bare_prov, false, fits,
         );
         (found, if found.is_some() { "bare_act_legislation" } else { "no_match" })
+    }
+
+    /// Strictly unique compatible statute in the current paragraph (from the last `\n\n` up to
+    /// `position`), with its latest mention within `max_gap` bytes and zero other statutes in the
+    /// paragraph. Returns `None` if two distinct statutes appear anywhere in the same paragraph.
+    fn unique_paragraph_legislation(
+        &self,
+        position: usize,
+        max_gap: usize,
+        fits: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        let citation = &self.citations[position];
+        let my_note = self.note_of.get(position).copied().flatten();
+        let para_start = if my_note.is_some() {
+            0
+        } else {
+            self.text
+                .and_then(|t| t.get(..citation.span.start))
+                .and_then(|before| before.rfind("\n\n").map(|i| i + 2))
+                .unwrap_or(0)
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        let mut best: Option<(usize, usize)> = None;
+        for &other in &self.done_leg_refs {
+            if other == position || is_bare_ref(&self.citations[other]) {
+                continue;
+            }
+            let other_note = self.note_of.get(other).copied().flatten();
+            if other_note != my_note {
+                continue;
+            }
+            let other_end = cite_end(&self.citations[other]);
+            if other_end > citation.span.start || self.citations[other].span.start < para_start {
+                continue;
+            }
+            let auth_pos = if self.citations[other].form == Form::Full && self.citations[other].authority.is_legislation() {
+                Some(other)
+            } else if let Some(Target::Authority(auth_idx)) = self.resolved[other] {
+                self.position_of(auth_idx).filter(|&p| self.citations[p].authority.is_legislation())
+            } else {
+                None
+            };
+            let Some(auth_pos) = auth_pos.filter(|&p| self.legislation_fits(citation, p)) else { continue };
+            let auth = self.full_authority[auth_pos];
+            seen.insert(auth);
+            if seen.len() > 1 {
+                return None;
+            }
+            if best.is_none_or(|(prev_end, _)| other_end >= prev_end) {
+                best = Some((other_end, auth));
+            }
+        }
+        let (other_end, auth) = best?;
+        if citation.span.start.saturating_sub(other_end) > max_gap || !fits(auth) {
+            return None;
+        }
+        let pin_kind = citation.pinpoints.first().map(|p| p.kind);
+        if self.has_named_statute_in(para_start, citation.span.start, pin_kind, None, &[], Some(auth)) {
+            return None;
+        }
+        Some(auth)
     }
 
     fn nearest_local_legislation(

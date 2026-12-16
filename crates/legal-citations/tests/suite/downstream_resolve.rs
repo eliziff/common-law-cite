@@ -2418,3 +2418,31 @@ fn iteration23_in_re_ex_parte_estate_and_short_defs() {
     assert!(out.iter().any(|c| c.explicit_short_name.as_deref() == Some("Directive")), "{out:#?}");
     assert!(out.iter().any(|c| c.explicit_short_name.as_deref() == Some("LNT")), "{out:#?}");
 }
+
+#[test]
+fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
+    // 1. Safe mode resolves a bare provision and "of the Act" when strictly one statute appears in the paragraph.
+    let text = concat!(
+        "Under the Companies Act 2006, directors owe statutory duties. ",
+        "Section 172 requires good faith, and s 174 of the Act sets the standard of care.\n\n",
+        "Article 12(1) of the Constitution guarantees equality. ",
+        "The court also compared Article 14 of the Constitution of India. ",
+        "Under Article 126 of the Constitution, relief may be granted.",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    let ca2006 = out.iter().find(|c| c.span.text == "Companies Act 2006").expect("Companies Act 2006");
+    let s172 = out.iter().find(|c| c.span.text == "Section 172").expect("Section 172");
+    let s174 = out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "s 174")).expect("s 174");
+    assert_eq!(s172.antecedent, Some(ca2006.index), "{out:#?}");
+    assert_eq!(s174.antecedent, Some(ca2006.index), "{out:#?}");
+
+    // 2. A later qualified constitution ("Constitution of India") must not hijack bare "the Constitution".
+    let bare1 = out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Article 12(1)")).expect("Art 12(1)");
+    let bare2 = out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Article 126")).expect("Art 126");
+    assert_eq!(bare2.antecedent, Some(bare1.index), "{out:#?}");
+
+    // 3. Parenthesized reporter citations are extracted cleanly.
+    let paren = legal_citations::extract("See (2012) 1 Sri LR 268 and ([2018] 2 SCR 10).", &legal_citations::Options::default());
+    assert!(paren.iter().any(|c| c.span.text == "(2012) 1 Sri LR 268"), "{paren:#?}");
+    assert!(paren.iter().any(|c| c.span.text == "[2018] 2 SCR 10"), "{paren:#?}");
+}

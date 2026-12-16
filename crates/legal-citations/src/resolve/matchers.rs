@@ -360,7 +360,7 @@ impl<'a, 't> Resolver<'a, 't> {
 
     /// Whether a locator stands alone in its clause, no name written before it ("s. 503", "See section 469"), unlike
     /// one whose work its words name though the finder read none ("Competition Act at s. 52", "Ibid, c 37, s 37(1)").
-    fn stands_alone(&self, position: usize) -> bool {
+    pub(super) fn stands_alone(&self, position: usize) -> bool {
         let Some(text) = self.text else { return false };
         let start = self.citations[position].span.start;
         let floor = crate::text::window_start(text, start, 120);

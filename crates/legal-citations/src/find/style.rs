@@ -378,7 +378,9 @@ pub(super) fn authored_work_start(slice: &str) -> Option<usize> {
         // Optional `(?:,\s+eds?\.?)?` right before `comma_pos`.
         let mut author_end = comma_pos;
         let before_comma = &trimmed[..comma_pos];
-        let tok_start = before_comma.rfind(char::is_whitespace).map_or(0, |w| w + 1);
+        let tok_start = before_comma
+            .rfind(char::is_whitespace)
+            .map_or(0, |w| w + before_comma[w..].chars().next().map_or(1, char::len_utf8));
         let last_tok = &before_comma[tok_start..];
         if matches!(last_tok, "ed" | "ed." | "eds" | "eds.") {
             let pre_ed = before_comma[..tok_start].trim_end();

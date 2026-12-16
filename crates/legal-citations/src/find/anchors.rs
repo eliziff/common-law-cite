@@ -448,12 +448,14 @@ fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
         let (start, end) = (m.start(), m.end());
         // 1. Negative lookbehind `(?<![\w.])`
         let prev_ok = value[..start].chars().next_back().is_none_or(|c| !c.is_alphanumeric() && c != '_' && c != '.');
-        // 2. Positive lookahead `(?=\s*(?:[,;.]|\bat\b|\band\b|\bwith\b|\(|\[|$))`
+        // 2. Positive lookahead: punctuation, line break, closing bracket/paren, or linking word
         let after = &value[end..];
         let trimmed = after.trim_start();
+        let ws_len = after.len() - trimmed.len();
         let next_ok = trimmed.is_empty()
-            || matches!(trimmed.as_bytes()[0], b',' | b';' | b'.' | b'(' | b'[')
-            || (trimmed.len() < after.len() && crate::text::matches_ascii_ci(first_word(trimmed), &["at", "and", "with"]));
+            || matches!(trimmed.as_bytes()[0], b',' | b';' | b'.' | b'(' | b'[' | b')' | b']' | b':')
+            || after[..ws_len].contains('\n')
+            || (ws_len > 0 && crate::text::matches_ascii_ci(first_word(trimmed), &["at", "and", "with"]));
         // 3. Negative lookahead `(?!(?:at|and|in|para|paras|of|to|by|online)\b)` on first reporter word
         let rep_ok = prev_ok && next_ok && {
             let s = &value[start..end];

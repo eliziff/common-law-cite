@@ -45,6 +45,7 @@ fn unicode_boundary_slices_never_panic() {
         "100 F.3d 10 (1996); 100 F.3d 20 (1997). Plaintiff’s claim in 100 F.3d at 15, §\u{00a0}4.",
         "“Alpha” v. “Beta”, 2023 SCC OnLine Del 12; “Alpha”’s view, cited above, at §\u{00a0}9.",
         "Doe v. Roe, 456 SCRA 1 (Rollo at 3). Id. at 2—see “Note’s Title”, supra.",
+        "Author Name\u{00a0}, Title (2020) [2020] UKSC 1; Foo v Bar\u{00a0}, [2021] 1 SCR 5.",
     ];
     for text in inputs {
         let opts = Options { resolve: true, ..Options::default() };
