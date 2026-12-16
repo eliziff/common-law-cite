@@ -1,6 +1,6 @@
 # common-law-cite
 
-A deterministic legal citation engine in Rust for common law jurisdictions.
+A fast deterministic legal citation engine in Rust for common law jurisdictions.
 
 It finds citations, classifies them, parses their parts, groups parallel
 citations, resolves short forms, `supra`, `ibid`/`Id.` and case-name
