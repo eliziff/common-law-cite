@@ -116,9 +116,48 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
     gap_ok && !distinct(previous, current)
 }
 
+fn country_of(jur: &str) -> &str {
+    jur.split('-').next().unwrap_or(jur)
+}
+
+fn court_id_compat(a: &str, b: &str) -> bool {
+    if a.eq_ignore_ascii_case(b) { return true; }
+    let raw_match = |full: &str, tag: &str| {
+        (2..=5).contains(&tag.len())
+            && tag.bytes().all(|c| c.is_ascii_uppercase())
+            && full.len() >= tag.len() + 2
+            && full[full.len() - tag.len()..].eq_ignore_ascii_case(tag)
+    };
+    raw_match(a, b) || raw_match(b, a)
+}
+
+/// If `ambig` is ambiguous solely on a reporter whose readings include strictly one match for `jur`, return its index.
+fn disambiguate_reporter_by_jur(ambig: &Citation, jur: &str) -> Option<usize> {
+    if !ambig.is_ambiguous() { return None; }
+    let target = country_of(jur);
+    let mut only = None;
+    for (idx, r) in ambig.interpretations.iter().enumerate() {
+        if r.kind != "reporter" {
+            if !ambig.interpretations.iter().any(|c| c.kind == r.kind && c.selected) { return None; }
+            continue;
+        }
+        if r.jurisdiction.as_deref().is_some_and(|j| country_of(j).eq_ignore_ascii_case(target)) {
+            if only.is_some() { return None; }
+            only = Some(idx);
+        }
+    }
+    only
+}
+
 /// Readings that always name two different decisions.
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
-    if left.is_ambiguous() || right.is_ambiguous() { return true; }
+    if left.is_ambiguous() && right.is_ambiguous() { return true; }
+    if left.is_ambiguous() && right.jurisdiction.as_deref().and_then(|j| disambiguate_reporter_by_jur(left, j)).is_none() {
+        return true;
+    }
+    if right.is_ambiguous() && left.jurisdiction.as_deref().and_then(|j| disambiguate_reporter_by_jur(right, j)).is_none() {
+        return true;
+    }
     if let (Some(ls), Some(rs)) = (left.explicit_short_name.as_deref(), right.explicit_short_name.as_deref()) {
         if fold(ls) != fold(rs) { return true; }
     }
@@ -150,10 +189,10 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             (None, cs)
         }
         match (courts_of(left, reg), courts_of(right, reg)) {
-            ((Some(lc), _), (Some(rc), _)) if lc != rc => return true,
-            ((Some(lc), _), (None, Some(rcs))) if !rcs.iter().any(|rc| rc == lc) => return true,
-            ((None, Some(lcs)), (Some(rc), _)) if !lcs.iter().any(|lc| lc == rc) => return true,
-            ((None, Some(lcs)), (None, Some(rcs))) if !lcs.iter().any(|lc| rcs.iter().any(|rc| rc == lc)) => return true,
+            ((Some(lc), _), (Some(rc), _)) if !court_id_compat(lc, rc) => return true,
+            ((Some(lc), _), (None, Some(rcs))) if !rcs.iter().any(|rc| court_id_compat(rc, lc)) => return true,
+            ((None, Some(lcs)), (Some(rc), _)) if !lcs.iter().any(|lc| court_id_compat(lc, rc)) => return true,
+            ((None, Some(lcs)), (None, Some(rcs))) if !lcs.iter().any(|lc| rcs.iter().any(|rc| court_id_compat(lc, rc))) => return true,
             _ => {}
         }
     }
@@ -204,8 +243,22 @@ fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
     let (parties, style, short_name, explicit_short_name) = (
         first.parties.clone(), first.style.clone(), first.short_name.clone(), first.explicit_short_name.clone(),
     );
-    let court = members.iter().find_map(|&at| citations[at].court.clone());
-    let jurisdiction = members.iter().find_map(|&at| citations[at].jurisdiction.clone());
+    let court = members.iter().find_map(|&at| (!citations[at].is_ambiguous()).then(|| citations[at].court.clone()).flatten())
+        .or_else(|| members.iter().find_map(|&at| citations[at].court.clone()));
+    let jurisdiction = members.iter().find_map(|&at| (!citations[at].is_ambiguous()).then(|| citations[at].jurisdiction.clone()).flatten())
+        .or_else(|| members.iter().find_map(|&at| citations[at].jurisdiction.clone()));
+    if let Some(jur) = jurisdiction.as_deref() {
+        for &at in members {
+            if let Some(idx) = disambiguate_reporter_by_jur(&citations[at], jur) {
+                let m = &mut citations[at];
+                m.interpretations[idx].selected = true;
+                m.interpretations[idx].reason = "parallel_jurisdiction".to_owned();
+                m.fields.reporter_id = Some(m.interpretations[idx].id.clone());
+                m.fields.reporter_canonical = Some(m.interpretations[idx].canonical.clone());
+                m.jurisdiction = m.interpretations[idx].jurisdiction.clone();
+            }
+        }
+    }
     let year = members.iter().find_map(|&at| citations[at].fields.year.clone());
     let year_number = members.iter().find_map(|&at| citations[at].fields.year.as_ref().map(|_| citations[at].fields.year_number)).flatten();
     fn fill<T: Clone>(slot: &mut Option<T>, src: &Option<T>) { if slot.is_none() { slot.clone_from(src); } }

@@ -2728,3 +2728,55 @@ fn round19_bare_noun_before_pin_ambiguous_act_fallback_corporate_supra_and_comma
         "expected full ICESCR title span: {out:#?}"
     );
 }
+
+#[test]
+fn round29_parallel_keys_clustering_and_amendment_guard() {
+    // 1. Parallel disambiguation by partner jurisdiction + raw uppercase court code compatibility.
+    let nz_opts = legal_citations::Options {
+        resolve: true,
+        jurisdiction_priority: vec!["nz".into()],
+        ..Default::default()
+    };
+    let doc = legal_citations::extract(
+        "See Grant v Torstar Corp 2009 SCC 32, [2009] 2 SCR 353. Also [2012] ZACC 1, 2012 (4) SA 1 (CC).",
+        &nz_opts,
+    );
+    let scc = doc.iter().find(|c| c.span.text == "2009 SCC 32").expect("SCC");
+    let scr = doc.iter().find(|c| c.span.text == "[2009] 2 SCR 353").expect("SCR");
+    assert_eq!(scr.parallel_group, Some(scc.index), "{doc:#?}");
+    assert_eq!(scr.jurisdiction.as_deref(), Some("ca"), "{doc:#?}");
+    let zacc = doc.iter().find(|c| c.span.text == "[2012] ZACC 1").expect("ZACC");
+    let sa = doc.iter().find(|c| c.span.text == "2012 (4) SA 1 (CC)").expect("SA");
+    assert_eq!(sa.parallel_group, Some(zacc.index), "{doc:#?}");
+
+    // 2. Philippine G.R. No. shares one key whether dated or undated, and regnal Will & Mar == Will & Mary.
+    let ph = legal_citations::extract(
+        "See People v Santos, G.R. No. 123456, 12 January 2010; compare G.R. No. 123456.",
+        &legal_citations::Options { jurisdiction_priority: vec!["ph".into()], ..Default::default() },
+    );
+    let grs: Vec<_> = ph.iter().filter(|c| c.span.text.contains("123456")).collect();
+    assert_eq!(grs.len(), 2, "{ph:#?}");
+    assert_eq!(grs[0].key, grs[1].key, "{grs:#?}");
+
+    // 3. Party-plural / corporate normalization and adjacent/parenthesized regnal/chapter statutes cluster cleanly.
+    let cl = legal_citations::extract(
+        concat!(
+            "In Alpha Ltd v Beta & Ors [2020] UKSC 5, the court held; later Alpha Limited v Beta [2020] 1 WLR 100 was cited.\n",
+            "Under the Roman Catholic Relief Act 1829 (UK) (10 Geo 4 c 7), see also 10 Geo 4 c 7.\n",
+        ),
+        &legal_citations::Options::default(),
+    );
+    let groups = legal_citations::resolve::authorities(&cl);
+    assert!(groups.iter().any(|g| g.len() >= 2 && g.iter().any(|&i| cl[i].span.text == "[2020] UKSC 5")
+        && g.iter().any(|&i| cl[i].span.text == "[2020] 1 WLR 100")), "{groups:#?}\n{cl:#?}");
+    assert!(groups.iter().any(|g| g.len() >= 2 && g.iter().any(|&i| cl[i].span.text.contains("Roman Catholic Relief Act"))
+        && g.iter().any(|&i| cl[i].span.text.contains("10 Geo 4 c 7"))), "{groups:#?}\n{cl:#?}");
+
+    // 4. Bare provision root resolution never hijacks an Amendment Act.
+    let amend = legal_citations::extract(
+        "The Companies (Amendment) Act, 2000 amended s 148(1). Section 148(2) governs filing.",
+        &legal_citations::Options::default(),
+    );
+    let s148_2 = amend.iter().find(|c| c.span.text == "Section 148(2)").expect("s 148(2)");
+    assert_eq!(s148_2.antecedent, None, "{amend:#?}");
+}

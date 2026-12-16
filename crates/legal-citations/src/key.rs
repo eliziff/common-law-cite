@@ -393,7 +393,7 @@ fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
         let court = air_court(fields, &citation.span.text)?;
         return Some(finish_key(&["reporter", &component, &y, &court, &page]));
     }
-    if component.starts_with("nwlr-ng:") {
+    if component.starts_with("nwlr-ng:") || component.ends_with(":allfwlr") || component.ends_with(":fwlr") {
         let part = nwlr_part(&citation.span.text)?;
         let pt = format!("pt-{part}");
         return Some(finish_key(&["reporter", &component, &pt, &page]));
@@ -438,12 +438,17 @@ fn database(citation: &Citation, registry: &Registry) -> Option<String> {
     let trimmed = canonical.trim().trim_end_matches('.');
     let trimmed = trimmed.len().checked_sub(3).filter(|&at| trimmed.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(" no")))
         .map_or(trimmed, |at| &trimmed[..at]);
+    let db = nonempty(fold(trimmed))?;
+    let number = fields.number.as_deref().or(fields.page.as_deref())?;
+    if db == "gr" {
+        let id = nonempty(ident(number))?;
+        return Some(finish_key(&["database", &db, "-", &id]));
+    }
     // Source reporter grammars capture a database's citation year as its volume.
     let y = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
     // A SOQUIJ number begins with its year ("EYB 2008-151766"): the number is what follows it.
-    let number = fields.number.as_deref().or(fields.page.as_deref())?;
     let number = number.strip_prefix(y.as_str()).and_then(|rest| rest.strip_prefix('-')).unwrap_or(number);
-    Some(finish_key(&["database", &nonempty(fold(trimmed))?, &y, &num(number)?]))
+    Some(finish_key(&["database", &db, &y, &num(number)?]))
 }
 
 fn docket(citation: &Citation, registry: &Registry) -> Option<String> {
@@ -497,12 +502,15 @@ fn statute(citation: &Citation, registry: &Registry) -> Option<String> {
     if series == "cap" && chapter.contains('.') {
         chapter = chapter.replace('.', "-");
     }
-    let year = fields
+    let mut year = fields
         .year
         .as_deref()
         .or(fields.regnal.as_deref())
         .and_then(|value| nonempty(ident(value)))
         .unwrap_or_else(|| "-".into());
+    if fields.regnal.is_some() && year.ends_with("-will-mar") {
+        year.push('y');
+    }
     Some(finish_key(&["statute", &jurisdiction, &series, &year, &chapter]))
 }
 

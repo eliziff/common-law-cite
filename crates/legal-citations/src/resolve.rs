@@ -1657,13 +1657,18 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
+        let is_amendment_auth = |auth: usize| {
+            self.authority_members.get(&auth).is_some_and(|ms| {
+                ms.iter().all(|&p| citation_title_has_any(&self.citations[p], &["amendment", "amending"]))
+            })
+        };
         if same_para.len() == 1 {
             let only = *same_para.iter().next().unwrap();
-            if fits(only) { return Some((only, "bare_provision_same_root")); }
+            if !is_amendment_auth(only) && fits(only) { return Some((only, "bare_provision_same_root")); }
         }
         if doc_roots.len() == 1 && citation.span.start.saturating_sub(doc_latest) <= 2_500 {
             let only = *doc_roots.iter().next().unwrap();
-            if (self.linking.principal_statute || !self.has_named_statute_in(doc_latest, citation.span.start, pin_kind, None, &[], Some(only))) && fits(only) {
+            if !is_amendment_auth(only) && (self.linking.principal_statute || !self.has_named_statute_in(doc_latest, citation.span.start, pin_kind, None, &[], Some(only))) && fits(only) {
                 return Some((only, "bare_provision_root_affinity"));
             }
         }
