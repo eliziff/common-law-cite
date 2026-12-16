@@ -226,29 +226,22 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
     let mut pos = 0usize;
     let mut has_comma = false;
     for (at, ch) in s.char_indices() {
-        if ch == ',' {
-            has_comma = true;
-        } else if !ch.is_whitespace() {
-            pos = at;
-            break;
-        }
+        if ch == ',' { has_comma = true; } else if !ch.is_whitespace() { pos = at; break; }
         pos = at + ch.len_utf8();
     }
     let rest = &s[pos..];
     if (pos > 0 || has_comma) && rest.starts_with('@') {
-        if let Some(len) = at_pin_lead(rest) {
-            return (pos + len, true, has_comma);
-        }
+        if let Some(len) = at_pin_lead(rest) { return (pos + len, true, has_comma); }
     }
     for word in ["aux", "au", "at"] {
-        if let Some(after) = rest.get(..word.len()).filter(|s| s.eq_ignore_ascii_case(word)).map(|_| &rest[word.len()..]) {
+        if let Some(after) = rest.get(..word.len()).filter(|h| h.eq_ignore_ascii_case(word)).map(|_| &rest[word.len()..]) {
             let ws = skip_ws(after);
             if ws > 0 || (word == "at" && (pos > 0 || has_comma) && after.starts_with(|c: char| c.is_ascii_digit())) {
                 return (pos + word.len() + ws, true, has_comma);
             }
         }
     }
-    if rest.get(..2).is_some_and(|s| s.eq_ignore_ascii_case("op")) {
+    if rest.get(..2).is_some_and(|h| h.eq_ignore_ascii_case("op")) {
         let ws = skip_ws(&rest[2..]);
         if ws > 0 && rest[2 + ws..].starts_with(|c: char| c.is_ascii_digit()) {
             return (pos + 2 + ws, true, has_comma);
@@ -260,9 +253,7 @@ fn parse_locator_lead(s: &str) -> (usize, bool, bool) {
             let after_ws1 = &after_a[ws1..];
             if let Some(after_la) = after_ws1.strip_prefix("la") {
                 let ws2 = skip_ws(after_la);
-                if ws2 > 0 {
-                    return (pos + 'à'.len_utf8() + ws1 + 2 + ws2, true, has_comma);
-                }
+                if ws2 > 0 { return (pos + 'à'.len_utf8() + ws1 + 2 + ws2, true, has_comma); }
             }
             if let Some(after_l) = after_ws1.strip_prefix("l'").or_else(|| after_ws1.strip_prefix("l\u{2019}")) {
                 return (pos + rest.len() - after_l.len(), true, has_comma);
@@ -279,28 +270,10 @@ fn parse_paren_subs(s: &str) -> usize {
     let b = s.as_bytes();
     let mut pos = 0usize;
     while b.get(pos) == Some(&b'(') {
-        let mut cursor = pos + 1;
-        while matches!(b.get(cursor), Some(b' ' | b'\t')) {
-            cursor += 1;
-        }
-        let token_start = cursor;
-        while cursor - token_start < 5 {
-            let Some(&ch) = b.get(cursor) else { break };
-            if ch.is_ascii_alphanumeric() || ch == b'.' {
-                cursor += 1;
-            } else {
-                break;
-            }
-        }
-        let token_len = cursor - token_start;
-        while matches!(b.get(cursor), Some(b' ' | b'\t')) {
-            cursor += 1;
-        }
-        if token_len >= 1 && b.get(cursor) == Some(&b')') {
-            pos = cursor + 1;
-        } else {
-            break;
-        }
+        let mut cursor = pos + 1 + skip_horiz_ws(&s[pos + 1..]);
+        let tok_len = b[cursor..].iter().take(5).take_while(|c| c.is_ascii_alphanumeric() || **c == b'.').count();
+        cursor += tok_len + skip_horiz_ws(&s[cursor + tok_len..]);
+        if tok_len >= 1 && b.get(cursor) == Some(&b')') { pos = cursor + 1; } else { break; }
     }
     pos
 }

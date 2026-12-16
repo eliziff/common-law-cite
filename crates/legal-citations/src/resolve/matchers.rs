@@ -1,6 +1,6 @@
 use super::names::*;
 use super::{
-    citation_title_has_any, court_spellings, has_substr_ci, has_wrapped_ascii, unique_resource,
+    citation_title_has_any, court_spellings, has_wrapped_ascii, unique_resource,
     Citation, Form, Found, History, NoteRange, ReferenceSource, Resolver, SourcePart, Target,
     LONGEST_REPORT,
 };
@@ -1260,35 +1260,28 @@ fn candidate_matches_court_tag(candidate: &Citation, tag: &str) -> bool {
         s.as_bytes().get(s.len().saturating_sub(tag.len())..).is_some_and(|t| t.eq_ignore_ascii_case(tag.as_bytes()))
             || has_wrapped_ascii(s, b'(', tag, b')', true)
             || has_wrapped_ascii(s, b' ', tag, b' ', true)
-            || (tag == "CA" && has_substr_ci(s, "CA"))
-            || (tag == "HC" && (has_substr_ci(s, "HC") || has_substr_ci(s, "HIGH COURT")))
+            || (tag == "CA" && crate::text::contains_ascii_ci(s, b"CA"))
+            || (tag == "HC" && (crate::text::contains_ascii_ci(s, b"HC") || crate::text::contains_ascii_ci(s, b"HIGH COURT")))
     };
     matches_str(court_text)
         || candidate.court.as_ref().is_some_and(|c| matches_str(&c.id) || matches_str(&c.text))
-        || (is_neutral && has_substr_ci(core, tag))
+        || (is_neutral && crate::text::contains_ascii_ci(core, tag.as_bytes()))
         || has_wrapped_ascii(full, b'(', tag, b')', true)
         || has_wrapped_ascii(full, b' ', tag, b' ', true)
 }
 
 /// Detect a parenthetical court abbreviation like `(GP)`, `(WCC)`, `(SCA)`, `(ONCA)` in a full citation.
 pub(crate) fn parenthetical_court_abbrev(text: &str) -> Option<&str> {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'(' {
-            if let Some(rel) = text[i + 1..].find(')') {
-                let inner = &text[i + 1..i + 1 + rel];
-                if (2..=6).contains(&inner.len())
-                    && inner.bytes().all(|b| b.is_ascii_uppercase())
-                    && !matches!(inner, "RF" | "PTY" | "LTD" | "INC" | "PLC" | "NO" | "RE" | "SA" | "UK" | "US" | "EU" | "UN" | "ED")
-                {
-                    return Some(inner);
-                }
-                i += 1 + rel + 1;
-                continue;
-            }
+    let mut rest = text;
+    while let Some((_, after)) = rest.split_once('(') {
+        let Some((inner, tail)) = after.split_once(')') else { break };
+        if (2..=6).contains(&inner.len())
+            && inner.bytes().all(|b| b.is_ascii_uppercase())
+            && !matches!(inner, "RF" | "PTY" | "LTD" | "INC" | "PLC" | "NO" | "RE" | "SA" | "UK" | "US" | "EU" | "UN" | "ED")
+        {
+            return Some(inner);
         }
-        i += 1;
+        rest = tail;
     }
     None
 }

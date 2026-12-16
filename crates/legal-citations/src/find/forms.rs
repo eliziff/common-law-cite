@@ -418,6 +418,16 @@ fn to_windows(value: &str, spans: &[(usize, usize)], pre: usize, post: usize) ->
     spans.iter().map(|&(s, e)| char_window(value, s, e, pre, post)).collect()
 }
 
+fn closing_quote_end(bytes: &[u8], i: usize, single: bool, guillemet: bool) -> Option<usize> {
+    match bytes[i] {
+        b'"' => Some(i + 1),
+        b'\'' if single => Some(i + 1),
+        0xE2 if bytes.get(i + 1..i + 3).is_some_and(|t| t == [0x80, 0x9D] || (single && t == [0x80, 0x99])) => Some(i + 3),
+        0xC2 if guillemet && bytes.get(i + 1) == Some(&0xBB) => Some(i + 2),
+        _ => None,
+    }
+}
+
 pub(super) fn form_anchors(
     value: &str,
     cores: &[Anchor],
@@ -623,27 +633,13 @@ pub(super) fn form_anchors(
             }).collect(),
             "cite.secondary.periodical" => {
                 let bytes = value.as_bytes();
-                let mut windows: Vec<Hit> = Vec::new();
-                for i in memchr::memchr3_iter(b'"', b'\'', 0xE2, bytes) {
-                    let after = match bytes[i] {
-                        b'"' | b'\'' => i + 1,
-                        0xE2 if bytes.get(i + 1..i + 3).is_some_and(|t| t == [0x80, 0x9D] || t == [0x80, 0x99]) => i + 3,
-                        _ => continue,
-                    };
-                    let next_after = if bytes.get(after..after + 2) == Some(b", ") {
-                        after + 2
-                    } else if bytes.get(after) == Some(&b' ') {
-                        after + 1
-                    } else {
-                        continue;
-                    };
-                    let Some(&b) = bytes.get(next_after) else { continue };
-                    if !(b.is_ascii_uppercase() || b == b'[' || b == b't') { continue; }
+                let windows = memchr::memchr3_iter(b'"', b'\'', 0xE2, bytes).filter_map(|i| {
+                    let after = closing_quote_end(bytes, i, true, false)?;
+                    let next = after + if bytes.get(after..after + 2) == Some(b", ") { 2 } else if bytes.get(after) == Some(&b' ') { 1 } else { return None };
+                    let b = *bytes.get(next)?;
                     let w_end = crate::text::window_end(value, after, 180);
-                    if bytes[next_after..w_end].contains(&b'(') {
-                        windows.push(i..w_end);
-                    }
-                }
+                    ((b.is_ascii_uppercase() || b == b'[' || b == b't') && bytes[next..w_end].contains(&b'(')).then_some(i..w_end)
+                }).collect();
                 run_windowed(value, form, windows, &keep)
             }
             "cite.journal.article" => {
@@ -740,12 +736,7 @@ pub(super) fn form_anchors(
                     }
                 }
                 for i in memchr::memchr3_iter(b'"', 0xE2, 0xC2, bytes) {
-                    let after = match bytes[i] {
-                        b'"' => i + 1,
-                        0xE2 if bytes.get(i + 1..i + 3) == Some(&[0x80, 0x9D]) => i + 3,
-                        0xC2 if bytes.get(i + 1) == Some(&0xBB) => i + 2,
-                        _ => continue,
-                    };
+                    let Some(after) = closing_quote_end(bytes, i, false, true) else { continue };
                     let k = after + usize::from(bytes.get(after) == Some(&b','));
                     if bytes.get(k).is_some_and(|&c| c == b' ' || c == b'\t') && bytes.get(k + 1).is_some_and(u8::is_ascii_digit) {
                         let start = k + 1;
@@ -800,109 +791,74 @@ pub(super) fn form_anchors(
             "cite.url" => {
                 // Direct byte-level URL/DOI scanner fed by shared `TRIG_URL` triggers; only non-scheme
                 // angle-bracketed links (`<domain/path>`, `<title | url>`) fall back to `ONLINE_SOURCE`.
-                #[inline]
-                fn is_word_byte(b: u8) -> bool {
-                    b.is_ascii_alphanumeric() || b == b'_'
-                }
-                #[inline]
-                fn url_tail_end(value: &str, start: usize) -> usize {
-                    let rest = &value[start..];
-                    for (rel, ch) in rest.char_indices() {
-                        if ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\u{201c}' | '\u{201d}' | '\u{2018}') {
-                            return start + rel;
-                        }
-                    }
-                    value.len()
-                }
+                let is_word_before = |b: &[u8], s: usize| s > 0 && (b[s - 1].is_ascii_alphanumeric() || b[s - 1] == b'_');
+                let url_tail_end = |start: usize| {
+                    value[start..].char_indices()
+                        .find(|&(_, ch)| ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\u{201c}' | '\u{201d}' | '\u{2018}'))
+                        .map_or(value.len(), |(rel, _)| start + rel)
+                };
                 let bytes = value.as_bytes();
                 let mut raw_matches: Vec<Hit> = Vec::new();
                 let mut regex_windows: Vec<Hit> = Vec::new();
                 let mut skip_until = 0usize;
                 for &(s, e) in &trig_hits[TRIG_URL] {
                     if s < skip_until { continue; }
-                    let b0 = bytes[s];
-                    if matches!(b0, b'h' | b'H') {
-                        if s > 0 && is_word_byte(bytes[s - 1]) { continue; }
-                        let mut p = e;
-                        if matches!(bytes.get(p), Some(b's' | b'S')) { p += 1; }
-                        if bytes.get(p) != Some(&b':') { continue; }
-                        p += 1;
-                        if bytes.get(p..p + 2) == Some(b"//") {
-                            p += 2;
-                            while p < bytes.len() && bytes[p].is_ascii_whitespace() { p += 1; }
-                            let end = url_tail_end(value, p);
-                            if end > p {
-                                raw_matches.push(s..end);
-                                skip_until = end;
+                    let mut span = None;
+                    match bytes[s] {
+                        b'h' | b'H' if !is_word_before(bytes, s) => {
+                            let mut p = e + usize::from(matches!(bytes.get(e), Some(b's' | b'S')));
+                            if bytes.get(p) == Some(&b':') {
+                                p += 1;
+                                if bytes.get(p..p + 2) == Some(b"//") {
+                                    p += 2;
+                                    while bytes.get(p).is_some_and(u8::is_ascii_whitespace) { p += 1; }
+                                    let end = url_tail_end(p);
+                                    if end > p { span = Some(s..end); }
+                                } else if bytes[p..(p + 12).min(bytes.len())].contains(&b'/') {
+                                    regex_windows.push(char_window(value, s, e, 4, 512));
+                                }
                             }
-                        } else if bytes[p..(p + 12).min(bytes.len())].contains(&b'/') {
-                            regex_windows.push(char_window(value, s, e, 4, 512));
                         }
-                    } else if matches!(b0, b'w' | b'W') {
-                        if s > 0 && is_word_byte(bytes[s - 1]) { continue; }
-                        let end = url_tail_end(value, e);
-                        if end > e {
-                            raw_matches.push(s..end);
-                            skip_until = end;
+                        b'w' | b'W' if !is_word_before(bytes, s) => {
+                            let end = url_tail_end(e);
+                            if end > e { span = Some(s..end); }
                         }
-                    } else if matches!(b0, b'p' | b'P') {
-                        if s > 0 && is_word_byte(bytes[s - 1]) { continue; }
-                        let mut end = e;
-                        while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'-') {
-                            end += 1;
+                        b'p' | b'P' if !is_word_before(bytes, s) => {
+                            let end = e + bytes[e..].iter().take_while(|b| b.is_ascii_alphanumeric() || **b == b'-').count();
+                            if end > e { span = Some(s..end); }
                         }
-                        if end > e {
-                            raw_matches.push(s..end);
-                            skip_until = end;
-                        }
-                    } else {
-                        // `doi:` or `doi.org/` (optionally preceded by `dx.`)
-                        let real_s = if bytes.get(s.saturating_sub(3)..s).is_some_and(|p| p.eq_ignore_ascii_case(b"dx.")) {
-                            s - 3
-                        } else {
-                            s
-                        };
-                        if real_s > 0 && is_word_byte(bytes[real_s - 1]) { continue; }
-                        let mut p = e;
-                        if bytes[e - 1] == b':' {
-                            while p < bytes.len() && bytes[p].is_ascii_whitespace() { p += 1; }
-                        }
-                        if bytes.get(p..p + 3) == Some(b"10.") {
-                            let d_start = p + 3;
-                            let mut d = d_start;
-                            while d < bytes.len() && bytes[d].is_ascii_digit() { d += 1; }
-                            let dlen = d - d_start;
-                            if (4..=9).contains(&dlen) && bytes.get(d) == Some(&b'/') {
-                                let end = url_tail_end(value, d + 1);
-                                if end > d + 1 {
-                                    raw_matches.push(real_s..end);
-                                    skip_until = end;
+                        b'h' | b'H' | b'w' | b'W' | b'p' | b'P' => {}
+                        _ => {
+                            let real_s = if bytes.get(s.saturating_sub(3)..s).is_some_and(|p| p.eq_ignore_ascii_case(b"dx.")) { s - 3 } else { s };
+                            if !is_word_before(bytes, real_s) {
+                                let mut p = e;
+                                if bytes[e - 1] == b':' { while bytes.get(p).is_some_and(u8::is_ascii_whitespace) { p += 1; } }
+                                if bytes.get(p..p + 3) == Some(b"10.") {
+                                    let dlen = bytes[p + 3..].iter().take_while(|b| b.is_ascii_digit()).count();
+                                    let d = p + 3 + dlen;
+                                    if (4..=9).contains(&dlen) && bytes.get(d) == Some(&b'/') {
+                                        let end = url_tail_end(d + 1);
+                                        if end > d + 1 { span = Some(real_s..end); }
+                                    }
                                 }
                             }
                         }
                     }
+                    if let Some(hit) = span {
+                        skip_until = hit.end;
+                        raw_matches.push(hit);
+                    }
                 }
                 for i in memchr::memchr_iter(b'<', bytes) {
-                    let end = (i + 240).min(bytes.len());
-                    let tail = &bytes[i + 1..end];
+                    let tail = &bytes[i + 1..(i + 240).min(bytes.len())];
                     let line_end = memchr::memchr(b'\n', tail).unwrap_or(tail.len());
                     let line = &tail[..line_end];
-                    if !line.contains(&b'>') {
-                        continue;
-                    }
-                    let trimmed_start = line.iter().position(|&b| !b.is_ascii_whitespace()).unwrap_or(line.len());
-                    let after_ws = &line[trimmed_start..];
-                    // `<https://...>`, `<www....>`, `<perma.cc/...>`, `<doi:...>` are already parsed by `TRIG_URL`.
-                    let already_handled = after_ws.get(..4).is_some_and(|h| {
-                        h.eq_ignore_ascii_case(b"http")
-                            || h.eq_ignore_ascii_case(b"www.")
-                            || h.eq_ignore_ascii_case(b"doi:")
-                            || h.eq_ignore_ascii_case(b"doi.")
-                    }) || after_ws.get(..9).is_some_and(|h| h.eq_ignore_ascii_case(b"perma.cc/"));
+                    if !line.contains(&b'>') { continue; }
+                    let after_ws = &line[line.iter().position(|&b| !b.is_ascii_whitespace()).unwrap_or(line.len())..];
                     let looks_pipe = line.contains(&b'|');
-                    if already_handled && !looks_pipe {
-                        continue;
-                    }
+                    let already = std::str::from_utf8(after_ws).is_ok_and(|s|
+                        crate::text::starts_ascii_ci(s, &["http", "www.", "doi:", "doi.", "perma.cc/"]));
+                    if already && !looks_pipe { continue; }
                     let looks_domain = after_ws.first().is_some_and(u8::is_ascii_alphabetic)
                         && after_ws.iter().take(64).take_while(|&&b| !b.is_ascii_whitespace()).any(|&b| b == b'.');
                     if looks_domain || looks_pipe {
@@ -958,11 +914,7 @@ pub(super) fn form_anchors(
                 let quote_hits = quote_paren_hits.get_or_init(|| {
                     let bytes = value.as_bytes();
                     memchr::memchr2_iter(b'"', 0xE2, bytes).filter_map(|i| {
-                        let after = match bytes[i] {
-                            b'"' => i + 1,
-                            0xE2 if bytes.get(i + 1..i + 3) == Some(&[0x80, 0x9D]) => i + 3,
-                            _ => return None,
-                        };
+                        let after = closing_quote_end(bytes, i, false, false)?;
                         let after_comma = after + 2 * usize::from(bytes.get(after..after + 2) == Some(b", "));
                         let spaced_lead = after_comma > after || bytes.get(after) == Some(&b' ');
                         let immediate_paren = bytes.get(after) == Some(&b'(')

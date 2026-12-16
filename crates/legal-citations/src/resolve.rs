@@ -1983,10 +1983,6 @@ pub(super) fn has_wrapped_ascii(haystack: &str, open: u8, needle: &str, close: u
     })
 }
 
-pub(super) fn has_substr_ci(haystack: &str, needle: &str) -> bool {
-    crate::text::contains_ascii_ci(haystack, needle.as_bytes())
-}
-
 #[derive(Clone, Copy)]
 enum InstKind { Act, Ordinance, Ordinances, Code, Bill, Constitution, Charter, Treaty, Regulation, Regulations, Rule, Rules, Directive, Order }
 
