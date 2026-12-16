@@ -14,6 +14,8 @@ AustLII, NZLII, SAFLII, HKLII, CourtListener) and annotates text or HTML.
 with separate detection and resolution safety tiers (`safest`, `safe`, `moderate`, `aggressive`)
 and bindings for Rust, Python (abi3), WebAssembly/JS, and CLI.
 
+[Try the live browser demo](https://eliziff.github.io/common-law-cite/) — paste a brief to get a copy-pastable table of authorities (runs locally in WebAssembly).
+
 ## Benchmarks
 
 Measured single-threaded on openly licensed legal documents (full extract + resolve).

@@ -1,0 +1,69 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/legal-grammar/src/**'
+      - 'crates/legal-grammar/data/**'
+      - 'crates/legal-citations/src/**'
+      - 'crates/legal-citations/registry/**'
+      - 'crates/legal-citations-model/src/**'
+      - 'crates/legal-citations-data/**'
+      - 'crates/legal-citations-wasm/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - id: bindgen
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/legal-citations-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - name: Build WASM release bundle
+        run: |
+          cargo build --locked -p legal-citations-wasm --target wasm32-unknown-unknown --jobs 1 --release
+          mkdir -p _site/wasm/pkg
+          cp -r site/. _site/
+          cp crates/legal-citations-wasm/js/index.js crates/legal-citations-wasm/js/api.js _site/wasm/
+          wasm-bindgen --target web --no-typescript --out-dir _site/wasm/pkg target/wasm32-unknown-unknown/release/legal_citations_wasm.wasm
+          rm -f _site/wasm/pkg/.gitignore _site/wasm/pkg/package.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

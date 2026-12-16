@@ -1,0 +1,103 @@
+* { box-sizing: border-box }
+:root {
+  --wine: #852a40;
+  --line: #e5e1dc;
+  --muted: #676461;
+  --mark: #fae7b9;
+  --serif: Georgia, "Times New Roman", serif;
+}
+body { margin: 0; background: #f8f7f4; color: #262425; font: 15px "Segoe UI", sans-serif }
+.wrap { width: min(1240px, 92%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+header .wrap, .brand, a, .privacy, button, .intro, .toolbar, h2, .actions, .samples, .foot, .legend {
+  display: flex; align-items: center; gap: 8px;
+}
+header .wrap { height: 74px; gap: 23px; font-size: 14px }
+.brand { font: bold 24px var(--serif); letter-spacing: -.8px; margin-right: auto; gap: 12px }
+svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; stroke-linecap: round }
+.brand svg { width: 35px; height: 35px; color: var(--wine) }
+.privacy { color: var(--muted); padding-right: 24px; border-right: 1px solid var(--line) }
+a { text-decoration: none; color: inherit; font-weight: 600 }
+a:hover { text-decoration: underline; color: var(--wine) }
+.intro { margin: 42px 0 30px; align-items: flex-end; gap: 16px }
+.intro div { margin-right: auto }
+h1 { font:  clamp(40px,4vw,56px)/1.1 var(--serif); margin: 0; letter-spacing: -.045em }
+p { margin: 10px 0 0; color: var(--muted); font-size: 16px }
+label { font-size: 13px; font-weight: 600 }
+select, button { font: 600 14px "Segoe UI", sans-serif; cursor: pointer; color: inherit; border: none; background: none; border-radius: 6px }
+select { display: block; width: 176px; padding: 0 12px; margin-top: 7px; height: 41px; background: white; border: 1px solid #d6d1cb; font-weight: 400 }
+button { padding: 8px 10px }
+button:hover { background: #f5f2ef; color: var(--wine) }
+button:active { scale: .96 }
+button:disabled { cursor: default; opacity: .5 }
+:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px }
+.workspace { display: grid; grid-template-columns: 47fr 53fr; gap: 24px; margin-bottom: 42px }
+section { min-width: 0; background: white; border-radius: 13px; box-shadow: 0 0 0 1px #33251618, 0 3px 9px #33251608 }
+.toolbar, .foot { justify-content: space-between; padding: 0 22px; height: 70px; border-bottom: 1px solid var(--line) }
+h2 { font-size: 18px; letter-spacing: -.4px; gap: 10px; margin: 0 }
+h2 svg { color: var(--wine); width: 21px; height: 21px }
+#reset { color: var(--muted); margin-right: -9px; font-weight: 400 }
+#total { background: #f6e9ec; color: var(--wine); font: 600 14px/24px "Segoe UI",sans-serif; padding: 0 8px; border-radius: 20px }
+#total:empty { display: none }
+.source { display: flex; flex-direction: column }
+.results { max-height: max(595px, 80vh); overflow: auto }
+.results .toolbar { position: sticky; top: 0; background: white; z-index: 1 }
+.samples, .foot { color: var(--muted); font-size: 13px; height: 49px }
+.samples { padding: 0 22px; border-bottom: 1px solid var(--line); gap: 5px; background: #fcfbfa }
+.samples button { padding: 4px 11px; font-size: 13px; border: 1px solid transparent }
+.samples button:first-child { margin-left: 6px }
+.samples [aria-pressed=true] { color: var(--wine); background: #f7ecee; border-color: #ebd5da }
+.editor { flex: 1; min-height: 370px; position: relative }
+textarea, #marks {
+  position: absolute; inset: 0; margin: 0; border: none; width: 100%; height: 100%; resize: none;
+  font: 17px/1.62 var(--serif); padding: 20px 24px; white-space: pre-wrap; overflow-wrap: break-word;
+  overflow: auto; scrollbar-gutter: stable; color: inherit; background: transparent;
+}
+textarea:focus { outline-offset: -2px }
+#marks { color: transparent; pointer-events: none; scrollbar-color: transparent transparent }
+mark, .legend:before { color: transparent; background: var(--mark); border-radius: 3px }
+.legend:before { content: ""; width: 14px; height: 12px }
+.foot { height: 43px; border-top: 1px solid var(--line); border-bottom: none }
+.actions { position: relative; gap: 0; color: white }
+.actions > button { background: var(--wine); height: 38px; padding: 0 14px; border-radius: 7px 0 0 7px }
+.actions > button:hover { color: white; background: #672033 }
+#options { border-radius: 0 7px 7px 0; border-left: 1px solid #ffffff55; padding: 0 10px }
+#formats { position: absolute; right: 0; top: 44px; background: white; padding: 5px; color: #292526; border-radius: 9px; box-shadow: 0 3px 20px #29142129; width: 170px }
+#formats button { width: 100% }
+#feedback:not(:empty) { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #302629; color: white; padding: 12px 20px; border-radius: 8px }
+#status:not(:empty) { padding: 80px 20px; text-align: center; color: var(--muted) }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { text-align: center; padding: 12px 10px; border-bottom: 1px solid var(--line) }
+thead th { height: 49px; color: var(--muted); font-size: 13px; font-weight: 600 }
+th:first-child, td:first-child { text-align: left; padding-left: 23px; overflow-wrap: anywhere }
+td:first-child { width: 100%; font: 17px/1.35 var(--serif) }
+tbody th { background: #f7f4f1; font-size: 12px; color: var(--wine); letter-spacing: .09em; text-transform: uppercase; padding-block: 9px }
+td small { display: block; color: var(--muted); font: 14px/1.5 "Segoe UI", sans-serif; margin-top: 2px }
+td a { color: var(--wine); padding: 6px; margin-right: 6px; border-radius: 5px }
+td a:hover { background: #f7ecee }
+tbody:last-child tr:last-child td { border: none }
+@media(max-width: 950px) {
+  .intro { flex-wrap: wrap; margin: 26px 0 }
+  .intro div { width: 100% }
+  .workspace { grid-template-columns: 1fr }
+  .editor { min-height: 290px }
+}
+@media(max-width: 600px) {
+  header .wrap { height: 62px; font-size: 13px }
+  .brand { font-size: 20px; gap: 7px }
+  .brand svg { width: 29px }
+  .privacy, h2 svg { display: none }
+  .results { max-height: none; overflow: visible }
+  .results .toolbar { border-radius: 13px 13px 0 0 }
+  label { flex: 1; min-width: 0 }
+  select { width: 100%; padding: 0 4px }
+  .toolbar, .foot, .samples { padding: 0 12px }
+  .toolbar { height: 60px }
+  h2 { font-size: 16px; gap: 5px }
+  .actions > button, #options { padding: 0 8px; font-size: 13px }
+  textarea, #marks { padding: 14px }
+  th, td { padding: 10px 4px }
+  th:first-child, td:first-child { padding-left: 12px }
+  thead th { font-size: 11px }
+  td a { margin: 0; padding: 3px }
+}

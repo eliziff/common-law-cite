@@ -32,3 +32,6 @@ eyecite-diff.json
 
 # Private benchmark inputs and original annotation responses
 /benchmarks/local-data/
+
+# Built WebAssembly bundle for local preview of the GitHub Pages demo
+/site/wasm/
