@@ -1504,10 +1504,6 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
             }
         }
-        let is_foundational = matches!(
-            ref_noun_clean.as_deref(),
-            Some("constitution" | "charter" | "convention" | "covenant" | "treaty")
-        );
         if matching_authorities.is_empty() {
             // Bare foundational instrument ("s 109 of the Constitution", "s 7 of the Charter")
             // with no earlier formal/named counterpart in the document: link repeats to first mention
@@ -1521,11 +1517,8 @@ impl<'a, 't> Resolver<'a, 't> {
                         if loc_ok && !matchers::contrasts_with_dated_version(self.text, cite_end(citation), key) {
                             return (Some(first_idx), "foundational_legislation_first");
                         }
-                    } else {
-                        let no_conflict = !self.has_named_statute_in(0, citation.span.start, pin_kind, ref_noun, &[], None);
-                        if no_conflict {
-                            self.bare_foundational_intros.insert(key, (citation.index, position));
-                        }
+                    } else if !self.has_named_statute_in(0, citation.span.start, pin_kind, ref_noun, &[], None) {
+                        self.bare_foundational_intros.insert(key, (citation.index, position));
                     }
                 }
             }
@@ -1533,7 +1526,7 @@ impl<'a, 't> Resolver<'a, 't> {
         }
         if !is_that && !is_this && matching_authorities.len() == 1 {
             let only = *matching_authorities.iter().next().unwrap();
-            let near_ok = is_foundational || self.authority_positions.get(&only).is_some_and(|positions| {
+            let near_ok = bare_foundational_key.is_some() || self.authority_positions.get(&only).is_some_and(|positions| {
                 positions.iter().any(|&other| {
                     other != position
                         && !self.in_authority_list.contains(&self.citations[other].index)
@@ -1702,7 +1695,7 @@ impl<'a, 't> Resolver<'a, 't> {
         } else { 0 };
         let mut seen = std::collections::BTreeSet::new();
         let mut best: Option<(usize, usize)> = None;
-        for &other in &self.done_leg_refs {
+        for &other in self.done_leg_refs.iter().rev() {
             if other == position || (skip_bare && is_bare_ref(&self.citations[other])) { continue; }
             let other_end = cite_end(&self.citations[other]);
             if whole_paragraph {
@@ -1717,7 +1710,7 @@ impl<'a, 't> Resolver<'a, 't> {
             if !whole_paragraph && !fits(auth) { continue; }
             if require_unique { seen.insert(auth); }
             if whole_paragraph && seen.len() > 1 { return None; }
-            if best.is_none_or(|(prev_end, _)| other_end >= prev_end) {
+            if best.is_none_or(|(prev_end, _)| other_end > prev_end) {
                 best = Some((other_end, auth));
             }
         }
@@ -1822,24 +1815,12 @@ impl<'a, 't> Resolver<'a, 't> {
         ref_noun: Option<&str>,
     ) -> bool {
         if self.text.is_none() { return false; }
-        let mut only_spans: Vec<(usize, usize)> = Vec::new();
-        if let Some(positions) = self.authority_positions.get(&only) {
-            for &idx in positions {
-                let c = &self.citations[idx];
-                if !self.in_authority_list.contains(&c.index) {
-                    only_spans.push((c.full_span.start.min(c.span.start), cite_end(c)));
-                }
-            }
-        }
-        if let Some(pos) = self.position_of(only) {
-            let c = &self.citations[pos];
-            if !self.in_authority_list.contains(&c.index) {
-                let span = (c.full_span.start.min(c.span.start), cite_end(c));
-                if !only_spans.contains(&span) {
-                    only_spans.push(span);
-                }
-            }
-        }
+        let only_spans: Vec<(usize, usize)> = self.authority_positions.get(&only).into_iter().flatten().copied()
+            .chain(self.position_of(only))
+            .map(|idx| &self.citations[idx])
+            .filter(|c| !self.in_authority_list.contains(&c.index))
+            .map(|c| (c.full_span.start.min(c.span.start), cite_end(c)))
+            .collect();
         self.has_named_statute_in(0, before_pos, pin_kind, ref_noun, &only_spans, Some(only))
     }
 }
@@ -2007,24 +1988,7 @@ pub(super) fn has_substr_ci(haystack: &str, needle: &str) -> bool {
 }
 
 #[derive(Clone, Copy)]
-enum InstKind {
-    Act,
-    Statute,
-    Law,
-    Ordinance,
-    Ordinances,
-    Code,
-    Bill,
-    Constitution,
-    Charter,
-    Treaty,
-    Regulation,
-    Regulations,
-    Rule,
-    Rules,
-    Directive,
-    Order,
-}
+enum InstKind { Act, Ordinance, Ordinances, Code, Bill, Constitution, Charter, Treaty, Regulation, Regulations, Rule, Rules, Directive, Order }
 
 struct PriorStatuteWord {
     prev_off: usize,
@@ -2037,7 +2001,7 @@ struct PriorStatuteWord {
 fn statute_word_compatible(kind: InstKind, noun_lower: Option<&str>, pin_kind: Option<PinpointKind>) -> bool {
     use InstKind as I;
     match noun_lower {
-        Some("act" | "statute" | "law") => matches!(kind, I::Act | I::Statute | I::Law | I::Ordinance),
+        Some("act" | "statute" | "law") => matches!(kind, I::Act | I::Ordinance),
         Some("code") => matches!(kind, I::Code),
         Some("ordinance") => matches!(kind, I::Ordinance | I::Ordinances),
         Some("bill") => matches!(kind, I::Bill),
@@ -2047,63 +2011,61 @@ fn statute_word_compatible(kind: InstKind, noun_lower: Option<&str>, pin_kind: O
         Some("regulation" | "regulations") => matches!(kind, I::Regulation | I::Regulations),
         Some("rule" | "rules") => matches!(kind, I::Rule | I::Rules),
         _ => match pin_kind {
-            Some(PinpointKind::Section | PinpointKind::Subsection) => matches!(kind, I::Act | I::Code | I::Ordinance | I::Bill | I::Statute | I::Law),
+            Some(PinpointKind::Section | PinpointKind::Subsection) => matches!(kind, I::Act | I::Code | I::Ordinance | I::Bill),
             Some(PinpointKind::Article) => matches!(kind, I::Constitution | I::Charter | I::Treaty | I::Directive | I::Code),
             Some(PinpointKind::Rule) => matches!(kind, I::Rules | I::Regulations | I::Order),
-            _ => matches!(kind, I::Act | I::Code | I::Rules | I::Regulations | I::Ordinance | I::Charter | I::Constitution | I::Treaty | I::Directive | I::Bill),
+            _ => matches!(kind, I::Act | I::Code | I::Rules | I::Regulation | I::Regulations | I::Ordinance | I::Charter | I::Constitution | I::Treaty | I::Directive | I::Bill),
         },
     }
 }
 
 fn index_prior_statute_words(text: &str) -> Vec<PriorStatuteWord> {
     use InstKind as I;
+    const WORDS: &[(&str, InstKind)] = &[
+        ("Act", I::Act), ("Statute", I::Act), ("Law", I::Act),
+        ("Ordinance", I::Ordinance), ("Ordinances", I::Ordinances),
+        ("Code", I::Code), ("Codes", I::Code), ("Bill", I::Bill),
+        ("Constitution", I::Constitution), ("Charter", I::Charter), ("Charte", I::Charter),
+        ("Treaty", I::Treaty), ("Convention", I::Treaty), ("Covenant", I::Treaty), ("Protocol", I::Treaty),
+        ("Regulation", I::Regulation), ("Regulations", I::Regulations),
+        ("Rule", I::Rule), ("Rules", I::Rules), ("Directive", I::Directive), ("Order", I::Order),
+    ];
+    static AC: std::sync::LazyLock<aho_corasick::AhoCorasick> = std::sync::LazyLock::new(|| {
+        aho_corasick::AhoCorasick::builder()
+            .match_kind(aho_corasick::MatchKind::LeftmostLongest)
+            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
+            .build(WORDS.iter().map(|&(w, _)| w))
+            .expect("prior statute words DFA")
+    });
     let mut out = Vec::new();
-    let mut prev: Option<(usize, &str)> = None;
-    let mut off = 0usize;
-    for seg in text.split_inclusive(char::is_whitespace) {
-        let trimmed = seg.trim_end_matches(char::is_whitespace);
-        let lead = trimmed.len() - trimmed.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
-        let word_start = off + lead;
-        let word = trimmed.trim_matches(|c: char| !c.is_alphanumeric());
-        let word_end = word_start + word.len();
-        let kind = match word {
-            "Act" => Some(I::Act),
-            "Statute" => Some(I::Statute),
-            "Law" => Some(I::Law),
-            "Ordinance" => Some(I::Ordinance),
-            "Ordinances" => Some(I::Ordinances),
-            "Code" | "Codes" => Some(I::Code),
-            "Bill" => Some(I::Bill),
-            "Constitution" => Some(I::Constitution),
-            "Charter" | "Charte" => Some(I::Charter),
-            "Treaty" | "Convention" | "Covenant" | "Protocol" => Some(I::Treaty),
-            "Regulation" => Some(I::Regulation),
-            "Regulations" => Some(I::Regulations),
-            "Rule" => Some(I::Rule),
-            "Rules" => Some(I::Rules),
-            "Directive" => Some(I::Directive),
-            "Order" => Some(I::Order),
-            _ => None,
-        };
-        if let Some(kind) = kind {
-            if let Some((prev_off, prev_word)) = prev {
-                if prev_word.len() >= 2
-                    && prev_word.as_bytes()[0].is_ascii_uppercase()
-                    && !matches!(prev_word, "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal")
-                {
-                    out.push(PriorStatuteWord {
-                        prev_off,
-                        word_end,
-                        prev_lower: prev_word.to_ascii_lowercase(),
-                        kind,
-                    });
-                }
-            }
+    for m in AC.find_iter(text) {
+        let (ws, we) = (m.start(), m.end());
+        let seg_start = text[..ws].rfind(char::is_whitespace)
+            .map_or(0, |i| i + text[i..].chars().next().unwrap().len_utf8());
+        let seg_end = we + text[we..].find(char::is_whitespace).unwrap_or(text.len() - we);
+        if text[seg_start..ws].chars().any(char::is_alphanumeric)
+            || text[we..seg_end].chars().any(char::is_alphanumeric)
+        {
+            continue;
         }
-        if !word.is_empty() {
-            prev = Some((word_start, word));
+        let before = text[..seg_start].trim_end_matches(|c: char| !c.is_alphanumeric());
+        if before.is_empty() { continue; }
+        let prev_seg = before.rfind(char::is_whitespace)
+            .map_or(0, |i| i + before[i..].chars().next().unwrap().len_utf8());
+        let raw_prev = &before[prev_seg..];
+        let lead = raw_prev.len() - raw_prev.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
+        let prev_word = &raw_prev[lead..];
+        if prev_word.len() >= 2
+            && prev_word.as_bytes()[0].is_ascii_uppercase()
+            && !matches!(prev_word, "The" | "This" | "That" | "An" | "Said" | "Same" | "Amended" | "Principal")
+        {
+            out.push(PriorStatuteWord {
+                prev_off: prev_seg + lead,
+                word_end: we,
+                prev_lower: prev_word.to_ascii_lowercase(),
+                kind: WORDS[m.pattern().as_usize()].1,
+            });
         }
-        off += seg.len();
     }
     out
 }

@@ -915,14 +915,7 @@ pub(super) fn form_anchors(
                     }
                 }
                 if raw_matches.len() > 1 {
-                    raw_matches.sort_unstable_by_key(|r| (r.start, std::cmp::Reverse(r.end)));
-                    let mut deduped: Vec<Hit> = Vec::with_capacity(raw_matches.len());
-                    for r in raw_matches {
-                        if deduped.last().is_none_or(|prev| r.start >= prev.end) {
-                            deduped.push(r);
-                        }
-                    }
-                    raw_matches = deduped;
+                    raw_matches = resolve(raw_matches, |r| r);
                 }
                 let mut link_end = None;
                 let mut links = Vec::new();
@@ -1706,157 +1699,76 @@ fn match_book_paren(
     let mut groups: Vec<(&'static str, Hit)> = Vec::new();
     // `inner` is already guaranteed to contain no `(`, `)`, or `\n`.
     let ends_year = |s: &str| s.len() >= 4 && is_year_bytes(&s.as_bytes()[s.len() - 4..]);
+    let no_delim = |s: &str, comma: bool| !s.as_bytes().iter().any(|&b| matches!(b, b';' | b':') || (comma && b == b','));
     let is_ord_prefix = |s: &str| -> Option<usize> {
         let d = s.bytes().take_while(u8::is_ascii_digit).count();
-        if !(1..=2).contains(&d) { return None; }
-        matches!(s.get(d..d + 2), Some("st" | "nd" | "rd" | "th")).then_some(d + 2)
+        ((1..=2).contains(&d) && matches!(s.get(d..d + 2), Some("st" | "nd" | "rd" | "th"))).then_some(d + 2)
     };
-    fn split_semi(s: &str) -> (&str, Option<&str>) {
-        if let Some((head, tail)) = s.split_once(';') {
-            (head, Some(tail))
-        } else {
-            (s, None)
-        }
-    }
-    let matched = if let Some(colon) = colon_pos.filter(|_| ib[0].is_ascii_uppercase()) {
-        let place_chars = inner[..colon].chars().count();
+    if let Some(colon) = colon_pos.filter(|_| ib[0].is_ascii_uppercase()) {
         let after_colon = inner[colon + 1..].trim_start();
-        let imp_off = inner.len() - after_colon.len();
-        let ok = (1..=61).contains(&place_chars) && {
-            let acb = after_colon.as_bytes();
-            let mut found = false;
-            for (pos, w) in acb.windows(4).enumerate() {
-                let is_y = is_year_bytes(w);
-                let is_f = !is_y
-                    && acb.get(pos..pos + 11).is_some_and(|s| s.eq_ignore_ascii_case(b"forthcoming"));
-                if is_y || is_f {
-                    let mlen = if is_y { 4 } else { 11 };
-                    let pre_chars = after_colon[..pos].chars().count();
-                    let post_chars = after_colon[pos + mlen..].chars().count();
-                    if pre_chars <= 180 && post_chars <= 90 {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            found
-        };
-        if ok {
-            groups.push(("place", inner_start..inner_start + colon));
-            groups.push(("imprint", inner_start + imp_off..inner_end));
-            true
-        } else {
-            false
-        }
-    } else if let Some((before_ed, after_ed)) = inner.split_once(" ed.,") {
-        // `^[A-Z][^()\n]{2,120}\sed\.,[^()\n]{2,90}(?:1[6-9]|20)\d{2}[^()\n]{0,20}$`
-        let ok = ib[0].is_ascii_uppercase() && {
-            let pre_chars = before_ed.chars().count();
-            (3..=121).contains(&pre_chars) && {
-                let ab = after_ed.as_bytes();
-                ab.windows(4).enumerate().any(|(pos, w)| {
-                    is_year_bytes(w)
-                        && (2..=90).contains(&after_ed[..pos].chars().count())
-                        && after_ed[pos + 4..].chars().count() <= 20
-                })
-            }
-        };
-        if ok {
-            groups.push(("bb_book_imprint", inner_start..inner_end));
-            true
-        } else {
-            false
-        }
-    } else if inner.ends_with("Press") && ib.get(..4).is_some_and(is_year_bytes) {
-        let rest = inner[4..].trim_start();
-        let ok = rest.len() < inner.len() - 4
-            && rest.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-            && (4..=81).contains(&rest[..rest.len() - 5].chars().count());
-        if ok {
-            groups.push(("year_press_imprint", inner_start..inner_end));
-            true
-        } else {
-            false
-        }
-    } else if ib.contains(&b',') {
-        let (head, semi_tail) = split_semi(inner);
-        let semi_ok = semi_tail.is_none_or(|t| {
-            let tt = t.trim_start();
-            let c = tt.chars().count();
-            (1..=40).contains(&c)
+        let acb = after_colon.as_bytes();
+        let ok = (1..=61).contains(&inner[..colon].chars().count()) && acb.windows(4).enumerate().any(|(pos, w)| {
+            let mlen = if is_year_bytes(w) { 4 } else if acb.get(pos..pos + 11).is_some_and(|s| s.eq_ignore_ascii_case(b"forthcoming")) { 11 } else { return false };
+            after_colon[..pos].chars().count() <= 180 && after_colon[pos + mlen..].chars().count() <= 90
         });
-        if semi_ok && ib[0].is_ascii_uppercase() && ends_year(head) && {
-            let before_yr = head[..head.len() - 4].trim_end();
-            before_yr.strip_suffix(',').is_some_and(|pub_part| {
-                !pub_part.as_bytes().iter().any(|&b| matches!(b, b',' | b';' | b':'))
-                    && (2..=91).contains(&pub_part.chars().count())
-            })
-        } {
-            groups.push(("publisher_imprint", inner_start..inner_end));
-            true
-        } else if semi_ok && ib[0].is_ascii_uppercase() && ends_year(head) && {
-            let before_yr = head[..head.len() - 4].trim_end();
-            before_yr.strip_suffix(',').and_then(|s| s.split_once(',')).is_some_and(|(city, rest)| {
+        if !ok { return None; }
+        groups.push(("place", inner_start..inner_start + colon));
+        groups.push(("imprint", inner_start + (inner.len() - after_colon.len())..inner_end));
+    } else {
+        let group = if let Some((before_ed, after_ed)) = inner.split_once(" ed.,") {
+            (ib[0].is_ascii_uppercase() && (3..=121).contains(&before_ed.chars().count())
+                && after_ed.as_bytes().windows(4).enumerate().any(|(pos, w)| {
+                    is_year_bytes(w) && (2..=90).contains(&after_ed[..pos].chars().count()) && after_ed[pos + 4..].chars().count() <= 20
+                })).then_some("bb_book_imprint")
+        } else if inner.ends_with("Press") && ib.get(..4).is_some_and(is_year_bytes) {
+            let rest = inner[4..].trim_start();
+            (rest.len() < inner.len() - 4 && rest.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                && (4..=81).contains(&rest[..rest.len() - 5].chars().count())).then_some("year_press_imprint")
+        } else if ib.contains(&b',') {
+            let (head, semi_tail) = inner.split_once(';').map_or((inner, None), |(h, t)| (h, Some(t)));
+            let semi_ok = semi_tail.is_none_or(|t| (1..=40).contains(&t.trim_start().chars().count()));
+            let head_before_yr = (semi_ok && ib[0].is_ascii_uppercase() && ends_year(head))
+                .then(|| head[..head.len() - 4].trim_end().strip_suffix(',')).flatten();
+            if head_before_yr.is_some_and(|p| no_delim(p, true) && (2..=91).contains(&p.chars().count())) {
+                Some("publisher_imprint")
+            } else if head_before_yr.and_then(|s| s.split_once(',')).is_some_and(|(city, rest)| {
                 let city_rest = &city[1..];
-                let city_ok = (1..=35).contains(&city_rest.chars().count())
-                    && city_rest.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '.' | '\'' | '\u{2019}' | '-' | ' '));
                 let pub_part = rest.trim_start();
-                let pub_ok = pub_part.len() < rest.len()
-                    && pub_part.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                    && !pub_part.as_bytes().iter().any(|&b| matches!(b, b';' | b':'))
-                    && (3..=81).contains(&pub_part.chars().count());
-                city_ok && pub_ok
-            })
-        } {
-            groups.push(("city_comma_imprint", inner_start..inner_end));
-            true
-        } else if semi_tail.is_none() && ends_year(inner) && inner.contains("edn,") && {
-            is_ord_prefix(inner).is_some_and(|ord_end| {
-                let after_ord = inner[ord_end..].trim_start();
-                after_ord.len() < inner.len() - ord_end
-                    && after_ord.strip_prefix("edn,").is_some_and(|after_edn| {
+                (1..=35).contains(&city_rest.chars().count())
+                    && city_rest.chars().all(|c| c.is_ascii_alphabetic() || matches!(c, '.' | '\'' | '\u{2019}' | '-' | ' '))
+                    && pub_part.len() < rest.len() && pub_part.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                    && no_delim(pub_part, false) && (3..=81).contains(&pub_part.chars().count())
+            }) {
+                Some("city_comma_imprint")
+            } else if semi_tail.is_none() && ends_year(inner) && inner.contains("edn,")
+                && is_ord_prefix(inner).is_some_and(|ord_end| {
+                    let after_ord = inner[ord_end..].trim_start();
+                    after_ord.len() < inner.len() - ord_end && after_ord.strip_prefix("edn,").is_some_and(|after_edn| {
                         let p = after_edn.trim_start();
                         let before_yr = p[..p.len().saturating_sub(4)].trim_end();
                         before_yr.len() + 1 == p.len().saturating_sub(4)
                             && p.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-                            && !before_yr.as_bytes().iter().any(|&b| matches!(b, b',' | b';' | b':'))
-                            && (2..=81).contains(&before_yr.chars().count())
+                            && no_delim(before_yr, true) && (2..=81).contains(&before_yr.chars().count())
                     })
-            })
-        } {
-            groups.push(("oscola_imprint", inner_start..inner_end));
-            true
-        } else if semi_tail.is_none() && ib[0].is_ascii_uppercase() && ends_year(inner) && inner.contains(" ed,") && {
-            let before_yr = inner[..inner.len() - 4].trim_end();
-            before_yr.strip_suffix("ed,").and_then(|s| {
-                let s = s.trim_end();
-                let (pub_comma, ord) = s.rsplit_once(',')?;
-                let ord_trim = ord.trim_start();
-                let ord_ok = is_ord_prefix(ord_trim) == Some(ord_trim.len());
-                let pub_ok = !pub_comma.as_bytes().iter().any(|&b| matches!(b, b';' | b':'))
-                    && (2..=81).contains(&pub_comma.chars().count());
-                (ord_ok && pub_ok).then_some(())
-            }).is_some()
-        } {
-            groups.push(("aglc_imprint", inner_start..inner_end));
-            true
-        } else {
-            false
-        }
-    } else if ib[0].is_ascii_uppercase()
-        && ends_year(inner)
-        && inner.len() >= 7
-        && inner.as_bytes()[inner.len() - 5].is_ascii_whitespace()
-        && !ib[..inner.len() - 5].iter().any(|&b| matches!(b, b',' | b';' | b':'))
-        && (2..=81).contains(&inner[..inner.len() - 5].chars().count())
-    {
-        groups.push(("oscola_imprint", inner_start..inner_end));
-        true
-    } else {
-        false
-    };
-    if !matched {
-        return None;
+                })
+            {
+                Some("oscola_imprint")
+            } else if semi_tail.is_none() && ib[0].is_ascii_uppercase() && ends_year(inner) && inner.contains(" ed,")
+                && inner[..inner.len() - 4].trim_end().strip_suffix("ed,").and_then(|s| s.trim_end().rsplit_once(',')).is_some_and(|(pub_comma, ord)| {
+                    let ord_trim = ord.trim_start();
+                    is_ord_prefix(ord_trim) == Some(ord_trim.len()) && no_delim(pub_comma, false) && (2..=81).contains(&pub_comma.chars().count())
+                })
+            {
+                Some("aglc_imprint")
+            } else { None }
+        } else if ib[0].is_ascii_uppercase() && ends_year(inner) && inner.len() >= 7
+            && ib[inner.len() - 5].is_ascii_whitespace()
+            && no_delim(&inner[..inner.len() - 5], true)
+            && (2..=81).contains(&inner[..inner.len() - 5].chars().count())
+        {
+            Some("oscola_imprint")
+        } else { None };
+        groups.push((group?, inner_start..inner_end));
     }
     let mut hit_end = close;
     let after = &value[close..];
