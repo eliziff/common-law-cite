@@ -27,30 +27,31 @@ Measured single-threaded on openly licensed legal documents (full extract + reso
 | **Speed** | **197 docs/s** (`10.1 MB/s`) |
 | **Full case citations found** | **85.4%** |
 | **Formal legislation citations found** | **74.7%** |
-| **Short forms linked correctly** (`ibid`, `Id.`, `supra`, short names) | **98.5%** (`19,861` right, `301` wrong) |
+| **Short-form linking accuracy** (`ibid`, `Id.`, `supra`, short names, when linked) | **98.5%** (`19,861` right, `301` wrong) |
+| **Detected short forms left unlinked** | **51.5%** (`48.5%` linked) |
 | **Parallel & repeated citations grouped to one authority** | **82.2%** |
 
 <details>
 <summary>Per-jurisdiction breakdown (64 public docs each)</summary>
 
-| Jurisdiction | Full case citations | Formal legislation | Short-form linking | Parallel & authority grouping |
-|---|---:|---:|---:|---:|
-| Australia (`au`) | 91.4% | 60.8% | 99.1% | 86.6% |
-| Canada (`ca`) | 94.4% | 84.5% | 98.9% | 83.1% |
-| Caribbean (`carib`) | 81.1% | 78.4% | 95.0% | 83.7% |
-| Hong Kong (`hk`) | 85.7% | 85.1% | 99.7% | 84.1% |
-| Ireland (`ie`) | 87.8% | 83.5% | 96.9% | 89.0% |
-| India (`in`) | 79.3% | 62.7% | 99.3% | 92.4% |
-| International (`int`) | 81.1% | 51.7% | 98.2% | 86.1% |
-| Kenya (`ke`) | 72.7% | 68.9% | 99.3% | 71.1% |
-| Malaysia (`my`) | 89.0% | 65.9% | 99.0% | 80.5% |
-| Nigeria (`ng`) | 75.0% | 77.0% | 97.0% | 67.2% |
-| New Zealand (`nz`) | 84.5% | 77.4% | 98.5% | 94.3% |
-| Philippines (`ph`) | 83.5% | 63.9% | 96.6% | 52.7% |
-| Singapore (`sg`) | 86.1% | 68.6% | 98.8% | 74.2% |
-| United Kingdom (`uk`) | 86.8% | 67.0% | 98.8% | 85.7% |
-| United States (`us`) | 93.3% | 91.4% | 97.8% | 82.0% |
-| South Africa (`za`) | 88.7% | 81.6% | 99.7% | 85.0% |
+| Jurisdiction | Full case citations | Formal legislation | Linking accuracy | Left unlinked | Parallel & authority grouping |
+|---|---:|---:|---:|---:|---:|
+| Australia (`au`) | 91.4% | 60.8% | 99.1% | 55.0% | 86.6% |
+| Canada (`ca`) | 94.4% | 84.5% | 98.9% | 39.6% | 83.1% |
+| Caribbean (`carib`) | 81.1% | 78.4% | 95.0% | 61.5% | 83.7% |
+| Hong Kong (`hk`) | 85.7% | 85.1% | 99.7% | 47.2% | 84.1% |
+| Ireland (`ie`) | 87.8% | 83.5% | 96.9% | 59.1% | 89.0% |
+| India (`in`) | 79.3% | 62.7% | 99.2% | 59.0% | 92.4% |
+| International (`int`) | 81.1% | 51.7% | 98.2% | 62.8% | 86.1% |
+| Kenya (`ke`) | 72.7% | 68.9% | 99.3% | 62.5% | 71.1% |
+| Malaysia (`my`) | 89.0% | 65.9% | 99.0% | 53.3% | 80.5% |
+| Nigeria (`ng`) | 75.0% | 77.0% | 97.0% | 63.2% | 67.2% |
+| New Zealand (`nz`) | 84.5% | 77.4% | 98.5% | 39.2% | 94.3% |
+| Philippines (`ph`) | 83.5% | 63.9% | 96.5% | 56.1% | 52.7% |
+| Singapore (`sg`) | 86.1% | 68.6% | 98.8% | 54.2% | 74.2% |
+| United Kingdom (`uk`) | 86.8% | 67.0% | 98.8% | 46.7% | 85.7% |
+| United States (`us`) | 93.3% | 91.4% | 97.8% | 31.7% | 82.0% |
+| South Africa (`za`) | 88.7% | 81.6% | 99.7% | 51.6% | 85.0% |
 
 </details>
 
@@ -59,11 +60,12 @@ Measured single-threaded on openly licensed legal documents (full extract + reso
 | | `common-law-cite` | `eyecite` 2.7.8 |
 |---|---:|---:|
 | **Speed** | **195 docs/s** (`7.76 MB/s`, **46× faster**) | 4.3 docs/s (`0.17 MB/s`) |
-| **Case citations found** (reporter, neutral, docket, short) | **93.8%** | 89.6% |
+| **Full case citations found** | **93.3%** | 89.0% |
 | **Statute & code citations found** (e.g. `42 U.S.C. § 1983`) | **91.4%** | 76.1% |
 | **All legislation mentions** (incl. titled Acts, rules, sections) | **61.8%** | 33.4% |
 | **Journal articles found** (full cites) | **70.4%** | 20.6% |
-| **Short forms linked correctly** (`Id.`, `supra`, short names) | **97.8%** (`1,610` right, `37` wrong) | 88.6% (`720` right, `93` wrong) |
+| **Short-form linking accuracy** (when linked) | **97.8%** (`1,610` right, `37` wrong) | 88.6% (`720` right, `93` wrong) |
+| **Detected short forms left unlinked** | **31.7%** (`68.3%` linked) | 49.6% (`50.4%` linked) |
 
 Reproduce with `gold-packets score`, [`tools/eyecite-gold.py`](tools/eyecite-gold.py), and `bench_speed`.
 
