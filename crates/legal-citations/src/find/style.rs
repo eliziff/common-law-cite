@@ -120,26 +120,19 @@ fn for_each_styled_floor_rev(window: &str, mut f: impl FnMut(usize, usize) -> bo
             continue;
         }
         // Check for `[!?]` or `[”’"')\]]*\.[”’"')\]]*`.
-        let is_close_quote = |c: char| matches!(c, '\u{201d}' | '\u{2019}' | '"' | '\'' | ')' | ']');
+        let skip_close = |mut p: usize| {
+            while let Some((cs, c)) = window[..p].char_indices().next_back() {
+                if matches!(c, '\u{201d}' | '\u{2019}' | '"' | '\'' | ')' | ']') { p = cs; } else { break; }
+            }
+            p
+        };
         let body_end = if prev_b == b'!' || prev_b == b'?' {
             ws_start - 1
         } else {
-            let mut p = ws_start;
-            // Fast skip if the char before whitespace cannot be `.` or a closing quote/bracket.
-            if prev_b < 0x80 && !matches!(prev_b, b'.' | b'"' | b'\'' | b')' | b']') {
-                continue;
-            }
-            while let Some((cs, c)) = window[..p].char_indices().next_back() {
-                if is_close_quote(c) { p = cs; } else { break; }
-            }
-            if p == 0 || bytes[p - 1] != b'.' {
-                continue;
-            }
-            p -= 1;
-            while let Some((cs, c)) = window[..p].char_indices().next_back() {
-                if is_close_quote(c) { p = cs; } else { break; }
-            }
-            p
+            if prev_b < 0x80 && !matches!(prev_b, b'.' | b'"' | b'\'' | b')' | b']') { continue; }
+            let p = skip_close(ws_start);
+            if p == 0 || bytes[p - 1] != b'.' { continue; }
+            skip_close(p - 1)
         };
         if body_end == 0 { continue; }
         // Check `(?:\d|[^\s.][\p{L}]{2,})` ending at `body_end`.
@@ -150,33 +143,16 @@ fn for_each_styled_floor_rev(window: &str, mut f: impl FnMut(usize, usize) -> bo
             if last_c.is_numeric() {
                 Some(last_s)
             } else if last_c.is_alphabetic() {
-                let mut p = last_s;
-                let mut letters = 1usize;
+                let (mut p, mut letters) = (last_s, 1usize);
                 while let Some((cs, c)) = window[..p].char_indices().next_back() {
-                    if c.is_alphabetic() {
-                        p = cs;
-                        letters += 1;
-                    } else {
-                        break;
-                    }
+                    if c.is_alphabetic() { p = cs; letters += 1; } else { break; }
                 }
-                if letters >= 2 {
-                    if let Some((cs, c)) = window[..p].char_indices().next_back() {
-                        if !c.is_whitespace() && c != '.' {
-                            Some(cs)
-                        } else if letters >= 3 {
-                            Some(p)
-                        } else {
-                            None
-                        }
-                    } else if letters >= 3 {
-                        Some(p)
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
+                (letters >= 2).then(|| {
+                    window[..p].char_indices().next_back()
+                        .filter(|&(_, c)| !c.is_whitespace() && c != '.')
+                        .map(|(cs, _)| cs)
+                        .or_else(|| (letters >= 3).then_some(p))
+                }).flatten()
             } else {
                 None
             }
@@ -295,75 +271,41 @@ pub(super) fn scope_floor(scopes: &[usize], at: usize) -> usize {
         .unwrap_or(0)
 }
 
-/// A text's `style.floor` matches and the quotations it holds whole, found once for the many styles read back to its
-/// start ([`styled_floor`] from 0). The grammar reads nothing past a match's end, so each whole-text match that ends
-/// before a core is one `&text[..core]` holds; only the text after the last of them is read again. Quotation marks are
-/// read left to right, so the quotations closed before a core are the ones `&text[..core]` holds.
-/// Collect matches from `pattern` between the last indexed hit ending before `core_start` and `core_start`.
-fn tail_hits(
-    pattern: &impl Fn(&str, usize) -> Option<Hit>,
-    text: &str,
-    found: &[Hit],
-    core_start: usize,
-) -> (usize, Vec<Hit>) {
-    let kept = found.partition_point(|hit| hit.end < core_start);
-    let mut at = kept.checked_sub(1).map_or(0, |i| found[i].end);
-    let mut after = Vec::new();
-    while let Some(next) = pattern(&text[..core_start], at).filter(|r| !r.is_empty()) {
-        at = next.end;
-        after.push(next);
-    }
-    (kept, after)
+#[inline]
+fn is_combining_mark(c: char) -> bool {
+    !c.is_ascii()
+        && matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F)
 }
 
-pub(super) struct StyledFloors<'t> {
-    text: &'t str,
+#[inline]
+fn prev_token(s: &str, cur: usize) -> (Option<usize>, usize, &str) {
+    let ws = s[..cur].rfind(char::is_whitespace);
+    let start = ws.map_or(0, |w| w + s[w..].chars().next().map_or(1, char::len_utf8));
+    (ws, start, &s[start..cur])
 }
 
-impl<'t> StyledFloors<'t> {
-    pub(super) fn new(text: &'t str) -> Self {
-        Self { text }
-    }
-
-    /// [`styled_floor`] from the text's start (reverse-scanned locally in O(1) without a full-text pass).
-    pub(super) fn floor(&self, core_start: usize) -> usize {
-        styled_floor(self.text, 0, core_start)
-    }
+#[inline]
+fn suffix_open(tok: &str, allow_num: bool, tail: impl Fn(char) -> bool) -> Option<usize> {
+    tok.char_indices()
+        .find(|&(ri, c)| (c.is_uppercase() || (allow_num && c.is_numeric())) && tok[ri + c.len_utf8()..].chars().all(&tail))
+        .map(|(rel, _)| rel)
 }
 
 /// Fast pure-Rust equivalent of `style.authored-work`:
 /// `(?<work>[\p{Lu}][\p{L}\p{M}\p{N}.'’&-]*(?:\s+(?:[\p{Lu}\p{N}][\p{L}\p{M}\p{N}.'’&-]*|&|and|et|al|de|la|du|des|van|von|di|le|del|della|da|dos|das|der|of|the|for|in|on)){0,12}(?:,\s+eds?\.?)?,\s+[\p{Lu}\p{N}][^"“”\n;]{0,300}?)\s*,?\s*$`
 pub(super) fn authored_work_start(slice: &str) -> Option<usize> {
-    #[inline]
-    fn is_word_tail(c: char) -> bool {
-        c.is_alphanumeric() || matches!(c, '.' | '\'' | '\u{2019}' | '&' | '-') || (!c.is_ascii() && is_combining_mark(c))
-    }
-    #[inline]
-    fn is_combining_mark(c: char) -> bool {
-        matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F)
-    }
-    #[inline]
-    fn is_author_connector(w: &str) -> bool {
-        matches!(w, "&" | "and" | "et" | "al" | "de" | "la" | "du" | "des" | "van" | "von"
-            | "di" | "le" | "del" | "della" | "da" | "dos" | "das" | "der" | "of" | "the" | "for" | "in" | "on")
-    }
+    let is_word_tail = |c: char| c.is_alphanumeric() || matches!(c, '.' | '\'' | '\u{2019}' | '&' | '-') || is_combining_mark(c);
+    let is_author_connector = |w: &str| matches!(w, "&" | "and" | "et" | "al" | "de" | "la" | "du" | "des"
+        | "van" | "von" | "di" | "le" | "del" | "della" | "da" | "dos" | "das" | "der" | "of" | "the" | "for" | "in" | "on");
     let trimmed = slice.trim_end();
     let trimmed = trimmed.strip_suffix(',').unwrap_or(trimmed).trim_end();
-    let work_end = trimmed.len();
-    if work_end < 4 { return None; }
+    if trimmed.len() < 4 { return None; }
     // Title cannot contain `"`, `“`, `”`, `\n`, or `;` and is at most 301 chars.
-    let mut title_floor = 0usize;
-    let mut char_count = 0usize;
+    let (mut title_floor, mut char_count) = (0usize, 0usize);
     for (idx, c) in trimmed.char_indices().rev() {
-        if matches!(c, '"' | '\u{201c}' | '\u{201d}' | '\n' | ';') {
-            title_floor = idx + c.len_utf8();
-            break;
-        }
+        if matches!(c, '"' | '\u{201c}' | '\u{201d}' | '\n' | ';') { title_floor = idx + c.len_utf8(); break; }
         char_count += 1;
-        if char_count > 301 {
-            title_floor = idx;
-            break;
-        }
+        if char_count > 301 { title_floor = idx; break; }
     }
     let tail = &trimmed[title_floor..];
     if !tail.as_bytes().contains(&b',') { return None; }
@@ -372,57 +314,38 @@ pub(super) fn authored_work_start(slice: &str) -> Option<usize> {
         let comma_pos = title_floor + rel_comma;
         let after_comma = &trimmed[comma_pos + 1..];
         let title_trimmed = after_comma.trim_start();
-        if title_trimmed.len() == after_comma.len() { continue; }
-        let Some(first_title_ch) = title_trimmed.chars().next() else { continue };
-        if !(first_title_ch.is_uppercase() || first_title_ch.is_numeric()) { continue; }
+        if title_trimmed.len() == after_comma.len()
+            || !title_trimmed.chars().next().is_some_and(|c| c.is_uppercase() || c.is_numeric())
+        {
+            continue;
+        }
         // Optional `(?:,\s+eds?\.?)?` right before `comma_pos`.
         let mut author_end = comma_pos;
         let before_comma = &trimmed[..comma_pos];
-        let tok_start = before_comma
-            .rfind(char::is_whitespace)
-            .map_or(0, |w| w + before_comma[w..].chars().next().map_or(1, char::len_utf8));
-        let last_tok = &before_comma[tok_start..];
+        let (_, tok_start, last_tok) = prev_token(before_comma, comma_pos);
         if matches!(last_tok, "ed" | "ed." | "eds" | "eds.") {
-            let pre_ed = before_comma[..tok_start].trim_end();
-            if let Some(prev_comma) = pre_ed.strip_suffix(',') {
+            if let Some(prev_comma) = before_comma[..tok_start].trim_end().strip_suffix(',') {
                 author_end = prev_comma.len();
             }
         }
-        // Walk backwards from `author_end` over up to 13 tokens.
-        let mut cur = author_end;
-        let mut tokens = 0usize;
-        let mut candidate_start: Option<usize> = None;
+        let (mut cur, mut tokens, mut candidate_start) = (author_end, 0usize, None);
         while cur > 0 && tokens < 13 {
-            let ws_before = trimmed[..cur].rfind(char::is_whitespace);
-            let t_start = ws_before.map_or(0, |w| {
-                let ch = trimmed[w..].chars().next().unwrap();
-                w + ch.len_utf8()
-            });
-            let tok = &trimmed[t_start..cur];
+            let (ws_before, t_start, tok) = prev_token(trimmed, cur);
             if tok.is_empty() { break; }
             let mut chars = tok.chars();
             let first = chars.next().unwrap();
             let all_tail = chars.all(is_word_tail);
             if first.is_uppercase() && all_tail {
                 candidate_start = Some(t_start);
-            } else if (first.is_numeric() && all_tail) || is_author_connector(tok) {
-                // Valid continuation token, cannot open `work`.
-            } else {
-                // Regex has no `\b` at start: a prefix like `"(John"` can start at `'J'`.
-                if let Some((rel, _)) = tok.char_indices().find(|&(ri, c)| {
-                    c.is_uppercase() && tok[ri + c.len_utf8()..].chars().all(is_word_tail)
-                }) {
-                    candidate_start = Some(t_start + rel);
-                }
+            } else if !((first.is_numeric() && all_tail) || is_author_connector(tok)) {
+                if let Some(rel) = suffix_open(tok, false, is_word_tail) { candidate_start = Some(t_start + rel); }
                 break;
             }
             tokens += 1;
             let Some(ws) = ws_before else { break };
             cur = trimmed[..ws].trim_end().len();
         }
-        if let Some(start) = candidate_start {
-            best = Some(best.map_or(start, |b| b.min(start)));
-        }
+        if let Some(start) = candidate_start { best = Some(best.map_or(start, |b| b.min(start))); }
     }
     best
 }
@@ -430,54 +353,30 @@ pub(super) fn authored_work_start(slice: &str) -> Option<usize> {
 /// Fast pure-Rust equivalent of `style.plain-work`:
 /// `(?<work>[\p{Lu}\p{N}][\p{L}\p{M}\p{N}.:'’&()-]*(?:,?\s+(?:\(?[\p{Lu}\p{N}][\p{L}\p{M}\p{N}.:'’&()-]*|&|of|the|and|to|for|in|on|a|an|de|la|du|des|et|al|eds?)){0,24})\s*,?\s*$`
 fn plain_work_start(slice: &str) -> Option<usize> {
-    #[inline]
-    fn is_plain_tail(c: char) -> bool {
-        c.is_alphanumeric()
-            || matches!(c, '.' | ':' | '\'' | '\u{2019}' | '&' | '(' | ')' | '-')
-            || (!c.is_ascii() && matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F))
-    }
-    #[inline]
-    fn is_plain_connector(w: &str) -> bool {
-        matches!(w, "&" | "of" | "the" | "and" | "to" | "for" | "in" | "on" | "a" | "an"
-            | "de" | "la" | "du" | "des" | "et" | "al" | "ed" | "eds")
-    }
+    let is_plain_tail = |c: char| c.is_alphanumeric() || matches!(c, '.' | ':' | '\'' | '\u{2019}' | '&' | '(' | ')' | '-') || is_combining_mark(c);
+    let is_plain_connector = |w: &str| matches!(w, "&" | "of" | "the" | "and" | "to" | "for" | "in" | "on" | "a" | "an"
+        | "de" | "la" | "du" | "des" | "et" | "al" | "ed" | "eds");
     let trimmed = slice.trim_end();
     let trimmed = trimmed.strip_suffix(',').unwrap_or(trimmed).trim_end();
     if trimmed.is_empty() { return None; }
-    let mut cur = trimmed.len();
-    let mut tokens = 0usize;
-    let mut best: Option<usize> = None;
+    let (mut cur, mut tokens, mut best) = (trimmed.len(), 0usize, None);
     while cur > 0 && tokens < 25 {
-        let ws_before = trimmed[..cur].rfind(char::is_whitespace);
-        let t_start = ws_before.map_or(0, |w| {
-            let ch = trimmed[w..].chars().next().unwrap();
-            w + ch.len_utf8()
-        });
-        let raw_tok = &trimmed[t_start..cur];
-        // Continuation tokens (all except the rightmost token) may end with `,` from `,?\s+`.
+        let (ws_before, t_start, raw_tok) = prev_token(trimmed, cur);
         let tok = if tokens > 0 { raw_tok.strip_suffix(',').unwrap_or(raw_tok) } else { raw_tok };
         if tok.is_empty() { break; }
         let mut chars = tok.chars();
         let first = chars.next().unwrap();
-        let rest_ok = chars.all(is_plain_tail);
-        if (first.is_uppercase() || first.is_numeric()) && rest_ok {
+        if (first.is_uppercase() || first.is_numeric()) && chars.all(is_plain_tail) {
             best = Some(t_start);
         } else if first == '(' && {
             let mut inner = tok[1..].chars();
             inner.next().is_some_and(|c| c.is_uppercase() || c.is_numeric()) && inner.all(is_plain_tail)
         } {
-            // `(?` is allowed on continuation tokens; also can start right after `(` as first token.
             best = Some(t_start + 1);
-            // Only continue walking backwards if `(` is valid as a continuation token (always true here).
         } else if is_plain_connector(tok) {
             if tokens == 0 { return None; }
         } else {
-            // No `\b` at start: suffix starting at `[\p{Lu}\p{N}]` can open `work`.
-            if let Some((rel, _)) = tok.char_indices().find(|&(ri, c)| {
-                (c.is_uppercase() || c.is_numeric()) && tok[ri + c.len_utf8()..].chars().all(is_plain_tail)
-            }) {
-                best = Some(t_start + rel);
-            }
+            if let Some(rel) = suffix_open(tok, true, is_plain_tail) { best = Some(t_start + rel); }
             break;
         }
         tokens += 1;
@@ -703,14 +602,7 @@ pub(super) fn work_style_start(text: &str, core_start: usize, floor: usize) -> u
 
 /// [`work_style_start`] above a styled floor already found ([`styled_floor`]).
 pub(super) fn work_style_start_above(text: &str, core_start: usize, floor: usize) -> usize {
-    let floor = if text[floor..core_start].contains('\n') {
-        crate::text::re_static!(r"\r?\n[ \t]*\r?\n")
-            .find_iter(&text[floor..core_start])
-            .last()
-            .map_or(floor, |m| floor + m.end())
-    } else {
-        floor
-    };
+    let floor = crate::text::rfind_blank_line_end(&text[floor..core_start]).map_or(floor, |end| floor + end);
     let has_quote = text[floor..core_start].contains(['"', '\u{201c}', '\u{201d}', '\u{00ab}', '\u{00bb}', '\'', '\u{2018}', '\u{2019}']);
     if has_quote {
         let quoted = matched_style_above(&*QUOTED_WORK, "work", text, core_start, floor);
@@ -1012,7 +904,12 @@ impl<'t> CaseFloors<'t> {
             return paragraph_floor(self.text, 0, core_start);
         }
         let found = self.found.get_or_init(|| CASE_FLOOR.find_all(self.text).map(|found| found.range()).collect());
-        let (kept, after) = tail_hits(&|s, at| CASE_FLOOR.find_at(s, at).map(|m| m.range()), self.text, found, core_start);
+        let kept = found.partition_point(|hit| hit.end < core_start);
+        let (mut at, mut after) = (kept.checked_sub(1).map_or(0, |i| found[i].end), Vec::new());
+        while let Some(next) = CASE_FLOOR.find_at(&self.text[..core_start], at).map(|m| m.range()).filter(|r| !r.is_empty()) {
+            at = next.end;
+            after.push(next);
+        }
         after.into_iter().rev().chain(found[..kept].iter().rev().cloned())
             .find_map(|found| floor_after(self.text, 0, core_start, found)).unwrap_or(0)
     }
@@ -1049,14 +946,7 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
                 && (!after_slice.starts_with(char::is_lowercase) || starts_with_nobiliary_particle(after_trim))
                 && !after_trim.starts_with("& ")
                 && !starts_with_versus(after_trim)
-                && ({
-                    let sig_start = orig_floor + me;
-                    let mut sig_end = core_start.min(sig_start + 48);
-                    while sig_end < core_start && !text.is_char_boundary(sig_end) {
-                        sig_end += 1;
-                    }
-                    SIGNAL_PREFIX.find_screened(&text[sig_start..sig_end]).is_some()
-                }
+                && (SIGNAL_PREFIX.find_screened(&text[orig_floor + me..crate::text::window_end(text, orig_floor + me, 48).min(core_start)]).is_some()
                     || trimmed.strip_suffix('.').is_some_and(|head| {
                         let hb = head.as_bytes();
                         let margin = hb.len() >= 3 && hb[hb.len() - 2] == b'-'
@@ -1191,76 +1081,53 @@ fn case_style_at(text: &str, core_start: usize, orig_floor: usize, depth: u8) ->
 /// Fast pure-Rust backward scanner replacing the 8 MB `style.case-left` DFA:
 /// `(?<left>{{party_word}}(?:\s+(?:{{party_word}}|\([\p{Lu}][^()]{0,80}\)|connectors|ex (?:rel\.?|parte)|in re|et al\.?)|,\s+(?:Local\s+\d+|{{company_abbr}})\b\.?){0,12})\s*$`
 fn case_left_start(slice: &str) -> Option<usize> {
-    #[inline]
-    fn is_party_tail(c: char) -> bool {
-        c.is_alphanumeric()
-            || matches!(c, '.' | '\'' | '\u{2019}' | '&' | '(' | ')' | '\u{2013}' | '-')
-            || (!c.is_ascii()
-                && matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F))
-    }
-    #[inline]
-    fn is_party_word(tok: &str) -> bool {
+    let is_party_tail = |c: char| c.is_alphanumeric() || matches!(c, '.' | '\'' | '\u{2019}' | '&' | '(' | ')' | '\u{2013}' | '-') || is_combining_mark(c);
+    let is_party_word = |tok: &str| {
         let mut chars = tok.chars();
         chars.next().is_some_and(|c| c.is_uppercase() || c.is_numeric()) && chars.all(is_party_tail)
-    }
-    #[inline]
-    fn is_company_abbr(tok: &str) -> bool {
-        let bare = tok.strip_suffix('.').unwrap_or(tok);
-        matches!(bare, "Inc" | "Ltd" | "Limited" | "LLC" | "LLP" | "LP" | "L.P" | "Corp" | "Corporation" | "Co")
-    }
-    #[inline]
-    fn is_single_connector(tok: &str) -> bool {
-        matches!(
-            tok,
-            "of" | "the" | "and" | "for" | "de" | "la" | "du" | "des" | "les" | "au" | "aux"
-                | "van" | "von" | "der" | "den" | "t/a" | "T/A" | "y" | "rel" | "rel." | "parte"
-                | "other" | "others" | "another" | "ors" | "ors." | "anr" | "anr."
-                | "&" | "-" | "\u{2013}" | "\u{2014}"
-        )
-    }
+    };
+    let is_company_abbr = |tok: &str| matches!(
+        tok.strip_suffix('.').unwrap_or(tok),
+        "Inc" | "Ltd" | "Limited" | "LLC" | "LLP" | "LP" | "L.P" | "Corp" | "Corporation" | "Co"
+    );
+    let is_single_connector = |tok: &str| matches!(
+        tok,
+        "of" | "the" | "and" | "for" | "de" | "la" | "du" | "des" | "les" | "au" | "aux"
+            | "van" | "von" | "der" | "den" | "t/a" | "T/A" | "y" | "rel" | "rel." | "parte"
+            | "other" | "others" | "another" | "ors" | "ors." | "anr" | "anr."
+            | "&" | "-" | "\u{2013}" | "\u{2014}"
+    );
     let s = slice.trim_end();
     if s.is_empty() { return None; }
-    let mut cur = s.len();
-    let mut steps = 0usize;
-    let mut best: Option<usize> = None;
+    let (mut cur, mut steps, mut best) = (s.len(), 0usize, None);
     while cur > 0 && steps <= 12 {
         // Branch 1: parenthetical continuation `\([\p{Lu}][^()]{0,80}\)` preceded by whitespace.
         if s.as_bytes()[cur - 1] == b')' {
-            let mut paren_open = None;
-            let mut count = 0usize;
+            let (mut paren_open, mut count) = (None, 0usize);
             for (idx, ch) in s[..cur - 1].char_indices().rev() {
                 if ch == ')' { break; }
                 if ch == '(' {
-                    if count >= 1 && count <= 81 { paren_open = Some(idx); }
+                    if (1..=81).contains(&count) { paren_open = Some(idx); }
                     break;
                 }
                 count += 1;
                 if count > 81 { break; }
             }
-            if let Some(open) = paren_open {
-                let first_inside = s[open + 1..].chars().next();
-                let before_ws = open == 0 || s[..open].ends_with(char::is_whitespace);
-                if before_ws && first_inside.is_some_and(char::is_uppercase) {
-                    if open == 0 { break; }
-                    steps += 1;
-                    cur = s[..open].trim_end().len();
-                    continue;
-                }
+            if let Some(open) = paren_open.filter(|&o| {
+                (o == 0 || s[..o].ends_with(char::is_whitespace)) && s[o + 1..].chars().next().is_some_and(char::is_uppercase)
+            }) {
+                if open == 0 { break; }
+                steps += 1;
+                cur = s[..open].trim_end().len();
+                continue;
             }
         }
-        let ws_before = s[..cur].rfind(char::is_whitespace);
-        let t_start = ws_before.map_or(0, |w| {
-            let ch = s[w..].chars().next().unwrap();
-            w + ch.len_utf8()
-        });
-        let tok = &s[t_start..cur];
+        let (ws_before, t_start, tok) = prev_token(s, cur);
         if tok.is_empty() { break; }
         let pre_trimmed = ws_before.map_or("", |w| s[..w].trim_end());
         // Branch 2: `,\s+(?:{{company_abbr}})\b\.?`
         if is_company_abbr(tok) && pre_trimmed.ends_with(',') {
-            if best.is_none() && steps == 0 {
-                best = Some(t_start);
-            }
+            if best.is_none() && steps == 0 { best = Some(t_start); }
             steps += 1;
             cur = pre_trimmed.len() - 1;
             continue;
@@ -1268,14 +1135,11 @@ fn case_left_start(slice: &str) -> Option<usize> {
         // Branch 3: `,\s+Local\s+\d+\b\.?`
         let bare_num = tok.strip_suffix('.').unwrap_or(tok);
         if !bare_num.is_empty() && bare_num.bytes().all(|b| b.is_ascii_digit()) && !pre_trimmed.is_empty() {
-            let ws2 = pre_trimmed.rfind(char::is_whitespace);
-            let p_start = ws2.map_or(0, |w| w + pre_trimmed[w..].chars().next().unwrap().len_utf8());
-            if &pre_trimmed[p_start..] == "Local" {
+            let (ws2, _, prev_tok) = prev_token(pre_trimmed, pre_trimmed.len());
+            if prev_tok == "Local" {
                 let before_local = ws2.map_or("", |w| pre_trimmed[..w].trim_end());
                 if before_local.ends_with(',') {
-                    if best.is_none() && steps == 0 {
-                        best = Some(t_start);
-                    }
+                    if best.is_none() && steps == 0 { best = Some(t_start); }
                     steps += 1;
                     cur = before_local.len() - 1;
                     continue;
@@ -1289,40 +1153,24 @@ fn case_left_start(slice: &str) -> Option<usize> {
             "al" | "al." => Some("et"),
             _ => None,
         };
-        if let Some(expected_prev) = pair_prev {
-            if !pre_trimmed.is_empty() {
-                let ws2 = pre_trimmed.rfind(char::is_whitespace);
-                let p_start = ws2.map_or(0, |w| w + pre_trimmed[w..].chars().next().unwrap().len_utf8());
-                if &pre_trimmed[p_start..] == expected_prev {
-                    let Some(w2) = ws2 else { break };
-                    steps += 1;
-                    cur = pre_trimmed[..w2].trim_end().len();
-                    continue;
-                }
+        if let Some(expected_prev) = pair_prev.filter(|_| !pre_trimmed.is_empty()) {
+            let (ws2, _, prev_tok) = prev_token(pre_trimmed, pre_trimmed.len());
+            if prev_tok == expected_prev {
+                let Some(w2) = ws2 else { break };
+                steps += 1;
+                cur = pre_trimmed[..w2].trim_end().len();
+                continue;
             }
         }
-        // Branch 5: `{{party_word}}` (valid as both opener and continuation).
-        if is_party_word(tok) {
-            best = Some(t_start);
-            steps += 1;
-            let Some(w) = ws_before else { break };
-            cur = s[..w].trim_end().len();
-            continue;
-        }
-        // Branch 6: single-word connector (continuation only).
-        if is_single_connector(tok) {
+        // Branch 5-6: `{{party_word}}` (opener or continuation) / single-word connector (continuation only).
+        if is_party_word(tok) || is_single_connector(tok) {
+            if is_party_word(tok) { best = Some(t_start); }
             let Some(w) = ws_before else { break };
             steps += 1;
             cur = s[..w].trim_end().len();
             continue;
         }
-        // Opening `{{party_word}}` has no leading `\b`, so a punctuated prefix (`(Smith`, `:Canada`)
-        // can open `left` at its first uppercase/numeric suffix whose tail is all `is_party_tail`.
-        if let Some((rel, _)) = tok.char_indices().find(|&(ri, c)| {
-            (c.is_uppercase() || c.is_numeric()) && tok[ri + c.len_utf8()..].chars().all(is_party_tail)
-        }) {
-            best = Some(t_start + rel);
-        }
+        if let Some(rel) = suffix_open(tok, true, is_party_tail) { best = Some(t_start + rel); }
         break;
     }
     best

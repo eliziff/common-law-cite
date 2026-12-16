@@ -12,7 +12,7 @@ use index::{
 
 use super::{
     authored_work_above, case_style_start_above, matched_style_above, statute_style_start_above,
-    work_style_start_above, Anchor, CaseFloors, Hit, StyledFloors, ACCESS_DATE, CHARTER,
+    styled_floor, work_style_start_above, Anchor, CaseFloors, Hit, ACCESS_DATE, CHARTER,
     JOURNAL_PATTERN, LINK_LEAD, ONLINE_SOURCE, QUOTED_WORK,
 };
 use crate::metadata;
@@ -446,7 +446,6 @@ pub(super) fn form_anchors(
         crate::prof::record_form("form triggers", t0.elapsed().as_nanos() as u64);
     }
     let floors = CaseFloors::new(value);
-    let styled = StyledFloors::new(value);
     // Exclude cases from the spans and work titles of forms that cannot contain them.
     let cases = OnceCell::new();
     let case_ranges = || cases.get_or_init(|| super::CitationRanges::new(
@@ -455,7 +454,7 @@ pub(super) fn form_anchors(
     let in_case = |at: usize| case_ranges().overlaps(&(at..at + 1));
     let overlaps_case = |start, end| case_ranges().overlaps(&(start..end));
     let has_work_prefix = |start: usize, allow_authored: bool, allow_quoted: bool| -> bool {
-        let floor = styled.floor(super::style::work_prefix_end(value, start));
+        let floor = styled_floor(value, 0, super::style::work_prefix_end(value, start));
         let slice = &value[floor..start];
         let authored = if allow_authored && slice.as_bytes().contains(&b',') {
             authored_work_above(value, start, floor)
@@ -542,7 +541,7 @@ pub(super) fn form_anchors(
                         !word.is_empty() && word.chars().all(char::is_lowercase)
                             && before.len() > word.len() && before[..before.len() - word.len()].ends_with(' ')
                     })),
-                "book_edition_grammar" => value[work_style_start_above(value, start, styled.floor(start))..start]
+                "book_edition_grammar" => value[work_style_start_above(value, start, styled_floor(value, 0, start))..start]
                     .chars().any(char::is_alphabetic),
                 "news_grammar" => !value[..start].trim_end().strip_suffix(['\'', '\u{2019}']).is_some_and(|p| p.ends_with(['s', 'S'])),
                 "report_grammar" => {
@@ -562,7 +561,7 @@ pub(super) fn form_anchors(
                         || ["SOC", "RRA", "Request", "AUC", "AER", "Budget"]
                             .iter()
                             .any(|prefix| matched.starts_with(prefix))
-                        || value[work_style_start_above(value, start, styled.floor(start))..start]
+                        || value[work_style_start_above(value, start, styled_floor(value, 0, start))..start]
                             .chars().any(char::is_alphabetic))
                 }
                 // Named `online: Publisher` must not hold a URL (`cite.url` handles those).
@@ -1543,7 +1542,7 @@ pub(super) fn form_anchors(
             !in_case(s)
                 && re_static!(r"^(?:[ \t]*,)?[ \t]*(?:at[ \t]+)?(?:p(?:p|ages?)?\.?|para(?:graph)?s?\.?)[ \t]*\d")
                     .is_match(&value[after..crate::text::line_window_end(value, after, 32)])
-                && value[work_style_start_above(value, s, styled.floor(s))..s].chars().any(char::is_alphabetic)
+                && value[work_style_start_above(value, s, styled_floor(value, 0, s))..s].chars().any(char::is_alphabetic)
         }, &mut found);
     if !trig_hits[TRIG_BPR].is_empty() {
         for &(m_start, m_end) in &trig_hits[TRIG_BPR] {

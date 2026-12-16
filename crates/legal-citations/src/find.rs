@@ -34,7 +34,7 @@ use style::{
     antecedent_name, authored_work_above, case_style_start_above, eu_judgment_style_start,
     matched_style_above, online_style_bounds, scope_floor, signal, statute_style_start_above,
     style_span_start, treaty_style_start, trim_style_end, work_style_start,
-    work_style_start_above, CaseFloors, StyledFloors,
+    work_style_start_above, CaseFloors,
 };
 pub(crate) use style::{case_style_start, span, statute_style_start, styled_floor, top_level};
 

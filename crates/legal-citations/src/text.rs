@@ -62,10 +62,19 @@ pub(crate) fn has_blank_line(text: &str) -> bool {
     text.contains("\n\n") || text.contains("\r\n\r\n")
 }
 
-/// Byte offset immediately after the last blank line (`\n\n` or `\r\n\r\n`) in `text`.
+/// Byte offset immediately after the last blank line (`\r?\n[ \t]*\r?\n`) in `text`.
 #[inline]
 pub(crate) fn rfind_blank_line_end(text: &str) -> Option<usize> {
-    text.rfind("\n\n").map(|i| i + 2).max(text.rfind("\r\n\r\n").map(|i| i + 4))
+    let bytes = text.as_bytes();
+    let mut end = bytes.len();
+    while let Some(nl) = memchr::memrchr(b'\n', &bytes[..end]) {
+        let mut p = nl;
+        if p > 0 && bytes[p - 1] == b'\r' { p -= 1; }
+        while p > 0 && matches!(bytes[p - 1], b' ' | b'\t') { p -= 1; }
+        if p > 0 && bytes[p - 1] == b'\n' { return Some(nl + 1); }
+        end = nl;
+    }
+    None
 }
 
 /// Whether `text[start..end]` is whole words: no letter or digit runs on at either side.
