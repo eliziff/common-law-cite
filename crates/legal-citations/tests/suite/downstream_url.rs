@@ -475,4 +475,17 @@ fn commonwealth_caselaw_urls() {
         hk_cites.iter().find_map(|c| legal_citations::url::url(c, Language::En)).as_deref(),
         Some("https://www.elegislation.gov.hk/hk/cap32")
     );
+    // Northern Ireland legislation & Irish Statute Book ELI
+    assert_eq!(
+        text_link("SI 1996/1919 (N.I. 16)").as_deref(),
+        Some("https://www.legislation.gov.uk/nisi/1996/1919")
+    );
+    assert_eq!(
+        text_link("SR 2020/1").as_deref(),
+        Some("https://www.legislation.gov.uk/nisr/2020/1")
+    );
+    assert_eq!(
+        text_link("S.I. No. 1/2020").as_deref(),
+        Some("https://www.irishstatutebook.ie/eli/2020/si/1/made/en/html")
+    );
 }

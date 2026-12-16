@@ -296,7 +296,14 @@ pub(crate) fn from_form(
             Some(reading)
         }
         "foreign_statute_grammar" if form_id == "cite.foreign.uk-instrument"
-            && ["SI ", "S.I. ", "SSI ", "WSI ", "SR ", "SR&O ", "ASP ", "NAWM ", "anaw ", "asc "]
+            && (core.starts_with("S.I. No") || core.starts_with("SI No")) =>
+        {
+            let mut reading = Reading::new(Authority::Regulation, Some(Format::RegulationSeries), reason);
+            reading.jurisdiction = Some("ie".to_owned());
+            Some(reading)
+        }
+        "foreign_statute_grammar" if form_id == "cite.foreign.uk-instrument"
+            && ["SI ", "S.I. ", "SSI ", "WSI ", "SR ", "S.R. ", "SR&O ", "ASP ", "NAWM ", "anaw ", "asc ", "asp ", "nia "]
                 .iter().any(|p| core.starts_with(p)) =>
         {
             let mut reading = Reading::new(authority, Some(Format::StatuteVolume), reason);

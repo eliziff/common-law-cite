@@ -680,5 +680,35 @@
    "en": "Jamaica"
   },
   "parent": "carib"
+ },
+ {
+  "id": "lk",
+  "name": {
+   "en": "Sri Lanka"
+  }
+ },
+ {
+  "id": "tz",
+  "name": {
+   "en": "Tanzania"
+  }
+ },
+ {
+  "id": "mw",
+  "name": {
+   "en": "Malawi"
+  }
+ },
+ {
+  "id": "vu",
+  "name": {
+   "en": "Vanuatu"
+  }
+ },
+ {
+  "id": "bd",
+  "name": {
+   "en": "Bangladesh"
+  }
  }
 ]

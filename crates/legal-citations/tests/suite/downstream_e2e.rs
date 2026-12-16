@@ -180,7 +180,11 @@ fn public_urls_from_extracted_citations() {
         url::url(&first("Smith v Jones, [2019] UKSC 5"), Language::En).as_deref(),
         Some("https://caselaw.nationalarchives.gov.uk/uksc/2019/5")
     );
-    assert_eq!(url::url(&first("Donoghue v Stevenson, [1932] AC 562 (HL)"), Language::En), None);
+    assert_eq!(
+        url::url(&first("Donoghue v Stevenson, [1932] AC 562 (HL)"), Language::En).as_deref(),
+        Some("https://www.bailii.org/uk/cases/UKHL/1932/100.html")
+    );
+    assert_eq!(url::url(&first("Example v Example, [1999] AC 999 (HL)"), Language::En), None);
 }
 
 #[test]

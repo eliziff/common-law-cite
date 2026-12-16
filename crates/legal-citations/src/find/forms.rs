@@ -1153,7 +1153,7 @@ pub(super) fn form_anchors(
             }
             "cite.foreign.uk-instrument" => {
                 let bytes = value.as_bytes();
-                let windows: Vec<Hit> = dfa_pre!(&["/", "ASP ", "NAWM ", "anaw ", "asc ", " No"])
+                let windows: Vec<Hit> = dfa_pre!(&["/", "ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"])
                     .find_iter(value)
                     .filter_map(|m| {
                         let (s, e) = (m.start(), m.end());

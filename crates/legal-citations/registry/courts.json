@@ -9311,5 +9311,282 @@
     "region": "uk",
     "level": "tribunal",
     "type": "tribunal"
+  },
+  {
+    "id": "sac-civ",
+    "name": "Sheriff Appeal Court (Civil)",
+    "neutral": [
+      "SAC (Civ)"
+    ],
+    "bracketed": [
+      "SAC (Civ)"
+    ],
+    "aliases": [
+      "SAC Civ"
+    ],
+    "region": "uk-sc",
+    "level": "iac",
+    "type": "appellate"
+  },
+  {
+    "id": "sac-crim",
+    "name": "Sheriff Appeal Court (Criminal)",
+    "neutral": [
+      "SAC (Crim)"
+    ],
+    "bracketed": [
+      "SAC (Crim)"
+    ],
+    "aliases": [
+      "SAC Crim"
+    ],
+    "region": "uk-sc",
+    "level": "iac",
+    "type": "appellate"
+  },
+  {
+    "id": "ut-scot",
+    "name": "Upper Tribunal for Scotland",
+    "neutral": [
+      "UT"
+    ],
+    "aliases": [
+      "UTS"
+    ],
+    "region": "uk-sc",
+    "level": "tribunal",
+    "type": "tribunal"
+  },
+  {
+    "id": "tzca",
+    "name": "Court of Appeal of Tanzania",
+    "neutral": [
+      "TZCA"
+    ],
+    "bracketed": [
+      "TZCA"
+    ],
+    "region": "tz",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "tzhc",
+    "name": "High Court of Tanzania",
+    "neutral": [
+      "TZHC"
+    ],
+    "bracketed": [
+      "TZHC"
+    ],
+    "region": "tz",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "tzhccomd",
+    "name": "High Court of Tanzania (Commercial Division)",
+    "neutral": [
+      "TZHCComD"
+    ],
+    "bracketed": [
+      "TZHCComD"
+    ],
+    "aliases": [
+      "TZHC ComD"
+    ],
+    "region": "tz",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "tzhcld",
+    "name": "High Court of Tanzania (Land Division)",
+    "neutral": [
+      "TZHCLD"
+    ],
+    "bracketed": [
+      "TZHCLD"
+    ],
+    "region": "tz",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "tzhclab",
+    "name": "High Court of Tanzania (Labour Division)",
+    "neutral": [
+      "TZHCLab"
+    ],
+    "bracketed": [
+      "TZHCLab"
+    ],
+    "aliases": [
+      "TZHCLD"
+    ],
+    "region": "tz",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "mwsc",
+    "name": "Malawi Supreme Court of Appeal",
+    "neutral": [
+      "MWSC",
+      "MSCA"
+    ],
+    "bracketed": [
+      "MWSC",
+      "MSCA"
+    ],
+    "region": "mw",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "mwhc",
+    "name": "High Court of Malawi",
+    "neutral": [
+      "MWHC"
+    ],
+    "bracketed": [
+      "MWHC"
+    ],
+    "region": "mw",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "mwhccom",
+    "name": "High Court of Malawi (Commercial Division)",
+    "neutral": [
+      "MWHCCom"
+    ],
+    "bracketed": [
+      "MWHCCom"
+    ],
+    "aliases": [
+      "MWHC Comm"
+    ],
+    "region": "mw",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "mwirc",
+    "name": "Industrial Relations Court of Malawi",
+    "neutral": [
+      "MWIRC"
+    ],
+    "bracketed": [
+      "MWIRC"
+    ],
+    "region": "mw",
+    "level": "tribunal",
+    "type": "tribunal"
+  },
+  {
+    "id": "vuca",
+    "name": "Court of Appeal of Vanuatu",
+    "neutral": [
+      "VUCA"
+    ],
+    "bracketed": [
+      "VUCA"
+    ],
+    "region": "vu",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "vusc",
+    "name": "Supreme Court of Vanuatu",
+    "neutral": [
+      "VUSC"
+    ],
+    "bracketed": [
+      "VUSC"
+    ],
+    "region": "vu",
+    "level": "gjc",
+    "type": "trial"
+  },
+  {
+    "id": "vumc",
+    "name": "Magistrates' Court of Vanuatu",
+    "neutral": [
+      "VUMC"
+    ],
+    "bracketed": [
+      "VUMC"
+    ],
+    "region": "vu",
+    "level": "ljc",
+    "type": "trial"
+  },
+  {
+    "id": "lksc",
+    "name": "Supreme Court of Sri Lanka",
+    "neutral": [
+      "LKSC"
+    ],
+    "bracketed": [
+      "LKSC"
+    ],
+    "region": "lk",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "lkca",
+    "name": "Court of Appeal of Sri Lanka",
+    "neutral": [
+      "LKCA"
+    ],
+    "bracketed": [
+      "LKCA"
+    ],
+    "region": "lk",
+    "level": "iac",
+    "type": "appellate"
+  },
+  {
+    "id": "bdsc",
+    "name": "Supreme Court of Bangladesh",
+    "neutral": [
+      "BDSC"
+    ],
+    "bracketed": [
+      "BDSC"
+    ],
+    "region": "bd",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "bdad",
+    "name": "Appellate Division of the Supreme Court of Bangladesh",
+    "neutral": [
+      "BDAD"
+    ],
+    "bracketed": [
+      "BDAD"
+    ],
+    "region": "bd",
+    "level": "colr",
+    "type": "appellate"
+  },
+  {
+    "id": "bdhcd",
+    "name": "High Court Division of the Supreme Court of Bangladesh",
+    "neutral": [
+      "BDHCD"
+    ],
+    "bracketed": [
+      "BDHCD"
+    ],
+    "region": "bd",
+    "level": "gjc",
+    "type": "trial"
   }
 ]

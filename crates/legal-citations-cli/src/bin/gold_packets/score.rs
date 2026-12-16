@@ -1288,13 +1288,18 @@ pub(super) fn run(args: ScoreArgs) -> Result<bool, String> {
                         )?;
                         let doc_gold = super::v3::load_row(raw_line, &loaded.text, &loaded.sha256)?;
                         doc_gold.check_source(&loaded.text, &loaded.sha256)?;
+                        let mapped_jur = match m.jurisdiction.as_str() {
+                            "sct" => "uk-sc",
+                            "nir" => "uk-ni",
+                            other => other,
+                        };
                         let priority = if args.scoped
-                            && !m.jurisdiction.is_empty()
+                            && !mapped_jur.is_empty()
                             && legal_citations::registry::registry()
-                                .jurisdiction(&m.jurisdiction)
+                                .jurisdiction(mapped_jur)
                                 .is_some()
                         {
-                            vec![m.jurisdiction.clone()]
+                            vec![mapped_jur.to_owned()]
                         } else {
                             Vec::new()
                         };

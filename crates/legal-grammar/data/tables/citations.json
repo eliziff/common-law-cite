@@ -1216,7 +1216,7 @@
           "nzlsg"
         ]
       },
-      "pattern": "\\b(?:S\\.?I\\.?|SR(?:\\s*&\\s*O)?|SSI|WSI|ASP|NAWM|SR)\\s+(?:1[6-9]|20)\\d{2}(?:/|\\s+No\\.?\\s+)\\d{1,5}\\b|\\b(?:ASP|NAWM|anaw|asc)\\s+\\d{1,4}\\b(?=\\s*(?:,|$|\\(|\\.))|\\b(?:1[6-9]|20)\\d{2}/\\d{1,4}\\b(?=,\\s*(?:s|r|reg|cl|\\d+\\s+RS)\\b)|\\b(?:Act|Ordinance|Law|Regulation|Bill|Order|Notice|Rule|Decree)\\s+No\\.?\\s+\\d{1,4}\\s+of\\s+(?:1[6-9]|20)\\d{2}\\b",
+      "pattern": "\\b(?:S\\.?I\\.?|S\\.?R\\.?(?:\\s*\\(N\\.?I\\.?\\))?|SR(?:\\s*&\\s*O)?|SSI|WSI|ASP|NAWM)\\s+(?:1[6-9]|20)\\d{2}(?:/|\\s+No\\.?\\s+)\\d{1,5}\\b|\\bS\\.?I\\.?\\s+No\\.?\\s+\\d{1,5}(?:/|\\s+of\\s+)(?:19|20)\\d{2}\\b|\\b(?:(?:19|20)\\d{2}\\s+)?(?:ASP|NAWM|anaw|asc|asp|nia)\\s+\\d{1,4}\\b(?=\\s*(?:,|$|\\(|\\.))|\\b(?:1[6-9]|20)\\d{2}/\\d{1,4}\\b(?=,\\s*(?:s|r|reg|cl|\\d+\\s+RS)\\b)|\\b(?:Act|Ordinance|Law|Regulation|Bill|Order|Notice|Rule|Decree)\\s+No\\.?\\s+\\d{1,4}\\s+of\\s+(?:1[6-9]|20)\\d{2}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). UK statutory instruments and devolved acts ('SI 2004/3166', 'ASP 7') and Australian and New Zealand numbered instruments ('1987/299, s 53')."

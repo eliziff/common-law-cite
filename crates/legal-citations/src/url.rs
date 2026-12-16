@@ -364,7 +364,9 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
             { found = canlii_legislation(citation).or_else(|| justice_laws(citation, language)); }
             #[cfg(feature = "uk")]
             { found = found.or_else(|| legislation_gov_uk(citation)); }
-            found.or_else(|| hk_elegislation(citation))
+            found
+                .or_else(|| hk_elegislation(citation))
+                .or_else(|| irish_statute_book(citation))
         }
         Some(Format::Code) => {
             #[cfg(feature = "us")]
@@ -379,7 +381,9 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
         None => {
             #[cfg(feature = "uk")]
             { found = legislation_gov_uk(citation); }
-            found.or_else(|| eu_eli(citation))
+            found
+                .or_else(|| eu_eli(citation))
+                .or_else(|| irish_statute_book(citation))
         }
         _ => None,
     }
@@ -456,6 +460,32 @@ pub fn hk_elegislation(citation: &Citation) -> Option<String> {
         return None;
     }
     Some(format!("https://www.elegislation.gov.hk/hk/cap{}", ch.to_ascii_lowercase()))
+}
+
+/// Official Irish Statute Book ELI (`S.I. No. 1/2020` → `/eli/2020/si/1/made/en/html`,
+/// and `No. 37 of 2015` when jurisdiction is `ie` → `/eli/2015/act/37/enacted/en/html`).
+pub fn irish_statute_book(citation: &Citation) -> Option<String> {
+    if citation.form != Form::Full || citation.is_ambiguous() {
+        return None;
+    }
+    let span = citation.span.text.trim();
+    if let Some(cap) = crate::text::re_static!(r"(?i)^S\.?I\.?\s+No\.?\s*(\d+)\s*(?:/|\s+of\s+)(\d{4})$").captures(span) {
+        let num = crate::text::plain_number(&cap[1]);
+        let year: u32 = cap[2].parse().ok()?;
+        if year >= 1922 && !num.is_empty() {
+            return Some(format!("https://www.irishstatutebook.ie/eli/{year}/si/{num}/made/en/html"));
+        }
+    }
+    if citation.jurisdiction.as_deref() == Some("ie") {
+        if let Some(cap) = crate::text::re_static!(r"(?i)\b(?:Act\s+)?No\.?\s*(\d+)\s+of\s+(\d{4})$").captures(span) {
+            let num = crate::text::plain_number(&cap[1]);
+            let year: u32 = cap[2].parse().ok()?;
+            if year >= 1922 && !num.is_empty() {
+                return Some(format!("https://www.irishstatutebook.ie/eli/{year}/act/{num}/enacted/en/html"));
+            }
+        }
+    }
+    None
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
