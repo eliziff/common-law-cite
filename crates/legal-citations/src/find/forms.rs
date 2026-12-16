@@ -162,19 +162,14 @@ pub(super) fn contact_line(text: &str) -> bool {
     if !trimmed.bytes().any(|b| b.is_ascii_digit()) { return false; }
     // An address: a suite and a Canadian postal code ("Suite 1200 Toronto, Ontario M5G 1Z8").
     // Every byte checked is ASCII (< 0x80), so UTF-8 byte windows are exact char windows.
-    let postal = trimmed.as_bytes().windows(7).any(|code| {
-        code[0].is_ascii_uppercase()
-            && code[1].is_ascii_digit()
-            && code[2].is_ascii_uppercase()
-            && code[3] == b' '
-            && code[4].is_ascii_digit()
-            && code[5].is_ascii_uppercase()
-            && code[6].is_ascii_digit()
+    let postal = trimmed.as_bytes().windows(7).any(|c| {
+        c[0].is_ascii_uppercase() && c[1].is_ascii_digit() && c[2].is_ascii_uppercase()
+            && c[3] == b' ' && c[4].is_ascii_digit() && c[5].is_ascii_uppercase() && c[6].is_ascii_digit()
     });
     let mut prev_word = "";
-    let has_suite = trimmed.split_whitespace().any(|word| {
-        let hit = prev_word == "Suite" && word.starts_with(|c: char| c.is_ascii_digit());
-        prev_word = word;
+    let has_suite = trimmed.split_whitespace().any(|w| {
+        let hit = prev_word == "Suite" && w.starts_with(|c: char| c.is_ascii_digit());
+        prev_word = w;
         hit
     });
     if postal || has_suite { return true; }
@@ -213,54 +208,36 @@ pub(super) fn has_closing_quote_before(before: &str) -> bool {
 
 fn has_trailing_pinpoint(after: &str) -> bool {
     let rest = after.trim_start_matches([' ', '\t', ',']);
-    let s = ["pp.", "p.", "para.", "§"]
-        .into_iter()
-        .find_map(|k| rest.strip_prefix(k))
-        .or_else(|| {
-            rest.strip_prefix("at")
-                .or_else(|| rest.strip_prefix("para"))
-                .filter(|s| s.starts_with([' ', '\t', '\u{00a0}']))
-        });
+    let s = ["pp.", "p.", "para.", "§"].into_iter().find_map(|k| rest.strip_prefix(k))
+        .or_else(|| rest.strip_prefix("at").or_else(|| rest.strip_prefix("para"))
+            .filter(|s| s.starts_with([' ', '\t', '\u{00a0}'])));
     s.is_some_and(|s| {
-        let trim_kw = s.trim_start_matches([' ', '\t', '\u{00a0}']);
-        trim_kw.starts_with(|c: char| c.is_ascii_digit()) || trim_kw.starts_with("XXX")
+        let t = s.trim_start_matches([' ', '\t', '\u{00a0}']);
+        t.starts_with(|c: char| c.is_ascii_digit()) || t.starts_with("XXX")
     })
 }
 
 fn follows_online(after: &str) -> bool {
     let bytes = after.as_bytes();
     let end = bytes.iter().take(64).position(|&b| b == b';' || b == b'\n').unwrap_or(bytes.len().min(64));
-    bytes[..end].windows(8).any(|w| {
-        w.eq_ignore_ascii_case(b", online")
-            || w.eq_ignore_ascii_case(b" online:")
-            || w.eq_ignore_ascii_case(b" online ")
-    })
+    bytes[..end].windows(8).any(|w| w.eq_ignore_ascii_case(b", online") || w.eq_ignore_ascii_case(b" online:") || w.eq_ignore_ascii_case(b" online "))
 }
 
 fn merge_windows(mut windows: Vec<Hit>) -> Vec<Hit> {
     windows.sort_unstable_by_key(|w| w.start);
-    windows.dedup_by(|next, current| {
-        if next.start > current.end { return false; }
-        current.end = current.end.max(next.end);
-        true
-    });
+    windows.dedup_by(|next, cur| { if next.start > cur.end { return false; } cur.end = cur.end.max(next.end); true });
     windows
 }
 
 fn title_year_follows(after: &str) -> bool {
     let after = after.strip_prefix(',').unwrap_or(after);
     let trimmed = after.trim_start();
-    if trimmed.len() == after.len() {
-        return false;
-    }
-    let after_of = if let Some(rest) = trimmed.strip_prefix("of") {
-        let r = rest.trim_start();
-        if r.len() < rest.len() { r } else { trimmed }
-    } else {
-        trimmed
-    };
-    let b = after_of.as_bytes();
-    b.get(..4).is_some_and(is_year_bytes)
+    if trimmed.len() == after.len() { return false; }
+    let after_of = trimmed.strip_prefix("of").and_then(|r| {
+        let t = r.trim_start();
+        (t.len() < r.len()).then_some(t)
+    }).unwrap_or(trimmed);
+    after_of.as_bytes().get(..4).is_some_and(is_year_bytes)
         && after_of[4..].chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_')
 }
 
@@ -272,22 +249,13 @@ fn retain_mask<T>(items: &mut Vec<T>, keep: Vec<bool>) {
 }
 
 /// Merge sorted-or-unsorted windows and run `form.matches` once per merged window.
-fn run_windowed(
-    value: &str,
-    form: &'static CitationForm,
-    windows: Vec<Hit>,
-    keep: &impl Fn(&Hit, &[(&str, Hit)]) -> bool,
-) -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
-    if windows.is_empty() {
-        return Vec::new();
-    }
+fn run_windowed(value: &str, form: &'static CitationForm, windows: Vec<Hit>, keep: &impl Fn(&Hit, &[(&str, Hit)]) -> bool)
+    -> Vec<(Hit, Vec<(&'static str, Hit)>)> {
     let mut out = Vec::new();
     for w in merge_windows(windows) {
         for (mut hit, mut gs) in form.matches(&value[w.start..w.end]) {
             shift_match(&mut hit, &mut gs, w.start);
-            if keep(&hit, &gs) {
-                out.push((hit, gs));
-            }
+            if keep(&hit, &gs) { out.push((hit, gs)); }
         }
     }
     out
@@ -1364,56 +1332,37 @@ pub(super) fn form_anchors(
                         // Walk backward over valid statute-title tokens to reject prose ("this Act",
                         // "the Act") in O(1) and tighten `win_start` to the actual title boundary.
                         let before = value[win_start..anchor.start].trim_end_matches([' ', '\t']);
-                        if before.is_empty() || before.len() == anchor.start - win_start {
-                            continue;
-                        }
-                        let mut cur = before.len();
-                        let mut has_upper = false;
-                        let mut paren_depth = 0usize;
-                        let mut tokens = 0usize;
+                        if before.is_empty() || before.len() == anchor.start - win_start { continue; }
+                        let (mut cur, mut has_upper, mut paren_depth, mut tokens) = (before.len(), false, 0usize, 0usize);
                         while cur > 0 && tokens < 18 {
-                            let ws = before[..cur].rfind(|c: char| c.is_whitespace());
+                            let ws = before[..cur].rfind(char::is_whitespace);
                             let t_start = ws.map_or(0, |w| w + before[w..].chars().next().unwrap().len_utf8());
                             let tok = &before[t_start..cur];
-                            let closes = tok.bytes().filter(|&b| b == b')').count();
-                            let opens = tok.bytes().filter(|&b| b == b'(').count();
+                            let (closes, opens) = (tok.bytes().filter(|&b| b == b')').count(), tok.bytes().filter(|&b| b == b'(').count());
                             let in_paren = paren_depth > 0 || closes > 0;
                             paren_depth = (paren_depth + closes).saturating_sub(opens);
                             if !in_paren {
                                 let b0 = tok.as_bytes()[0];
-                                if tok.len() <= 2
-                                    && tok.bytes().all(|b| b.is_ascii_uppercase())
-                                    && before[..t_start].trim_end().as_bytes().last().is_some_and(u8::is_ascii_digit)
-                                {
-                                    break;
-                                }
+                                if tok.len() <= 2 && tok.bytes().all(|b| b.is_ascii_uppercase())
+                                    && before[..t_start].trim_end().as_bytes().last().is_some_and(u8::is_ascii_digit) { break; }
                                 if b0.is_ascii_uppercase() || b0 >= 0x80 || b0.is_ascii_digit() || matches!(b0, b'(' | b'&' | b'\'' | b'-') {
-                                    if b0.is_ascii_uppercase() || b0 >= 0x80 {
-                                        has_upper = true;
-                                    }
+                                    has_upper |= b0.is_ascii_uppercase() || b0 >= 0x80;
                                 } else {
                                     let bare = tok.trim_matches(|c: char| matches!(c, ',' | '.' | '(' | ')'));
-                                    let is_conn = matches!(
-                                        bare,
+                                    let is_conn = matches!(bare,
                                         "of" | "the" | "and" | "for" | "to" | "on" | "in" | "against" | "with" | "from"
-                                            | "a" | "an" | "etc" | "de" | "du" | "des" | "la" | "le"
-                                            | "les" | "au" | "aux" | "sur" | "et" | "relatif" | "relative"
-                                            | "concernant" | "portant" | "modifiant" | "respecting"
-                                            | "relating" | "en" | "pour" | "par" | "avec" | "sans"
-                                            | "contre" | "ou" | "re" | "s" | "ss" | "c" | "ch"
-                                            | "no" | "nos" | "pt" | "div" | "sch" | "art" | "reg"
-                                    ) || bare.starts_with("l'") || bare.starts_with("d'") || bare.starts_with("l\u{2019}") || bare.starts_with("d\u{2019}");
-                                    if !is_conn {
-                                        break;
-                                    }
+                                            | "a" | "an" | "etc" | "de" | "du" | "des" | "la" | "le" | "les" | "au" | "aux"
+                                            | "sur" | "et" | "relatif" | "relative" | "concernant" | "portant" | "modifiant"
+                                            | "respecting" | "relating" | "en" | "pour" | "par" | "avec" | "sans" | "contre"
+                                            | "ou" | "re" | "s" | "ss" | "c" | "ch" | "no" | "nos" | "pt" | "div" | "sch" | "art" | "reg")
+                                        || bare.starts_with("l'") || bare.starts_with("d'") || bare.starts_with("l\u{2019}") || bare.starts_with("d\u{2019}");
+                                    if !is_conn { break; }
                                 }
                             }
                             tokens += 1;
-                            cur = ws.map_or(0, |w| before[..w].trim_end_matches(|c: char| c.is_whitespace()).len());
+                            cur = ws.map_or(0, |w| before[..w].trim_end_matches(char::is_whitespace).len());
                         }
-                        if !has_upper {
-                            continue;
-                        }
+                        if !has_upper { continue; }
                         win_start += cur;
                     }
                     for (mut hit, mut groups) in form.matches(&value[win_start..win_end]) {

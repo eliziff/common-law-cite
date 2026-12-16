@@ -663,39 +663,26 @@ const JUDGE_TITLES: &[(&str, bool)] = &[
 /// Match capitalized judge name list ending at a judicial title (`Kiefel CJ, Bell and Keane JJ`,
 /// `Vaughan Williams L J`), calling `accept(end, multi_letter)` at each title boundary.
 fn scan_judge_names(win: &str, mut accept: impl FnMut(usize, bool) -> bool) -> Option<usize> {
-    if !win.starts_with(|c: char| c.is_ascii_uppercase()) {
-        return None;
-    }
+    if !win.starts_with(|c: char| c.is_ascii_uppercase()) { return None; }
     let (mut pos, mut words, mut prev) = (0usize, 0usize, "");
     while pos < win.len() && words < 10 {
         let tok_len = win[pos..].find(|c: char| matches!(c, ' ' | '\t')).unwrap_or(win.len() - pos);
         let tok = win[pos..pos + tok_len].trim_end_matches([',', ':']);
-        if tok.is_empty()
-            || tok.contains(|c: char| c.is_ascii_digit() || matches!(c, ';' | '(' | ')' | '[' | ']'))
+        if tok.is_empty() || tok.contains(|c: char| c.is_ascii_digit() || matches!(c, ';' | '(' | ')' | '[' | ']'))
             || matches!(tok, "v" | "v." | "vs" | "vs.")
             || !(tok.starts_with(|c: char| c.is_ascii_uppercase())
-                || matches!(tok, "and" | "&" | "of" | "the" | "de" | "la" | "van" | "von"))
-        {
-            return None;
-        }
+                || matches!(tok, "and" | "&" | "of" | "the" | "de" | "la" | "van" | "von")) { return None; }
         words += 1;
         pos += tok_len;
         let ws = skip_horiz_ws(&win[pos..]);
         pos += ws;
         if words >= 2 {
-            let multi = if tok == "J" && prev == "L" {
-                Some(true)
-            } else {
-                JUDGE_TITLES.iter().find(|&&(t, _)| t == tok).map(|&(_, m)| m)
-            };
-            if multi.is_some_and(|m| accept(pos, m)) {
-                return Some(pos);
-            }
+            let multi = (tok == "J" && prev == "L").then_some(true)
+                .or_else(|| JUDGE_TITLES.iter().find(|&&(t, _)| t == tok).map(|&(_, m)| m));
+            if multi.is_some_and(|m| accept(pos, m)) { return Some(pos); }
         }
         prev = tok;
-        if ws == 0 {
-            break;
-        }
+        if ws == 0 { break; }
     }
     None
 }
@@ -1672,57 +1659,30 @@ fn relation(phrase: &str) -> &'static str {
 /// the gap holds nothing else before `next_start`.
 fn history(text: &str, from: usize, to: usize) -> Option<(History, bool)> {
     let whole = &text[from..to];
-    if whole.is_empty() {
-        return None;
-    }
+    if whole.is_empty() { return None; }
     let reaches = |gap: &str, end: usize| gap[end..]
-        .trim_matches(|character: char| javascript_whitespace(character) || matches!(character, ',' | ':' | '(')).is_empty();
+        .trim_matches(|c: char| javascript_whitespace(c) || matches!(c, ',' | ':' | '(')).is_empty();
     let head_end = crate::text::window_end(whole, 0, 160);
     // A phrase may also follow the citation's pinpoint, a book tab or an opening parenthesis, as
-    // long as it introduces the next citation: "…at para 32, BOA TAB 8, aff'd in 2010 ABCA 191",
-    // "…at para 42 (leave to appeal to MBCA ref'd, 2009 MBCA 110)".
-    let from = if HISTORY.find(&whole[..head_end]).is_some() {
-        from
-    } else {
-        // Because `reaches` requires the history phrase to reach `to`, only delimiters in the
-        // trailing 160 bytes before `to` can possibly match.
+    // long as it introduces the next citation: "…at para 32, BOA TAB 8, aff'd in 2010 ABCA 191".
+    let from = if HISTORY.find(&whole[..head_end]).is_some() { from } else {
         let tail_start = crate::text::window_start(whole, whole.len(), 160);
         let tail = &whole[tail_start..];
-        from + tail_start
-            + tail
-                .char_indices()
-                .filter(|&(_, character)| character == ',' || character == '(' || character == ';')
-                .map(|(at, character)| at + character.len_utf8())
-                .find(|&at| {
-                    let sub = &tail[at..];
-                    sub.trim_start_matches([' ', '\t'])
-                        .as_bytes()
-                        .first()
-                        .is_some_and(u8::is_ascii_alphabetic)
-                        && HISTORY
-                            .find(sub)
-                            .is_some_and(|matched| reaches(sub, matched.end()))
-                })?
+        from + tail_start + tail.char_indices()
+            .filter(|&(_, c)| matches!(c, ',' | '(' | ';')).map(|(at, c)| at + c.len_utf8())
+            .find(|&at| {
+                let sub = &tail[at..];
+                sub.trim_start_matches([' ', '\t']).as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                    && HISTORY.find(sub).is_some_and(|m| reaches(sub, m.end()))
+            })?
     };
     let gap = &text[from..to];
-    let cap_end = crate::text::window_end(gap, 0, 160);
-    let captures = HISTORY.captures(&gap[..cap_end])?;
-    let matched = captures.get(0)?;
-    let phrase = captures.name("relation")?;
-    let end = captures
-        .name("court")
-        .map(|court| court.end() + 1)
-        .or_else(|| captures.name("qualifier").map(|qualifier| qualifier.end()))
-        .unwrap_or(phrase.end());
-    let reaches_next = reaches(gap, matched.end());
-    Some((
-        History {
-            relation: relation(phrase.as_str()).to_owned(),
-            span: span(text, from + phrase.start()..from + end.min(gap.len())),
-            target: None,
-        },
-        reaches_next,
-    ))
+    let captures = HISTORY.captures(&gap[..crate::text::window_end(gap, 0, 160)])?;
+    let (matched, phrase) = (captures.get(0)?, captures.name("relation")?);
+    let end = captures.name("court").map(|c| c.end() + 1)
+        .or_else(|| captures.name("qualifier").map(|q| q.end())).unwrap_or(phrase.end());
+    Some((History { relation: relation(phrase.as_str()).to_owned(),
+        span: span(text, from + phrase.start()..from + end.min(gap.len())), target: None }, reaches(gap, matched.end())))
 }
 
 /// A style of cause with one party: `Re Moore`, `Reference re Secession of
@@ -1764,15 +1724,10 @@ pub(crate) fn parenthetical_date(citation: &Citation) -> Option<CourtReading> {
 /// Dates and history links. Registry court selection is owned by classification.
 pub fn attach(text: &str, citations: &mut [Citation]) {
     for citation in citations.iter_mut() {
-        let need_year = citation.fields.year.is_none();
         let need_md = citation.fields.month.is_none() || citation.fields.day.is_none();
-        if need_year
-            || (need_md
-                && citation.parentheticals.iter().any(|p| {
-                    matches!(p.kind, ParentheticalKind::Court | ParentheticalKind::Date)
-                        && p.content.bytes().any(|b| b.is_ascii_alphabetic())
-                        && p.content.bytes().any(|b| b.is_ascii_digit())
-                }))
+        if citation.fields.year.is_none() || (need_md && citation.parentheticals.iter().any(|p|
+            matches!(p.kind, ParentheticalKind::Court | ParentheticalKind::Date)
+                && p.content.bytes().any(|b| b.is_ascii_alphabetic()) && p.content.bytes().any(|b| b.is_ascii_digit())))
         {
             if let Some(date) = parenthetical_date(citation) {
                 citation.fields.year = citation.fields.year.take().or(date.year);
@@ -1781,37 +1736,24 @@ pub fn attach(text: &str, citations: &mut [Citation]) {
             }
         }
         if citation.authority.is_legislation() {
-            if let Some(publication) = citation.parentheticals.iter().find_map(|parenthetical|
-                LAW_PUBLICATION.captures(&parenthetical.content)) {
-                for (name, field) in [("publisher", &mut citation.fields.publisher),
-                    ("month", &mut citation.fields.month), ("day", &mut citation.fields.day),
-                    ("year", &mut citation.fields.year)] {
-                    if field.is_none() { *field = publication.name(name).map(|value| value.as_str().to_owned()); }
+            if let Some(pub_caps) = citation.parentheticals.iter().find_map(|p| LAW_PUBLICATION.captures(&p.content)) {
+                for (name, field) in [("publisher", &mut citation.fields.publisher), ("month", &mut citation.fields.month),
+                    ("day", &mut citation.fields.day), ("year", &mut citation.fields.year)] {
+                    if field.is_none() { *field = pub_caps.name(name).map(|v| v.as_str().to_owned()); }
                 }
             }
         }
     }
     for index in 0..citations.len() {
-        // History follows any explanation even when it is outside full_span.
         let citation = &citations[index];
-        let from = citation.parentheticals.last().map_or(citation.full_span.end, |part| {
-            citation.full_span.end.max(part.span.end)
-        });
-        let (to, next) = match citations.get(index + 1) {
-            Some(next) => (
-                next.signal.as_ref().map_or(next.full_span.start, |signal| signal.start),
-                Some(next.index),
-            ),
-            None => (text.len(), None),
-        };
-        if from > to {
-            continue;
-        }
-        if let Some((mut entry, reaches_next)) = history(text, from, to) {
-            if reaches_next {
-                entry.target = next;
+        let from = citation.parentheticals.last().map_or(citation.full_span.end, |p| citation.full_span.end.max(p.span.end));
+        let (to, next) = citations.get(index + 1).map_or((text.len(), None), |n|
+            (n.signal.as_ref().map_or(n.full_span.start, |s| s.start), Some(n.index)));
+        if from <= to {
+            if let Some((mut entry, reaches_next)) = history(text, from, to) {
+                if reaches_next { entry.target = next; }
+                citations[index].history.push(entry);
             }
-            citations[index].history.push(entry);
         }
     }
     // A short form bracketed after a decision's subsequent history is the decision's ("2023 SCC 14, rev'g 2021 BCCA 222
