@@ -2854,3 +2854,61 @@ fn round33_global_case_and_legislation_recall() {
         );
     }
 }
+
+#[test]
+fn round35_jurisdiction_keys_and_clustering() {
+    // 1. Scotland ("sct") resolves to "uk-sc" so Session Cases (SC) is keyed and not ambiguous with US S.C.
+    let sct_opts = legal_citations::Options {
+        jurisdiction_priority: vec!["sct".into()],
+        ..Default::default()
+    };
+    let sct = legal_citations::extract("See Narden Services v Inverness Retail Park 2008 SC 335.", &sct_opts);
+    let sc = sct.iter().find(|c| c.span.text == "2008 SC 335").expect("2008 SC 335");
+    assert!(sc.key.as_deref().is_some_and(|k| k.contains(":sc:")), "expected uk-sc key, got {sc:#?}");
+
+    // 2. Philippine G.R. No. does not collide with US Grant (Gr.) and gets date-invariant database key.
+    let ph_opts = legal_citations::Options {
+        jurisdiction_priority: vec!["ph".into()],
+        ..Default::default()
+    };
+    let ph = legal_citations::extract(
+        "In People v. Teves, G.R. No. 81332, April 25, 1989, the Court ruled. See People v. Teves, G.R. No. 81332.",
+        &ph_opts,
+    );
+    let grs: Vec<_> = ph.iter().filter(|c| c.span.text.contains("81332")).collect();
+    assert_eq!(grs.len(), 2, "{ph:#?}");
+    assert_eq!(grs[0].key.as_deref(), Some("4:database:gr:-:81332"));
+    assert_eq!(grs[1].key.as_deref(), Some("4:database:gr:-:81332"));
+
+    // 3. Nigerian LPELR with en-dash gets structured reporter key matching non-dash LPELR.
+    let ng_opts = legal_citations::Options {
+        jurisdiction_priority: vec!["ng".into()],
+        ..Default::default()
+    };
+    let ng = legal_citations::extract(
+        "See Alpha v Beta (2017) LPELR \u{2013} 42418 (CA) and Alpha v Beta (2017) LPELR 42418.",
+        &ng_opts,
+    );
+    let lpelrs: Vec<_> = ng.iter().filter(|c| c.span.text.contains("42418")).collect();
+    assert_eq!(lpelrs.len(), 2, "{ng:#?}");
+    assert_eq!(lpelrs[0].key.as_deref(), Some("4:reporter:lpelr-ng:lpelr:2017:42418"));
+    assert_eq!(lpelrs[1].key.as_deref(), Some("4:reporter:lpelr-ng:lpelr:2017:42418"));
+
+    // 4. Privy Council parallel (CLR; AC) and LFN revision Cap <-> enacted year statute cluster cleanly.
+    let cl = legal_citations::extract(
+        concat!(
+            "In Hoysted v Federal Commissioner of Taxation (1925) 37 CLR 290; [1926] AC 155, the Board held.\n",
+            "Under the Federal Capital Territory Act 1976, see also Federal Capital Territory Act, Cap. 503 Laws of the Federation of Nigeria, 1990.\n",
+            "Under Article 6 of the European Convention on Human Rights, compare Article 6 of the European Convention of Human Rights.\n",
+        ),
+        &legal_citations::Options { jurisdiction_priority: vec!["au".into()], ..Default::default() },
+    );
+    let groups = legal_citations::resolve::authorities(&cl);
+    assert!(groups.iter().any(|g| g.iter().any(|&i| cl[i].span.text.contains("37 CLR 290"))
+        && g.iter().any(|&i| cl[i].span.text.contains("[1926] AC 155"))), "{groups:#?}\n{cl:#?}");
+    assert!(groups.iter().any(|g| g.iter().any(|&i| cl[i].span.text.contains("1976"))
+        && g.iter().any(|&i| cl[i].span.text.contains("Cap. 503"))), "{groups:#?}\n{cl:#?}");
+    let echr_refs: Vec<_> = cl.iter().filter(|c| c.span.text.contains("European Convention")).collect();
+    assert_eq!(echr_refs.len(), 2, "{cl:#?}");
+    assert_eq!(echr_refs[1].antecedent, Some(echr_refs[0].index), "{cl:#?}");
+}

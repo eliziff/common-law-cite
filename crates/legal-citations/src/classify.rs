@@ -135,7 +135,7 @@ fn resolve(reading: &mut Reading, citation: &mut Citation, options: &crate::Opti
             reading.fields.reporter_canonical = Some(journal.abbreviation().to_owned());
             reading.set_jurisdiction(journal.jurisdiction());
         }
-    } else if let Some(surface) = reading.fields.reporter.clone() {
+    } else if let Some(surface) = reading.fields.reporter.clone().filter(|s| !(reading.format == Some(Format::Database) && s == "G.R.")) {
         // Quicklaw is catalogued with its number marker (`OJ No`).
         let lookup = if reading.format == Some(Format::Database)
             && registry.reporters_by_surface(&surface).is_empty()

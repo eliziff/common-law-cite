@@ -111,6 +111,7 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
         HashMap::<String, Vec<usize>>::new(), HashMap::<_, Vec<usize>>::new(),
     );
     let (mut by_case_style, mut by_full_style_exact): (HashMap<Vec<String>, Vec<usize>>, HashMap<(Authority, Vec<String>), Vec<usize>>) = Default::default();
+    let mut by_ambig_case: HashMap<(Vec<String>, String), usize> = HashMap::new();
     let mut last_full_leg: Option<usize> = None;
     let mut record_full_style = |auth: Authority, sw: Vec<String>, pos: usize| {
         if link_early_refs && sw.len() >= 2 { by_full_style_exact.entry((auth, sw)).or_default().push(pos); }
@@ -200,6 +201,13 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
                     record_full_style(citation.authority, super::names::words(&style.text), position);
                 }
             }
+        } else if citation.form == Form::Full && citation.is_ambiguous() && citation.authority == Authority::Case {
+            if let (Some(style), Some(core)) = (citation.style.as_ref(), numbered_core_key(&citation.span.text)) {
+                let sw = super::names::words(&style.text);
+                if sw.len() >= 3 && sw.iter().any(|w| w == "v") {
+                    union_first(&mut by_ambig_case, (normalize_case_cluster_words(&sw), core), &mut parent, position);
+                }
+            }
         } else if let Some(target) = citation.antecedent.and_then(position_of).filter(|&p| !citations[p].is_ambiguous()) {
             union(&mut parent, position, target);
         }
@@ -247,7 +255,9 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
         } else if !base.contains("amendment") && !base.contains("bill") {
             let cap_root = unique_root(&mut parent, positions.iter().copied().filter(|&i| {
                 let c = &citations[i];
-                c.fields.year.is_none() && c.key.as_deref().is_some_and(|k| k.contains(":cap:"))
+                c.key.as_deref().is_some_and(|k| k.contains(":cap:"))
+                    && (c.fields.year.is_none()
+                        || ["LFN", "L.F.N", "Laws of", "RE ", "R.E."].iter().any(|m| c.span.text.contains(m)))
             }));
             let enacted_root = unique_root(&mut parent, positions.iter().copied().filter(|&i| {
                 let c = &citations[i];
@@ -359,13 +369,18 @@ pub(super) fn strip_of_before_year(words: &mut Vec<String>, min_year: u16) {
 
 /// Normalize party-plural tails (`& ors`, `and 2 others`, `& anr`, `et al`) and corporate abbreviations for case clustering.
 fn normalize_case_cluster_words(sw: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = sw.iter().map(|w| match w.as_str() {
-        "vs" => "v".into(),
-        "ltd" => "limited".into(),
-        "inc" => "incorporated".into(),
-        "co" => "company".into(),
-        _ => w.clone(),
-    }).collect();
+    let slice = if sw.len() >= 3 && sw[0] == "in" && sw[1] == "re" { &sw[1..] } else { sw };
+    let mut out: Vec<String> = Vec::with_capacity(slice.len() + 1);
+    for w in slice {
+        match w.as_str() {
+            "vs" => out.push("v".into()),
+            "ltd" => out.push("limited".into()),
+            "inc" => out.push("incorporated".into()),
+            "co" => out.push("company".into()),
+            "ag" => { out.push("attorney".into()); out.push("general".into()); }
+            _ => out.push(w.clone()),
+        }
+    }
     while out.len() >= 3 {
         let last = out.last().map(String::as_str);
         if matches!(last, Some("ors" | "others" | "anr" | "another" | "al")) {
@@ -397,6 +412,14 @@ pub(super) fn normalize_leg_words(words: &mut Vec<String>) {
             "acts" => *w = "act".into(),
             "conventions" => *w = "convention".into(),
             "rights" => *w = "right".into(),
+            "imports" => *w = "import".into(),
+            "exports" => *w = "export".into(),
+            "sheriffs" => *w = "sheriff".into(),
+            "processes" => *w = "process".into(),
+            "services" => *w = "service".into(),
+            "communications" => *w = "communication".into(),
+            "persons" => *w = "person".into(),
+            "procedures" => *w = "procedure".into(),
             _ => {}
         }
     }
@@ -410,11 +433,50 @@ fn strip_trailing_num_of(words: &mut Vec<String>) {
     }
 }
 
-fn canonical_code_title(words: &[String]) -> String {
+pub(super) fn canonical_leg_title(words: &[String]) -> String {
     let joined = words.join(" ");
-    if let Some(rest) = joined.strip_prefix("code of civil procedure") { format!("civil procedure code{rest}") }
-    else if let Some(rest) = joined.strip_prefix("code of criminal procedure") { format!("criminal procedure code{rest}") }
-    else { joined }
+    if let Some(rest) = joined.strip_prefix("code of civil procedure") { return format!("civil procedure code{rest}"); }
+    if let Some(rest) = joined.strip_prefix("code of criminal procedure") { return format!("criminal procedure code{rest}"); }
+    if joined == "european convention of human right" { return "european convention on human right".into(); }
+    if let Some(rest) = joined.strip_prefix("statute of the ") {
+        if rest.len() >= 6 && !rest.contains(" of ") { return format!("{rest} statute"); }
+    }
+    let norm_country = |s: &str| match s {
+        "indian" | "india" => Some("india"),
+        "south african" | "south africa" => Some("south africa"),
+        "bangladeshi" | "bangladesh" => Some("bangladesh"),
+        "irish" | "ireland" => Some("ireland"),
+        "kenyan" | "kenya" => Some("kenya"),
+        "nigerian" | "nigeria" => Some("nigeria"),
+        "malawian" | "malawi" => Some("malawi"),
+        "tanzanian" | "tanzania" => Some("tanzania"),
+        "ugandan" | "uganda" => Some("uganda"),
+        "ghanaian" | "ghana" => Some("ghana"),
+        "canadian" | "canada" => Some("canada"),
+        "australian" | "australia" => Some("australia"),
+        "malaysian" | "malaysia" => Some("malaysia"),
+        "singapore" | "singaporean" => Some("singapore"),
+        "philippine" | "philippines" => Some("philippines"),
+        "sri lankan" | "sri lanka" => Some("sri lanka"),
+        "vanuatu" => Some("vanuatu"),
+        _ => None,
+    };
+    fn strip_republic(s: &str) -> &str {
+        for p in ["the people s republic of ", "people s republic of ", "the federal republic of ", "federal republic of ",
+            "the democratic socialist republic of ", "the united republic of ", "united republic of ", "the republic of ", "republic of "] {
+            if let Some(r) = s.strip_prefix(p) { return r; }
+        }
+        s
+    }
+    let stripped_yr = joined.rsplit_once(' ').filter(|(_, y)| four_digit_year(y, 1600).is_some()).map_or(joined.as_str(), |(h, _)| h);
+    let yr_suffix = &joined[stripped_yr.len()..];
+    if let Some(rest) = stripped_yr.strip_prefix("constitution of ") {
+        if let Some(c) = norm_country(strip_republic(rest)) { return format!("{c} constitution{yr_suffix}"); }
+    } else if let Some(rest) = stripped_yr.strip_suffix(" constitution") {
+        let rest = rest.split_once(' ').filter(|(y, _)| four_digit_year(y, 1600).is_some()).map_or(rest, |(_, t)| t);
+        if let Some(c) = norm_country(strip_republic(rest)) { return format!("{c} constitution{yr_suffix}"); }
+    }
+    joined
 }
 
 /// Base title without trailing jurisdiction, enactment year, or `"<num> of"` for cross-matching enactments.
@@ -423,7 +485,7 @@ pub(super) fn legislation_base_title(citation: &Citation) -> Option<String> {
     normalize_leg_words(&mut words);
     if words.last().is_some_and(|w| four_digit_year(w, 1600).is_some()) { words.pop(); }
     strip_trailing_num_of(&mut words);
-    let joined = canonical_code_title(&words);
+    let joined = canonical_leg_title(&words);
     (words.len() >= 2 && joined.len() >= 8).then_some(joined)
 }
 
@@ -449,7 +511,7 @@ fn keyless_legislation_cluster_key(citation: &Citation) -> Option<String> {
     if let (Some(number), Some(year)) = (&citation.fields.number, &citation.fields.year) {
         if citation.style.is_some() { return Some(format!("{} {number} {year}", words.join(" "))); }
     }
-    let joined = canonical_code_title(&words);
+    let joined = canonical_leg_title(&words);
     (joined.len() >= 6 && (words.len() >= 2 || joined.bytes().any(|b| b.is_ascii_digit()))).then_some(joined)
 }
 
@@ -461,6 +523,6 @@ fn legislation_title_year_key(citation: &Citation) -> Option<(String, u16)> {
         .or_else(|| words.last().and_then(|w| four_digit_year(w, 1600)))?;
     if words.last().is_some_and(|w| w.parse::<u16>().ok() == Some(year)) { words.pop(); }
     strip_trailing_num_of(&mut words);
-    let base = words.join(" ");
+    let base = canonical_leg_title(&words);
     (words.len() >= 2 && base.len() >= 10).then_some((base, year))
 }

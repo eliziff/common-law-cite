@@ -3,10 +3,15 @@ use crate::model::{Citation, Fields};
 use crate::registry::{registry, Court, Journal, Reporter};
 use legal_text::fold;
 
+fn canonical_jurisdiction(code: &str) -> &str {
+    match code { "sct" => "uk-sc", "nir" => "uk-ni", _ => code }
+}
+
 /// A country preference also covers its provinces/states; unrelated ids never
 /// match by an accidental string prefix.
 pub(super) fn within(jurisdiction: &str, parent: &str) -> bool {
-    jurisdiction == parent || jurisdiction.strip_prefix(parent).is_some_and(|rest| rest.starts_with('-'))
+    let (j, p) = (canonical_jurisdiction(jurisdiction), canonical_jurisdiction(parent));
+    j == p || j.strip_prefix(p).is_some_and(|rest| rest.starts_with('-'))
 }
 
 pub(super) fn compatible_jurisdiction(a: &str, b: &str) -> bool {
@@ -18,9 +23,18 @@ pub(super) fn interpretation(kind: &str, id: &str, canonical: String, jurisdicti
 }
 
 pub(super) fn priority(jurisdiction: Option<&str>, options: &crate::Options) -> usize {
-    options.jurisdiction_priority.iter().position(|preferred| {
-        jurisdiction.is_some_and(|jurisdiction| within(jurisdiction, preferred))
-    }).unwrap_or(options.jurisdiction_priority.len())
+    let fallback = options.jurisdiction_priority.len() * 2;
+    let Some(jurisdiction) = jurisdiction else { return fallback; };
+    let mut best = fallback;
+    for (idx, preferred) in options.jurisdiction_priority.iter().enumerate() {
+        if within(jurisdiction, preferred) {
+            return idx * 2;
+        }
+        if best == fallback && within(preferred, jurisdiction) {
+            best = idx * 2 + 1;
+        }
+    }
+    best
 }
 
 /// Intersect written court readings. An empty intersection is contradictory

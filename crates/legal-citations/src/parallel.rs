@@ -97,7 +97,7 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
         gap.contains(',') || previous.full_span.text.trim_end().ends_with(',')
             || (!gap.contains('\n') && (styled_prev || previous.format != current.format))
     } else if crate::text::has_blank_line(gap) {
-        false
+        styled_prev && gap.trim() == ";"
     } else {
         // Semicolon (`FCAFC 272; 135 FCR`), colon, equals, slash, or parenthesized/bracketed parallel.
         let enclosed = |open: &str, close: char| {
@@ -122,6 +122,10 @@ fn country_of(jur: &str) -> &str {
 
 fn court_id_compat(a: &str, b: &str) -> bool {
     if a.eq_ignore_ascii_case(b) { return true; }
+    // Privy Council decisions are reported both in AC and the originating Commonwealth apex reporter (CLR, SCR, NZLR, etc.).
+    let pc_commonwealth = |pc: &str, other: &str| pc.eq_ignore_ascii_case("ukpc")
+        && matches!(other, "hca" | "scc" | "nzsc" | "nzca" | "hkcfa" | "sgca" | "myfc" | "ccj");
+    if pc_commonwealth(a, b) || pc_commonwealth(b, a) { return true; }
     let raw_match = |full: &str, tag: &str| {
         (2..=5).contains(&tag.len())
             && tag.bytes().all(|c| c.is_ascii_uppercase())

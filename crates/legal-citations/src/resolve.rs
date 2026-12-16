@@ -1455,9 +1455,15 @@ impl<'a, 't> Resolver<'a, 't> {
                 iter.all(|(a, _)| a == first.0).then_some(first)
             }
             if key_words.len() >= 2 {
+                let key_is_undated_const = key_words.last() == Some(&"constitution");
                 pick_unique(self.named_leg_intros.iter().filter_map(|(existing_key, &pair)| {
                     let ew: Vec<&str> = existing_key.split_whitespace().collect();
-                    (ew.len() > key_words.len() && key_words.iter().all(|kw| ew.contains(kw))).then_some(pair)
+                    let paren_const = key_is_undated_const && self.text.is_some_and(|t| {
+                        let fc = &self.citations[pair.1];
+                        t[..fc.full_span.start].trim_end().ends_with('(')
+                            && t[fc.full_span.end..].trim_start().starts_with(')')
+                    });
+                    (!paren_const && ew.len() > key_words.len() && key_words.iter().all(|kw| ew.contains(kw))).then_some(pair)
                 }))
             } else if key_words.len() == 1 && (3..=8).contains(&key.len()) {
                 let raw = citation.style.as_ref().map_or("", |s| s.text.trim());
@@ -1885,8 +1891,7 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
         return Some(trimmed.to_ascii_lowercase());
     }
     let mut ws = names::words(trimmed);
-    authorities::strip_trailing_jurisdiction(&mut ws);
-    authorities::strip_of_before_year(&mut ws, 0);
+    authorities::normalize_leg_words(&mut ws);
     if ws.len() < 2 { return None; }
     // Subdivision phrases ("Sixth Schedule to the Constitution", "Chapter XXI of the Sanitation Code",
     // "Part IV of the Act") locate a part of another instrument rather than naming a distinct statute.
@@ -1917,7 +1922,7 @@ fn specific_legislation_key(c: &Citation) -> Option<String> {
             | "aforesaid" | "abovementioned" | "aforementioned"
     );
     if ws.iter().any(|w| is_leg_noun(w)) && ws.iter().any(|w| w.len() >= 3 && !is_leg_noun(w) && !is_generic(w)) {
-        Some(ws.join(" "))
+        Some(authorities::canonical_leg_title(&ws))
     } else {
         None
     }

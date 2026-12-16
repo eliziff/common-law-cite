@@ -403,11 +403,12 @@ pub(crate) fn from_form(
         "article_grammar" if form_id == "cite.journal.article" && !groups.is_empty() => {
             neutral(core).or_else(|| Some(journal_from_groups(&get)))
         }
-        "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar"
+        "za_reports_grammar" | "ng_part_reports_grammar" | "ng_lpelr_grammar" | "in_reports_grammar"
         | "ph_statute_grammar" | "foreign_court_grammar" => {
             let parsed = match reason {
                 "za_reports_grammar" => parse_za_reports(core),
                 "ng_part_reports_grammar" => parse_ng_part_reports(core),
+                "ng_lpelr_grammar" => parse_ng_lpelr(core),
                 "in_reports_grammar" => parse_in_reports(core, reason),
                 "ph_statute_grammar" => parse_ph_statute(core, authority, reason),
                 _ => parse_ecli(core, reason),
@@ -726,6 +727,17 @@ fn parse_ng_part_reports(core: &str) -> Option<Reading> {
     Some(report_caps_reading(&caps, "ng_part_reports_grammar", "ng"))
 }
 
+/// Parse Nigerian LPELR reports (`(2017) LPELR-42418 (CA)`, `(2016) LPELR – 616(CA)`, `[2025] LPELR-80027(SC)`).
+fn parse_ng_lpelr(core: &str) -> Option<Reading> {
+    let caps = crate::text::re_static!(
+        r"^(?P<open>[\[(])\s*(?P<year>(?:19|20)\d{2})\s*[\])]\s*(?P<rep>LPELR)\s*[-–]\s*(?P<page>\d{1,7})(?:\s*\((?P<court>[A-Z]{2,6})\))?$"
+    ).captures(core.trim())?;
+    let mut r = report_caps_reading(&caps, "ng_lpelr_grammar", "ng");
+    r.fields.court_text = group(&caps, "court");
+    r.court = r.fields.court_text.clone();
+    Some(r)
+}
+
 /// Parse `AIR <year> <court> [page] <num>` and `[(YYYY)] ILR [vol] <Court> <page>` reports.
 fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
     if let Some(caps) = crate::text::re_static!(
@@ -751,7 +763,7 @@ fn parse_in_reports(core: &str, reason: &'static str) -> Option<Reading> {
 /// Parse numbered Philippine enactments (`Republic Act No. 3019`, `PD 478`, `E.O. No. 98`, `B.P. Blg. 129`, `C.A. No. 141`).
 fn parse_ph_statute(core: &str, authority: Authority, reason: &'static str) -> Option<Reading> {
     let caps = crate::text::re_static!(
-        r"^(?P<series>R\.?A\.?|Republic\s+Act|E\.?O\.?|Executive\s+Order|P\.?D\.?|Presidential\s+Decree|B\.?P\.?|C\.?A\.?)\s*(?:Blg\.?\s*)?(?:No\.?\s*)?(?P<chapter>\d{1,6})(?:\s+of\s+(?P<year>(?:19|20)\d{2}))?$"
+        r"(?i)^(?P<series>R\.?A\.?|Rep\.?\s+Act|Republic\s+Acts?|E\.?O\.?|Executive\s+Order|P\.?D\.?|Presidential\s+Decree|B\.?P\.?|C\.?A\.?)\s*(?:Blg\.?\s*)?(?:No\.?\s*)?(?P<chapter>\d{1,6})(?:\s+of\s+(?P<year>(?:19|20)\d{2}))?$"
     ).captures(core.trim())?;
     let mut r = Reading::new(authority, Some(Format::StatuteVolume), reason);
     (r.fields.series, r.fields.chapter, r.fields.year, r.jurisdiction) =

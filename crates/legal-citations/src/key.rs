@@ -402,8 +402,12 @@ fn reporter(citation: &Citation, registry: &Registry) -> Option<String> {
     let bracketed = citation.span.text.trim_start().starts_with('[');
     let with_year = year_volume.unwrap_or(bracketed);
     if with_year {
-        let y = year(fields.year.as_deref()?)?;
-        if let Some(v) = volume.as_deref() {
+        let (y, v) = if let Some(y) = fields.year.as_deref().and_then(year) {
+            (y, volume.as_deref())
+        } else {
+            (year(fields.volume.as_deref()?)?, None)
+        };
+        if let Some(v) = v {
             Some(finish_key(&["reporter", &component, &y, v, &page]))
         } else {
             Some(finish_key(&["reporter", &component, &y, &page]))
@@ -433,17 +437,16 @@ fn journal(citation: &Citation, registry: &Registry) -> Option<String> {
 
 fn database(citation: &Citation, registry: &Registry) -> Option<String> {
     let fields = &citation.fields;
+    let number = fields.number.as_deref().or(fields.page.as_deref())?;
+    if fields.reporter.as_deref() == Some("G.R.") {
+        return Some(finish_key(&["database", "gr", "-", &nonempty(ident(number))?]));
+    }
     let surface = fields.reporter_canonical.as_deref().or(fields.reporter.as_deref()).or(fields.series.as_deref())?;
     let canonical = registry.reporter_by_surface(surface).map_or(surface, |(_, canonical)| canonical);
     let trimmed = canonical.trim().trim_end_matches('.');
     let trimmed = trimmed.len().checked_sub(3).filter(|&at| trimmed.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(" no")))
         .map_or(trimmed, |at| &trimmed[..at]);
     let db = nonempty(fold(trimmed))?;
-    let number = fields.number.as_deref().or(fields.page.as_deref())?;
-    if db == "gr" {
-        let id = nonempty(ident(number))?;
-        return Some(finish_key(&["database", &db, "-", &id]));
-    }
     // Source reporter grammars capture a database's citation year as its volume.
     let y = year(fields.volume.as_deref().or(fields.year.as_deref())?)?;
     // A SOQUIJ number begins with its year ("EYB 2008-151766"): the number is what follows it.
@@ -491,7 +494,7 @@ fn statute(citation: &Citation, registry: &Registry) -> Option<String> {
     let (jurisdiction, mut series) = series_parts(citation, registry);
     if jurisdiction == "ph" {
         series = match series.as_str() {
-            "republicact" => "ra".into(),
+            "republicact" | "republicacts" | "repact" => "ra".into(),
             "executiveorder" => "eo".into(),
             "presidentialdecree" => "pd".into(),
             _ => series,
