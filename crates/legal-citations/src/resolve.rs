@@ -275,7 +275,9 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         citations, text, extents, notes, note_of, full_authority, authority_members, reading_order, source_parts, linking,
         in_authority_list, history_targets, history_heads, parallel_heads,
         ambiguous_indices, note_citations, note_parts, part_note,
-        done_full: Vec::new(), done_full_set: HashSet::new(), done_leg_full: Vec::new(), done_leg_refs: Vec::new(),
+        done_full: Vec::new(), done_full_set: HashSet::new(),
+        done_leg_or_unknown: Vec::new(), done_leg_or_unknown_set: HashSet::new(),
+        done_leg_full: Vec::new(), done_leg_refs: Vec::new(),
         done_leg_by_root: HashMap::new(),
         authority_positions: HashMap::new(), leg_target_counts: HashMap::new(),
         authority_table, instrument_titles: HashMap::new(),
@@ -366,6 +368,10 @@ struct Resolver<'a, 't> {
     done_full: Vec<(usize, usize)>,
     /// Authority IDs present in `done_full` for O(1) membership checks.
     done_full_set: HashSet<usize>,
+    /// Subset of `done_full` whose authority is legislation or unknown.
+    done_leg_or_unknown: Vec<(usize, usize)>,
+    /// Authority IDs present in `done_leg_or_unknown` for O(1) membership checks.
+    done_leg_or_unknown_set: HashSet<usize>,
     /// Positions of completed non-authority-list `Form::Full` legislation citations.
     done_leg_full: Vec<usize>,
     /// Positions of completed non-authority-list legislation citations (full or resolved to legislation).
@@ -1111,6 +1117,10 @@ impl<'a, 't> Resolver<'a, 't> {
             if !is_record {
                 self.done_full.push((auth, position));
                 self.done_full_set.insert(auth);
+                if citation.authority.is_legislation() || citation.authority == Authority::Unknown {
+                    self.done_leg_or_unknown.push((auth, position));
+                    self.done_leg_or_unknown_set.insert(auth);
+                }
             }
             if citation.authority.is_legislation() {
                 if let Some(target) = self.resolved[position] {
@@ -1990,7 +2000,6 @@ fn index_prior_statute_words(text: &str) -> Vec<PriorStatuteWord> {
     static AC: std::sync::LazyLock<aho_corasick::AhoCorasick> = std::sync::LazyLock::new(|| {
         aho_corasick::AhoCorasick::builder()
             .match_kind(aho_corasick::MatchKind::LeftmostLongest)
-            .kind(Some(aho_corasick::AhoCorasickKind::DFA))
             .build(WORDS.iter().map(|&(w, _)| w))
             .expect("prior statute words DFA")
     });

@@ -31,7 +31,6 @@ pattern!(SUPRA_HINT_START, "ref.registry.hint-start");
 pattern!(SUPRA_HINT_ANY, "ref.registry.hint-any");
 pattern!(IBID_HINT, "ref.registry.ibid-hint");
 pattern!(BARE_PROVISION, "ref.provision.bare");
-pattern!(SOURCE_YEAR, "ref.source.year");
 pattern!(HEREINAFTER, "ref.registry.hereinafter");
 pattern!(ANCHOR_PARAGRAPH, "ref.anchor.paragraph");
 pattern!(ANCHOR_PROVISION, "ref.anchor.provision");
@@ -363,7 +362,17 @@ pub(crate) fn provision_mentions(text: &str) -> Vec<(std::ops::Range<usize>, Opt
 
 /// Whether a part names a year, as a cited work does and plain prose seldom does.
 pub(crate) fn names_year(text: &str) -> bool {
-    SOURCE_YEAR.is_match(text)
+    let b = text.as_bytes();
+    if b.len() < 4 { return false; }
+    for i in 0..=b.len() - 4 {
+        if crate::text::is_year_bytes(&b[i..i + 4])
+            && (i == 0 || !b[i - 1].is_ascii_digit())
+            && (i + 4 == b.len() || !b[i + 4].is_ascii_digit())
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// The source a name names by its short form, a bracketed definition or a party's name; never by words
@@ -1079,7 +1088,7 @@ pub(crate) fn warm() {
         EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS,
         AUTHOR_TOKEN, HINT, REGISTRY_NOTE,
         BRACKET_SKIP, SUPRA, SUPRA_HINT_START, SUPRA_HINT_ANY,
-        IBID_HINT, BARE_PROVISION, SOURCE_YEAR, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,
+        IBID_HINT, BARE_PROVISION, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,
         IBID, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING
     );
 }

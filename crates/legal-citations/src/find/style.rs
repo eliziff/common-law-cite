@@ -28,7 +28,23 @@ pub(super) fn style_span_start(text: &str, mut start: usize, core_start: usize) 
     }
     for _ in 0..4 {
         let window = &text[start..core_start];
-        let Some(signal) = SIGNAL_PREFIX.find_screened(window).or_else(|| INTRODUCTORY_PREFIX.find_screened(window)) else {
+        let first_len = window.bytes().take_while(u8::is_ascii_alphabetic).count();
+        let first_word = &window[..first_len];
+        let can_sig = crate::text::matches_ascii_ci(first_word, &[
+            "but", "see", "e", "eg", "contra", "compare", "cf", "citing", "cited",
+            "quoting", "quoted", "discussing", "discussed", "applying", "applied",
+            "relying", "relied", "following", "followed", "rev", "revd", "revg",
+            "aff", "affd", "affg", "and", "or",
+        ]);
+        let can_intro = crate::text::matches_ascii_ci(first_word, &[
+            "but", "see", "e", "eg", "cf", "vide", "contra", "compare", "accord", "voir", "comparer",
+        ]);
+        if !can_sig && !can_intro {
+            break;
+        }
+        let Some(signal) = can_sig.then(|| SIGNAL_PREFIX.find_screened(window)).flatten()
+            .or_else(|| can_intro.then(|| INTRODUCTORY_PREFIX.find_screened(window)).flatten())
+        else {
             break;
         };
         // In "See v. City of Seattle", See is the entire left party.
@@ -1199,8 +1215,21 @@ pub(super) fn signal(text: &str, floor: usize, start: usize) -> Option<Span> {
     if floor >= start { return None; }
     let win_start = floor.max(crate::text::window_start(text, start, 80));
     let slice = text.get(win_start..start)?;
-    let last_b = *slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':')).as_bytes().last()?;
-    if !(last_b.is_ascii_alphabetic() || last_b == b'.' || last_b >= 0x80) { return None; }
+    let trimmed = slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ':' | '.'));
+    let tb = trimmed.as_bytes();
+    let last_b = *tb.last()?;
+    if !last_b.is_ascii_alphabetic() { return None; }
+    let mut w_start = tb.len();
+    while w_start > 0 && tb[w_start - 1].is_ascii_alphabetic() {
+        w_start -= 1;
+    }
+    if !crate::text::matches_ascii_ci(&trimmed[w_start..], &[
+        "see", "also", "generally", "g", "eg", "cf", "vide", "contra", "compare",
+        "accord", "voir", "aussi", "galement", "notamment", "toutefois", "cependant",
+        "ex", "exemple", "comparer",
+    ]) {
+        return None;
+    }
     let captures = INTRODUCTORY_SIGNAL.captures_screened(slice)?;
     let whole = captures.get(0)?;
     if win_start > floor && whole.start() == 0

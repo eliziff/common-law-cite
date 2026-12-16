@@ -55,6 +55,7 @@ fn gated_by_window_bucket(id: &str) -> bool {
             | "cite.secondary.dated"
             | "cite.secondary.news"
             | "cite.uk.employment-tribunal"
+            | "cite.uk.regnal-statute"
             | "cite.foreign.uk-instrument"
             | "cite.neutral.colon"
     )

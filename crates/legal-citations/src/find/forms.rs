@@ -692,9 +692,17 @@ pub(super) fn form_anchors(
                 let mut prev_paren_end = 0usize;
                 for i in memchr::memchr_iter(b'(', bytes) {
                     if i < prev_paren_end { continue; }
+                    let Some(&b1) = bytes.get(i + 1) else { continue };
                     let sub = &bytes[i + 1..(i + 15).min(bytes.len())];
-                    if let Some(y_rel) = sub.windows(4).position(crate::text::is_year_bytes) {
-                        let valid_lead = y_rel == 0 || (sub[0].is_ascii_uppercase() && !sub[..y_rel].contains(&b'.'));
+                    let y_rel = if matches!(b1, b'1' | b'2') {
+                        (sub.len() >= 4 && crate::text::is_year_bytes(&sub[..4])).then_some(0)
+                    } else if b1.is_ascii_uppercase() {
+                        sub.windows(4).position(crate::text::is_year_bytes)
+                    } else {
+                        None
+                    };
+                    if let Some(y_rel) = y_rel {
+                        let valid_lead = y_rel == 0 || !sub[..y_rel].contains(&b'.');
                         if valid_lead && sub.get(y_rel + 4).is_some_and(|&b| matches!(b, b')' | b'-' | 0xE2)) {
                             let w_end = crate::text::line_window_end(value, i, 220);
                             let y_end = i + 1 + y_rel + 4;
@@ -702,15 +710,17 @@ pub(super) fn form_anchors(
                                 let paren_close = bytes[y_end..(y_end + 16).min(w_end)].iter().position(|&b| b == b')').map(|rel| y_end + rel + 1);
                                 let tail_ok = paren_close.is_none_or(|close| {
                                     let tail = &bytes[close..w_end];
-                                    let first = tail.iter().find(|&&b| !matches!(b, b' ' | b'\t' | b',' | b'.'));
-                                    first.is_none_or(|&b| !b.is_ascii_lowercase()) && tail.iter().any(|&b| b.is_ascii_digit() || b == b'[')
+                                    let first = tail.iter().find(|&&b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n' | 0x0b | 0x0c | b',' | b'.'));
+                                    first.is_some_and(|&b| b.is_ascii_digit() || b.is_ascii_uppercase() || b >= 0x80)
+                                        && tail.iter().any(|&b| b.is_ascii_digit() || b == b'[')
                                 });
                                 if tail_ok {
                                     let slice = &value[i..w_end];
                                     let after_close = paren_close.map_or("", |c| &value[c..w_end]);
                                     let first_after = after_close.as_bytes().iter().copied().find(|&b| !matches!(b, b' ' | b'\t' | b',' | b'.'));
-                                    let matched = art_re.paren_paged.captures(slice)
-                                        .map(|c| collect_caps(&art_re.paren_paged, c, i))
+                                    let matched = (paren_close.is_none() || after_close.as_bytes().iter().any(u8::is_ascii_digit))
+                                        .then(|| art_re.paren_paged.captures(slice).map(|c| collect_caps(&art_re.paren_paged, c, i)))
+                                        .flatten()
                                         .or_else(|| {
                                             (after_close.as_bytes().contains(&b'[')
                                                 || after_close.contains("at ")
@@ -791,12 +801,22 @@ pub(super) fn form_anchors(
                 // Direct byte-level URL/DOI scanner fed by shared `TRIG_URL` triggers; only non-scheme
                 // angle-bracketed links (`<domain/path>`, `<title | url>`) fall back to `ONLINE_SOURCE`.
                 let is_word_before = |b: &[u8], s: usize| s > 0 && (b[s - 1].is_ascii_alphanumeric() || b[s - 1] == b'_');
-                let url_tail_end = |start: usize| {
-                    value[start..].char_indices()
-                        .find(|&(_, ch)| ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\u{201c}' | '\u{201d}' | '\u{2018}'))
-                        .map_or(value.len(), |(rel, _)| start + rel)
-                };
                 let bytes = value.as_bytes();
+                let url_tail_end = |start: usize| {
+                    let mut p = start;
+                    while p < bytes.len() {
+                        let b = bytes[p];
+                        if b < 0x80 {
+                            if b.is_ascii_whitespace() || matches!(b, b'<' | b'>' | b'"') { return p; }
+                            p += 1;
+                        } else {
+                            let ch = value[p..].chars().next().unwrap();
+                            if ch.is_whitespace() || matches!(ch, '\u{201c}' | '\u{201d}' | '\u{2018}') { return p; }
+                            p += ch.len_utf8();
+                        }
+                    }
+                    bytes.len()
+                };
                 let mut raw_matches: Vec<Hit> = Vec::new();
                 let mut regex_windows: Vec<Hit> = Vec::new();
                 let mut skip_until = 0usize;
@@ -943,13 +963,19 @@ pub(super) fn form_anchors(
                         let mut p = usize::from(tail.first() == Some(&b','));
                         while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
                         match tail.get(p) {
-                            Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O')),
+                            Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O'))
+                                && matches!(tail.get(p + 2), Some(b'.' | b' ' | b'\t' | b'0'..=b'9')),
                             Some(b) if b.is_ascii_digit() => {
                                 let d = tail[p..].iter().take_while(|c| c.is_ascii_digit()).count();
                                 let rest = &tail[p + d..];
                                 rest.first() == Some(&b'/') || (matches!(rest.first(), Some(b' ' | b'\t')) && {
                                     let r = &rest[rest.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
-                                    matches!(r.first(), Some(b'o' | b'O' | b'1' | b'2'))
+                                    (matches!(r.get(..2), Some(b"of" | b"Of" | b"OF" | b"oF"))
+                                        && matches!(r.get(2), Some(b' ' | b'\t')))
+                                        || (r.len() >= 4
+                                            && matches!(&r[..2], b"18" | b"19" | b"20")
+                                            && r[2].is_ascii_digit()
+                                            && r[3].is_ascii_digit())
                                 })
                             }
                             Some(b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M') => {
@@ -1119,6 +1145,27 @@ pub(super) fn form_anchors(
                     .collect();
                 run_windowed(value, form, windows, &keep)
             }
+            "cite.uk.regnal-statute" => {
+                let bytes = value.as_bytes();
+                let windows = dfa_pre!(&[
+                    "Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict", " V", "\tV", "\nV",
+                ])
+                    .find_iter(value)
+                    .filter_map(|m| {
+                        let (s, e) = (m.start(), m.end());
+                        if matches!(&bytes[s..e], b" V" | b"\tV" | b"\nV") {
+                            let prev = bytes[..s].iter().rev().find(|&&b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
+                            if !prev.is_some_and(u8::is_ascii_digit)
+                                || bytes.get(e).is_some_and(u8::is_ascii_lowercase)
+                            {
+                                return None;
+                            }
+                        }
+                        Some(char_window(value, s, e, 24, 32))
+                    })
+                    .collect();
+                run_windowed(value, form, windows, &keep)
+            }
             "cite.foreign.uk-instrument" => {
                 let bytes = value.as_bytes();
                 let windows: Vec<Hit> = dfa_pre!(&["/", "ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"])
@@ -1168,8 +1215,9 @@ pub(super) fn form_anchors(
                 for i in memchr::memchr_iter(b'(', bytes) {
                     if i < skip_until { continue; }
                     let max_end = (i + 320).min(bytes.len());
-                    let Some(close) = bytes[i + 1..max_end].iter().position(|&b| b == b')' || b == b'\n' || b == b'(')
-                        .filter(|&rel| bytes[i + 1 + rel] == b')').map(|rel| i + 1 + rel + 1) else { continue };
+                    let Some(rel) = memchr::memchr3(b')', b'\n', b'(', &bytes[i + 1..max_end]) else { continue };
+                    if bytes[i + 1 + rel] != b')' { continue; }
+                    let close = i + 1 + rel + 1;
                     let inner = &bytes[i + 1..close - 1];
                     skip_until = close;
                     // Whole-word `ed` / `Ed` immediately before `(` (`4th ed (2022)`).
@@ -1188,33 +1236,37 @@ pub(super) fn form_anchors(
                         continue;
                     }
                     if inner.len() < 6 { continue; }
-                    let colon_pos = inner.iter().position(|&b| b == b':').filter(|&p| p <= 60);
-                    let has_edn = inner[0].is_ascii_digit() && inner.windows(4).any(|w| w == b"edn,");
-                    let is_press = inner[0].is_ascii_digit() && inner.ends_with(b"Press") && is_year_bytes(&inner[..4]);
-                    if !(inner[0].is_ascii_uppercase() || is_press || has_edn) { continue; }
-                    if [
-                        "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
-                    ].iter().any(|p| inner.starts_with(p.as_bytes())) {
-                        continue;
-                    }
-                    if inner.windows(3).any(|w| w == b"EU:") || inner.windows(5).any(|w| w == b"ECLI:") {
-                        continue;
-                    }
-                    if colon_pos.is_some() {
-                        let colon = colon_pos.unwrap();
+                    let b0 = inner[0];
+                    if !(b0.is_ascii_uppercase() || b0.is_ascii_digit()) { continue; }
+                    let colon_pos = memchr::memchr(b':', &inner[..inner.len().min(61)]);
+                    let is_press = b0.is_ascii_digit() && inner.ends_with(b"Press") && is_year_bytes(&inner[..4]);
+                    let has_edn = b0.is_ascii_digit() && !is_press && inner.windows(4).any(|w| w == b"edn,");
+                    if !(b0.is_ascii_uppercase() || is_press || has_edn) { continue; }
+                    let has_ed_dot = colon_pos.is_none() && inner.windows(4).any(|w| w == b" ed.");
+                    if let Some(colon) = colon_pos {
                         if !has_year_or_forthcoming(&inner[colon + 1..]) { continue; }
-                    } else if inner.windows(4).any(|w| w == b" ed.") {
+                    } else if has_ed_dot {
                         if !has_year_or_forthcoming(inner) { continue; }
                     } else {
                         if inner.len() > 165 { continue; }
                         let tail_year = inner.get(inner.len() - 4..).is_some_and(is_year_bytes)
                             || is_press
-                            || inner[inner.len().saturating_sub(45)..].iter().rposition(|&b| b == b';').is_some_and(|rel| {
+                            || memchr::memrchr(b';', &inner[inner.len().saturating_sub(45)..]).is_some_and(|rel| {
                                 let before = &inner[..inner.len().saturating_sub(45) + rel];
                                 let len = before.iter().rposition(|&b| !matches!(b, b' ' | b'\t')).map_or(0, |p| p + 1);
                                 len >= 4 && is_year_bytes(&before[len - 4..len])
                             });
                         if !tail_year { continue; }
+                    }
+                    if [
+                        "See ", "See,", "Cf. ", "E.g.", "Compare ", "Accord ", "But ", "Citing ", "Quoting ", "Contra ",
+                    ].iter().any(|p| inner.starts_with(p.as_bytes())) {
+                        continue;
+                    }
+                    if inner.contains(&b':') && (inner.windows(3).any(|w| w == b"EU:") || inner.windows(5).any(|w| w == b"ECLI:")) {
+                        continue;
+                    }
+                    if colon_pos.is_none() && !has_ed_dot {
                         if inner_looks_like_court_date(&value[i + 1..close - 1]) || in_case(i) { continue; }
                         let par_floor = floors.paragraph_floor(i);
                         if !bytes[par_floor..i].iter().any(|&b| matches!(b, b',' | b'"' | b'\'' | 0xE2 | 0xC2)) {
@@ -1931,7 +1983,24 @@ pub(super) fn link_lead_start(text: &str, link_start: usize, floor: usize) -> us
 /// archived links written right after it, each with its bracket.
 pub(super) fn online_extent(text: &str, link: &Hit, limit: usize) -> usize {
     let mut end = link_end_with_closer(text, link);
-    while let Some(next) = ONLINE_SOURCE.find_all(&text[end..limit.max(end)]).next() {
+    let max_limit = limit.max(end);
+    loop {
+        let rest = &text[end..max_limit];
+        let gap_rel = rest
+            .char_indices()
+            .find(|&(_, ch)| !javascript_whitespace(ch) && !matches!(ch, '.' | ',' | ';' | ':' | '\\' | '[' | '<' | '('))
+            .map_or(rest.len(), |(rel, _)| rel);
+        let gap_end = end + gap_rel;
+        if gap_end >= max_limit { break; }
+        let has_lt = text.as_bytes()[end..gap_end].contains(&b'<');
+        if !has_lt && !matches!(text.as_bytes()[gap_end], b'h' | b'H' | b'w' | b'W' | b'p' | b'P' | b'd' | b'D') {
+            break;
+        }
+        let mut scan_end = crate::text::window_end(text, gap_end, 512).min(max_limit);
+        while scan_end < max_limit && !text.as_bytes()[scan_end].is_ascii_whitespace() {
+            scan_end = crate::text::window_end(text, scan_end, 64).min(max_limit);
+        }
+        let Some(next) = ONLINE_SOURCE.find_all(&text[end..scan_end]).next() else { break };
         let next = link_core(text, end + next.start()..end + next.end());
         if !alternate_link(text, end, next.start) { break; }
         end = link_end_with_closer(text, &next);

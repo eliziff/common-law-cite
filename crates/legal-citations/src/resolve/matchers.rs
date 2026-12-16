@@ -177,7 +177,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     && (!citation.authority.is_legislation()
                         || (!matches!(citation.authority, A::CourtRule | A::Treaty)
                             && !citation_title_has_any(citation, &["directive", "rules"])))
-                    && {
+                    && (self.extents.is_empty() || {
                 let annual = citation.fields.series.as_deref()
                     .and_then(|series| crate::key::selected_series(citation, crate::registry::registry(), series))
                     .is_some_and(|series| series.kind() == crate::registry::SeriesKind::AnnualStatutes);
@@ -187,7 +187,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     (Some(number), Some([low, high])) => low <= number && number <= high,
                     _ => true,
                 }
-                }
+                })
             },
             K::Rule | K::Order | K::Regulation => !case
                 && (strict || !article)
@@ -622,10 +622,12 @@ impl<'a, 't> Resolver<'a, 't> {
         let filtered_candidates;
         let candidates: &[(usize, usize)] = if !is_leg_ref && ref_court_tag.is_none() {
             &self.done_full
+        } else if is_leg_ref && ref_court_tag.is_none() {
+            &self.done_leg_or_unknown
         } else {
-            filtered_candidates = self.earlier_full(position).filter(|&(_, other)| {
-                (!is_leg_ref || self.citations[other].authority.is_legislation() || self.citations[other].authority == crate::Authority::Unknown)
-                    && ref_court_tag.is_none_or(|tag| candidate_matches_court_tag(&self.citations[other], tag))
+            let base: &[(usize, usize)] = if is_leg_ref { &self.done_leg_or_unknown } else { &self.done_full };
+            filtered_candidates = base.iter().copied().filter(|&(_, other)| {
+                other != position && ref_court_tag.is_none_or(|tag| candidate_matches_court_tag(&self.citations[other], tag))
             }).collect::<Vec<_>>();
             &filtered_candidates
         };
@@ -794,11 +796,15 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
                 if let Some(entries) = map.get(&words_hash(&hw)) {
                     let all_done = std::ptr::eq(candidates.as_ptr(), self.done_full.as_ptr());
+                    let all_leg = std::ptr::eq(candidates.as_ptr(), self.done_leg_or_unknown.as_ptr());
                     collect_unique_auth(
                         entries
                             .iter()
                             .filter(|&&e @ (_, other)| {
-                                (all_done || candidates.contains(&e)) && self.name_words(other).contains(&hw)
+                                (all_done
+                                    || (all_leg && (self.citations[other].authority.is_legislation() || self.citations[other].authority == crate::Authority::Unknown))
+                                    || candidates.contains(&e))
+                                    && self.name_words(other).contains(&hw)
                             })
                             .map(|&(a, _)| a),
                     )
@@ -815,9 +821,17 @@ impl<'a, 't> Resolver<'a, 't> {
         let (resource, reason) = if registry.is_empty() {
             (None, "abstain_no_match")
         } else {
-            let allowed = (candidates.len() != self.done_full.len())
+            let is_all_done = std::ptr::eq(candidates.as_ptr(), self.done_full.as_ptr());
+            let is_all_leg = std::ptr::eq(candidates.as_ptr(), self.done_leg_or_unknown.as_ptr());
+            let allowed = (!is_all_done && !is_all_leg)
                 .then(|| candidates.iter().map(|&(authority, _)| authority).collect::<std::collections::HashSet<_>>());
-            let set = allowed.as_ref().unwrap_or(&self.done_full_set);
+            let set = if is_all_done {
+                &self.done_full_set
+            } else if is_all_leg {
+                &self.done_leg_or_unknown_set
+            } else {
+                allowed.as_ref().unwrap()
+            };
             short_forms::resolve_name_filtered(hint, registry, |entry| match entry.target {
                 Some(Target::Authority(authority)) => set.contains(&authority),
                 _ => true,
