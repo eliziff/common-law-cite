@@ -2468,6 +2468,15 @@ fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
     let wa = guards.iter().find(|c| c.span.text == "Article 13(3) of the Withdrawal Agreement").expect("WA");
     assert_eq!(dir.antecedent, None, "{guards:#?}");
     assert_eq!(wa.antecedent, None, "{guards:#?}");
+
+    // Bare foundational Convention links repeats to first mention when unambiguous.
+    let conv = legal_citations::extract(
+        "Article 3 of the Convention prohibits ill-treatment. Article 8 of the Convention protects privacy.",
+        &legal_citations::Options::default(),
+    );
+    let art3 = conv.iter().find(|c| c.span.text == "Article 3 of the Convention").expect("Art 3");
+    let art8 = conv.iter().find(|c| c.span.text == "Article 8 of the Convention").expect("Art 8");
+    assert_eq!(art8.antecedent, Some(art3.index), "{conv:#?}");
 }
 
 #[test]

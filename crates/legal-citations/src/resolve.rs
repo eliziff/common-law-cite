@@ -1429,7 +1429,7 @@ impl<'a, 't> Resolver<'a, 't> {
                     .and_then(|lead| lead.split_whitespace().last())
             }).flatten()
         });
-        let is_that = lead_word.is_some_and(|w| matches!(w, "that" | "those"));
+        let is_that = lead_word.is_some_and(|w| matches!(w, "that" | "those" | "same" | "said"));
         let is_this = lead_word.is_some_and(|w| matches!(w, "this" | "these"));
         if !is_bare_prov && !is_that && !is_this {
             if let Some(style) = citation.style.as_ref() {
@@ -1473,6 +1473,9 @@ impl<'a, 't> Resolver<'a, 't> {
         let bare_foundational_key = match ref_noun_clean.as_deref() {
             Some("constitution") => Some("constitution"),
             Some("charter") => Some("charter"),
+            Some("convention") => Some("convention"),
+            Some("covenant") => Some("covenant"),
+            Some("treaty") => Some("treaty"),
             _ => None,
         };
         let has_bare_foundational = bare_foundational_key.is_some_and(|k| self.bare_foundational_intros.contains_key(k));
@@ -1525,7 +1528,7 @@ impl<'a, 't> Resolver<'a, 't> {
             }
             return (None, "no_match");
         }
-        if !is_bare_prov && !is_that && !is_this && matching_authorities.len() == 1 {
+        if !is_that && !is_this && matching_authorities.len() == 1 {
             let only = *matching_authorities.iter().next().unwrap();
             let near_ok = is_foundational || self.authority_positions.get(&only).is_some_and(|positions| {
                 positions.iter().any(|&other| {
@@ -1535,22 +1538,36 @@ impl<'a, 't> Resolver<'a, 't> {
                         && self.local_preceding(position, other, 6_000, false)
                 })
             });
-            let ok = near_ok
+            if near_ok
                 && !self.has_prior_conflicting_statute(only, citation.span.start, pin_kind, ref_noun)
-                && fits(only);
-            return (ok.then_some(only), if ok { "bare_act_legislation" } else { "no_match" });
+                && fits(only)
+            {
+                return (Some(only), "bare_act_legislation");
+            }
+            if let Some((auth, why)) = self.resolve_bare_provision_by_root(position, pin_kind, &fits) {
+                return (Some(auth), why);
+            }
+            return (None, "no_match");
         }
         if !self.linking.principal_statute {
-            // An explicit demonstrative ("s 151C of that Act", "Art. 82 of that Regulation")
-            // is a local anaphor pointing to the immediately preceding compatible legislation
-            // in the same paragraph/note when unambiguous. A non-demonstrative "the Act" only
-            // resolves locally when strictly one compatible statute appears in the current paragraph.
+            // An explicit demonstrative ("s 151C of that Act", "s 4 of the same Act") is a local
+            // anaphor pointing to the immediately preceding compatible legislation in the same
+            // paragraph/note when unambiguous. A non-demonstrative "the Act" resolves locally when
+            // strictly one compatible statute appears in the current paragraph, or via unique root affinity.
             let found = if is_that {
-                self.local_legislation(position, 350, true, true, true, false, fits)
+                self.local_legislation(position, 350, true, true, true, false, &fits)
             } else {
-                self.unique_paragraph_legislation(position, 350, fits)
+                self.unique_paragraph_legislation(position, 350, &fits)
             };
-            return (found, if found.is_some() { "bare_act_legislation" } else { "no_match" });
+            if let Some(auth) = found {
+                return (Some(auth), "bare_act_legislation");
+            }
+            if !is_this {
+                if let Some((auth, why)) = self.resolve_bare_provision_by_root(position, pin_kind, &fits) {
+                    return (Some(auth), why);
+                }
+            }
+            return (None, "no_match");
         }
         let found = self.local_legislation(position, 350, false, false, false, false, fits);
         (found, if found.is_some() { "bare_act_legislation" } else { "no_match" })
