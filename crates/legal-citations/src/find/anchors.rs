@@ -578,10 +578,12 @@ fn no_report(value: &str, hit: Hit) -> bool {
             if modern_year(year) && !issue.is_empty() && issue.bytes().all(|b| b.is_ascii_digit())
     ) && after.trim_start().strip_prefix(',').and_then(|r| r.trim_start().strip_prefix('p'))
         .is_some_and(|r| r.strip_prefix('.').unwrap_or(r).trim_start().starts_with(|c: char| c.is_ascii_digit()));
+    let cap_re = (before.ends_with("Cap.") || before.ends_with("Cap") || before.ends_with("CAP.") || before.ends_with("CAP"))
+        && hit_text.split_whitespace().nth(1).is_some_and(|w| matches!(w, "R.E." | "R.E" | "RE"));
     let standard_id = value[hit].split_whitespace().any(|tok| {
         crate::text::matches_ascii_ci(tok.trim_matches(|c: char| !c.is_ascii_alphanumeric()), &["ISSN", "ISBN", "ISMN"])
     });
-    dated || thousands || leader || eu_oj || standard_id
+    dated || thousands || leader || eu_oj || cap_re || standard_id
 }
 
 /// A date the in-text grammar read as volume, reporter and page ("12 Feb 2030",

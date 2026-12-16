@@ -2446,12 +2446,13 @@ fn safe_same_paragraph_legislation_and_bare_constitution_guard() {
 
     // 3. Parenthesized reporter citations, CAP chapters, zero-space bracketed neutrals, and Directive/Agreement guards.
     let paren = legal_citations::extract(
-        "See (2012) 1 Sri LR 268, ([2018] 2 SCR 10), Penal Code [CAP 135], and [2015]NICA 61.",
+        "See (2012) 1 Sri LR 268, ([2018] 2 SCR 10), Penal Code [CAP 135], Penal Code, Cap. 16 R.E. 2022, and [2015]NICA 61.",
         &legal_citations::Options::default(),
     );
     assert!(paren.iter().any(|c| c.span.text == "(2012) 1 Sri LR 268"), "{paren:#?}");
     assert!(paren.iter().any(|c| c.span.text == "[2018] 2 SCR 10"), "{paren:#?}");
     assert!(paren.iter().any(|c| c.span.text == "CAP 135"), "{paren:#?}");
+    assert!(paren.iter().any(|c| c.span.text == "Cap. 16 R.E. 2022" && c.authority == legal_citations::Authority::Statute), "{paren:#?}");
     assert!(paren.iter().any(|c| c.span.text == "[2015]NICA 61"), "{paren:#?}");
 
     let guards = legal_citations::extract(

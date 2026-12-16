@@ -8227,6 +8227,7 @@
     "bracketed": [
       "FMCA"
     ],
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FMCA/{year}/{number}.html",
     "evidence": "https://www.hcourt.gov.au/assets/cases/B682012/Li_App.pdf",
     "end": 2013,
     "region": "au",
@@ -8242,6 +8243,7 @@
     "bracketed": [
       "ARTA"
     ],
+    "caselaw": "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/ARTA/{year}/{number}.html",
     "evidence": "https://www.art.gov.au/sites/default/files/2025-10/Administrative%20Review%20Tribunal%20Annual%20Report%202024-25.pdf",
     "start": 2024,
     "region": "au",
@@ -8425,6 +8427,7 @@
       "EWFC B"
     ],
     "parent": "ewfc",
+    "caselaw": "https://caselaw.nationalarchives.gov.uk/ewfc/b/{year}/{number}",
     "evidence": "https://caselaw.nationalarchives.gov.uk/courts-and-tribunals/ewfc/b",
     "region": "uk-ew",
     "level": "ljc",
@@ -8919,6 +8922,7 @@
     "bracketed": [
       "SGHC(A)"
     ],
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGHCA_{number}",
     "region": "sg",
     "level": "iac",
     "type": "appellate"
@@ -9494,6 +9498,7 @@
     "bracketed": [
       "VUCA"
     ],
+    "caselaw": "https://www.paclii.org/vu/cases/VUCA/{year}/{number}.html",
     "region": "vu",
     "level": "colr",
     "type": "appellate"
@@ -9507,6 +9512,7 @@
     "bracketed": [
       "VUSC"
     ],
+    "caselaw": "https://www.paclii.org/vu/cases/VUSC/{year}/{number}.html",
     "region": "vu",
     "level": "gjc",
     "type": "trial"
@@ -9520,6 +9526,7 @@
     "bracketed": [
       "VUMC"
     ],
+    "caselaw": "https://www.paclii.org/vu/cases/VUMC/{year}/{number}.html",
     "region": "vu",
     "level": "ljc",
     "type": "trial"

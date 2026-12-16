@@ -347,10 +347,11 @@ fn uk_find_case_law() {
     assert_eq!(link("Smith v Jones [2019] EWHC 123 (Ch)"), fcl("ewhc/ch/2019/123"));
     assert_eq!(link("Smith v Jones [2016] EWHC 7 (Mercantile)"), fcl("ewhc/mercantile/2016/7"));
     assert_eq!(link("Brown v Black [2019] UKUT 10 (LC)"), fcl("ukut/lc/2019/10"));
-    // EWHC without its division, lettered family series: abstain; UKHL resolves to BAILII.
+    // EWHC without its division or with an unknown division: abstain; UKHL -> BAILII; EWFC (B) -> TNA.
     assert_eq!(link("[2019] EWHC 123"), None);
+    assert_eq!(link("[2019] EWHC 123 (Unknown)"), None);
     assert_eq!(link("[2005] UKHL 1"), Some("https://www.bailii.org/uk/cases/UKHL/2005/1.html".into()));
-    assert_eq!(link("[2020] EWFC 12 (B)"), None);
+    assert_eq!(link("[2024] EWFC 1 (B)"), fcl("ewfc/b/2024/1"));
 }
 
 #[test]
@@ -487,5 +488,30 @@ fn commonwealth_caselaw_urls() {
     assert_eq!(
         text_link("S.I. No. 1/2020").as_deref(),
         Some("https://www.irishstatutebook.ie/eli/2020/si/1/made/en/html")
+    );
+    // Additional verified deterministic caselaw routes (SG, UK, AU, VU)
+    assert_eq!(
+        text_link("[2023] SGHC(A) 1").as_deref(),
+        Some("https://www.elitigation.sg/gd/s/2023_SGHCA_1")
+    );
+    assert_eq!(
+        text_link("[2024] EWFC B 1").as_deref(),
+        Some("https://caselaw.nationalarchives.gov.uk/ewfc/b/2024/1")
+    );
+    assert_eq!(
+        text_link("[2012] FMCA 1").as_deref(),
+        Some("https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FMCA/2012/1.html")
+    );
+    assert_eq!(
+        text_link("[2025] ARTA 1").as_deref(),
+        Some("https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/ARTA/2025/1.html")
+    );
+    assert_eq!(
+        text_link("[2020] VUCA 40").as_deref(),
+        Some("https://www.paclii.org/vu/cases/VUCA/2020/40.html")
+    );
+    assert_eq!(
+        text_link("[2021] VUSC 100").as_deref(),
+        Some("https://www.paclii.org/vu/cases/VUSC/2021/100.html")
     );
 }

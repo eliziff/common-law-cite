@@ -2230,6 +2230,11 @@ fn extend_eu_case_ecli(value: &str, hit: &Hit) -> Option<Hit> {
 
 fn extend_cap_statute_series(value: &str, end: usize) -> Option<(usize, Option<std::ops::Range<usize>>)> {
     let tail = value.get(end..crate::text::line_window_end(value, end, 96))?;
+    if tail.as_bytes().contains(&b'R') {
+        if let Some(caps) = re_static!(r"^(?:\s*,)?\s+R\.?\s*E\.?\s*(?P<year>(?:19|20)\d{2})\b").captures(tail) {
+            return Some((end + caps.get(0)?.end(), caps.name("year").map(|y| end + y.start()..end + y.end())));
+        }
+    }
     if !tail.as_bytes().contains(&b'L') { return None; }
     let caps = re_static!(r"^(?:\s*,)?\s+(?:L\.?\s*F\.?\s*N\.?(?:\s*\([^)\n]{1,20}\))?|Laws\s+of\s+(?:the\s+)?(?:Federal\s+Republic\s+of\s+Nigeria|Federation\s+of\s+Nigeria|Northern\s+Nigeria|[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+State))(?:\s*,?\s*(?P<year>(?:19|20)\d{2}))?\b").captures(tail)?;
     Some((end + caps.get(0)?.end(), caps.name("year").map(|y| end + y.start()..end + y.end())))
