@@ -257,7 +257,9 @@ fn merge_anchors(text: &str, scopes: &[usize], mut cores: Vec<Anchor>, form_matc
         while let Some(previous) = boundaries.next_if(|a| a.span.end <= hit.span.start) {
             any_end = previous.span.end;
             if matches!(previous.family, Some((Authority::Statute | Authority::Book, _)
-                | (_, "neutral_grammar" | "database_grammar" | "article_grammar" | "online_grammar"))) {
+                | (_, "neutral_grammar" | "database_grammar" | "article_grammar" | "online_grammar"
+                    | "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar"
+                    | "ke_case_grammar" | "carib_case_grammar"))) {
                 style_end = any_end;
             }
         }
@@ -450,7 +452,7 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     let linear_splitter = crate::text::re_static!(
-        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
+        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]*(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;

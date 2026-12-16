@@ -2510,3 +2510,21 @@ fn round2_unbracketed_year_series_statute_titles_and_crlf_paragraphs() {
     let art7 = crlf_out.iter().find(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Article 7(1)")).expect("Article 7(1)");
     assert_eq!(art7.antecedent, None, "{crlf_out:#?}");
 }
+
+#[test]
+fn round9_zero_space_neutral_court_rules_and_spaced_section_suffix() {
+    let text = concat!(
+        "See Re Application [2015]NICA 61 and the Rules of the Court of Judicature (Northern Ireland) 1980 ",
+        "and the Rules of the Superior Courts 1986.\n",
+        "Under Section 36 A of the Taxation Act 2006, tax is due. Later, s. 36 A(1) applies, while section 36 A court may not hear it.\n",
+    );
+    let out = legal_citations::extract(text, &legal_citations::Options::default());
+    assert!(out.iter().any(|c| c.span.text == "[2015]NICA 61"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Rules of the Court of Judicature (Northern Ireland) 1980"), "{out:#?}");
+    assert!(out.iter().any(|c| c.span.text == "Rules of the Superior Courts 1986"), "{out:#?}");
+    let tax = out.iter().find(|c| c.span.text == "Taxation Act 2006").unwrap_or_else(|| panic!("missing Taxation Act 2006: {out:#?}"));
+    assert!(tax.pinpoints.iter().any(|p| p.first == "36 A"), "{tax:#?}");
+    let s36a = out.iter().find(|c| c.span.text == "s. 36 A(1)").unwrap_or_else(|| panic!("missing s. 36 A(1): {out:#?}"));
+    assert_eq!(s36a.antecedent, Some(tax.index), "{out:#?}");
+    assert!(!out.iter().any(|c| c.span.text == "section 36 A"), "prose 'A court' must not attach: {out:#?}");
+}

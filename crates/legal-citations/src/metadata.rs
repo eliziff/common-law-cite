@@ -407,12 +407,32 @@ fn parse_locator_atom(s: &str, provision: bool) -> Option<(usize, bool)> {
             return None;
         }
         // A provision can have a suffix before its subdivisions (189A(13),
-        // 139ZI(1), 164-A). A lowercase sentence word glued to a number is prose.
+        // 139ZI(1), 164-A, or spaced 36 A before `(`, punctuation, or `of`/`to`/`and`/`or`).
+        // A lowercase sentence word glued to a number is prose.
         let hyphen = usize::from(provision && b.get(pos) == Some(&b'-'));
         if b.get(pos + hyphen).is_some_and(u8::is_ascii_uppercase) {
             let letters = b[pos + hyphen..].iter().take_while(|c| c.is_ascii_uppercase()).count();
             if !b.get(pos + hyphen + letters).is_some_and(u8::is_ascii_alphabetic) {
                 pos += hyphen + letters;
+            }
+        } else if provision && b.get(pos) == Some(&b' ') && b.get(pos + 1).is_some_and(u8::is_ascii_uppercase) {
+            let letters = b[pos + 1..].iter().take_while(|c| c.is_ascii_uppercase()).count();
+            if (1..=2).contains(&letters) && !b.get(pos + 1 + letters).is_some_and(u8::is_ascii_alphabetic) {
+                let end = pos + 1 + letters;
+                let suf = &s[pos + 1..end];
+                let after = &s[end..];
+                let ok_after = after.is_empty()
+                    || after.starts_with(['(', ',', ';', '.', ')', ']'])
+                    || (after.starts_with([' ', '\t']) && {
+                        let tail = after.trim_start_matches([' ', '\t']);
+                        tail.starts_with('(') || ["of", "to", "and", "or"].into_iter().any(|w| {
+                            tail.get(..w.len()).is_some_and(|h| h.eq_ignore_ascii_case(w))
+                                && !tail[w.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
+                        })
+                    });
+                if ok_after && (suf != "I" || after.starts_with('(')) {
+                    pos = end;
+                }
             }
         } else if b.get(pos).is_some_and(u8::is_ascii_lowercase)
             && !b.get(pos + 1).is_some_and(u8::is_ascii_alphabetic)

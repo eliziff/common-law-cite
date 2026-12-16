@@ -286,6 +286,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         in_authority_list, history_targets, history_heads, parallel_heads,
         ambiguous_indices, note_citations, note_parts, part_note,
         done_full: Vec::new(), done_full_set: HashSet::new(), done_leg_full: Vec::new(), done_leg_refs: Vec::new(),
+        done_leg_by_root: HashMap::new(),
         authority_positions: HashMap::new(), leg_target_counts: HashMap::new(),
         authority_table, instrument_titles: HashMap::new(),
         named_leg_intros: HashMap::new(), bare_foundational_intros: HashMap::new(),
@@ -379,6 +380,8 @@ struct Resolver<'a, 't> {
     done_leg_full: Vec<usize>,
     /// Positions of completed non-authority-list legislation citations (full or resolved to legislation).
     done_leg_refs: Vec<usize>,
+    /// Index from `(PinpointKind, root)` to `(citation_pos, authority_pos, is_bare)` for completed legislative refs.
+    done_leg_by_root: HashMap<(PinpointKind, String), Vec<(usize, usize, bool)>>,
     /// Authority index → citation positions belonging to that authority (full or resolved so far).
     authority_positions: HashMap<usize, Vec<usize>>,
     /// Count of completed non-bare-locator citations resolved to each legislative authority target.
@@ -1095,7 +1098,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 }
                 if !self.in_authority_list.contains(&citation.index) {
                     self.done_leg_full.push(position);
-                    self.done_leg_refs.push(position);
+                    self.record_leg_ref(position, position);
                     let target = self.resolved[position];
                     if let Some(title) = instrument_title(citation) {
                         self.instrument_titles.insert(title, target);
@@ -1210,12 +1213,12 @@ impl<'a, 't> Resolver<'a, 't> {
         self.done[position] = true;
         if let Some(t @ Target::Authority(auth)) = target {
             self.authority_positions.entry(auth).or_default().push(position);
-            if self.position_of(auth).is_some_and(|p| self.citations[p].authority.is_legislation()) {
+            if let Some(auth_pos) = self.position_of(auth).filter(|&p| self.citations[p].authority.is_legislation()) {
                 if !is_bare_locator(citation) {
                     *self.leg_target_counts.entry(t).or_default() += 1;
                 }
                 if !self.in_authority_list.contains(&citation.index) {
-                    self.done_leg_refs.push(position);
+                    self.record_leg_ref(position, auth_pos);
                 }
             }
         }
@@ -1573,6 +1576,20 @@ impl<'a, 't> Resolver<'a, 't> {
         (found, if found.is_some() { "bare_act_legislation" } else { "no_match" })
     }
 
+    /// Record a completed non-authority-list legislative citation and index its provision roots.
+    fn record_leg_ref(&mut self, position: usize, auth_pos: usize) {
+        self.done_leg_refs.push(position);
+        let c = &self.citations[position];
+        if c.pinpoints.is_empty() { return; }
+        let bare = is_bare_ref(c);
+        for key in c.pinpoints.iter().filter_map(provision_root_key) {
+            let bucket = self.done_leg_by_root.entry(key).or_default();
+            if bucket.last().is_none_or(|&(p, _, _)| p != position) {
+                bucket.push((position, auth_pos, bare));
+            }
+        }
+    }
+
     /// Resolve a bare provision (`s. 24(2)`, `section 172`) by exact root-section continuation in
     /// the same paragraph, or unique cross-paragraph specific-root affinity (`>= 25` or dotted).
     fn resolve_bare_provision_by_root(
@@ -1585,20 +1602,20 @@ impl<'a, 't> Resolver<'a, 't> {
         let ref_roots: Vec<_> = citation.pinpoints.iter().filter_map(provision_root_key).collect();
         if ref_roots.is_empty() { return None; }
         let has_specific_root = ref_roots.iter().any(|(_, r)| {
-            let lead: String = r.chars().take_while(char::is_ascii_digit).collect();
-            r.contains('.') || lead.parse::<u32>().is_ok_and(|n| n >= 25)
+            let lead_len = r.bytes().take_while(u8::is_ascii_digit).count();
+            r.contains('.') || r[..lead_len].parse::<u32>().is_ok_and(|n| n >= 25)
         });
         let (mut same_para, mut doc_roots, mut doc_latest) = (
             std::collections::BTreeSet::new(),
             std::collections::BTreeSet::new(),
             0usize,
         );
-        for &other in &self.done_leg_refs {
-            if other == position || is_bare_ref(&self.citations[other]) { continue; }
-            let Some(auth_pos) = self.legislation_auth_pos(other).filter(|&p| self.legislation_fits(citation, p)) else { continue };
-            let other_end = cite_end(&self.citations[other]);
-            if other_end > citation.span.start { continue; }
-            if self.citations[other].pinpoints.iter().filter_map(provision_root_key).any(|k| ref_roots.contains(&k)) {
+        for key in &ref_roots {
+            let Some(entries) = self.done_leg_by_root.get(key) else { continue };
+            for &(other, auth_pos, is_bare) in entries {
+                if is_bare || other == position || !self.legislation_fits(citation, auth_pos) { continue; }
+                let other_end = cite_end(&self.citations[other]);
+                if other_end > citation.span.start { continue; }
                 let auth = self.full_authority[auth_pos];
                 if self.local_preceding(position, other, 1_200, true) {
                     same_para.insert(auth);
@@ -1629,22 +1646,22 @@ impl<'a, 't> Resolver<'a, 't> {
     /// of a different statute just cited in the same paragraph that `auth` never cited.
     fn generic_alias_superseded_by_root(&self, citation: &Citation, auth: usize) -> bool {
         let Some(root) = citation.pinpoints.first().and_then(provision_root_key) else { return false };
-        let has_root = |c: &Citation| c.pinpoints.iter().any(|p| provision_root_key(p).as_ref() == Some(&root));
-        let auth_used_root = self.authority_positions.get(&auth).is_some_and(|ps| {
-            ps.iter().any(|&p| self.citations[p].span.start < citation.span.start && has_root(&self.citations[p]))
-        });
-        if auth_used_root { return false; }
+        let Some(entries) = self.done_leg_by_root.get(&root) else { return false };
+        if entries.iter().any(|&(pos, auth_pos, _)| {
+            self.full_authority[auth_pos] == auth && self.citations[pos].span.start < citation.span.start
+        }) {
+            return false;
+        }
         let auth_latest = self.authority_members.get(&auth).into_iter().flatten()
             .filter(|&&pos| self.citations[pos].span.start < citation.span.start)
             .map(|&pos| self.citations[pos].span.end).max().unwrap_or(0);
-        self.done_leg_refs.iter().any(|&other| {
+        entries.iter().rev().any(|&(other, auth_pos, _)| {
             let c = &self.citations[other];
-            self.legislation_auth_pos(other).is_some_and(|p| self.full_authority[p] != auth)
+            self.full_authority[auth_pos] != auth
                 && c.span.start > auth_latest
                 && c.span.end < citation.span.start
                 && citation.span.start.saturating_sub(c.span.end) <= 1_000
                 && self.text.and_then(|t| t.get(c.span.end..citation.span.start)).is_none_or(|b| !crate::text::has_blank_line(b))
-                && has_root(c)
         })
     }
 

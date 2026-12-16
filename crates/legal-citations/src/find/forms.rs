@@ -1360,6 +1360,12 @@ pub(super) fn form_anchors(
                             paren_depth = (paren_depth + closes).saturating_sub(opens);
                             if !in_paren {
                                 let b0 = tok.as_bytes()[0];
+                                if tok.len() <= 2
+                                    && tok.bytes().all(|b| b.is_ascii_uppercase())
+                                    && before[..t_start].trim_end().as_bytes().last().is_some_and(u8::is_ascii_digit)
+                                {
+                                    break;
+                                }
                                 if b0.is_ascii_uppercase() || b0 >= 0x80 || b0.is_ascii_digit() || matches!(b0, b'(' | b'&' | b'\'' | b'-') {
                                     if b0.is_ascii_uppercase() || b0 >= 0x80 {
                                         has_upper = true;
