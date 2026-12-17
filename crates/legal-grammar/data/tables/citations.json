@@ -15,7 +15,7 @@
     "journal_title": "{{journal_word}}(?:(?:,?\\s+|\\s*/\\s*)(?:{{journal_word}}|&|of|the|and|in|for|on|to|with|from|by|into|over|de|du|des|la|le|et|au|aux|à|sur|l['’]|d['’]|del|della|di|der|für|und|y|e|zur)){0,30}",
     "article_page": "(?:[A-Za-z]{1,6}(?:\\.[a-z0-9]{1,8})*\\.\\d{1,10}|[A-Za-z]{1,6}\\d{1,10}|\\d{1,16})",
     "ca_chapter": "(?:CHAPTER|Chapter|[cC]h?\\.?)",
-    "eu_docket": "[CTF][-\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)",
+    "eu_docket": "[CTF][-\\u2010\\u2011\\u2013]\\d{1,4}/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)",
     "statute_jur": "U(?:\\.K\\.|K|\\.S\\.|S|SA)|N\\s?I(?:reland)?|Scot|Wales|Eng|Austl|C(?:th|ommonwealth)|Imp|New\\s+South\\s+Wales|NSW|Vic(?:\\.|toria)?|Q(?:ld|ueensland)|(?:South|Western)\\s+Australia|SA|WA|Tas(?:mania)?|Northern\\s+Territory|NT|ACT|NZ|S\\s?Afr|Ire(?:land)?|India|HK|Sing(?:apore)?|Can(?:ada)?|Ontario|Alta\\.?|Jam|Ghana|Kenya|Nigeria",
     "ca_statute_jur": "Can|Ont|Que|B\\.?C|Alta|Sask|Man|N\\.?B|N\\.?S|P\\.?E\\.?I|Nfld|N\\.?L|U\\.?K|Imp",
     "ca_regnal_monarch": "Vict|Geo|Eliz|Will(?:\\s*&\\s*Mary?)?|Anne?|Car|Chas|Jac|Hen|Edw|V",
@@ -1428,7 +1428,7 @@
           "oscola"
         ]
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:{{eu_docket}}|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b{{eu_docket}}(?:\\s*(?:,|and|&)\\s*{{eu_docket}})*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR(?:[-\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2011\\u2013](?:[AB][-\\u2011\\u2013])?)?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+ECR(?:[-\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2011\\u2013](?:[AB][-\\u2011\\u2013])?)?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+)?Cases?\\s+(?:{{eu_docket}}|(?:COMP/[A-Z]\\.|AT\\.|M\\.)\\d{3,6}\\b)|\\b{{eu_docket}}(?:\\s*(?:,|and|&)\\s*{{eu_docket}})*,\\s*(?:\\[(?:1[6-9]|20)\\d{2}\\]\\s+E\\.?C\\.?R\\.?(?:[-\\u2010\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2010\\u2011\\u2013](?:[AB][-\\u2010\\u2011\\u2013])?)?\\d+|(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5})|\\[(?:1[6-9]|20)\\d{2}\\]\\s+E\\.?C\\.?R\\.?(?:[-\\u2010\\u2011\\u2013]SC)?\\s+(?:I{1,3}[-\\u2010\\u2011\\u2013](?:[AB][-\\u2010\\u2011\\u2013])?)?\\d+|\\b(?:ECLI:)?EU:[CTF]:\\d{4}:\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored from the McGill Guide (10th ed), chapter 7 (foreign sources). European courts' case numbers with their report, ECR pages and ECLI identifiers. A case number counts only as 'Case C-26/99' or with its ECR report, so a court file number such as 'T-1340/70' is not one."
@@ -3044,7 +3044,7 @@
         "reason": "database_grammar",
         "linear": true
       },
-      "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<service>Carswell[A-Z][A-Za-z]{1,8}|WLNR|WL|(?:U\\.S\\.\\s+(?:(?:Dist\\.|App\\.|Tax\\s+Ct\\.)\\s+)?)?LEXIS|(?:SCC\\s*On[Ll]ine|Indlaw)\\s+(?:[A-Z][A-Za-z]{1,8}(?:\\s+[A-Z]{2,5})?|[A-Z]\\s*&\\s*[A-Z]))\\s+(?<number>\\d+)\\b|\\((?<paren_wl_year>(?:19|20)\\d{2})\\)\\s+WL\\s+(?<paren_wl_number>\\d{5,8})\\b|\\[(?<ql_year>(?:19|20)\\d{2})\\]\\s+(?<ql_service>[A-Z](?:\\.?[A-Z]){1,4}\\.?)\\s+[Nn]o\\.?\\s+(?<ql_number>\\d+)\\b|\\b(?:JE|J\\.E\\.)\\s+(?<je_number>\\d{2,4}-\\d{1,5})\\b|\\b(?<soquij>EYB|REJB)\\s+(?<soquij_number>(?:19|20)\\d{2}-\\d{1,8})\\b|\\bAZ-(?<azimut_number>\\d{8})\\b|\\b(?<exp_year>(?:19|20)\\d{2})\\s+EXP-(?<exp_number>\\d{1,5})\\b|\\b(?:MANU|LEX)/(?<manu_court>[A-Z]{2,8})/(?<manu_number>\\d{1,6})/(?<manu_year>(?:19|20)\\d{2})\\b|\\b(?<ecli>ECLI:[A-Z]{2}:[A-Z0-9]+:(?<ecli_year>\\d{4}):[A-Z0-9:-]+(?:\\.[A-Z0-9:-]+)*)\\b|\\[(?<eklr_year>(?:19|20)\\d{2})\\]\\s+(?<eklr>eKLR)\\b|(?<ph_gr>\\b(?:(?:G\\.R\\.|GR\\.?)\\s+(?:[Nn][Oo]s?\\.?\\s*(?:L[ \\t]*-[ \\t]*|L)?\\d{3,7}|(?:L[ \\t]*-[ \\t]*|L)?\\d{4,7})\\b|G\\s*\\.\\s*R\\s*\\.\\s+N\\s*o\\s*\\.?\\s*(?:L\\s*-\\s*)?\\d{4,7}\\b|CA-G\\.R\\.\\s+(?:SP|CV|CR(?:-H\\.C\\.)?)\\s+[Nn][Oo]\\.?\\s*\\d{3,6}\\b))",
+      "pattern": "\\b(?<year>(?:19|20)\\d{2})\\s+(?<service>Carswell[A-Z][A-Za-z]{1,8}|WLNR|WL|(?:U\\.S\\.\\s+(?:(?:Dist\\.|App\\.|Tax\\s+Ct\\.)\\s+)?)?LEXIS|(?:SCC\\s*On[Ll]ine|Indlaw)\\s+(?:[A-Z][A-Za-z]{1,8}(?:\\s+[A-Z]{2,5})?|[A-Z]\\s*&\\s*[A-Z]))\\s+(?<number>\\d+)\\b|\\((?<paren_wl_year>(?:19|20)\\d{2})\\)\\s+WL\\s+(?<paren_wl_number>\\d{5,8})\\b|\\[(?<ql_year>(?:19|20)\\d{2})\\]\\s+(?<ql_service>[A-Z](?:\\.?[A-Z]){1,4}\\.?)\\s+[Nn]o\\.?\\s+(?<ql_number>\\d+)\\b|\\b(?:JE|J\\.E\\.)\\s+(?<je_number>\\d{2,4}-\\d{1,5})\\b|\\b(?<soquij>EYB|REJB|B\\.?E\\.?)\\s+(?<soquij_number>(?:19|20)\\d{2}-\\d{1,8})\\b|\\bAZ-(?<azimut_number>\\d{8})\\b|\\b(?<exp_year>(?:19|20)\\d{2})\\s+EXP-(?<exp_number>\\d{1,5})\\b|\\b(?:MANU|LEX)/(?<manu_court>[A-Z]{2,8})/(?<manu_number>\\d{1,6})/(?<manu_year>(?:19|20)\\d{2})\\b|\\b(?<ecli>ECLI:[A-Z]{2}:[ \\t]*[A-Z0-9]+:[ \\t]*(?<ecli_year>\\d{4}):[ \\t]*[A-Z0-9:-]+(?:\\.[A-Z0-9:-]+)*)\\b|\\b(?<ce_ecli>CE:ECHR:(?<ce_year>\\d{4}):[A-Z0-9]+)\\b|\\[(?<eklr_year>(?:19|20)\\d{2})\\]\\s+(?<eklr>eKLR)\\b|(?<ph_gr>\\b(?:(?:G\\.R\\.|GR\\.?)\\s+(?:[Nn][Oo]s?\\.?\\s*(?:L[ \\t]*-[ \\t]*|L)?\\d{3,7}|(?:L[ \\t]*-[ \\t]*|L)?\\d{4,7})\\b|G\\s*\\.\\s*R\\s*\\.\\s+N\\s*o\\s*\\.?\\s*(?:L\\s*-\\s*)?\\d{4,7}\\b|CA-G\\.R\\.\\s+(?:SP|CV|CR(?:-H\\.C\\.)?)\\s+[Nn][Oo]\\.?\\s*\\d{3,6}\\b))",
       "flags": "",
       "canonical": {},
       "provenance": "Authored for the legal-citations extraction stages. Commercial database and court docket/ECLI identifiers that stand in for a report citation: Westlaw Canada (2019 CarswellOnt 123), Westlaw (2019 WL 123456), Lexis (2019 U.S. Dist. LEXIS 12), Quicklaw ([2019] OJ No 45), SOQUIJ/Azimut, Indian SCC OnLine & Manupatra, European ECLI, Kenya eKLR, and Philippines G.R. No.",
@@ -3146,6 +3146,27 @@
           "input": "G . R. N o . 177279",
           "groups": {
             "ph_gr": "G . R. N o . 177279"
+          }
+        },
+        {
+          "input": "ECLI:EU: C:2015:650",
+          "groups": {
+            "ecli": "ECLI:EU: C:2015:650",
+            "ecli_year": "2015"
+          }
+        },
+        {
+          "input": "CE:ECHR:2020:0728JUD002540214",
+          "groups": {
+            "ce_ecli": "CE:ECHR:2020:0728JUD002540214",
+            "ce_year": "2020"
+          }
+        },
+        {
+          "input": "B.E. 2003-295",
+          "groups": {
+            "soquij": "B.E.",
+            "soquij_number": "2003-295"
           }
         }
       ]
@@ -4476,7 +4497,7 @@
         "reason": "commonwealth_subsidiary_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:UNGA|G\\.?A\\.?)\\s+Res\\.?\\s*\\d{1,4}(?:/\\d{1,4}\\b|\\s*(?:[A-Z])?\\([IVXLCDM]+\\))|[Rr]esolution\\s+\\d{1,4}\\s*\\([IVXLCDM]+\\)|ICC-ASP/\\d{1,2}/Res\\.\\d{1,3}\\b|CM/Res\\((?:19|20)\\d{2}\\)\\d{1,4}\\b|RC/Res\\.\\d{1,3}\\b|[Gg]eneral\\s+Assembly\\s+[Rr]esolutions?\\s+\\d{1,4}/\\d{1,4}\\b|Resolution\\s+\\d{1,4}/\\d{1,4}\\s+[Aa]dopted\\s+by\\s+the\\s+General\\s+Assembly\\b|Security\\s+Council\\s+Resolution\\s+\\d{1,4}\\b|FCCC/CP/(?:19|20)\\d{2}/[A-Za-z0-9./-]+\\b|[AC]/(?:S?P|DEC|REG)[. \\t]*\\d{1,3}/\\d{1,2}/\\d{2}\\b|WT/L/\\d{1,4}\\b)",
+      "pattern": "\\b(?:(?:UNGA|G\\.?A\\.?)\\s+Res\\.?\\s*\\d{1,4}(?:/\\d{1,4}\\b|\\s*(?:[A-Z])?\\([IVXLCDM]+\\))|[Rr]esolution\\s+\\d{1,4}\\s*\\([IVXLCDM]+\\)|ICC-ASP/\\d{1,2}/Res\\.\\d{1,3}\\b|CM/Res\\((?:19|20)\\d{2}\\)\\d{1,4}\\b|RC/Res\\.\\d{1,3}\\b|[Gg]eneral\\s+Assembly\\s+[Rr]esolutions?\\s+(?:\\d{1,4}/\\d{1,4}\\b|\\d{1,4}\\s*[A-Z]?\\s*\\([IVXLCDM]+\\))|AG/RES\\.?\\s*\\d{3,5}\\s*\\([IVXLCDM]+-\\d/\\d{2}\\)|Resolution\\s+\\d{1,4}/\\d{1,4}\\s+[Aa]dopted\\s+by\\s+the\\s+General\\s+Assembly\\b|Security\\s+Council\\s+Resolution\\s+\\d{1,4}\\b|FCCC/CP/(?:19|20)\\d{2}/[A-Za-z0-9./-]+\\b|[AC]/(?:S?P|DEC|REG)[. \\t]*\\d{1,3}/\\d{1,2}/\\d{2}\\b|WT/L/\\d{1,4}\\b|UNHCR/AI/(?:19|20)\\d{2}/\\d{1,3}\\b|BGBl\\.?\\s+(?:(?:19|20)\\d{2}/\\d{1,5}\\b|(?:19|20)\\d{2}\\s+I,?\\s*p\\.?\\s*\\d{1,5}\\b)|(?:GURI|BOE)\\s+No\\.?\\s*\\d{1,4}\\s+of\\s+\\d{1,2}\\s+{{month_name}}\\s+(?:19|20)\\d{2}\\b|Official\\s+Journal\\s+(?:19|20)\\d{2}\\s+No\\.?\\s*[LC]\\s*\\d{1,4}\\b|Extraordinary\\s+Gazette\\s+No\\.?\\s*\\d{3,5}/\\d{1,3}\\b)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: UN General Assembly, Security Council, ICC-ASP, Council of Europe, and UNFCCC resolutions/decisions ('UNGA Res 57/187', 'CM/Res(2022)2').",
@@ -4487,6 +4508,14 @@
         },
         {
           "input": "CM/Res(2022)2",
+          "groups": {}
+        },
+        {
+          "input": "General Assembly Resolution 217 A (III)",
+          "groups": {}
+        },
+        {
+          "input": "UNHCR/AI/2018/18",
           "groups": {}
         }
       ]
@@ -4688,6 +4717,79 @@
         },
         {
           "input": "suit No. 988 of 1995",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.ie.docket",
+      "source": {
+        "jurisdictions": [
+          "ie",
+          "uk",
+          "uk-ni",
+          "lk"
+        ],
+        "authority": "case",
+        "reason": "commonwealth_docket_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:Record\\s+(?:No\\.?|Number):?\\s*(?:19|20)\\d{2}/\\d{1,5}(?:\\s*(?:JR|MCA|COS|SP))?|(?:19|20)\\d{2}(?:/|\\s+No\\.?\\s+)\\d{1,5}\\s*(?:JR|MCA|COS|SP)|\\d{1,5}\\s*JR/(?:19|20)\\d{2}|(?:DEC|Dec)-[A-Z](?:19|20)\\d{2}-\\d{3}|VA\\s+\\d{2,3}/\\d{3}|C[Oo](?:/|\\s+)\\d{3,5}/(?:(?:19|20)\\d{2}|\\d{2}))\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Irish, UK/NI and Sri Lankan judicial review, Equality Tribunal, Valuation Tribunal and Administrative Court dockets.",
+      "vectors": [
+        {
+          "input": "Record No. 2025/1836 JR",
+          "groups": {}
+        },
+        {
+          "input": "2002/656JR",
+          "groups": {}
+        },
+        {
+          "input": "469JR/2012",
+          "groups": {}
+        },
+        {
+          "input": "Dec-E2001-039",
+          "groups": {}
+        },
+        {
+          "input": "CO 4003/1998",
+          "groups": {}
+        }
+      ]
+    },
+    {
+      "id": "cite.ca.tribunal-docket",
+      "source": {
+        "jurisdictions": [
+          "ca"
+        ],
+        "authority": "case",
+        "reason": "ca_court_file_grammar",
+        "linear": true
+      },
+      "pattern": "\\b(?:CAI,?\\s*n[°o]\\.?\\s*\\d{2}\\s+\\d{2}(?:\\s+\\d{2})?|CV-\\d{2}-\\d{6,8}-\\s*00CL|(?:19|20)\\d{2}-\\d{1,5}\\(IT\\)[GI]|(?:\\bin\\s+T-\\d{4}-\\d{2}))\\b",
+      "flags": "",
+      "canonical": {},
+      "provenance": "Authored: Canadian CAI, Ontario Commercial List, Tax Court and Federal Court docket formats.",
+      "vectors": [
+        {
+          "input": "CAI, n° 04 18 34",
+          "groups": {}
+        },
+        {
+          "input": "CV-23-00010241- 00CL",
+          "groups": {}
+        },
+        {
+          "input": "2001-568(IT)G",
+          "groups": {}
+        },
+        {
+          "input": "in T-1417-22",
           "groups": {}
         }
       ]
@@ -4940,7 +5042,7 @@
         "reason": "international_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:ACERWC,\\s+)?[Cc]ommunications?\\s+(?:[Nn]os?\\.?\\s+)?\\d{1,4}(?:/[Cc]om/\\d{1,4}/\\d{4}|\\s+of\\s+(?:19|20)\\d{2}|\\s*/\\d{2,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4}\\s*/\\d{2,4})*)|ACHPR,?\\s+(?:Comm\\.?|Application)\\s*(?:[Nn]os?\\.?\\s*)?\\d{1,4}/\\d{2,4}|Comm\\.?\\s+[Nn]os?\\.?\\s*\\d{1,4}/\\d{2,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4}/\\d{2,4})*|WT/DS\\d{1,4}(?:\\s*/\\s*(?:[A-Z]{1,3}/[A-Z]|\\d{1,3}))?)\\b|\\b(?:Order|ICC\\s+Case)\\s+No\\.?\\s+\\d{1,5}(?:\\s+\\((?:[A-Z]{2,4}/)?(?:19|20)\\d{2}\\))?|\\bDecision\\s+[Nn](?:o\\.?|umber)\\s+\\d{1,5}/[A-Za-z][A-Za-z0-9.\\-]{1,20}(?:[ \\t]+[A-Z][A-Za-z.]{1,10})?/(?:\\d{1,5}/)?(?:19|20)\\d{2}(?:/[A-Z][A-Za-z0-9.]{1,12}(?:[ \\t]+[A-Z][A-Za-z0-9.]{1,12}){0,2})?\\b",
+      "pattern": "\\b(?:(?:ACERWC,\\s+)?[Cc]ommunications?,?\\s+(?:[Nn]os?\\.?\\s+)?\\d{1,4}(?:/[Cc]om/\\d{1,4}/\\d{4}|\\s+of\\s+(?:19|20)\\d{2}|\\s*/\\d{2,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4}\\s*/\\d{2,4})*)|ACHPR,?\\s+(?:Comm\\.?|Application)\\s*(?:[Nn]os?\\.?\\s*)?\\d{1,4}/\\d{2,4}|Comm\\.?\\s+[Nn]os?\\.?\\s*\\d{1,4}/\\d{2,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4}/\\d{2,4})*|WT/DS\\d{1,4}(?:\\s*/\\s*(?:[A-Z]{1,3}/[A-Z]|\\d{1,3}))?|UNDT\\s+Judgment\\s+No\\.?\\s*(?:19|20)\\d{2}/\\d{3}|UNRWA/DT/(?:19|20)\\d{2}/\\d{3}|(?:Case\\s+File(?:/Dossier)?|Dossier)\\s+No\\.?\\s*\\d{3}/\\d{2}-\\d{2}-\\d{4}/ECCC/[A-Z]{2,4}|SADC\\s*\\(T\\)\\s*Case\\s+No\\.?\\s*\\d{1,4}/(?:19|20)\\d{2})\\b|\\b(?:Order|ICC\\s+Case)\\s+No\\.?\\s+\\d{1,5}(?:\\s+\\((?:[A-Z]{2,4}/)?(?:19|20)\\d{2}\\))?|\\bDecision\\s+[Nn](?:o\\.?|umber)\\s+\\d{1,5}/[A-Za-z][A-Za-z0-9.\\-]{1,20}(?:[ \\t]+[A-Z][A-Za-z.]{1,10})?/(?:\\d{1,5}/)?(?:19|20)\\d{2}(?:/[A-Z][A-Za-z0-9.]{1,12}(?:[ \\t]+[A-Z][A-Za-z0-9.]{1,12}){0,2})?\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: African Commission (ACHPR) and treaty-body case communications ('Communication No. 60/91', 'Communication Nos. 147/95 and 149/96').",
@@ -4951,6 +5053,18 @@
         },
         {
           "input": "Communication Nos. 147/95 and 149/96",
+          "groups": {}
+        },
+        {
+          "input": "UNDT Judgment No. 2015/004",
+          "groups": {}
+        },
+        {
+          "input": "Case File No. 001/18-07-2007/ECCC/TC",
+          "groups": {}
+        },
+        {
+          "input": "Communication, No. 488/1992",
           "groups": {}
         }
       ]
@@ -5079,7 +5193,7 @@
         "reason": "international_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:I\\.?C\\.?J\\.?|ITLOS)(?:,\\s+\\d{1,2}\\s+{{month_name}},)?\\s+(?:(?:Reports?|Rep\\.?)\\s*\\(?(?:19|20)\\d{2}\\)?(?:\\s*\\([^)\\n]{1,12}\\))?(?:,\\s*(?:pp?\\.?|page)?\\s*\\d{1,5})?|(?:19|20)\\d{2},\\s*(?:pp?\\.?|page)?\\s*\\d{1,5})|ECW/CCJ/(?:JUD|Jud|JUG|APP|App|RUL|Rul)/\\d{1,3}/\\d{2,4})\\b",
+      "pattern": "\\b(?:(?:I\\.?C\\.?J\\.?|ITLOS)(?:,\\s+\\d{1,2}\\s+{{month_name}},)?\\s+(?:(?:Reports?|Rep\\.?)\\s*\\(?(?:19|20)\\d{2}\\)?(?:\\s*\\([^)\\n]{1,12}\\))?(?:,\\s*(?:pp?\\.?|page)?\\s*\\d{1,5})?|(?:19|20)\\d{2},\\s*(?:pp?\\.?|page)?\\s*\\d{1,5})|ECW/CCJ/(?:JUD|Jud|JUG|APP|App|RUL|Rul)/\\d{1,3}/\\d{2,4}|P\\.?C\\.?I\\.?J\\.?,?\\s+(?:Series|\\(?ser\\.?\\)?)\\s+[A-Z](?:/[A-Z])?\\)?,?\\s+No\\.?\\s*\\d{1,3}|BVer[fw]GE\\s+\\d{1,3},\\s*pp?\\.?\\s*\\d{1,4})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: ICJ and ITLOS published report citations ('ITLOS Reports 2013, p. 4', 'I.C.J. Reports 1962, p. 328').",
@@ -5090,6 +5204,14 @@
         },
         {
           "input": "I.C.J. Reports 1962, p. 328",
+          "groups": {}
+        },
+        {
+          "input": "P.C.I.J., Series A/B, No. 52",
+          "groups": {}
+        },
+        {
+          "input": "BVerfGE 5, p. 85",
           "groups": {}
         }
       ]
@@ -5131,7 +5253,7 @@
         "reason": "commonwealth_subseries_grammar",
         "linear": true
       },
-      "pattern": "(?:\\[(?:1[89]|20)\\d{2}(?:-\\d{1,4})?\\]\\s*(?:(?:\\d{1,3}\\s+)?(?:MLJ\\s*\\([A-Za-z.]{2,12}\\)|LRC\\s*\\((?:Const|Crim|Comm|Civ|Admin)\\.?\\)|T\\.?L\\.?R\\.?\\s+pg?\\.?\\s*|CLJ\\s*\\(Rep\\)|All\\s+ER\\s+Rep\\s+Ext|Lloyd['’\\u201e\\u201f]s\\s+Reports\\s+|Tur\\.?\\s*&\\s*Rus\\.?|PIQR\\s*[PQ]?|S\\s+Admin\\s+LR|STC\\s*\\(SCD\\)|Crown\\s+Office\\s+Digest\\s+p?\\.?|(?:supp\\s+|Supp\\.?\\s+)?MLJ|EHRR,?\\s*CD|CLJ\\s*Rep\\s*:?)\\s*\\d{1,5}\\b|(?:\\d{1,3}\\s+)?PIR\\s*(?:\\[\\d{1,5}\\]|\\d{1,5}\\b)|(?:\\d{1,3}(?:WLR|KB|QB|K\\.B\\.|Q\\.B\\.|KLR|FCR|CLJ|MLJ|ILR|LNS)\\s*\\d{1,5}|\\d{1,3}\\s+(?:FCR|CLJ|MLJ|ILR|LNS|QB|KB|WLR)\\d{1,5})\\b|(?:UKSC|NZEnvC|SGCA|SGHC)\\s*\\d{1,4}\\b|EWCA\\s+(?:civ|crim)\\s+\\d{1,4}\\b)|\\((?:1[89]|20)\\d{2}\\)\\s*(?:\\d{1,3}(?:WLR|KB|QB|K\\.B\\.|Q\\.B\\.|KLR|WRN|WIR)\\s*\\d{1,5}\\b|Aust\\s+Torts\\s+Rep\\s+¶?\\d{2,3}-\\d{3}\\b|ATPR\\s*¶?\\s*\\d{2}-\\d{3}\\b|UKSC\\s*\\d{1,4}\\b)|\\[BC\\s*\\d{6,8}\\]|\\b(?:\\d{1,4}\\s+(?:LGERA|TC)\\s*\\d{1,5}|(?:19|20)\\d{2}(?:SCC|BCSC|BCCA|ONCA|ONSC|ABCA|ABQB|FC|FCA|UKSC|EWCA|HCA)\\d{1,4}|(?:19|20)\\d{2}\\s+1\\s+LNS\\s+\\d{1,5}|(?:19|20)\\d{2}EWCA\\s+[A-Za-z]+\\s+\\d{1,4}|Vol\\.\\s+[IVXLCDM]{1,8}\\s+E\\.R\\.\\s+p\\.\\s+\\d{1,5}|(?:1[89]|20)\\d{2}\\s+\\d{1,2}\\s+Ch\\.\\s+\\d{1,4})\\b)",
+      "pattern": "(?:\\[(?:1[89]|20)\\d{2}(?:-\\d{1,4})?\\]\\s*(?:(?:\\d{1,3}\\s+)?(?:MLJ\\s*\\([A-Za-z.]{2,12}\\)|LRC\\s*\\((?:Const|Crim|Comm|Civ|Admin)\\.?\\)|T\\.?L\\.?R\\.?\\s+pg?\\.?\\s*|CLJ\\s*\\(Rep\\)|All\\s+ER\\s+Rep\\s+Ext|Lloyd['’\\u201e\\u201f]s\\s+Reports\\s+|Tur\\.?\\s*&\\s*Rus\\.?|P\\.?I\\.?Q\\.?R\\.?\\s*[PQ]?|S\\s+Admin\\s+LR|STC\\s*\\(SCD\\)|Crown\\s+Office\\s+Digest\\s+p?\\.?|(?:supp\\s+|Supp\\.?\\s+)?MLJ|EHRR,?\\s*CD|CLJ\\s*Rep\\s*:?|A\\.C\\.\\s+p\\.?\\s*|\\d{1,2}\\s+\\(\\d\\)\\s+MLR\\s+)\\s*\\d{1,5}\\b|(?:\\d{1,3}\\s+)?PIR\\s*(?:\\[\\d{1,5}\\]|\\d{1,5}\\b)|(?:\\d{1,3}(?:WLR|KB|QB|K\\.B\\.|Q\\.B\\.|KLR|FCR|CLJ|MLJ|ILR|LNS|IR|ILRM|AC|AER|NZLR|SCR|SC)\\s*\\d{1,5}|\\d{1,3}\\s+(?:FCR|CLJ|MLJ|ILR|LNS|QB|KB|WLR|IR|ILRM|AC|AER|NZLR|SCR|SC)\\d{1,5})\\b|(?:UKSC|NZEnvC|SGCA|SGHC)\\s*\\d{1,4}\\b|UKPC\\s+D\\d{1,4}\\b|EWCA\\s+(?:civ|crim)\\s+\\d{1,4}\\b|\\(\\d\\s+LRC\\s+\\d{1,4}\\))|\\((?:1[89]|20)\\d{2}\\)\\s*(?:\\d{1,3}(?:WLR|KB|QB|K\\.B\\.|Q\\.B\\.|KLR|WRN|WIR|EHRR|PD|R(?:\\s*\\(HL\\))?)\\s*\\d{1,5}\\b|P\\.\\d{1,4}\\b|Aust\\s+Torts\\s+Rep\\s+¶?\\d{2,3}-\\d{3}\\b|ATPR\\s*¶?\\s*\\d{2}-\\d{3}\\b|UKSC\\s*\\d{1,4}\\b|\\((?:ZAGPJHC|ZAFSHC|UKHL)\\s+\\d{1,4}\\))|\\[BC\\s*\\d{6,8}\\]|\\b(?:\\d{1,4}\\s+(?:LGERA|TC)\\s*\\d{1,5}|(?:19|20)\\d{2}\\s*(?:SCC|BCSC|BCCA|ONCA|ONSC|ABCA|ABQB|FC|FCA|UKSC|EWCA|HCA)\\d{1,4}|(?:19|20)\\d{2}\\s+1\\s+LNS\\s+\\d{1,5}|(?:19|20)\\d{2}EWCA\\s+[A-Za-z]+\\s+\\d{1,4}|Vol\\.\\s+[IVXLCDM]{1,8}\\s+E\\.R\\.\\s+p\\.\\s+\\d{1,5}|(?:1[89]|20)\\d{2}\\s+\\d{1,2}\\s+Ch\\.\\s+\\d{1,4}|(?:18|19)\\d{2}\\s+\\d{1,2}\\s*[FM](?:\\s+HL)?\\s+\\d{1,4}|(?:18|19)\\d{2}\\s+\\d{1,2}\\s+Bell\\s+App\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+SC\\s+(?:UKPC|[A-Z]{3})\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+CP\\s+Rep\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+\\d{1,3}\\s+EHRR\\s+SE\\d{1,4}|\\d{1,2}\\s+R\\s+\\(HL\\)\\s+\\d{1,4}|(?:19|20)\\d{2}\\.\\s+(?:IESC|IEHC)\\s+\\d{1,4}|(?:19|20)\\d{2},\\s+F\\.C\\.A\\.\\s+\\d{1,4}|\\d{1,3}\\s+C\\.L\\.R\\.\\s+p\\.?\\s*\\d{1,4}|\\d{1,3}\\s+(?:ATR|A3d)\\s+\\d{1,4}|LR\\s+\\d{1,2}\\s+CCR\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+\\(\\d\\)\\s+(?:Sri\\s+LR|KB|QB|AC)\\s+\\d{1,4}|(?:19|20)\\d{2}\\s+(?:Vol\\.\\s+[IVX]+\\s+)?\\[?BLR\\]?\\s+\\d{1,4}|\\d{1,2}\\s+(?:C\\.\\s*W\\.\\s*R\\.|A\\.C\\.R\\.)\\s*\\d{1,4}|\\d{1,3}\\s+DLR\\s+\\(\\d[a-z]{2}\\)\\s+\\d{1,4}n)\\b|\\[(?:19|20)\\d{2}\\s*[–-]\\s*(?:19|20)\\d{2}\\]\\s+HKCLRT\\s+\\d{1,4}\\b)",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Commonwealth sub-series law reports ('[1941] 10 MLJ (F.M.S.R) 166', '[1987] LRC (Const) 567', '[1923] 39 T.L.R pg 294').",
@@ -5170,6 +5292,38 @@
         },
         {
           "input": "[2018] NZEnvC1",
+          "groups": {}
+        },
+        {
+          "input": "(1878) 6R 156",
+          "groups": {}
+        },
+        {
+          "input": "1899 2F 1",
+          "groups": {}
+        },
+        {
+          "input": "2016 SC GLA 50",
+          "groups": {}
+        },
+        {
+          "input": "2013 CP Rep 35",
+          "groups": {}
+        },
+        {
+          "input": "[2007] UKPC D2",
+          "groups": {}
+        },
+        {
+          "input": "2021 ONSC3897",
+          "groups": {}
+        },
+        {
+          "input": "[1992] 2IR 484",
+          "groups": {}
+        },
+        {
+          "input": "(2012) (ZAGPJHC 36)",
           "groups": {}
         }
       ]
@@ -5227,7 +5381,7 @@
         "reason": "eu_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|\\d{1,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4})*/(?:5[3-9]|[678]\\d)\\b)|[Cc]ase\\s+(?:{{eu_docket}}|[CTF]-\\d{1,4}&\\d{1,4}/\\d{2}|\\d{1,4}[/-](?:[012]\\d|5[3-9]|[6-9]\\d)\\b)|ECJ\\s+Case\\s+(?:No\\.?\\s*)?(?:C-)?\\d{1,4}/\\d{2,4}\\b|C\\d{1,4}/\\d{2}\\b|Opinion\\s+\\d{1,2}/\\d{2}\\b|{{eu_docket}}(?:\\s*(?:&|and)\\s*{{eu_docket}})*)|[\\[(](?:19|20)\\d{2}[\\])]\\s*(?:ECRI-\\d{1,5}|ECR(?:\\s*-\\s*I|\\s+[IVX]+)?\\s*[-\\u2013]\\s*\\d{1,5}(?:\\s+\\d{1,5})?|ECR\\s*I?\\s*\\d{1,5}|EU\\s+ECJ\\s+C-\\d{1,4}-\\d{2})\\b|\\(\\(\\s*(?:19|20)\\d{2}\\s*\\)\\)\\s+ECR\\s+\\d{1,5}\\b",
+      "pattern": "\\b(?:(?:Joined|Joint)\\s+[Cc]ases\\s+(?:(?:[CTF][-\\u2010\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b)(?:\\s*(?:,|and|&)\\s*(?:[CTF][-\\u2010\\u2011\\u2013])?\\d{1,4}(?:\\s+to\\s+\\d{1,4})?/\\d{2}(?:\\s*[PR]\\b(?:\\(R\\))?|\\b))*|\\d{1,4}(?:\\s*(?:,|and|&)\\s*\\d{1,4})*/(?:5[3-9]|[678]\\d)\\b)|[Cc]ases?\\s+(?:{{eu_docket}}|[CTF][-\\u2010\\u2011\\u2013]\\s*\\d{1,4}[&-]\\d{1,4}/\\d{2}|\\d{1,4}(?:-\\d{1,4})?[/-](?:[012]\\d|5[3-9]|[6-9]\\d)\\b|R\\s+\\d{1,4}/(?:19|20)\\d{2}-\\d\\b)|ECJ\\s+Case\\s+(?:No\\.?\\s*)?(?:C-)?\\d{1,4}/\\d{2,4}\\b|C\\d{1,4}/\\d{2}\\b|E-\\d{1,2}/\\d{2}\\b|Opinion\\s+\\d{1,2}/\\d{2}\\b|{{eu_docket}}(?:\\s*(?:&|and)\\s*{{eu_docket}})*)|[\\[(](?:19|20)\\d{2}[\\])]\\s*(?:ECRI-\\d{1,5}|E\\.?C\\.?R\\.?(?:\\s*-\\s*I|\\s+[IVX]+)?,?\\s*(?:p\\.?\\s*|[-\\u2010\\u2011\\u2013]\\s*)\\d{1,5}(?:\\s+\\d{1,5})?|E\\.?C\\.?R\\.?\\s*I?\\s*\\d{1,5}|EU\\s+ECJ\\s+C-\\d{1,4}-\\d{2})\\b|\\b(?:19|20)\\d{2}\\s+E\\.?C\\.?R\\.?\\s+I-\\d{1,5}\\b|\\(\\(\\s*(?:19|20)\\d{2}\\s*\\)\\)\\s+ECR\\s+\\d{1,5}\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: EU/CJEU pre-1989 joined cases, lowercase case prefix, and standalone C-NNN/NN references ('Joined Cases 2/69 and 3/69', 'case C-62/00', 'C-260/89', 'C-411/10 & C-493/10').",
@@ -5246,6 +5400,30 @@
         },
         {
           "input": "C-411/10 & C-493/10",
+          "groups": {}
+        },
+        {
+          "input": "Case C‐227/08",
+          "groups": {}
+        },
+        {
+          "input": "Cases C-485-486/93",
+          "groups": {}
+        },
+        {
+          "input": "Case C-267-268/91",
+          "groups": {}
+        },
+        {
+          "input": "[1995] E.C.R. I-225",
+          "groups": {}
+        },
+        {
+          "input": "1999 E.C.R. I-3055",
+          "groups": {}
+        },
+        {
+          "input": "E-3/00",
           "groups": {}
         }
       ]
@@ -5294,7 +5472,7 @@
         "reason": "international_case_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]pp\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}/\\d{2}|nos?\\.\\s+\\d{4,6}/\\d{2})(?:\\s*(?:,|and|&)\\s*\\d{3,6}/\\d{2})*\\b|\\b(?:Series\\s+[AB],?\\s+[Nn]os?\\.?\\s+\\d{1,4}|ECHR\\s+(?:19|20)\\d{2}(?:-[IVX]{1,4}|\\s*\\(extracts\\)))\\b",
+      "pattern": "\\b(?:(?:[Aa]pplication\\s+(?:[Nn]os?\\.?\\s*)?|[Aa]ppl?\\.?\\s+[Nn]os?\\.?\\s*)\\d{3,6}[/-]\\d{2}|nos?\\.\\s+\\d{4,6}[/-]\\d{2})(?:\\s*(?:,|and|&)\\s*\\d{3,6}[/-]\\d{2})*\\b|\\b(?:Series\\s+[AB],?\\s+(?:[Nn]os?\\.?|Number)\\s+\\d{1,4}\\b|ECHR\\s+(?:19|20)\\d{2}(?:-[IVX]{1,4}\\b|\\s*\\(extracts\\)|\\b))",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: ECHR and international court Application Numbers ('Application No. 11921/86', 'App No 74025/01', 'no. 42293/98', 'Application Nos. 147/95 and 149/96').",
@@ -5309,6 +5487,18 @@
         },
         {
           "input": "no. 42293/98",
+          "groups": {}
+        },
+        {
+          "input": "ECHR 2014 (extracts)",
+          "groups": {}
+        },
+        {
+          "input": "Application No 50774-99",
+          "groups": {}
+        },
+        {
+          "input": "Appl. nos 25088/94, 28331/95 and 28443/95",
           "groups": {}
         }
       ]
@@ -5356,7 +5546,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:SC\\.\\s*\\d{1,5}/(?:(?:19|20)\\d{2}|[789]\\d|[012]\\d)|S\\.?C\\.?(?:/|\\s+)(?:\\((?:C\\.?H\\.?C\\.?|F/?R|Spl\\.?|LA|H\\.?C\\.?C\\.?A\\.?)\\)\\s*|(?:HCCA/LA|HC/\\s*LA|SPL/LA|CHC|FR|Appeal|Writ)(?:[/\\s]+|\\b)\\s*)(?:(?:Appeal|Application|LA\\.?)\\s+)?(?:No\\.?\\s*)?\\d{1,5}[A-Z]?/\\d{2,4}|(?:CA|EPT|NICN|FHC)/(?:[A-Z]{1,6}/){1,4}\\s*\\d{1,5}[A-Z]?/(?:(?:19|20)\\d{2}|[789]\\d|[012]\\d)|FSC\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:CA|S\\.?C\\.?)/(?:[A-Z]{1,4}/)?\\d{1,5}[A-Z]?/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|DCPI|DCEO|ESCC|CACV|CACC|FAMV|FACV|FACC)\\s*(?:Nos?\\.?\\s*)?\\d{1,5}(?:\\s*(?:,|&|and)\\s*\\d{1,5})*(?:\\s+of\\s+|/\\s*)(?:19|20)\\d{2}|VA\\d{2}/\\d/\\d{3})\\b",
+      "pattern": "\\b(?:SC\\.\\s*\\d{1,5}/(?:(?:19|20)\\d{2}|[789]\\d|[012]\\d)|S\\.?C\\.?(?:/|\\s+)(?:\\((?:C\\.?H\\.?C\\.?|F/?R|Spl\\.?|LA|H\\.?C\\.?C\\.?A\\.?|Application)\\)\\s*|(?:HCCA/LA|HC/\\s*LA|SPL/LA|CHC|FR|Appeal|Writ|App\\.?)(?:[/\\s]+|\\b)\\s*)(?:(?:Appeal|Application|LA\\.?)\\s+)?(?:No\\.?\\s*)?\\d{1,5}[A-Z]?/\\s*\\d{2,4}|S\\.?C\\.?/\\s*\\d{1,5}/\\d{4}|(?:CA|EPT|NICN|FHC)/(?:[A-Z]{1,6}/){1,4}\\s*\\d{1,5}[A-Z]?/(?:(?:19|20)\\d{2}|[789]\\d|[012]\\d)|FSC\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:CA|S\\.?C\\.?)/(?:[A-Z]{1,4}/)?\\d{1,5}[A-Z]?/(?:19|20)\\d{2}|CA/Writ/\\d{1,5}/(?:19|20)\\d{2}|(?:HC|CA|AD)/(?:SUM|OA|CAS|CA|ORC|OS|MA|S)\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:DCCJ|HCPI|HCCT|HCCW|HCAL|HCCL|HCMP|DCPI|DCEO|ESCC|CACV|CACC|FAMV|FACV|FACC|FCMC|DCCC|FAMC|HCA|HCCC|HCSD|LDBM|LDMR)\\s*(?:Nos?\\.?\\s*)?\\d{1,5}(?:\\s*(?:,|&|and)\\s*\\d{1,5})*(?:\\s+of\\s+|\\s*/\\s*)(?:19|20)\\d{2}|H\\.C\\.A\\.\\s+No\\.?\\s*\\d{1,5}/\\d{2,4}|VA\\d{2}/\\d/\\d{3})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: Nigerian, Singapore, and Hong Kong court docket/suit numbers ('SC.5/2015', 'CA/L/123/2018', 'HC/SUM 2488/2018', 'DCCJ 3602/2023').",
@@ -5375,6 +5565,18 @@
         },
         {
           "input": "DCCJ 3602/2023",
+          "groups": {}
+        },
+        {
+          "input": "FCMC 14787/2002",
+          "groups": {}
+        },
+        {
+          "input": "FACV 8 / 2018",
+          "groups": {}
+        },
+        {
+          "input": "CA/Writ/416/2017",
           "groups": {}
         }
       ]
@@ -5477,7 +5679,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:[Aa]ppeal(?: [Cc]ase)?|Case|Application|Misc\\.? Application|Petition(?: for Leave to Appeal)?)|Civ(?:il)?\\.?\\s+App(?:eal)?\\.?|Criminal (?:Appeal|Case|Bail Application|Miscellaneous Case|Revision)|Bail Application|Sessions Trial|Labour Revision|Employment Inquiry|Review Petition|Special Leave Petition(?:\\s*\\([A-Za-z]+\\))?|S\\.?L\\.?P\\.?(?:\\s*\\([A-Za-z]+\\))?|C\\.?W\\.?J\\.?C\\.?|Administration Appeal|Confirmation Case|Constitutional (?:Case|Reference|Petition)|Election Petition|ELECTION PETITION|Judicial Review Case|Commercial (?:Appeal|Case)|Land (?:Case|Appeal)|Revision|Misc(?:ellaneous)?\\.? (?:(?:Civil|Criminal) )?(?:Cause|Application|Appeal)|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|C\\.?S\\.?|I\\.A\\.|E\\.P\\.|Cr\\.?[ \\t]*App\\.?|Crl\\.A\\.|CWP\\.?|CPLA|CA|CAC|LPA|W\\.?P\\.?|W\\.A\\.?|H\\.?C\\.?A\\.?|HCCA|HCCC|HCCR(?:\\s+Case)?|HC\\s+MISC\\.?\\s+APP\\.?|H\\.?C\\.?Cr\\.?A|ELC(?:\\s+Case)?|COACA|Industrial\\s+(?:Court\\s+)?[Cc]ause|Succession\\s+Cause|Constitutional\\s+Application|Reference|CIVIL\\s+APPEAL|Criminal\\s+Appeals|W\\.?P\\.?\\s*\\((?:Crl?\\.?|PIL|civil|Civil)\\)|WPPIL|WP|CM\\s+APPL\\.?|SMW\\s*\\(Crl\\.?\\)|C\\.?B\\.?I\\.?\\s+[Cc]ase|Special\\s+(?:Appeal\\s*\\(Writ\\)|Crl\\.?\\s+Appl\\.?)|CRRA|Crl\\.?\\s+[Aa]ppeal|Appeal\\s*\\((?:C|civil|Civil)\\)|Misc\\.?\\s+Case|SCCA|INDUSTRIAL\\s+CAUSE|S\\.?C\\.?\\s*\\(Spl\\)\\s*LA\\.?\\s*Application|Petition|Appeal|Ref\\.|Review Application)\\s*(?:[Nn][Oo]\\s*\\(s\\)\\.?|[Nn][Oo]s?\\.?|[Nn]umber)?\\s*(?:(?:Cv\\.?|Nai\\.?)\\s*)?|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)[A-Z]?\\d{1,6}(?:(?:-|\\s+and\\s+)\\d{1,6})?(?:\\s*\\([wWcC]\\))?(?:\\s+[Oo][Ff]\\s+|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?|SC/[A-Za-z]{2,12}/\\d{1,5}[A-Z]?/(?:19|20)\\d{2}|S\\.?C\\.?\\s+Spl\\.?\\s*\\([A-Z]+\\)\\s+No\\.?\\s*\\d{1,5}/\\d{2,4}|(?:[Ss]uit|[Cc]harge|[Cc]ase)\\s+[Nn]o\\.?:?\\s+(?:[A-Z][A-Z0-9]{0,6}/[A-Z0-9/-]{2,20}|[A-Z]{2,10}\\s+(?:19|20)\\d{2}/\\d{2,6}|[A-Z]\\s+\\d{2,6}/(?:19|20)\\d{2}|\\d{1,6}/(?:[A-Z]/\\d{2,4}|(?:19|20)\\d{2}\\([A-Z]{2,5}\\))))\\b",
+      "pattern": "\\b(?:(?:(?:(?:Regular )?Civil (?:[Aa]ppeal(?: [Cc]ase)?|Case|Application|Misc\\.? Application|Petition(?: for Leave to Appeal)?|[Cc]ause)|Civ(?:il)?\\.?\\s+App(?:eal)?\\.?|Criminal (?:Appeal|Case|Bail Application|Miscellaneous Case|Revision|[Cc]ause|Review Case|Session Case)|Bail Application|Sessions Trial|Labour Revision|Employment Inquiry|Review Petition|Special Leave Petition(?:\\s*\\([A-Za-z]+\\))?|S\\.?L\\.?P\\.?(?:\\s*\\([A-Za-z]+\\))?|C\\.?W\\.?J\\.?C\\.?|Administration Appeal|Confirmation (?:Case|Cause)|Constitutional (?:Case|Reference|Petition|[Cc]ause|[Cc]ase)|Adoption [Cc]ase|Consolidated Civil References?|Election Petition|ELECTION PETITION|Judicial Review Case|Commercial (?:Appeal|Case)|Land (?:Case|Appeal)|Matrimonial Appeal|Revision(?: Application)?|Misc(?:ellaneous)?\\.? (?:(?:[Cc]ivil|[Cc]riminal|Land) )?(?:Cause|Application|Appeal|cause)|Probate and Administration Cause|Original Suit|Execution Case|Eviction Suit|[Pp]robate (?:[Aa]pplication|appln\\.)|Judl\\. Misc\\. Case|Writ Petition|(?:Civil )?(?:C\\.)?M\\.A\\.|O\\.?S\\.?|C\\.?S\\.?|I\\.A\\.|E\\.P\\.|Cr\\.?[ \\t]*App\\.?|Crl\\.A\\.|CWP\\.?|CPLA|CA|CAC|LPA|W\\.?P\\.?|W\\.A\\.?|H\\.?C\\.?A\\.?|HCCA|HCCC|HCCR(?:\\s+Case)?|HC\\s+MISC\\.?\\s+APP\\.?|H\\.?C\\.?Cr\\.?A|ELC(?:\\s+Case)?|COACA|Industrial\\s+(?:Court\\s+)?[Cc]ause|Succession\\s+Cause|Constitutional\\s+Application|Reference|CIVIL\\s+APPEAL|Criminal\\s+Appeals|W\\.?P\\.?\\s*\\((?:Crl?\\.?|PIL|civil|Civil)\\)|WPPIL|WP|CM\\s+APPL\\.?|SMW\\s*\\(Crl\\.?\\)|C\\.?B\\.?I\\.?\\s+[Cc]ase|Special\\s+(?:Appeal\\s*\\(Writ\\)|Crl\\.?\\s+Appl\\.?)|CRRA|Crl\\.?\\s+[Aa]ppeal|Appeal\\s*\\((?:C|civil|Civil)\\)|Misc\\.?\\s+Case|SCCA|INDUSTRIAL\\s+CAUSE|S\\.?C\\.?\\s*\\(Spl\\)\\s*LA\\.?\\s*Application|Petition|Appeal|Ref\\.)\\s*(?:[Nn][Oo]\\s*\\(s\\)\\.?|[Nn][Oo]s?\\.?:?|[Nn]umber)?\\s*(?:(?:Cv\\.?|Nai\\.?)\\s*)?|(?:Case No\\.)?W\\.?P\\.?\\s*\\([A-Z]{1,4}\\)\\s*(?:/|No\\.?\\s*)?)(?:[A-Z]?\\d{1,18}[A-Z]?(?:(?:,|\\s*-|\\s+and\\s+)\\s*\\d{1,6}[A-Z]?)*(?:\\s*\\([wWcC]\\))?(?:\\s*[Oo][Ff]\\s*|/)(?:19|20)\\d{2}(?:\\s+dated\\s+\\d{1,2}\\.\\d{1,2}\\.\\d{4})?|\\d{1,5}/\\d{1,5}\\s+of\\s+(?:19|20)\\d{2})|Land\\s+Appeal\\s+No\\.?\\s*20\\d{12,16}|SC/[A-Za-z]{2,12}/\\d{1,5}[A-Z]?/(?:19|20)\\d{2}|S\\.?C\\.?\\s+Spl\\.?\\s*\\([A-Z]+\\)\\s+No\\.?\\s*\\d{1,5}/\\d{2,4}|(?:[Ss]uit|[Cc]harge|[Cc]ase)\\s+[Nn]o\\.?:?\\s+(?:[A-Z][A-Z0-9]{0,6}/[A-Z0-9/-]{2,20}|[A-Z]{2,10}\\s+(?:19|20)\\d{2}/\\d{2,6}|[A-Z]\\s+\\d{2,6}/(?:19|20)\\d{2}|\\d{1,6}/(?:[A-Z]/\\d{2,4}|(?:19|20)\\d{2}\\([A-Z]{2,5}\\))))\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Indian original suits, appeals, applications and writ petitions with a file number and year.",
@@ -5505,6 +5707,18 @@
         {
           "input": "Civil Appeal No. 64",
           "groups": null
+        },
+        {
+          "input": "Land Appeal No. 202506231000014943",
+          "groups": {}
+        },
+        {
+          "input": "Civil Cause No 84 of 2011",
+          "groups": {}
+        },
+        {
+          "input": "Criminal Appeal NO. 157B OF 2013",
+          "groups": {}
         }
       ]
     },
@@ -5561,7 +5775,7 @@
         "reason": "commonwealth_docket_grammar",
         "linear": true
       },
-      "pattern": "\\b(?:EMPC\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:WAI|Wai)\\s+\\d{1,5}|(?:Case\\s+)?CCT\\s+\\d{1,4}/\\d{2,4}|SLP\\s*\\((?:Civil|Crl\\.?|C)\\)\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2}|Crl\\.?\\s*M\\.?C\\.?\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2})\\b",
+      "pattern": "\\b(?:EMPC\\s+\\d{1,5}/(?:19|20)\\d{2}|(?:WAI|Wai)\\s+\\d{1,5}|(?:Case\\s+)?CCT(?:\\s*|/)\\d{1,4}/\\d{2,4}|SLP\\s*\\((?:Civil|Crl\\.?|C)\\)\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2}|Crl\\.?\\s*M\\.?C\\.?\\s*No\\.?\\s*\\d{1,6}\\s+of\\s+(?:19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Authored: NZ Employment Court/Waitangi Tribunal, South African Constitutional Court, and Indian SLP/Crl.M.C. dockets ('EMPC 161/2015', 'WAI 2959', 'Case CCT 52/04', 'SLP (Civil) No. 11967 of 2016').",
@@ -5584,6 +5798,14 @@
         },
         {
           "input": "Wai 898",
+          "groups": {}
+        },
+        {
+          "input": "CCT/39/09",
+          "groups": {}
+        },
+        {
+          "input": "CCT4/00",
           "groups": {}
         }
       ]

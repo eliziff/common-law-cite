@@ -186,7 +186,8 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     }
     specs.push((TRIG_DATABASE, &[
         "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "Indlaw", "JE ", "J.E.", "EYB",
-        "REJB", "AZ-", "EXP-", "MANU/", "LEX/", "ECLI:", "eKLR", "G.R.", "GR ", "GR.",
+        "REJB", "B.E.", "BE ", "AZ-", "EXP-", "MANU/", "LEX/", "ECLI:", "CE:ECHR", "eKLR",
+        "G.R.", "GR ", "GR.", "CA-G.R.", "G . R.",
     ]));
     specs.push((TRIG_INTL, &[
         "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
@@ -291,7 +292,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
             "/19", "/20", "of 19", "of 20", "Of 19", "Of 20", "OF 19", "OF 20",
             "of  ", "Of  ", "OF  ", "of\t", "of\n", "of\r",
             "Suit No", "suit No", "Suit no", "Charge No", "Case No", "Case no", "case No",
-            "Spl.",
+            "Spl.", "of20", "No. 202",
         ]));
     }
     specs.push((TRIG_CORRESPONDENCE, &[
@@ -327,7 +328,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     if has_form("cite.foreign.uk-instrument") {
         specs.push((TRIG_UK_INSTR, &["ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"]));
     }
-    specs.push((TRIG_ECHR, &["Series ", "ECHR "]));
+    specs.push((TRIG_ECHR, &["Series ", "ECHR ", "Application No"]));
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
     }
@@ -455,7 +456,9 @@ pub(super) fn scan(
                     let bound = s == 0 || matches!(bytes[s - 1], b' ' | b'\t' | b'\n' | b'\r' | b'(' | b'[');
                     bound && bytes[e..(e + 24).min(bytes.len())].iter().any(u8::is_ascii_digit)
                 }
-                _ => (s > 0 && bytes[s - 1].is_ascii_whitespace())
+                b'N' => bytes[e..(e + 20).min(bytes.len())].iter().filter(|b| b.is_ascii_digit()).count() >= 10,
+                _ => s > 0
+                    && (bytes[s - 1].is_ascii_whitespace() || bytes[s - 1].is_ascii_digit())
                     && bytes[s.saturating_sub(24)..s].iter().any(u8::is_ascii_digit),
             };
             if !ok { mask &= !(1 << TRIG_IN_PROCEEDING); }

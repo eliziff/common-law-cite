@@ -1938,6 +1938,43 @@ fn clustering_parallels_and_extended_common_law_grammars() {
             "Round 4 ({jur}): missing `{expected}` in {out:#?}"
         );
     }
+
+    for (jur, sample, expected) in [
+        ("uk-ni", "See [1998] All ER (EC) 155.", "[1998] All ER (EC) 155"),
+        ("uk-sc", "He cited 2001 SLT (Sheriff Court) 42.", "2001 SLT (Sheriff Court) 42"),
+        ("uk-sc", "See (1878) 6R 156 and 1899 2F 1.", "(1878) 6R 156"),
+        ("uk-sc", "See (1878) 6R 156 and 1899 2F 1.", "1899 2F 1"),
+        ("uk-sc", "Under 2016 SC GLA 50 and 2013 CP Rep 35.", "2016 SC GLA 50"),
+        ("uk-sc", "Under 2016 SC GLA 50 and 2013 CP Rep 35.", "2013 CP Rep 35"),
+        ("uk-sc", "Also [2007] UKPC D2.", "[2007] UKPC D2"),
+        ("int", "Judgment in Case C\u{2010}227/08.", "227/08"),
+        ("int", "See Cases C-485-486/93.", "C-485-486/93"),
+        ("int", "In Carter v. Russia, ECHR 2014 (extracts).", "ECHR 2014 (extracts)"),
+        ("uk-ni", "In Application No 50774-99.", "Application No 50774-99"),
+        ("uk-sc", "See ECLI:EU: C:2015:650.", "ECLI:EU: C:2015:650"),
+        ("ie", "In Co, Record No. 2025/1836 JR.", "Record No. 2025/1836 JR"),
+        ("ie", "Equality Officer Dec-E2001-039.", "Dec-E2001-039"),
+        ("uk-ni", "Dismissed CO 4003/1998.", "CO 4003/1998"),
+        ("hk", "Case LYE v. CWW, FCMC 14787/2002.", "FCMC 14787/2002"),
+        ("hk", "See CIR FACV 8 / 2018.", "FACV 8 / 2018"),
+        ("lk", "Court of Appeal case No. CA/Writ/416/2017.", "CA/Writ/416/2017"),
+        ("tz", "Maiga (Land Appeal No. 202506231000014943).", "Land Appeal No. 202506231000014943"),
+        ("mw", "High Court Civil Cause No 84 of 2011.", "Civil Cause No 84 of 2011"),
+        ("tz", "Machemba v. R Criminal Appeal NO. 157B OF 2013.", "Criminal Appeal NO. 157B OF 2013"),
+        ("ca", "X. c. H\u{00f4}pital, CAI, n\u{00b0} 04 18 34, 20 f\u{00e9}vrier 2006.", "CAI, n\u{00b0} 04 18 34"),
+        ("ca", "Samson c. Talbot, B.E. 2003-295 (C.Q.).", "B.E. 2003-295"),
+        ("ca", "Ordre de 2021 ONSC3897.", "2021 ONSC3897"),
+        ("int", "Ms. Ocokoru, UNDT Judgment No. 2015/004.", "UNDT Judgment No. 2015/004"),
+        ("int", "Order of 4 February 1933, P.C.I.J., Series A/B, No. 52.", "P.C.I.J., Series A/B, No. 52"),
+        ("int", "See BVerfGE 5, p. 85.", "BVerfGE 5, p. 85"),
+        ("au", "Dossier No. 001/18-07-2007/ECCC/TC.", "001/18-07-2007/ECCC/TC"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "Round 5 ({jur}): missing `{expected}` in {out:#?}"
+        );
+    }
 }
 
 fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {

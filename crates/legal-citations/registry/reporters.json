@@ -3036,7 +3036,8 @@
       "SLT (Sh Ct)": "SLT",
       "SLT (Notes)": "SLT",
       "SLT (Lands Tr)": "SLT",
-      "SLT (Lyon Ct)": "SLT"
+      "SLT (Lyon Ct)": "SLT",
+      "SLT (Sheriff Court)": "SLT"
     }
   },
   {
@@ -3510,7 +3511,7 @@
         "end": null
       }
     },
-    "year_volume": false,
+    "year_volume": true,
     "source": "mcgill",
     "citation_id": "mcgill-all-er-ec",
     "abbreviation": "All ER (EC)",

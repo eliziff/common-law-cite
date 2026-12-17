@@ -131,9 +131,9 @@ fn database_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading
     } else if let Some(court) = get("manu_court") {
         (f.year, f.reporter, f.number, f.court_text, r.jurisdiction) =
             (get("manu_year"), Some("MANU".to_owned()), get("manu_number"), Some(court), Some("in".to_owned()));
-    } else if let Some(ecli) = get("ecli") {
+    } else if let Some(ecli) = get("ecli").or_else(|| get("ce_ecli")) {
         (f.year, f.reporter, f.number, r.jurisdiction) =
-            (get("ecli_year"), Some("ECLI".to_owned()), Some(ecli.strip_prefix("ECLI:").unwrap_or(&ecli).to_owned()), Some("int".to_owned()));
+            (get("ecli_year").or_else(|| get("ce_year")), Some("ECLI".to_owned()), Some(ecli.strip_prefix("ECLI:").unwrap_or(&ecli).to_owned()), Some("int".to_owned()));
     } else if let Some(eklr) = get("eklr") {
         (f.year, f.reporter, r.bracketed, r.jurisdiction) = (get("eklr_year"), Some(eklr), true, Some("ke".to_owned()));
     } else if let Some(gr) = get("ph_gr") {
