@@ -110,8 +110,7 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
                     && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
             opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
         };
-        let same_yr_rep_neutral = !styled_prev
-            && previous.format == Some(Format::Reporter)
+        let same_yr_rep_neutral = previous.format == Some(Format::Reporter)
             && current.format == Some(Format::Neutral)
             && previous.fields.year.is_some()
             && previous.fields.year == current.fields.year;

@@ -2032,6 +2032,44 @@ fn clustering_parallels_and_extended_common_law_grammars() {
 
     let clustered = scoped_simple("au", "See (2002) 209 CLR 372 at 473-474 [287] and the authorities cited; [2002] HCA 16.");
     assert!(clustered.len() >= 2 && clustered[0].parallel_group.is_some() && clustered[0].parallel_group == clustered[1].parallel_group, "{clustered:#?}");
+
+    // Round 7: styled Reporter+Neutral clustering, EU/ECHR/international cases, Subseries/AIR/BLR/HCTZ/WP, and leg forms.
+    for (jur, sample, expected) in [
+        ("int", "Common Position (EC) No 18/2002.", "No 18/2002"),
+        ("lk", "Gazette Noti\u{fb01}cation No. 1533/16 dated 25.01.2008.", "Gazette Noti\u{fb01}cation No. 1533/16"),
+        ("ie", "Peru\u{2019}s Legislative Decree No. 1384.", "Legislative Decree No. 1384"),
+        ("int", "Article 3 of Legge n.\u{00b0} 104.", "Legge n.\u{00b0} 104"),
+        ("ph", "Revenue Ruling 79-24 governs.", "Revenue Ruling 79-24"),
+        ("tz", "ECtHR (Applications No 31417/96 and 32377/96).", "Applications No 31417/96 and 32377/96"),
+        ("in", "Incal v. Turkey, Application no. 41/1997/825/1031 (1998).", "Application no. 41/1997/825/1031"),
+        ("carib", "Advisory Opinion, ITLOS Case No 31, 21 May 2024.", "ITLOS Case No 31"),
+        ("ke", "Inter-American Commission Report No. 48/01 of 4 April 2001.", "Report No. 48/01 of 4 April 2001"),
+        ("int", "Commission Decision in Case IV/M.787.", "Case IV/M.787"),
+        ("uk", "See NJ 2000/152 and NJ 2000, 730.", "NJ 2000/152"),
+        ("uk-sc", "ECJ 27 June 2000, NJ 2000, 730.", "NJ 2000, 730"),
+        ("carib", "Franked Investment, Case C 362/12.", "Case C 362/12"),
+        ("in", "Har Dayal v Ram Ghulam AIR (31) 1944 Oudh 39.", "AIR (31) 1944 Oudh 39"),
+        ("carib", "Campbell v The Queen [2016] CCJ 2, 3, 4, 5 (AJ).", "[2016] CCJ 2"),
+        ("carib", "Chowood Ld v Lyall [1930] 2 Ch at p.156.", "[1930] 2 Ch at p.156"),
+        ("my", "See [1975] ICR.1 and [1914] 3 King\u{2019}s Bench Division Law Reports 458.", "[1975] ICR.1"),
+        ("my", "See [1914] 3 King\u{2019}s Bench Division Law Reports 458.", "[1914] 3 King\u{2019}s Bench Division Law Reports 458"),
+        ("lk", "Appealed in 2015 Vol XXI BLR 101.", "2015 Vol XXI BLR 101"),
+        ("tz", "Reported at HCTZ 6063.", "HCTZ 6063"),
+        ("bd", "Mohd. Salim, WP No 126 (UHC).", "WP No 126 (UHC)"),
+        ("carib", "Bruce Golding, SCCA motion No. 9/2000.", "SCCA motion No. 9/2000"),
+        ("za", "SCA Case No 267/98.", "SCA Case No 267/98"),
+        ("my", "Marbury v Madison, 1 Cranch (US) 137.", "1 Cranch (US) 137"),
+        ("za", "Cited 2 Rose 424.", "2 Rose 424"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "Round 7 ({jur}): missing `{expected}` in {out:#?}"
+        );
+    }
+
+    let styled_clustered = scoped_simple("au", "Re McBain; Ex parte Australian Catholic Bishops Conference (2002) 209 CLR 372 at 473-474 [287] and the authorities cited; [2002] HCA 16.");
+    assert!(styled_clustered.len() >= 2 && styled_clustered[0].parallel_group.is_some() && styled_clustered[0].parallel_group == styled_clustered[1].parallel_group, "{styled_clustered:#?}");
 }
 
 fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {

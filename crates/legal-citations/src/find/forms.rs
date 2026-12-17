@@ -868,7 +868,8 @@ pub(super) fn form_anchors(
                         b"President" | b"P.O." | b"P. O." | b"Government Notice" | b"Legal Notice"
                             | b"legal Notice" | b"Public Notice" | b"Gazette Notice" | b"Proclamation Notice"
                             | b"Statutory Instrument" | b"Journal of Laws" | b" van 19" | b" van 20" | b"Ley "
-                            | b"projet de loi" | b"Loi "
+                            | b"projet de loi" | b"Loi " | b"Noti\xef\xac\x81cation"
+                            | b"Legislative Decree" | b"Legge" | b"legge" | b"Revenue Ruling" | b"Rev. Rul."
                     ) { return true; }
                     if &bytes[s..end] == b"Laws" && tail.starts_with(b" of ") { return true; }
                     if &bytes[s..end] == b"Bill" || (&bytes[s..end] == b"Act" && s > 0 && bytes[s - 1] == b'[') {

@@ -223,6 +223,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "Statutory Instrument", "Edict", "Notices", "Journal of Laws", "Ley ",
         " van 19", " van 20", "President", "P.O.", "P. O.", "Government Notice",
         "Notice", "Conventions", "projet de loi", "Loi ", "Amendment", "Amendments",
+        "Noti\u{fb01}cation", "Legislative Decree", "Legge", "legge", "Revenue Ruling", "Rev. Rul.",
     ]));
     specs.push((TRIG_INSTRUMENT, &[
         "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
@@ -284,7 +285,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "delivered at", "delivered to", "delivered for", "delivered before", "presented at", "presented to", "presented for", "presented before",
         "given at", "given to", "given for", "given before", "prepared at", "prepared to", "prepared for", "prepared before",
     ]));
-    specs.push((TRIG_EU, &["Regulation", "regulation", "Directive", "directive", "Decision", "OJ", " L", " C", "\u{00a0}L", "\u{00a0}C"]));
+    specs.push((TRIG_EU, &["Regulation", "regulation", "Directive", "directive", "Decision", "Common Position", "OJ", " L", " C", "\u{00a0}L", "\u{00a0}C"]));
     if has_form("cite.foreign.us-code") {
         specs.push((TRIG_FOREIGN_US_CODE, &["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "]));
     }
@@ -329,7 +330,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     if has_form("cite.foreign.uk-instrument") {
         specs.push((TRIG_UK_INSTR, &["ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"]));
     }
-    specs.push((TRIG_ECHR, &["Series ", "ECHR ", "Application No"]));
+    specs.push((TRIG_ECHR, &["Series ", "ECHR ", "Application No", "Applications No", "Applications no", "Application no"]));
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
     }
