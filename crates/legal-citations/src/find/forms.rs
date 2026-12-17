@@ -1427,7 +1427,7 @@ pub(super) fn form_anchors(
         (TRIG_RSC_YEARLESS, re_static!(r"(?-u)\bR\.?S\.?(?:C|O|B\.?C|A|Q)\.?,?[ \t]+c\.?[ \t]+[A-Z]?-?\d+(?:\.\d+)?\b"), Window::Text(0, 24), (Authority::Statute, "ca_statute_grammar"), false),
         (TRIG_PUB, re_static!(r"(?:\([A-Z][A-Za-z'\u{2019}&. -]{1,36}[:,][ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}\)|[A-Z][A-Za-z'\u{2019} -]{1,24}:[ \t]*[A-Z][A-Za-z'\u{2019}&. -]{2,48},[ \t]*(?:1[789]|20)\d{2}(?:[ \t]*\[(?:1[6-9]|20)\d{2}\])?)"), Window::Line(48, 28), (Authority::Book, "book_grammar"), true),
         (TRIG_VOL, re_static!(r"(?-u:\b)[A-Z][A-Za-z &.'\u{2019}-]{2,70},[ \t]*Vol\.?[ \t]*\d{1,4},?[ \t]+No\.?[ \t]*\d{1,4},?[ \t]+pp?\.?[ \t]*\d{1,5}(?:[ \t]*[-\u{2013}][ \t]*\d{1,5})?"), Window::Line(80, 48), (Authority::Journal, "article_grammar"), false),
-        (TRIG_UKEAT, re_static!(r"(?-u:\b)(?:UKEAT/\d{4}/\d{2,5}(?:/[A-Z]{2,4})?|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"), Window::Line(4, 24), (Authority::Case, "court_file_grammar"), false),
+        (TRIG_UKEAT, re_static!(r"(?-u:\b)(?:UKEATS?/\d{3,4}/\d{2,5}(?:/[A-Z]{2,4})?|EAT(?:/|[ \t]+)\d{3,4}/\d{2}(?:/[A-Z]{2,4})?|TC/\d{4}/\d{4,5}|SCCA[ \t]+(?:No\.?[ \t]+)?\d{1,4}[ \t]+of[ \t]+(?:19|20)\d{2})\b"), Window::Line(4, 24), (Authority::Case, "court_file_grammar"), false),
     ];
     for (bucket, re, win, fam, need_work) in trig_passes {
         scan_trig_regex(value, trig_hits[bucket].iter().copied(), re, win, fam, |s, _| !in_case(s) && (!need_work || has_work_prefix(s, true, true)), &mut found);

@@ -248,7 +248,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     specs.push((TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]));
     specs.push((TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]));
     if has_form("cite.my.statute") {
-        specs.push((TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta"]));
+        specs.push((TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta", "Bil.", "Bilangan"]));
     }
     specs.push((TRIG_CIVIL_COURT, &[
         "Cass ", "Ass pl", "Ch mixte", "Cons const", "CE,", "CE ", "CA ",
@@ -262,7 +262,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     }
     specs.push((TRIG_EDITION, &["Edition", "edition", "Release "]));
     specs.push((TRIG_VOL, &["Vol.", "Vol "]));
-    specs.push((TRIG_UKEAT, &["UKEAT/", "SCCA "]));
+    specs.push((TRIG_UKEAT, &["UKEAT/", "UKEATS/", "EAT/", "EAT ", "TC/", "SCCA "]));
     specs.push((TRIG_BPR, &[" BPR "]));
     specs.push((TRIG_URL, &[
         "http", "HTTP", "Http", "www.", "WWW.", "Www.",

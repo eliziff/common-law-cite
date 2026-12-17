@@ -1903,6 +1903,41 @@ fn clustering_parallels_and_extended_common_law_grammars() {
             "Round 3 ({jur}): missing `{expected}` in {out:#?}"
         );
     }
+
+    for (jur, sample, expected) in [
+        ("uk", "Glasgow City Council v Dahhan UKEATS/0024/15/JW.", "UKEATS/0024/15/JW"),
+        ("uk", "RMC v Chief Constable of Hampshire EAT 0184/16 at paragraph 34.", "EAT 0184/16"),
+        ("uk", "Green v HMRC TC/2017/07500.", "TC/2017/07500"),
+        ("uk", "Rashid v Garcia (SpC 348).", "SpC 348"),
+        ("uk", "R v CAO ex p Bland Times 6 February 1985.", "Times 6 February 1985"),
+        ("uk", "Brown v Woodall [1995] PIQR Q36.", "[1995] PIQR Q36"),
+        ("uk", "Moore deceased v IRC [1995] STC (SCD) 5.", "[1995] STC (SCD) 5"),
+        ("sg", "The Earl of Shaflesbury's case (6 How St Tr 1269).", "6 How St Tr 1269"),
+        ("sg", "Regina v Paty (2 Ld Ray 1105).", "2 Ld Ray 1105"),
+        ("nz", "Shipton (1760) 2 Burr 1005, 1 Wm Bla 219.", "1 Wm Bla 219"),
+        ("nz", "See (1849) 4 Ex 244, 20 L.J. Ex 65, 13 Jur 659.", "20 L.J. Ex 65"),
+        ("nz", "See (1849) 4 Ex 244, 20 L.J. Ex 65, 13 Jur 659.", "13 Jur 659"),
+        ("ph", "See CA-G.R. SP No. 69929.", "CA-G.R. SP No. 69929"),
+        ("ph", "Amended by Pres. Decree No. 570-A.", "Pres. Decree No. 570-A"),
+        ("ph", "Enabling law like B.P. 68 section 2.", "B.P. 68"),
+        ("nz", "LD v JP FC Christchurch FAM-2007-009-504, 28 November 2008 at [59].", "FAM-2007-009-504"),
+        ("nz", "R v NZ Customs CA128/00, 2 April 2001.", "CA128/00"),
+        ("nz", "Ashwell [2009] Chief Judge’s MB 209 at [15].", "Chief Judge’s MB 209"),
+        ("nz", "Re Rural Traders (1979) ATPR ¶40-110 (Trade Practices Tribunal).", "ATPR ¶40-110"),
+        ("sg", "See CCCS 500/7002/14.", "CCCS 500/7002/14"),
+        ("sg", "PP v Lai Zhi Heng (MAC-903124-2015).", "MAC-903124-2015"),
+        ("carib", "Corp v Jacobs ANUHCVAP2004/010.", "ANUHCVAP2004/010"),
+        ("carib", "See BB 2010 CA2.", "BB 2010 CA2"),
+        ("my", "Non-compliance with Award No. 709 of 2024.", "Award No. 709 of 2024"),
+        ("my", "Judicial review (WA-25-331-08/2024).", "WA-25-331-08/2024"),
+        ("my", "Menurut Arahan Amalan Bil. 1 Tahun 2012.", "Bil. 1 Tahun 2012"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "Round 4 ({jur}): missing `{expected}` in {out:#?}"
+        );
+    }
 }
 
 fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {
