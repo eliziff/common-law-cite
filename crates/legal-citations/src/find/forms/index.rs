@@ -69,6 +69,15 @@ fn gated_by_window_bucket(id: &str) -> bool {
             | "cite.in.numbered-proceeding"
             | "cite.secondary.correspondence"
             | "cite.int.echr-app"
+            | "cite.uk.nominate"
+            | "cite.intl.resolution"
+            | "cite.commonwealth.subseries"
+            | "cite.foreign.eu-case-extra"
+            | "cite.statute.cap"
+            | "cite.int.echr"
+            | "cite.treaty.spelled"
+            | "cite.international.communication"
+            | "cite.za.reports-compact"
     )
 }
 
@@ -166,7 +175,15 @@ pub(super) const TRIG_US_CONST: usize = 44;
 pub(super) const TRIG_UK_ET: usize = 45;
 pub(super) const TRIG_UK_INSTR: usize = 46;
 pub(super) const TRIG_ECHR: usize = 47;
-const WINDOW_COUNT: usize = 48;
+pub(super) const TRIG_UK_NOMINATE: usize = 48;
+pub(super) const TRIG_INTL_RES: usize = 49;
+pub(super) const TRIG_CW_SUBSERIES: usize = 50;
+pub(super) const TRIG_EU_CASE_EXTRA: usize = 51;
+pub(super) const TRIG_STATUTE_CAP: usize = 52;
+pub(super) const TRIG_TREATY_SPELLED: usize = 53;
+pub(super) const TRIG_INTL_COMM: usize = 54;
+pub(super) const TRIG_ZA_REPORTS: usize = 55;
+const WINDOW_COUNT: usize = 56;
 
 pub(super) static TREATY_LITERALS: LazyLock<Option<Vec<&'static str>>> =
     LazyLock::new(|| crate::grammar_literals::entry("cite.treaty").linear());
@@ -330,7 +347,68 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     if has_form("cite.foreign.uk-instrument") {
         specs.push((TRIG_UK_INSTR, &["ASP ", "asp ", "NAWM ", "anaw ", "asc ", "nia ", " No"]));
     }
-    specs.push((TRIG_ECHR, &["Series ", "ECHR ", "Application No", "Applications No", "Applications no", "Application no"]));
+    specs.push((TRIG_ECHR, &["Series ", "ECHR ", "ECtHR", "I-ACtHR", "Application No", "Applications No", "Applications no", "Application no"]));
+    if has_form("cite.uk.nominate") {
+        specs.push((TRIG_UK_NOMINATE, &[
+            "Sim", "Ad", "De G", "Mod", "Co.", "Co ", "L.T", "L. T", "LT", "L T", "Lib",
+            "M.", "M&", "B.", "B&", "C.B", "C. B", "CB", "Ves", "Beav", "Bing", "Taunt",
+            "Burr", "Cowp", "Doug", "Salk", "Ld", "How", "L.J", "L. J", "LJ", "Jur",
+            "Cro", "L.R", "L. R", "LR",
+        ]));
+    }
+    if has_form("cite.intl.resolution") {
+        specs.push((TRIG_INTL_RES, &[
+            "Res", "res", "RES", "ICC-ASP/", "FCCC/CP/",
+            "A/P", "A/S", "A/D", "A/R", "C/P", "C/S", "C/D", "C/R",
+            "WT/L/", "UNHCR/AI/", "BGBl", "GURI", "BOE",
+            "Official Journal", "Extraordinary Gazette", "CAB/LEG/", "UN Doc", "CM/Inf",
+            "(INL)", "UNTS", "ETS ", "I.L.M.", "OAU/LEG/",
+        ]));
+    }
+    if has_form("cite.commonwealth.subseries") {
+        specs.push((TRIG_CW_SUBSERIES, &[
+            "MLJ", "LRC", "T.L.R", "TLR", "CLJ", "All ER", "Lloyd", "Tur", "P.I.Q.R", "PIQR",
+            "Admin LR", "STC", "Crown Office", "EHRR", "A.C.", "Ch", "ch ", "QB", "KB", "AC",
+            "MLR", "PIR", "WLR", "K.B.", "Q.B.", "KLR", "FCR", "ILR", "LNS", "IR", "ILRM",
+            "AER", "NZLR", "SCR", "SC", "NZEnvC", "SGCA", "SGHC", "UKPC", "EWCA", "WRN", "WIR",
+            "PD", "R ", "R(", "P.", "Aust Torts", "ATPR", "ZAGPJHC", "ZAFSHC", "UKHL", "[BC",
+            "LGERA", "TC", "BCSC", "BCCA", "ONCA", "ONSC", "ABCA", "ABQB", "FC", "HCA", "E.R.",
+            "F ", "M ", "Bell App", "CP Rep", "IESC", "IEHC", "F.C.A.", "C.L.R.", "ATR", "A3d",
+            "CCR", "Sri LR", "BLR", "C.W.R.", "C. W. R.", "A.C.R.", "DLR", "TLRN", "BCLC",
+            "HKCLRT", "ICR.", "Bench Division", "CCJ", "AIR", "HCTZ", "SCCA", "Cranch", "Rose", "WP ",
+        ]));
+    }
+    if has_form("cite.foreign.eu-case-extra") {
+        specs.push((TRIG_EU_CASE_EXTRA, &[
+            "Case", "case", "Joined", "Joint", "C-", "C\u{2010}", "C\u{2011}", "C\u{2013}",
+            "T-", "T\u{2010}", "T\u{2011}", "T\u{2013}", "F-", "F\u{2010}", "F\u{2011}", "F\u{2013}",
+            "E-", "Opinion ", "ECR", "E.C.R",
+            "C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9",
+        ]));
+    }
+    if has_form("cite.statute.cap") {
+        specs.push((TRIG_STATUTE_CAP, &[
+            "Cap", "CAP", "cap", "Chap", "chap", "CHAP", "Revised Statutes",
+            " c.", " c ", ",c", "R.E.", "R.E ", "N.R.", "Gazette Notice", "Public Notice", "[B",
+        ]));
+    }
+    if has_form("cite.treaty.spelled") {
+        specs.push((TRIG_TREATY_SPELLED, &["Treaty Series", "U.N.T.S.", "UNTS", "Parry", "NZTS", "CTS", "ATS", "UKTS"]));
+    }
+    if has_form("cite.international.communication") {
+        specs.push((TRIG_INTL_COMM, &[
+            "Communication", "communication", "ACHPR", "Comm.", "Comm ", "WT/", "UNDT", "UNRWA",
+            "Case File", "Dossier", "SADC", "Order No", "ICC Case", "Decision N",
+            "ITLOS", "Report", "Case IV/M.", "Case C ", "NJ ",
+        ]));
+    }
+    if has_form("cite.za.reports-compact") {
+        specs.push((TRIG_ZA_REPORTS, &[
+            "SA", "SALR", "SACR", "BCLR", "BLLR", "ILJ", "JOL", "ZA", "PSES", "ELRC",
+            "AD", "TPD", "CPD", "NPD", "OPD", "EDL", "WLD", "SWA", "TH", "TS",
+            "PH", "ITC", "SATC", "CAC", "IR", "CR", "OR", "LM", "EA", "KLR", "FLR", "ZLR", "LCC",
+        ]));
+    }
     if let Some(words) = TREATY_LITERALS.as_deref() {
         specs.push((TRIG_TREATY, words));
     }

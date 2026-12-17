@@ -10,6 +10,8 @@ use index::{
     TREATY_LITERALS, TRIG_ACT_NO, TRIG_BB_JOUR, TRIG_BOOK, TRIG_CHICAGO_NO, TRIG_DATABASE,
     TRIG_ED_YR, TRIG_INTL, TRIG_JOURNAL, TRIG_PUB, TRIG_RSC_YEARLESS, TRIG_SUBSIDIARY,
     TRIG_INSTRUMENT, TRIG_TREATY, TRIG_UNREP_WORD, TRIG_US_CODE, TRIG_US_LEGISLATIVE, TRIG_US_RULE,
+    TRIG_UK_NOMINATE, TRIG_INTL_RES, TRIG_CW_SUBSERIES, TRIG_EU_CASE_EXTRA,
+    TRIG_STATUTE_CAP, TRIG_TREATY_SPELLED, TRIG_INTL_COMM, TRIG_ZA_REPORTS,
 };
 
 use super::{
@@ -579,6 +581,11 @@ pub(super) fn form_anchors(
             ("cite.in.numbered-proceeding", TRIG_IN_PROCEEDING, 100, 32),
             ("cite.secondary.correspondence", TRIG_CORRESPONDENCE, 20, 240),
             ("cite.uk.employment-tribunal", TRIG_UK_ET, 10, 4),
+            ("cite.uk.nominate", TRIG_UK_NOMINATE, 16, 40),
+            ("cite.intl.resolution", TRIG_INTL_RES, 24, 64),
+            ("cite.commonwealth.subseries", TRIG_CW_SUBSERIES, 24, 48),
+            ("cite.treaty.spelled", TRIG_TREATY_SPELLED, 24, 64),
+            ("cite.international.communication", TRIG_INTL_COMM, 24, 80),
         ];
         let bytes = value.as_bytes();
         let hits: Vec<(Hit, Vec<(&'static str, Hit)>)> = if let Some(&(_, bucket, pre, post)) = SIMPLE_WINDOWS.iter().find(|&&(id, ..)| id == form.id) {
@@ -1020,14 +1027,51 @@ pub(super) fn form_anchors(
                 }));
                 run_windowed(value, form, windows, &keep)
             }
-            "cite.int.echr-app" => {
-                let mut windows = to_windows(value, &trig_hits[TRIG_ECHR], 4, 32);
+            "cite.int.echr" | "cite.int.echr-app" => {
+                let post = if form.id == "cite.int.echr" { 48 } else { 32 };
+                let mut windows = to_windows(value, &trig_hits[TRIG_ECHR], 4, post);
                 windows.extend(memchr::memchr_iter(b'/', bytes).filter_map(|i| {
                     (i >= 3 && bytes[i - 3..i].iter().all(u8::is_ascii_digit)
                         && bytes.get(i + 1..i + 3).is_some_and(|d| d[0].is_ascii_digit() && d[1].is_ascii_digit()))
                         .then(|| char_window(value, i - 3, i + 3, 32, 64))
                 }));
                 if windows.is_empty() { Vec::new() } else { run_windowed(value, form, windows, &keep) }
+            }
+            "cite.statute.cap" => {
+                if trig_hits[TRIG_STATUTE_CAP].is_empty() {
+                    Vec::new()
+                } else {
+                    let hits = run_windowed(value, form, to_windows(value, &trig_hits[TRIG_STATUTE_CAP], 24, 48), &|_, _| true);
+                    hits.into_iter().filter_map(|(mut hit, mut groups)| {
+                        if let Some((ext, year)) = extend_cap_statute_series(value, hit.end) {
+                            hit.end = ext;
+                            if let Some(year) = year { groups.push(("year", year)); }
+                        }
+                        keep(&hit, &groups).then_some((hit, groups))
+                    }).collect()
+                }
+            }
+            "cite.foreign.eu-case-extra" => {
+                if trig_hits[TRIG_EU_CASE_EXTRA].is_empty() {
+                    Vec::new()
+                } else {
+                    let hits = run_windowed(value, form, to_windows(value, &trig_hits[TRIG_EU_CASE_EXTRA], 24, 64), &|_, _| true);
+                    hits.into_iter().filter_map(|(mut hit, groups)| {
+                        if let Some(ext) = extend_eu_case_ecli(value, &hit) { hit = ext; }
+                        keep(&hit, &groups).then_some((hit, groups))
+                    }).collect()
+                }
+            }
+            "cite.za.reports-compact" => {
+                if trig_hits[TRIG_ZA_REPORTS].is_empty() {
+                    Vec::new()
+                } else {
+                    let hits = run_windowed(value, form, to_windows(value, &trig_hits[TRIG_ZA_REPORTS], 36, 32), &|_, _| true);
+                    hits.into_iter().filter_map(|(mut hit, groups)| {
+                        if let Some(ext) = extend_za_court_code(value, hit.end) { hit.end = ext; }
+                        keep(&hit, &groups).then_some((hit, groups))
+                    }).collect()
+                }
             }
             "cite.foreign.eu" => {
                 if trig_hits[TRIG_EU].is_empty() {
