@@ -1,0 +1,887 @@
+ARTICLE
+
+Investment Facilitation Agreements and Treaty Function Reordered: A Theory of Procedural Treaty Design
+
+Julien Chaisse
+
+Abstract International investment law has long relied on treaties that grant enforceable rights to investors and resolve disputes through adjudication. This model has produced systemic constraints on regulatory autonomy, fragmented legal authority across treaty layers and limited responsiveness to development priorities. A new generation of treaties introduces a different organising logic. Investment facilitation agreements construct treaty obligations around procedural conduct rather than investor protection. Despite their growing prevalence, their legal structure, functional orientation and implications for treaty design remain under-theorised. This article argues that facilitation treaties reconstitute the legal function of investment agreements. They do not modify the protection-based model; they establish a procedural architecture in which treaty obligations operate through administrative performance at the domestic level. The argument is developed through comparative analysis of treaty practice at multiple levels, including the World Trade Organization Investment Facilitation for Development Agreement, the African Continental Free Trade Area Protocol on Investment, the Regional Comprehensive Economic Partnership and a range of second and third-generation bilateral treaties. Six procedural commitments (transparency, administrative coordination, investor support, dispute prevention, capacity-building and sustainability) are identified and theorised as foundational legal elements. The article contributes a general theory of procedural treaty design. It shows how legal ordering across international and domestic systems can be achieved through coordination rather than adjudication, with broader implications for international economic law and the evolution of international legal instruments.
+
+Keywords: international investment law; international economic law; investment facilitation agreements; transparency; sustainability; procedural governance; capacity-building; dispute prevention; administrative efficiency; inclusivity; Sustainable Development Goals
+
+1. Introduction
+
+International economic law (IEL) is under pressure, but the pressures are no longer singular. States now move between two imperatives: attracting cross-border investment licence (http://creativecommons.org/licenses/by/4.0), which permits unrestricted re-use, distribution and reproduction, provided the original article is properly cited.
+
+International and Comparative Law Quarterly (2025), 74, 841–874 doi:10.1017/S0020589326101365 and addressing the structural faults of the very legal instruments used to attract it. For decades, international investment law (IIL) relied on a composite infrastructure of bilateral investment treaties (BITs), preferential trade agreements and investor-State arbitration. This approach supported capital flows and promised legal certainty. However, it also imposed costs, including restrictions on public regulation, one-sided remedies and limited responsiveness to development goals. Reform efforts have grown in response. States continue to revise treaties and adopt new clauses. At the same time, they increasingly govern foreign capital through domestic investment laws and institutional mechanisms. This dual development signals more than policy experimentation. It reflects a reallocation of legal authority between international commitments and domestic legal institutions. It is in this context that investment facilitation (IF) agreements (IFAs) have emerged. They do not replicate existing instruments, but instead rely on a procedural approach centred on coordination and institutional performance.
+
+IF is not just a technical extension of existing treaty practice; it reflects a different treaty type. Traditional BITs centre on substantive standards of treatment, such as fair and equitable treatment (FET), protection against expropriation, non-discrimination (national treatment and Most Favoured Nation (MFN)) and full protection and security (FPS), with investor-State dispute settlement (ISDS) as the usual mechanism through which compliance is tested. A procedural dimension is not absent from that model: tribunals have often read transparency, due process, and reasoned decision-making into FET, but that procedural content is derivative and is typically assessed only after a dispute has crystallised. IFAs alter the treaty’s organising logic. They treat administrative performance as the primary object of commitment and translate it into front-end obligations, for example, publication and enquiry points, focal points and interagency coordination, time limits and streamlined authorisation and structured channels for grievance handling and dispute prevention, implemented through inter-State cooperation, joint bodies and capacity support rather than through investor claims. Among the most prominent examples are the World Trade Organization (WTO) Investment Facilitation for Development Agreement (WTO IFDA) and the African Continental Free Trade Area Protocol on Investment (AfCFTA Protocol on Investment), which are illustrative rather than exhaustive. This procedural turn is particularly significant in an era of fragmented globalisation and increased reliance on domestic legal tools, as it fosters cooperation without abandoning the developmental objectives of international investment governance. Sustainable development is not itself a procedural obligation, and references to it also appear in many newer BITs; its relevance here lies in implementation, since development commitments depend on sequencing, administrative capacity and coordination, which helps to explain why IFAs link facilitation duties to the United Nations (UN) Sustainable Development Goals (SDGs) and to context-specific implementation.
+
+This article situates IF treaties within the broader trajectory of IIL, presenting them as a response to the fragmentation of global investment governance and the critiques directed at the protection-arbitration model. Drawing on Pauwelyn’s critique of IIL’s fragmented development, the article analyses IFAs as efforts to reorient investment law toward procedural governance, expressed through commitments to transparency, administrative efficiency and institutional support. This movement parallels the trend identified by Chaisse and Dimitropoulos, wherein States increasingly rely on domestic legal instruments to regulate foreign direct investment (FDI), reflecting a ‘domestication’ of IEL.
+
+The relationship between international facilitation instruments and domestic investment laws illustrates how procedural commitments can support local governance while advancing common developmental priorities. Facilitation treaties offer a hybrid regulatory model. They reconcile international obligations with national autonomy and operate as legal instruments that moderate the tensions between global rules and sovereign authority.
+
+This article begins with a legal question that has not been addressed but is becoming more urgent: can IF treaties respond to the persistent defects of IIL, above all its reliance on enforceable investor rights and ISDS? Do these treaties change what an investment agreement does, from the allocation of regulatory risk through liability to a requirement for specific administrative procedures? If the treaty sets duties of transparency, administrative coordination, investor support, dispute prevention, capacity support and sustainability, what type of treaty instrument results, and what gives it legal meaning when sanctions play little part? Which features hold this model together, such as procedural mechanisms, development objectives, differentiated commitments and regional practice? What pressures follow when facilitation duties operate across treaty layers that overlap with domestic administrative systems, when implementation capacity differs across States, when procedural burdens fall unevenly, and when no formal body aligns interpretation across instruments? What does this treaty type imply for the design of other instruments in IEL that also rely on coordination and implementation?
+
+The argument in this article is that facilitation treaties do more than introduce new treaty content; they alter the legal role performed by the treaty instrument itself. Earlier investment treaties organised legal relations around the allocation of regulatory risk and the prospect of enforcement through adjudication. Facilitation treaties organise legal relations around the conduct of public administration. They treat regulation as a matter of coordination and execution rather than constraint. The treaty no longer operates primarily as a threat of liability but as a set of instructions that structure how public authorities act before disputes arise. The legal force of these instruments does not rest on sanctions. It rests on institutional arrangements that direct transparency, interagency coordination, investor assistance, dispute avoidance and the operational use of development objectives through differentiated obligations and regionally anchored practice. This design generates pressures that are internal to the model. Treaty layers overlap with domestic administrative systems. Implementation capacity varies across States. Procedural duties fall unevenly across parties. No central body exists to align interpretation across instruments. These features do not signal failure. They define a system that depends on distributed administrative action rather than central adjudication. Facilitation treaties reorder how legal responsibility is created, exercised and assessed across international investment regulation.
+
+The article proceeds in five sections. Section 2 traces the evolution of facilitation provisions from supplementary language into core treaty obligations. Section 3 organises treaty practice into six procedural categories: transparency; administrative coordination; investor support; dispute prevention; capacity-building; and sustainability. Each category is analysed as a distinct legal obligation. Section 4 presents the conceptual claim that facilitation treaties restructure the legal logic of investment agreements. They replace protection mechanisms with procedural systems and deterrence with performance. This section also identifies four legal constraints that limit the scope of this model: institutional fragmentation; uneven implementation capacity; asymmetrical distribution of procedural duties; and the absence of central coordination. Section 5 considers what this procedural reordering suggests for future treaty-making in investment law and whether this approach can extend to other areas of international economic regulation. Comparative analysis shows that facilitation treaties introduce a distinctive treaty model that adapts across jurisdictions while maintaining legal coherence through procedural design.
+
+2. The legal ascendance of IF: reordering IIL around procedural governance IF has moved from a secondary concern to a central organising principle in treaty design. Its inclusion, however, varies between treaties—some agreements have replaced investor protection standards with IF obligations, while others have included these requirements on top of traditional investor protection rules. Nevertheless, this development reflects a response to longstanding structural weaknesses in IIL, particularly its reliance on investor protection, fragmented obligations and adversarial dispute mechanisms. Rather than offering new substantive rights, facilitation treaties govern States’ regulatory coordination. They rely on administrative performance rather than legal deterrence.
+
+This section traces how this procedural logic has taken institutional form across three treaty generations. The first introduced transparency as a formal legal commitment; the second established administrative coordination as a treaty obligation; the third linked facilitation to sustainability objectives and implementation support. This progression redefines treaty function—from shielding investors to governing investment through shared procedural standards. The analysis provides the foundation for understanding how facilitation provisions generate legal reliability through institutional structure and how they respond to the legitimacy and functionality problems that earlier treaty models left unresolved.
+
+2.1. From ancillary clauses to treaty architecture: the legal development of facilitation through three generations
+
+The development of IF provisions within IIL marks a reordering of treaty architecture. What began as auxiliary clauses appended to broader investment agreements have become a distinct method of legal ordering, centred on procedural obligation. This section formulates a three-stage model of treaty development, in which facilitation provisions evolve from transparency clauses to instruments of procedural coordination and, ultimately, to vehicles for embedding sustainability obligations within treaty structures. Each generation consolidates a different legal function: initial transparency commitments, procedural coordination of administrative practice and, in more recent treaties, integration of public policy objectives, such as sustainable development. The progression reflects not an expansion of treaty content but a redefinition of how legal obligations are constructed and sequenced within investment agreements.
+
+Early treaties, such as the Netherlands-Pakistan BIT and the North American Free Trade Agreement, treated facilitation as secondary to investment protection. Transparency obligations were limited to the publication of laws and regulations, offering no mechanisms for administrative streamlining or investor assistance. These agreements prioritised shielding investments from political risks in a context where such protection was paramount. However, they lacked robust mechanisms for procedural efficiency, such as clear processes for dispute resolution or administrative streamlining, which hindered their ability to promote more cooperative investment environments.
+
+In contrast, second-generation treaties, such as Brazil’s Cooperation and Investment Facilitation Agreements (CIFAs) and the Association of Southeast Asian Nations Investment Facilitation Framework (ASEAN IFF), treat procedural simplification and transparency as distinct objectives. They present these aims as standalone commitments, rather than as ancillary measures that support substantive standards of treatment. Notably, while investor protection standards, such as MFN treatment, national treatment and protection against expropriation, are retained in CIFAs, these treaties also introduce provisions relating to sustainable development (including commitments to corporate social responsibility), thereby marking an early departure from a purely protection-centric approach and aligning with the emerging global emphasis on investment sustainability. Brazil’s CIFAs, including agreements with
+
+Mozambique, Angola and Malawi, introduce enforceable obligations to improve transparency, establish focal points for investor assistance and prevent disputes through cooperation.
+
+These treaties reject the traditional ISDS model based on international arbitration, opting instead for procedural alternatives such as structured bilateral consultations and joint committees aimed at resolving disputes cooperatively. This marks a clear departure from adversarial enforcement toward a collaborative framework designed to balance investor interests with the regulatory sovereignty of host States. The evolution also reflects a broader attitudinal change among States; from a reactive posture that treated disputes as ex post risks to be adjudicated, to a proactive approach that emphasises institutional engagement and early-stage prevention mechanisms. Similarly, the ASEAN IFF encourages voluntary regional measures to enhance transparency and streamline administrative processes, but its non-binding nature limits enforceability and leaves implementation to the discretion of individual States.
+
+Third-generation treaties, including the WTO IFDA, the Regional Comprehensive Economic Partnership (RCEP) and the AfCFTA Protocol on Investment, represent a more sophisticated and comprehensive approach to facilitation. These agreements embed advanced procedural measures while integrating broader sustainability and development objectives. The WTO IFDA, currently pending ratification by WTO members, reflects a broad multilateral consensus on the importance of IF. However, its incorporation into the WTO legal architecture presents procedural complexities, not due to a lack of political will but because of the challenges inherent in embedding a facilitation-focused instrument within a broader institutional framework. The RCEP, operational since 2022, demonstrates the effective implementation of facilitation measures across a diverse membership, harmonising regulatory practices and improving administrative efficiency.In Africa, while the AfCFTA Agreement has been in force since 2019, its Protocol on Investment is not yet in force. Nevertheless, the Protocol sets a high standard for regionally tailored IF, with a focus on regulatory coherence, sustainable development and inclusive growth.
+
+Sustainability is also a defining feature of many third-generation treaties. The European Union-Angola Sustainable Investment Facilitation Agreement (EU–Angola SIFA) and the Australia-Singapore Green Economy Agreement (Australia–Singapore GEA) exemplify the trend of linking facilitation with environmental and social objectives. These treaties go beyond procedural streamlining to promote responsible investment practices, aligning with global goals, such as the UN SDGs. This integration highlights the transformative potential of facilitation provisions in reshaping the relationship between investment governance and global public policy objectives.
+
+Table 1 compiles a representative rather than comprehensive selection of concluded IF treaties (in force or not) as of October 2025, illustrating facilitation practice at bilateral, regional and multilateral levels. Table 2 complements this by summarising selected negotiations in which facilitation provisions are being proposed or tested.
+
+Despite their legal ambition, the effectiveness of facilitation treaties depends on institutional execution. Ratification alone does not determine legal impact; what matters is whether parties have the regulatory infrastructure and administrative capacity to implement procedural obligations in practice. Agreements such as the RCEP and the AfCFTA Protocol on Investment offer operational models, but other instruments (including the WTO IFDA and the EU–Angola SIFA) underscore the ongoing difficulty of translating procedural design into institutional practice. The success of facilitation treaties will turn on whether legal commitments are carried through administrative systems that can deliver regulatory transparency, coordination and support across divergent legal environments.
+
+In any case, these developments confirm that IF has moved from a peripheral status to a central position in treaty design. What began as minor textual commitments has developed into a legally structured approach to investment governance. Facilitation treaties now serve not only to correct procedural inefficiencies but also to organise how legal authority is distributed between investors and States. Whether this model can deliver on its structural promise depends on sustained legal engagement and the institutional conditions under which facilitation obligations are implemented.
+
+Table 1.Concluded treaties on investment facilitation selected for generational and institutional coverage
+
+Agreement name
+
+Generational phase
+
+Legal nature
+
+Substantive focus
+
+Scope
+
+Core provisions
+
+Year concluded
+
+Entry into force and observations
+
+World Trade Organization
+
+Investment Facilitation
+
+Agreement (WTO IFA)
+
+Third generation
+
+Binding
+
+Transparency, capacity-building
+
+Multilateral
+
+Comprehensive facilitation measures focusing on transparency, capacity-building, and technical assistance
+
+2023
+
+No (pending ratification; finalised 6 July 2023). On 25 February 2024, at a ministerial event on investment facilitation for development, the
+
+IFDA was finalised, with the text made available publicly.
+
+African Continental Free
+
+Trade Area Protocol on
+
+Investment (AfCFTA Protocol on Investment)
+
+Third generation
+
+Binding
+
+Sustainability, capacity-building
+
+Regional
+
+Harmonisation of investment facilitation practices across Africa
+
+2023
+
+No (adopted 19 February 2023; awaiting ratification)
+
+Regional Comprehensive
+
+Economic Partnership
+
+(RCEP)
+
+Third generation
+
+Binding
+
+Transparency, procedural streamlining
+
+Regional
+
+Comprehensive framework with investment facilitation provisions, especially regulatory transparency
+
+2020
+
+Yes (adopted 15 November 2020; entered into force 1 January 2022)
+
+EU-Angola Sustainable
+
+Investment Facilitation
+
+Agreement (EU-Angola SIFA)
+
+Third generation
+
+Binding
+
+Sustainability, capacity-building
+
+Bilateral
+
+Cooperation mechanisms, facilitation of sustainable investments
+
+2023
+
+Yes (adopted 17 November 2023; entered into force 1 September
+
+2024)
+
+ASEAN Investment
+
+Facilitation Framework
+
+(ASEAN IFF)
+
+Second generation
+
+Non-binding
+
+Transparency
+
+Regional
+
+Encourages voluntary transparency measures and administrative efficiency
+
+2021
+
+Not Applicable (Non-binding framework)
+
+Adopted on 8 September 2021
+
+(Continued)
+
+Table 1.(Continued)
+
+Year concluded
+
+2015 onward
+
+2020
+
+2023
+
+2022
+
+1988
+
+Simplified procedures and and procedural efficiency
+
+Focal points for procedural facilitation, transparency measures, without investment protection clauses transparency measures for bilateral investment
+
+Includes limited facilitation measures focused on transparency
+
+Green economy-focused investment facilitation
+
+Early BIT with transparency provisions embedded in protection oriented clauses
+
+Core provisions facilitation measures
+
+Scope
+
+Bilateral
+
+Bilateral
+
+Bilateral
+
+Bilateral
+
+Bilateral
+
+Substantive focus green investment
+
+Capacity-building, procedural cooperation
+
+Transparency, procedural streamlining
+
+Transparency, procedural streamlining
+
+Sustainability,
+
+Transparency
+
+Legal nature
+
+Binding
+
+(hybrid)
+
+Binding
+
+Binding
+
+Non binding
+
+Binding
+
+Generational phase
+
+Second generation
+
+Second generation
+
+Third generation
+
+Third generation
+
+Foundational
+
+China-Ecuador Free Trade
+
+Australia-Singapore Green
+
+Agreement name
+
+Brazil’s CIFAs (e.g.,
+
+Mozambique, Angola,
+
+China-Cambodia Free
+
+Economy Agreement
+
+Trade Agreement
+
+Bilateral Investment
+
+Malawi)
+
+Agreement
+
+Netherlands-Pakistan
+
+Treaty
+
+Entry into force and observations
+
+Partial. As of the time of writing,
+
+Brazil has signed 14 CIFAs since its first agreement with Mozambique in
+
+2015, but only four (the treaties with Angola, Mexico, the United Arab
+
+Emirates and the Intra-MERCOSUR
+
+Cooperation and Facilitation
+
+Investment Protocol) are currently in force. (Treaty with Mozambique adopted 30 March 2015; Treaty with Angola adopted 1 April 2015, entered into force 28 July 2017;
+
+Treaty with Malawi adopted 25 June 2015)
+
+Yes (adopted 12 October 2020; entered into force 1 January 2022)
+
+Yes (adopted 11 May 2023; entered into force 1 May 2024)
+
+Yes (adopted 18 October 2022; entered into force 18 October 2022)
+
+Yes (adopted 4 October 1988; entered into force 1 October 1989)
+
+(Continued)
+
+Table 1.(Continued)
+
+Entry into force and observations
+
+No (adopted 17 December 1992; entered into force 1 January 1994; replaced by USMCA on 1 July 2020)
+
+Yes (adopted 8 June 2023; entered into force for Kyrgyzstan, Belarus and Tajikistan on 5 June 2024, for
+
+Russia on 24 July 2024, for Armenia on 13 November 2024; ratified by
+
+Kazakhstan on 17 April 2025)
+
+Year concluded
+
+1992
+
+2023
+
+Core provisions Scope Substantive focus Legal nature Generational phase Agreement name
+
+Transparency provisions included within the broader trade and investment framework Regional Transparency Binding Foundational
+
+North American Free
+
+Trade Agreement
+
+Regional agreement emphasising facilitation measures within the CIS Regional Procedural streamlining Binding Third generation
+
+Commonwealth of
+
+Independent States (CIS)
+
+Agreement on Free Trade in Services,
+
+Establishment,
+
+Operations and
+
+Investment
+
+Source:Compiled by the author using publicly available sources (e.g. UNCTAD International Investment Agreements database, EDIT database, government websites).
+
+Method note:Table 1is based on a selective method. It brings together treaties that best illustrate investment facilitation at bilateral, regional and multilateral levels. The goal is to give examples that are representative and accessible, not to list every agreement. Both treaties already in force and those only concluded are included because the focus ison treaty design and innovation rather than operational status. The selection relied on several factors: first, clear and substantial procedural content; second, a mix of treaty types, including bilateral, regional and multilateral; third, accessibility of treaty texts through reliable public sources such as the UNCTAD and EDIT databases; fourth, the relevance of the agreement to current practice and debates; and, fifth, recentness, to reflect how facilitation is developing at the time of writing. The inclusion of the China-Cambodia and China-Ecuador FTAs, for example, reflects the fact that they contain a dedicated and detailed investment cooperation chapter rather than only scattered facilitation articles. Other agreements also include a full facilitation chapter, such as chapter 7 of the Trade and Economic Partnership Agreement between the EFTA States and India. Many additional treaties contain facilitation provisions, for instance the Economic Partnership Agreement between the EFTA States and Malaysia, Articles 14 and 20 of the Agreement between Australia and the United Arab Emirates on the Promotion and Protection of Investments and chapter 11 of the Australia-United Arab Emirates Comprehensive Economic Partnership Agreement, but they were left out to avoid turning the table into a list.
+
+Table 2.Investment facilitation negotiations selected for analytical relevance and verifiability
+
+Agreement Name
+
+Negotiation
+
+Start Date
+
+Legal Nature
+
+Substantive Focus
+
+Core Provisions
+
+Outstanding Issues
+
+EU-Eastern and
+
+Southern Africa
+
+Economic
+
+Partnership
+
+Agreement partnership agreement
+
+Transparency, procedural streamlining, sustainable development
+
+- Transparency: obligations to publish and make accessible investment-related laws and regulations.
+
+- Procedural streamlining: simplification of administrative procedures to facilitate investment.
+
+- Sustainable development: provisions promoting investments that support environmental and social objectives.
+
+- Divergent interests: balancing varied economic priorities among ESA countries.
+
+- regulatory alignment: challenges in harmonising standards and regulations. current status uncertain; regional FTA
+
+Procedural cooperation, transparency, environmental and labour standards
+
+- Procedural cooperation: mechanisms for cooperation on investment procedures to reduce barriers.
+
+- Transparency: commitments to clear and accessible information on investment regulations.
+
+- Environmental and labour standards: inclusion of provisions addressing environmental protection and labour rights.
+
+- Environmental concerns: debates over environmental protections and agricultural practices.
+
+- Market access sensitivities: protecting sensitive sectors from increased competition. partnership; negotiation termination: talks ended without conclusion in late 2016. The 2019
+
+Council Decision (6052/19) opening new trade negotiations with the United States declared the TTIP’s negotiating directives outdated. Scholars such as Meunier and Roederer-Rynning have described the TTIP as effectively cancelled, with investment-related ISDS provisions a central source of public backlash as early as 2014.
+
+Procedural streamlining, regulatory cooperation, investment protection
+
+- Procedural streamlining: measures to simplify investment processes and reduce administrative burdens.
+
+- Regulatory cooperation: alignment of regulatory standards to facilitate investment.
+
+- Investment protection: provisions for investor protection, including mechanisms for dispute resolution.
+
+- Public opposition: concerns over regulatory standards and sovereignty.
+
+- Political changes can alter governmental priorities and reduce sustained commitment over time.
+
+Transparency, procedural cooperation, economic integration
+
+- Transparency: commitments to disclose investment-related policies and regulations.
+
+- Procedural cooperation: initiatives to harmonise investment procedures among member countries.
+
+- Economic integration: efforts to enhance economic ties and investment flows between China and GCC countries.
+
+- Industrial policy conflicts:
+
+Saudi Arabia’s concerns over protecting its nascent industries from Chinese competition.
+
+- Regulatory differences: challenges in aligning trade policies and standards.
+
+(Continued)
+
+Table 2.(Continued)
+
+Start Date
+
+Legal Nature
+
+Substantive Focus
+
+Core Provisions
+
+Outstanding Issues protection, facilitation, sustainable development
+
+- Investment protection: provisions to safeguard investors’rights.
+
+- Facilitation: measures to streamline investment procedures. This is particularly evident in the context of dispute settlement, where the EU has proposed a detailed and transparent mechanism (modelled on its Investment Court System) that departs from traditional ad hoc ISDS.
+
+- Sustainable development: commitments to environmental and labour standards.
+
+Sustainable development in the investment context is also addressed through the EU’s proposed‘Trade and Sustainable Development’
+
+Chapter in the parallel EU-India Free Trade
+
+Agreement negotiations, which outlines obligations related to responsible business conduct, climate protection and international labour standards.34
+
+- Regulatory differences: aligning diverse legal frameworks.
+
+- Market access issues: negotiations on sensitive issues, like agriculture and services, struggle to reach a compromise.
+
+- FDI liberalisation: the EU may require additional relaxation of some restrictions.
+
+Source:Compiled by the author using publicly available sources (e.g. government websites).
+
+Method note:Table 2presents a selective overview of treaty negotiations that include IF elements. It is not a full catalogue. Negotiations are dynamic, often confidential, and subject to political change, so a comprehensive list would be both incomplete and quickly outdated. The purpose of the table is analytical: to show how facilitation provisions are being framed and tested across different settings, rather than to record every negotiation. Entries were chosen because there is reliable, verifiable information about facilitation content from official mandates, released draft texts or government statements. Talks are included whether active, stalled or unlikely to conclude, because the texts, proposals and controversies can influence later treaties (for example, the TTIP continues to inform debates on dispute settlement). Other negotiations with facilitation elements exist, such as the India-Australia Comprehensive Economic Cooperation Agreement, but they are omitted to keep the table focused on cases with the clearest available material. All details reflect what was publicly available at the time of writing and may change as talks progress.
+
+34EuropeanCommission,‘EUProposalforTradeandSustainableDevelopmentChapterinEU–IndiaFTA’(22September2022)<https://circabc.europa.eu/ui/group/09242a36-a438-40fd-a7af-fe32e36cbd0e/library/2db52ef6-a1fc-4245-85d8-f622c21bdedf/details?download=true>.
+
+The treaties currently under negotiation (summarised in Table 2) reflect a significant evolution in the international regulation of IF, marking them as potentially emblematic of a third generation of investment treaties, depending on the extent to which facilitation remains a core focus in their final texts. Unlike earlier agreements that focused predominantly on substantive protections for investors, this new wave emphasises the procedural aspects of investment governance (enhancing transparency, streamlining administrative processes and fostering sustainable development). Although these treaties are not yet in force or have not been concluded, they are part of a broader diplomatic movement to make IF a central feature of global investment law, though some, such as the Transatlantic Trade and Investment Partnership (TTIP), are highly unlikely to be finalised.
+
+At the heart of these agreements lies a shared objective: to address the inefficiencies and barriers within domestic investment frameworks, such as regulatory red tape, opaque approval procedures and economic policies that favour domestic over foreign businesses, which impede the flow of FDI. For instance, the EU–Eastern and Southern Africa Economic Partnership Agreement focuses on increasing transparency and simplifying administrative procedures, while incorporating sustainable development provisions that align investments with environmental and social goals. Similarly, the Canada–Mercosur FTA combines commitments to procedural cooperation and regulatory transparency with ambitious standards on environmental and labour protections, illustrating the integration of broader policy considerations into IF.
+
+The TTIP, though stalled, exemplifies an attempt to align regulatory standards between two major economies (the EU and the United States) while ensuring that facilitation does not undermine domestic regulatory sovereignty. Likewise, the China– Gulf Cooperation Council Free Trade Agreement (China–GCC FTA) represents an effort to harmonise investment procedures among its members while fostering greater economic integration. The EU–India Investment Protection Agreement, with its dual emphasis on investor protection and facilitation, illustrates the increasing interplay between procedural efficiency and commitments to sustainability, labour rights and environmental safeguards.
+
+Despite these shared aspirations, the progress of these negotiations has been uneven, highlighting the geopolitical and economic complexities of modern treaty-making. Disputes over market access, regulatory alignment, and the preservation of national policy space have emerged as significant stumbling blocks. In the case of the Canada– Mercosur FTA, environmental concerns and agricultural sensitivities have delayed progress, while the TTIP has faced strong public opposition tied to perceptions of diminished regulatory sovereignty. Similarly, Saudi Arabia’s insistence on protecting nascent industries has slowed the China–GCC FTA talks, underscoring the tension between liberalisation and domestic industrial policy. These extended negotiation timelines reveal not only the depth of geopolitical and economic divergence but also the risk that some treaties may remain indefinitely stalled, effectively placing them in legal and diplomatic limbo.
+
+These treaties must be understood within the broader context of global efforts to codify IF in international law. They align with other recent developments, such as the WTO IFDA and the AfCFTA Protocol on Investment, which underscore the increasing prioritisation of procedural governance in investment frameworks. Taken together, these initiatives indicate a collective move to recalibrate the investor-State relationship. They move away from adversarial ISDS mechanisms and toward cooperative forms of governance that do not rely on adversarial dispute processes. This change affects both institutional design and expected conduct; coordination and administrative problemsolving assume a central role in place of default recourse to adjudication.
+
+2.2. Recentring procedure over protection: doctrinal realignment in second and third-generation agreements
+
+The development of second and third-generation facilitation treaties signals a reorganisation of legal purposes within investment agreements. Earlier treaties were structured around the protection of investor rights through substantive guarantees and access to arbitration. Facilitation treaties take a different approach. While often retaining basic investor protection standards, they assign legal authority to procedural mechanisms and treat these as central treaty obligations. Rather than insulating investors from State conduct, these instruments govern how States administer investment processes. In doing so, they reposition investment governance within the procedural and developmental structure of IEL.
+
+Traditional international investment agreements (IIAs) emerged during the post-war period as fragmented, protection-centric instruments. BITs, like the Germany–Pakistan BIT and the Netherlands-Pakistan BIT, were primarily designed to protect investors from political risks, such as expropriation and discriminatory treatment, through substantive guarantees. While these agreements succeeded in mitigating risks for investors, they often excluded procedural considerations, like transparency or administrative efficiency. This protectionist model created a two-sided relationship between investors and host governments. It encouraged a confrontational approach and made ISDS the main tool for resolving disagreements. Investors were able to contest local rules, often limiting efforts to protect the environment or support social programs. These treaties were written in an era when issues such as sustainable development were rarely part of investment talks. The agreements were aimed at shielding investments from political risk, not at improving government systems or ensuring openness. As a result, they failed to deal with problems that are now considered essential, such as clarity in decision-making, efficient administration, and long-term social and environmental outcomes. They treated the symptoms of risk without addressing the conditions that created those risks in the first place.
+
+The emergence of second-generation IF treaties marked a clear move away from the older protection-focused BITs. It is worth noting that these agreements also began to include references to sustainable development, as seen in the Brazil–Mozambique and Brazil-Malawi CIFAs in Annex I. The coverage of these points, however, is fairly brief when compared to the more extensive provisions that appear in the third-generation treaties. The second-generation IF treaties began to institutionalise procedural norms as central elements of investment governance; they moved attention from dispute resolution to dispute prevention. Brazil’s CIFAs exemplify this transition. Agreements such as the Brazil–Mozambique CIFA establish focal points to assist investors and provide relevant information about investment policy issues, introduce obligations for transparency and implement cooperation mechanisms to resolve issues before they escalate into disputes. Unlike BITs, which treated host State sovereignty as a limitation on investor protections, CIFAs reframe sovereignty as a foundation for partnership. CIFAs favour cooperative dispute prevention and indicate a broader move in IIL toward procedure and coordination; they emphasise collaboration rather than adversarial adjudication. The ASEAN IFF further illustrates this trend by promoting regional transparency and administrative streamlining via the establishment of an information portal and the imposition of detailed streamlining guidelines respectively. Although non-binding, the ASEAN IFF demonstrated how procedural norms can foster a cooperative investment climate even in the absence of formal enforcement mechanisms.
+
+Third-generation IF treaties build on the procedural advances of their predecessors while embedding investment governance within global public policy objectives. These agreements, including the WTO IFDA and the AfCFTA Protocol on Investment, integrate facilitation measures with sustainability goals, capacity-building and technical cooperation. The WTO IFDA institutionalises advanced procedural measures, including transparency of investment measures (Section II: Transparency of Investment Measures), under which the establishment of a simplified information portal and a prohibition on the imposition of fees for information access, are introduced. Additionally, the agreement provides for capacity-building initiatives for least-developed countries (LDCs) (Section V: Special and Differential Treatment for Developing and Least-Developed Country Parties), such as targeted assistance and support. These provisions not only reduce bureaucratic barriers but also harmonise facilitation standards globally, reflecting a multilateral consensus on the importance of procedural governance.
+
+Correspondingly, the AfCFTA Protocol on Investment tailors facilitation to the African context, emphasising regulatory coherence and sustainable development. To promote investment flows, it encourages States Parties to set up a framework for coordination and collaboration between their respective national regulatory bodies. By encouraging cross-border regulatory uniformity, Article 7(4) strengthens the procedural advancements of third-generation treaties, lowering investor uncertainty and guaranteeing the successful implementation of facilitation measures. By embedding regional priorities, the Protocol ensures that facilitation measures align with Africa’s developmental and socioeconomic objectives. Finally, the EU–Angola SIFA exemplifies how bilateral IF treaties link procedural reforms with sustainability objectives. Articles 30(3) and 31(3) promote investments aligned with the UN SDGs. The agreement reinforces international cooperation on investment-related environmental policies and measures by encouraging bilateral, regional and multilateral collaboration through platforms such as the UN High-Level Political Forum for Sustainable Development, the UN Environment Programme, the UN Environment Assembly, multilateral environmental agreements and the WTO. By fostering dialogue and coordination across these institutions, the agreement underscores the role of IF in advancing global environmental governance. However, Article 42(1) underscores the parties’ commitment to technical assistance and capacity-building to strengthen Angola’s investment climate and facilitate the implementation of the agreement.
+
+These treaties illustrate how third-generation IFAs move beyond administrative streamlining to address the structural inequalities and sustainability challenges that traditional IIAs failed to tackle.
+
+These developments have three fundamental consequences: the systemic realignment of IIL and IEL, the establishment of proceduralism as a transformative paradigm and the redistribution of power in investment governance.
+
+(i) Systemic realignment: The progression from IIAs to IF treaties marks a systemic realignment in the architecture of IIL. Traditional IIAs evolved in a
+
+fragmented and reactive manner, responding to specific investor concerns without addressing systemic inefficiencies. By contrast, IF treaties represent a deliberate recalibration of legal priorities, embedding facilitation and sustainability as foundational elements of investment governance. This change reflects a broader orientation in IEL toward governance and inclusivity; it aligns investment law with global public policy objectives, including the SDGs and the Paris Agreement.
+
+(ii) Proceduralism as a transformative paradigm: Proceduralism in IF treaties serves more than an operational role. It marks a substantive change in the approach to investment governance; procedural commitments become central rather than peripheral. IF treaties give institutional form to norms such as transparency, regulatory cooperation and dispute prevention. As a result, investment law functions less as a reactive, protection-oriented framework and more as a forward-looking, cooperative system that aims to reduce conflict and support sustainable development. On its face, while contributing to a broader reform agenda, sustainable development and proceduralism aim to address different issues—the former with fairness, transparency, due process and a more efficient investment process; and the latter with ensuring the balance between investor protection and human rights, social welfare and environmental protection and alignment with the broader SDGs are reached. Furthermore, tensions can arise between both aspects—the inclusion of sustainable development obligations, like additional investment screening requirements, can contravene proceduralism, while procedural requirements, including investor consultations, can go against the goals of sustainable development, thus leading to a potential undermining of States’ regulatory sovereignty. There are also points where sustainable development and proceduralism work together. For example, measures such as involving stakeholders, providing assistance to LDCs and improving transparency can support the goals set out in SDGs 16.6 to 16.10 on strong institutions and SDG 17.5 on partnerships. Procedural commitments can make these obligations more practical. Allowing stakeholders to attend meetings ensures that a wider range of interests are heard, which strengthens decision-making and supports social sustainability. This can be seen in provisions such as Article 4(4)(iv) Brazil–Mozambique CIFA. Consequently, the interplay between sustainable development requirements and proceduralism is symbiotic; they represent two separate but intertwining elements becoming a two-part solution to IIL’s challenges. Traditional IIAs relied on substantive protections to mitigate investment risks, often ignoring the root causes of those risks, such as
+
+regulatory opacity or inefficient bureaucracies. IF treaties address these systemic issues by institutionalising procedural norms, such as a single information portal and transparency, investor assistance and investment promotion. This procedural turn reorients IIL from a static regime focused on adjudicating disputes to a dynamic framework that fosters ongoing collaboration between States and investors. By emphasising facilitation, these treaties transform investment governance into a proactive, relationship-building process, reducing the need for adversarial dispute resolution mechanisms.
+
+(iii) Redistribution of power in investment governance: IF treaties also represent a rebalancing of power in the global investment regime. Traditional IIAs disproportionately empowered investors and capital-exporting States, often leaving host States (particularly in developing regions) without the tools to leverage foreign investment for equitable growth. Modern IF treaties address these asymmetries by strengthening host States’ capacity to regulate investments effectively while fostering sustainable development. For example, the AfCFTA Protocol on Investment and the WTO IFDA include capacity-building provisions designed to empower resource-constrained States. These measures not only enhance host States’ ability to implement facilitation reforms but also ensure that investment governance contributes to inclusive and sustainable development.
+
+Ultimately, while elements of IF existed in earlier treaties, they were often marginal and overshadowed by the focus on investor protection. Around 2015, with the advent of Brazil’s CIFAs, one can argue that IF was ‘born’ as a distinct and central component of international treaties. This change marked the beginning of a new phase in IIL. Investment governance came to rely more on procedure and inter-State cooperation than on post-dispute enforcement. Later instruments, including plurilateral agreements such as the WTO IFDA and regional protocols such as the AfCFTA Protocol on Investment, build on that foundation and reinforce IF as a core feature of contemporary investment treaties. These instruments point to a broader recalibration of IIL toward facilitation, sustainability and inclusivity; IF moves from an emerging concept to an established component of international investment governance.
+
+The move from traditional investment treaties to second and third-generation facilitation agreements marks a structural change in IIL. These instruments replace protection-based models with facilitation frameworks that respond to persistent criticisms of the earlier regime. They introduce procedural and sustainability commitments that reflect broader public policy aims. This reordering, grounded in procedural techniques and changes in institutional authority, recasts investment governance as a cooperative system aligned with development. It establishes a more stable and equitable foundation for the evolution of both IIL and IEL.
+
+3. Core elements of IF: disaggregating treaty practice into functional legal categories
+
+While IF treaties have proliferated across legal systems, facilitation remains undefined in formal sources of IEL. This section takes that definitional gap as an opportunity for doctrinal clarification. Drawing from a comparative analysis of multilateral, regional and bilateral instruments, it identifies six recurring categories of treaty obligation that give structure to the facilitation model, namely transparency, administrative coordination, investor support, dispute prevention, capacity-building and sustainability. These are not uniform across all treaties, nor are they expressed in identical legal language. However, they operate as functional components within a procedural treaty structure, distributing legal responsibility obligations across actors and institutions.
+
+3.1. Transparency and predictability as legal preconditions for procedural governance
+
+Transparency provisions foster legal certainty by ensuring timely access to regulatory information. Article 6.1 WTO IFDA requires parties to promptly publish measures of general application, including laws and regulations in official publications or online portals. Similarly, Article 7.1 mandates the disclosure of information about authorisation processes, such as timelines, fees and procedures, while Article 10.3 introduces opportunities for public comment on proposed measures.
+
+Furthermore, Brazil’s CIFAs institute focal points that serve as centralised information centres. For instance, Article 6(1) Brazil-Angola CIFA mandates that both parties maintain and provide updated information regarding applicable investment laws and regulations, thereby ensuring that investors are well informed about the relevant legal environment.
+
+The RCEP adds another layer of sophistication to transparency measures. While its requirements are less detailed than those of the WTO IFDA, the RCEP uses non-binding language, including ‘endeavour’, and the phrase ‘subject to national laws and regulations’, allowing States to undertake a flexible and best-efforts approach, without having to also sacrifice their regulatory autonomy. Notably, the provision of advisory service to foreign investors and the integration of the transparency requirements within a broader economic framework encapsulating areas such as trade in goods and services, makes the RCEP’s approach to transparency more holistic and harmonised. Paralleling Article 6 WTO IFDA, Article 17.3(1) RCEP also requires Member States to publish all laws and administrative decisions affecting investments and provide an opportunity for investors to comment on proposed regulations, while Article 10.17(1)(c) imposes a best-efforts obligation on States to foster information circulation as a way to facilitate investment. The China–Ecuador FTA adopts a similar approach in Chapter 12 on transparency obligations, mandating that parties ensure transparency in investment-related measures and provide clear timelines for the publication and implementation of new rules.
+
+Centralised information systems further operationalise transparency. Article 8.1 WTO IFDA requires the establishment of a single information portal, and the ASEAN IFF adopts a comparable single-window system, reducing the complexity of navigating multiple regulatory authorities. Such provisions reflect a global move toward unified and accessible IF platforms.
+
+3.2. Administrative streamlining as an instrument of regulatory coordination
+
+Administrative streamlining reduces regulatory bureaucratic inefficiencies. Article 15 WTO IFDA emphasises clear, reasonable and objective authorisation procedures, including specific timelines for decisions. Similarly, Brazil’s CIFAs mandate simplified processes for obtaining licenses and permits, as seen in the Brazil–Mozambique CIFA, which commits to harmonising approval procedures to reduce delays.
+
+With digitalisation being a cornerstone of modern streamlining efforts, Article 18 WTO IFDA promotes the use of information and communication technologies to expedite procedures. This is echoed in the EU–Angola SIFA, which encourages parties to accept electronic applications.
+
+The China–Ecuador FTA incorporates provisions that promote the use of digital tools to enhance efficiency in investment administration and regulatory processes. For example, Article 9.1 may be relevant as it addresses aspects related to reducing transaction costs and increasing the predictability of regulatory frameworks, which contribute to making host States more attractive to investors. Additionally, Chapter 10 on Electronic Commerce is particularly relevant for its emphasis on using digital platforms and technologies to improve efficiency. It covers various aspects, including online application platforms, tracking systems and other digital tools designed to streamline administrative processes and facilitate trade and investment. Thus, the agreement addresses the use of digital tools through a combination of provisions to enhance efficiency.
+
+3.3. Investor support and aftercare as treaty-based commitments to post-establishment engagement
+
+Modern IF treaties recognise that supporting investors post-establishment is as important as entry facilitation. Article 22 WTO IFDA requires domestic focal points to assist investors with operational enquiries, ensuring sustained engagement. Brazil’sCIFAsgofurtherby institutionalising an ombudsman mechanism, which provides direct support to investors facing administrative or regulatory challenges. For instance, the Brazil–Malawi CIFA includes commitments to post-investment support by establishing cooperation mechanisms aimed at addressing investors’ operational concerns.
+
+Prioritising aftercare, the RCEP, under Article 10.17(2), encourages Member States to provide ongoing support to investors, including assistance with operational compliance and the resolution of administrative hurdles. Similarly, the China–Ecuador FTA explicitly incorporates aftercare provisions, emphasising the importance of maintaining favourable conditions for reinvestment and operational expansion. These measures underscore a broader commitment to fostering long-term, mutually beneficial relationships between investors and host States.
+
+3.4. Dispute prevention mechanisms as a procedural alternative to adversarial arbitration
+
+Facilitation treaties favour dispute prevention and early resolution over adversarial ISDS. As pioneers, Brazil’s CIFAs establish joint committees for dialogue and early-warning systems. These committees, as seen in Article 15 Brazil–Angola CIFA, provide platforms for resolving disputes through consultation rather than arbitration. Similarly, the EU–Angola SIFA seeks to prevent and resolve potential disputes relating to its interpretation and application by creating the Committee on Investment Facilitation.
+
+Article 46 AfCFTA Protocol on Investment promotes similar cooperative approaches, encouraging mediation and other amicable means of resolving investment-related disagreements. Its Committee on Investment also plays an indirect role in dispute prevention. Particularly, it facilitates the Protocol’s implementation and its goals, one of which is to establish a strong legal framework to prevent, handle and resolve investment conflicts.
+
+The WTO IFDA institutionalises dispute prevention through Article 22, which requires focal points to act as intermediaries in addressing investor grievances, ensuring that potential disputes are resolved at the earliest possible stage. To quickly reach a mutually agreeable resolution on matters relating to the agreement, one of the functions of its Committee on Investment Facilitation is to promote and assist ad hoc dialogues between Member States. The Committee also has other functions, including developing IF information, experiences and best practice identification processes, and overseeing the agreement’s implementation, all of which contribute to dispute prevention.
+
+The RCEP incorporates preventive measures, with Article 19.7(1) emphasising consultation and cooperation instead of typical ISDS; these provisions aim to foster trust and promote collaboration between investors and host States, contributing to a predictable and stable investment climate.
+
+3.5. Capacity-building and technical assistance as treaty obligations shared across asymmetric parties
+
+While traditionally used to foster investment protection frameworks, capacity-building and technical assistance provisions are also now a core component of facilitation treaties, especially in agreements involving asymmetry of legal and institutional capacity. Rather than treating implementation as a uniform obligation, these treaties incorporate differentiated responsibilities, structured around phased compliance and targeted institutional support. The WTO IFDA addresses this explicitly: Articles 35 and 36 set out legal commitments to provide assistance to LDCs, linking support to specific stages of implementation. These obligations are not secondary; together, they condition the legal operation of other treaty provisions by structuring when and how compliance must occur.
+
+Additionally, Brazil’s CIFAs also integrate capacity-building into the treaty form. While the preamble of the Brazil–Mozambique CIFA references technical exchange and legislative autonomy, its operational provisions go further. The agreement includes formal mechanisms for institutional cooperation, legal training and administrative coordination, embedded in its governance architecture. These measures are not framed as external aid, but as shared treaty commitments that define the scope and pace of legal compliance across asymmetrically situated parties. Similarly, Article 43 AfCFTA Protocol on Investment incorporates commitments for technical assistance, focusing on harmonising regulatory frameworks across Member States to support regional integration. This alignment of regulations is designed to enhance cooperation and streamline processes, contributing to the broader goals of economic integration.
+
+The EU–Angola SIFA includes capacity-building initiatives in Article 42, highlighting the importance of training programs to resolve the imbalance between two countries with asymmetric investment capacities. Such provisions ensure facilitation frameworks are inclusive and adaptable, addressing the structural disparities between developed and developing economies.
+
+3.6 Sustainability provisions as legal channels for advancing public interest objectives
+
+Sustainability is increasingly central to IF treaties. Articles 37 and 38 WTO IFDA underscore responsible business conduct, requiring investors to adhere to anti-corruption measures and environmental, social and governance standards. Similarly, Article 8(1) AfCFTA Protocol on Investment integrates sustainability into its provisions, emphasising investments that contribute to poverty reduction, environmental stewardship and social equity, and also repeatedly highlights it in its objectives.
+
+The Australia–Singapore GEA establishes a standard for integrating green transitions and finance by ensuring that both nations’ commitments to achieving net-zero emissions are supported. This is accomplished through the mobilisation of public and private investments in green and transitional activities necessary for progressing towards low-carbon economies. Similarly, Brazil’s CIFAs promote sustainability by including provisions that encourage investments aligned with the host State’s environmental and developmental priorities, as exemplified in the Brazil– Angola CIFA.
+
+The China–Ecuador FTA adopts a holistic approach to sustainability. Article 9.3 emphasises the importance of promoting environmentally responsible investments and fostering technology transfer to support SDGs. These provisions redefine IF as a tool for achieving global development objectives.
+
+The integration of the six core legal categories—transparency, administrative efficiency, investor support, dispute prevention, capacity-building and sustainable development— which reorganise the relationship between investors and host States, marks a clear departure from earlier treaty practice. It moves beyond protection-centred models and introduces a cooperative approach based on procedural clarity, institutional performance and shared development priorities. The resulting structure relies on procedural tools and sustainability commitments to address longstanding concerns about legitimacy and effectiveness in investment treaty law, which protects investor interests while preserving domestic regulatory authority. It also links investment law to broader international objectives, including those found in the SDGs, thus supporting a more even and practical model of investment governance that responds to past inequities and promotes fairer outcomes.
+
+4. Reordering international investment law through procedural commitments The previous sections traced the legal development of IF treaties and disaggregated their operative provisions. Building on the legal developments traced in Section 2 and the doctrinal structure identified in Section 3, this section develops the conceptual foundations of a facilitation-centred model of IIL, in which procedural performance replaces investor protection as the primary organising function of treaty design. The argument is that facilitation treaties do not simply add transparency or administrative coordination; in effect, IF provisions alter what investment treaties are designed to do, and how legal responsibility is distributed within them.
+
+The section develops this argument in three stages. It begins by examining how facilitation treaties reassign legal function: from adjudicating investor claims to structuring institutional conduct. It then identifies four core elements that define this procedural model: governance through administrative obligation; integration of sustainability objectives; differentiated responsibility across States; and regional norm development. These components form a doctrinal structure that stands apart from protection-based treaty design. Finally, the section addresses the internal limitations of the facilitation model, including legal fragmentation, asymmetrical implementation capacity and the absence of formal coordinating authority. These are not implementation defects— they are structural features of a treaty system that replaces central enforcement with decentralised performance.
+
+4.1. From investor protection to procedural governance: redefining treaty function
+
+IF treaties’ approach of focusing on the facilitation of investment processes represents a recalibration rather than a wholesale replacement of existing norms, aligning with Pauwelyn’s concept of incremental evolution in IIL as a response to critique. IIL now undergoes fundamental change. Reform, rather than abolition, remains necessary to maintain the system’s relevance; it requires procedural adjustment to address emerging pressures. A central feature of this change is the domestication of IIL. It assigns domestic legal frameworks and institutions a primary role in the implementation of treaty provisions. As noted by Chaisse and Dimitropoulos, such treaties require States to establish robust domestic investment ecosystems through the integration of legal measures, administrative practices and digital technologies. This decentralised approach enhances State sovereignty by empowering governments to regulate foreign investment using local institutions, rather than relying solely on international arbitration or external mechanisms.
+
+This section argues that facilitation treaties alter the doctrinal function of investment treaties. The traditional model frames treaties as protective instruments, designed to insulate foreign investors from regulatory risk. In contrast, facilitation treaties are structured as performative instruments: they generate legal obligations that aim to improve administrative coordination and institutional responsiveness within the host State. This reconceptualisation of treaty purpose marks a departure from existing treaty practice and, to date, has not been fully theorised in the IIL literature.
+
+The article identifies a distinct functional logic underpinning facilitation-based treaty design. These agreements do not primarily allocate risk or adjudicate harm. Instead, they create frameworks for regulatory performance. This insight is evident in how facilitation treaties reframe core obligations. For example, transparency is no longer a derivative guarantee flowing from the FET; it is a standalone obligation with concrete procedural content. Response timelines, enquiry points and digital publication requirements place the primary legal emphasis on institutional performance rather than on investor entitlements. What is protected is not the investor per se, but the reliability of the administrative environment.
+
+This procedural reorientation also extends to dispute management. Where prior treaty generations embedded adversarial enforcement as a default mechanism, facilitation treaties place primary weight on early-stage institutional coordination. The approach serves more than administrative convenience; it indicates a redefinition of the treaties’ legal function. The central aim moves away from adjudication after a dispute arises and toward prevention through structured regulatory processes. This is an under-recognised development: dispute resolution is recast as dispute avoidance, implemented through procedural design within the regulatory system.
+
+The article further proposes that proceduralism, in this context, is not ancillary to substantive law but constitutive of legal order. This claim extends existing debates in IIL by arguing that facilitation treaties do not merely deliver investor confidence through softer means; in fact, they generate legal regimes in which State capacity is legally constructed and operationalised. This challenges the assumption that treaty law primarily functions through rights-claim enforcement, showing instead that legal efficacy can emerge through process-based commitments designed to optimise institutional delivery.
+
+Taken together, these observations support the broader thesis that IF treaties do not merely modify existing treaty practice. They implement a distinct design logic that treats procedure as the primary site of regulation, and that frames the treaty as an instrument that organises administrative conduct. Under this approach, the treaty functions less as a defensive device that constrains State action through liability and more as an enabling instrument that specifies institutional tasks, allocates responsibilities and structures cooperation. The literature has not yet offered sustained analysis of this design choice; the article develops an account that can support further theory on how IIL increasingly relies on procedural obligations and coordinated administration rather than on adjudicative enforcement.
+
+4.2. Institutionalising proceduralism: four doctrinal commitments in facilitation-based agreements
+
+Unlike earlier treaties that did not focus on sustainability language, IF treaties do not simply introduce procedural obligations: they construct a new legal order within IIL by embedding four doctrinal commitments: procedural obligation as a central treaty function; sustainability integration; equity-based differentiation; and regional norm development. These commitments operate not in isolation but as mutually reinforcing principles that reorganise the internal logic of treaty design. The argument developed is that these elements together constitute a facilitation-based treaty architecture that departs from prior models of investor-State regulation. Prior scholarship addresses transparency and sustainability in facilitation agreements, but it tends to treat these elements in isolation. This article offers the first structured legal account that treats them as components of a unified set of treaty techniques; it explains how they operate together within a single analytical framework. On this view, the treaty’s function moves away from the enforcement of investor rights and toward the organisation of State institutional performance. The relevant object of protection is the reliability of administrative processes, rather than the investor as such.
+
+First, facilitation treaties redefine the treaty’s centre of gravity through procedural governance. Unlike traditional IIAs, where procedural provisions were secondary to substantive protections, facilitation instruments make procedure the object of binding legal commitments. Transparency portals, regulatory publication mandates, enquiry points and digital one-stop shops (now standard in instruments such as the WTO IFDA) are not mere administrative features; they are now treaty obligations. The State’s role is not to abstain from interference but to perform defined institutional functions. This model creates legal expectations for predictability, accessibility and interaction that serve as the operational baseline for treaty compliance. The finding here is that facilitation treaties legally encode performance standards that are not tied to rights enforcement but to institutional delivery, which has been under-theorised in existing IIL scholarship.
+
+Second, the integration of sustainability objectives into facilitation treaties represents a marked departure from earlier treaty models, where environmental or social concerns were relegated to preambles or non-binding side texts. In the facilitation context, the SDGs are embedded directly into operational provisions. The EU–Angola SIFA and the AfCFTA Protocol on Investment, for example, treat responsible investment conduct not as an aspiration but as a proceduralised obligation to be implemented through institutional reforms, performance monitoring and home State engagement. The legal novelty here lies in the operationalisation of sustainability through facilitation instruments rather than substantive investment screening; in other words, green investments are differentiated from investments that are not concerned with sustainable development objectives or do not embody the spirit of sustainable development.
+
+Third, facilitation treaties incorporate a differentiated obligation structure aimed at correcting systemic inequities in treaty implementation. Special and differential treatment (SDT), long associated with WTO law, is adapted into the facilitation context through flexible timelines, capacity-building requirements and built-in technical assistance obligations. These are not discretionary add-ons; they are legal commitments by capital-exporting States to support implementation in developing countries. This reflects a change in allocative logic. Treaty benefits and burdens no longer distribute evenly across parties; they vary in accordance with institutional capacity. The result is a differentiated structure of obligations and advantages. Allocation depends on the administrative resources and functional readiness of the relevant institutions, rather than on a uniform model of reciprocal commitments. The article identifies this as an underdeveloped strand of facilitation theory: SDT is a procedural equaliser, not merely a political concession.
+
+Fourth, regional instruments function not just as experiments in treaty drafting, but as norm-generating systems in their own right. Agreements such as the ASEAN IFF and the AfCFTA Protocol on Investment do more than localise facilitation norms as they develop context-sensitive procedural models that influence multilateral design. These instruments establish templates for sequencing obligations, integrating digital procedures and linking facilitation to regional development goals. This article argues that regionalism, in this context, is not a stepping-stone to multilateralism but a site of legal innovation in its own right. It produces modular procedural norms capable of upward diffusion, which is an insight not fully captured in current treaty theory.
+
+Taken together, these four doctrinal commitments demonstrate that facilitation treaties do not merely codify best practices. They construct a distinct legal order within IIL, grounded in the performance of procedural obligations rather than the protection of private rights. This facilitation-centred order redistributes legal responsibility: from enforcing investor claims to ensuring State institutional capacity. The article presents this model as a foundational change in treaty function and as a basis for rethinking the legal structure of investment governance. It argues that this reorientation alters how treaty obligations operate in practice; the central organising concern becomes institutional performance rather than the direct enforcement of investor rights.
+
+4.3. Limits of coherence: legal fragmentation, institutional asymmetry and unequal implementation capacity
+
+This section argues that the procedural model advanced by IF treaties carries internal legal tensions that emerge most clearly at the point of implementation. Facilitation treaties rely on decentralised execution, variable State capacity and overlapping instruments without formal hierarchy. These features are not accidental—they are structural. They reflect a legal design that replaces central enforcement with distributed institutional performance. As a result, facilitation regimes face distinctive problems of coherence, consistency and accessibility. The difficulties associated with fragmentation, unequal capacity and power asymmetry are not just operational—they raise questions about the durability and fairness of procedural treaty governance in the absence of coordinating institutions. The analysis that follows identifies three sources of systemic strain: fragmented authority, uneven capacity and the absence of a coordinating centre. It examines how facilitation instruments attempt to manage these pressures through structured legal mechanisms, including transparency benchmarks, phased compliance obligations and formalised support frameworks. These provisions are assessed not as administrative tools but as attempts to preserve legal coherence within a plural, performance-based treaty system.
+
+Legal fragmentation in IF treaties exists when agreements do not impose mandatory requirements that Member States have to follow. For example, the WTO IFDA mandates the publication of measures affecting investment through single-window systems and ensures that all measures within the agreement’s scope remain reasonable, objective and impartial. However, regional agreements, such as the ASEAN IFF, follow a voluntary approach, which, while emphasising transparency and the creation of appropriate mechanisms, does not impose enforceable obligations. This flexibility allows for regional adaptability but also leads to variations in implementation. Similarly, the AfCFTA Protocol on Investment incorporates regionally tailored facilitation measures, but its overlap with BITs in Africa creates potential conflicts in procedural standards. The regional approach of the Protocol may not align with the preexisting facilitation pledges, dispute resolution procedures and transparency standards found in several BITs. For reference, different BITs have different procedural requirements for regulatory openness, ISDS and investment approvals, which cause confusion for both regulatory agencies and investors. This makes it difficult to ensure a consistent and predictable investment climate across the continent by increasing the risk of forum shopping, contradictory legal obligations and regulatory fragmentation. Similar concerns arise in the context of IF treaties. The proliferation of facilitation agreements at bilateral, regional and multilateral levels has led to overlapping procedural standards, divergent implementation mechanisms and inconsistent transparency requirements. These differences reduce legal clarity, create administrative burdens for host States and weaken the effectiveness of facilitation efforts intended to streamline investment procedures.
+
+To address these challenges, treaties should integrate mechanisms for inter-treaty alignment. A promising approach is the adoption of common benchmarks for transparency, such as centralised electronic portals mandated by Article 8 WTO IFDA. This is supported by precedent in the investment treaty system, where core investor protection standards (such as MFN treatment, national treatment and safeguards against expropriation) have already been broadly harmonised across BITs, demonstrating the feasibility of convergence even in decentralised treaty networks. These tools harmonise the publication of regulations and ensure consistency across agreements, reducing legal uncertainty for investors.
+
+Capacity constraints and implementation barriers also significantly hinder the ability of developing nations to effectively operationalise IF measures. These difficulties reflect broader issues of institutional readiness and asymmetry, which limit the capacity of some States to meet procedural commitments on equal terms. Limited administrative, technical and financial capacities often prevent these countries from meeting treaty requirements or establishing robust systems. For instance, inadequate infrastructure hampers the development of single-window platforms, while a shortage of legal expertise impedes regulatory consistency. Similarly, insufficient training for public officials undermines the effectiveness of investor engagement efforts. Specific treaty provisions further illustrate these barriers. Articles 6–12 WTO IFDA stress the importance of transparency but expose the operational difficulties faced by States with limited resources. Additionally, Article 43(1) AfCFTA Protocol on Investment highlights the necessity of capacity-building initiatives and technical support to harmonise national policies within regional frameworks, while Article 42 establishes the Pan-African Trade and Investment Agency, whose functions include providing technical and capacity-building assistance and support and acting as a facilitator in the exchange of information and dialogues between national focal points, investment promotion agencies and other stakeholders.
+
+Addressing capacity deficits necessitates the inclusion of comprehensive technical assistance frameworks within IF treaties.Theseframeworksmustfocusonenabling progressive implementation, institutional strengthening and technological modernisation to support resource-limited States. Phased implementation provisions, such as those in Article 28.1 WTO IFDA, allow LDCs to adopt measures incrementally, alleviating immediate resource pressures. Similarly, institutional support mechanisms, exemplified by the EU–Angola SIFA, provide for technical assistance and regulatory training, fostering long-term capacity development. In this agreement, Angola can request needs-based technical assistance, subject to domestic IF reforms; the provision of technical assistance and capacity-building is also aided through needs identification, information exchange and capacity-building support and technical assistance progress reviews. Furthermore, the emphasis on digital transformation in Article 18 WTO IFDA highlights the potential of information technology to streamline administrative processes. However, the success of such initiatives often hinges on donor-funded programs aimed at enhancing digital infrastructure in developing nations. Moreover, the establishment of dedicated facilitation funds, supported by developed nations and international organisations, could finance infrastructural and technical improvements in resource-constrained countries, enabling them to participate more equitably in global investment frameworks.
+
+Equity and power disparities significantly affect the implementation of IF treaties, often leading to unequal advantages for developed and developing nations. Wealthier countries, with their substantial resources and institutional capacities, are better positioned to meet treaty requirements and attract considerable investment flows. In contrast, developing nations frequently encounter systemic barriers, which impede their ability to secure sustainable, high-value investments. SDT provisions, such as those outlined in Section V WTO IFDA on Special and Differential Treatment for Developing and Least-Developed Country Parties, allow implementation delays or conditional compliance based on the receipt of technical assistance. To facilitate the overall implementation of the IFDA (which includes the furthering of technical assistance and capacity-building support to LDCs), the WTO IFDA Committee on Investment Facilitation can seek advice from international organisations and invite them to its meetings; not only does this enhance inter-treaty coordination on IF, but it also ensures that the efforts to implement the agreement are distributed equally between both developed and developing countries. Similarly, Articles 42(3), 42(4) and 43 AfCFTA Protocol on Investment emphasise tailored support and inclusive development, recognising the varying capacities of Member States.
+
+Overall, operationalising these provisions by linking compliance obligations to measurable capacity-building outcomes ensures that implementation remains both practical and effective. Regional cooperation, as the ASEAN IFF exemplifies, can further reduce capability disparities by encouraging the sharing of resources and best practices among Member States.
+
+Given the absence of an institutionalised coordinating centre within the investment regime, States lack a central forum for collective decision-making, standard-setting or oversight. In this context, trade commissions established under FTAs present a potential avenue for States to assume greater governance responsibilities. However, their informal status raises concerns about transparency, accountability and consistency, particularly when their functions intersect with adjudicative processes or operate in parallel to other treaty-based mechanisms. Without a central authority to integrate these efforts, the risk of duplication, legal fragmentation and institutional overreach remains significant. To effectively attract sustainable FDI and support economic recovery, IF frameworks should be designed around the principles of contribution to sustainable development, prioritising conflict prevention and management and drawing lessons from established trade facilitation processes.
+
+5. Conclusion
+
+IF treaties represent a redirection in the legal ordering of international investment. While many IF treaties retain investor protection standards, including the national treatment and MFN standards and a prohibition against expropriation, the level of inclusion of these provisions has varied from agreement to agreement. Amongst the IF treaties that have included investor protection provisions, many, in line with certain existing investor protection agreements, have also included exceptions that permit States to deviate from these provisions under certain circumstances. This thus softens and reduces the protection level accorded to foreign investors. Others, however, have either not contained any general exception clauses or have not even included any traditional investor protection standards. In this sense, the primary focus of these agreements of IF remains.
+
+Furthermore, these instruments do not centre on investor rights enforced through adversarial means. Instead, they impose procedural commitments that require States to undertake defined institutional tasks. These include publication of regulatory information, structured responses to investor enquiries, interagency coordination and administrative forms of dispute resolution. These elements are not secondary but constitute the treaty’s legal core. For example, in line with the Brazilian CIFAs’ scope, a Direct Investments Ombudsman has been created to disseminate investment opportunities in Brazil and provide assistance to investors investing in Brazil and home investors who are investing overseas, as well as to collaborate with the Focal Point Network in any information requests and settle disputes between governmental bodies and foreign investors. Similarly, various ASEAN Member States have introduced information portals and single windows on investment, which the ASEAN Secretariat then catalogues online. Finally, since the EU–Angola SIFA’s adoption and the establishment of its Committee on Investment Facilitation, progress has been made to adopt the Committee’sRulesof Procedure.
+
+This article has shown that IF treaties do not serve as transitional mechanisms. They establish a distinct category of treaty law, grounded in four principal features: procedural ordering; sustainability integration; differentiated State obligations; and the development of regional norms. Taken together, these features revise how legal responsibility is assigned and how treaty implementation is assessed. The treaty no longer protects investors against public authority. It determines how public authority must be exercised, with emphasis placed on procedural reliability rather than limitation of regulatory discretion. This category’s legal coherence is evident in its recurring institutional tools, its reliance on structured interaction and its convergence around administrative delivery as a mode of treaty performance.
+
+The analysis also makes clear that this procedural design generates structural tensions of its own. Fragmentation across legal instruments, institutional asymmetry between States and overlapping commitments complicate effective implementation. Capacity gaps increase when obligations are disconnected from domestic administrative conditions. The absence of a formal coordinating authority weakens consistency. These concerns are not questions of design alone. They give rise to legal issues concerning enforceability, coherence and differentiated burdens across treaty parties. In this context, proceduralism introduces a distinct set of legal risks. These risks must be recognised when assessing the legal sustainability of facilitation as a treaty model. A procedural model grounded in institutional delivery cannot operate effectively without credible mechanisms for ensuring transparency, reciprocity and minimum capacity thresholds.
+
+The contribution of facilitation treaties extends beyond technical reform. They introduce a legal orientation that may persist across treaty regimes. They do not assign private rights for litigation but establish administrative duties for States to carry out. This structure allows for institutional rulemaking within IEL. Treaty obligations operate through administrative coordination rather than through directive command. Responsibility allocates downward, which links treaty performance to national administrative practice rather than to external adjudication. The analysis addresses investment; comparable procedural arrangements now appear in other areas of international regulation. These include digital trade, fiscal cooperation, development finance and environmental policy. These regimes are shaped by common features: dispersed authority; institutional disparity; and limited enforcement mechanisms. Recent disruptions in global trade policy, such as protectionist measures and tariff escalation in major economies, have made these issues more visible. These developments confirm that legal enforcement alone cannot manage regulatory pluralism. They also suggest the need for treaty instruments that can support procedural convergence in the absence of hierarchical legal structures.
+
+The relevance of facilitation treaties may reach beyond the field of investment. They offer one possible model for addressing legal complexity in systems characterised by fragmentation, institutional divergence and variable State capacity. Whether this model will become a more general feature of treaty design remains unsettled. Its significance does not depend on formal doctrine alone. It depends on whether procedural ordering can generate institutional trust, promote equitable compliance and deliver consistent legal performance across asymmetrical regulatory environments.
+
+Acknowledgments. The author would like to thank all participants at the APEC Project on Inclusive and Responsible Business and Investment (IRBI) at the Institute of Malaysian and International Studies (IKMAS), the National University of Malaysia (UKM) (5–6 January 2025) and the Asian Development Bank Conference on Central Asia Regional Economic Cooperation Trade & Investment Facilitation (CARTIF) in Istanbul, Türkiye (17–18 July 2024) for their helpful suggestions and inputs. Special thanks go to Dev Chamroo, Giles Chappell, Ravini Gunasekera, Sufian Jusoh, Tim Meyer, Intan Murnira Ramli, Matthew Stephenson, Heather Taylor-Strauss and Peter Van Den Bossche for their valuable inputs and insightful discussions on a number of IFAs, their texts and their implications. The author also thanks Steph Wang for excellent research assistance.
+
+Cite this article: J Chaisse, ‘Investment Facilitation Agreements and Treaty Function Reordered: A Theory of Procedural Treaty Design’ (2025) 74(4) ICLQ 841–874. https://doi.org/10.1017/S0020589326101365
+
+1 J Zhou, ‘Emerging Powers and the World Trading System: The Past and Future of International Economic Law by Gregory Shaffer, Cambridge University Press, 2021’ (2022) 21 WorldTR 512; J Hepburn, ‘The Past, Present, and Future of Domestic Investment Laws and International Economic Law’ (2023) 22 WorldTR 18.
+
+2 See, e.g. A Reinisch and C Knahr (eds), International Investment Law in Context (Eleven International Publishing 2007); JW Salacuse, ‘The Treatification of International Investment Law’ (2007) 13 NAFTARev 155; JW Salacuse, ‘The Emerging Global Regime for Investment’ (2010) 51 HarvIntlLJ 427; NM Perrone, ‘International Investment Law as Transnational Law’ in P Zumbansen (ed), The Oxford Handbook of Transnational Law (OUP 2021) 291; A van Aaken, ‘International Investment Law Between Commitment and Flexibility: A Contract Theory Analysis’ (2009) 12 JIEL 507.
+
+3 T Meyer and TJ Park, ‘Renegotiating International Investment Law’ (2018) 21 JIEL 655. See also JR Basedow, ‘Alienated Twins – The Overlooked Private Law Dimension of Global Trade and Investment Governance’ (2024) 23 WorldTR 507.
+
+4 Recent trends indicate that States are increasingly relying on domestic legal instruments to regulate foreign direct investment (FDI). This is in response to the limitations of traditional investment treaties, as domestic laws have proven more adaptable and comprehensive in addressing the needs of modern investment governance. For example, the United Nations Trade and Development’s (UNCTAD) 2024 report highlights the growing role of national investment laws in governing FDI, with a marked increase in the number of domestic laws incorporating investment facilitation provisions: UNCTAD, ‘Investment Laws – Trends and Issues: Investment Policy Monitor No 29: Investment Laws: Key Trends and Developments’(December 2024) 10–13 <https://unctad.org/system/files/official-document/diaepcbinf2024d7_en.pdf>. See also J Chaisse and G Dimitropoulos, ‘Domestic Investment Laws and International Economic Law in the Liberal International Order’ (2023) 22 WorldTR 1; Rukia Baruti, ‘Investment Facilitation in Regional Economic Integration in Africa: The Cases of COMESA, EAC and SADC’ (2019) 18 Journal of World Investment & Trade 493; N Jansen Calamita, ‘Multilateralizing Investment Facilitation at the WTO: Looking for the Added Value’(2020) 23 JIEL 973; A van Aaken,‘Investment Law in the Twenty-First Century: Things will Have to Change in Order to Remain the Same’ (2023) 26 JIEL 166.
+
+5 J Coleman et al, ‘What Do We Mean by Investment Facilitation?’ (Columbia FDI Perspectives, 21 February 2018) <ccsi.columbia.edu/news/what-do-we-mean-investment-facilitation>; Y Tang, ‘Investment Facilitation for Development and the Reform of International Investment Dispute Settlement Mechanism: The Choice of Developing Countries’ (2022) 13 JIDS 643. Several concluded agreements addressing investment facilitation are also currently in force. These include the Regional Comprehensive Economic Partnership, encompassing 15 Asia-Pacific economies; the African Continental Free Trade Area Protocol on Investment, which is binding on 44 African Union Member States; the Australia–Singapore Green Economy Agreement; and Brazil’s bilateral Cooperation and Investment Facilitation Agreements with nations such as Angola. Pending ratification are several agreements, including the World Trade Organization Investment Facilitation Agreement, which is negotiated by over 115 Member States; the European Union–Angola Sustainable Investment Facilitation Agreement; and the China–Ecuador Free Trade Agreement. Additionally, negotiations remain ongoing for significant plurilateral agreements, such as the European Union–Eastern and Southern Africa Economic Partnership Agreement, for which an interim agreement was signed on 29 August 2009, the Canada–Mercosur Free Trade Agreement and the China–Gulf Cooperation Council Free Trade Agreement, each incorporating provisions related to investment facilitation. These agreements inform the present analysis and are further examined in the body of the article, including in Tables 1 and 2.
+
+6 See the EU’s strategy with respect to minerals outlined in V Crochet and W Zhou, ‘Critical Insecurities? The European Union’s Strategy for a Stable Supply of Minerals’ (2024) 27 JIEL 147; F Ortino, Investment Facilitation in Recent International Investment Agreements (International Trade Centre, September 2024) <www.intracen.org/file/investmentfacilitationinrecentiiasfinalforpublicationsept2024pdf-0>.
+
+7 KP Sauvant, ‘The Potential Value-Added of a Multilateral Framework on Investment Facilitation for Development’ (Columbia FDI Perspectives, 1 June 2019) <ccsi.columbia.edu/content/potential-value-added-multilateral-framework-investment-facilitation-development-0>.
+
+8 Recent legal scholarship has begun to call for a redirection of investment law’s research priorities away from investor protection and investor-State dispute settlement (ISDS) and toward under-examined treaty functions, such as facilitation and liberalisation. Paine identifies this gap explicitly, noting the increasing prevalence of such provisions in treaty texts and their conceptual underdevelopment within legal analysis. See J Paine,‘Beyond Investment Protection and ISDS: Towards an Investment Law Research Agenda Focusing on Investment Facilitation and Liberalization Commitments’ (2025) WorldTR 1.
+
+9 J Pauwelyn, ‘Rational Design or Accidental Evolution? The Emergence of International Investment Law’ in Z Douglas, J Pauwelyn and JE Viñuales (eds), The Foundations of International Investment Law: Bringing Theory into Practice (OUP 2014) 11.
+
+10 Chaisse and Dimitropoulos (n4).
+
+11 JW Salacuse, The Law of Investment Treaties (3rd edn, OUP 2021) 253.
+
+12 See, e.g. Australia–Singapore Green Economy Agreement (adopted 18 October 2022, entered into force 18 October 2022) (Australia–Singapore GEA) arts 8, 9(a).
+
+13 See, e.g. Agreement between the Government of New Zealand and the Government of the United Arab Emirates on the Promotion and Protection of Investments (adopted 14 January 2025, entered into force 14 November 2025) art 18.
+
+14 H Choer Moraes and F Hees, ‘Breaking the BIT Mold: Brazil’s Pioneering Approach to Investment Agreements’ (2018) 112 AJIL: Unbound 197, 198.
+
+15 Agreement on Economic Cooperation and Protection of Investments between the Kingdom of the Netherlands and the Islamic Republic of Pakistan (adopted 4 October 1988, entered into force 1 October 1989) 2240 UNTS 479.
+
+16 North American Free Trade Agreement (adopted 17 December 1992, entered into force 1 January 1994).
+
+17 R Ginsburg,‘Political Risk Insurance and Bilateral Investment Treaties: Making the Connection’(2013) 14 JWT 943.
+
+18 R Leal-Arcas, ‘Towards the Multilateralization of International Investment Law’ (2009) 10 Journal of World Investment & Trade 865.
+
+19 Association of Southeast Asian Nations Investment Facilitation Framework (adopted 8 September 2021) (ASEAN IFF).
+
+20 M Chi, ‘Investment Facilitation and Sustainable Development: Insufficiencies and Improvements of ASEAN Investment Treaties’ (2022) 25 JIEL 611.
+
+21 Agreement for Cooperation and Investment Facilitation between the Government of the Federal Republic of Brazil and the Government of the Republic of Mozambique (adopted 30 March 2015) (Brazil– Mozambique CIFA).
+
+22 Agreement for Cooperation and Investment Facilitation between the Government of the Federal Republic of Brazil and the Government of the Republic of Angola (adopted 1 April 2015, entered into force 28 July 2017) (Brazil–Angola CIFA).
+
+23 Investment Cooperation and Facilitation Agreement between the Federative Republic of Brazil and the Republic of Malawi (adopted 25 June 2015) (Brazil–Malawi CIFA).
+
+24 T Schöfer, ‘From Developing Country Leader to Flexible Negotiator: New Directions in Brazilian Trade Strategy’ (2023) 22 WorldTR 629; G Vidigal and B Stevens, ‘Brazil’s New Model of Dispute Settlement for Investment: Return to the Past or Alternative for the Future?’(2018) 19 Journal of World Investment & Trade 475; JP Muniz, KAN Duggal and LAS Peretti, ‘The New Brazilian BIT on Cooperation and Facilitation of Investments: A New Approach in Times of Change’ (2017) 32 ICSIDRev 404; see also C Bellak and M Leibrecht, ‘Do the New Brazilian Agreements on Cooperation and Facilitation of Investment Promote Outward Foreign Direct Investment?’ (2024) 25 Journal of World Investment & Trade 535.
+
+25 World Trade Organisation Agreement on Investment Facilitation for Development (finalised 6 July 2023) (WTO IFDA).
+
+26 The Regional Comprehensive Economic Partnership is a free trade agreement between China, Japan, South Korea, Australia, New Zealand and the ten ASEAN Member States of Brunei, Cambodia, Indonesia, Laos, Malaysia, Myanmar, the Philippines, Singapore, Thailand and Vietnam. See Regional Comprehensive Economic Partnership (adopted 15 November 2020, entered into force 1 January 2022) (RCEP).
+
+27 Protocol to the Agreement Establishing the African Continental Free Trade Area on Investment (adopted 19 February 2023) (AfCFTA Protocol on Investment).
+
+28 Pursuant to Article X:9 of the WTO Agreement, a plurilateral agreement can only be added to Annex 4 and become binding on Member States that have accepted it if consensus has been reached by the Ministerial Conference. However, India, Türkiye and South Africa have objected to the agreement’s inclusion into the WTO legal regime. See O Le Poidevin, ‘WTO Reform Prospects Clouded by Investment Deal Block, Sources Say’ Reuters (24 July 2025) <https://www.reuters.com/business/wto-reform-prospects-clouded-by-investment-deal-block-sources-say-2025-07-23/>.
+
+29 T Voon, ‘Consolidating International Investment Law: The Mega-Regionals as a Pathway towards Multilateral Rules’ (2018) 17 WorldTR 33.
+
+30 The AfCFTA Protocol on Investment (n27) is expected to come into force 30 days after the deposit of the twenty-second instrument of ratification by the State Parties to the Agreement Establishing the African Continental Free Trade Area on Investment.
+
+31 M Moïse Mbengue,‘Africa’s Voice in the Formation, Shaping and Redesign of International Investment Law’ (2019) 34 ICSIDRev 455.
+
+32 Sustainable Investment Facilitation Agreement Between the European Union and the Republic of Angola (adopted 17 November 2023, entered into force 1 September 2024) (EU–Angola SIFA).
+
+33 Australia–Singapore GEA (n12). 2 October 2019 Binding (expected); regional economic Canada-Mercosur Free Trade Agreement 9 March 2018 Binding (expected); last round held in 2019; Transatlantic Trade and Investment Partnership (TTIP) 8 July 2013 Binding (expected); comprehensive economic China-Gulf Cooperation Council (GCC) Free Trade Agreement 23 April 2005 Binding (expected); regional FTA Agreement Name Negotiation EU-India Investment Protection Agreement 17 June 2022 Binding (expected); Bilateral investment agreementInvestment
+
+35 H Wang, ‘Selective Reshaping: China’s Paradigm Shift in International Economic Governance’ (2020) 23 JIEL 583; see also KP Sauvant and MD Nolan, ‘China’s Outward Foreign Direct Investment and International Investment Law’ (2015) 18 JIEL 893.
+
+36 Treaty between the Federal Republic of Germany and Pakistan for the Promotion and Protection of Investments (adopted 25 November 1959, entered into force 28 April 1962) 457 UNTS 23 (replaced by the Agreement between the Islamic Republic of Pakistan and the Federal Republic of Germany on the Encouragement and Reciprocal Protection of Investments (adopted 1 December 2009)).
+
+37 KF Gómez and C Titi, ‘Special Issue: The Latin American Challenge to the Current System of Investor-State Dispute Settlement: An Introduction’ (2016) 17 Journal of World Investment & Trade 511.
+
+38 Brazil–Mozambique CIFA (n21) art 5: Focal Points (ombudsmen).
+
+39 ibid art 13: Transparency.
+
+40 ibid arts 15(1), 15(2), 15(6): Prevention and Resolution of Disputes.
+
+41 See, however, Bellak and Leibrecht (n24). The authors empirically tested the Brazil–Mexico CIFA (adopted 26 May 2015; entered into force 7 October 2018) and concluded that the absence of ISDS likely limits the agreement’s effectiveness in promoting outward FDI. They argued that while the CIFAs offered novel procedural features, such as focal points and joint committees, these were insufficient substitutes for enforceable dispute resolution provisions.
+
+42 ASEAN IFF (n19) art 1: Transparency of Measures and Information; art 2: Streamlining and Speeding Up Administrative Procedures and Requirements.
+
+43 E Gabor and KP Sauvant, ‘Facilitating Sustainable FDI for Sustainable Development in a WTO Investment Facilitation Framework: Four Concrete Proposals’ (2021) 55 Journal of World Trade 261.
+
+44 WTO IFDA (n25) art 8: Single Information Portal.
+
+45 ibid art 9: No Fees Imposed for Access to Information.
+
+46 ibid arts 35.1–35.3, 35.5: Provision of Assistance and Support for Capacity Building.
+
+47 AfCFTA Protocol on Investment (n27) art 7(3): Investment Facilitation.
+
+48 ibid art 8(1): Incentives for Sustainable Investments.
+
+49 ibid art 7(4): Investment Facilitation.
+
+50 EU–Angola SIFA (n32) art 30(3): Multilateral Labour Standards and Agreements: ‘In accordance with their commitment to enhance the contribution of investment to the goal of sustainable development, including its labour aspects, each Party shall promote investment policies which advance the objectives of the Decent Work Agenda, in accordance with the 2008 ILO Declaration on Social Justice for a Fair Globalisation, and the ILO Centenary Declaration for the Future of Work, adopted at Geneva on 21 June 2019 by the International Labour Conference’; art 31(3): Multilateral Environmental Governance and Agreements: ‘The Parties shall work together to strengthen their cooperation on investment-related aspects of environmental policies and measures, bilaterally, regionally and in international fora, as appropriate, including in the United Nations High-level Political Forum for Sustainable Development, UNEP, UNEA, MEAs, or the World Trade Organisation.’
+
+51 ibid art 42(1): Technical Assistance and Capacity-building for Investment Facilitation.
+
+52 MD Brauch, ‘Can Existing International Agreements on“Investment Facilitation” Advance Sustainable Development, Climate Action, and Human Rights?’ (Columbia FDI Perspectives, 30 November 2023) <ccsi.columbia.edu/news/investment-facilitation-wto-sustainable-development-climate-energy-transition>.
+
+53 UNCTAD, ‘World Investment Report’ (December 2015) 121 <https://unctad.org/system/files/official-document/wir2015ch4_en.pdf>.
+
+54 KP Sauvant and Mann Howard, ‘Making FDI More Sustainable: Towards an Indicative List of FDI Sustainability Characteristics’(2019) 20 Journal of World Investment & Trade 916; A Berger et al,‘Facilitating Sustainable Investment to Build Back Better’ (2021) 55 Journal of World Trade 881, 883.
+
+55 See, e.g. WTO IFDA (n25) sections II, V, art 39.6; Brazil–Angola CIFA (n22) arts 4(4), 5–7; UNGA Res 70/1 (25 September 2015) UN Doc A/RES/70/1, 25, 26.
+
+56 Brazil–Mozambique CIFA (n21).
+
+57 WTO IFDA (n25) art 8(1).
+
+58 Brazil’s Standard CIFA (2015), art 18(4).
+
+59 AfCFTA Protocol on Investment (n27) art 6.
+
+60 TA Huikuri, ‘Constraints and Incentives in the Investment Regime: How Bargaining Power Shapes BIT Reform’ (2023) 18 IOLR 361, 368–69.
+
+61 AfCFTA Protocol on Investment (n27) art 29: Human Resources Development.
+
+62 WTO IFDA (n25) art 35.2: Provision of Assistance and Support for Capacity Building.
+
+63 UNCTAD, ‘Global Action Menu for Investment Facilitation’ (UNCTAD, May 2017) 12 <https://investmentpolicy.unctad.org/uploaded-files/document/Action%20Menu%2023-05-2017_7pm_print.pdf>.
+
+64 N Bernasconi-Osterwalder and MD Brauch, ‘Comparative Commentary to Brazil’s Cooperation and Investment Facilitation Agreements (CIFAs) with Mozambique, Angola, Mexico, and Malawi’ (International Institute for Sustainable Development, September 2015) <https://www.iisd.org/system/files/publications/commentary-brazil-cifas-acfis-mozambique-angola-mexico-malawi.pdf>. See generally Vidigal and Stevens (n24).
+
+65 D Wei and H Ning, ‘Brazilian CIFAs: A Policy Shift from Investment Protection and Liberalization to Investment Facilitation’(2022) 19 Manchester Journal of International Economic Law 65, 77; F Vaz Pinto and G Granadeiro (Morais Leitão), ‘The Sustainable Investment Facilitation Agreement between the EU and Angola: A New Model for Investment Agreements?’ (Kluwer Arbitration Blog, 23 September 2024) <https://arbitrationblog.kluwerarbitration.com/2024/09/23/the-sustainable-investment-facilitation-agreement-between-the-eu-and-angola-a-new-model-for-investment-agreements/>.
+
+66 WTO IFDA (n25) art 6.1.
+
+67 ibid art 7.1.
+
+68 ibid art 10.3.
+
+69 Brazil–Angola CIFA (n22) art 6(1).
+
+70 RCEP (n26) arts 10.16, 10.17(1), 10.17(4).
+
+71 ibid art 10.17(1)–(3).
+
+72 ibid arts 10.17(1)(c), 17.3.
+
+73 Free Trade Agreement between the Government of the People’s Republic of China and the Government of the Republic of Ecuador (adopted 11 May 2023, entered into force 1 May 2024) (China–Ecuador FTA).
+
+74 ibid art 12.2(1): Publication.
+
+75 WTO IFDA (n25) art 8.1.
+
+76 ASEAN IFF (n19) art 4.2: Single Digital Platform: ‘Encourage the establishment or maintenance of a single digital platform for the submission of all documents required by the agencies or regulatory bodies involved in the admission, establishment, acquisition and expansion of investments.’
+
+77 WTO IFDA (n25) art 15.
+
+78 Brazil–Mozambique CIFA (n21) annex I, para 3: Environmental Legislation and Technical Regulations: ‘i. Subject to the domestic legislation, the Parties shall make more expeditious, transparent and agile procedures for issuing documents, licenses and related certificates necessary for the prompt establishment and maintenance of the investments of the Parties. ii. Any consultation of the Parties, and also their economic agents and investors in the commercial register, technical requirements and environmental standards receive diligent and timely treatment of the other Party.’
+
+79 WTO IFDA (n25) art 18.
+
+80 EU–Angola SIFA (n32) art 16(a).
+
+81 ibid art 9.1.
+
+82 See, e.g. ibid art 10.8.
+
+83 WTO IFDA (n25) art 22.
+
+84 Brazil–Malawi CIFA (n23) art 4(4).
+
+85 RCEP (n26) art 10.17(2).
+
+86 China–Ecuador FTA (n73) art 9.2(1)(e).
+
+87 F Hees, P Mendonça Cavalcante and P Paranhos, ‘The Cooperation and Facilitation Investment Agreement (CFIA) in the Context of the Discussions on the Reform of the ISDS System’ (South Centre Investment Policy Brief No 11, 2018) 3 <https://www.southcentre.int/wp-content/uploads/2018/04/IPB11_The-Cooperation-and-Facilitation-Investment-Agreement-CFIA-in-the-context-of-the-discussions-on-the-reform-of-the-ISDS-system_EN.pdf>5.
+
+88 Brazil–Angola CIFA (n22) art 15.
+
+89 EU–Angola SIFA (n32) art 44(1)(c).
+
+90 AfCFTA Protocol on Investment (n27) art 46.
+
+91 ibid arts 2, 41.
+
+92 WTO IFDA (n25) art 22.
+
+93 ibid art 39.9.
+
+94 RCEP (n26) art 19.7(1).
+
+95 See WTO IFDA (n25) arts 35.3, 35.5, 36.
+
+96 Brazil–Mozambique CIFA (n21) annex I, para 4.
+
+97 AfCFTA Protocol on Investment (n27) art 43.
+
+98 EU–Angola SIFA (n32) art 42.
+
+99 WTO IFDA (n25) arts 37, 38.
+
+100 AfCFTA Protocol on Investment (n27) art 8(1).
+
+101 Australia–Singapore GEA (n12) arts 9(c)(iv)–(viii).
+
+102 Brazil–Angola CIFA (n22) art 10.
+
+103 China–Ecuador FTA (n73) art 9.3.
+
+104 See, e.g. Tang (n5) 649–50.
+
+105 Pauwelyn (n9). Pauwelyn’s contention that an overly centralised formal structure may hinder innovation corresponds with the more flexible orientation of current IF instruments. Brazil’s CIFAs illustrate this orientation by emphasising dispute prevention and institutional collaboration in place of conventional ISDS mechanisms. This model reflects an effort to encourage foreign investment without relying on adversarial legal procedures. The Brazilian approach also aligns with critiques put forward by scholars associated with Third World Approaches to International Law, who have drawn attention to longstanding asymmetries within international legal systems that tend to privilege developed States. Through its focus on cooperation and domestic policy objectives, the CIFA framework departs from earlier protectionist models that frequently disadvantaged developing countries. The evolution of IF in this context points to a broader trend in IEL, as States outside the traditional centres of power increasingly assert influence over the terms of global investment governance.
+
+106 Van Aaken (n4).
+
+107 PL Hsieh, ‘New Investment Rulemaking in Asia: Between Regionalism and Domestication’ (2023) 22 WorldTR 173.
+
+108 Chaisse and Dimitropoulos (n4).
+
+109 See also Gabor and Sauvant (n43). The authors also discuss sustainable FDI within the context of investment facilitation and offer several proposals.
+
+110 WTO IFDA (n25) art 8.1: Single Information Portal.
+
+111 ibid art 13: Reasonable, Objective and Impartial Administration of Measures.
+
+112 AfCFTA Protocol on Investment (n27) art 42(4).
+
+113 EU–Angola SIFA (n32) art 42.
+
+114 ibid arts 42(3)–(4).
+
+115 See, e.g. WTO IFDA (n25) arts 27.1–27.4.
+
+116 ibid art 39.6.
+
+117 AfCFTA Protocol on Investment (n27) arts 42(3)–(4), 43.
+
+118 A Kawharu, ‘Punctuated Equilibrium: The Potential Role of FTA Trade Commissions in the Evolution of International Investment Law’ (2017) 20 JIEL 87.
+
+119 See, e.g. Brazil–Mozambique CIFA (n21) arts 9, 11 (prohibition against expropriation, national treatment and most-favoured-nation standards); EU–Angola SIFA (n32) art 4 (Most Favoured Nation standard).
+
+120 See, e.g. Agreement between the Government of Canada and the Government of the Republic of Moldova for the Promotion and Protection of Investments (adopted 12 June 2018, entered into force 23 August 2019) art 17.
+
+121 See, e.g. AfCFTA Protocol on Investment (n27) arts 13, 15, 20; RCEP (n26) art 10.15.
+
+122 See, e.g. Brazil–Mozambique CIFA (n21).
+
+123 WTO IFDA (n25); China–Ecuador FTA (n73); Australia–Singapore GEA (n12).
+
+124 ASEAN, Investment Facilitation Digital Monitor <https://asean.investmentfacilitation.org/>.
+
+125 European Commission ‘Proposal for a Council Decision on the position to be taken on behalf of the European Union within the Committee on Investment Facilitation established by the Sustainable Investment Facilitation Agreement between the European Union and the Republic of Angola as regards the adoption of the Rules of Procedure of the Committee on Investment Facilitation’ (25 April 2025) COM/2025/169 final.
+
+126 Framework Agreement on Facilitation of Cross-Border Paperless Trade in Asia and the Pacific (adopted 19 May 2016, entered into force 20 February 2021) 3377 UNTS, arts 6–9, 11–15, 17.
+
+127 See Intergovernmental Negotiating Committee on the United Nations Framework Convention on International Tax Cooperation, ‘Report of the Intergovernmental Negotiating Committee on the United Nations Framework Convention on International Tax Cooperation on Its Organizational Session (3– 6 February 2025)’ (17 February 2025) UN Doc A/AC.298/3, noting that the prevention of tax disputes would be the focus of the draft United Nations Framework Convention on International Tax Cooperation’s Protocol II.
+
+128 Agreement between the United States of America and Ukraine on the Establishment of a United States–Ukraine Reconstruction Investment Fund (adopted 30 April 2025, entered into force 23 May 2025) arts III–IX.
+
+129 Implementing Agreement to the Paris Agreement between the Swiss Confederation and the Republic of Peru (adopted 20 October 2020, entered into force 1 August 2021) arts 3–12, 18.

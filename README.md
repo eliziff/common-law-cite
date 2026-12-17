@@ -6,11 +6,13 @@ It finds citations, classifies them, parses their parts, groups parallel
 citations, resolves short forms, `supra`, `ibid`/`Id.` and case-name
 references, gives each authority a stable identity key, formats citations across
 citation guides (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`), links
-them to public sources (CanLII, Justice Laws, Find Case Law, legislation.gov.uk,
-AustLII, NZLII, SAFLII, HKLII, CourtListener) and annotates text or HTML.
+them to public sources (CanLII, Justice Laws, CourtListener, Find Case Law,
+legislation.gov.uk, BAILII, Irish Statute Book, AustLII, NZLII,
+legislation.govt.nz, SAFLII, HKLII, eLitigation, PacLII, EUR-Lex) and annotates
+text or HTML.
 
-`common-law-cite` covers 16 common-law and international jurisdictions out of the box
-(`au`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `my`, `ng`, `nz`, `ph`, `sg`, `uk`, `us`, `za`)
+`common-law-cite` covers 23 common-law, mixed, and international jurisdictions out of the box
+(`au`, `bd`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `lk`, `mw`, `my`, `ng`, `nir`, `nz`, `ph`, `sct`, `sg`, `tz`, `uk`, `us`, `vu`, `za`)
 with separate detection and resolution safety tiers (`safest`, `safe`, `moderate`, `aggressive`)
 and bindings for Rust, Python (abi3), WebAssembly/JS, and CLI.
 
@@ -20,38 +22,45 @@ and bindings for Rust, Python (abi3), WebAssembly/JS, and CLI.
 
 Measured single-threaded on openly licensed legal documents (full extract + resolve).
 
-### All 16 jurisdictions (`1,024` public docs, `52.4 MB`)
+### All 23 jurisdictions (`1,257` public docs, `63.9 MB`)
 
 | | Result |
 |---|---:|
-| **Speed** | **197 docs/s** (`10.1 MB/s`) |
-| **Full case citations found** | **85.4%** |
-| **Formal legislation citations found** | **74.7%** |
-| **Short-form linking accuracy** (`ibid`, `Id.`, `supra`, short names, when linked) | **98.5%** (`19,861` right, `301` wrong) |
-| **Detected short forms left unlinked** | **51.5%** (`48.5%` linked) |
-| **Parallel & repeated citations grouped to one authority** | **82.2%** |
+| **Speed** | **201 docs/s** (`10.2 MB/s`) |
+| **Full case citations found** | **90.5%** |
+| **Formal legislation citations found** | **86.3%** |
+| **Short-form linking accuracy** (`ibid`, `Id.`, `supra`, short names, when linked) | **98.5%** (`26,054` right, `387` wrong) |
+| **Detected short forms left unlinked** | **45.8%** (`54.2%` linked) |
+| **Parallel & repeated citations grouped to one authority** | **89.6%** |
 
 <details>
-<summary>Per-jurisdiction breakdown (64 public docs each)</summary>
+<summary>Per-jurisdiction breakdown (32–64 public docs each)</summary>
 
-| Jurisdiction | Full case citations | Formal legislation | Linking accuracy | Left unlinked | Parallel & authority grouping |
-|---|---:|---:|---:|---:|---:|
-| Australia (`au`) | 91.4% | 60.8% | 99.1% | 55.0% | 86.6% |
-| Canada (`ca`) | 94.4% | 84.5% | 98.9% | 39.6% | 83.1% |
-| Caribbean (`carib`) | 81.1% | 78.4% | 95.0% | 61.5% | 83.7% |
-| Hong Kong (`hk`) | 85.7% | 85.1% | 99.7% | 47.2% | 84.1% |
-| Ireland (`ie`) | 87.8% | 83.5% | 96.9% | 59.1% | 89.0% |
-| India (`in`) | 79.3% | 62.7% | 99.2% | 59.0% | 92.4% |
-| International (`int`) | 81.1% | 51.7% | 98.2% | 62.8% | 86.1% |
-| Kenya (`ke`) | 72.7% | 68.9% | 99.3% | 62.5% | 71.1% |
-| Malaysia (`my`) | 89.0% | 65.9% | 99.0% | 53.3% | 80.5% |
-| Nigeria (`ng`) | 75.0% | 77.0% | 97.0% | 63.2% | 67.2% |
-| New Zealand (`nz`) | 84.5% | 77.4% | 98.5% | 39.2% | 94.3% |
-| Philippines (`ph`) | 83.5% | 63.9% | 96.5% | 56.1% | 52.7% |
-| Singapore (`sg`) | 86.1% | 68.6% | 98.8% | 54.2% | 74.2% |
-| United Kingdom (`uk`) | 86.8% | 67.0% | 98.8% | 46.7% | 85.7% |
-| United States (`us`) | 93.3% | 91.4% | 97.8% | 31.7% | 82.0% |
-| South Africa (`za`) | 88.7% | 81.6% | 99.7% | 51.6% | 85.0% |
+| Jurisdiction | Docs | Full case citations | Formal legislation | Linking accuracy | Left unlinked | Parallel & authority grouping |
+|---|---:|---:|---:|---:|---:|---:|
+| Australia (`au`) | 64 | 96.4% | 87.1% | 99.5% | 41.3% | 95.9% |
+| Bangladesh (`bd`) | 33 | 90.2% | 90.9% | 99.8% | 49.6% | 92.3% |
+| Canada (`ca`) | 64 | 96.8% | 87.4% | 99.1% | 36.5% | 93.3% |
+| Caribbean (`carib`) | 64 | 84.8% | 89.3% | 96.1% | 55.3% | 88.9% |
+| Hong Kong (`hk`) | 64 | 89.9% | 94.1% | 99.8% | 36.8% | 92.8% |
+| Ireland (`ie`) | 64 | 90.2% | 94.2% | 97.6% | 51.3% | 90.7% |
+| India (`in`) | 64 | 87.4% | 86.8% | 98.8% | 52.5% | 94.8% |
+| International (`int`) | 64 | 92.4% | 74.1% | 98.7% | 48.4% | 88.1% |
+| Kenya (`ke`) | 64 | 80.5% | 76.0% | 98.8% | 54.4% | 86.6% |
+| Sri Lanka (`lk`) | 34 | 85.8% | 96.0% | 100.0% | 52.5% | 86.3% |
+| Malawi (`mw`) | 33 | 88.5% | 86.4% | 95.9% | 61.0% | 86.2% |
+| Malaysia (`my`) | 64 | 93.6% | 83.3% | 98.9% | 42.3% | 86.8% |
+| Nigeria (`ng`) | 64 | 88.4% | 80.8% | 97.0% | 54.8% | 75.7% |
+| Northern Ireland (`nir`) | 33 | 92.9% | 68.9% | 98.3% | 60.3% | 96.0% |
+| New Zealand (`nz`) | 64 | 88.6% | 78.7% | 98.2% | 34.6% | 95.9% |
+| Philippines (`ph`) | 64 | 87.6% | 80.6% | 96.3% | 50.6% | 89.3% |
+| Scotland (`sct`) | 32 | 91.1% | 96.0% | 98.5% | 57.6% | 96.2% |
+| Singapore (`sg`) | 64 | 89.0% | 86.5% | 98.7% | 50.1% | 93.0% |
+| Tanzania (`tz`) | 34 | 89.0% | 95.0% | 98.7% | 49.8% | 87.4% |
+| United Kingdom (`uk`) | 64 | 90.2% | 69.6% | 98.9% | 38.6% | 89.5% |
+| United States (`us`) | 64 | 94.8% | 93.6% | 97.8% | 28.9% | 82.3% |
+| Vanuatu (`vu`) | 34 | 95.1% | 91.6% | 98.7% | 52.8% | 78.8% |
+| South Africa (`za`) | 64 | 90.6% | 87.8% | 99.4% | 43.8% | 90.4% |
 
 </details>
 
@@ -59,13 +68,13 @@ Measured single-threaded on openly licensed legal documents (full extract + reso
 
 | | `common-law-cite` | `eyecite` 2.7.8 |
 |---|---:|---:|
-| **Speed** | **195 docs/s** (`7.76 MB/s`, **46× faster**) | 4.3 docs/s (`0.17 MB/s`) |
-| **Full case citations found** | **93.3%** | 89.0% |
-| **Statute & code citations found** (e.g. `42 U.S.C. § 1983`) | **91.4%** | 76.1% |
-| **All legislation mentions** (incl. titled Acts, rules, sections) | **61.8%** | 33.4% |
-| **Journal articles found** (full cites) | **70.4%** | 20.6% |
-| **Short-form linking accuracy** (when linked) | **97.8%** (`1,610` right, `37` wrong) | 88.6% (`720` right, `93` wrong) |
-| **Detected short forms left unlinked** | **31.7%** (`68.3%` linked) | 49.6% (`50.4%` linked) |
+| **Speed** | **181 docs/s** (`7.22 MB/s`, **42× faster**) | 4.3 docs/s (`0.17 MB/s`) |
+| **Full case citations found** | **94.8%** | 90.0% |
+| **Statute & code citations found** (e.g. `42 U.S.C. § 1983`) | **93.6%** | 84.4% |
+| **All legislation mentions** (incl. titled Acts, rules, sections) | **62.8%** | 33.5% |
+| **Journal articles found** (full cites) | **70.7%** | 20.6% |
+| **Short-form linking accuracy** (when linked) | **97.8%** (`1,706` right, `39` wrong) | 88.6% (`720` right, `93` wrong) |
+| **Detected short forms left unlinked** | **28.9%** (`71.1%` linked) | 49.6% (`50.4%` linked) |
 
 Reproduce with `gold-packets score`, [`tools/eyecite-gold.py`](tools/eyecite-gold.py), and `bench_speed`.
 
@@ -315,7 +324,7 @@ The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs
 
 ## Public benchmark
 
-[`benchmarks/public/`](benchmarks/public/) contains **3,839 openly licensed, born-digital legal documents** across 16 jurisdictions (`476` currently annotated in `gold/version3`, expanding toward 64 per jurisdiction). Upstream provenance, source attributions, and per-document open licenses (public domain / statutory judgment exclusions, OGL v3.0, EU Open Data, `CC BY 4.0`, and disclosed `CC BY-SA 4.0`) are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per row in `benchmarks/public/manifests/*.jsonl`. Restricted-license documents (such as TNA Open Justice Licence or `CC BY-NC`/`ND` items) are excluded from the public repository and kept only in gitignored local storage for internal testing. Candidate manifests (`128` docs each) for 7 additional common-law and mixed jurisdictions (`sct`, `nir`, `lk`, `tz`, `mw`, `vu`, `bd`) are tracked separately in [`benchmarks/public/manifests-expansion/`](benchmarks/public/manifests-expansion/).
+[`benchmarks/public/`](benchmarks/public/) contains **4,122 openly licensed, born-digital legal documents** across 23 jurisdictions (`1,257` annotated in `gold/version3`: 64 each across the 16 core jurisdictions and 32–34 each across `bd`, `lk`, `mw`, `nir`, `sct`, `tz`, `vu`). Upstream provenance, source attributions, and per-document open licenses (public domain / statutory judgment exclusions, OGL v3.0, EU Open Data, `CC BY 4.0`, and disclosed `CC BY-SA 4.0`) are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per row in `benchmarks/public/manifests/*.jsonl`. Restricted-license documents (such as TNA Open Justice Licence or `CC BY-NC`/`ND` items) are excluded from the public repository and kept only in gitignored local storage for internal testing. Candidate expansion manifests (`128` docs each) are tracked in [`benchmarks/public/manifests-expansion/`](benchmarks/public/manifests-expansion/).
 
 ## License
 

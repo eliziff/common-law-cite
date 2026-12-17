@@ -130,6 +130,9 @@ pub(crate) struct ScoreArgs {
     /// Print top FPs, missed mentions, and wrong resolutions to stderr
     #[arg(long)]
     pub(crate) dump_errors: bool,
+    /// Write all missed full case and formal legislation citations as JSONL
+    #[arg(long)]
+    pub(crate) dump_misses: Option<PathBuf>,
     /// Pass each manifest row's jurisdiction as `jurisdiction_priority`
     #[arg(long)]
     pub(crate) scoped: bool,

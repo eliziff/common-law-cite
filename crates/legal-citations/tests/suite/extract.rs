@@ -1556,6 +1556,62 @@ fn round39_parallel_clustering_and_dated_instruments() {
     assert!(cites.iter().any(|c| c.span.text.contains("22-cv-1461")), "judge-initial federal docket: {cites:#?}");
 }
 
+#[test]
+fn merge_anchors_dockets_compact_reporters_and_formal_legislation() {
+    let text = concat!(
+        "Mic Tanzania Ltd v. Albert P. Milanzi (Civil Appeal No. 16 of 2022) [2022] TZCA 3040. ",
+        "Modibbo v. Usman & Ors (2019) LPELR-59096(SC) and Oladapo v. Kalejaye (2023) 14 NWLR (Pt. 1903) 153. ",
+        "See [2016] 15 NWLR (part. 1535) 177; [2015]1 N.W.L.R. (Part 1441) Page 570; [1990] All NLR,341; ",
+        "31BLD (AD) 1; VII ADC (2010) 835; PLD 1963 Dacca 669; (2000) 1WLR 257; 151A.2d 476; ",
+        "Natal Joint Municipal Pension Fund v Endumeni Municipality2012 (4) SA 593 (SCA). ",
+        "Also Suit No. NICN/ABJ/144/2018; HC Auckland, CIV 2010-404-006582; Case 52/09; BB 2002 CA 20 (CARILAW). ",
+        "Legislation: Executive Order (E.O.) No. 55; Batas Pambansa Blg. 129; S.I. 691/2011; ",
+        "Loi sur l'assurance maladie (chapitre A-29); Penal Code R.E 2002; Wet op Kwelsugtige Gedinge 3 van 1956; ",
+        "Income Tax Amendment Act (No. 34 of 2005); Revised Statutes of Alberta 2000 Chapter A-20; ",
+        "G. L. c. 93A; (2013/C 175/01); 27531 UNTS 1577; NZTS 1978, No 19; (1843) 6 & 7 Vict 82."
+    );
+    let cites = cite(text);
+    for expected in [
+        "Civil Appeal No. 16 of 2022",
+        "[2022] TZCA 3040",
+        "(2019) LPELR-59096(SC)",
+        "(2023) 14 NWLR (Pt. 1903) 153",
+        "[2016] 15 NWLR (part. 1535) 177",
+        "[2015]1 N.W.L.R. (Part 1441) Page 570",
+        "[1990] All NLR,341",
+        "31BLD (AD) 1",
+        "VII ADC (2010) 835",
+        "PLD 1963 Dacca 669",
+        "(2000) 1WLR 257",
+        "151A.2d 476",
+        "2012 (4) SA 593 (SCA)",
+        "Suit No. NICN/ABJ/144/2018",
+        "HC Auckland, CIV 2010-404-006582",
+        "Case 52/09",
+        "BB 2002 CA 20 (CARILAW)",
+        "Executive Order (E.O.) No. 55",
+        "Batas Pambansa Blg. 129",
+        "S.I. 691/2011",
+        "chapitre A-29",
+        "R.E 2002",
+        "3 van 1956",
+        "No. 34 of 2005",
+        "Revised Statutes of Alberta 2000 Chapter A-20",
+        "G. L. c. 93A",
+        "(2013/C 175/01)",
+        "27531 UNTS 1577",
+        "NZTS 1978, No 19",
+        "6 & 7 Vict 82",
+    ] {
+        assert!(
+            cites.iter().any(|c| c.span.text.contains(expected)),
+            "missing `{expected}` in {cites:#?}"
+        );
+    }
+    let unts = cites.iter().find(|c| c.span.text.contains("27531 UNTS 1577")).expect("UNTS");
+    assert_eq!(unts.authority, Authority::Treaty);
+}
+
 
 
 

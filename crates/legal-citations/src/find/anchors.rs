@@ -256,10 +256,8 @@ fn merge_anchors(text: &str, scopes: &[usize], mut cores: Vec<Anchor>, form_matc
     for hit in &mut cores {
         while let Some(previous) = boundaries.next_if(|a| a.span.end <= hit.span.start) {
             any_end = previous.span.end;
-            if matches!(previous.family, Some((Authority::Statute | Authority::Book, _)
-                | (_, "neutral_grammar" | "database_grammar" | "article_grammar" | "online_grammar"
-                    | "za_reports_grammar" | "ng_part_reports_grammar" | "in_reports_grammar"
-                    | "ke_case_grammar" | "carib_case_grammar"))) {
+            if matches!(previous.family, Some((Authority::Case | Authority::Statute | Authority::Regulation | Authority::Treaty | Authority::Book, _)
+                | (_, "article_grammar" | "online_grammar"))) {
                 style_end = any_end;
             }
         }

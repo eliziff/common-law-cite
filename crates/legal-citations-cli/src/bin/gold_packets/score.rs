@@ -566,10 +566,13 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
             counts[0] += 1;
             counts[1] += usize::from(pair.is_some());
             ov_by_type.entry(ty.clone()).or_default().add(hit);
-            if m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+            if m.role == MentionRole::Src
+                && m.source_role != Some(SourceRole::NameOnly)
+                && (ty != "case" || m.cite.is_some())
+            {
                 ov_full_by_type.entry(ty.clone()).or_default().add(hit);
             }
-            if m.cite.is_some() {
+            if m.role == MentionRole::Src && m.cite.is_some() {
                 ov_cited_by_type.entry(ty).or_default().add(hit);
             }
         }
@@ -738,13 +741,16 @@ fn score_doc_set(
                 .entry(auth_type_key.to_owned())
                 .or_default()
                 .add(ov_hit);
-            if m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+            if m.role == MentionRole::Src
+                && m.source_role != Some(SourceRole::NameOnly)
+                && (auth_type_key != "case" || m.cite.is_some())
+            {
                 ov_full_by_type
                     .entry(auth_type_key.to_owned())
                     .or_default()
                     .add(ov_hit);
             }
-            if m.cite.is_some() {
+            if m.role == MentionRole::Src && m.cite.is_some() {
                 ov_cited_by_type
                     .entry(auth_type_key.to_owned())
                     .or_default()
@@ -1115,7 +1121,11 @@ fn dump_error_samples(docs: &[DocGold], preds_by_doc: &HashMap<String, ExtractRe
                 let has_ov = all_preds.iter().any(|p| {
                     m.fields().into_iter().flatten().any(|g| p.span.start < g.end && g.start < p.span.end)
                 });
-                if !has_ov && m.role == MentionRole::Src && m.source_role != Some(SourceRole::NameOnly) {
+                if !has_ov
+                    && m.role == MentionRole::Src
+                    && m.source_role != Some(SourceRole::NameOnly)
+                    && (ty != "case" || m.cite.is_some())
+                {
                     if ty == "case" && missed_full_case.len() < 25
                         && !missed_full_case.iter().any(|s| s.starts_with(&doc_gold.doc))
                     {
@@ -1341,6 +1351,49 @@ fn parse_tier(raw: &str, flag: &str) -> Result<legal_citations::Tier, String> {
     }
 }
 
+fn dump_all_misses(
+    path: &Path,
+    docs: &[DocGold],
+    preds_by_doc: &HashMap<String, ExtractResponse>,
+    meta_by_doc: &HashMap<String, ManifestRow>,
+) -> Result<(), String> {
+    use std::io::Write;
+    let file = std::fs::File::create(path).map_err(|e| format!("create {}: {e}", path.display()))?;
+    let mut out = std::io::BufWriter::new(file);
+    for doc_gold in docs {
+        let Some(response) = preds_by_doc.get(&doc_gold.doc) else { continue };
+        let jur = meta_by_doc.get(&doc_gold.doc).map_or("", |m| m.jurisdiction.as_str());
+        let preds = &response.citations;
+        let ov_hits = overlap_hits(&doc_gold.mentions, preds);
+        for ((_, m), hit) in occurrences(&doc_gold.mentions).zip(ov_hits) {
+            if hit { continue; }
+            let ty = authority_type_label(doc_gold, m);
+            let is_full_case = ty == "case"
+                && m.role == MentionRole::Src
+                && m.source_role != Some(SourceRole::NameOnly)
+                && m.cite.is_some();
+            let is_formal_leg = ty == "leg" && m.role == MentionRole::Src && m.cite.is_some();
+            if !is_full_case && !is_formal_leg { continue; }
+            let row = serde_json::json!({
+                "doc": doc_gold.doc,
+                "jur": jur,
+                "ty": ty,
+                "role": format!("{:?}", m.role),
+                "name": m.name.as_ref().map_or("", |s| s.text.as_str()),
+                "cite": m.cite.as_ref().map_or("", |s| s.text.as_str()),
+                "pin": m.pin.as_ref().map_or("", |s| s.text.as_str()),
+                "cite_start": m.cite.as_ref().map(|s| s.start),
+                "cite_end": m.cite.as_ref().map(|s| s.end),
+                "name_start": m.name.as_ref().map(|s| s.start),
+                "name_end": m.name.as_ref().map(|s| s.end),
+            });
+            writeln!(out, "{row}").map_err(|e| format!("write {}: {e}", path.display()))?;
+        }
+    }
+    out.flush().map_err(|e| format!("flush {}: {e}", path.display()))?;
+    Ok(())
+}
+
 pub(super) fn run(args: ScoreArgs) -> Result<bool, String> {
     let gold_path: &Path = &args.gold;
     let manifest_path: &Path = &args.manifest;
@@ -1478,6 +1531,9 @@ pub(super) fn run(args: ScoreArgs) -> Result<bool, String> {
     }
     if args.dump_errors {
         dump_error_samples(&docs, &preds_by_doc);
+    }
+    if let Some(miss_path) = &args.dump_misses {
+        dump_all_misses(miss_path, &docs, &preds_by_doc, &meta_by_doc)?;
     }
 
     let mut report = score_doc_set(

@@ -11,6 +11,7 @@ const CARD = "rounded-xl border border-gray-300 bg-white p-4 shadow-sm sm:p-5";
 const JURISDICTIONS = [
   ["", "Automatic"],
   ["au", "Australia"],
+  ["bd", "Bangladesh"],
   ["ca", "Canada"],
   ["carib", "Caribbean"],
   ["hk", "Hong Kong"],
@@ -18,14 +19,20 @@ const JURISDICTIONS = [
   ["int", "International"],
   ["ie", "Ireland"],
   ["ke", "Kenya"],
+  ["mw", "Malawi"],
   ["my", "Malaysia"],
   ["nz", "New Zealand"],
   ["ng", "Nigeria"],
+  ["uk-ni", "Northern Ireland"],
   ["ph", "Philippines"],
+  ["uk-sc", "Scotland"],
   ["sg", "Singapore"],
   ["za", "South Africa"],
+  ["lk", "Sri Lanka"],
+  ["tz", "Tanzania"],
   ["uk", "United Kingdom"],
   ["us", "United States"],
+  ["vu", "Vanuatu"],
 ] as const;
 
 const STYLES = [
@@ -311,8 +318,8 @@ function AuthoritiesDemo() {
                     Canada (CanLII, Justice Laws), US (CourtListener, Cornell LII U.S.C., eCFR), UK,
                     Scotland & Northern Ireland (Find Case Law, legislation.gov.uk, BAILII),
                     Australia (AustLII), New Zealand (NZLII), South Africa (SAFLII), Hong Kong
-                    (HKLII, e-Legislation), Singapore (eLitigation), Ireland (BAILII), and EU
-                    (EUR-Lex).
+                    (HKLII, e-Legislation), Singapore (eLitigation), Ireland (BAILII, Irish Statute
+                    Book), Vanuatu (PacLII), and EU (EUR-Lex).
                   </span>
                   <span className="mt-2 block">
                     Everything runs locally in WebAssembly. No text leaves your browser.

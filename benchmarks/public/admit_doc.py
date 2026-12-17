@@ -38,11 +38,13 @@ YEAR_RE = re.compile(r"^(19|20)\d\d$")
 # Broad cross-jurisdiction legal citation signal counter (fast pre-gate)
 CITE_RE = re.compile(
     r"\b(?:"
-    r"\[\d{4}\]\s+[A-Z]{2,10}\s+\d+"
-    r"|\d+\s+(?:U\.S\.|F\.\d[a-z]*|S\.Ct\.|L\.Ed\.|S\.C\.R\.|D\.L\.R\.|W\.L\.R\.|A\.C\.|Q\.B\.|Ch\.|All\s+E\.R\.|C\.L\.R\.|N\.Z\.L\.R\.|I\.R\.|S\.L\.R\.|M\.L\.J\.|C\.L\.J\.|Phil\.|SCRA|AIR|SCC|KLR|NWLR|BCLR|SA)\s+\d+"
+    r"\[\d{4}\]\s+(?:\d+\s+)?[A-Z][A-Za-z.]{1,12}(?:\s+[A-Z][A-Za-z.]{1,8})?\s+\d+"
+    r"|\d{4}\s+(?:CSIH|CSOH|HCJAC|SAC|SC|SLT|SCLR|SCCR|GWD|JC|NICA|NIQB|NIKB|NICh|NIFam|TZCA|TZHC|MSCA|MWHC|MWSC|VUCA|VUSC|VUMC|SCC|FCA|UKSC|HCA|NZSC|ZACC)\s+\d+"
+    r"|\d+\s+(?:U\.S\.|F\.\d[a-z]*|S\.Ct\.|L\.Ed\.|S\.C\.R\.|D\.L\.R\.|W\.L\.R\.|A\.C\.|Q\.B\.|Ch\.|All\s+E\.R\.|C\.L\.R\.|N\.Z\.L\.R\.|I\.R\.|S\.L\.R\.|M\.L\.J\.|C\.L\.J\.|Phil\.|SCRA|AIR|SCC|KLR|NWLR|BCLR|SA|SLT|SCLR|NI|Sri\s+L\.R\.|N\.L\.R\.|TLR|EA|MLR|DLR|BLD|BLC|SCOB|PLD)\s+\d+"
     r"|\bG\.R\.\s+No\.\s+\d+"
-    r"|\b[A-Z][a-z]+\s+v\.?\s+[A-Z][a-z]+"
-    r"|\b(?:Section|Sec\.|s\.|ss\.|Article|Art\.|Rule|Regulation|Reg\.)\s+\d+"
+    r"|\b[A-Z][a-z]+\s+(?:v|vs)\.?\s+[A-Z][a-z]+"
+    r"|\b(?:Section|Sec\.|s\.|ss\.|Article|Art\.|Rule|Regulation|Reg\.|Order|Cap\.)\s+\d+"
+    r"|\bAct\s+(?:No\.\s+\d+\s+of\s+)?(?:19|20)\d\d"
     r"|\b(?:Id\.|Ibid\.|supra\s+note)"
     r"|\bCase\s+[CT]-\d+/\d+"
     r")\b"
@@ -81,7 +83,7 @@ def _source_key(r: dict) -> str:
     return parts[2].lower() if len(parts) > 2 else "unknown"
 
 
-def admit_document(jur: str, meta: dict, text: str) -> tuple[bool, str]:
+def admit_document(jur: str, meta: dict, text: str, max_per_court_year: int | None = None) -> tuple[bool, str]:
     """Validate and admit one document into manifests/<jur>.jsonl, text/, and corpus.sqlite."""
     bucket = (meta.get("bucket") or "").strip().lower()
     is_j = bucket in J_BUCKETS
@@ -121,7 +123,7 @@ def admit_document(jur: str, meta: dict, text: str) -> tuple[bool, str]:
     if not is_j and sum(1 for r in same_side if _source_key(r) == src) >= MAX_PER_NJ_SRC:
         return False, f"per-source cap reached for {src!r} ({MAX_PER_NJ_SRC})"
 
-    src_year_cap = MAX_PER_COURT_YEAR if is_j else MAX_PER_NJ_SRC_YEAR
+    src_year_cap = (max_per_court_year or MAX_PER_COURT_YEAR) if is_j else MAX_PER_NJ_SRC_YEAR
     if sum(1 for r in same_side if _source_key(r) == src and str(r.get("era") or "").strip() == era) >= src_year_cap:
         return False, f"per-(source, year) cap reached for ({src!r}, {era}) ({src_year_cap})"
 

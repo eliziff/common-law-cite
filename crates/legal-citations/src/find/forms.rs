@@ -439,6 +439,10 @@ pub(super) fn form_anchors(
                 // Most year/court pairs already belong to a numbered neutral citation.
                 "unreported_grammar" => !in_case(start)
                     && case_style_start_above(value, start, floors.paragraph_floor(start)) != start,
+                // A parenthetical `(Petition No. 6 of 2014)` right after a case core is explanatory metadata, not a second case.
+                "commonwealth_docket_grammar" => !(matched.starts_with("Petition ")
+                    && value[..start].ends_with('(')
+                    && case_ranges().previous(start).is_some_and(|e| value[e..start].trim() == "(")),
                 // Philippine Commonwealth Acts (`C.A. No. 650`) do not carry an `of YYYY` docket suffix.
                 "ph_statute_grammar" => !(matched.starts_with("C.A.")
                     && value[hit.end..].trim_start().strip_prefix("of").is_some_and(|rest| {
@@ -826,16 +830,19 @@ pub(super) fn form_anchors(
                 let filtered: Vec<_> = trig_hits[TRIG_ACT_NO].iter().copied().filter(|&(s, end)| {
                     let tail = &bytes[end..(end + 28).min(bytes.len())];
                     if !tail.iter().any(u8::is_ascii_digit) { return false; }
-                    if matches!(bytes[s], b'P' | b'G') && !bytes[s..end].starts_with(b"Proclamation") { return true; }
+                    if matches!(&bytes[s..end], b"President" | b"P.O." | b"P. O." | b"Government Notice" | b" van 19" | b" van 20") { return true; }
                     let mut p = usize::from(tail.first() == Some(&b','));
                     while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    if tail.get(p) == Some(&b'(') { p += 1; }
                     match tail.get(p) {
-                        Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O')) && matches!(tail.get(p + 2), Some(b'.' | b' ' | b'\t' | b'0'..=b'9')),
+                        Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O')) && matches!(tail.get(p + 2), Some(b'.' | b's' | b'S' | b' ' | b'\t' | b'0'..=b'9')),
+                        Some(b'A') => tail.get(p + 1).is_some_and(u8::is_ascii_digit),
                         Some(b) if b.is_ascii_digit() => {
                             let rest = &tail[p + tail[p..].iter().take_while(|c| c.is_ascii_digit()).count()..];
                             rest.first() == Some(&b'/') || (matches!(rest.first(), Some(b' ' | b'\t')) && {
                                 let r = &rest[rest.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
                                 (matches!(r.get(..2), Some(b"of" | b"Of" | b"OF" | b"oF")) && matches!(r.get(2), Some(b' ' | b'\t')))
+                                    || (matches!(r.get(..3), Some(b"van" | b"Van")) && matches!(r.get(3), Some(b' ' | b'\t')))
                                     || (r.len() >= 4 && matches!(&r[..2], b"18" | b"19" | b"20") && r[2].is_ascii_digit() && r[3].is_ascii_digit())
                             })
                         }
@@ -846,7 +853,7 @@ pub(super) fn form_anchors(
                         _ => false,
                     }
                 }).collect();
-                let mut numbered = run_windowed(value, form, to_windows(value, &filtered, 8, 44), &keep);
+                let mut numbered = run_windowed(value, form, to_windows(value, &filtered, 48, 44), &keep);
                 for (hit, groups) in &mut numbered {
                     if let Some((_, number)) = groups.iter().find(|(g, _)| *g == "designation") {
                         if statute_style_start_above(value, number.start, floors.paragraph_floor(hit.start)) < hit.start { hit.start = number.start; }
