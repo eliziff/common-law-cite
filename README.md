@@ -26,41 +26,41 @@ Measured single-threaded on openly licensed legal documents (full extract + reso
 
 | | Result |
 |---|---:|
-| **Speed** | **201 docs/s** (`10.2 MB/s`) |
-| **Full case citations found** | **90.5%** |
-| **Formal legislation citations found** | **86.3%** |
-| **Short-form linking accuracy** (`ibid`, `Id.`, `supra`, short names, when linked) | **98.5%** (`26,054` right, `387` wrong) |
-| **Detected short forms left unlinked** | **45.8%** (`54.2%` linked) |
-| **Parallel & repeated citations grouped to one authority** | **89.6%** |
+| **Speed** | **179 docs/s** (`9.10 MB/s`) |
+| **Full case citations found** | **96.6%** |
+| **Formal legislation citations found** | **96.0%** |
+| **Short-form linking accuracy** (`ibid`, `Id.`, `supra`, short names, when linked) | **98.5%** (`26,268` right, `407` wrong) |
+| **Detected short forms left unlinked** | **45.4%** (`54.6%` linked) |
+| **Parallel & repeated citations grouped to one authority** | **91.0%** |
 
 <details>
 <summary>Per-jurisdiction breakdown (32–64 public docs each)</summary>
 
 | Jurisdiction | Docs | Full case citations | Formal legislation | Linking accuracy | Left unlinked | Parallel & authority grouping |
 |---|---:|---:|---:|---:|---:|---:|
-| Australia (`au`) | 64 | 96.4% | 87.1% | 99.5% | 41.3% | 95.9% |
-| Bangladesh (`bd`) | 33 | 90.2% | 90.9% | 99.8% | 49.6% | 92.3% |
-| Canada (`ca`) | 64 | 96.8% | 87.4% | 99.1% | 36.5% | 93.3% |
-| Caribbean (`carib`) | 64 | 84.8% | 89.3% | 96.1% | 55.3% | 88.9% |
-| Hong Kong (`hk`) | 64 | 89.9% | 94.1% | 99.8% | 36.8% | 92.8% |
-| Ireland (`ie`) | 64 | 90.2% | 94.2% | 97.6% | 51.3% | 90.7% |
-| India (`in`) | 64 | 87.4% | 86.8% | 98.8% | 52.5% | 94.8% |
-| International (`int`) | 64 | 92.4% | 74.1% | 98.7% | 48.4% | 88.1% |
-| Kenya (`ke`) | 64 | 80.5% | 76.0% | 98.8% | 54.4% | 86.6% |
-| Sri Lanka (`lk`) | 34 | 85.8% | 96.0% | 100.0% | 52.5% | 86.3% |
-| Malawi (`mw`) | 33 | 88.5% | 86.4% | 95.9% | 61.0% | 86.2% |
-| Malaysia (`my`) | 64 | 93.6% | 83.3% | 98.9% | 42.3% | 86.8% |
-| Nigeria (`ng`) | 64 | 88.4% | 80.8% | 97.0% | 54.8% | 75.7% |
-| Northern Ireland (`nir`) | 33 | 92.9% | 68.9% | 98.3% | 60.3% | 96.0% |
-| New Zealand (`nz`) | 64 | 88.6% | 78.7% | 98.2% | 34.6% | 95.9% |
-| Philippines (`ph`) | 64 | 87.6% | 80.6% | 96.3% | 50.6% | 89.3% |
-| Scotland (`sct`) | 32 | 91.1% | 96.0% | 98.5% | 57.6% | 96.2% |
-| Singapore (`sg`) | 64 | 89.0% | 86.5% | 98.7% | 50.1% | 93.0% |
-| Tanzania (`tz`) | 34 | 89.0% | 95.0% | 98.7% | 49.8% | 87.4% |
-| United Kingdom (`uk`) | 64 | 90.2% | 69.6% | 98.9% | 38.6% | 89.5% |
-| United States (`us`) | 64 | 94.8% | 93.6% | 97.8% | 28.9% | 82.3% |
-| Vanuatu (`vu`) | 34 | 95.1% | 91.6% | 98.7% | 52.8% | 78.8% |
-| South Africa (`za`) | 64 | 90.6% | 87.8% | 99.4% | 43.8% | 90.4% |
+| Australia (`au`) | 64 | 97.4% | 98.7% | 99.5% | 41.3% | 96.1% |
+| Bangladesh (`bd`) | 33 | 97.8% | 97.3% | 99.8% | 49.7% | 91.9% |
+| Canada (`ca`) | 64 | 98.8% | 96.2% | 98.8% | 36.8% | 95.0% |
+| Caribbean (`carib`) | 64 | 96.8% | 95.8% | 96.2% | 53.2% | 90.0% |
+| Hong Kong (`hk`) | 64 | 98.4% | 98.9% | 99.5% | 36.8% | 93.4% |
+| Ireland (`ie`) | 64 | 97.5% | 97.0% | 97.6% | 51.0% | 90.8% |
+| India (`in`) | 64 | 96.7% | 96.8% | 98.8% | 52.3% | 94.9% |
+| International (`int`) | 64 | 97.3% | 92.1% | 98.8% | 47.6% | 96.7% |
+| Kenya (`ke`) | 64 | 92.9% | 96.3% | 98.8% | 54.2% | 88.9% |
+| Sri Lanka (`lk`) | 34 | 96.9% | 98.0% | 100.0% | 53.5% | 88.0% |
+| Malawi (`mw`) | 33 | 94.1% | 94.7% | 96.1% | 60.7% | 88.5% |
+| Malaysia (`my`) | 64 | 97.9% | 95.6% | 98.8% | 41.2% | 89.3% |
+| Nigeria (`ng`) | 64 | 96.0% | 97.1% | 97.3% | 54.9% | 81.2% |
+| Northern Ireland (`nir`) | 33 | 95.8% | 81.4% | 98.3% | 60.3% | 96.0% |
+| New Zealand (`nz`) | 64 | 97.0% | 85.1% | 98.2% | 34.6% | 95.8% |
+| Philippines (`ph`) | 64 | 96.6% | 96.1% | 96.5% | 50.4% | 90.8% |
+| Scotland (`sct`) | 32 | 95.5% | 98.0% | 98.3% | 57.4% | 96.7% |
+| Singapore (`sg`) | 64 | 95.7% | 94.0% | 98.8% | 48.4% | 96.0% |
+| Tanzania (`tz`) | 34 | 96.5% | 96.6% | 98.7% | 49.8% | 87.6% |
+| United Kingdom (`uk`) | 64 | 94.7% | 87.6% | 98.5% | 38.2% | 91.7% |
+| United States (`us`) | 64 | 96.5% | 98.1% | 97.8% | 27.8% | 82.0% |
+| Vanuatu (`vu`) | 34 | 96.6% | 99.3% | 98.7% | 52.3% | 89.3% |
+| South Africa (`za`) | 64 | 96.4% | 97.9% | 99.5% | 43.5% | 90.0% |
 
 </details>
 
@@ -68,13 +68,13 @@ Measured single-threaded on openly licensed legal documents (full extract + reso
 
 | | `common-law-cite` | `eyecite` 2.7.8 |
 |---|---:|---:|
-| **Speed** | **181 docs/s** (`7.22 MB/s`, **42× faster**) | 4.3 docs/s (`0.17 MB/s`) |
-| **Full case citations found** | **94.8%** | 90.0% |
-| **Statute & code citations found** (e.g. `42 U.S.C. § 1983`) | **93.6%** | 84.4% |
-| **All legislation mentions** (incl. titled Acts, rules, sections) | **62.8%** | 33.5% |
+| **Speed** | **199 docs/s** (`7.94 MB/s`, **46× faster**) | 4.3 docs/s (`0.17 MB/s`) |
+| **Full case citations found** | **96.5%** | 90.0% |
+| **Statute & code citations found** (e.g. `42 U.S.C. § 1983`) | **98.1%** | 84.4% |
+| **All legislation mentions** (incl. titled Acts, rules, sections) | **79.3%** | 33.5% |
 | **Journal articles found** (full cites) | **70.7%** | 20.6% |
-| **Short-form linking accuracy** (when linked) | **97.8%** (`1,706` right, `39` wrong) | 88.6% (`720` right, `93` wrong) |
-| **Detected short forms left unlinked** | **28.9%** (`71.1%` linked) | 49.6% (`50.4%` linked) |
+| **Short-form linking accuracy** (when linked) | **97.8%** (`1,723` right, `39` wrong) | 88.6% (`720` right, `93` wrong) |
+| **Detected short forms left unlinked** | **27.8%** (`72.2%` linked) | 49.6% (`50.4%` linked) |
 
 Reproduce with `gold-packets score`, [`tools/eyecite-gold.py`](tools/eyecite-gold.py), and `bench_speed`.
 
