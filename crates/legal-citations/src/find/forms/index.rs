@@ -214,11 +214,12 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
     ]));
     specs.push((TRIG_ACT_NO, &[
-        "Act", "act", "ACT ", "Law", "law", "Laws", "Bill", "Decree", "Ordinance", "Proclamation", "Proclamation Notice",
-        "Regulation", "Regulations", "Order", "order", "Rules", "Resolution", "resolution", "Convention", "Enactment",
-        "Protocol", "Recommendation", "Circular", "Policy", "Decision", "Practice Direction",
-        "Code", "CODE", "Legal Notice", "Gazette Notice", "Notification", "Statutory Instrument", "Edict",
-        "Notices", "Journal of Laws", "Ley ",
+        "Act", "act", "ACT", "Law", "law", "LAW", "Laws", "Bill", "BILL", "Decree", "DECREE",
+        "Ordinance", "ORDINANCE", "Proclamation", "Proclamation Notice",
+        "Regulation", "Regulations", "Order", "order", "ORDER", "Rules", "RULES", "Resolution", "resolution",
+        "Convention", "Enactment", "Protocol", "Recommendation", "Circular", "Policy", "Decision", "Practice Direction",
+        "Code", "CODE", "Legal Notice", "legal Notice", "Public Notice", "Gazette Notice", "Notification",
+        "Statutory Instrument", "Edict", "Notices", "Journal of Laws", "Ley ",
         " van 19", " van 20", "President", "P.O.", "P. O.", "Government Notice",
     ]));
     specs.push((TRIG_INSTRUMENT, &[
@@ -314,6 +315,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
             "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "G. L.", "G.L.", "M.G.L.", "LCivR",
             "AS ", "AS\t", "AS\n", "AAC", "VAC", "L.P.R.A.", "La.",
             "S.B.", "H.B.", "H.R.", "S. Res.", "SB ", "AB ", "Gen. Ord", "Standing Order", "Admin Ord", "Misc. Ord",
+            "Title ", "Public Law", "Local Law",
         ]));
     }
     if has_form("cite.foreign.us-constitution") {

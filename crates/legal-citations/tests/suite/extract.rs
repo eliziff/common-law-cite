@@ -1872,6 +1872,37 @@ fn clustering_parallels_and_extended_common_law_grammars() {
     );
     assert!(extra_r2b.iter().any(|c| c.span.text == "Decision No 002/Com/002/2009"), "{extra_r2b:#?}");
     assert!(extra_r2b.iter().any(|c| c.span.text == "Law no: 6325"), "{extra_r2b:#?}");
+
+    // Round 3: Wave A reporters, dockets, wrapped US reporters, comma-before-page, and legislation forms.
+    for (jur, sample, expected) in [
+        ("us", "S.A.A. v. Geisler,\n127\nF.4th 1133, 1138 (8th Cir. 2025).", "127\nF.4th 1133"),
+        ("us", "Foxcroft v. Mallett, 14 How.,353; Rowbotham v. Wilson, 8 H. L. C., 359.", "14 How.,353"),
+        ("us", "Rowbotham v. Wilson, 8 H. L. C., 359.", "8 H. L. C., 359"),
+        ("us", "Ohan v. Rettig, 3:22-cv-00011-SLG; Swanson v. R.G. Johnson Co., 15 Black Lung Rep. 1-49.", "3:22-cv-00011-SLG"),
+        ("us", "Swanson v. R.G. Johnson Co., 15 Black Lung Rep. 1-49.", "15 Black Lung Rep. 1-49"),
+        ("ng", "Adeleke v. Oyetola, CA/AK/EPT/GOV/01/2023; Omang v. NSA, (2020) LCN/15263 (CA).", "CA/AK/EPT/GOV/01/2023"),
+        ("ng", "Omang v. NSA, (2020) LCN/15263 (CA); APC v. PDP, [2015] 62 (Pt. 1) NSCQR 1.", "(2020) LCN/15263 (CA)"),
+        ("ng", "APC v. PDP, [2015] 62 (Pt. 1) NSCQR 1; A/P.1/07/91; UNGA Res 217 A(III).", "[2015] 62 (Pt. 1) NSCQR 1"),
+        ("ng", "Protocol A/P.1/07/91; UNGA Res 217 A(III).", "A/P.1/07/91"),
+        ("ng", "Protocol A/P.1/07/91; UNGA Res 217 A(III).", "UNGA Res 217 A(III)"),
+        ("ke", "Good v Botswana, ACHPR, Comm. No. 313/05 (2010); Argentina, WT/DS241.", "ACHPR, Comm. No. 313/05"),
+        ("ke", "Argentina Footwear, WT/DS241; LAND COMMISSION ACT NO. 5 OF 2012; Cap10.", "WT/DS241"),
+        ("ke", "NATIONAL LAND COMMISSION ACT NO. 5 OF 2012; Magistrates' Courts Act, Cap10.", "ACT NO. 5 OF 2012"),
+        ("ke", "Magistrates' Courts Act, Cap10.", "Cap10"),
+        ("za", "Janit v Motor Industry Fund, 1995 (4) SA293 (A); 1923 (EDL) 200; ELRC 990-21/22GP.", "1995 (4) SA293 (A)"),
+        ("za", "S v X, 1923 (EDL) 200; Gauteng Dept, ELRC 990-21/22GP.", "1923 (EDL) 200"),
+        ("za", "Gauteng Dept, ELRC 990-21/22GP.", "ELRC 990-21/22GP"),
+        ("in", "Delhi Cloth Mills, 1969 2 LLJ \u{2013} 755; Union of India v. Shaik Ali, 1989 supplement (2) SCC 717.", "1969 2 LLJ \u{2013} 755"),
+        ("in", "Union of India v. Shaik Ali, 1989 supplement (2) SCC 717.", "1989 supplement (2) SCC 717"),
+        ("ph", "See G.R. NO. 159787, May 25, 2007; People v. Peralta, L-19069, OCT. 29, 1968.", "G.R. NO. 159787, May 25, 2007"),
+        ("ph", "People v. Peralta, L-19069, OCT. 29, 1968.", "L-19069, OCT. 29, 1968"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "Round 3 ({jur}): missing `{expected}` in {out:#?}"
+        );
+    }
 }
 
 fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {

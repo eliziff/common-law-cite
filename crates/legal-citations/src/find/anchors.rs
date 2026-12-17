@@ -368,7 +368,12 @@ fn named_reports(value: &str, selection: &crate::named::Selection) -> Vec<crate:
         let core = named.span.start + head.trim_end_matches(|character: char| character.is_ascii_digit()).len();
         // A shape that writes words of the name before its volume ("L.R. 1 Ex. 265") is no volume, word and page.
         let framed = head[..core - named.span.start].chars().any(char::is_alphabetic);
-        !value[core..named.name.start].contains('\n')
+        let gap = &value[core..named.name.start];
+        let single_digit_reporter_wrap = gap.contains('\n')
+            && !gap.contains("\n\n")
+            && value[named.name.clone()].bytes().any(|b| b.is_ascii_digit())
+            && !["No.", "NO.", "no."].iter().any(|p| value[..core].trim_end().ends_with(p));
+        (!gap.contains('\n') || single_digit_reporter_wrap)
             && (named.groups.iter().any(|(group, _)| matches!(group.as_str(), "volume" | "year" | "year_parenthesized"))
                 || named.group(value, "page").is_some_and(|page| page.contains(',')))
             && !value[named.span.end..].strip_prefix('/').is_some_and(|rest| rest.starts_with(|character: char| character.is_ascii_digit()))
@@ -451,7 +456,7 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     let linear_splitter = crate::text::re_static!(
-        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:[-\u{2010}\u{2011}\u{2013}][0-9]{2,4})?\][ \t\r\n]*(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}\u{201f}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}\u{201f}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
+        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:[-\u{2010}\u{2011}\u{2013}][0-9]{2,4})?\][ \t\r\n]*(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}\u{201f}-]{1,16}(?:[ \t\r\n]+(?:&|[A-Za-z][A-Za-z&.'\u{2019}\u{201f}-]{0,16})){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z.& ]{0,10})\))?(?:[ \t]*,[ \t\r\n]*|[ \t\r\n]+)[0-9]{1,5}"
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;

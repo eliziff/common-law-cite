@@ -3004,7 +3004,12 @@
   "abbreviation": "HL Cas",
   "edition_order": [
    "HL Cas"
-  ]
+  ],
+  "variations": {
+   "HLC": "HL Cas",
+   "H.L.C.": "HL Cas",
+   "H. L. C.": "HL Cas"
+  }
  },
  {
   "name": "Scots Law Times",
@@ -4357,7 +4362,10 @@
   "abbreviation": "Burr",
   "edition_order": [
    "Burr"
-  ]
+  ],
+  "variations": {
+   "Burrows": "Burr"
+  }
  },
  {
   "name": "Burrell",
@@ -5667,7 +5675,11 @@
   "abbreviation": "El & Bl",
   "edition_order": [
    "El & Bl"
-  ]
+  ],
+  "variations": {
+   "E & B": "El & Bl",
+   "E. & B.": "El & Bl"
+  }
  },
  {
   "name": "El Bl & El",
@@ -7693,7 +7705,10 @@
   "abbreviation": "M & W",
   "edition_order": [
    "M & W"
-  ]
+  ],
+  "variations": {
+   "M. & W. Rep.": "M & W"
+  }
  },
  {
   "name": "My & Cr",

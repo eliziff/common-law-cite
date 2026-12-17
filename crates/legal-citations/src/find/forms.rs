@@ -865,8 +865,8 @@ pub(super) fn form_anchors(
                     if matches!(
                         &bytes[s..end],
                         b"President" | b"P.O." | b"P. O." | b"Government Notice" | b"Legal Notice"
-                            | b"Gazette Notice" | b"Proclamation Notice" | b"Statutory Instrument"
-                            | b"Journal of Laws" | b" van 19" | b" van 20" | b"Ley "
+                            | b"legal Notice" | b"Public Notice" | b"Gazette Notice" | b"Proclamation Notice"
+                            | b"Statutory Instrument" | b"Journal of Laws" | b" van 19" | b" van 20" | b"Ley "
                     ) { return true; }
                     if &bytes[s..end] == b"Laws" && tail.starts_with(b" of ") { return true; }
                     if &bytes[s..end] == b"Bill" || (&bytes[s..end] == b"Act" && s > 0 && bytes[s - 1] == b'[') {
@@ -1401,8 +1401,16 @@ pub(super) fn form_anchors(
         if !trig_hits[TRIG_FED_DOCKET].is_empty() {
             scan_trig_regex(value, trig_hits[TRIG_FED_DOCKET].iter().copied(), &DOCKET_RE, Window::Line(24, 24), (Authority::Case, "court_file_grammar"), |s, matched| {
                 if in_case(s) { return false; }
+                // Full district-division docket with judge initials (`3:22-cv-00011-SLG`, `Case No. 3:23-cv-00176-SLG`).
+                if matched.contains(':') && matched.rsplit('-').next().is_some_and(|seg| (2..=4).contains(&seg.len()) && seg.bytes().all(|b| b.is_ascii_uppercase())) {
+                    return true;
+                }
                 let after = &value[s + matched.len()..crate::text::line_window_end(value, s + matched.len(), 120)];
                 let t = after.trim_start_matches([' ', '\t', ',']);
+                // Explicitly labeled `Case No.`/`No.` docket followed by inline court + year (`Case No. 16-cv-1053, United States District Court, ..., June 14, 2017`).
+                if (matched.starts_with("Case") || matched.starts_with("No")) && after.starts_with(", ") && has_year_bytes(after.as_bytes()) {
+                    return true;
+                }
                 let Some(open) = t.find('(').filter(|&p| p <= 20) else { return false };
                 let Some(close) = t[open..].find(')') else { return false };
                 if has_year_bytes(t[open..open + close].as_bytes()) { return true; }
