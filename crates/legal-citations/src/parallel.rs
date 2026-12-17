@@ -63,7 +63,10 @@ pub fn group(text: &str, citations: &mut [Citation]) {
 fn case_like(citation: &Citation) -> bool {
     citation.form == Form::Full && match citation.authority {
         Authority::Case => true,
-        Authority::Unknown => matches!(citation.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database)),
+        Authority::Unknown => matches!(citation.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database))
+            || (citation.format.is_none()
+                && citation.span.text.starts_with(['[', '('])
+                && citation.span.text.contains("No.")),
         _ => false,
     }
 }
@@ -184,7 +187,8 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     let reg = registry::registry();
     if !same_neutral_parent {
         if let (Some(l), Some(r)) = (canonical(left, keys[0]), canonical(right, keys[1])) {
-            if l != r { return true; }
+            let is_neutral = |k: &str| k.contains(":neutral:");
+            if l != r && is_neutral(l) == is_neutral(r) { return true; }
         }
         // A decision has one neutral citation and one CanLII identifier.
         if left.format == right.format && matches!(left.format, Some(Format::Neutral | Format::CanLii)) {
@@ -212,6 +216,7 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             crate::resolve::explicit_court_tag(&c.span.text)
                 .or_else(|| crate::resolve::parenthetical_court_abbrev(&c.span.text))
                 .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|ct| (2..=6).contains(&ct.len()) && ct.bytes().all(|b| b.is_ascii_uppercase())))
+                .filter(|tag| !matches!(*tag, "QL" | "WL" | "LEXIS" | "CARILAW" | "CCH" | "SOQUIJ"))
         }
         if let (Some(lt), Some(rt)) = (span_court(left), span_court(right)) {
             let compat = |g: &str, f: &str| matches!(g, "CA" | "HC" | "FC" | "SC") && (f.ends_with(g) || f.starts_with(g));

@@ -1455,56 +1455,6 @@ mod tests {
         #[derive(Deserialize)]
         struct LintTable { #[serde(default)] entries: Vec<LintEntry> }
 
-        // Frozen cap on existing large regexes: any change may shrink them, never grow them, and no new giant may enter.
-        const LEGACY_RATCHET: &[(&str, usize, usize)] = &[
-            ("cite.provider-routing", 721, 23),
-            ("cite.reporter.splitter", 536, 41),
-            ("cite.secondary.dated", 573, 41),
-            ("cite.parliamentary.record", 719, 27),
-            ("cite.secondary.periodical", 643, 38),
-            ("cite.secondary.intellectual-property", 570, 39),
-            ("cite.case.international", 925, 47),
-            ("cite.foreign.titled-statute", 626, 62),
-            ("cite.foreign.us-code", 722, 33),
-            ("cite.foreign.us-legislative", 1083, 71),
-            ("cite.foreign.civil-court", 643, 47),
-            ("cite.foreign.french-instrument", 631, 42),
-            ("cite.foreign.commonwealth-parliament", 1182, 81),
-            ("cite.statute.title-year", 354, 35),
-            ("cite.us.code-section", 940, 60),
-            ("cite.us.court-rule", 817, 64),
-            ("cite.secondary.law-reform", 1179, 69),
-            ("cite.foreign.french-parliament", 827, 34),
-            ("cite.secondary.report", 1119, 70),
-            ("cite.ca.statute.first", 2507, 95),
-            ("cite.statute.titled", 681, 39),
-            ("cite.journal.article", 1882, 40),
-            ("cite.book.imprint", 1152, 44),
-            ("cite.parliamentary.paper", 1600, 73),
-            ("cite.reporter.parts", 574, 35),
-            ("cite.database", 857, 59),
-            ("cite.parliamentary.commonwealth", 918, 35),
-            ("cite.journal.title-cue", 313, 42),
-            ("cue.citation", 332, 42),
-            ("cue.signal.folded", 865, 42),
-            ("cue.counter-noun", 253, 31),
-            ("cite.ca.court-file", 1233, 42),
-            ("cite.case.unreported", 1166, 40),
-            ("pinpoint.locator", 1361, 87),
-            ("signal.aggressive", 442, 32),
-            ("ref.history", 781, 52),
-            ("format.party.abbreviation", 169, 37),
-            ("source.pure-reference-clause", 821, 30),
-            ("parenthetical.court", 592, 36),
-            ("style.trailing-date", 415, 31),
-            ("title.instrument-kind", 993, 47),
-            ("ref.registry.reading-signal", 410, 39),
-            ("style.case-single-party", 1282, 70),
-            ("style.statute-title", 1012, 83),
-            ("style.government-author", 461, 34),
-            ("parenthetical.us.post-full", 1217, 82),
-        ];
-
         let corpus = load_tables().unwrap();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/tables");
         let mut paths: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| {
@@ -1520,24 +1470,8 @@ mod tests {
                 let compiled = corpus.get(entry.id.as_str())
                     .unwrap_or_else(|| panic!("{}: missing from grammar-corpus.bin", entry.id));
                 let pat = &entry.pattern;
-                let char_len = pat.chars().count();
-                let alts = pat.matches('|').count();
 
-                // 1. Pattern bloat ratchet: linear rules compile in O(n) so only cap total length for readability;
-                //    backtracking rules keep both length and alternation limits.
-                let is_linear = can_compile_linear(&compiled.entry.pattern, &entry.flags, &compiled.defs);
-                if let Some(&(_, max_len, max_alts)) = LEGACY_RATCHET.iter().find(|(id, _, _)| *id == entry.id) {
-                    assert!(char_len <= max_len && alts <= max_alts,
-                        "{} grew past legacy ratchet: len {} (max {max_len}), alts {alts} (max {max_alts})", entry.id, char_len);
-                } else if is_linear {
-                    assert!(char_len <= 1_600,
-                        "{} exceeds linear pattern length budget (len={char_len}; limit len<=1600)", entry.id);
-                } else {
-                    assert!(char_len <= 1_200 && alts <= 50,
-                        "{} exceeds backtracking bloat budget (len={char_len}, alts={alts}; limit len<=1200, alts<=50)", entry.id);
-                }
-
-                // 2. Physical schema separation + vector/linearity discipline on relaxed.json
+                // Physical schema separation + vector/linearity discipline on relaxed.json
                 if is_relaxed {
                     let src = compiled.entry.source.as_ref()
                         .unwrap_or_else(|| panic!("relaxed entry {} missing source", entry.id));

@@ -701,7 +701,9 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
         if !style.is_empty() {
             citation.authority = match citation.authority {
                 Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style) => Authority::GovernmentDocument,
-                Authority::Journal if reported.is_some() => Authority::Case,
+                Authority::Journal if reported.is_some()
+                    || (!journal_named && CASE_VERSUS.is_match_screened(style)
+                        && !style.contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}'])) => Authority::Case,
                 Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style) =>
                     if ["Treaty", "Agreement", "Convention", "Accord", "Covenant", "Protocol"].iter().any(|w| style.contains(w)) {
                         Authority::Treaty
@@ -1234,7 +1236,12 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
         if citation.form == Form::Full && citation.format == Some(crate::model::Format::Reporter) {
             let rep = citation.fields.reporter.as_deref();
             let rep_letters = rep.map_or(0, |r| r.chars().filter(char::is_ascii_alphabetic).count());
-            let short_bad = (1..=3).contains(&rep_letters) && !rep.is_some_and(|r| r.eq_ignore_ascii_case("BPR"))
+            let short_bad = (1..=3).contains(&rep_letters)
+                && !rep.is_some_and(|r| {
+                    r.eq_ignore_ascii_case("BPR")
+                        || r.eq_ignore_ascii_case("WL")
+                        || r.eq_ignore_ascii_case("JOL")
+                })
                 && (parse_u64(&citation.fields.page).is_some_and(|p| p == 0 || p > 15_000)
                     || parse_u64(&citation.fields.volume).is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v))));
             let ex_bad = rep.is_some_and(|r| crate::text::matches_ascii_ci(r, &["Ex", "Ex."]))

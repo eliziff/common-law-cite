@@ -439,10 +439,22 @@ pub(super) fn form_anchors(
                 // Most year/court pairs already belong to a numbered neutral citation.
                 "unreported_grammar" => !in_case(start)
                     && case_style_start_above(value, start, floors.paragraph_floor(start)) != start,
-                // A parenthetical `(Petition No. 6 of 2014)` right after a case core is explanatory metadata, not a second case.
+                // A parenthetical `(Petition No. 6 of 2014)` right after a case core is explanatory metadata, not a second case,
+                // and bracketed ECSC sitting-digest headers (`[BVIHCMAP2013/0024]`) are digest headers rather than citations.
                 "commonwealth_docket_grammar" => !(matched.starts_with("Petition ")
                     && value[..start].ends_with('(')
-                    && case_ranges().previous(start).is_some_and(|e| value[e..start].trim() == "(")),
+                    && case_ranges().previous(start).is_some_and(|e| value[e..start].trim() == "("))
+                    && !(form.id == "cite.carib.case"
+                        && start > 0
+                        && value.as_bytes()[start - 1] == b'['
+                        && value.as_bytes().get(hit.end) == Some(&b']')
+                        && !matched.starts_with("CV ")
+                        && !matched.starts_with("SCCivApp")),
+                // Do not let `No. L-...` inside `G.R. No. L-47915, January 7, 1987` preempt `cite.database`.
+                "ph_admin_matter_grammar" => {
+                    let before = value[..start].trim_end();
+                    !(before.ends_with("G.R.") || before.ends_with("G.R") || before.ends_with("GR.") || before.ends_with("GR"))
+                },
                 // Philippine Commonwealth Acts (`C.A. No. 650`) do not carry an `of YYYY` docket suffix.
                 "ph_statute_grammar" => !(matched.starts_with("C.A.")
                     && value[hit.end..].trim_start().strip_prefix("of").is_some_and(|rest| {
@@ -496,7 +508,21 @@ pub(super) fn form_anchors(
                     });
                     let coordinated = ["SOC", "RRA", "Request"].iter().any(|p| matched.starts_with(p))
                         && line_before.trim_end().ends_with(" and");
-                    !in_short_brackets && !before_backref && !coordinated && (matched.starts_with('(')
+                    let contains_treaty_series = [
+                        "UNTS", "I.L.M.", "ILM", "LNTS", "TIAS", "UKTS", "CTS", "ATS", "CETS", "ETS",
+                    ]
+                    .iter()
+                    .any(|marker| {
+                        matched.match_indices(marker).any(|(pos, _)| {
+                            let before_ok = pos == 0 || !matched.as_bytes()[pos - 1].is_ascii_alphanumeric();
+                            let after_idx = pos + marker.len();
+                            let after_ok = after_idx == matched.len()
+                                || !matched.as_bytes()[after_idx].is_ascii_alphanumeric();
+                            before_ok && after_ok
+                        })
+                    });
+                    !in_short_brackets && !before_backref && !coordinated && !contains_treaty_series
+                        && (matched.starts_with('(')
                         || ["SOC", "RRA", "Request", "AUC", "AER", "Budget"]
                             .iter()
                             .any(|prefix| matched.starts_with(prefix))
@@ -514,6 +540,12 @@ pub(super) fn form_anchors(
                 "relaxed_book_grammar" => value[..start].trim_end().ends_with(','),
                 "title_year_statute_grammar" => !(matched.ends_with(|c: char| c.is_ascii_digit())
                     && value[hit.end..].strip_prefix('/').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))),
+                "numbered_statute_grammar" => !(matched.starts_with("Decision")
+                    && matched.ends_with(|c: char| c.is_ascii_digit())
+                    && value[hit.end..].strip_prefix('/').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_alphabetic()))),
+                "international_case_grammar" => !(matched.len() == 9
+                    && matched.starts_with("ECHR 20")
+                    && !value[hit.end..].starts_with([';', ',', '.', ')'])),
                 _ => true,
             };
             reason_ok && match form.source.prefix {
@@ -828,23 +860,39 @@ pub(super) fn form_anchors(
             }
             "cite.statute.numbered" => {
                 let filtered: Vec<_> = trig_hits[TRIG_ACT_NO].iter().copied().filter(|&(s, end)| {
-                    let tail = &bytes[end..(end + 28).min(bytes.len())];
+                    let tail = &bytes[end..(end + 36).min(bytes.len())];
                     if !tail.iter().any(u8::is_ascii_digit) { return false; }
-                    if matches!(&bytes[s..end], b"President" | b"P.O." | b"P. O." | b"Government Notice" | b" van 19" | b" van 20") { return true; }
-                    let mut p = usize::from(tail.first() == Some(&b','));
+                    if matches!(
+                        &bytes[s..end],
+                        b"President" | b"P.O." | b"P. O." | b"Government Notice" | b"Legal Notice"
+                            | b"Gazette Notice" | b"Proclamation Notice" | b"Statutory Instrument"
+                            | b"Journal of Laws" | b" van 19" | b" van 20" | b"Ley "
+                    ) { return true; }
+                    if &bytes[s..end] == b"Laws" && tail.starts_with(b" of ") { return true; }
+                    if &bytes[s..end] == b"Bill" || (&bytes[s..end] == b"Act" && s > 0 && bytes[s - 1] == b'[') {
+                        return true;
+                    }
+                    let mut p = 0;
+                    if tail.get(p) == Some(&b')') { p += 1; }
+                    while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    if tail.get(p) == Some(&b',') { p += 1; }
                     while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
                     if tail.get(p) == Some(&b'(') { p += 1; }
                     match tail.get(p) {
-                        Some(b'N' | b'n') => matches!(tail.get(p + 1), Some(b'o' | b'O')) && matches!(tail.get(p + 2), Some(b'.' | b's' | b'S' | b' ' | b'\t' | b'0'..=b'9')),
+                        Some(b'N' | b'n') => (matches!(tail.get(p + 1), Some(b'o' | b'O')) && matches!(tail.get(p + 2), Some(b'.' | b's' | b'S' | b':' | b' ' | b'\t' | b'0'..=b'9')))
+                            || tail.get(p..p + 6).is_some_and(|w| w.eq_ignore_ascii_case(b"number")),
                         Some(b'A') => tail.get(p + 1).is_some_and(u8::is_ascii_digit),
                         Some(b) if b.is_ascii_digit() => {
                             let rest = &tail[p + tail[p..].iter().take_while(|c| c.is_ascii_digit()).count()..];
-                            rest.first() == Some(&b'/') || (matches!(rest.first(), Some(b' ' | b'\t')) && {
-                                let r = &rest[rest.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
-                                (matches!(r.get(..2), Some(b"of" | b"Of" | b"OF" | b"oF")) && matches!(r.get(2), Some(b' ' | b'\t')))
-                                    || (matches!(r.get(..3), Some(b"van" | b"Van")) && matches!(r.get(3), Some(b' ' | b'\t')))
-                                    || (r.len() >= 4 && matches!(&r[..2], b"18" | b"19" | b"20") && r[2].is_ascii_digit() && r[3].is_ascii_digit())
-                            })
+                            let after_comma = rest.strip_prefix(b",").unwrap_or(rest);
+                            let r = &after_comma[after_comma.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
+                            rest.first() == Some(&b'/') || r.first() == Some(&b'(')
+                                || (matches!(rest.first(), Some(b')' | b'-')) && s > 0 && bytes[s - 1] == b'(')
+                                || (matches!(rest.first(), Some(b' ' | b'\t')) && (
+                                    (matches!(r.get(..2), Some(b"of" | b"Of" | b"OF" | b"oF")) && matches!(r.get(2), Some(b' ' | b'\t')))
+                                        || (matches!(r.get(..3), Some(b"van" | b"Van")) && matches!(r.get(3), Some(b' ' | b'\t')))
+                                        || (r.len() >= 4 && matches!(&r[..2], b"18" | b"19" | b"20") && r[2].is_ascii_digit() && r[3].is_ascii_digit())
+                                ))
                         }
                         Some(b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M') => {
                             let r = tail[p..].iter().take_while(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M')).count();
@@ -1604,9 +1652,27 @@ fn match_book_paren(
         ((1..=2).contains(&d) && matches!(s.get(d..d + 2), Some("st" | "nd" | "rd" | "th"))).then_some(d + 2)
     };
     if let Some(colon) = colon_pos.filter(|_| ib[0].is_ascii_uppercase()) {
+        let place = inner[..colon].trim();
         let after_colon = inner[colon + 1..].trim_start();
+        let non_place = [
+            "see", "cf", "compare", "note", "nb", "n.b.", "suit", "case", "file",
+            "application", "petition", "appeal", "received", "accepted", "published",
+            "revised", "available", "source", "url", "doi", "accessed", "cited",
+            "quoted", "emphasis", "hereinafter", "hereafter", "refer", "ref", "ex",
+            "exhibit", "judgment", "decision", "order", "ruling", "section",
+            "article", "rule", "regulation", "act", "law", "schedule", "contra",
+            "accord", "but see", "e.g.", "i.e.",
+        ];
+        let place_lower = place.to_ascii_lowercase();
+        let is_non_place = non_place.iter().any(|&pfx| {
+            place_lower == pfx
+                || (place_lower.starts_with(pfx)
+                    && matches!(place_lower.as_bytes().get(pfx.len()), Some(b' ' | b'.')))
+        }) || ["Law No", "Act No", "Suit No", "Case No", "Decision No", "/PUU-"]
+            .iter()
+            .any(|m| after_colon.contains(m));
         let acb = after_colon.as_bytes();
-        let ok = (1..=61).contains(&inner[..colon].chars().count()) && acb.windows(4).enumerate().any(|(pos, w)| {
+        let ok = !is_non_place && (1..=61).contains(&inner[..colon].chars().count()) && acb.windows(4).enumerate().any(|(pos, w)| {
             let mlen = if is_year_bytes(w) { 4 } else if acb.get(pos..pos + 11).is_some_and(|s| s.eq_ignore_ascii_case(b"forthcoming")) { 11 } else { return false };
             after_colon[..pos].chars().count() <= 180 && after_colon[pos + mlen..].chars().count() <= 90
         });
@@ -1664,6 +1730,8 @@ fn match_book_paren(
             && ib[inner.len() - 5].is_ascii_whitespace()
             && no_delim(&inner[..inner.len() - 5], true)
             && (2..=81).contains(&inner[..inner.len() - 5].chars().count())
+            && !inner[..inner.len() - 5].bytes().any(|b| b.is_ascii_digit())
+            && !(inner.contains(" of ") && ["Act", "Order", "Ordinance", "Decree", "Law", "Notice", "Regulation", "Resolution", "Proclamation", "Bill"].iter().any(|w| inner.contains(w)))
         {
             Some("oscola_imprint")
         } else { None };

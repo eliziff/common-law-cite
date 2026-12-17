@@ -185,8 +185,8 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         specs.push((TRIG_US_RULE, &["R.", "Rule", "MCR", "SDCL", "HRCP", "M.R.C.P.", "N.D.R.Civ.P.", "Pa.R.C.P."]));
     }
     specs.push((TRIG_DATABASE, &[
-        "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "Indlaw", "JE ", "EYB",
-        "REJB", "AZ-", "MANU/", "LEX/", "ECLI:", "eKLR", "G.R.",
+        "Carswell", "WLNR", "WL ", "WL\t", "LEXIS", "SCC", "Indlaw", "JE ", "J.E.", "EYB",
+        "REJB", "AZ-", "EXP-", "MANU/", "LEX/", "ECLI:", "eKLR", "G.R.", "GR ", "GR.",
     ]));
     specs.push((TRIG_INTL, &[
         "PCIJ", "ICJ", "Inter-Am", "ECHR", "EHRR", "Eur", "IT-", "ICTR-",
@@ -194,8 +194,10 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "CDA-", "MEX-", "ECC-", "BISD", "PCA", "IMT",
     ]));
     specs.push((TRIG_SUBSIDIARY, &[
-        "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "G. N.", "GN ", "GN.", "G.N ", "GN", "S.R.O.",
-        "SRO", "L.N.", "LN ", "LFN", "UNGA", "G.A.", "GA ", "C.F.R.", "CFR",
+        "P.U.(", "PU(", "P.U(", "PU.(", "G.N.", "G. N.", "GN ", "GN.", "G.N ", "GN", "GNR", "GG ",
+        "S.R.O.", "S.R.O ", "SRO", "S.O.", "L.N.", "LN ", "C.F.R.", "CFR",
+        "Legal Notice", "Statutory instrument", "Statutory Instrument",
+        "ALBERTA REGULATION", "Appendix ",
     ]));
     if has_form("cite.us.code-section") {
         specs.push((TRIG_US_CODE, &["§", " r.", "\tr.", "Code", "Statutes", "Laws"]));
@@ -212,9 +214,11 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "Sweet & Maxwell", "Hart Publishing", "Carswell", "Routledge",
     ]));
     specs.push((TRIG_ACT_NO, &[
-        "Act", "Law", "Bill", "Decree", "Ordinance", "Proclamation", "Regulation", "Regulations",
-        "Order", "order", "Rules", "Resolution", "resolution", "Convention", "Enactment",
-        "Protocol", "Recommendation", "Circular", "Policy", "Decision",
+        "Act", "act", "ACT ", "Law", "law", "Laws", "Bill", "Decree", "Ordinance", "Proclamation", "Proclamation Notice",
+        "Regulation", "Regulations", "Order", "order", "Rules", "Resolution", "resolution", "Convention", "Enactment",
+        "Protocol", "Recommendation", "Circular", "Policy", "Decision", "Practice Direction",
+        "Code", "CODE", "Legal Notice", "Gazette Notice", "Notification", "Statutory Instrument", "Edict",
+        "Notices", "Journal of Laws", "Ley ",
         " van 19", " van 20", "President", "P.O.", "P. O.", "Government Notice",
     ]));
     specs.push((TRIG_INSTRUMENT, &[
@@ -263,7 +267,11 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "http", "HTTP", "Http", "www.", "WWW.", "Www.",
         "perma.cc/", "PERMA.CC/", "doi:", "DOI:", "Doi:", "doi.org/", "DOI.ORG/",
     ]));
-    specs.push((TRIG_FED_DOCKET, &["-cv-", "-cr-", "-mc-", "-bk-", "-mj-"]));
+    specs.push((TRIG_FED_DOCKET, &[
+        "-cv-", "-cr-", "-mc-", "-bk-", "-mj-", "-civ-",
+        "-CV-", "-CR-", "-MC-", "-BK-", "-MJ-", "-CIV-",
+        "- CV-", "- CR-", "- cv-", "- cr-",
+    ]));
     specs.push((TRIG_REGNAL, &[
         "Hen", "Edw", "Rich", "Eliz", "Jac", "Car", "Chas", "Will", "Anne", "Geo", "Vict",
     ]));
@@ -282,7 +290,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
             "/19", "/20", "of 19", "of 20", "Of 19", "Of 20", "OF 19", "OF 20",
             "of  ", "Of  ", "OF  ", "of\t", "of\n", "of\r",
             "Suit No", "suit No", "Suit no", "Charge No", "Case No", "Case no", "case No",
-            "No. L-", "No L-", "CARILAW", "JustisOne", "Spl.",
+            "Spl.",
         ]));
     }
     specs.push((TRIG_CORRESPONDENCE, &[
@@ -303,8 +311,9 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     if has_form("cite.us.state-codes") {
         specs.push((TRIG_US_STATE_CODES, &[
             "ILCS", "NRS", "ORS", "RCW", "KRS", "MCL", "WAC", "OAR", "OAC", "CPLR",
-            "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "G. L.", "G.L.", "LCivR",
+            "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "G. L.", "G.L.", "M.G.L.", "LCivR",
             "AS ", "AS\t", "AS\n", "AAC", "VAC", "L.P.R.A.", "La.",
+            "S.B.", "H.B.", "H.R.", "S. Res.", "SB ", "AB ", "Gen. Ord", "Standing Order", "Admin Ord", "Misc. Ord",
         ]));
     }
     if has_form("cite.foreign.us-constitution") {
@@ -349,7 +358,9 @@ fn trigger_dfa(jurisdictions: Option<&[String]>) -> Arc<TriggerDfa> {
 static MODERATE_TRIGGERS: LazyLock<(aho_corasick::AhoCorasick, Vec<u32>)> = LazyLock::new(|| {
     let specs: &[(usize, &[&str])] = &[
         (TRIG_DOCKET, &[
-            "-cv-", "-cr-", "-mc-", "-bk-", "-mj-",
+            "-cv-", "-cr-", "-mc-", "-bk-", "-mj-", "-civ-",
+            "-CV-", "-CR-", "-MC-", "-BK-", "-MJ-", "-CIV-",
+            "- CV-", "- CR-", "- cv-", "- cr-",
             "VID ", "NSD ", "QUD ", "WAD ", "SAD ", "ACD ", "TAD ", "NTD ",
             "C-", "c-",
         ]),
@@ -436,8 +447,15 @@ pub(super) fn scan(
             if !ok { mask &= !(1 << TRIG_EU); }
         }
         if (mask & (1 << TRIG_IN_PROCEEDING)) != 0 {
-            let ok = (bytes[s] == b'/' || (s > 0 && bytes[s - 1].is_ascii_whitespace()))
-                && bytes[s.saturating_sub(24)..s].iter().any(u8::is_ascii_digit);
+            let ok = match bytes[s] {
+                b'/' => bytes[s.saturating_sub(24)..s].iter().any(u8::is_ascii_digit),
+                b'S' | b's' | b'C' | b'c' => {
+                    let bound = s == 0 || matches!(bytes[s - 1], b' ' | b'\t' | b'\n' | b'\r' | b'(' | b'[');
+                    bound && bytes[e..(e + 24).min(bytes.len())].iter().any(u8::is_ascii_digit)
+                }
+                _ => (s > 0 && bytes[s - 1].is_ascii_whitespace())
+                    && bytes[s.saturating_sub(24)..s].iter().any(u8::is_ascii_digit),
+            };
             if !ok { mask &= !(1 << TRIG_IN_PROCEEDING); }
         }
         if (mask & (1 << TRIG_CORRESPONDENCE)) != 0 {

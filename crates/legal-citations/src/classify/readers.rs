@@ -119,11 +119,15 @@ fn database_from_groups(get: &impl Fn(&str) -> Option<String>) -> Option<Reading
     let f = &mut r.fields;
     if let Some(service) = get("service") {
         (f.year, f.reporter, f.number) = (get("year"), Some(service), get("number"));
+    } else if let Some(yr) = get("paren_wl_year") {
+        (f.year, f.reporter, f.number) = (Some(yr), Some("WL".to_owned()), get("paren_wl_number"));
     } else if let Some(service) = get("ql_service") {
         (f.year, f.reporter, f.number, r.bracketed) = (get("ql_year"), Some(service), get("ql_number"), true);
     } else if let Some(service) = get("soquij") {
         let number = get("soquij_number")?;
         (f.year, f.reporter, f.number, r.language) = (number.get(..4).map(str::to_owned), Some(service), Some(number), Some("fr"));
+    } else if let Some(yr) = get("exp_year") {
+        (f.year, f.reporter, f.number, r.language) = (Some(yr), Some("EXP".to_owned()), get("exp_number"), Some("fr"));
     } else if let Some(court) = get("manu_court") {
         (f.year, f.reporter, f.number, f.court_text, r.jurisdiction) =
             (get("manu_year"), Some("MANU".to_owned()), get("manu_number"), Some(court), Some("in".to_owned()));

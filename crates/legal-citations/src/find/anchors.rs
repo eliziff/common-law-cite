@@ -81,7 +81,8 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     found.extend(spans.into_iter().map(|span| Anchor { span, ..Anchor::default() }));
     sort_dedup_anchors(&mut found);
     found.retain(|a| !value[..a.span.start].ends_with('/') && !numbered_on(&value[a.span.end..])
-        && !no_report(value, a.span.clone()));
+        && !no_report(value, a.span.clone())
+        && (a.family.is_some_and(|(k, _)| k.is_legislation()) || !crate::text::has_blank_line(&value[a.span.clone()])));
     // Citation forms need all overlapping case ranges, before the longest match wins.
     for anchor in &mut found {
         anchor.family.get_or_insert_with(|| occurrence_family(&value[anchor.span.clone()]));
@@ -450,7 +451,7 @@ pub(super) fn is_reporter_splitter_whole(core: &str) -> bool {
 /// (avoids running `fancy_regex` backtracking across every digit in the document).
 fn find_reporter_splitter_hits(value: &str) -> Vec<Hit> {
     let linear_splitter = crate::text::re_static!(
-        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:-[0-9]{2,4})?\][ \t\r\n]*(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
+        r"(?:\[(?:17|18|19|20)[0-9]{2}(?:[-\u{2010}\u{2011}\u{2013}][0-9]{2,4})?\][ \t\r\n]*(?:[0-9]{1,4}[ \t\r\n]+)?|\((?:17|18|19|20)[0-9]{2}\),?[ \t\r\n]+(?:[0-9]{1,4}[ \t\r\n]+)?|(?:17|18|19|20)[0-9]{2}[ \t\r\n]+[0-9]{1,3}[ \t\r\n]+|[0-9]{1,4}[ \t\r\n]+)[A-Z][A-Za-z&.'\u{2019}\u{201f}-]{1,16}(?:[ \t\r\n]+[A-Za-z][A-Za-z&.'\u{2019}\u{201f}-]{1,16}){0,4}(?:[ \t\r\n]*\((?:[0-9]+[A-Za-z]{0,3}|[Nn]\.?[Ss]\.?|[A-Z][A-Za-z. ]{0,10})\))?[ \t\r\n]+[0-9]{1,5}"
     );
     let mut hits = Vec::new();
     let mut pos = 0usize;

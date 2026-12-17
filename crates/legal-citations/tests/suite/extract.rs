@@ -1612,6 +1612,273 @@ fn merge_anchors_dockets_compact_reporters_and_formal_legislation() {
     assert_eq!(unts.authority, Authority::Treaty);
 }
 
+#[test]
+fn clustering_parallels_and_extended_common_law_grammars() {
+    let text = concat!(
+        "See Council of Civil Service Unions v. Minister for the Civil Service (1984) 3 All ER 935 : (1984) 3 WLR 1174. ",
+        "Also R. v. Trinh, 2000 ABCA 231, [2000] A.J. No. 964 (QL). ",
+        "In Case C-106/89, Marleasing SA v La Comercial Internacional de Alimentacion [1990] ECR I-4135, the CJEU held. ",
+        "Compare Article 13 of the Federal Constitution with Article 13(1) of the Federal Constitution. ",
+        "See Land Titles Act, Cap 157, 1985 ed and Land Titles Act, Cap 157, 1994 ed. ",
+        "Reporters & dockets: 227 Waikato Maniapoto MB 148; (41 TTK 121); IRBRD, vol. 14, 448; ",
+        "[2016] 2 PIR [26]; 161 LGERA 230; 53 TC 461; 88 A3d 635; 379 US 559 (1965); ",
+        "[1996] (3) SA 850 (CC); 1963 PLD SC 486; AIR 1924 Lah. 1; (2002) FWLR part 110, page 1820; ",
+        "I.C.J. Reports 2015; ECW/CCJ/JUD/37/19; VA06/2/045; HCMP1885/2000; L-27097, Jan. 17, 1975; ",
+        "Legislation: GNR 920 in GG 37081; GG 38282; S.R.O. No. 74-Law/1997; C21 LFN 2004; ",
+        "2005, c. 47; (Chapter 151); (Cap 571AH); S.B. 496; N.D.N.Y. Gen. Ord. 13; RA 7659; ",
+        "United Nations, Treaty Series (UNTS), vol. 1074, p. 221; ICC-ASP/16/Res.5; [2008]ATS 2."
+    );
+    let cites = extract(text, &Options { resolve: true, ..Options::default() });
+    let authorities = legal_citations::resolve::authorities(&cites);
+
+    // 1. Parallel alias-chain & database-parallel grouping
+    let all_er = cites.iter().find(|c| c.span.text.contains("3 All ER 935")).expect("All ER");
+    let wlr = cites.iter().find(|c| c.span.text.contains("3 WLR 1174")).expect("WLR");
+    assert!(
+        authorities.iter().any(|cl| cl.contains(&all_er.index) && cl.contains(&wlr.index)),
+        "All ER and WLR parallel should cluster: {authorities:?}"
+    );
+    let abca = cites.iter().find(|c| c.span.text == "2000 ABCA 231").expect("ABCA");
+    let aj = cites.iter().find(|c| c.span.text.contains("A.J. No. 964")).expect("AJ");
+    assert!(
+        authorities.iter().any(|cl| cl.contains(&abca.index) && cl.contains(&aj.index)),
+        "ABCA and A.J. parallel should cluster: abca={abca:#?} aj={aj:#?} authorities={authorities:?}"
+    );
+    let eu_case = cites.iter().find(|c| c.span.text == "Case C-106/89").expect("C-106/89");
+    let ecr = cites.iter().find(|c| c.span.text.contains("ECR I-4135")).expect("ECR");
+    assert!(
+        authorities.iter().any(|cl| cl.contains(&eu_case.index) && cl.contains(&ecr.index)),
+        "EU Case C-106/89 and ECR parallel should cluster: {authorities:?}"
+    );
+
+    // 2. Repeated pre_of_named_source & revised-edition Cap clustering
+    let fc: Vec<_> = cites.iter().filter(|c| c.span.text.contains("Federal Constitution")).map(|c| c.index).collect();
+    assert_eq!(fc.len(), 2);
+    assert!(
+        authorities.iter().any(|cl| cl.contains(&fc[0]) && cl.contains(&fc[1])),
+        "Repeated Federal Constitution refs should cluster: {authorities:?}"
+    );
+    let caps: Vec<_> = cites.iter().filter(|c| c.span.text.contains("Cap 157")).collect();
+    assert_eq!(caps.len(), 2);
+    assert!(
+        authorities.iter().any(|cl| cl.contains(&caps[0].index) && cl.contains(&caps[1].index)),
+        "Same-title Cap 157 revised editions should cluster: c0={:#?} c1={:#?} authorities={authorities:?}",
+        caps[0], caps[1]
+    );
+
+    // 3. Extended common-law case & legislation grammars
+    for expected in [
+        "227 Waikato Maniapoto MB 148",
+        "(41 TTK 121)",
+        "IRBRD, vol. 14, 448",
+        "[2016] 2 PIR [26]",
+        "161 LGERA 230",
+        "53 TC 461",
+        "88 A3d 635",
+        "379 US 559",
+        "[1996] (3) SA 850",
+        "1963 PLD SC 486",
+        "AIR 1924 Lah. 1",
+        "(2002) FWLR part 110, page 1820",
+        "I.C.J. Reports 2015",
+        "ECW/CCJ/JUD/37/19",
+        "VA06/2/045",
+        "HCMP1885/2000",
+        "L-27097, Jan. 17, 1975",
+        "GNR 920 in GG 37081",
+        "GG 38282",
+        "S.R.O. No. 74-Law/1997",
+        "C21 LFN 2004",
+        "2005, c. 47",
+        "(Chapter 151)",
+        "Cap 571AH",
+        "S.B. 496",
+        "N.D.N.Y. Gen. Ord. 13",
+        "RA 7659",
+        "vol. 1074, p. 221",
+        "ICC-ASP/16/Res.5",
+        "[2008]ATS 2",
+    ] {
+        assert!(
+            cites.iter().any(|c| c.span.text.contains(expected)),
+            "missing `{expected}` in {cites:#?}"
+        );
+    }
+
+    // 4. Parenthesized enactment designations after comma+year, QuickLaw case promotion,
+    //    and statute prefilter / extended common-law dockets & reports.
+    let extra = concat!(
+        "See Bangladesh (Adaptation of Existing Laws) Order, 1972 (President's Order No. 48 of 1972); ",
+        "Legal Practitioners Act, 1879 (Act No. 18 of 1879); ",
+        "Anti-Money Laundering Act 2001 [Act 613]; Law Number 11 of 2008; ",
+        "Magistrates' Courts Act , No 26 of 2015; Indian Penal Code (45 of 1860); ",
+        "ILO Convention (No. 87); Gazette Notice No. 7270 of 20th July 2018; ",
+        "Republic Act Number 876; A.O. No. 111, Series of 2012; Laws of Ogun State, 2006; ",
+        "Police General Order 6-01; CM/Res(2022)2; Journal of Laws 1947, No. 64, item 373. ",
+        "Romans v. Canada (M.C.I.), [2001] F.C.J. 740, 2001 F.C.T. 466. ",
+        "CWJC No. 17165 of 2019; Special Leave Petition (C) No. 29749 of 2016; ",
+        "AIR 2006 SUPREME COURT 1158; 2014 9 BLLR 923 (LC); [2021] SC (Bda) 43 Civ; ",
+        "CCS 700/002/11; DAC-931214-2016; [2012] 29 NLLR (PT.84) @ P370; [2015] 16 NWLR PT 1486 @ 554; ",
+        "ACERWC, Communication No 009/Com/001/2016; Order No. 306 (NBI/2015); ",
+        "45 L ed 1088; 2011BCSC115; J.E. 94-794; (1998) WL 903495; C370/12; [1985]ECR1779; D120/02."
+    );
+    let extra_cites = legal_citations::extract(extra, &Options::default());
+    let extra_auths = legal_citations::resolve::authorities(&extra_cites);
+    let po_order = extra_cites.iter().find(|c| c.span.text.contains("President's Order No. 48 of 1972")).expect("P.O. 48/1972");
+    let bd_order = extra_cites.iter().find(|c| c.span.text.contains("Bangladesh (Adaptation")).expect("Bangladesh Order 1972");
+    assert!(
+        extra_auths.iter().any(|cl| cl.contains(&po_order.index) && cl.contains(&bd_order.index)),
+        "Bangladesh Order, 1972 and (President's Order No. 48 of 1972) should cluster: {extra_auths:?}"
+    );
+    let fcj = extra_cites.iter().find(|c| c.span.text.contains("F.C.J. 740")).expect("F.C.J. 740");
+    let fct = extra_cites.iter().find(|c| c.span.text.contains("2001 F.C.T. 466")).expect("2001 F.C.T. 466");
+    assert_eq!(fcj.authority, Authority::Case);
+    assert!(
+        extra_auths.iter().any(|cl| cl.contains(&fcj.index) && cl.contains(&fct.index)),
+        "QuickLaw F.C.J. and F.C.T. parallels should cluster: {extra_auths:?}"
+    );
+    for expected in [
+        "Act No. 18 of 1879",
+        "[Act 613]",
+        "Number 11 of 2008",
+        "No 26 of 2015",
+        "45 of 1860",
+        "Convention (No. 87)",
+        "7270 of 20th July 2018",
+        "Republic Act Number 876",
+        "A.O. No. 111, Series of 2012",
+        "Laws of Ogun State, 2006",
+        "Police General Order 6-01",
+        "CM/Res(2022)2",
+        "Journal of Laws 1947, No. 64, item 373",
+        "CWJC No. 17165 of 2019",
+        "Special Leave Petition (C) No. 29749 of 2016",
+        "AIR 2006 SUPREME COURT 1158",
+        "2014 9 BLLR 923",
+        "[2021] SC (Bda) 43 Civ",
+        "CCS 700/002/11",
+        "DAC-931214-2016",
+        "[2012] 29 NLLR (PT.84) @ P370",
+        "[2015] 16 NWLR PT 1486 @ 554",
+        "ACERWC, Communication No 009/Com/001/2016",
+        "Order No. 306 (NBI/2015)",
+        "45 L ed 1088",
+        "2011BCSC115",
+        "J.E. 94-794",
+        "(1998) WL 903495",
+        "C370/12",
+        "[1985]ECR1779",
+        "D120/02",
+    ] {
+        assert!(
+            extra_cites.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "missing `{expected}` in {extra_cites:#?}"
+        );
+    }
+
+    // 5. Cross-blank-line C.A./S.C. footnote guard & comparative scoped US/EU/ECHR/PUU rules.
+    let ng_fn = "22 All States Trust Bank Ltd .v. Chyke Intl Ltd [2003] FWLR (Pt.141) 1903 C.A.\n\n23 section 36, CAMA, 2004";
+    let ng_cites = legal_citations::extract(ng_fn, &Options { jurisdictions: Some(vec!["ng".into()]), ..Default::default() });
+    assert!(
+        ng_cites.iter().any(|c| c.span.text.contains("[2003] FWLR (Pt.141) 1903")),
+        "C.A. followed by blank line + footnote number must not kill NG citation: {ng_cites:#?}"
+    );
+    let ca_us = legal_citations::extract("See 88 A3d 635 (Del 2014); 590 U. S. (2020).", &Options { jurisdictions: Some(vec!["ca".into()]), ..Default::default() });
+    for exp in ["88 A3d 635", "590 U. S. (2020)"] {
+        assert!(ca_us.iter().any(|c| c.span.text.contains(exp)), "missing scoped US `{exp}` in {ca_us:#?}");
+    }
+    let misc = legal_citations::extract(
+        "Marckx v Belgium, 6833/74, 13 June 1979; ECW/CCJ/APP/05/07; No. 62/PUU-XXII/2024; (cap. 7); land law (No. 3545 of 2006); The Times, 29 December 1997; T/2014/51; EDA0612; 7 APWH 216; SC/433/2015.",
+        &Options::default(),
+    );
+    for exp in ["6833/74, 13 June 1979", "ECW/CCJ/APP/05/07", "No. 62/PUU-XXII/2024", "(cap. 7)", "law (No. 3545 of 2006)", "The Times, 29 December 1997", "T/2014/51", "EDA0612", "7 APWH 216", "SC/433/2015"] {
+        assert!(misc.iter().any(|c| c.span.text.contains(exp) || c.full_span.text.contains(exp)), "missing `{exp}` in {misc:#?}");
+    }
+    for edge in ["R v X [1995] 1 WLR 234A-", "R v X [1995] 1 WLR 234 A-"] {
+        assert!(!legal_citations::extract(edge, &Options::default()).is_empty());
+    }
+
+    // Round 2: book/report swallow guards, Unicode dashes, and multi-jurisdiction extensions.
+    let no_book_swallow = legal_citations::extract(
+        "(See: Constitutional Court Decision No. 27/PUU-VII/2009 on Law No. 3 of 2009); \
+         (Suit No: FHC/L/CS/196/2020, Judgment Delivered 5 October 2023); \
+         Agreement on TRIPS, 1869 UNTS 299, 33 ILM 1197 (15 April 1994).",
+        &Options { jurisdictions: Some(vec!["ph".into()]), ..Default::default() },
+    );
+    assert!(
+        !no_book_swallow.iter().any(|c| matches!(c.authority, Authority::Book | Authority::GovernmentDocument)),
+        "citation/treaty parentheticals swallowed as book/report: {no_book_swallow:#?}"
+    );
+    assert!(no_book_swallow.iter().any(|c| c.span.text == "Decision No. 27/PUU-VII/2009"));
+    assert!(no_book_swallow.iter().any(|c| c.span.text == "Law No. 3 of 2009"));
+    assert!(no_book_swallow.iter().any(|c| c.span.text == "1869 UNTS 299"));
+
+    let r2_multi = legal_citations::extract(
+        "ECHR 2001\u{2011}IV; Sargsyan, ECHR 2015; [1970] 2 Lloyd\u{201f}s Reports 267; \
+         Rubber Regulations (No 17 of 1934); (Chapter 143A of the 2002 Revised Edition); (ACT 344); SEC (2021) 71 final.",
+        &Options::default(),
+    );
+    for exp in [
+        "ECHR 2001\u{2011}IV",
+        "ECHR 2015",
+        "Lloyd\u{201f}s Reports 267",
+        "Regulations (No 17 of 1934)",
+        "Chapter 143A of the 2002 Revised Edition",
+        "(ACT 344)",
+        "SEC (2021) 71 final",
+    ] {
+        assert!(r2_multi.iter().any(|c| c.span.text.contains(exp)), "missing `{exp}` in {r2_multi:#?}");
+    }
+
+    for (jur, sample, expected) in [
+        ("sg", "PP v Tan [1975\u{2013}1977] SLR 564.", "[1975\u{2013}1977] SLR 564"),
+        ("za", "2016 JOL 35608 (SCA); 2006 27 ILJ1234 (LC).", "2016 JOL 35608 (SCA)"),
+        ("carib", "[2013] (2) CILR 262; SCCivApp & CAIS No. 122 of 2018.", "[2013] (2) CILR 262"),
+        ("in", "AIR 2007, SC 763; 1961 (3) SCR 440; 2007 (3) SCC(CRI) 266.", "1961 (3) SCR 440"),
+        ("ph", "G.R. No.190582; A.M. NO. CA-05-18-P; REPUBLIC ACT NO. 6425.", "G.R. No.190582"),
+        ("ph", "A.M. NO. CA-05-18-P; REPUBLIC ACT NO. 6425.", "A.M. NO. CA-05-18-P"),
+        ("ph", "REPUBLIC ACT NO. 6425.", "REPUBLIC ACT NO. 6425"),
+        ("bd", "10 SCOB [2018] HCD 12.", "10 SCOB [2018] HCD 12"),
+        ("carib", "GDAHCVAP2012/0019; SLUHCVAP2017/0036.", "SLUHCVAP2017/0036"),
+        ("ng", "See (Suit No: FHC/L/CS/196/2020, Judgment).", "Suit No: FHC/L/CS/196/2020"),
+        ("ie", "Dismissal claim (Case number : UD775/2003).", "UD775/2003"),
+        ("ca", "See AZ-50639485, 2010 EXP-1982, 2010 QCCAI 132.", "2010 EXP-1982"),
+        ("ph", "See Surakarta Decision No. 99/Pdt.G/2025/PN Skt; Decision No. 64/PDT/2016/PT PAL.", "Decision No. 64/PDT/2016/PT PAL"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "{jur}: missing `{expected}` in {out:#?}"
+        );
+    }
+
+    // Round 2b: precision guards & international/civil-code additions.
+    let icj = scoped_simple("int", "Aegean Continental Shelf, ICJ Report 1978, p. 7; Libya v Malta, ICJ 1985, 13; bare ICJ 1985 only.");
+    assert!(icj.iter().any(|c| c.span.text == "ICJ Report 1978, p. 7"), "{icj:#?}");
+    assert!(icj.iter().any(|c| c.span.text == "ICJ 1985, 13"), "{icj:#?}");
+    assert!(!icj.iter().any(|c| c.span.text == "ICJ 1985"), "bare ICJ 1985 should not match: {icj:#?}");
+
+    let ph_gr = scoped_simple("ph", "People v. Pimentel, G.R. No. L-47915, January 7, 1987.");
+    let gr_cite = ph_gr.iter().find(|c| c.span.text.contains("L-47915")).expect("G.R. No. L-47915");
+    assert!(gr_cite.span.text.starts_with("G.R."), "G.R. must stay in cite, not style: {gr_cite:#?}");
+
+    let carib_digest = scoped_simple("carib", "[BVIHCMAP2013/0024]\nCase Name: A v B, SLUHCVAP2017/0036.");
+    assert!(!carib_digest.iter().any(|c| c.span.text.contains("BVIHCMAP2013")), "{carib_digest:#?}");
+    assert!(carib_digest.iter().any(|c| c.span.text == "SLUHCVAP2017/0036"), "{carib_digest:#?}");
+
+    let extra_r2b = legal_citations::extract(
+        "IHRDA v Kenya, Decision No 002/Com/002/2009; Turkish Code (Law no: 6325, 2012).",
+        &Options::default(),
+    );
+    assert!(extra_r2b.iter().any(|c| c.span.text == "Decision No 002/Com/002/2009"), "{extra_r2b:#?}");
+    assert!(extra_r2b.iter().any(|c| c.span.text == "Law no: 6325"), "{extra_r2b:#?}");
+}
+
+fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {
+    let opts = Options { jurisdiction_priority: vec![jur.to_owned()], ..Options::default() };
+    legal_citations::extract(text, &opts)
+}
+
 
 
 

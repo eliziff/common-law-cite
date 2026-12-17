@@ -620,7 +620,7 @@ fn marginal_letter_range<'a>(after: &'a str, first: &str) -> Option<(usize, Stri
         let l2_at = ws1 + sep_len + skip_horiz_ws(&rest[ws1 + sep_len..]);
         (rest.as_bytes().get(l2_at).copied().is_some_and(is_margin)
             && !rest.as_bytes().get(l2_at + 1).is_some_and(|&c| c.is_ascii_alphanumeric() || c == b'-'))
-            .then_some((l2_at + 1, &rest[l2_at..l2_at + 1]))
+            .then(|| (l2_at + 1, &rest[l2_at..l2_at + 1]))
     };
     let fb = first.as_bytes();
     if fb.len() >= 2 && fb[fb.len() - 2].is_ascii_digit() && is_margin(fb[fb.len() - 1]) {
