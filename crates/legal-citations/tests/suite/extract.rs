@@ -1526,6 +1526,36 @@ fn subsequent_history_relations_and_single_party_and_equals_parallel_clustering(
     assert!(air.parallel_group.is_some() && air.parallel_group == scc.parallel_group, "`=` parallel should group: {air:#?} {scc:#?}");
 }
 
+#[test]
+fn round39_parallel_clustering_and_dated_instruments() {
+    let text = concat!(
+        "See Coulls v Bagot's Executor and Trustee Co Ltd (1967) 119 CLR 460 at 479 per Barwick CJ, 499-503 per Windeyer J; [1967] HCA 3. ",
+        "Also (1968) 118 CLR 271; [1968] HCA 34. ",
+        "Compare The People (Attorney General) v. Bell [1969] I.R. 24 and The People (AG) v. Bell [1969] 1 I.R. 24. ",
+        "Under the International Covenant on Civil and Political Rights 1966, Law No. 205 of 25 June 1993, Resolution 1989/32, and Code of Civil Procedure, 1908. ",
+        "See also No 22-cv-1461 (PKC) (SDNY, 22 June 2023)."
+    );
+    let cites = cite(text);
+    let coulls_clr = cites.iter().find(|c| c.span.text.contains("119 CLR 460")).expect("119 CLR 460");
+    let coulls_hca = cites.iter().find(|c| c.span.text.contains("1967] HCA 3")).expect("HCA 3");
+    assert!(coulls_clr.parallel_group.is_some() && coulls_clr.parallel_group == coulls_hca.parallel_group, "Coulls per-judge semicolon parallel should group");
+
+    let unstyled_clr = cites.iter().find(|c| c.span.text.contains("118 CLR 271")).expect("118 CLR 271");
+    let unstyled_hca = cites.iter().find(|c| c.span.text.contains("1968] HCA 34")).expect("HCA 34");
+    assert!(unstyled_clr.parallel_group.is_some() && unstyled_clr.parallel_group == unstyled_hca.parallel_group, "unstyled CLR; HCA parallel should group");
+
+    let clusters = legal_citations::resolve::authorities(&cites);
+    let ir0 = cites.iter().find(|c| c.span.text == "[1969] I.R. 24").expect("[1969] I.R. 24").index;
+    let ir1 = cites.iter().find(|c| c.span.text == "[1969] 1 I.R. 24").expect("[1969] 1 I.R. 24").index;
+    assert!(clusters.iter().any(|cl| cl.contains(&ir0) && cl.contains(&ir1)), "omitted vol 1 I.R. should cluster: {clusters:#?}");
+
+    assert!(cites.iter().any(|c| c.span.text.contains("International Covenant on Civil and Political Rights 1966")), "ICCPR 1966: {cites:#?}");
+    assert!(cites.iter().any(|c| c.span.text.contains("Law No. 205 of 25 June 1993")), "Law No. 205: {cites:#?}");
+    assert!(cites.iter().any(|c| c.span.text.contains("Resolution 1989/32")), "Resolution 1989/32: {cites:#?}");
+    assert!(cites.iter().any(|c| c.span.text.contains("Code of Civil Procedure, 1908")), "CPC 1908: {cites:#?}");
+    assert!(cites.iter().any(|c| c.span.text.contains("22-cv-1461")), "judge-initial federal docket: {cites:#?}");
+}
+
 
 
 

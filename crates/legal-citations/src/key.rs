@@ -145,6 +145,7 @@ pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
         Format::Neutral => neutral(citation, registry),
         Format::Reporter | Format::Publication if citation.authority == Authority::Journal => journal(citation, registry),
         Format::Reporter => reporter(citation, registry),
+        Format::Publication if citation.authority == Authority::Case => reporter(citation, registry),
         Format::CanLii => {
             let y = year(citation.fields.year.as_deref()?)?;
             let n = num(citation.fields.number.as_deref().or(citation.fields.page.as_deref())?)?;

@@ -107,8 +107,15 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
                     && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
             opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
         };
-        (styled_prev && gap.split_once(';').is_some_and(|(b, a)| a.trim().is_empty() && !a.contains(';')
-                && matches!(b.trim(), "" | "CA" | "FC" | "SC" | "HC" | "PC")))
+        let semi_ok = (styled_prev || (previous.format == Some(Format::Reporter) && current.format == Some(Format::Neutral)))
+            && gap.split_once(';').is_some_and(|(b, a)| {
+                let bt = b.trim();
+                a.trim().is_empty() && !a.contains(';')
+                    && (matches!(bt, "" | "CA" | "FC" | "SC" | "HC" | "PC")
+                        || (styled_prev && bt.len() <= 120 && !bt.contains(['.', ';', '\n'])
+                            && crate::text::starts_ascii_ci(bt, &["per ", "coram "])))
+            });
+        semi_ok
             || [':', '/', '='].into_iter().any(|sep| gap.chars().all(|c| c == sep || c.is_whitespace()))
             || enclosed("(", ')')
             || enclosed("[", ']')
@@ -222,12 +229,19 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if let (Some(lt), Some(rt)) = (us_tier(left), us_tier(right)) { if lt != rt { return true; } }
     let reporter = |c: &Citation| c.fields.reporter_canonical.as_deref().or(c.fields.reporter.as_deref()).map(fold);
     // Two cites to one reporter name one decision only at one volume and page, in one edition, with one key.
+    // Exception: year-led reporters where volume "1" is omitted in one citation (`[1969] I.R. 24` vs `[1969] 1 I.R. 24`).
     if left.format == Some(Format::Reporter) && right.format == Some(Format::Reporter)
         && reporter(left).is_some() && reporter(left) == reporter(right)
     {
-        if left.fields.volume != right.fields.volume || left.fields.page != right.fields.page
+        let omitted_vol1 = left.fields.year.is_some()
+            && left.fields.year == right.fields.year
+            && left.fields.page.is_some()
+            && left.fields.page == right.fields.page
+            && matches!((left.fields.volume.as_deref(), right.fields.volume.as_deref()), (None, Some("1")) | (Some("1"), None));
+        if (!omitted_vol1 && left.fields.volume != right.fields.volume)
+            || left.fields.page != right.fields.page
             || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some() && left.fields.reporter_id != right.fields.reporter_id)
-            || matches!(&keys, [Some(l), Some(r)] if l != r)
+            || (!omitted_vol1 && matches!(&keys, [Some(l), Some(r)] if l != r))
         {
             return true;
         }

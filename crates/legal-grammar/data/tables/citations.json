@@ -1466,7 +1466,7 @@
         "authority": "statute",
         "reason": "numbered_statute_grammar"
       },
-      "pattern": "\\b(?:(?:Act|Law|Bill|Decree|Ordinance|Proclamation|Regulation|Order|order|Rules),?[ \\t]+(?<designation>(?:[Nn][Oo]\\.?[ \\t]*)?(?:(?<number>\\d{1,4})(?:[ \\t]+(?:[Oo]f[ \\t]+)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2}))|(?<roman>[IVXLCDM]{1,8})[ \\t]+[Oo]f[ \\t]+(?<roman_year>(?:18|19|20)\\d{2})))|(?:(?:Acting[ \\t]+)?President['’\u201e]s[ \\t]+Order|P\\.?[ \\t]*O\\.|Government[ \\t]+Notice)[ \\t]+(?:[Nn][Oo]\\.?[ \\t]*)?\\d{1,4}(?:[ \\t]+[Oo]f[ \\t]+|/)(?:18|19|20)\\d{2})\\b",
+      "pattern": "\\b(?:(?:Act|Law|Bill|Decree|Ordinance|Proclamation|Regulation|Order|order|Rules|Resolution),?[ \\t]+(?<designation>(?:[Nn][Oo]\\.?[ \\t]*)?(?:(?<number>\\d{1,4})(?:[ \\t]+(?:[Oo]f[ \\t]+(?:\\d{1,2}[ \\t]+{{month_name}}\\.?[ \\t]+)?)?(?<year>(?:18|19|20)\\d{2})|/(?<slash_year>(?:19|20)?\\d{2}))|(?<roman>[IVXLCDM]{1,8})[ \\t]+[Oo]f[ \\t]+(?<roman_year>(?:18|19|20)\\d{2})))|(?:(?:Acting[ \\t]+)?President['’\u201e]s[ \\t]+Order|P\\.?[ \\t]*O\\.|Government[ \\t]+Notice)[ \\t]+(?:[Nn][Oo]\\.?[ \\t]*)?\\d{1,4}(?:[ \\t]+[Oo]f[ \\t]+|/)(?:18|19|20)\\d{2})\\b",
       "flags": "",
       "canonical": {},
       "provenance": "Commonwealth judgments cite annual enactments by number and year. The instrument word can stand alone ('Act 66 of 1995') or close the title ('Labour Relations Act 66 of 1995'). Some printed numbers omit 'of'.",

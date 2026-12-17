@@ -124,6 +124,13 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
             }
             if let Some(identity) = citation.key.as_deref() {
                 union_first(&mut by_key, identity, &mut parent, position);
+                if matches!(citation.authority, Authority::Case | Authority::Journal)
+                    && matches!(citation.format, Some(crate::Format::Reporter | crate::Format::Publication))
+                {
+                    if let Some(norm) = numbered_core_key(&citation.span.text) {
+                        union_first(&mut by_case_core, norm, &mut parent, position);
+                    }
+                }
             } else if citation.authority == Authority::Case {
                 if let Some(norm) = numbered_core_key(&citation.span.text) {
                     union_first(&mut by_case_core, norm, &mut parent, position);
@@ -170,12 +177,13 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
             if citation.authority.is_legislation() {
                 if let Some(prev_pos) = last_full_leg {
                     let prev = &citations[prev_pos];
-                    let near_full = citation.span.start >= prev.full_span.end && citation.span.start - prev.full_span.end <= 4;
-                    let inside_paren = citation.span.start >= prev.span.end && citation.span.start <= prev.span.end + 8
+                    let near_full = citation.span.start >= prev.full_span.end && citation.span.start - prev.full_span.end <= 8;
+                    let inside_paren = citation.span.start >= prev.span.end && citation.span.start <= prev.span.end + 12
                         && citation.span.end <= prev.full_span.end;
+                    let has_num = |c: &Citation| c.fields.chapter.is_some() || c.fields.number.is_some() || c.fields.regnal.is_some();
                     let adjacent = (near_full || inside_paren)
-                        && citation.style.is_none() && prev.fields.chapter.is_none() && prev.fields.number.is_none()
-                        && (citation.fields.chapter.is_some() || citation.fields.number.is_some())
+                        && citation.style.is_none()
+                        && ((!has_num(prev) && has_num(citation)) || (has_num(prev) && !has_num(citation) && prev.style.is_none()))
                         && match (prev.fields.year_number, citation.fields.year_number) { (Some(a), Some(b)) => (a - b).abs() <= 1, _ => true };
                     if adjacent { union(&mut parent, prev_pos, position); }
                 }
@@ -231,11 +239,24 @@ fn cluster_authorities(citations: &[Citation], links: &[(usize, usize)], resolut
             for &i in &positions[1..] { union(&mut parent, positions[0], i); }
         }
     }
-    // Leading-jurisdiction prefixed dated statutes ("United Kingdom Terrorism Act 2006" == "Terrorism Act 2006").
+    // Leading-jurisdiction prefixed statutes ("United Kingdom Terrorism Act 2006" == "Terrorism Act 2006",
+    // "South African Copyright Act 98 of 1978" == "Copyright Act 98 of 1978").
     for ((is_reg, base, yr), positions) in &by_leg_title_year {
         if let Some(targets) = strip_leading_jurisdiction(base).and_then(|s| by_leg_title_year.get(&(*is_reg, s.to_owned(), *yr))) {
             if let Some(first_root) = unique_root(&mut parent, targets.iter().copied()) {
                 for &p in positions { union(&mut parent, first_root, p); }
+            }
+        }
+    }
+    for ((is_reg, base), positions) in &by_leg_base {
+        if let Some(targets) = strip_leading_jurisdiction(base).and_then(|s| by_leg_base.get(&(*is_reg, s.to_owned()))) {
+            if let Some(first_root) = unique_root(&mut parent, targets.iter().copied()) {
+                let target_yr = citations[first_root].fields.year_number;
+                for &p in positions {
+                    if target_yr.is_none() || citations[p].fields.year_number.is_none() || citations[p].fields.year_number == target_yr {
+                        union(&mut parent, first_root, p);
+                    }
+                }
             }
         }
     }
@@ -350,11 +371,15 @@ fn statute_words(citation: &Citation) -> Vec<String> {
     words
 }
 
-/// Strip trailing jurisdiction parenthetical tags (`(Cth)`, `(Can.)`, `(UK)`, `(NSW)`, etc.).
+/// Strip trailing jurisdiction parenthetical tags (`(Cth)`, `(Can.)`, `(UK)`, `(NSW)`, `(Ontario)`, etc.),
+/// never stripping the object of `"of"` (`Constitution of the Federal Republic of Nigeria`, `Criminal Code of Canada`).
 pub(super) fn strip_trailing_jurisdiction(words: &mut Vec<String>) {
-    while words.len() >= 3 && matches!(words.last().map(String::as_str), Some(
+    while words.len() >= 3 && words[words.len() - 2] != "of" && matches!(words.last().map(String::as_str), Some(
         "cth" | "can" | "uk" | "us" | "au" | "za" | "my" | "in" | "ke" | "ng" | "ph"
             | "scot" | "wales" | "eng" | "nsw" | "vic" | "qld" | "wa" | "sa" | "tas" | "nt" | "nz" | "imp" | "ire" | "hk" | "sg"
+            | "ontario" | "alberta" | "quebec" | "manitoba" | "saskatchewan" | "victoria" | "queensland" | "tasmania"
+            | "canada" | "australia" | "ireland" | "india" | "singapore" | "malaysia" | "nigeria" | "kenya"
+            | "bangladesh" | "malawi" | "tanzania" | "vanuatu"
     )) {
         words.pop();
     }
@@ -373,6 +398,7 @@ fn normalize_case_cluster_words(sw: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::with_capacity(slice.len() + 1);
     for w in slice {
         match w.as_str() {
+            "the" if slice.len() >= 4 => continue,
             "vs" => out.push("v".into()),
             "ltd" => out.push("limited".into()),
             "inc" => out.push("incorporated".into()),
@@ -438,6 +464,7 @@ pub(super) fn canonical_leg_title(words: &[String]) -> String {
     if let Some(rest) = joined.strip_prefix("code of civil procedure") { return format!("civil procedure code{rest}"); }
     if let Some(rest) = joined.strip_prefix("code of criminal procedure") { return format!("criminal procedure code{rest}"); }
     if joined == "european convention of human right" { return "european convention on human right".into(); }
+    if joined == "hk bill of right" { return "hong kong bill of right".into(); }
     if let Some(rest) = joined.strip_prefix("statute of the ") {
         if rest.len() >= 6 && !rest.contains(" of ") { return format!("{rest} statute"); }
     }

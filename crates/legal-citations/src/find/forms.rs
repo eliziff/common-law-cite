@@ -846,7 +846,7 @@ pub(super) fn form_anchors(
                         _ => false,
                     }
                 }).collect();
-                let mut numbered = run_windowed(value, form, to_windows(value, &filtered, 8, 32), &keep);
+                let mut numbered = run_windowed(value, form, to_windows(value, &filtered, 8, 44), &keep);
                 for (hit, groups) in &mut numbered {
                     if let Some((_, number)) = groups.iter().find(|(g, _)| *g == "designation") {
                         if statute_style_start_above(value, number.start, floors.paragraph_floor(hit.start)) < hit.start { hit.start = number.start; }
@@ -1346,10 +1346,15 @@ pub(super) fn form_anchors(
         if !trig_hits[TRIG_FED_DOCKET].is_empty() {
             scan_trig_regex(value, trig_hits[TRIG_FED_DOCKET].iter().copied(), &DOCKET_RE, Window::Line(24, 24), (Authority::Case, "court_file_grammar"), |s, matched| {
                 if in_case(s) { return false; }
-                let after = &value[s + matched.len()..crate::text::line_window_end(value, s + matched.len(), 96)];
+                let after = &value[s + matched.len()..crate::text::line_window_end(value, s + matched.len(), 120)];
                 let t = after.trim_start_matches([' ', '\t', ',']);
                 let Some(open) = t.find('(').filter(|&p| p <= 20) else { return false };
-                t[open..].find(')').is_some_and(|close| has_year_bytes(t[open..open + close].as_bytes()))
+                let Some(close) = t[open..].find(')') else { return false };
+                if has_year_bytes(t[open..open + close].as_bytes()) { return true; }
+                // Allow a short judge/division parenthetical before the court+date parenthetical: `No 22-cv-1461 (PKC) (SDNY, 22 June 2023)`.
+                let rest = t[open + close + 1..].trim_start_matches([' ', '\t', ',']);
+                close <= 14 && rest.starts_with('(')
+                    && rest.find(')').is_some_and(|c2| has_year_bytes(rest[..c2].as_bytes()))
             }, &mut found);
         }
     }
@@ -1372,13 +1377,14 @@ pub(super) fn form_anchors(
             if anchor.start < py_prev { continue; }
             let word_end = anchor.start + bytes[anchor.start..].iter().take_while(|b| b.is_ascii_alphabetic()).count();
             let word = &value[anchor.start..word_end];
-            let treaty_like = matches!(word, "Statute" | "Convention" | "Treaty" | "Covenant" | "Charter" | "Protocol" | "Constitution" | "Declaration");
-            let look = if treaty_like { 96 } else { 12 };
+            let treaty_like = matches!(word, "Statute" | "Convention" | "Treaty" | "Covenant" | "Charter" | "Protocol" | "Constitution" | "Declaration" | "Code");
+            let look = if treaty_like { 96 } else { 16 };
             let after = &bytes[word_end..(word_end + look).min(bytes.len())];
             let const_of_yr = word == "Constitution" && after.starts_with(b" of ");
+            let treaty_has_yr = treaty_like && has_year_bytes(&bytes[word_end..(word_end + 104).min(bytes.len())]);
             if !const_of_yr {
                 if treaty_like {
-                    if !after.contains(&b'(') || !has_year_bytes(&bytes[word_end..(word_end + 104).min(bytes.len())]) { continue; }
+                    if !treaty_has_yr { continue; }
                 } else {
                     let mut p = usize::from(after.first() == Some(&b','));
                     while after.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
@@ -1389,14 +1395,22 @@ pub(super) fn form_anchors(
                     if !paren_yr && !ch_ok { continue; }
                 }
             }
-            let w_end = crate::text::line_window_end(value, anchor.end, if treaty_like { 96 } else { 24 });
+            let w_end = crate::text::line_window_end(value, anchor.end, if treaty_like { 104 } else { 24 });
             let tail_m = if const_of_yr {
                 re_static!(r"^Constitution[ \t]+of[ \t]+(?:1[789]|20)\d{2}\b")
                     .find(&value[anchor.start..w_end]).map(|m| (m.end(), true))
             } else if treaty_like {
-                re_static!(r"^(?:Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution|Declaration)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10})?[ \t]+\((?:18|19|20)\d{2}\))")
-                    .captures(&value[anchor.start..w_end])
+                let re_paren = re_static!(r"^(?:Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution|Declaration|Code)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10})?[ \t]+\((?:18|19|20)\d{2}\))");
+                let re_bare = re_static!(r"^(?P<head>Statute|Convention|Treaty|Covenant|Charter|Protocol|Constitution|Declaration|Code)(?:(?P<of>[ \t]+(?:of|on|for|to|against|concerning|regarding|relating[ \t]+to)(?:[ \t]+(?:the|of|on|in|for|to|and|&|by|all|from|[A-Z][A-Za-z'\u{2019}-]{1,24})){1,10}),?[ \t]+(?:1[789]|20)\d{2}\b|,?[ \t]+(?:1[789]|20)\d{2}\b)");
+                re_paren.captures(&value[anchor.start..w_end])
                     .map(|c| (c.get(0).unwrap().end(), c.name("of").is_some()))
+                    .or_else(|| re_bare.captures(&value[anchor.start..w_end]).and_then(|c| {
+                        let m = c.get(0).unwrap();
+                        let has_of = c.name("of").is_some();
+                        let head = c.name("head").unwrap().as_str();
+                        let next_slash = value[anchor.start + m.end()..].starts_with('/');
+                        (!next_slash && has_of && head != "Constitution").then_some((m.end(), true))
+                    }))
             } else {
                 re_static!(r"^(?:Act|Law|Code|Order|Rules|Regulations?|Ordinance)(?:[ \t]+\((?:18|19|20)\d{2}\)|,?[ \t]+Ch(?:ap)?\.?[ \t]+\d{1,4}(?::\d{1,4})?\b)")
                     .find(&value[anchor.start..w_end])
@@ -1404,11 +1418,21 @@ pub(super) fn form_anchors(
             };
             if let Some((m_end, has_of)) = tail_m {
                 let hit_end = anchor.start + m_end;
+                let tail_after = value[hit_end..crate::text::line_window_end(value, hit_end, 24)].trim_start_matches([' ', '\t', ',', '(']);
+                let series_follows = ["Cap", "CAP", "LFN", "L.F.N", "Rev Ed", "R.E.", "Act No", "No."]
+                    .iter().any(|p| tail_after.starts_with(p))
+                    || (tail_after.len() >= 11 && tail_after.as_bytes()[..4].iter().all(u8::is_ascii_digit) && tail_after[4..].contains("Rev Ed"));
+                if series_follows { continue; }
                 let title_start = statute_style_start_above(value, word_end, floors.paragraph_floor(anchor.start).max(py_prev));
                 if (title_start < anchor.start || has_of) && !in_case(title_start) {
                     let span_start = title_start.min(anchor.start);
+                    let mut reading = crate::classify::Reading::new(Authority::Statute, None, "statute_grammar");
+                    let yr_slice = value[anchor.start..hit_end].trim_end_matches([')', ' ']);
+                    if yr_slice.len() >= 4 && is_year_bytes(&yr_slice.as_bytes()[yr_slice.len() - 4..]) {
+                        reading.fields.year = Some(yr_slice[yr_slice.len() - 4..].to_owned());
+                    }
                     py_prev = hit_end;
-                    found.push(Anchor::new(span_start..hit_end, (Authority::Statute, "statute_grammar")));
+                    found.push(Anchor { reading: Some(Box::new(reading)), ..Anchor::new(span_start..hit_end, (Authority::Statute, "statute_grammar")) });
                 }
             }
         }
