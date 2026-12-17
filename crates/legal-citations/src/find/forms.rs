@@ -369,6 +369,7 @@ pub(super) fn form_anchors(
     styles: Option<&[CitationStyle]>,
     include_relaxed: bool,
     jurisdictions: Option<&[String]>,
+    primary_jur: Option<&str>,
     tier: crate::Tier,
 ) -> Vec<Anchor> {
     let mut found = Vec::new();
@@ -867,6 +868,7 @@ pub(super) fn form_anchors(
                         b"President" | b"P.O." | b"P. O." | b"Government Notice" | b"Legal Notice"
                             | b"legal Notice" | b"Public Notice" | b"Gazette Notice" | b"Proclamation Notice"
                             | b"Statutory Instrument" | b"Journal of Laws" | b" van 19" | b" van 20" | b"Ley "
+                            | b"projet de loi" | b"Loi "
                     ) { return true; }
                     if &bytes[s..end] == b"Laws" && tail.starts_with(b" of ") { return true; }
                     if &bytes[s..end] == b"Bill" || (&bytes[s..end] == b"Act" && s > 0 && bytes[s - 1] == b'[') {
@@ -877,22 +879,30 @@ pub(super) fn form_anchors(
                     while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
                     if tail.get(p) == Some(&b',') { p += 1; }
                     while tail.get(p).is_some_and(|&b| b == b' ' || b == b'\t') { p += 1; }
+                    let mut crossed_nl = false;
+                    if p == 0 && tail.first().is_some_and(|b| matches!(b, b'\r' | b'\n')) {
+                        crossed_nl = true;
+                        while tail.get(p).is_some_and(u8::is_ascii_whitespace) { p += 1; }
+                    }
                     if tail.get(p) == Some(&b'(') { p += 1; }
                     match tail.get(p) {
                         Some(b'N' | b'n') => (matches!(tail.get(p + 1), Some(b'o' | b'O')) && matches!(tail.get(p + 2), Some(b'.' | b's' | b'S' | b':' | b' ' | b'\t' | b'0'..=b'9')))
-                            || tail.get(p..p + 6).is_some_and(|w| w.eq_ignore_ascii_case(b"number")),
-                        Some(b'A') => tail.get(p + 1).is_some_and(u8::is_ascii_digit),
+                            || (!crossed_nl && tail.get(p..p + 6).is_some_and(|w| w.eq_ignore_ascii_case(b"number"))),
+                        Some(b'A') if !crossed_nl => tail.get(p + 1).is_some_and(u8::is_ascii_digit),
                         Some(b) if b.is_ascii_digit() => {
                             let rest = &tail[p + tail[p..].iter().take_while(|c| c.is_ascii_digit()).count()..];
                             let after_comma = rest.strip_prefix(b",").unwrap_or(rest);
                             let r = &after_comma[after_comma.iter().take_while(|&&c| c == b' ' || c == b'\t').count()..];
-                            rest.first() == Some(&b'/') || r.first() == Some(&b'(')
-                                || (matches!(rest.first(), Some(b')' | b'-')) && s > 0 && bytes[s - 1] == b'(')
+                            (!crossed_nl && (rest.first() == Some(&b'/') || r.first() == Some(&b'(')
+                                || (rest.first() == Some(&b'-') && ((s > 0 && bytes[s - 1] == b'(') || &bytes[s..end] == b"Decree"))
+                                || (rest.first() == Some(&b')') && s > 0 && bytes[s - 1] == b'(')
                                 || (matches!(rest.first(), Some(b' ' | b'\t')) && (
                                     (matches!(r.get(..2), Some(b"of" | b"Of" | b"OF" | b"oF")) && matches!(r.get(2), Some(b' ' | b'\t')))
                                         || (matches!(r.get(..3), Some(b"van" | b"Van")) && matches!(r.get(3), Some(b' ' | b'\t')))
                                         || (r.len() >= 4 && matches!(&r[..2], b"18" | b"19" | b"20") && r[2].is_ascii_digit() && r[3].is_ascii_digit())
-                                ))
+                                ))))
+                                || (tail[p..].len() >= 4 && matches!(&tail[p..p + 2], b"18" | b"19" | b"20")
+                                    && r.first() == Some(&b'('))
                         }
                         Some(b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M') => {
                             let r = tail[p..].iter().take_while(|c| matches!(c, b'I' | b'V' | b'X' | b'L' | b'C' | b'D' | b'M')).count();
@@ -1431,6 +1441,18 @@ pub(super) fn form_anchors(
     ];
     for (bucket, re, win, fam, need_work) in trig_passes {
         scan_trig_regex(value, trig_hits[bucket].iter().copied(), re, win, fam, |s, _| !in_case(s) && (!need_work || has_work_prefix(s, true, true)), &mut found);
+    }
+    let is_za_mw = jurisdictions.is_some_and(|js| js.len() == 1 && matches!(js[0].as_str(), "za" | "mw"))
+        || (jurisdictions.is_none() && matches!(primary_jur, Some("za" | "mw")));
+    if is_za_mw {
+        let re = re_static!(r"(?m)^[ \t]*\d{1,3}[ \t]+(?P<act>(?:No\.?[ \t]+)?\d{1,3}[ \t]+of[ \t]+(?:19|20)\d{2})[ \t]*(?:[.,;\r\n]|$|\(|as[ \t]+amended)");
+        for caps in re.captures_iter(value) {
+            if let Some(act) = caps.name("act") {
+                if !in_case(act.start()) {
+                    found.push(Anchor::new(act.start()..act.end(), (Authority::Statute, "numbered_statute_grammar")));
+                }
+            }
+        }
     }
     // Parenthesized-year statutes, treaties, constitutions, and chapters, anchored on instrument words.
     {

@@ -1975,6 +1975,63 @@ fn clustering_parallels_and_extended_common_law_grammars() {
             "Round 5 ({jur}): missing `{expected}` in {out:#?}"
         );
     }
+
+    // Round 6: Final formal legislation, US/EU/UN/SG/PH/ZA/CW forms, ZA footnote pass, and Reporter+Neutral `;` clustering.
+    for (jur, sample, expected) in [
+        ("us", "See New York, N.Y., Local Law No. 97 (2019).", "Local Law No. 97 (2019)"),
+        ("us", "Secretary\u{2019}s Order 07-2018; Title 11 of A.R.S.", "Secretary\u{2019}s Order 07-2018"),
+        ("us", "Title 11 of A.R.S. and section 1404(a) of 28 U.S.C.", "Title 11 of A.R.S."),
+        ("us", "Title 11 of A.R.S. and section 1404(a) of 28 U.S.C.", "section 1404(a) of 28 U.S.C."),
+        ("uk", "Council regulation (EEC) No 1768/92.", "No 1768/92"),
+        ("uk-ni", "European Atomic Energy Community (2019) OJ C 384I 1.", "(2019) OJ C 384I 1"),
+        ("uk", "UDHR Res 217A(III); Resolution 1072 (1996); Resolution 47/133.", "Res 217A(III)"),
+        ("ke", "UN Security Council, in Resolution 1072 (1996).", "Resolution 1072 (1996)"),
+        ("tz", "Declaration, Resolution 47/133.", "Resolution 47/133"),
+        ("uk", "Mandate in E/CN.4/ Res/2005/69.", "E/CN.4/ Res/2005/69"),
+        ("mw", "ACRWC CAB/LEG/67/3 rev. 5.", "CAB/LEG/67/3 rev. 5"),
+        ("nz", "UNDRIP, UN Doc. A/61/49.", "UN Doc. A/61/49"),
+        ("in", "Modernised Convention 108, CM/Inf(2018)15-final.", "CM/Inf(2018)15-final"),
+        ("uk", "CPTPP UNTS 56101 vol 3337.", "UNTS 56101 vol 3337"),
+        ("ke", "UN Charter, 1 UNTS XVI; ETS 166.", "1 UNTS XVI"),
+        ("ke", "European Convention, ETS 166.", "ETS 166"),
+        ("za", "Banjul Charter, 21 I.L.M. 58 (1982).", "21 I.L.M. 58"),
+        ("sg", "Rules of Court (2014 Rev Ed).", "Rules of Court (2014 Rev Ed)"),
+        ("sg", "Reporting under MAS Notice 643A.", "MAS Notice 643A"),
+        ("sg", "Regulations (Chapter 254, Rev Ed 1990).", "(Chapter 254, Rev Ed 1990)"),
+        ("tz", "Established under Government Notices numbers 96 of 1971.", "Government Notices numbers 96 of 1971"),
+        ("ng", "Schedule 5 of Decree 5 of (1999) and Decree No.63, 1999.", "Decree 5 of (1999)"),
+        ("ng", "Schedule 5 of Decree 5 of (1999) and Decree No.63, 1999.", "Decree No.63, 1999"),
+        ("ke", "Articles of Decree 91-024 of 1991.", "Decree 91-024"),
+        ("au", "Mother Earth Law, Ley N 71, 21 December 2010.", "Ley N 71, 21 December 2010"),
+        ("hk", "Pursuant to Regulation No.17.", "Regulation No.17"),
+        ("hk", "Merchant Shipping Ordinance\n1953 (No. 14 of 1953).", "(No. 14 of 1953)"),
+        ("ca", "Le projet de loi no 59 a \u{00e9}t\u{00e9} pr\u{00e9}sent\u{00e9}.", "projet de loi no 59"),
+        ("ph", "Executive Order No. (E.O.) 125; Exec. Order No. 264 (1970).", "Executive Order No. (E.O.) 125"),
+        ("ph", "PKPU No. 19 of 2023; House Bills 1799 (2010).", "PKPU No. 19 of 2023"),
+        ("ph", "House Bills 1799 (2010) and 19A.M. No. 01-7-01-SC.", "House Bills 1799 (2010)"),
+        ("ph", "House Bills 1799 (2010) and 19A.M. No. 01-7-01-SC.", "A.M. No. 01-7-01-SC"),
+        ("za", "Union Govt, 1914AD 221; Estate, 1920 (AD); LCC 12/2019.", "1914AD 221"),
+        ("za", "Estate, 1920 (AD); LCC 12/2019; (CCT 29/ 10).", "1920 (AD)"),
+        ("za", "Estate, 1920 (AD); LCC 12/2019; (CCT 29/ 10).", "LCC 12/2019"),
+        ("za", "Dismissed in (CCT 29/ 10).", "CCT 29/ 10"),
+        ("int", "Panel report, WT/ DS156/6.", "WT/ DS156/6"),
+        ("uk", "Rees [1980] Ch. p. 461 and 5TLRN123.", "[1980] Ch. p. 461"),
+        ("ng", "Bank v Doe, 5TLRN123.", "5TLRN123"),
+    ] {
+        let out = scoped_simple(jur, sample);
+        assert!(
+            out.iter().any(|c| c.span.text.contains(expected) || c.full_span.text.contains(expected)),
+            "Round 6 ({jur}): missing `{expected}` in {out:#?}"
+        );
+    }
+
+    let za_fn = "12 58 of 1962.\n3 No 3 of 2000.\n1 61 of 1973 (hereinafter the 1973 Act).";
+    let za_cites: Vec<_> = scoped_simple("za", za_fn).into_iter().map(|c| c.span.text).collect();
+    assert_eq!(za_cites, vec!["58 of 1962", "No 3 of 2000", "61 of 1973"], "{za_cites:#?}");
+    assert!(scoped_simple("uk", za_fn).is_empty(), "ZA footnote pass leaked outside za/mw");
+
+    let clustered = scoped_simple("au", "See (2002) 209 CLR 372 at 473-474 [287] and the authorities cited; [2002] HCA 16.");
+    assert!(clustered.len() >= 2 && clustered[0].parallel_group.is_some() && clustered[0].parallel_group == clustered[1].parallel_group, "{clustered:#?}");
 }
 
 fn scoped_simple(jur: &str, text: &str) -> Vec<legal_citations::model::Citation> {

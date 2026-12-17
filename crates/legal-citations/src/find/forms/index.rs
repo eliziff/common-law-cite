@@ -222,6 +222,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "Code", "CODE", "Legal Notice", "legal Notice", "Public Notice", "Gazette Notice", "Notification",
         "Statutory Instrument", "Edict", "Notices", "Journal of Laws", "Ley ",
         " van 19", " van 20", "President", "P.O.", "P. O.", "Government Notice",
+        "Notice", "Conventions", "projet de loi", "Loi ", "Amendment", "Amendments",
     ]));
     specs.push((TRIG_INSTRUMENT, &[
         "Acts", "Act", "Codes", "Code", "Regulations", "Regulation", "Rules",
@@ -249,7 +250,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
     specs.push((TRIG_ENCYCLOPEDIA, &["Canadian Encyclopedic Digest", "CED", "Halsbury"]));
     specs.push((TRIG_DICTIONARY, &["Dictionary", "Dictionnaire", "Lexicon"]));
     if has_form("cite.my.statute") {
-        specs.push((TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta", "Bil.", "Bilangan"]));
+        specs.push((TRIG_MY_STATUTE, &["Enactment", "Rules of Court", "Akta", "Bil.", "Bilangan", "MAS "]));
     }
     specs.push((TRIG_CIVIL_COURT, &[
         "Cass ", "Ass pl", "Ch mixte", "Cons const", "CE,", "CE ", "CA ",
@@ -283,7 +284,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
         "delivered at", "delivered to", "delivered for", "delivered before", "presented at", "presented to", "presented for", "presented before",
         "given at", "given to", "given for", "given before", "prepared at", "prepared to", "prepared for", "prepared before",
     ]));
-    specs.push((TRIG_EU, &["Regulation", "Directive", "Decision", "OJ", " L", " C", "\u{00a0}L", "\u{00a0}C"]));
+    specs.push((TRIG_EU, &["Regulation", "regulation", "Directive", "directive", "Decision", "OJ", " L", " C", "\u{00a0}L", "\u{00a0}C"]));
     if has_form("cite.foreign.us-code") {
         specs.push((TRIG_FOREIGN_US_CODE, &["§", "Stat", "Pub L", "PubL", "Fed Reg", "USC", "CFR", "Acts ", "Laws "]));
     }
@@ -316,7 +317,7 @@ fn build_trigger_dfa(jurisdictions: Option<&[String]>) -> TriggerDfa {
             "K.S.A.", "N.J.S.A.", "N.J.A.C.", "T.C.A.", "G. L.", "G.L.", "M.G.L.", "LCivR",
             "AS ", "AS\t", "AS\n", "AAC", "VAC", "L.P.R.A.", "La.",
             "S.B.", "H.B.", "H.R.", "S. Res.", "SB ", "AB ", "Gen. Ord", "Standing Order", "Admin Ord", "Misc. Ord",
-            "Title ", "Public Law", "Local Law",
+            "Title ", "Public Law", "Local Law", "Secretary", "A.R.S.", "U.S.C.", "of Title",
         ]));
     }
     if has_form("cite.foreign.us-constitution") {

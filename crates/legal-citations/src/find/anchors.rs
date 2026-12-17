@@ -98,7 +98,7 @@ pub(super) fn citation_anchors(value: &str, options: &Options, scopes: &[usize],
     if lr_extended { sort_dedup_anchors(&mut found); }
     let mut form_matches = crate::prof::measure(&crate::prof::FORM_SCAN_NS, || {
         form_anchors(value, &found, options.styles.as_deref(), options.relaxed,
-            options.jurisdictions.as_deref(), options.detection_tier)
+            options.jurisdictions.as_deref(), options.jurisdiction_priority.first().map(String::as_str), options.detection_tier)
     });
     if form_matches.iter_mut().fold(false, |ext, a| {
         ext | (matches!(a.family, Some((_, "database_grammar"))) && extend_case_prefix(value, a, 0))

@@ -110,13 +110,19 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
                     && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
             opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
         };
+        let same_yr_rep_neutral = !styled_prev
+            && previous.format == Some(Format::Reporter)
+            && current.format == Some(Format::Neutral)
+            && previous.fields.year.is_some()
+            && previous.fields.year == current.fields.year;
         let semi_ok = (styled_prev || (previous.format == Some(Format::Reporter) && current.format == Some(Format::Neutral)))
             && gap.split_once(';').is_some_and(|(b, a)| {
                 let bt = b.trim();
                 a.trim().is_empty() && !a.contains(';')
                     && (matches!(bt, "" | "CA" | "FC" | "SC" | "HC" | "PC")
                         || (styled_prev && bt.len() <= 120 && !bt.contains(['.', ';', '\n'])
-                            && crate::text::starts_ascii_ci(bt, &["per ", "coram "])))
+                            && crate::text::starts_ascii_ci(bt, &["per ", "coram "]))
+                        || (same_yr_rep_neutral && bt.len() <= 48 && !bt.contains(['.', ';', '\n'])))
             });
         semi_ok
             || [':', '/', '='].into_iter().any(|sep| gap.chars().all(|c| c == sep || c.is_whitespace()))
