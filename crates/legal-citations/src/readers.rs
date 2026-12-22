@@ -21,23 +21,18 @@ static JOBS: LazyLock<mpsc::Sender<Job>> = LazyLock::new(|| {
             job();
         });
     }
-    jobs
-});
+    jobs});
 
 /// Schedule an independent document read. Call the returned function to
 /// collect its result. Keep only a bounded number of outstanding reads.
-pub fn submit_read<R: Send + 'static>(
-    read: impl FnOnce() -> R + Send + 'static,
-) -> impl FnOnce() -> R + Send {
+pub fn submit_read<R: Send + 'static>(read: impl FnOnce() -> R + Send + 'static) -> impl FnOnce() -> R + Send {
     let (send, receive) = mpsc::sync_channel(1);
     let job = move || {
         let _ = send.send(catch_unwind(AssertUnwindSafe(read)));
     };
     if READER.get() || cfg!(target_arch = "wasm32") {
         job();
-    } else {
-        JOBS.send(Box::new(job)).expect("reading threads");
-    }
+    } else { JOBS.send(Box::new(job)).expect("reading threads"); }
     move || {
         receive
             .recv()
@@ -51,13 +46,10 @@ pub(crate) fn read_each<T: Send + 'static, R: Send + 'static>(
     items: Vec<T>,
     read: impl Fn(T) -> R + Send + Sync + 'static,
 ) -> Vec<R> {
-    if items.len() < 2 || READER.get() || cfg!(target_arch = "wasm32") {
-        return items.into_iter().map(read).collect();
-    }
+    if items.len() < 2 || READER.get() || cfg!(target_arch = "wasm32") { return items.into_iter().map(read).collect(); }
     let read = Arc::new(read);
     let pending: Vec<_> = items
-        .into_iter()
-        .map(|item| {
+        .into_iter().map(|item| {
             let read = Arc::clone(&read);
             submit_read(move || read(item))
         })

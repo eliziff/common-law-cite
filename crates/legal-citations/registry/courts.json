@@ -7211,6 +7211,7 @@
     "bracketed": [
       "EWCC"
     ],
+    "caselaw": "https://caselaw.nationalarchives.gov.uk/ewcc/{year}/{number}",
     "region": "uk-ew",
     "level": "ljc",
     "type": "trial"
@@ -7234,6 +7235,7 @@
     "neutral": [
       "EWCR"
     ],
+    "caselaw": "https://caselaw.nationalarchives.gov.uk/ewcr/{year}/{number}",
     "region": "uk-ew",
     "level": "gjc",
     "type": "trial"
@@ -7923,6 +7925,7 @@
       "UKIPTrib"
     ],
     "evidence": "https://caselaw.nationalarchives.gov.uk/courts-and-tribunals/ukiptrib",
+    "caselaw": "https://caselaw.nationalarchives.gov.uk/ukiptrib/{year}/{number}",
     "region": "uk",
     "level": "tribunal",
     "type": "tribunal"
@@ -8936,6 +8939,7 @@
     "bracketed": [
       "SGDC"
     ],
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGDC_{number}",
     "region": "sg",
     "level": "ljc",
     "type": "trial"
@@ -8949,6 +8953,21 @@
     "bracketed": [
       "SGMC"
     ],
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGMC_{number}",
+    "region": "sg",
+    "level": "ljc",
+    "type": "trial"
+  },
+  {
+    "id": "sgfc",
+    "name": "Family Court of Singapore",
+    "neutral": [
+      "SGFC"
+    ],
+    "bracketed": [
+      "SGFC"
+    ],
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGFC_{number}",
     "region": "sg",
     "level": "ljc",
     "type": "trial"

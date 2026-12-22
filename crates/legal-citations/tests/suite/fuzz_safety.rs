@@ -5,9 +5,7 @@ use legal_citations::{extract, format, source, Options};
 #[test]
 fn arbitrary_unicode_and_broken_punctuation_never_panic() {
     let nasty_inputs = [
-        "",
-        " \t\n\r\u{00a0}\u{200b}\u{feff}",
-        "(((([[[[{{{{“““\"\"\"'''''",
+        "", " \t\n\r\u{00a0}\u{200b}\u{feff}", "(((([[[[{{{{“““\"\"\"'''''",
         ")))) ]]]] }}}} ””” \"\"\" ;;; ::: ...",
         "R. v. 💀, [2020] 1 SCR 100 at paras 1–999999999999999999999999999999;",
         "Été à Québec c. Société d’État, 2020 QCCA 123 (CanLII) [« Court »], online: <https://example.com/a\u{200b}b>",
@@ -16,7 +14,6 @@ fn arbitrary_unicode_and_broken_punctuation_never_panic() {
         &"2016 SCC 27; ".repeat(80),
         "Cap 99999Z, 2020 Rev Ed, s 1(2)(a)-(z); 2016 (4) SA 1 (CC) [1]-[9999999999]",
     ];
-
     for input in nasty_inputs {
         let citations = extract(input, &Options::default());
         for citation in &citations {

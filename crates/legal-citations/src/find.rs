@@ -1,30 +1,23 @@
-//! Discover citation cores and their styled extent: full citations, U.S.
-//! short forms, `Ibid`/`Id.`, `supra`/`above n`/`(n 4)`/`précité`, bare
-//! case-name references, bare section symbols, and the introductory signal in
-//! front of each. Classification and metadata happen in later stages.
-//!
-//! Explanations remain attached as metadata outside the cited text.
+//! Discover citation cores, styled extents, back-references, bare name references,
+//! bare section symbols, and introductory signals.
 
+use crate::has_reason;
 use crate::metadata::{self, TailRules};
-use crate::model::{
-    Authority, Citation, Form, NoteDirection, NoteReference, Pinpoint, PinpointKind,
-};
+use crate::model::{ Authority, Citation, Form, NoteDirection, NoteReference, Pinpoint, PinpointKind };
 use crate::prefilter::Screened;
-use crate::text::javascript_whitespace;
+use crate::text::{count_digits, javascript_whitespace};
 use crate::Options;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar, StartGrammar};
 use regex::Regex;
 use std::ops::Range;
 
 mod anchors;
-pub(crate) use anchors::US_LAW;
+pub(crate) use anchors::find_us_law_matches;
 mod references;
 mod forms;
 mod style;
 
-pub(crate) use references::{
-    bare_locator_reference, is_non_statute_acronym, note_at_ibids, short_form_references,
-};
+pub(crate) use references::{ bare_locator_reference, is_non_statute_acronym, note_at_ibids, short_form_references };
 use references::case_name_references;
 use anchors::{citation_anchors, Anchor};
 pub(crate) use anchors::citation_hits;
@@ -46,9 +39,7 @@ crate::prefilter::grammars! {
     pub(super) built PARTICLE: CompiledEcmascriptGrammar = linear("party.particle");
     built COMPANY_FORM: CompiledEcmascriptGrammar = linear("party.company-form");
     pub(super) built INSTRUMENT_WORD: CompiledEcmascriptGrammar = linear("title.instrument-word");
-    pub(super) screened CITATION_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.in-text");
     pub(super) screened REPORTER_MONTH: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.month");
-    pub(super) screened REPORTER_WORD: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.reporter.word");
     // These styles use native Unicode regex semantics.
     screened CASE_NAME: Screened<Regex> = Screened::linear("style.case-name");
     screened SIGNAL_PREFIX: Screened<CompiledEcmascriptGrammar> = Screened::linear("signal.prefix.toa").unscreened();
@@ -58,70 +49,45 @@ crate::prefilter::grammars! {
     screened INLINE_NOTE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.supra-note.linking");
     screened NOTE_CROSS_REFERENCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.note-cross");
     screened ANTECEDENT_NAME: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.antecedent-name");
-    screened SECTION_SYMBOL: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.section-symbol");
     pub(super) screened JOURNAL_PATTERN: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.journal.toa");
     pub(crate) built REPORTER_PARTS: CompiledEcmascriptGrammar = linear("cite.reporter.parts");
     pub(crate) built JOURNAL_CUE: CompiledEcmascriptGrammar = linear("cite.journal.title-cue");
     screened LAW_CONTINUATION: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.us.law.continuation");
     pub(super) screened LAW_SUBDIVISION: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.us.law.subdivision");
-    // Article without a first page ("… (2020) The Journal of Value Inquiry at 1")
-    // needs a lookahead so the pinpoint stays outside the core, which is the
-    // backtracking dialect rather than the linear one.
+    // Needs lookahead so pinpoint stays outside core (backtracking dialect).
     pub(crate) built JOURNAL_ARTICLE: &'static CompiledGrammar = forms::backtracking_form("cite.journal.article");
     pub(crate) screened ONLINE_SOURCE: Screened<CompiledEcmascriptGrammar> = Screened::linear("cite.url");
     pub(super) built CHARTER: &'static CompiledEcmascriptGrammar = forms::linear_form("cite.ca.charter");
     pub(super) screened CASE_FLOOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.case-floor");
-    // "In the Matter of ...": a proceeding a court file names when no style of cause does.
     screened MATTER_STYLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.matter");
-    // ", Order of Madam Justice Ash": which order of which judge the matter before it names.
     screened ORDER_OF: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.order-lead");
     screened ACCESS_DATE: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.access-date");
     pub(super) screened SUPRA_AFTER: Screened<Regex> = Screened::linear("ref.supra-follows").unscreened();
     screened GOVERNMENT_AUTHOR: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.government-author");
     screened LEGISLATIVE_TITLE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.legislative-title");
-    // The parties' own versus grammar (metadata splits a style on it): "v", "v.", "c.", "vs." and "versus".
     pub(crate) screened CASE_VERSUS: Screened<Regex> = Screened::linear("party.versus");
-    // What can open a numbered paragraph ahead of its first case: the paragraph's
-    // own label ("12.", "[12]", "(a)") and a leading "In". Neither is part of a
-    // party name, although the party grammar accepts numbers and capitals.
     screened CASE_LEAD_IN: Screened<Regex> = Screened::linear("style.case-lead-in").unscreened();
-    // "Reference re Secession of Quebec" / "Re Residential Tenancies Act" /
-    // "Renvoi relatif à la sécession du Québec" / "Moore (Re)": a style of cause
-    // with one party instead of two.
     screened CASE_RE_STYLE: Screened<StartGrammar> = Screened::start("style.case-single-party");
-    // The title a statute or treaty citation is styled with, ending in the
-    // instrument word and optionally carrying its own regnal year and jurisdiction.
     screened STATUTE_TITLE: Screened<StartGrammar> = Screened::start("style.statute-title");
-    // The Part or Division of an Act a title names before the Act's own: "Division I of Part III of the".
     pub(crate) screened STATUTE_PART: Screened<Regex> = Screened::linear("style.statute-part").unscreened();
     screened TRAILING_DATE: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.trailing-date");
     pub(super) screened BLANK_REPORT: Screened<CompiledEcmascriptGrammar> = Screened::linear("style.blank-report");
-    // "Author, \u{201c}Article Title\u{201d}" (and any "in Editor, ed," lead-in):
-    // the styled part of a secondary source sitting in front of its publication
-    // block.
     pub(super) screened QUOTED_WORK: Screened<StartGrammar> = Screened::start("style.quoted-work");
-    // An unsigned work that opens with its quoted title.
+    pub(super) screened AUTHORED_WORK: Screened<StartGrammar> = Screened::start("style.authored-work");
+    pub(super) screened PLAIN_WORK: Screened<StartGrammar> = Screened::start("style.plain-work");
+    pub(super) screened CASE_LEFT: Screened<StartGrammar> = Screened::start("style.case-left");
+    pub(super) built STYLE_FLOOR: Regex = crate::text::build_grammar_re("style.floor", true);
     screened QUOTED_TITLE: Screened<StartGrammar> = Screened::start("style.quoted-title");
-    // "…", Case Comment on <decision>: the words that make a citation the subject
-    // of the commentary cited after it.
     pub(super) screened COMMENTED_SUBJECT: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.commented-subject");
     screened REPRINT: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.reprint");
     screened REPRINT_LOCATION: Screened<CompiledEcmascriptGrammar> = Screened::linear("ref.reprint.location");
-    // The words that introduce a work's link: "(June 2006), online: <".
     pub(crate) screened LINK_LEAD: Screened<CompiledEcmascriptGrammar> = Screened::linear("attach.link");
 }
 pub(crate) fn reporter_parts(core: &str) -> Option<regex::Captures<'_>> { REPORTER_PARTS.captures(core) }
 
 fn is_crown_folded(folded: &str) -> bool {
     let head = folded.split_once(" in right of ").map_or(folded, |(h, _)| h);
-    matches!(head,
-        "r" | "rex" | "regina" | "reginam" | "queen" | "king" | "crown"
-        | "the queen" | "the king" | "the crown" | "her majesty" | "his majesty"
-        | "her majesty queen" | "his majesty queen" | "her majesty king" | "his majesty king"
-        | "her majesty the queen" | "his majesty the queen"
-        | "her majesty the king" | "his majesty the king"
-        | "sa majeste la reine" | "sa majeste le roi"
-    )
+    crate::text::in_word_list("crown_folded", head)
 }
 
 /// Fold ASCII words into a stack buffer when ASCII and `<= 96` bytes; else `legal_text::folded_words`.
@@ -143,47 +109,9 @@ fn with_folded_words(name: &str, f: impl FnOnce(&str) -> bool) -> bool {
 }
 
 fn generic_party_folded(f: &str) -> bool {
-    is_crown_folded(f) || matches!(f,
-        "the state" | "people" | "attorney general" | "hksar" | "united kingdom" | "great britain"
-        | "northern ireland" | "european union" | "european commission" | "european parliament"
-        | "republic of south africa" | "republic of kenya" | "republic of singapore"
-        | "republic of the philippines" | "federal republic of nigeria" | "government of malaysia"
-        | "union of india" | "state of" | "public prosecutor" | "director of public prosecutions"
-        | "office of the ombudsman" | "ombudsman" | "solicitor general" | "advocate general"
-        | "prosecutor general" | "registrar of" | "court of justice" | "court of appeal"
-        | "court of appeals" | "supreme court" | "high court" | "federal court" | "district court"
-        | "circuit court" | "constitutional court" | "sandiganbayan" | "privy council"
-        | "house of lords" | "commissioner of" | "secretary of state" | "minister of"
-        | "ministry of" | "department of" | "internal revenue" | "securities and exchange commission"
-        | "federal trade commission" | "commission" | "council" | "parliament" | "government"
-        | "republic" | "state" | "kingdom" | "tribunal" | "court" | "ministry" | "minister"
-        | "department" | "board" | "agency" | "authority" | "secretary" | "senate" | "congress"
-        | "committee" | "bank" | "union"
-        | "alabama" | "alaska" | "arizona" | "arkansas" | "california" | "colorado" | "connecticut"
-        | "delaware" | "florida" | "georgia" | "hawaii" | "idaho" | "illinois" | "indiana" | "iowa"
-        | "kansas" | "kentucky" | "louisiana" | "maine" | "maryland" | "massachusetts" | "michigan"
-        | "minnesota" | "mississippi" | "missouri" | "montana" | "nebraska" | "nevada"
-        | "new hampshire" | "new jersey" | "new mexico" | "new york" | "north carolina"
-        | "north dakota" | "ohio" | "oklahoma" | "oregon" | "pennsylvania" | "rhode island"
-        | "south carolina" | "south dakota" | "tennessee" | "texas" | "utah" | "vermont" | "virginia"
-        | "washington" | "west virginia" | "wisconsin" | "wyoming" | "alberta" | "british columbia"
-        | "manitoba" | "new brunswick" | "newfoundland" | "nova scotia" | "ontario" | "quebec"
-        | "saskatchewan" | "canada" | "united states" | "america" | "england" | "wales" | "scotland"
-        | "ireland" | "france" | "germany" | "spain" | "italy" | "australia" | "new zealand"
-        | "india" | "singapore" | "hong kong" | "malaysia" | "philippines" | "kenya" | "nigeria"
-        | "south africa" | "belize" | "guyana" | "barbados" | "jamaica" | "trinidad" | "tobago"
-        | "dominica" | "grenada" | "bahamas" | "suriname" | "london" | "paris" | "new south wales"
-        | "queensland" | "victoria" | "south australia" | "western australia" | "tasmania"
-        | "northern territory" | "australian capital territory" | "holland" | "netherlands"
-        | "belgium" | "switzerland" | "sweden" | "norway" | "denmark" | "finland" | "austria"
-        | "portugal" | "greece" | "poland" | "europe" | "commonwealth" | "sydney" | "melbourne"
-        | "brisbane" | "perth" | "adelaide" | "canberra" | "auckland" | "wellington" | "toronto"
-        | "ottawa" | "montreal" | "vancouver" | "dublin" | "delhi" | "mumbai" | "chennai" | "kolkata"
-        | "lagos" | "nairobi" | "johannesburg" | "pretoria" | "cape town" | "kuala lumpur" | "manila"
-    ) || [
-        "office of the ", "court of ", "ministry of ", "department of ",
-        "director of ", "commissioner of ", "secretary of ", "minister of ", "minister for ",
-    ].iter().any(|p| f.starts_with(p)) || f.ends_with(" court") || f.ends_with(" tribunal")
+    is_crown_folded(f) || crate::text::in_word_list("generic_party", f)
+        || crate::text::word_list("generic_party_prefixes").iter().any(|p| f.starts_with(p))
+        || f.ends_with(" court") || f.ends_with(" tribunal")
 }
 
 /// A party that names no case of its own: Crown, state/people, AG, geography, or institution.
@@ -197,7 +125,7 @@ pub(crate) fn generic_party_words(words: &[String]) -> bool {
     }
 }
 
-/// The Crown as a party writes it ("R", "Regina", "Her Majesty the Queen in right of Ontario", "Sa Majesté le Roi").
+/// The Crown as a party writes it (`R`, `Regina`, `Her Majesty the Queen`, `Sa Majesté le Roi`).
 pub(crate) fn crown(name: &str) -> bool { with_folded_words(name, is_crown_folded) }
 
 struct BackReference { form: Form, note: Option<u32>, oscola: bool, french: bool }
@@ -210,24 +138,18 @@ impl Core {
     }
 }
 
-pub(super) fn blank_citation(text: &str, form: Form, authority: Authority, core: Hit, reason: &str) -> Citation {
-    Citation { form, authority, span: span(text, core.clone()), full_span: span(text, core),
-        reasons: vec![reason.to_owned()], ..Citation::default() }
+pub(super) fn blank_citation(text: &str, form: Form, authority: Authority, core: Hit, reason: &str, set_full: bool) -> Citation {
+    let full_span = if set_full { span(text, core.clone()) } else { crate::model::Span::default() };
+    Citation { form, authority, span: span(text, core), full_span, reasons: vec![reason.to_owned()], ..Citation::default() }
 }
 
 pub(super) fn apply_tail(citation: &mut Citation, tail: &mut metadata::Tail) {
-    if !tail.pinpoints.is_empty() || tail.pin_cite_kind.is_some() {
-        citation.reasons.push("pinpoint_grammar".to_owned());
-    }
+    if !tail.pinpoints.is_empty() || tail.pin_cite_kind.is_some() { citation.reasons.push("pinpoint_grammar".to_owned()); }
     citation.pinpoints = std::mem::take(&mut tail.pinpoints);
     citation.parentheticals = std::mem::take(&mut tail.parentheticals);
     citation.fields.pin_cite = tail.pin_cite.take();
     citation.fields.pin_cite_kind = tail.pin_cite_kind.take();
-    if let Some(date) = tail.paren_date.take() {
-        citation.fields.year = citation.fields.year.take().or(date.year);
-        citation.fields.month = citation.fields.month.take().or(date.month);
-        citation.fields.day = citation.fields.day.take().or(date.day);
-    }
+    if let Some(date) = tail.paren_date.take() { metadata::fill_date(&mut citation.fields, date); }
 }
 
 /// A reference may inspect the same citation boundaries many times.
@@ -243,11 +165,11 @@ impl CitationRanges {
     pub(crate) fn overlaps(&self, r: &Hit) -> bool {
         self.starts.partition_point(|s| *s < r.end) > self.ends.partition_point(|e| *e <= r.start)
     }
-    fn previous(&self, start: usize) -> Option<usize> {
+    pub(crate) fn previous(&self, start: usize) -> Option<usize> {
         self.ends.partition_point(|e| *e <= start).checked_sub(1).map(|i| self.ends[i])
     }
     pub(super) fn previous_end(&self, start: usize) -> usize { self.previous(start).unwrap_or(0) }
-    pub(super) fn next_start(&self, end: usize, text_end: usize) -> usize {
+    pub(crate) fn next_start(&self, end: usize, text_end: usize) -> usize {
         self.starts.get(self.starts.partition_point(|s| *s < end)).copied().unwrap_or(text_end)
     }
     fn push(&mut self, range: Hit) {
@@ -258,6 +180,16 @@ impl CitationRanges {
     }
 }
 
+pub(super) fn merge_ranges(mut ranges: Vec<Hit>) -> Vec<Hit> {
+    ranges.sort_unstable_by_key(|r| r.start);
+    ranges.dedup_by(|next, cur| {
+        if next.start > cur.end { return false; }
+        cur.end = cur.end.max(next.end);
+        true
+    });
+    ranges
+}
+
 fn open_range(start: usize, end: usize, taken: &CitationRanges) -> Option<Hit> {
     let range = start..end;
     (!taken.overlaps(&range)).then_some(range)
@@ -266,59 +198,58 @@ fn open_range(start: usize, end: usize, taken: &CitationRanges) -> Option<Hit> {
 /// Whether an `id.` match sits inside an early reporter ditto citation (`84 id. 157`).
 pub(super) fn ditto_reporter_id(text: &str, start: usize, end: usize) -> bool {
     let (before, after) = (&text[..start], &text[end..]);
-    let (ws_b, ws_a) = (before.trim_end_matches([' ', '\t']), after.trim_start_matches([' ', '\t']));
+    let (ws_b, ws_a) = (crate::text::trim_hws_end(before), crate::text::trim_hws_start(after));
     if ws_b.len() == before.len() || ws_a.len() == after.len() { return false; }
     let vol_start = ws_b.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-    let page_len = ws_a.len() - ws_a.trim_start_matches(|c: char| c.is_ascii_digit()).len();
-    (1..=4).contains(&(ws_b.len() - vol_start))
-        && !ws_b[..vol_start].ends_with(|c: char| c.is_alphanumeric())
-        && (1..=6).contains(&page_len)
-        && !ws_a[page_len..].starts_with(|c: char| c.is_alphanumeric())
+    let page_len = crate::text::count_digits(ws_a.as_bytes(), 0, usize::MAX);
+    (1..=4).contains(&(ws_b.len() - vol_start)) && !ws_b[..vol_start].ends_with(|c: char| c.is_alphanumeric())
+        && (1..=6).contains(&page_len) && !ws_a[page_len..].starts_with(|c: char| c.is_alphanumeric())
         && (text[start..end].starts_with('i') || !ws_b[..vol_start].rsplit('\n').next().unwrap_or("").trim().is_empty())
+}
+
+/// Reject ALL-CAPS `SUPRA` used as an acronym in mixed-case prose while keeping legal back-references.
+fn is_acronym_supra(text: &str, start: usize, end: usize, after: &str) -> bool {
+    let (before, after_trim) = (&text[..start], crate::text::trim_hws_start(after));
+    if crate::text::grammar_re!("find.supra-pin-after").is_match(after_trim) { return false; }
+    let line_start = crate::text::line_start_of(before, before.len());
+    if !text[line_start..crate::text::line_end_of(text, end)].bytes().any(|b| b.is_ascii_lowercase()) { return false; }
+    let prev_trim = before[line_start..].trim_end();
+    if text[start..end].starts_with(['(', '[']) {
+        let prev_word = crate::text::prev_ascii_word(prev_trim);
+        if (prev_word.len() >= 3 && prev_word.as_bytes()[0].is_ascii_uppercase()
+            && prev_word.bytes().skip(1).any(|b| b.is_ascii_lowercase())) || !prev_trim.ends_with([',', ';', '.'])
+        { return true; }
+    }
+    let prev_tok = prev_trim.rsplit(|c: char| c.is_ascii_whitespace()).next().unwrap_or("");
+    crate::text::matches_ascii_ci(prev_tok, crate::text::word_list("acronym_supra_preps"))
+        || after_trim.starts_with(['&', '/']) || after_trim.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
 }
 
 /// `Ibid`, `Id.`, `supra`, `above n`, `(n 4)`, `précité` and `op. cit.` outside full cores.
 fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
     static BACK_REF_PRE: std::sync::LazyLock<aho_corasick::AhoCorasick> = std::sync::LazyLock::new(|| {
-        aho_corasick::AhoCorasick::builder()
-            .ascii_case_insensitive(true).kind(Some(aho_corasick::AhoCorasickKind::DFA))
-            .build([
-                "ibid", "idem", "id.", "id ", "id\t", "id\n", "id\r",
-                "above", "supra", "(n", "(fn", "(note", "et al",
-                "op.", "op ", "loc.", "loc ", "pr\u{00e9}cit", "precit", "pr\u{00c9}cit",
-            ]).expect("back-ref prefilter")
-    });
-    static LINEAR_BACK_REF: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
-        Regex::new(concat!(
-            r"(?i)(?<ibid>\bibid(?:em)?\b\.?|\bidem\b\.?|\bid\s*\.|\bid\b|\bas\s+above\b)",
-            r"|\(\s*(?<paren_supra>supra\.?)\s*\)|\[\s*(?<bracket_supra>supra\.?)\s*\]",
-            r"|(?<cited_above>\bcited\s+above\b|\babove-cited\b)",
-            r"|\b(?<supra>supra)\b(?:,?\s+(?:notes?\s+|(?:nn?|fns?)(?:\.\s*|\s+))(?<supra_note>\d+)\b|\.?)",
-            r"|\b(?<above>above)\s+(?:notes?\s+|(?:nn?|fns?)(?:\.\s*|\s+))(?<above_note>\d+)\b",
-            r"|\((?<oscola>(?:n|fn)(?:\.\s*|\s+)(?<oscola_note>\d+)(?:\s+above)?)\)",
-            r"|\((?:notes?|nn?\.?)\s+(?<paren_note_above>\d+)\s+above\)",
-            r"|\b(?:notes?|nn?\.?)\s+(?<note_above>\d+)\s+above\b",
-            r"|\bet\s+al\.?,?\s+note\s+(?<etal_note>\d{1,4})\b",
-            r"|(?<precite>\bpr[ée]cit[ée]e?s?)\b(?:,?\s+(?:note|n)\s+(?<precite_note>\d+))?",
-            r"|(?<opcit>\b(?:op|loc)\.?\s*cit\.?)(?:,?\s+(?:notes?\s+|(?:nn?|fns?)(?:\.\s*|\s+))(?<opcit_note>\d+))?",
-        )).expect("linear back-reference regex")
-    });
+        crate::prefilter::dfa_ac(true, [
+            "ibid", "idem", "id.", "id ", "id\t", "id\n", "id\r", "id\u{00a0}",
+            "above", "supra", "(n", "(fn", "(note", "et al", "pr\u{00e9}cit", "precit", "pr\u{00c9}cit",
+            "op.", "op ", "op\t", "op\n", "op\u{00a0}", "loc.", "loc ", "loc\t", "loc\n", "loc\u{00a0}",
+        ])});
+    let linear_back_ref = crate::text::grammar_re!("find.back-ref");
     let bytes = text.as_bytes();
     let mut windows: Vec<Hit> = Vec::new();
     for m in BACK_REF_PRE.find_iter(text) {
         let (ms, me, pat) = (m.start(), m.end(), m.pattern().as_usize());
-        if (bytes[ms] != b'(' && ms > 0 && bytes[ms - 1].is_ascii_alphanumeric())
-            || ((3..=6).contains(&pat) && !bytes[me..].iter().find(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
-                .is_some_and(|b| matches!(b.to_ascii_lowercase(), b'f' | b'a' | b'p' | b'[')))
-            || ((13..=16).contains(&pat) && !crate::text::contains_ascii_ci(&text[me..crate::text::window_end(text, me, 12)], b"cit"))
-        { continue; }
+        if bytes[ms] != b'(' && ms > 0 && crate::text::is_ascii_word_byte(bytes[ms - 1]) { continue; }
+        if (10..=12).contains(&pat) && !bytes[me..(me + 20).min(bytes.len())].iter().any(u8::is_ascii_digit) { continue; }
+        if (17..=26).contains(&pat) && !bytes[me..(me + 12).min(bytes.len())].windows(3).any(|w| w.eq_ignore_ascii_case(b"cit")) {
+            continue;
+        }
         let (s, e) = (crate::text::window_start(text, ms, 24), crate::text::window_end(text, me, 36));
         if let Some(last) = windows.last_mut().filter(|w| s <= w.end) { last.end = last.end.max(e); }
         else { windows.push(s..e); }
     }
     let mut out = Vec::new();
     for win in windows {
-        for captures in LINEAR_BACK_REF.captures_iter(&text[win.clone()]) {
+        for captures in linear_back_ref.captures_iter(&text[win.clone()]) {
             let whole = captures.get(0).unwrap();
             let raw = whole.as_str();
             let (match_start, mut match_end) = (win.start + whole.start(), win.start + whole.end());
@@ -327,9 +258,9 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
                 if raw.starts_with("ID") || ditto_reporter_id(text, match_start, match_end) { continue; }
                 let head = raw.trim_end_matches('.');
                 if head.eq_ignore_ascii_case("id") && !raw.ends_with('.') {
-                    if !crate::text::re_static!(r"(?i-u)^\s+(?:fn\.?|at\b|para\b|pp?\.|\[\d)").is_match(after) { continue; }
+                    if !crate::text::grammar_re!("find.id-bare-after").is_match(after) { continue; }
                 } else if (head.eq_ignore_ascii_case("ibid") || head.eq_ignore_ascii_case("ibidem")) && !raw.ends_with('.') {
-                    if crate::text::re_static!(r"(?i-u)^\s+(?:Ltd|Limited|Inc|Corporation|Corp)\b").is_match(after) { continue; }
+                    if crate::text::grammar_re!("find.ibid-corp-after").is_match(after) { continue; }
                 } else if head.eq_ignore_ascii_case("idem") {
                     let mut before = text[..match_start].split_whitespace().rev();
                     let prev = before.next().unwrap_or("");
@@ -338,7 +269,7 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
                         || after.split_whitespace().next().is_some_and(|s| s.eq_ignore_ascii_case("per"))
                     { continue; }
                 } else if raw.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("as above")) {
-                    let follow_re = crate::text::re_static!(r"(?i-u)^\s*(?:[,.;:\n\[]|$|at\b|para\b|pp?\.|s\.)");
+                    let follow_re = crate::text::grammar_re!("find.as-above-after");
                     let eff_after = match after.strip_prefix('.') {
                         Some(ad) if follow_re.is_match(ad) => { match_end += 1; ad }
                         Some(_) => after,
@@ -350,12 +281,15 @@ fn back_reference_cores(text: &str, taken: &CitationRanges) -> Vec<Core> {
                         || before.bytes().last().is_some_and(|b| b.is_ascii_digit());
                     let prose = eff_after.trim_start().strip_prefix(',').is_some_and(|s| {
                         let r = s.trim_start();
-                        r.starts_with(char::is_lowercase) && !r.starts_with("at ") && PinpointKind::read_label(r).is_none()
-                    });
+                        r.starts_with(char::is_lowercase) && !r.starts_with("at ") && PinpointKind::read_label(r).is_none()});
                     if !raw.starts_with('A') || !boundary_ok || prose { continue; }
                 }
-            } else if captures.name("supra").is_some() && captures.name("supra_note").is_none() && !raw.ends_with('.')
-                && crate::text::re_static!(r"(?i-u)^\s+(?:orbital|(?:Part|Section)\s+[IVXLCDM]+\b)").is_match(after)
+            } else if captures.name("supra").is_some() && captures.name("supra_note").is_none() && !raw.ends_with('.') {
+                if crate::text::grammar_re!("find.supra-prose-after").is_match(after)
+                    || (raw == "SUPRA" && is_acronym_supra(text, match_start, match_end, after))
+                { continue; }
+            } else if (captures.name("paren_supra").is_some() || captures.name("bracket_supra").is_some())
+                && raw.contains("SUPRA") && is_acronym_supra(text, match_start, match_end, after)
             { continue; }
             if captures.name("cited_above").is_some() && !text[..match_start].trim_end().ends_with([',', '(']) { continue; }
             let Some(range) = open_range(match_start, match_end, taken) else { continue };
@@ -410,8 +344,7 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
                     .filter(|&(mon, _)| metadata::is_english_month(mon, false))
                 {
                     let yr = yr_ws.trim_start_matches([' ', '\t']);
-                    let b = yr.as_bytes();
-                    if b.len() >= 5 && b[4] == b')' && matches!(&b[..2], b"19" | b"20") && b[2..4].iter().all(u8::is_ascii_digit) {
+                    if yr.len() >= 5 && yr.as_bytes()[4] == b')' && crate::text::is_year_bytes(&yr.as_bytes()[..4]) {
                         end = close + (tail.len() - yr.len()) + 5;
                     }
                 }
@@ -423,43 +356,52 @@ fn unwrap_enclosed_core(text: &str, kind_reason: &str, core: &mut Hit, previous_
     }
 }
 
+fn for_each_section_symbol(text: &str, mut f: impl FnMut(Hit, Hit)) {
+    static RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(||
+        Regex::new(r"§§?\s*(\d+[A-Za-z]?(?:[.:\-]\d+[A-Za-z]?)*(?:\([A-Za-z0-9]{1,4}\))*)").expect("section symbol"));
+    for c in RE.captures_iter(text) {
+        let (whole, sec) = (c.get(0).unwrap(), c.get(1).unwrap());
+        f(whole.range(), sec.range());
+    }
+}
+
 /// Bare `§ 1983` neither inside a citation nor a pinpoint of the preceding reference.
 fn unknown_cores(text: &str, cores: &[Core]) -> Vec<Core> {
+    if memchr::memchr(0xA7, text.as_bytes()).is_none() { return Vec::new(); }
     let taken = CitationRanges::new(cores.iter().flat_map(|c| {
         std::iter::once(c.span().clone()).chain(match c { Core::Full(a) => a.source_span.clone(), _ => None })
     }));
-    SECTION_SYMBOL.captures_all(text).filter_map(|captures| {
-        let whole = captures.get(0).unwrap();
-        let range = open_range(whole.start(), whole.end(), &taken)?;
+    let mut out = Vec::new();
+    for_each_section_symbol(text, |whole, section| {
+        let Some(range) = open_range(whole.start, whole.end, &taken) else { return };
         if taken.previous(range.start).is_some_and(|end| {
             gap_allows_section_pin(text[end..range.start].trim_start_matches(|c: char| javascript_whitespace(c) || c == ','))
-        }) { return None; }
+        }) { return; }
         if metadata::pinpoint_group(text, range.start, text.len(), false).is_some_and(|(_, ph)| {
             metadata::instrument_after(text[ph.end..].trim_start()).is_some_and(|rest| {
                 let t = rest.trim_start();
                 crate::text::starts_ascii_ci(t, &["the "]) || t.starts_with(|c: char| c.is_ascii_uppercase())
             })
-        }) { return None; }
+        }) { return; }
         let line_before = text[taken.previous_end(range.start)..range.start].rsplit('\n').next().unwrap_or("").trim_end_matches([' ', '\t']);
         if line_before.strip_suffix(',').and_then(|s| s.trim_end_matches([' ', '\t']).split_whitespace().last()).is_some_and(|w| {
             matches!(w, "Act" | "Code" | "Law" | "Laws" | "Statute" | "Convention" | "Rules" | "Manual")
-        }) { return None; }
+        }) { return; }
         let art_before = line_before.strip_suffix(',').map_or(line_before, |s| s.trim_end_matches([' ', '\t']));
         if art_before.rfind("Article").or_else(|| art_before.rfind("Art.")).is_some_and(|at| {
             matches!(PinpointKind::read_label(&art_before[at..]), Some((PinpointKind::Article, _)))
                 && metadata::pinpoint_group(art_before, at, art_before.len(), false).is_some_and(|(_, ph)| ph.end == art_before.len())
-        }) { return None; }
-        Some(Core::Unknown(range, captures["section"].to_owned()))
-    }).collect()
+        }) { return; }
+        out.push(Core::Unknown(range, text[section].to_owned()));
+    });
+    out
 }
 
 fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, options: Option<&Options>) -> Citation {
     let mut core = anchor.span.clone();
     let source_core = anchor.source_span.as_ref().unwrap_or(&anchor.span);
     let (kind, kind_reason) = anchor.family.unwrap_or((Authority::Unknown, "citation_grammar"));
-    if kind.is_legislation() {
-        core.start = core.end - crate::text::without_article(&text[core.clone()]).len();
-    }
+    if kind.is_legislation() { core.start = core.end - crate::text::without_article(&text[core.clone()]).len(); }
     let (title_end, cap_end) = unwrap_enclosed_core(text, kind_reason, &mut core, previous_end, limit);
     let enclosed_chapter = cap_end > core.end;
     let provision = match kind_reason {
@@ -470,22 +412,21 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
     if let Some((_, phrase, _)) = &provision { core.end = core.end.max(phrase.end); }
     let kind = if anchor.reading.as_ref().is_some_and(|r| r.family().0 == Authority::Treaty) { Authority::Treaty } else { kind };
     let registry = crate::registry::registry();
-    let journal_named = anchor.reading.as_ref().and_then(|r| r.fields.reporter.as_deref()).is_some_and(|s|
-        registry.any_journal_by_surface(s, super::registry::Journal::verified) && !registry.has_reporter_surface(s));
-    let reported = (kind == Authority::Journal && !journal_named && {
+    let journal_named_cell = std::cell::OnceCell::new();
+    let is_journal_named = |cell: &std::cell::OnceCell<bool>, reporter: Option<&str>| {
+        *cell.get_or_init(|| reporter.is_some_and(|s| {
+            registry.any_journal_by_surface(s, super::registry::Journal::verified) && !registry.has_reporter_surface(s)
+        }))
+    };
+    let reported = (kind == Authority::Journal
+        && !is_journal_named(&journal_named_cell, anchor.reading.as_ref().and_then(|r| r.fields.reporter.as_deref())) && {
         let pre = &text[previous_end.max(crate::text::window_start(text, core.start, 320))..core.start];
-        !pre.trim_end().ends_with(['"', '\u{201d}', '\u{00bb}']) && pre.as_bytes().windows(3).any(|w| {
-            (matches!(w[0], b' ' | b'\t' | b'\n' | b'\r' | b'(') || w[0] >= 0x80)
-                && matches!(w[1], b'v' | b'V' | b'c' | b'C')
-                && (matches!(w[2], b' ' | b'\t' | b'\n' | b'\r' | b'.' | b's' | b'S' | b'e' | b'E' | b'r' | b'R') || w[2] >= 0x80)
-        })
+        !pre.trim_end().ends_with(['"', '\u{201d}', '\u{00bb}']) && style::has_versus_cue(pre.as_bytes())
     }).then(|| case_style_start(text, core.start, previous_end)).filter(|&start| {
         let cs_start = previous_end.max(crate::text::window_start(text, start, 48));
-        start < core.start
-            && CASE_VERSUS.is_match_screened(&text[start..core.start])
+        start < core.start && CASE_VERSUS.is_match_screened(&text[start..core.start])
             && !text[start..core.start].contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}'])
-            && COMMENTED_SUBJECT.find_screened(&text[cs_start..start]).is_none()
-    });
+            && COMMENTED_SUBJECT.find_screened(&text[cs_start..start]).is_none()});
     let kind = if reported.is_some() { Authority::Case } else { kind };
     let has_section = anchor.reading.as_deref().is_some_and(crate::classify::Reading::has_section);
     let section_suffix = (has_section && source_core.end < limit).then(|| {
@@ -538,12 +479,9 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
             | "dictionary_grammar" | "encyclopedia_grammar") => core.start,
         Authority::Statute if anchor.claimed_style.is_some_and(|(s, _)| s >= previous_end) => anchor.claimed_style.unwrap().0,
         Authority::Statute => {
-            let floor = if core_text.split_whitespace().skip(1).any(|w| matches!(
-                w.trim_end_matches([',', '.', ';', ':']),
-                "Act" | "Acts" | "Code" | "Law" | "Laws" | "Statute" | "Ordinance" | "Order"
-                    | "Rule" | "Rules" | "Regulation" | "Regulations" | "Charter" | "Constitution"
-                    | "Bill" | "Directive" | "Treaty" | "Convention" | "By-law" | "Bylaw"
-            )) { previous_end.max(text[..title_end].rfind('\n').map_or(0, |nl| nl + 1)) } else { previous_end };
+            let floor = if core_text.split_whitespace().skip(1)
+                .any(|w| crate::text::in_word_list("leg_title_nouns", w.trim_end_matches([',', '.', ';', ':'])))
+            { previous_end.max(text[..title_end].rfind('\n').map_or(0, |nl| nl + 1)) } else { previous_end };
             statute_style_start(text, title_end, floor)
         }
         Authority::Treaty => treaty_style_start(text, core.start, previous_end),
@@ -558,9 +496,10 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
         }
         _ => core.start,
     };
+    let mut styled_start = styled_start.min(core.start);
+    while styled_start < core.start && !text.is_char_boundary(styled_start) { styled_start += 1; }
     let styled_start = if styled_start < core.start && charter.is_none() && (text[styled_start..core.start].matches("\n\n").count() > 2
-        || text[styled_start..core.start].chars().count() > 250
-        || contact_line(&text[styled_start..core.start])
+        || text[styled_start..core.start].chars().count() > 250 || contact_line(&text[styled_start..core.start])
         || core_text.starts_with("Bill ") && core_text.contains(',')) { core.start } else { styled_start };
     let short_pin = anchor.reading.as_ref().and_then(|r| r.short_at).map(|at| source_core.start + at);
     let short_form = short_pin.is_some();
@@ -594,12 +533,13 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
     }
     if tail.pinpoints.is_empty() && matches!(kind_reason, "foreign_court_grammar" | "eu_case_grammar") {
         let base = tail.end.max(cap_end);
-        if let Some(m) = crate::text::re_static!(r"^,\s*(?P<pin>points?\s+\d+(?:\.\d+)?(?:\s*(?:[-–]|to|and)\s*\d+(?:\.\d+)?)*)")
+        if let Some(m) = crate::text::grammar_re!("find.eu-points")
             .captures(text.get(base..limit).unwrap_or("")).and_then(|c| c.name("pin"))
         {
             let pin = span(text, base + m.start()..base + m.end());
+            let first = m.as_str().split_whitespace().nth(1).unwrap_or("").to_owned();
             (tail.end, tail.pin_cite_kind) = (pin.end, Some(PinpointKind::Paragraph));
-            tail.pinpoints.push(Pinpoint { kind: PinpointKind::Paragraph, first: m.as_str().split_whitespace().nth(1).unwrap_or("").to_owned(), span: pin.clone(), last: None });
+            tail.pinpoints.push(Pinpoint { kind: PinpointKind::Paragraph, first, span: pin.clone(), last: None });
             tail.pin_cite = Some(pin);
         }
     }
@@ -620,8 +560,7 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
     }
     let provision_title = provision.map(|(title, phrase, pins)| {
         prepend_pins(phrase, pins.first().map(|p| p.kind), pins);
-        title
-    });
+        title});
     let name_end = if let Some((_, te, _)) = &charter { *te }
         else if let Some(end) = dated_style.filter(|(s, _)| *s == styled_start).map(|(_, e)| e) { end }
         else if let Some((_, end)) = anchor.claimed_style.filter(|&(s, _)| kind == Authority::Statute && s == styled_start) { end }
@@ -631,25 +570,28 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
                 .map_or(lead, |at| styled_start + at)
         } else { title_end };
     let style_end = trim_style_end(text, styled_start, name_end);
-    let blank = (kind == Authority::Case && styled_start < style_end)
-        .then(|| BLANK_REPORT.captures_screened(&text[styled_start..style_end])).flatten();
+    let blank = (kind == Authority::Case && styled_start < style_end && {
+        let trimmed = text[styled_start..style_end].trim_end_matches(|c: char| matches!(c, ',' | '[') || javascript_whitespace(c));
+        trimmed.ends_with(['_', '-', '\u{2013}', '\u{2014}'])
+    }).then(|| BLANK_REPORT.captures_screened(&text[styled_start..style_end])).flatten();
     let blank_year = blank.as_ref().and_then(|c| c.name("year")).map(|y| y.as_str().to_owned());
     let style_end = blank.map_or(style_end, |c| trim_style_end(text, styled_start, styled_start + c.get(0).unwrap().start()));
     let observed_name = trim_style_punct(&text[styled_start..style_end]);
-    let observed_name = if kind == Authority::Treaty {
-        TRAILING_DATE.find_screened(observed_name).map_or(observed_name, |d| observed_name[..d.start()].trim())
-    } else { observed_name };
+    let treaty_date_pos = (kind == Authority::Treaty).then(|| TRAILING_DATE.find_screened(observed_name).map(|d| d.start())).flatten();
+    let observed_name = treaty_date_pos.map_or(observed_name, |at| observed_name[..at].trim());
     let short_name = if observed_name.is_empty() { tail.short.clone() } else { Some(observed_name.to_owned()) };
     let authority = if kind_reason == "online_grammar" { Authority::Webpage } else { kind };
     if (kind_reason == "title_year_statute_grammar" || (kind_reason == "foreign_statute_grammar" && anchor.claimed_style.is_some()))
         && tail.short.as_deref().is_some_and(|l| !names_instrument(&text[styled_start..core.end], l))
     { (tail.short, tail.short_span) = (None, None); }
-    let mut citation = blank_citation(text, if short_form { Form::Short } else { Form::Full }, authority, core.clone(), kind_reason);
+    let mut citation = blank_citation(text, if short_form { Form::Short } else { Form::Full }, authority, core.clone(), kind_reason, false);
     if styled_start < style_end {
         citation.reasons.push("same_text_style".to_owned());
         let style_end = if kind == Authority::Treaty {
-            TRAILING_DATE.find_screened(&text[styled_start..core.start])
-                .map_or(style_end, |d| trim_style_end(text, styled_start, styled_start + d.start()))
+            treaty_date_pos.map_or_else( || TRAILING_DATE.find_screened(&text[styled_start..core.start])
+                    .map_or(style_end, |d| trim_style_end(text, styled_start, styled_start + d.start())),
+                |at| trim_style_end(text, styled_start, styled_start + at),
+            )
         } else { style_end };
         citation.style = Some(span(text, styled_start..style_end));
     }
@@ -702,7 +644,7 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
             citation.authority = match citation.authority {
                 Authority::Book | Authority::Journal if GOVERNMENT_AUTHOR.is_match_screened(style) => Authority::GovernmentDocument,
                 Authority::Journal if reported.is_some()
-                    || (!journal_named && CASE_VERSUS.is_match_screened(style)
+                    || (!is_journal_named(&journal_named_cell, citation.fields.reporter.as_deref()) && CASE_VERSUS.is_match_screened(style)
                         && !style.contains(['\u{201c}', '\u{201d}', '"', '\u{ab}', '\u{bb}'])) => Authority::Case,
                 Authority::Webpage if LEGISLATIVE_TITLE.is_match_screened(style) =>
                     if ["Treaty", "Agreement", "Convention", "Accord", "Covenant", "Protocol"].iter().any(|w| style.contains(w)) {
@@ -710,9 +652,7 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
                     } else { Authority::Statute },
                 a => a,
             };
-        } else if citation.authority == Authority::Journal && reported.is_some() {
-            citation.authority = Authority::Case;
-        }
+        } else if citation.authority == Authority::Journal && reported.is_some() { citation.authority = Authority::Case; }
         if let (Some(suffix), Some(section)) = (section_suffix, &mut citation.fields.section) {
             section.push_str(&text[suffix]);
         }
@@ -723,8 +663,7 @@ fn full_citation(text: &str, anchor: Anchor, previous_end: usize, limit: usize, 
     if pre_of_leg || pre_of_case { attach_pre_of_locator(text, previous_end, &mut citation, pre_of_leg); }
     citation.parties = citation.style.as_ref().filter(|_| citation.authority == Authority::Case).and_then(|s| metadata::parties(&s.text));
     if kind_reason == "charter_grammar" && citation.style.is_none() {
-        citation.fields.instrument_title = Some(if core_text.starts_with("partie") {
-            "Charte canadienne des droits et libertés" } else { "Canadian Charter of Rights and Freedoms" }.to_owned());
+        citation.fields.instrument_title = Some(charter_title(core_text.starts_with("partie")).to_owned());
     }
     if citation.authority == Authority::Case && citation.explicit_short_name.is_none() {
         citation.explicit_short_name = citation.style.as_ref().and_then(|s| style_parenthetical_short_name(&s.text));
@@ -742,11 +681,9 @@ pub(super) fn title_matches_leg_short(authority: Authority, title: &str, content
     if title_initials_match(title, content) { return Some(content.to_owned()); }
     if !authority.is_legislation() { return None; }
     let clean = crate::text::without_article(content.trim().trim_matches(|c: char| "\"'“”‘’«»".contains(c))).trim();
-    ["act", "akta", "loi", "statute", "ordinance", "code", "rule", "rules", "regulation", "regulations",
-     "charter", "charte", "constitution", "convention", "treaty", "directive", "protocol", "covenant", "bill", "order"]
-        .into_iter().find(|&n| clean.eq_ignore_ascii_case(n))
-        .is_some_and(|noun| legal_text::folded_words(title).iter().any(|w| w == noun))
-        .then(|| content.trim().to_owned())
+    crate::text::word_list("leg_short_nouns").iter().copied()
+        .find(|&n| clean.eq_ignore_ascii_case(n))
+        .is_some_and(|noun| legal_text::folded_words(title).iter().any(|w| w == noun)).then(|| content.trim().to_owned())
 }
 
 fn parenthetical_short_name(citation: &Citation) -> Option<(String, crate::Span)> {
@@ -757,10 +694,12 @@ fn parenthetical_short_name(citation: &Citation) -> Option<(String, crate::Span)
 }
 
 fn parenthetical_short_name_for_title(citation: &Citation, title: &str) -> Option<(String, crate::Span)> {
-    if citation.form != Form::Full || citation.explicit_short_name.is_some() || citation.parentheticals.is_empty()
+    if citation.form != Form::Full || citation.explicit_short_name.is_some()
         || !matches!(citation.authority, Authority::Case | Authority::Statute | Authority::Regulation | Authority::Treaty | Authority::Constitution)
+        || !citation.parentheticals.iter().any(|p| p.kind == crate::ParentheticalKind::Explanatory)
     { return None; }
-    let title_words = legal_text::folded_words(title);
+    let title_words_cell: std::cell::OnceCell<Vec<String>> = std::cell::OnceCell::new();
+    let title_words = || title_words_cell.get_or_init(|| legal_text::folded_words(title));
     citation.parentheticals.iter().rev().find_map(|part| {
         let raw = (part.kind == crate::ParentheticalKind::Explanatory).then(|| part.content.trim())?;
         if let Some(leg_short) = title_matches_leg_short(citation.authority, title, raw) {
@@ -770,17 +709,14 @@ fn parenthetical_short_name_for_title(citation: &Citation, title: &str) -> Optio
         let french_art = matches!(words.first().copied(), Some("la" | "le" | "les"))
             || words.first().is_some_and(|w| w.starts_with("l'") || w.starts_with("l\u{2019}"));
         let ok = !raw.is_empty() && raw.len() <= 50 && !raw.contains([';', ':', '?', '!', '\n'])
-            && !metadata::is_explanation(raw) && (1..=5).contains(&words.len())
+            && (1..=5).contains(&words.len())
             && (french_art || !words[0].chars().next().is_some_and(char::is_lowercase) || words[0] == "the")
             && !words.iter().enumerate().any(|(i, w)| w.bytes().any(|b| b.is_ascii_digit())
-                && !(i + 1 == words.len() && crate::text::is_year_bytes(w.as_bytes())));
-        let is_stop = |fw: &str| generic_party(fw) || matches!(fw,
-            "the" | "and" | "for" | "from" | "with" | "act" | "akta" | "law" | "loi" | "code" | "rule" | "rules"
-            | "order" | "case" | "cases" | "ltd" | "pty" | "inc" | "corp" | "limited" | "company" | "sur" | "des"
-            | "les" | "une" | "par" | "pour" | "dans");
+                && !(i + 1 == words.len() && crate::text::is_year_bytes(w.as_bytes()))) && !metadata::is_explanation(raw);
+        let is_stop = |fw: &str| generic_party(fw) || crate::text::in_word_list("short_stop_words", fw);
         let distinctive = ok && (words.iter().any(|rw| rw.chars().next().is_some_and(char::is_uppercase)
-            && legal_text::folded_words(rw).into_iter().any(|fw| fw.len() >= 3 && !is_stop(&fw) && title_words.contains(&fw)))
-            || (french_art && legal_text::folded_words(raw).iter().any(|fw| fw.len() >= 4 && !is_stop(fw) && title_words.contains(fw))));
+            && legal_text::folded_words(rw).into_iter().any(|fw| fw.len() >= 3 && !is_stop(&fw) && title_words().contains(&fw)))
+            || (french_art && legal_text::folded_words(raw).iter().any(|fw| fw.len() >= 4 && !is_stop(fw) && title_words().contains(fw))));
         distinctive.then(|| (raw.to_owned(), part.span.clone()))
     })
 }
@@ -789,10 +725,7 @@ pub(super) fn names_instrument(title: &str, label: &str) -> bool {
     let label = crate::text::without_article(label.trim());
     let mut words = label.split_whitespace();
     let (first, last) = (words.next().unwrap_or_default(), words.last());
-    if let Some(kw) = last.filter(|w| matches!(*w,
-        "Act" | "Order" | "Regulations" | "Regulation" | "Rules" | "Rule" | "Code"
-        | "Directive" | "Convention" | "Treaty" | "Ordinance" | "Bill"
-    )) {
+    if let Some(kw) = last.filter(|w| crate::text::in_word_list("instrument_last_words", w)) {
         if !title.split(|c: char| !c.is_alphanumeric()).any(|p| p == kw) { return false; }
     }
     if first.bytes().any(|c| c.is_ascii_uppercase()) && first.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
@@ -813,19 +746,12 @@ fn numbered_initials_match(title: &str, raw: &str) -> bool {
 }
 
 pub(super) fn title_initials_match(title: &str, raw: &str) -> bool {
-    const SKIP: &[&str] = &[
-        "UK", "NZ", "US", "USA", "EU", "UN", "CA", "CAN", "AUS", "CTH", "NSW", "VIC", "QLD",
-        "WA", "SA", "TAS", "NT", "ACT", "IMP", "SCOT", "NI", "QC", "ON", "BC", "AB", "MB", "SK",
-        "NB", "NS", "PE", "NL", "YT", "NU", "HL", "PC", "SC", "HC", "FC", "CF", "ED", "EDS",
-        "SUPRA", "INFRA", "IBID", "ID", "EN", "FR", "CC", "SCA",
-    ];
     let stripped = crate::text::without_article(raw.trim()).trim();
     let head = [" Act", " Code", " Law", " Rules", " Order", " Regulation", " Statute", " Ordinance"]
         .iter().find_map(|s| stripped.strip_suffix(s)).unwrap_or(stripped).trim();
-    if !(2..=10).contains(&head.len())
-        || !head.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+    if !(2..=10).contains(&head.len()) || !head.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
         || head.bytes().filter(u8::is_ascii_uppercase).count() < 2
-        || SKIP.contains(&head) || head.bytes().all(|b| matches!(b, b'I' | b'V' | b'X'))
+        || crate::text::in_word_list("title_initials_skip", head) || head.bytes().all(|b| matches!(b, b'I' | b'V' | b'X'))
     { return false; }
     let mut initials = title.split(|c: char| !c.is_alphanumeric()).filter_map(|w| w.as_bytes().first());
     head.bytes().filter(u8::is_ascii_uppercase).all(|l| initials.any(|i| i.eq_ignore_ascii_case(&l)))
@@ -835,23 +761,28 @@ fn style_parenthetical_short_name(style: &str) -> Option<String> {
     let inner = metadata::trailing_paren_inner(style.trim_end())?.trim();
     if let Some(defined) = metadata::defined_short_form(inner) { return Some(defined.to_owned()); }
     let rest = inner.strip_prefix("The ")?;
-    (rest.chars().next().is_some_and(|c| c.is_ascii_uppercase())
-        && inner.split_whitespace().count() >= 2 && inner.len() <= 60
+    (rest.chars().next().is_some_and(|c| c.is_ascii_uppercase()) && inner.split_whitespace().count() >= 2 && inner.len() <= 60
         && !matches!(inner, "The King" | "The Queen" | "The Crown")).then(|| inner.to_owned())
 }
 
 fn back_citation(text: &str, core: &Hit, back: &BackReference, previous_end: usize, limit: usize) -> Citation {
-    let inline_reference = INLINE_REFERENCE.find_screened(&text[core.clone()]).map(|m| crate::InlineReference {
-        span: span(text, core.start + m.start()..core.start + m.end()),
-        note: INLINE_NOTE.captures_screened(m.as_str()).and_then(|c| c.name("note")?.as_str().parse().ok()),
-    });
-    let mut tail = metadata::tail(text, core.end, limit, TailRules {
-        core_end: inline_reference.as_ref().map(|r| r.span.end),
-        oscola: back.oscola || back.form == Form::Ibid,
-        bare_page: true,
-        ..TailRules::default()
-    });
-    let mut citation = blank_citation(text, back.form, Authority::Unknown, core.clone(), "reference_grammar");
+    let core_text = &text[core.clone()];
+    let inline_reference = (crate::text::contains_ascii_ci(core_text, b"ibid") || crate::text::contains_ascii_ci(core_text, b"supra"))
+        .then(|| INLINE_REFERENCE.find_screened(core_text))
+        .flatten().map(|m| crate::InlineReference {
+            span: span(text, core.start + m.start()..core.start + m.end()),
+            note: INLINE_NOTE.captures_screened(m.as_str()).and_then(|c| c.name("note")?.as_str().parse().ok()),});
+    let mut tail = if core.end >= limit || text.as_bytes().get(core.end) == Some(&b';') {
+        metadata::Tail { end: core.end, ..metadata::Tail::default() }
+    } else {
+        metadata::tail(text, core.end, limit, TailRules {
+            core_end: inline_reference.as_ref().map(|r| r.span.end),
+            oscola: back.oscola || back.form == Form::Ibid,
+            bare_page: true,
+            ..TailRules::default()
+        })
+    };
+    let mut citation = blank_citation(text, back.form, Authority::Unknown, core.clone(), "reference_grammar", false);
     (citation.fields.note, citation.fields.inline_reference) = (back.note, inline_reference);
     if back.french { citation.language = Some("fr".to_owned()); }
     let opened = back.form == Form::Supra && text[..core.start].ends_with(['(', '[']);
@@ -892,12 +823,22 @@ fn push_reason(reasons: &mut Vec<String>, tag: &str) {
     if !reasons.iter().any(|r| r == tag) { reasons.push(tag.to_owned()); }
 }
 
+pub(super) fn note_boundaries(text_len: usize, notes: &[crate::NoteRange]) -> Vec<usize> {
+    let mut bounds = Vec::with_capacity(2 + 2 * notes.len());
+    bounds.push(0);
+    bounds.extend(notes.iter().flat_map(|n| [n.start, n.end]));
+    bounds.push(text_len);
+    bounds.sort_unstable();
+    bounds.dedup();
+    bounds
+}
+
 /// Every core in document order: full anchors, back references, then bare section symbols.
 fn cores(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<Core> {
-    let Some(notes) = &options.notes else { return cores_in(text, options, scopes, enrich); };
-    let mut boundaries: Vec<_> = notes.iter().flat_map(|n| [n.start, n.end]).chain([0, text.len()]).collect();
-    boundaries.sort_unstable();
-    boundaries.dedup();
+    let Some(notes) = options.notes.as_deref().filter(|n| !n.is_empty()) else {
+        return cores_in(text, options, scopes, enrich);
+    };
+    let boundaries = note_boundaries(text.len(), notes);
     let ranges: Vec<_> = boundaries.windows(2).map(|r| (r[0], r[1])).collect();
     let (text, options): (std::sync::Arc<str>, Options) = (text.into(), options.clone());
     crate::read_each(ranges, move |(start, end)| {
@@ -914,9 +855,9 @@ fn cores(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<C
 
 fn cores_in(text: &str, options: &Options, scopes: &[usize], enrich: bool) -> Vec<Core> {
     let mut cores: Vec<_> = citation_anchors(text, options, scopes, enrich).into_iter().map(Core::Full).collect();
-    if !enrich { return cores; }
+    if !enrich || (options.forms.as_deref() == Some(&[Form::Full]) && !options.resolve) { return cores; }
     let taken = CitationRanges::new(cores.iter().map(|c| c.span().clone()));
-    cores.extend(crate::prof::measure(&crate::prof::BACK_REFS_NS, || back_reference_cores(text, &taken)));
+    cores.extend(back_reference_cores(text, &taken));
     cores.sort_by_key(|c| c.span().start);
     let unknown = unknown_cores(text, &cores);
     cores.extend(unknown);
@@ -935,12 +876,40 @@ pub fn find_references(text: &str) -> Vec<Citation> {
     discover(text, &Options::default(), true).0.into_iter().filter(|c| c.fields.inline_reference.is_some()).collect()
 }
 
+fn parse_note_line_number(line: &str) -> Option<(u32, bool)> {
+    let t = line.trim_start();
+    let d = count_digits(t.as_bytes(), 0, 4);
+    if !(1..=3).contains(&d) || t.as_bytes().get(d).is_some_and(u8::is_ascii_digit) { return None; }
+    let after = t.as_bytes().get(d).copied();
+    let style = after == Some(b'.');
+    let bad_post = if style {
+        matches!(t.as_bytes().get(d + 1), Some(b'.' | b')' | b']' | b',' | b'0'..=b'9'))
+    } else { matches!(after, Some(b')' | b']' | b',')) };
+    (!bad_post).then(|| t[..d].parse::<u32>().ok().map(|n| (n, style))).flatten()
+}
+
+fn has_note_target_line(text: &str, refs: &[(usize, u32)]) -> bool {
+    let bytes = text.as_bytes();
+    let mut valid_targets: Vec<(u32, bool)> = Vec::new();
+    for &(offset, target) in refs {
+        if target == 0 || target > 998 { continue; }
+        let line_start = memchr::memrchr2(b'\n', b'\r', &bytes[..offset]).map_or(0, |p| p + 1);
+        let line_end = memchr::memchr2(b'\n', b'\r', &bytes[offset..]).map_or(bytes.len(), |p| offset + p);
+        if let Some((num, style)) = parse_note_line_number(&text[line_start..line_end]) {
+            let pair = (target, style);
+            if target < num && !valid_targets.contains(&pair) { valid_targets.push(pair); }
+        }
+    }
+    !valid_targets.is_empty() && text.lines().any(|l| parse_note_line_number(l).is_some_and(|p| valid_targets.contains(&p)))
+}
+
 pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Citation>, Vec<crate::NoteRange>) {
     let mut scopes: Vec<_> = options.notes.iter().flatten().flat_map(|n| [n.start, n.end]).collect();
     scopes.sort_unstable();
     let mut cores = cores(text, options, &scopes, enrich);
+    let full_only = options.forms.as_deref() == Some(&[Form::Full]) && !options.resolve;
     if cores.is_empty() {
-        let mut refs = if enrich {
+        let mut refs = if enrich && !full_only {
             case_name_references(text, &[], options.early_references, options.units.as_deref(), options.detection_tier)
         } else { Vec::new() };
         finalize_citations(text, &mut refs);
@@ -948,7 +917,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
     }
     let inferred_notes = if options.notes.is_none() && enrich {
         let refs: Vec<_> = cores.iter().filter_map(|c| match c { Core::Back(s, b) => Some((s.start, b.note?)), _ => None }).collect();
-        legal_structure::citation_note_ranges(text, &refs)
+        if has_note_target_line(text, &refs) { legal_structure::citation_note_ranges(text, &refs) } else { Vec::new() }
     } else { Vec::new() };
     scopes.extend(inferred_notes.iter().flat_map(|n| [n.start, n.end]));
     let mut previous: Option<Hit> = None;
@@ -961,14 +930,12 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
             if cur.end >= range.end { return None; }
             let body = &text[range.start + 1..range.end - 1];
             Some(metadata::defined_short_form(body).is_some()
-                || (lead.trim().is_empty() && numbered_initials_match(&text[prior.clone()], body)))
-        });
+                || (lead.trim().is_empty() && numbered_initials_match(&text[prior.clone()], body)))});
         if def == Some(true) { return false; }
         previous = Some(cur.clone());
-        true
-    });
+        true});
     let (mut citations, mut floors, mut previous_end) = (Vec::with_capacity(cores.len()), Vec::with_capacity(cores.len()), 0);
-    crate::prof::measure(&crate::prof::DISCOVER_LOOP_NS, || {
+    {
         let mut cores = cores.into_iter().peekable();
         while let Some(core) = cores.next() {
             let core_span = core.span().clone();
@@ -980,8 +947,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
             if let (Core::Full(law), Some(Core::Full(work))) = (&core, cores.peek()) {
                 if law.family.is_some_and(|(k, _)| k.is_legislation())
                     && work.family.is_some_and(|(k, _)| matches!(k, Authority::Journal | Authority::Book))
-                    && work.span.start <= scope_end
-                    && forms::has_closing_quote_before(&text[..work.span.start])
+                    && work.span.start <= scope_end && forms::has_closing_quote_before(&text[..work.span.start])
                     && text.get(work_style_start(text, work.span.start, floor)..core_span.start)
                         .is_some_and(|b| b.contains(['“', '‘', '«', '"', '\'']))
                 { continue; }
@@ -995,9 +961,8 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                         let prose_style = c.style.as_ref().is_some_and(|s| {
                             let mut w = s.text.split_whitespace();
                             [" v ", " v. ", " vs", " c ", " c. "].iter().all(|v| !s.text.contains(v))
-                                && matches!(w.next().unwrap_or(""), "As" | "It" | "We" | "They" | "This" | "That" | "These" | "Those" | "There" | "Here")
-                                && w.next().is_some_and(|x| x.starts_with(char::is_lowercase))
-                        });
+                                && crate::text::in_word_list("supra_prose_starts", w.next().unwrap_or(""))
+                                && w.next().is_some_and(|x| x.starts_with(char::is_lowercase))});
                         if (c.style.is_none() || prose_style) && c.fields.note.is_none() && c.pinpoints.is_empty()
                             && c.fields.inline_reference.as_ref().is_none_or(|ir| ir.note.is_none()) && !back.oscola
                         { continue; }
@@ -1009,7 +974,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
                     c
                 }
                 Core::Unknown(sp, section) => {
-                    let mut c = blank_citation(text, Form::Unknown, Authority::Unknown, sp, "section_symbol");
+                    let mut c = blank_citation(text, Form::Unknown, Authority::Unknown, sp, "section_symbol", true);
                     c.fields.section = Some(section);
                     c
                 }
@@ -1035,7 +1000,7 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
             citations.push(citation);
             floors.push(floor);
         }
-    });
+    }
     let mut citations = join_links(text, join_legislation(text, citations));
     for i in 0..citations.len() {
         if citations[i].form != Form::Full || citations[i].explicit_short_name.is_some()
@@ -1058,10 +1023,8 @@ pub(crate) fn discover(text: &str, options: &Options, enrich: bool) -> (Vec<Cita
         }
     }
     citations = expand_ditto_reporter_id(text, citations);
-    if enrich {
-        citations.extend(crate::prof::measure(&crate::prof::CASE_NAME_REFS_NS, || {
-            case_name_references(text, &citations, options.early_references, options.units.as_deref(), options.detection_tier)
-        }));
+    if enrich && !full_only {
+        citations.extend(case_name_references(text, &citations, options.early_references, options.units.as_deref(), options.detection_tier));
     }
     finalize_citations(text, &mut citations);
     (citations, inferred_notes)
@@ -1079,8 +1042,7 @@ pub fn note_references(text: &str) -> Vec<NoteReference> {
         let whole = c.get(0)?;
         let (note, direction) = if let Some(n) = c.name("note") {
             let dir = if c.name("back").is_some() { NoteDirection::Back }
-                else if c.name("forward").is_some() { NoteDirection::Forward }
-                else { NoteDirection::Unspecified };
+                else if c.name("forward").is_some() { NoteDirection::Forward } else { NoteDirection::Unspecified };
             (n, dir)
         } else if let Some(n) = c.name("oscola_note") {
             (n, NoteDirection::Back)
@@ -1188,14 +1150,17 @@ fn join_legislation(text: &str, citations: Vec<Citation>) -> Vec<Citation> {
     joined
 }
 
+fn charter_title(french: bool) -> &'static str {
+    if french { "Charte canadienne des droits et libertés" } else { "Canadian Charter of Rights and Freedoms" }
+}
+
 fn name_charter(citation: &mut Citation) {
     if citation.form != Form::Full || !citation.authority.is_legislation() || citation.fields.instrument_title.is_some() { return; }
     let title = citation.style.as_ref().map_or(citation.span.text.as_str(), |s| s.text.as_str());
     let parts = title.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
     let eq_words = |exp: &[&str]| parts.clone().count() == exp.len() && parts.clone().zip(exp).all(|(a, b)| a.eq_ignore_ascii_case(b));
     let french = if eq_words(&["constitution", "act", "1982"]) { false }
-        else if eq_words(&["loi", "constitutionnelle", "de", "1982"]) { true }
-        else { return };
+        else if eq_words(&["loi", "constitutionnelle", "de", "1982"]) { true } else { return };
     let charter = |loc: &str| loc[..loc.bytes().take_while(u8::is_ascii_digit).count()].parse::<u32>().ok().is_some_and(|s| (1..=34).contains(&s));
     let mut sections = citation.pinpoints.iter().filter(|p| matches!(p.kind, PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article));
     let named = if sections.clone().next().is_none() {
@@ -1203,24 +1168,22 @@ fn name_charter(citation: &mut Citation) {
     } else {
         sections.all(|p| charter(&p.first) && p.last.as_deref().is_none_or(charter))
     };
-    if named {
-        citation.fields.instrument_title = Some(if french { "Charte canadienne des droits et libertés" }
-            else { "Canadian Charter of Rights and Freedoms" }.to_owned());
-    }
+    if named { citation.fields.instrument_title = Some(charter_title(french).to_owned()); }
 }
 
 pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
     let extent = |c: &Citation, full| { let s = if full { &c.full_span } else { &c.span }; (s.start, s.end) };
-    let has_reason = |c: &Citation, t: &str| c.reasons.iter().any(|r| r == t);
     let parse_u64 = |o: &Option<String>| o.as_deref().and_then(|s| s.parse::<u64>().ok());
-    let (mut by_span, mut ordered) = (std::collections::HashMap::new(), Vec::new());
+    let (mut by_span, mut ordered) = (
+        crate::fx::FxMap::with_capacity_and_hasher(citations.len(), Default::default()),
+        Vec::with_capacity(citations.len()));
     for citation in citations {
         let next = ordered.len();
         let idx = *by_span.entry(extent(&citation, false)).or_insert(next);
         if idx == next { ordered.push(citation); } else { ordered[idx] = citation; }
     }
     ordered.sort_by_key(|c| extent(c, true));
-    let mut filtered: Vec<Citation> = Vec::new();
+    let mut filtered: Vec<Citation> = Vec::with_capacity(ordered.len());
     for citation in ordered {
         let core = citation.span.text.as_str();
         let wrapped_ok = has_reason(&citation, "court_file_grammar")
@@ -1229,7 +1192,7 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
             || (citation.authority == Authority::Journal && citation.fields.url.is_some());
         if core.contains("....") || citation.full_span.text.contains("....")
             || (crate::text::has_blank_line(core) && !wrapped_ok)
-            || [" RAM 1500", " RAM 2500", " RAM 3500"].iter().any(|m| core.contains(m))
+            || (core.contains(" RAM ") && [" RAM 1500", " RAM 2500", " RAM 3500"].iter().any(|m| core.contains(m)))
             || (has_reason(&citation, "court_rules_grammar")
                 && ["Making Rule", "Taking Rule", "Giving Rule", "Using Rule"].iter().any(|p| core.starts_with(p)))
         { continue; }
@@ -1237,11 +1200,7 @@ pub(crate) fn filter_citations(citations: Vec<Citation>) -> Vec<Citation> {
             let rep = citation.fields.reporter.as_deref();
             let rep_letters = rep.map_or(0, |r| r.chars().filter(char::is_ascii_alphabetic).count());
             let short_bad = (1..=3).contains(&rep_letters)
-                && !rep.is_some_and(|r| {
-                    r.eq_ignore_ascii_case("BPR")
-                        || r.eq_ignore_ascii_case("WL")
-                        || r.eq_ignore_ascii_case("JOL")
-                })
+                && !rep.is_some_and(|r| crate::text::matches_ascii_ci(r, &["BPR", "WL", "JOL"]))
                 && (parse_u64(&citation.fields.page).is_some_and(|p| p == 0 || p > 15_000)
                     || parse_u64(&citation.fields.volume).is_some_and(|v| v == 0 || (v > 2_500 && !(1600..=2099).contains(&v))));
             let ex_bad = rep.is_some_and(|r| crate::text::matches_ascii_ci(r, &["Ex", "Ex."]))
@@ -1280,8 +1239,8 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
         if !ditto_reporter_id(text, id_start, id_end) { continue; }
         let ws_before = text[..id_start].trim_end_matches([' ', '\t']);
         let vol_start = ws_before.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-        let page_start = id_end + text[id_end..].bytes().take_while(|&b| matches!(b, b' ' | b'\t')).count();
-        let page_end = page_start + text[page_start..].bytes().take_while(u8::is_ascii_digit).count();
+        let page_start = crate::text::skip_hws(text.as_bytes(), id_end);
+        let page_end = page_start + count_digits(text.as_bytes(), page_start, usize::MAX);
         let span_range = vol_start..page_end;
         if taken.overlaps(&span_range) { continue; }
         let Some(prev_case) = citations.iter().chain(extra.iter())
@@ -1302,15 +1261,14 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
                 && c.fields.volume.as_deref() == Some(vol.as_str()) && same_rep(c, prev_case)
                 && (c.fields.page.as_deref() == Some(page.as_str())
                     || party_key.as_ref().is_some_and(|pk| c.style.as_ref().map(|sp| sp.text.as_str())
-                        .or(c.short_name.as_deref()).and_then(leading_party).as_ref() == Some(pk)))
-        });
+                        .or(c.short_name.as_deref()).and_then(leading_party).as_ref() == Some(pk)))});
         let form = if let Some(earlier) = earlier {
             if let (Ok(pin), Some(Ok(head))) = (page.parse::<u64>(), earlier.fields.page.as_deref().map(str::parse::<u64>)) {
                 if pin < head { if let Some(ep) = &earlier.fields.page { page = ep.clone(); } }
             }
             Form::Short
         } else { Form::Full };
-        let mut citation = blank_citation(text, form, Authority::Case, span_range.clone(), "ditto_reporter_id");
+        let mut citation = blank_citation(text, form, Authority::Case, span_range.clone(), "ditto_reporter_id", true);
         (citation.format, citation.jurisdiction) = (Some(crate::model::Format::Reporter), prev_case.jurisdiction.clone());
         (citation.fields.volume, citation.fields.page) = (Some(vol), Some(page));
         citation.fields.reporter = prev_case.fields.reporter.clone();
@@ -1334,9 +1292,7 @@ fn expand_ditto_reporter_id(text: &str, mut citations: Vec<Citation>) -> Vec<Cit
     citations
 }
 
-/// Walk backwards across up to `max_words` whitespace-delimited title words (and optional
-/// inline `(Tag)` groups) before an anchor, returning the byte offset inside `before` where
-/// the title opens (`before.len()` when nothing qualifies).
+/// Walk backwards across up to `max_words` title words (and optional `(Tag)` groups) before an anchor.
 pub(super) fn walk_backwards_title(
     before: &str, max_words: usize, allow_parens: bool,
     is_cap: impl Fn(&str) -> bool, is_conn: impl Fn(&str) -> bool,
@@ -1351,7 +1307,7 @@ pub(super) fn walk_backwards_title(
                     && (inner.starts_with("No ") || inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase))
             }) else { break };
             (start, pos, words) = (open, open, words + 1);
-            while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') { pos -= 1; }
+            pos = crate::text::skip_hws_back(bytes, pos);
             continue;
         }
         let ws_end = pos;
@@ -1364,7 +1320,7 @@ pub(super) fn walk_backwards_title(
         } else if is_cap(w) { (start, words) = (pos, words + 1); }
         else if is_conn(w) && words > 0 { words += 1; }
         else { break; }
-        while pos > 0 && matches!(bytes[pos - 1], b' ' | b'\t') { pos -= 1; }
+        pos = crate::text::skip_hws_back(bytes, pos);
     }
     start
 }

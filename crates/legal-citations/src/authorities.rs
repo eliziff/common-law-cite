@@ -1,6 +1,4 @@
-//! An authority as a document cites it: the citation that represents it among those a resolution
-//! groups together, the name the document gives it, how its citation is written, and the authority
-//! it is subsequent history of.
+//! Document-level authority summaries: representative citation, name, text, and history parent.
 
 use crate::model::{Citation, Form, Format, ParentheticalKind};
 use serde::{Deserialize, Serialize};
@@ -23,8 +21,7 @@ pub struct AuthorityReading {
     /// The name the document gives it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Its citation as the document writes it, with the court a core that does not name one is
-    /// written with ("1961 CanLII 7 (SCC)").
+    /// Citation text with trailing court when the core omits it (`"1961 CanLII 7 (SCC)"`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub citation: Option<String>,
     /// The authority (by position in `authorities`) whose subsequent history it is.
@@ -32,52 +29,39 @@ pub struct AuthorityReading {
     pub history_of: Option<usize>,
 }
 
-/// A citation written with a recognizer's confusion ("ocr_twin") or without the chapter it takes from
-/// another citation of the same Act ("titled_chapter") does not represent its authority.
+/// Excludes OCR-twin and chapter-borrowed citations from acting as representatives.
 fn borrowed(citation: &Citation) -> bool {
-    citation.reasons.iter().any(|reason| reason == "ocr_twin" || reason == "titled_chapter")
+    crate::has_reason(citation, "ocr_twin") || crate::has_reason(citation, "titled_chapter")
 }
 
-/// The citation that represents an authority among its full citations: a decision's report or
-/// neutral citation before the court file it was made under, one written as it is before one a
-/// recognizer misread, and one that writes where the authority is found ("…, 1982, c 11") before
-/// one that names it alone ("the Canadian Charter of Rights and Freedoms").
+/// Picks an authority's representative full citation (keyed, non-docket, non-borrowed preferred).
 pub fn representative<'a>(full: &[&'a Citation]) -> Option<&'a Citation> {
     let docket = |citation: &Citation| citation.format == Some(Format::Docket);
     full.iter().find(|citation| citation.key.is_some() && citation.format.is_some() && !docket(citation) && !borrowed(citation))
         .or_else(|| full.iter().find(|citation| citation.key.is_some() && !docket(citation) && !borrowed(citation)))
         .or_else(|| full.iter().find(|citation| citation.key.is_some() && !docket(citation)))
-        .or_else(|| full.iter().find(|citation| citation.key.is_some()))
-        .or_else(|| full.first())
+        .or_else(|| full.iter().find(|citation| citation.key.is_some())).or_else(|| full.first())
         .copied()
 }
 
-/// The name a document gives an authority: the representative citation's style of cause or title,
-/// the title the sentence a note hangs from gives it, an instrument's own name, or else the style
-/// another citation of the same authority writes (a citation in a heading without its Act's title, a
-/// decision whose first citation a recognizer garbled before its style of cause).
+/// Document-assigned name from the representative's style/anchor/instrument title or sibling style.
 fn name(representative: &Citation, full: &[&Citation]) -> Option<String> {
     let written = |citation: &Citation| citation.style.as_ref().map(|style| crate::text::normalize_javascript_whitespace(&style.text)).filter(|text| !text.is_empty());
     written(representative)
         .or_else(|| representative.fields.anchor_title.as_ref().map(|title| crate::text::normalize_javascript_whitespace(&title.text)))
-        .or_else(|| representative.fields.instrument_title.clone())
-        .or_else(|| reference_work_title(representative))
-        .or_else(|| full.iter().find_map(|citation| written(citation)))
-        .filter(|text| !text.is_empty())
+        .or_else(|| representative.fields.instrument_title.clone()).or_else(|| reference_work_title(representative))
+        .or_else(|| full.iter().find_map(|citation| written(citation))).filter(|text| !text.is_empty())
 }
 
-/// A dictionary's or encyclopedia's title, which its citation opens with: to its edition or its first parenthesis
-/// ("The Dictionary of Canadian Law, 4th ed (Toronto: …)", "Halsbury's Laws of Canada (online), …").
+/// Opening title of a dictionary or encyclopedia citation before its first `,` or `(`.
 fn reference_work_title(citation: &Citation) -> Option<String> {
-    citation.reasons.iter().any(|reason| reason == "dictionary_grammar" || reason == "encyclopedia_grammar").then(|| {
+    (crate::has_reason(citation, "dictionary_grammar") || crate::has_reason(citation, "encyclopedia_grammar")).then(|| {
         let text = citation.span.text.as_str();
         crate::text::normalize_javascript_whitespace(&text[..text.find([',', '(']).unwrap_or(text.len())])
     })
 }
 
-/// Each authority's representative citation, name and citation text, and the authority whose
-/// subsequent history it is ("…, 2010 ABQB 242, aff'd 2010 ABCA 191"); a decision of the history
-/// that the document gives no name of its own is known by its case's.
+/// Build per-authority readings and link subsequent-history children to their parent authority.
 pub fn authorities(request: &AuthoritiesRequest) -> Vec<AuthorityReading> {
     let by_index = |index: usize| request.citations.iter().find(|citation| citation.index == index);
     let mut owner = std::collections::HashMap::new();
@@ -111,11 +95,7 @@ pub struct CaptionRequest {
     pub keys: Vec<String>,
 }
 
-/// The style of cause a decision prints before its own citation, as a CanLII PDF opens: "Citation:
-/// Pell v Marlow Holdings, 2030 ABKB 12" gives "Pell v Marlow Holdings". A caption that is not a plain
-/// "Name, citation" (a label such as "Neutral citation:", or a heading's bracket read into the name)
-/// names nothing. The text is read as one run, as a PDF's page is: a label on the line above stays out of
-/// the name.
+/// Style of cause preceding a decision's own citation in a PDF caption (`"Name, citation"`).
 pub fn caption_style_of_cause(request: &CaptionRequest) -> Option<String> {
     let balanced = |style: &str, open: char, close: char| style.matches(open).count() == style.matches(close).count();
     let text = crate::text::normalize_javascript_whitespace(&request.text);
@@ -145,8 +125,7 @@ pub struct PinpointsRequest {
 
 pub use crate::model::PinpointValue;
 
-/// The pinpoints written in a selection of a text, each with its kind and place, read as an ibid's are:
-/// the locator words before them ("at para", "s", "pp"), up to three words back, give their kind.
+/// Pinpoints in a UTF-16 selection, inferring kind from up to three preceding locator words.
 pub fn pinpoints_at(request: &PinpointsRequest) -> Vec<PinpointValue> {
     let text = request.text.as_str();
     let byte = |utf16: usize| {

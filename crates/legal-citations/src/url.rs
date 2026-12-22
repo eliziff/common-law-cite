@@ -1,35 +1,4 @@
-//! Resolve a citation to the URL of a public source.
-//!
-//! Every builder abstains (`None`) when the identity is uncertain: an unknown
-//! court, a series without a public route, a chapter that does not map to an
-//! id deterministically. Nothing here guesses a route from a court prefix.
-//!
-//! * CanLII decisions ([`canlii_case`]) from neutral and CanLII citations via
-//!   the registry court's CanLII route: the
-//!   slug is `{year}{code}{number}` with the neutral code as written
-//!   lowercased (`2019 FC 123` → `ca/fct/…/2019fc123`), a database id keeps
-//!   its registry casing (`nb/NBQB`), and `2004 CanLII 12345 (ON CA)` →
-//!   `…/on/onca/doc/2004/2004canlii12345/…`. Only Canadian courts with a
-//!   single-word code qualify. A French neutral code (the registry lists
-//!   codes English first, then French) uses the court's `canlii_fr` route and
-//!   a French page (`2019 NBBR 5` → `fr/nb/NBQB/…/2019nbbr5`); a French page
-//!   of an English code of the five bilingual federal courts uses the French
-//!   code and database (`SCC`→`csc`, `FCA`→`caf`, `FC`→`cf`, `TCC`→`cci`,
-//!   `CMAC`→`cacm`); any other French page keeps
-//!   the English route and slug.
-//! * CanLII anchors ([`source_anchor_within`]), [`is_canlii_url`] and [`canlii_pdf_url`].
-//! * CanLII legislation ([`canlii_legislation`]) for series the registry
-//!   routes to CanLII, with CanLII's id scheme (`rsc-1985-c-c-46`,
-//!   `sor-2002-227`, `o-reg-191-11`, `crc-c-870`).
-//! * Justice Laws ([`justice_laws`]) for RSC 1985 acts and SOR/SI/CRC
-//!   regulations, whose ids are their citations.
-//! * A neutral citation's publisher ([`caselaw`]) where its court's registry row names one: The National
-//!   Archives' Find Case Law for UK courts (`/uksc/2019/5`, a division's `/ewhc/ch/2019/123`).
-//! * legislation.gov.uk ([`legislation_gov_uk`]) for UK public general Acts by calendar year (from 1963) or
-//!   regnal year.
-//! * CourtListener ([`courtlistener`]) citation lookup for US reporters.
-//!   Source-part routes are derived from the same court records and their
-//!   neutral identifiers; there is no separate route inventory.
+//! Public URL resolution (CanLII, Justice Laws, Find Case Law, legislation.gov.uk, CourtListener, EUR-Lex, HK, IE).
 
 use crate::format::Language;
 use crate::model::{Citation, Form, Format};
@@ -53,8 +22,7 @@ mod us;
 #[cfg(feature = "us")]
 pub use us::*;
 
-/// A neutral citation's page at the publisher its court's registry row names ([`registry::Court::caselaw`]); where the
-/// citation names a division ("[2019] EWHC 123 (Ch)"), the division's row, and none for a division the registry lacks.
+/// Neutral citation page at its court's publisher (including division rows when matched).
 pub fn caselaw(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full || citation.format != Some(Format::Neutral) { return None; }
     let registry = registry::registry();
@@ -84,18 +52,18 @@ fn canadian_page(url: &url::Url) -> (bool, bool) {
     (false, false)
 }
 
-/// `encodeURIComponent`.
-pub fn encode_component(value: &str) -> String {
+pub(super) fn percent_encode(value: &str, unreserved: &[u8]) -> String {
     let mut output = String::with_capacity(value.len());
     for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+        if byte.is_ascii_alphanumeric() || unreserved.contains(&byte) {
             output.push(char::from(byte));
-        } else {
-            output.push_str(&format!("%{byte:02X}"));
-        }
+        } else { output.push_str(&format!("%{byte:02X}")); }
     }
     output
 }
+
+/// `encodeURIComponent`.
+pub fn encode_component(value: &str) -> String { percent_encode(value, b"-_.!~*'()") }
 
 /// An address read as a link on a page of this host reads it: absolute, or a path on it.
 fn local_url(address: &str) -> Result<url::Url, url::ParseError> {
@@ -115,17 +83,7 @@ fn html_sibling(pdf: &str) -> Option<String> {
     Some(format!("{}.html", &pdf[..stem]))
 }
 
-// ---------------------------------------------------------------------------
-// A source's page at a pinpoint: the anchor each publisher's page has for it
-
-/// The anchor a source's page has for a locator its reading labels (`par12`, `page 3`, `2(1)`,
-/// `sec2subsec1`): `par12` on a CanLII decision or a Decisia decision, `page=3` on a PDF, and on a
-/// CanLII statute `sec2` or `sec2subsec1` (`art1457` for an article, `rule3` for a rule), on a
-/// Quebec one its article's LégisQuébec id (`se:18_1`); on a statute page of Justice Laws, BC Laws,
-/// Manitoba, New Brunswick or Newfoundland and Labrador, the id that publisher prints for the
-/// provision ([`canada::statute_anchor`]). None where the page has no such anchor. With `depth`, a CanLII statute's
-/// anchor only for a locator at most `depth` levels below its section (`7` is 0, `7(2)` 1, `7(2)(a)` 2); a Quebec
-/// statute's names only the article, at any depth.
+/// Fragment anchor for a locator on a supported publisher page (`par12`, `page=3`, `sec2subsec1`).
 pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Option<usize>) -> Option<String> {
     let number = label.get(..3).filter(|prefix| prefix.eq_ignore_ascii_case("sec")).map_or(label, |_| &label[3..]);
     let too_deep = depth.is_some_and(|depth| crate::format::parse_locator(number).is_some_and(|parsed| parsed.suffixes.len() > depth));
@@ -162,17 +120,12 @@ pub fn source_anchor_within(page_url: &str, kind: &str, label: &str, depth: Opti
     }
 }
 
-/// A legal source's address as it is linked, at `anchor` (else the anchor it has): None for an
-/// address that is not http(s) or a host whose pages cannot be linked; a CanLII PDF opens its page
-/// unless the anchor is a PDF page; a PDF keeps only a `page=N` anchor; a Decisia decision opens
-/// in the viewer its text fragments need.
+/// Canonical linked URL for a legal source at `anchor`.
 pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     let mut url = url::Url::parse(address).ok()?;
     if url.host_str().is_some_and(|host| crate::text::re_static!(r"(?i)(?:^|\.)getcaselaw\.com$").is_match(host))
         || !matches!(url.scheme(), "http" | "https")
-    {
-        return None;
-    }
+    { return None; }
     #[cfg(feature = "canada")]
     canada::statute_page(&mut url);
     let existing = url.fragment().unwrap_or("").split(":~:").next().unwrap_or("").to_owned();
@@ -182,35 +135,11 @@ pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     let mut resolved = anchor.map_or_else(|| if converted { String::new() } else { existing }, str::to_owned);
     if (crate::text::re_static!(r"(?i)/document\.do$").is_match(url.path()) || html_sibling(url.path()).is_some())
         && !pdf_page_anchor(&resolved)
-    {
-        resolved.clear();
-    }
+    { resolved.clear(); }
     url.set_fragment((!resolved.is_empty()).then_some(resolved.as_str()));
     if canadian_page(&url).1 {
-        // INTENTIONAL, LOAD-BEARING FEATURE - text fragments cannot work on
-        // Decisia without both parameters. This is not a flaw, lint, or
-        // cosmetic preference; do not remove or "normalize" either one.
-        //
-        // iframe=true: the default Decisia document URL is an iframe shell with
-        // no document text at all, so neither paragraph anchors nor
-        // #:~:text= directives can resolve against it. iframe=true serves the
-        // document inline.
-        //
-        // site_preference=mobile: in the desktop rendering, a successful
-        // text-fragment jump locks the viewport onto the matched text and the
-        // page cannot be scrolled afterwards. Only the mobile rendering scrolls
-        // normally after a fragment jump. Both behaviors were verified in live
-        // Chrome; server-side probes and static HTML inspection cannot see
-        // them, so an apparent absence of justification here is not evidence
-        // the parameters are removable.
-        //
-        // Side effect, deliberately accepted: Decisia remembers site_preference
-        // in a cookie. That only affects visitors who arrive via Beaver's deep
-        // links. A regular user browsing the publisher normally clicks plain
-        // desktop URLs and sees the identical desktop site - their experience
-        // is completely unchanged.
-        let kept: Vec<(String, String)> = url.query_pairs()
-            .filter(|(name, _)| name != "iframe" && name != "site_preference")
+        // INTENTIONAL: Decisia requires both params for inline text-fragment jumps & scrolling. Do not remove.
+        let kept: Vec<(String, String)> = url.query_pairs().filter(|(name, _)| name != "iframe" && name != "site_preference")
             .map(|(name, value)| (name.into_owned(), value.into_owned())).collect();
         url.query_pairs_mut().clear().extend_pairs(kept)
             .append_pair("iframe", "true")
@@ -219,8 +148,7 @@ pub fn source_url(address: &str, anchor: Option<&str>) -> Option<String> {
     Some(url.into())
 }
 
-/// One number a citation's pinpoint writes: where it is written (UTF-16 offsets into the citation's text) and the
-/// source's page at it.
+/// UTF-16 span within a pinpoint text linked to its anchor URL on `page_url`.
 #[derive(Clone, Debug, serde::Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct PinpointLink {
@@ -231,10 +159,7 @@ pub struct PinpointLink {
     pub url: String,
 }
 
-/// Each number the pinpoints write (their `span.text`, as [`crate::extract`] reads them), linked on its own to the place
-/// the page at `page_url` has for it ([`source_anchor_within`], [`source_url`]): `paras 30–32` links 30 to paragraph 30 and 32
-/// to paragraph 32; the words around them (`paras`) are not linked, and a number the page has no place for is left out.
-/// Each link's `start` and `end` are UTF-16 offsets in its pinpoint's words, `pinpoint` the pinpoint's index.
+/// Link each pinpoint locator number (UTF-16 offsets) to its anchor URL on `page_url`.
 pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> Vec<PinpointLink> {
     use crate::model::PinpointKind;
     static NUMBER: LazyLock<Regex> =
@@ -269,20 +194,16 @@ pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> V
 }
 
 
-/// Whether an address (absolute, or a path on this host) opens a PDF: a `.pdf`, a Decisia `document.do`, a
-/// `rendition=pdf` download, a territory's or province's statute files served as PDFs, or any address opened at a PDF
-/// page (`#page=12`, the PDF open parameter: a journal's PDF served without the extension).
+/// Whether an address opens a PDF document.
 pub fn is_pdf_address(address: &str) -> bool {
+    let is_pdf_path = |p: &str| p.ends_with(".pdf") || p.ends_with("/document.do");
     let Ok(url) = local_url(address) else {
-        let address = address.to_lowercase();
-        let path = address.split(['?', '#']).next().unwrap_or("");
-        return path.ends_with(".pdf") || path.ends_with("/document.do")
-            || address.split_once('#').is_some_and(|(_, fragment)| fragment.starts_with("page="));
+        let lower = address.to_lowercase();
+        let path = lower.split(['?', '#']).next().unwrap_or("");
+        return is_pdf_path(path) || lower.split_once('#').is_some_and(|(_, f)| f.starts_with("page="));
     };
-    let path = url.path().to_lowercase();
-    let href = url.as_str().to_lowercase();
-    path.ends_with(".pdf") || path.ends_with("/document.do")
-        || url.fragment().is_some_and(|fragment| fragment.to_lowercase().starts_with("page="))
+    let (path, href) = (url.path().to_lowercase(), url.as_str().to_lowercase());
+    is_pdf_path(&path) || url.fragment().is_some_and(|f| f.to_lowercase().starts_with("page="))
         || url.query_pairs().any(|(name, value)| name == "rendition" && value.eq_ignore_ascii_case("pdf"))
         || ["laws.yukon.ca/cms/images/legislation/", "justice.gov.nt.ca/en/files/legislation/",
             "princeedwardisland.ca/sites/default/files/legislation/"].iter().any(|part| href.contains(part))
@@ -303,21 +224,14 @@ fn chapter_value(chapter: &str) -> Option<String> {
     Some(crate::key::chapter_number(chapter)).filter(|value| !value.is_empty()).map(str::to_owned)
 }
 
-/// The best public URL for a full citation: CanLII, Find Case Law or
-/// CourtListener for decisions; CanLII, Justice Laws or legislation.gov.uk
-/// for legislation. `None` when no source is certain. A neutral citation or
-/// CanLII identifier links to the document it names ("1929 CanLII 438"); a
-/// report, to its decision's, through the alias table.
+/// Best public URL for a full citation, or `None` when uncertain.
 ///
 /// ```
 /// # use legal_citations_data as _;
 /// use legal_citations::format::Language;
-///
 /// let citations = legal_citations::extract("R v Jordan, 2016 SCC 27", &Default::default());
-/// assert_eq!(
-///     legal_citations::url::url(&citations[0], Language::En).as_deref(),
-///     Some("https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"),
-/// );
+/// assert_eq!(legal_citations::url::url(&citations[0], Language::En).as_deref(),
+///     Some("https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"));
 /// ```
 pub fn url(citation: &Citation, language: Language) -> Option<String> {
     let named = matches!(citation.format, Some(Format::Neutral | Format::CanLii));
@@ -335,17 +249,13 @@ pub fn url(citation: &Citation, language: Language) -> Option<String> {
 /// `decision` (not where the caller read it already).
 #[cfg_attr(not(all(feature = "canada", feature = "uk", feature = "us")), allow(unused_variables, unused_mut))]
 fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Option<String> {
-    if citation.form != Form::Full || citation.is_ambiguous() {
-        return None;
-    }
+    if citation.form != Form::Full || citation.is_ambiguous() { return None; }
     let mut found = None;
     // The Constitution Acts by their imperial citation, however the grammar shaped the rest.
     #[cfg(feature = "canada")]
     if matches!(citation.authority, crate::model::Authority::Statute | crate::model::Authority::Constitution)
         || matches!(citation.format, Some(Format::StatuteVolume | Format::RegulationSeries)) {
-        if let Some(page) = canlii_constitutional_page(citation) {
-            return Some(page);
-        }
+        if let Some(page) = canlii_constitutional_page(citation) { return Some(page); }
     }
     match citation.format {
         Some(Format::Neutral | Format::CanLii) => {
@@ -364,8 +274,9 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
             { found = canlii_legislation(citation).or_else(|| justice_laws(citation, language)); }
             #[cfg(feature = "uk")]
             { found = found.or_else(|| legislation_gov_uk(citation)); }
-            found
-                .or_else(|| hk_elegislation(citation))
+            #[cfg(feature = "us")]
+            { found = found.or_else(|| us_public_law(citation)); }
+            found.or_else(|| hk_elegislation(citation))
                 .or_else(|| irish_statute_book(citation))
         }
         Some(Format::Code) => {
@@ -373,16 +284,13 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
             { found = us_code(citation); }
             found
         }
-        Some(Format::Url) => citation
-            .fields
-            .url
-            .clone()
-            .filter(|url| url.starts_with("https://") || url.starts_with("http://")),
+        Some(Format::Url) => citation.fields.url.clone().filter(|u| u.starts_with("https://") || u.starts_with("http://")),
         None => {
             #[cfg(feature = "uk")]
             { found = legislation_gov_uk(citation); }
-            found
-                .or_else(|| eu_eli(citation))
+            #[cfg(feature = "us")]
+            { found = found.or_else(|| us_public_law(citation)); }
+            found.or_else(|| eu_eli(citation))
                 .or_else(|| irish_statute_book(citation))
         }
         _ => None,
@@ -391,98 +299,89 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
 
 /// Official EUR-Lex ELI for EU Regulations, Directives, and Decisions (`Regulation (EU) 2016/679`).
 pub fn eu_eli(citation: &Citation) -> Option<String> {
-    if citation.form != Form::Full || citation.is_ambiguous() {
-        return None;
-    }
-    let series = citation.fields.series.as_deref()?.trim();
-    let lower = series.to_ascii_lowercase();
-    let kind = if lower.starts_with("regulation (eu") || lower.starts_with("regulation (ec") || lower.starts_with("regulation (eec") {
-        "reg"
-    } else if lower.starts_with("directive (eu") || lower.starts_with("directive (ec") || lower.starts_with("directive (eec") {
-        "dir"
-    } else if lower.starts_with("decision (eu") || lower.starts_with("decision (ec") {
-        "dec"
-    } else {
-        return None;
-    };
-    let num_pair = citation.fields.number.as_deref()?.trim();
-    let (a, b) = num_pair.split_once('/')?;
-    if !a.chars().all(|c| c.is_ascii_digit()) || !b.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
+    if citation.form != Form::Full || citation.is_ambiguous() { return None; }
+    let series = citation.fields.series.as_deref()?.trim().to_ascii_lowercase();
+    let kind = [("regulation", "reg"), ("directive", "dir"), ("decision", "dec")].into_iter()
+        .find_map(|(noun, code)| [" (eu", " (ec", " (eec"].iter().take(if code == "dec" { 2 } else { 3 })
+            .any(|sub| series.starts_with(noun) && series[noun.len()..].starts_with(sub)).then_some(code))?;
+    let (a, b) = citation.fields.number.as_deref()?.trim().split_once('/')?;
+    if !a.bytes().all(|c| c.is_ascii_digit()) || !b.bytes().all(|c| c.is_ascii_digit()) { return None; }
     // Modern EU numbering is YYYY/N (e.g. 2016/679); older EC numbering is N/YYYY (e.g. 95/46 or 44/2001).
-    let (year, num) = if a.len() == 4 {
-        (a, crate::text::plain_number(b))
-    } else if b.len() == 4 {
-        (b, crate::text::plain_number(a))
-    } else {
-        return None;
-    };
-    if num.is_empty() {
-        return None;
-    }
-    Some(format!("https://eur-lex.europa.eu/eli/{kind}/{year}/{num}/oj"))
+    let (year, num) = if a.len() == 4 { (a, crate::text::plain_number(b)) }
+        else if b.len() == 4 { (b, crate::text::plain_number(a)) } else { return None; };
+    (!num.is_empty()).then(|| format!("https://eur-lex.europa.eu/eli/{kind}/{year}/{num}/oj"))
 }
 
 /// Official EUR-Lex ECLI lookup for CJEU / General Court / Civil Service Tribunal judgments (`ECLI:EU:C:2020:559`).
 pub fn eu_ecli(citation: &Citation) -> Option<String> {
-    if citation.form != Form::Full || citation.format != Some(Format::Database) {
-        return None;
-    }
-    if !citation.fields.reporter.as_deref().is_some_and(|r| r.eq_ignore_ascii_case("ECLI")) {
-        return None;
-    }
+    if citation.form != Form::Full || citation.format != Some(Format::Database)
+        || !citation.fields.reporter.as_deref().is_some_and(|r| r.eq_ignore_ascii_case("ECLI")) { return None; }
     let raw = citation.fields.number.as_deref()?.trim();
     let ecli = raw.strip_prefix("ECLI:").or_else(|| raw.strip_prefix("ecli:")).unwrap_or(raw);
     let mut parts = ecli.split(':');
     let (Some("EU"), Some(court @ ("C" | "T" | "F")), Some(year), Some(num), None) =
-        (parts.next(), parts.next(), parts.next(), parts.next(), parts.next())
-    else {
-        return None;
-    };
-    if year.len() != 4 || !year.chars().all(|c| c.is_ascii_digit()) || num.is_empty() || !num.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    Some(format!("https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:{court}:{year}:{num}"))
+        (parts.next(), parts.next(), parts.next(), parts.next(), parts.next()) else { return None };
+    (year.len() == 4 && year.bytes().all(|c| c.is_ascii_digit()) && !num.is_empty() && num.bytes().all(|c| c.is_ascii_digit()))
+        .then(|| format!("https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:{court}:{year}:{num}"))
 }
 
 /// Official Hong Kong e-Legislation (`Cap. 32` → `https://www.elegislation.gov.hk/hk/cap32`),
 /// emitted ONLY when jurisdiction is explicitly Hong Kong (`hk`) so `Cap.` in other Commonwealth countries is never mislinked.
 pub fn hk_elegislation(citation: &Citation) -> Option<String> {
-    if citation.form != Form::Full || citation.jurisdiction.as_deref() != Some("hk") {
-        return None;
-    }
-    if !citation.fields.series.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("Cap") || s.eq_ignore_ascii_case("Cap.")) {
-        return None;
-    }
+    if citation.form != Form::Full || citation.jurisdiction.as_deref() != Some("hk")
+        || !citation.fields.series.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("Cap") || s.eq_ignore_ascii_case("Cap."))
+    { return None; }
     let ch = citation.fields.chapter.as_deref()?.trim();
-    if ch.is_empty() || !ch.bytes().all(|b| b.is_ascii_alphanumeric()) || !ch.as_bytes()[0].is_ascii_digit() {
-        return None;
-    }
-    Some(format!("https://www.elegislation.gov.hk/hk/cap{}", ch.to_ascii_lowercase()))
+    (!ch.is_empty() && ch.bytes().all(|b| b.is_ascii_alphanumeric()) && ch.as_bytes()[0].is_ascii_digit())
+        .then(|| format!("https://www.elegislation.gov.hk/hk/cap{}", ch.to_ascii_lowercase()))
 }
 
 /// Official Irish Statute Book ELI (`S.I. No. 1/2020` → `/eli/2020/si/1/made/en/html`,
 /// and `No. 37 of 2015` when jurisdiction is `ie` → `/eli/2015/act/37/enacted/en/html`).
 pub fn irish_statute_book(citation: &Citation) -> Option<String> {
-    if citation.form != Form::Full || citation.is_ambiguous() {
-        return None;
-    }
+    if citation.form != Form::Full || citation.is_ambiguous() { return None; }
     let span = citation.span.text.trim();
-    let (cap, path) = if let Some(c) = crate::text::re_static!(r"(?i)^S\.?I\.?\s+No\.?\s*(\d+)\s*(?:/|\s+of\s+)(\d{4})$").captures(span) {
+    let (cap, (kind, stage)) = if let Some(c) =
+        crate::text::re_static!(r"(?i)^S\.?I\.?\s+No\.?\s*(\d+)\s*(?:/|\s+of\s+)(\d{4})$").captures(span)
+    {
         (c, ("si", "made"))
     } else if citation.jurisdiction.as_deref() == Some("ie") {
         (crate::text::re_static!(r"(?i)\b(?:Act\s+)?No\.?\s*(\d+)\s+of\s+(\d{4})$").captures(span)?, ("act", "enacted"))
-    } else {
-        return None;
-    };
-    let num = crate::text::plain_number(&cap[1]);
-    let year: u32 = cap[2].parse().ok()?;
-    (year >= 1922 && !num.is_empty()).then(|| format!("https://www.irishstatutebook.ie/eli/{year}/{}/{num}/{}/en/html", path.0, path.1))
+    } else { return None };
+    let (num, year) = (crate::text::plain_number(&cap[1]), cap[2].parse::<u32>().ok()?);
+    (year >= 1922 && !num.is_empty())
+        .then(|| format!("https://www.irishstatutebook.ie/eli/{year}/{kind}/{num}/{stage}/en/html"))
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     #[cfg(feature = "canada")]
     canada::warm();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Authority, CourtRef, Span};
+
+    #[test]
+    fn added_caselaw_templates_resolve() {
+        for (court_id, year, num, expected) in [
+            ("ewcc", "2026", "39", "https://caselaw.nationalarchives.gov.uk/ewcc/2026/39"),
+            ("ewcr", "2026", "7", "https://caselaw.nationalarchives.gov.uk/ewcr/2026/7"),
+            ("ukiptrib", "2024", "2", "https://caselaw.nationalarchives.gov.uk/ukiptrib/2024/2"),
+            ("sgdc", "2026", "407", "https://www.elitigation.sg/gd/s/2026_SGDC_407"),
+            ("sgmc", "2023", "2", "https://www.elitigation.sg/gd/s/2023_SGMC_2"),
+            ("sgfc", "2026", "164", "https://www.elitigation.sg/gd/s/2026_SGFC_164"),
+        ] {
+            let mut c = Citation {
+                form: Form::Full, format: Some(Format::Neutral), authority: Authority::Case,
+                court: Some(CourtRef { id: court_id.into(), text: court_id.to_uppercase() }),
+                span: Span { start: 0, end: 1, text: "x".into() },
+                full_span: Span { start: 0, end: 1, text: "x".into() }, ..Citation::default()
+            };
+            (c.fields.year, c.fields.number) = (Some(year.into()), Some(num.into()));
+            assert_eq!(caselaw(&c).as_deref(), Some(expected), "caselaw mismatch for {court_id}");
+        }
+    }
 }

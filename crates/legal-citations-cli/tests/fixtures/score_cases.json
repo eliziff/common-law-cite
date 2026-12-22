@@ -1,0 +1,521 @@
+{
+  "delim": [
+    [
+      "(n 3)",
+      12,
+      "n 3",
+      13,
+      true
+    ],
+    [
+      "n 3",
+      13,
+      "(n 3)",
+      12,
+      true
+    ],
+    [
+      "(supra)",
+      10,
+      "supra",
+      11,
+      true
+    ],
+    [
+      "Ibid",
+      11,
+      "Ibid.",
+      11,
+      true
+    ],
+    [
+      "supra",
+      2,
+      "supra,",
+      2,
+      true
+    ],
+    [
+      "As above.",
+      11,
+      "As above",
+      11,
+      true
+    ],
+    [
+      "Ibid",
+      11,
+      "Ibid.",
+      18,
+      false
+    ],
+    [
+      "n 3",
+      13,
+      "(n 4)",
+      12,
+      false
+    ],
+    [
+      "n 3",
+      13,
+      "(n 30)",
+      12,
+      false
+    ],
+    [
+      "n 3",
+      13,
+      "(n 3, at 10)",
+      12,
+      false
+    ],
+    [
+      "2016 SCC 27",
+      11,
+      "(2016 SCC 27)",
+      10,
+      false
+    ],
+    [
+      "(Cap. 569)",
+      10,
+      "Cap. 569",
+      11,
+      true
+    ],
+    [
+      "(Cap LXXVIII)",
+      10,
+      "Cap LXXVIII",
+      11,
+      true
+    ],
+    [
+      "Cap 322, R 5, 2014 Rev Ed",
+      11,
+      "(Cap 322, R 5, 2014 Rev Ed)",
+      10,
+      true
+    ],
+    [
+      "No 14 of 2013",
+      11,
+      "(No 14 of 2013)",
+      10,
+      true
+    ],
+    [
+      "SI 230 of 1972",
+      11,
+      "(SI 230 of 1972)",
+      10,
+      true
+    ],
+    [
+      "(Act No. 22 of 2020)",
+      10,
+      "Act No. 22 of 2020",
+      11,
+      true
+    ],
+    [
+      "Cap P8, LFN 2004",
+      11,
+      "(Cap P8, LFN 2004)",
+      10,
+      true
+    ],
+    [
+      "(Act amended in 2020)",
+      10,
+      "Act amended in 2020",
+      11,
+      false
+    ],
+    [
+      "(No. 10-10038)",
+      10,
+      "No. 10-10038",
+      11,
+      false
+    ],
+    [
+      "Cap. 569",
+      11,
+      "(Cap. 568)",
+      10,
+      false
+    ],
+    [
+      "(Cap 322, 2007 Rev Ed)",
+      10,
+      "Cap 322",
+      11,
+      false
+    ],
+    [
+      "(Cap. 569)",
+      10,
+      "Cap. 569",
+      39,
+      false
+    ],
+    [
+      "(Cap. 569) (1997)",
+      10,
+      "Cap. 569) (1997",
+      11,
+      false
+    ],
+    [
+      "(1973)",
+      10,
+      "1973",
+      11,
+      false
+    ],
+    [
+      "(Cth)",
+      10,
+      "Cth",
+      11,
+      false
+    ]
+  ],
+  "fields": [
+    [
+      "29 U.S.C. § 216(b)",
+      null,
+      "29 U.S.C.",
+      "§ 216(b)"
+    ],
+    [
+      "29 U.S.C. § 216(b)",
+      null,
+      "29 U.S.C. § 216(b)",
+      "§ 216(b)"
+    ],
+    [
+      "Kan. Stat. Ann. § 21-3516(a)(2)",
+      null,
+      "Kan. Stat. Ann.",
+      "§ 21-3516(a)(2)"
+    ],
+    [
+      "Ark. Code Ann. § 23-3-119(a)(2) and (d) (1987)",
+      null,
+      "Ark. Code Ann. § 23-3-119(a)(2) and (d) (1987)",
+      "§ 23-3-119(a)(2) and (d)"
+    ],
+    [
+      "§ 260",
+      null,
+      null,
+      "§ 260"
+    ],
+    [
+      "Bratt, 912 F.2d at 1072",
+      "Bratt",
+      "912 F.2d",
+      "at 1072"
+    ]
+  ],
+  "role_rows": [
+    {
+      "role": "src",
+      "auth": 1,
+      "internal": false,
+      "source_role": "name_only",
+      "name": {
+        "start": 0,
+        "end": 12,
+        "text": "R. v. Wigman"
+      }
+    },
+    {
+      "role": "src",
+      "auth": 1,
+      "internal": false,
+      "source_role": "introducing",
+      "cite": {
+        "start": 42,
+        "end": 61,
+        "text": "[1987] 1 S.C.R. 246"
+      }
+    },
+    {
+      "role": "src",
+      "auth": 1,
+      "internal": false,
+      "cite": {
+        "start": 63,
+        "end": 73,
+        "text": "1987 SCC 1"
+      }
+    },
+    {
+      "role": "src",
+      "auth": 1,
+      "internal": false,
+      "source_role": "parallel",
+      "cite": {
+        "start": 80,
+        "end": 90,
+        "text": "1987 SCC 2"
+      }
+    },
+    {
+      "role": "src",
+      "auth": 1,
+      "internal": false,
+      "source_role": "repeated_full",
+      "cite": {
+        "start": 97,
+        "end": 116,
+        "text": "[1987] 1 S.C.R. 246"
+      }
+    }
+  ],
+  "qdoc": {
+    "doc": "quoted",
+    "sha256": "",
+    "authorities": {
+      "1": "case"
+    },
+    "mentions": [
+      {
+        "role": "src",
+        "auth": 1,
+        "internal": false,
+        "quoted": true,
+        "cite": {
+          "start": 0,
+          "end": 11,
+          "text": "2016 SCC 27"
+        }
+      },
+      {
+        "role": "ref",
+        "auth": 1,
+        "internal": false,
+        "quoted": true,
+        "cite": {
+          "start": 14,
+          "end": 18,
+          "text": "Ibid"
+        }
+      },
+      {
+        "role": "ref",
+        "auth": 1,
+        "internal": false,
+        "name": {
+          "start": 32,
+          "end": 38,
+          "text": "Jordan"
+        },
+        "pin": {
+          "start": 39,
+          "end": 44,
+          "text": "at 46"
+        }
+      }
+    ]
+  },
+  "doc1": {
+    "doc": "doc1",
+    "sha256": "abc",
+    "model": "opus",
+    "authorities": {
+      "1": "case",
+      "2": "case"
+    },
+    "mentions": [
+      {
+        "role": "toa",
+        "internal": false,
+        "auth": 1,
+        "name": {
+          "start": 0,
+          "end": 10,
+          "text": "R v Jordan"
+        },
+        "cite": {
+          "start": 12,
+          "end": 23,
+          "text": "2016 SCC 27"
+        }
+      },
+      {
+        "role": "src",
+        "internal": false,
+        "auth": 1,
+        "name": {
+          "start": 40,
+          "end": 50,
+          "text": "R v Jordan"
+        },
+        "cite": {
+          "start": 52,
+          "end": 63,
+          "text": "2016 SCC 27"
+        },
+        "pin": {
+          "start": 64,
+          "end": 74,
+          "text": "at para 46"
+        },
+        "short": {
+          "start": 75,
+          "end": 83,
+          "text": "[Jordan]"
+        }
+      },
+      {
+        "role": "src",
+        "internal": false,
+        "auth": 2,
+        "quoted": true,
+        "cite": {
+          "start": 91,
+          "end": 101,
+          "text": "2019 SCC 1"
+        },
+        "hist": [
+          {
+            "of": 1,
+            "cue": {
+              "start": 85,
+              "end": 90,
+              "text": "aff'd"
+            }
+          }
+        ]
+      },
+      {
+        "role": "ref",
+        "internal": false,
+        "auth": 1,
+        "cite": {
+          "start": 110,
+          "end": 113,
+          "text": "Id."
+        }
+      }
+    ]
+  },
+  "grade_cases": [
+    [
+      [],
+      [
+        "Missed",
+        "Missed"
+      ]
+    ],
+    [
+      [
+        [
+          8,
+          14
+        ]
+      ],
+      [
+        "Unanswered",
+        "Right"
+      ]
+    ],
+    [
+      [
+        [
+          8,
+          14
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      [
+        "Right",
+        "Right"
+      ]
+    ],
+    [
+      [
+        [
+          8,
+          14
+        ],
+        [
+          8,
+          14
+        ]
+      ],
+      [
+        "Wrong",
+        "Right"
+      ]
+    ],
+    [
+      [
+        [
+          0,
+          14
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      [
+        "Right",
+        "Unverified"
+      ]
+    ]
+  ],
+  "nested_grade": [
+    [
+      [
+        0,
+        19
+      ],
+      "Right"
+    ],
+    [
+      [
+        13,
+        19
+      ],
+      "Wrong"
+    ],
+    [
+      [
+        13,
+        17
+      ],
+      "Unverified"
+    ]
+  ],
+  "pin_extract_cases": [
+    [
+      "Example v Smith, (2006) 143 LGERA 277 at 292 [55].",
+      "at 292 [55]",
+      "at 292",
+      [
+        "Page",
+        "Paragraph"
+      ]
+    ],
+    [
+      "R v Jordan, 2016 SCC 27 at paras 20, 23 and 25 [Jordan].",
+      "at paras 20, 23 and 25",
+      "at paras 20 and 25",
+      [
+        "Paragraph",
+        "Paragraph",
+        "Paragraph"
+      ]
+    ]
+  ]
+}

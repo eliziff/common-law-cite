@@ -1,10 +1,13 @@
 //! Document-wide authority alias table shared by short-form discovery and resolution.
 
 use crate::model::{Authority, Citation, Form};
+use crate::resolve::{
+    for_each_candidate_name, is_generic_leg_noun, is_leg_amendment,
+    is_valid_leg_head, leg_alias_key, strip_leg_title,
+};
 use crate::short_forms::{clean_short_form, statute_acronym};
 use crate::source::SourcePart;
 use crate::{metadata, source, NoteRange};
-use legal_text::fold;
 use std::collections::{HashMap, HashSet};
 
 pub(crate) struct AliasDef {
@@ -25,11 +28,7 @@ pub(crate) struct AliasBinding {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum AliasLookup {
-    Unique(usize),
-    Ambiguous,
-    None,
-}
+pub(crate) enum AliasLookup { Unique(usize), Ambiguous, None }
 
 pub(crate) struct AuthorityTable {
     definitions: Vec<(String, AliasDef)>,
@@ -38,127 +37,105 @@ pub(crate) struct AuthorityTable {
 
 impl AuthorityTable {
     pub(crate) fn build(citations: &[Citation], parts: &[SourcePart], notes: &[NoteRange]) -> Self {
-        let notes_sorted = notes.windows(2).all(|w| w[0].start <= w[1].start);
-        let earlier_anchor = |offset: usize| -> usize {
-            let found = if notes.is_empty() {
-                None
-            } else if notes_sorted {
-                let idx = notes.partition_point(|n| n.start <= offset);
-                idx.checked_sub(1).and_then(|i| (offset <= notes[i].end).then_some(&notes[i]))
-            } else {
-                notes.iter().find(|n| n.start <= offset && offset <= n.end)
-            };
-            found.and_then(|n| n.anchor).map_or(offset, |a| offset.min(a))
+        let sorted = notes.windows(2).all(|w| w[0].start <= w[1].start);
+        let earlier = |off: usize| -> usize {
+            let n = if notes.is_empty() { None } else if sorted {
+                notes.partition_point(|n| n.start <= off).checked_sub(1).and_then(|i| (off <= notes[i].end).then_some(&notes[i]))
+            } else { notes.iter().find(|n| n.start <= off && off <= n.end) };
+            n.and_then(|n| n.anchor).map_or(off, |a| off.min(a))
         };
-
-        let mut defined_map: HashMap<String, AliasDef> = HashMap::new();
-        let mut by_alias: HashMap<String, Vec<AliasBinding>> = HashMap::new();
-
-        let mut record_defined = |raw: &str, after: usize, explicit: bool, authority: Option<Authority>| {
-            let Some(short) = normalize_discoverable_alias(raw, explicit, authority) else { return };
-            let distinctive = explicit && short.contains(char::is_whitespace) && short.chars().count() >= 7;
-            let def = defined_map.entry(short).or_insert(AliasDef {
-                after, authority, distinctive, explicit_instrument: None, conflict: false,
+        let (mut defs, mut by_alias) = (HashMap::<String, AliasDef>::new(), HashMap::<String, Vec<AliasBinding>>::new());
+        let mut add_def = |raw: &str, after: usize, explicit: bool, authority: Option<Authority>| {
+            let Some(short) = normalize_alias(raw, explicit, authority) else { return };
+            let dist = explicit && short.contains(char::is_whitespace) && short.chars().count() >= 7;
+            let d = defs.entry(short).or_insert(AliasDef {
+                after, authority, distinctive: dist, explicit_instrument: None, conflict: false,
             });
-            def.after = def.after.min(after);
-            def.distinctive |= distinctive;
+            d.after = d.after.min(after);
+            d.distinctive |= dist;
             if explicit && authority.is_some_and(Authority::is_legislation) {
-                def.explicit_instrument = Some(def.explicit_instrument.map_or(after, |s| s.min(after)));
+                d.explicit_instrument = Some(d.explicit_instrument.map_or(after, |s| s.min(after)));
             }
-            match (def.authority, authority) {
-                (Some(prev), Some(curr)) if prev != curr => { def.authority = None; def.conflict = true; }
-                (None, Some(curr)) if !def.conflict => def.authority = Some(curr),
+            match (d.authority, authority) {
+                (Some(p), Some(c)) if p != c => {
+                    d.authority = None;
+                    d.conflict = true;
+                }
+                (None, Some(c)) if !d.conflict => d.authority = Some(c),
                 _ => {}
             }
         };
-
-        let mut record_binding = |raw: &str, binding: AliasBinding| {
-            let key = alias_key(&clean_short_form(raw));
-            if !key.is_empty() && !matches!(key.as_str(), "supra" | "infra" | "ibid" | "idem" | "id" | "above" | "below") {
-                by_alias.entry(key).or_default().push(binding);
+        let mut add_bind = |raw: &str, b: AliasBinding| {
+            let key = leg_alias_key(&clean_short_form(raw));
+            if !key.is_empty() && !crate::text::in_word_list("backref_skip_words", &key) {
+                by_alias.entry(key).or_default().push(b);
             }
         };
-
-        for part in parts.iter().filter(|p| metadata::explicit_short_form_label(&p.text).is_some()) {
-            if part.text.contains(clean_short_form(&part.fields.short_form).as_str()) {
-                let cite = citations.iter().find(|c| c.form == Form::Full && part.start <= c.span.start && c.span.end <= part.end);
-                let auth = cite.map(|c| c.authority).or_else(|| source::kind_authority(&part.fields.kind));
-                let after = earlier_anchor(part.end);
-                record_defined(&part.fields.short_form, after, false, auth);
-                if let Some(c) = cite.filter(|c| c.explicit_short_name.is_none()) {
-                    record_binding(&part.fields.short_form, AliasBinding {
-                        after, citation_index: c.index, authority_kind: c.authority, explicit: false, ambiguous: c.is_ambiguous(),
-                    });
-                }
-            }
-        }
-
-        let mut inferred: HashMap<String, (HashSet<String>, usize, Authority, Vec<AliasBinding>)> = HashMap::new();
-        let mut push_inferred = |key: String, variant: String, after: usize, auth: Authority, binding: AliasBinding| {
-            let e = inferred.entry(key).or_insert_with(|| (HashSet::new(), after, auth, Vec::new()));
-            e.0.insert(variant);
-            e.1 = e.1.min(after);
-            e.3.push(binding);
-        };
-
-        for c in citations.iter().filter(|c| c.form == Form::Full) {
-            let after = earlier_anchor(c.full_span.end);
-            if let Some(short) = c.explicit_short_name.as_deref() {
-                record_defined(short, after, !c.is_ambiguous(), Some(c.authority));
-                record_binding(short, AliasBinding {
-                    after, citation_index: c.index, authority_kind: c.authority, explicit: true, ambiguous: c.is_ambiguous(),
+        for p in parts.iter().filter(|p| {
+            p.text.as_bytes().contains(&b'[') && metadata::explicit_short_form_label(&p.text).is_some()
+        }) {
+            if !p.text.contains(clean_short_form(&p.fields.short_form).as_str()) { continue; }
+            let cite = citations.iter().find(|c| c.form == Form::Full && p.start <= c.span.start && c.span.end <= p.end);
+            let after = earlier(p.end);
+            let auth = cite.map(|c| c.authority).or_else(|| source::kind_authority(&p.fields.kind));
+            add_def(&p.fields.short_form, after, false, auth);
+            if let Some(c) = cite.filter(|c| c.explicit_short_name.is_none()) {
+                add_bind(&p.fields.short_form, AliasBinding {
+                    after, citation_index: c.index, authority_kind: c.authority, explicit: false, ambiguous: c.is_ambiguous(),
                 });
             }
-            if !c.authority.is_legislation() { continue; }
-            let raw_title = c.style.as_ref().map(|s| s.text.as_str()).unwrap_or(&c.span.text).trim();
-            let mut stripped = raw_title;
-            if let Some(idx) = stripped.rfind('(').filter(|&i| i > 0 && stripped.ends_with(')')) {
-                let inside = &stripped[idx + 1..stripped.len() - 1];
-                if inside.len() <= 12 && !inside.chars().any(|ch| ch.is_ascii_digit()) {
-                    stripped = stripped[..idx].trim_end();
-                }
+        }
+        let mut inferred: HashMap<String, (HashSet<String>, usize, Authority, Vec<AliasBinding>)> = HashMap::new();
+        let mut push_inf = |key: String, var: String, after: usize, auth: Authority, b: AliasBinding| {
+            let e = inferred.entry(key).or_insert_with(|| (HashSet::new(), after, auth, Vec::new()));
+            e.0.insert(var);
+            e.1 = e.1.min(after);
+            e.3.push(b);
+        };
+        for c in citations.iter().filter(|c| c.form == Form::Full || (c.form == Form::Reference
+            && c.authority.is_legislation() && c.explicit_short_name.is_some()
+            && c.style.as_ref().is_some_and(|s| !is_generic_leg_noun(&s.text))))
+        {
+            let after = earlier(c.full_span.end);
+            let bind = |explicit| AliasBinding {
+                after, citation_index: c.index, authority_kind: c.authority, explicit, ambiguous: c.is_ambiguous(),
+            };
+            if let Some(short) = c.explicit_short_name.as_deref() {
+                add_def(short, after, !c.is_ambiguous(), Some(c.authority));
+                add_bind(short, bind(true));
             }
-            let bytes = stripped.as_bytes();
-            let trailing_year = (bytes.len() >= 6 && bytes[bytes.len() - 4..].iter().all(u8::is_ascii_digit)
-                && matches!(&bytes[bytes.len() - 4..bytes.len() - 2], b"16" | b"17" | b"18" | b"19" | b"20")
-                && stripped[..stripped.len() - 4].ends_with(|ch: char| ch.is_ascii_whitespace() || ch == ','))
-                .then(|| &stripped[stripped.len() - 4..]);
-            let mut head = if trailing_year.is_some() {
-                let mut h = stripped[..stripped.len() - 4].trim_end_matches(|ch: char| ch.is_ascii_whitespace() || ch == ',');
-                if let Some(idx) = h.rfind(" of") {
-                    let trimmed = h[..idx].trim_end_matches(|ch: char| ch.is_ascii_digit()).trim_end();
-                    if trimmed.len() < idx && (trimmed.ends_with("Act") || trimmed.ends_with("No.") || trimmed.ends_with("No")) {
-                        h = trimmed.trim_end_matches(|ch: char| ch == '.' || ch.is_ascii_whitespace()).strip_suffix("No").unwrap_or(trimmed).trim_end();
-                    }
-                }
-                h
-            } else { stripped };
-            head = crate::text::without_article(head);
-            let valid_kind = matches!(head.split_whitespace().last(),
-                Some("Act" | "Acts" | "Code" | "Codes" | "Law" | "Rules" | "Regulations" | "Charter" | "Convention" | "Treaty" | "Protocol" | "Ordinance"));
-            let binding = AliasBinding { after, citation_index: c.index, authority_kind: c.authority, explicit: false, ambiguous: c.is_ambiguous() };
-            if let Some(year) = trailing_year.filter(|_| valid_kind && head.split_whitespace().count() >= 2 && head.starts_with(|ch: char| ch.is_ascii_uppercase())) {
-                push_inferred(head.to_owned(), format!("{head}:{year}").to_ascii_lowercase(), after, c.authority, binding.clone());
+            if c.form != Form::Full || !c.authority.is_legislation() { continue; }
+            let raw = c.style.as_ref().map(|s| s.text.as_str()).unwrap_or(&c.span.text).trim();
+            if is_leg_amendment(raw) { continue; }
+            let (head, trail_yr) = strip_leg_title(raw);
+            if !is_valid_leg_head(head) { continue; }
+            let binding = bind(false);
+            if head.split_whitespace().count() >= 2 {
+                let var = trail_yr.map(|y| format!("{head}:{y}").to_ascii_lowercase()).or_else(|| {
+                    (c.key.is_some() || c.fields.chapter.is_some() || c.fields.number.is_some())
+                        .then(|| c.key.as_deref().unwrap_or(&c.span.text).to_ascii_lowercase())
+                });
+                if let Some(v) = var { push_inf(head.to_owned(), v, after, c.authority, binding.clone()); }
             }
-            if valid_kind && c.explicit_short_name.is_none() && head.starts_with(|ch: char| ch.is_ascii_uppercase()) {
-                if let Some(acr) = statute_acronym(head).filter(|a| a.is_ascii() && (2..=6).contains(&a.len()) && !crate::find::is_non_statute_acronym(a)) {
-                    let year_opt = trailing_year.or(c.fields.year.as_deref());
-                    let title_key = year_opt.map_or_else(|| head.to_ascii_lowercase(), |y| format!("{head}:{y}").to_ascii_lowercase());
-                    for key in std::iter::once(acr.clone()).chain(year_opt.map(|y| format!("{acr} {y}"))) {
-                        push_inferred(key, title_key.clone(), after, c.authority, binding.clone());
+            if c.explicit_short_name.is_none() {
+                if let Some(acr) = statute_acronym(head)
+                    .filter(|a| a.is_ascii() && (2..=6).contains(&a.len()) && !crate::find::is_non_statute_acronym(a))
+                {
+                    let yr = trail_yr.or(c.fields.year.as_deref());
+                    let tkey = yr.map_or_else(|| head.to_ascii_lowercase(), |y| format!("{head}:{y}").to_ascii_lowercase());
+                    for key in std::iter::once(acr.clone()).chain(yr.map(|y| format!("{acr} {y}"))) {
+                        push_inf(key, tkey.clone(), after, c.authority, binding.clone());
                     }
                 }
             }
         }
-
-        for (base, (variants, after, auth, bindings)) in inferred {
-            if variants.len() == 1 {
-                record_defined(&base, after, false, Some(auth));
-                for b in bindings { record_binding(&base, b); }
+        for (base, (vars, after, auth, binds)) in inferred {
+            if vars.len() == 1 {
+                add_def(&base, after, false, Some(auth));
+                for b in binds { add_bind(&base, b); }
             }
         }
-
-        let mut definitions: Vec<_> = defined_map.into_iter().collect();
+        let mut definitions: Vec<_> = defs.into_iter().collect();
         definitions.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
         Self { definitions, by_alias }
     }
@@ -166,110 +143,91 @@ impl AuthorityTable {
     pub(crate) fn definitions(&self) -> &[(String, AliasDef)] { &self.definitions }
 
     pub(crate) fn resolve_alias_with(
-        &self, name: &str, at: usize, legislation_only: bool, explicit_only: bool,
+        &self, name: &str, at: usize, leg_only: bool, explicit_only: bool,
         allow: impl Fn(&AliasBinding) -> Option<(usize, bool)>,
     ) -> AliasLookup {
-        let Some(bindings) = self.by_alias.get(&alias_key(name.trim())) else { return AliasLookup::None };
-        let (mut chosen, mut ambiguous) = (None, false);
-        for b in bindings {
-            if b.after > at || (legislation_only && !b.authority_kind.is_legislation()) || (explicit_only && !b.explicit) { continue; }
-            let Some((auth, is_ambig)) = allow(b) else { continue };
-            ambiguous |= is_ambig;
-            match chosen {
-                None => chosen = Some(auth),
-                Some(prev) if prev != auth => return AliasLookup::Ambiguous,
-                Some(_) => {}
+        let Some(binds) = self.by_alias.get(&leg_alias_key(name.trim())) else { return AliasLookup::None };
+        let (mut chosen, mut ambig) = (None, false);
+        for b in binds {
+            if b.after > at || (leg_only && !b.authority_kind.is_legislation()) || (explicit_only && !b.explicit) {
+                continue;
             }
+            let Some((auth, is_ambig)) = allow(b) else { continue };
+            ambig |= is_ambig;
+            if *chosen.get_or_insert(auth) != auth { return AliasLookup::Ambiguous; }
         }
-        if ambiguous { AliasLookup::Ambiguous } else { chosen.map_or(AliasLookup::None, AliasLookup::Unique) }
+        if ambig { AliasLookup::Ambiguous } else { chosen.map_or(AliasLookup::None, AliasLookup::Unique) }
     }
 }
 
-fn alias_key(raw: &str) -> String {
-    let s = crate::text::without_article(raw.trim());
-    let rest = ["la ", "le ", "les ", "l'", "l\u{2019}"]
-        .iter()
-        .find_map(|p| s.get(..p.len()).filter(|h| h.eq_ignore_ascii_case(p)).map(|_| s[p.len()..].trim_start()))
-        .unwrap_or(s);
-    fold(rest)
-}
-
-fn normalize_discoverable_alias(raw: &str, explicit: bool, authority: Option<Authority>) -> Option<String> {
+fn normalize_alias(raw: &str, explicit: bool, authority: Option<Authority>) -> Option<String> {
     let mut short = clean_short_form(raw);
-    let instrument = explicit && authority.is_some_and(Authority::is_legislation);
-    if instrument {
+    let inst = explicit && authority.is_some_and(Authority::is_legislation);
+    if inst {
         let name = crate::text::without_article(&short);
         if name.bytes().all(|b| b.is_ascii_uppercase()) { short.drain(..short.len() - name.len()); }
     }
     let lower = short.to_ascii_lowercase();
-    let single_word = !short.contains(char::is_whitespace);
-    let last_word = lower.split_whitespace().last().unwrap_or("");
-    let excluded = short.is_empty()
-        || (!instrument && crate::find::is_non_statute_acronym(&short.to_ascii_uppercase()))
-        || matches!(lower.as_str(), "supra" | "infra" | "ibid" | "idem" | "id" | "above" | "below")
-        || (single_word && matches!(last_word, "law" | "act" | "akta" | "code" | "rule" | "rules" | "order"
-            | "orders" | "case" | "cases" | "court" | "state" | "commission" | "council" | "government" | "tribunal"))
-        || matches!(last_word, "proceeding" | "proceedings" | "amendment" | "amendments" | "application"
-            | "applications" | "litigation" | "dispute" | "hearing" | "trial" | "referendum");
+    let last = lower.split_whitespace().last().unwrap_or("");
+    let excluded = short.is_empty() || (!inst && crate::find::is_non_statute_acronym(&short.to_ascii_uppercase()))
+        || crate::text::in_word_list("backref_skip_words", &lower)
+        || (!short.contains(char::is_whitespace) && crate::text::in_word_list("auth_excluded_single", last))
+        || crate::text::in_word_list("auth_excluded_last", last);
     (!excluded).then_some(short)
 }
 
 pub(crate) fn has_disqualifying_case_word(name: &str) -> bool {
-    const DISQUALIFYING: &[&str] = &[
-        "justice", "chief", "judge", "judges", "justices", "lord", "lady", "sir", "madam", "dr", "prof",
-        "plaintiff", "plaintiffs", "defendant", "defendants", "appellant", "appellants", "respondent", "respondents",
-        "applicant", "applicants", "claimant", "claimants", "intervener", "interveners", "crown", "court", "courts",
-        "tribunal", "tribunals", "board", "panel", "commission", "committee", "government", "minister", "parliament",
-        "majority", "dissent", "note", "notes", "footnote", "footnotes", "section", "sections", "article", "articles",
-        "chapter", "part", "table", "figure", "appendix", "schedule", "page", "pages", "para", "paras", "paragraph",
-        "rule", "order", "report", "act", "code", "statute", "regulation", "regulations", "charter", "constitution",
-        "convention", "treaty", "directive", "ordinance", "bylaw", "protocol", "agreement", "contract", "bill",
-        "notice", "motion", "affidavit", "affidavits", "aeic", "brief", "exhibit", "record", "transcript", "evidence",
-        "trial", "appeal", "review", "summary", "discussion", "submission", "submissions", "defence", "defense",
-        "reply", "statement", "analysis", "introduction", "conclusion", "background", "facts", "issue", "issues",
-        "reasons", "holding", "decision", "judgment", "ibid", "id", "supra", "infra", "above", "below", "op",
-    ];
+    let mut buf = [0u8; 12];
     name.split_whitespace().any(|raw| {
-        let w = raw.trim_matches(|c: char| !c.is_alphabetic());
-        DISQUALIFYING.iter().any(|d| w.eq_ignore_ascii_case(d))
+        let b = raw.trim_matches(|c: char| !c.is_alphabetic()).as_bytes();
+        if !b.is_ascii() || !(2..=12).contains(&b.len()) { return false; }
+        for (dst, &src) in buf[..b.len()].iter_mut().zip(b) { *dst = src.to_ascii_lowercase(); }
+        std::str::from_utf8(&buf[..b.len()]).is_ok_and(|w| crate::text::in_word_list("disqualifying_case_words", w))
     })
 }
 
-/// Case and legislation short-name spellings later text can refer back to: explicit short forms,
-/// styles, dotted/undotted Crown forms, stripped corporate suffixes, and party names.
-pub(crate) fn case_reference_names(citation: &Citation) -> Vec<String> {
-    let mut names = Vec::new();
-    for name in crate::resolve::candidate_names(citation) {
-        if name.chars().count() < 3
-            || !name.chars().next().is_some_and(char::is_uppercase)
-            || crate::find::generic_party(&name)
-        {
-            continue;
-        }
-        if let Some(rest) = name.strip_prefix("R. v. ").or_else(|| name.strip_prefix("R v ")) {
-            names.extend([format!("R v {rest}"), format!("R. v. {rest}")]);
-        } else if let Some(rest) = name.strip_prefix("R. c. ").or_else(|| name.strip_prefix("R c ")) {
-            names.extend([format!("R c {rest}"), format!("R. c. {rest}")]);
+fn starts_upper(s: &str) -> bool { s.chars().next().is_some_and(char::is_uppercase) }
+
+/// Case and legislation short-name spellings later text can refer back to.
+pub(crate) fn push_case_reference_names(citation: &Citation, mut emit: impl FnMut(String)) {
+    let ok = |s: &str| starts_upper(s) && s.len() >= 3 && (s.len() >= 9 || s.chars().count() >= 3) && !crate::find::generic_party(s);
+    let emit_name = |name: String, emit: &mut dyn FnMut(String)| {
+        if !ok(&name) { return; }
+        for (plain, dotted, rest) in [
+            ("R v ", "R. v. ", name.strip_prefix("R. v. ").or_else(|| name.strip_prefix("R v "))),
+            ("R c ", "R. c. ", name.strip_prefix("R. c. ").or_else(|| name.strip_prefix("R c "))),
+        ] {
+            if let Some(r) = rest { emit(format!("{plain}{r}")); emit(format!("{dotted}{r}")); }
         }
         if citation.authority == Authority::Case {
-            let push_clean = |raw: &str, min_chars: usize, out: &mut Vec<String>| {
+            let mut push_clean = |raw: &str, min_chars: usize| {
                 let s = raw.trim();
-                let ok = (s.split_whitespace().count() >= 2 || s.chars().count() >= min_chars)
-                    && s.chars().next().is_some_and(char::is_uppercase)
-                    && !crate::find::generic_party(s)
-                    && !has_disqualifying_case_word(s);
-                if ok { out.push(s.to_owned()); }
+                let enough = s.split_whitespace().count() >= 2
+                    || s.len() >= min_chars * 3
+                    || s.chars().count() >= min_chars;
+                if starts_upper(s) && enough && !crate::find::generic_party(s) && !has_disqualifying_case_word(s) {
+                    emit(s.to_owned());
+                }
             };
-            if let Some(stripped) = [" Limited", " Ltd.", " Ltd", " Inc.", " Inc", " Corp.", " Corp", " LLP", " LLC", " PLC", " Co."]
-                .iter().find_map(|sfx| name.strip_suffix(sfx))
-            {
-                push_clean(stripped.trim_end_matches([',', ' ']), 6, &mut names);
+            const SFX: &[&str] = &[
+                " Limited", " Ltd.", " Ltd", " Inc.", " Inc", " Corp.", " Corp", " LLP", " LLC", " PLC", " Co.",
+            ];
+            if let Some(stripped) = SFX.iter().find_map(|sfx| name.strip_suffix(sfx)) {
+                push_clean(stripped.trim_end_matches([',', ' ']), 6);
             }
-            if let Some(rest) = name.strip_prefix("In re ").or_else(|| name.strip_prefix("In Re ")).or_else(|| name.strip_prefix("Re ")) {
-                push_clean(rest, 3, &mut names);
+            let re_rest = name.strip_prefix("In re ")
+                .or_else(|| name.strip_prefix("In Re "))
+                .or_else(|| name.strip_prefix("Re "));
+            if let Some(r) = re_rest {
+                push_clean(r, 3);
             }
         }
-        names.push(name);
-    }
-    names
+        emit(name);
+    };
+    let mut emitted_any = false;
+    let direct = for_each_candidate_name(citation, |name, is_inf| {
+        emitted_any |= is_inf;
+        if is_inf || ok(&name) { emit_name(name.into_owned(), &mut emit); }
+    });
+    if direct == 0 && !emitted_any && ok(&citation.full_span.text) { emit_name(citation.full_span.text.clone(), &mut emit); }
 }

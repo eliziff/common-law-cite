@@ -1,0 +1,309 @@
+{
+  "main_text": "R v Jordan, 2016 SCC 27 at para 46 [Jordan], [2016] 1 SCR 631, aff’d 2020 SCC 5.\nSee also Roe v. Wade, 410 U.S. 113, 153 (1973).\nUnder s 7 of the Criminal Code, RSC 1985, c C-46, s 718 (\"the Code\"), § 546(e) applies.\nId. at 45. Compare Id. at 49.\nMartha Jackman and Bruce Porter, “Social and Economic Rights”, in Peter Oliver, Patrick (New York: Oxford University Press, 2017) (“Jackman & Porter”) 843.\nAlso R v\nSmith, 2018 ONCA 12, leave to appeal refused, recons. denied.\nQuote: \"See R v Morin, [1992] 1 SCR 771.\"\n",
+  "main_rows": [
+    {
+      "line": 1,
+      "role": "src",
+      "auth": 1,
+      "name": "R v Jordan",
+      "cite": "2016 SCC 27",
+      "pin": "at para 46",
+      "short": "Jordan",
+      "internal": false,
+      "type": "case"
+    },
+    {
+      "line": 1,
+      "role": "src",
+      "auth": 1,
+      "cite": "[2016] 1 SCR 631",
+      "internal": false
+    },
+    {
+      "line": 1,
+      "role": "src",
+      "auth": 2,
+      "cite": "2020 SCC 5",
+      "hist": [
+        {
+          "of": 1,
+          "cue": "aff'd"
+        }
+      ],
+      "internal": false,
+      "type": "case"
+    },
+    {
+      "line": 2,
+      "role": "src",
+      "auth": 3,
+      "name": "Roe v. Wade",
+      "cite": "410 U.S. 113, 153 (1973)",
+      "pin": "153",
+      "internal": false,
+      "type": "case"
+    },
+    {
+      "line": 3,
+      "role": "src",
+      "auth": 4,
+      "name": "Criminal Code",
+      "cite": "RSC 1985, c C-46",
+      "pin": "s 718",
+      "short": "(\"the Code\")",
+      "internal": false,
+      "type": "leg"
+    },
+    {
+      "line": 3,
+      "role": "ref",
+      "auth": 4,
+      "pin": "§ 546(e)",
+      "internal": false
+    },
+    {
+      "line": 4,
+      "role": "ref",
+      "auth": 3,
+      "cite": "Id.",
+      "pin": "at 45",
+      "internal": false
+    },
+    {
+      "line": 4,
+      "role": "ref",
+      "auth": 3,
+      "cite": "Id.",
+      "pin": "at 49",
+      "internal": false
+    },
+    {
+      "line": 4,
+      "role": "src",
+      "auth": 5,
+      "name": "Social and Economic Rights",
+      "cite": "in Peter Oliver, Patrick (New York: Oxford University Press, 2017)",
+      "short": "Jackman & Porter",
+      "internal": false,
+      "type": "sec"
+    },
+    {
+      "line": 6,
+      "role": "src",
+      "auth": 6,
+      "name": "R v Smith",
+      "cite": "2018 ONCA 12",
+      "hist": [
+        {
+          "cue": "leave to appeal refused"
+        },
+        {
+          "cue": "recons. denied"
+        }
+      ],
+      "internal": false,
+      "type": "case"
+    },
+    {
+      "line": 8,
+      "role": "src",
+      "auth": 7,
+      "name": "R v Morin",
+      "cite": "[1992] 1 SCR 771",
+      "quoted": true,
+      "internal": false,
+      "type": "case"
+    }
+  ],
+  "phrases": [
+    [
+      "The Act sets out s 298U of the Act.",
+      "Act",
+      "s 298U",
+      "s 298U of the Act"
+    ],
+    [
+      "Section 11(d) of the Charter. Section 11(d) protects",
+      "Charter",
+      "Section 11(d)",
+      "Section 11(d) of the Charter"
+    ],
+    [
+      "Rule 3 of the Act. Rule 4 of the Act.",
+      "Act",
+      "Rule 4",
+      "Rule 4 of the Act"
+    ],
+    [
+      "First treaty, Article 27; Second treaty, Article 27",
+      "Second treaty",
+      "Article 27",
+      "Second treaty, Article 27"
+    ],
+    [
+      "Rules 39 and 40 of the Rules.",
+      "Rules",
+      "Rules 39 and 40",
+      "Rules 39 and 40 of the Rules"
+    ]
+  ],
+  "pages": [
+    [
+      "543 F.3d 1, 5 (1st Cir. 2008)",
+      "543 F.3d 1, 5 (1st Cir. 2008)",
+      "5"
+    ],
+    [
+      "719 F.2d 1, 2 (1983)",
+      "719 F.2d 1, 2 (1983)",
+      "2"
+    ],
+    [
+      "20 H.K.L.J. 279, 279 (1990)",
+      "20 H.K.L.J. 279, 279 (1990)",
+      "279"
+    ],
+    [
+      "(London 1967), 7.",
+      "(London 1967)",
+      "7"
+    ],
+    [
+      "Campbell (n 115) 1",
+      "n 115",
+      "1"
+    ],
+    [
+      "1950 U.S. 1, 5 (1955)",
+      "1950 U.S. 1, 5 (1955)",
+      "5"
+    ]
+  ],
+  "fail_pages": [
+    [
+      "543 F.3d 1",
+      "543 F.3d 1",
+      "5"
+    ],
+    [
+      "Only the real name, 2016 SCC 27, 4",
+      "Only the invented name, 2016 SCC 27, 4",
+      "4"
+    ],
+    [
+      "5 F.3d 5",
+      "5 F.3d 5",
+      "5"
+    ],
+    [
+      "410 U.S. 113, 153 (1973)",
+      "410 U.S. 113, 154 (1973)",
+      "154"
+    ]
+  ],
+  "defs": [
+    {
+      "text": "judgment of 26 June 2014 (\"2014 Judgment\"). In the 2014 Judgment,",
+      "rows": [
+        {
+          "line": 1,
+          "role": "src",
+          "auth": 1,
+          "type": "case",
+          "internal": false,
+          "name": "judgment of 26 June 2014",
+          "short": "(\"2014 Judgment\")"
+        },
+        {
+          "line": 1,
+          "role": "ref",
+          "auth": 1,
+          "internal": false,
+          "name": "2014 Judgment"
+        }
+      ],
+      "merge_split": true,
+      "ref_name": "2014 Judgment"
+    },
+    {
+      "text": "Irwin Toy Ltd, [1989] 1 SCR 927 [Irwin Toy], at 1003-04\nIrwin Toy, at 1003-04",
+      "rows": [
+        {
+          "line": 1,
+          "role": "src",
+          "auth": 1,
+          "type": "case",
+          "internal": false,
+          "name": "Irwin Toy Ltd",
+          "cite": "[1989] 1 SCR 927",
+          "pin": "at 1003-04",
+          "short": "Irwin Toy"
+        },
+        {
+          "line": 2,
+          "role": "ref",
+          "auth": 1,
+          "internal": false,
+          "name": "Irwin Toy",
+          "pin": "at 1003-04"
+        }
+      ],
+      "short_text": "[Irwin Toy]",
+      "ref_name": "Irwin Toy"
+    }
+  ],
+  "layout_pairs": [
+    [
+      "100 F.4th 312 , 315 n.1 (1st Cir. 2024)",
+      "100 F.4th 312, 315 n.1 (1st Cir. 2024)"
+    ],
+    [
+      "§ 1158\n(b)(3)(A)",
+      "§ 1158(b)(3)(A)"
+    ]
+  ],
+  "partial_doc": "Under s 7 of the Canadian Charter of Rights and Freedoms, Id. at 4 applies.\n",
+  "partial_rows": [
+    {
+      "line": 1,
+      "role": "src",
+      "auth": 1,
+      "type": "leg",
+      "internal": false,
+      "name": "Canadian Charter of Rights and Freedoms",
+      "pin": "s 7"
+    },
+    {
+      "line": 1,
+      "role": "ref",
+      "auth": 99,
+      "internal": false,
+      "name": "Totally Missing Case",
+      "cite": "999 F.9th 999"
+    },
+    {
+      "line": 1,
+      "role": "src",
+      "auth": 2,
+      "type": "case",
+      "internal": false,
+      "name": "Canadian Charter",
+      "hist": [
+        {
+          "of": 99,
+          "cue": "Id."
+        }
+      ]
+    }
+  ],
+  "partial_extra": [
+    {
+      "line": 1,
+      "role": "ref",
+      "auth": 1,
+      "internal": false,
+      "cite": "Id.",
+      "pin": "at 4"
+    }
+  ]
+}

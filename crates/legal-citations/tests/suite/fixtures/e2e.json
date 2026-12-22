@@ -1,0 +1,110 @@
+{
+  "keys": [
+    [
+      "R v Jordan, 2016 SCC 27 at para 5",
+      "4:neutral:2016:scc:27"
+    ],
+    [
+      "2016 CSC 27",
+      "4:neutral:2016:scc:27"
+    ],
+    [
+      "SOR/2002-227",
+      "4:regulation:ca:sor:2002:227"
+    ],
+    [
+      "O Reg 191/11",
+      "4:regulation:ca-on:oreg:2011:191"
+    ],
+    [
+      "42 U.S.C. § 1983",
+      "4:code:usc:42:1983"
+    ],
+    [
+      "Roe v. Wade, 410 U.S. 113 (1973)",
+      "4:reporter:us:us:410:113"
+    ],
+    [
+      "Smith v Jones, 2004 CanLII 12345 (ON CA)",
+      "4:canlii:2004:12345"
+    ],
+    [
+      "no citation here",
+      "ERR:NoCitation"
+    ],
+    [
+      "2015 SCC 5, [2015] 1 SCR 331",
+      "ERR:Multiple2"
+    ]
+  ],
+  "urls": [
+    [
+      "R v Jordan, 2016 SCC 27",
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"
+    ],
+    [
+      "R c Jordan, 2016 CSC 27",
+      "https://www.canlii.org/fr/ca/csc/doc/2016/2016csc27/2016csc27.html"
+    ],
+    [
+      "Smith v Jones, 2004 CanLII 12345 (ON CA)",
+      "https://www.canlii.org/en/on/onca/doc/2004/2004canlii12345/2004canlii12345.html"
+    ],
+    [
+      "Criminal Code, RSC 1985, c C-46",
+      "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html"
+    ],
+    [
+      "Immigration and Refugee Protection Regulations, SOR/2002-227",
+      "https://www.canlii.org/en/ca/laws/regu/sor-2002-227/latest/sor-2002-227.html"
+    ],
+    [
+      "Roe v. Wade, 410 U.S. 113 (1973)",
+      "https://www.courtlistener.com/c/U.S./410/113/"
+    ],
+    [
+      "Smith v Jones, [2019] UKSC 5",
+      "https://caselaw.nationalarchives.gov.uk/uksc/2019/5"
+    ],
+    [
+      "Donoghue v Stevenson, [1932] AC 562 (HL)",
+      "https://www.bailii.org/uk/cases/UKHL/1932/100.html"
+    ],
+    [
+      "Example v Example, [1999] AC 999 (HL)",
+      null
+    ]
+  ],
+  "ibids": [
+    [
+      "Disciplinary Counsel v. Motylinski, 134 Ohio St. 3d 562, 2012-Ohio-5779, 983 N.E.2d 1314 (2012). Id. at 1317.",
+      null,
+      0
+    ],
+    [
+      "Shamrock Oil & Gas Corp. v. Sheets, 313 U.S. 100 (1941). Ibid., n. 2.",
+      null,
+      0
+    ],
+    [
+      "Garcia v. Gillette, 2014-Ohio-1868, 2014 WL 1800429. Id. at ¶ 24.",
+      null,
+      0
+    ],
+    [
+      "Vineberg v. Bissonnette, 548 F.3d 50 (1st Cir. 2008). Id. ¶ 6.",
+      "Paragraph",
+      0
+    ],
+    [
+      "Vineberg v. Bissonnette, 548 F.3d 50 (1st Cir. 2008). Id. at 6.",
+      "Page",
+      null
+    ],
+    [
+      "Downer v. Aquamarine Operators, Inc., 701 S.W.2d 238 (Tex. 1985). Id. § 74.351(a).",
+      null,
+      null
+    ]
+  ]
+}

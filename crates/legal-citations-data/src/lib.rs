@@ -9,6 +9,7 @@ pub fn __legal_citations_data(name: &str) -> Option<&'static [u8]> {
     Some(match name {
         "grammar-corpus.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-corpus.bin")),
         "aliases.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/aliases.bin")),
+        "word-lists.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/word-lists.bin")),
         "statute-titles.txt.gz" => include_bytes!(concat!(env!("OUT_DIR"), "/statute-titles.txt.gz")),
         "grammar-literals.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/grammar-literals.bin")),
         "named.bin" => include_bytes!(concat!(env!("OUT_DIR"), "/named.bin")),

@@ -1,7 +1,4 @@
-//! The literal strings a grammar's every match must contain: a text holding none of them holds no
-//! match, so a caller can pass over it without running the grammar. Read from the same source the
-//! grammar compiles from; anything the reading cannot follow (a back reference, a large class, an
-//! optional part) only weakens the set or leaves the grammar without one, never wrongs it.
+//! Extract literal strings every match of a grammar must contain to screen out non-matching texts.
 
 use fancy_regex::{Expr, LookAround};
 use regex_syntax::hir::{Class, Hir, HirKind};
@@ -19,8 +16,7 @@ enum Reading {
     Exact(Vec<String>),
     /// Every match of the part contains one of these strings.
     Contains(Vec<String>),
-    /// The part matches nothing but holds only where the text it looks at contains one of these
-    /// strings: a positive look-ahead or look-behind.
+    /// Positive look-around assertion requiring one of these strings nearby.
     Beside(Vec<String>),
     /// Nothing is known.
     Unknown,
@@ -28,9 +24,7 @@ enum Reading {
 
 use Reading::{Beside, Contains, Exact, Unknown};
 
-fn usable(strings: &[String]) -> bool {
-    !strings.is_empty() && strings.iter().all(|string| !string.is_empty())
-}
+fn usable(strings: &[String]) -> bool { !strings.is_empty() && strings.iter().all(|string| !string.is_empty()) }
 
 /// How selective a "contains" set is: longer shortest strings first, then fewer strings.
 fn quality(strings: &[String]) -> (usize, std::cmp::Reverse<usize>) {
@@ -43,9 +37,7 @@ fn dedup(mut strings: Vec<String>) -> Vec<String> {
     strings
 }
 
-fn concat(parts: impl IntoIterator<Item = Reading>) -> Reading {
-    read_concat(parts, |_| {})
-}
+fn concat(parts: impl IntoIterator<Item = Reading>) -> Reading { read_concat(parts, |_| {}) }
 
 // At the top of a branch the shared scanner can use several independent runs.
 // A nested expression only needs its most selective run.
@@ -54,9 +46,7 @@ fn read_concat(parts: impl IntoIterator<Item = Reading>, mut record: impl FnMut(
     let mut consider = |strings: Vec<String>| {
         if usable(&strings) && strings.len() <= SET_LIMIT {
             record(&strings);
-            if best.as_ref().is_none_or(|current| quality(&strings) > quality(current)) {
-                best = Some(strings);
-            }
+            if best.as_ref().is_none_or(|current| quality(&strings) > quality(current)) { best = Some(strings); }
         }
     };
     let mut run: Option<Vec<String>> = Some(vec![String::new()]);
@@ -122,14 +112,14 @@ fn hir(hir: &Hir) -> Reading {
         HirKind::Empty | HirKind::Look(_) => Exact(vec![String::new()]),
         HirKind::Literal(literal) => std::str::from_utf8(&literal.0).map_or(Unknown, |text| Exact(vec![text.to_owned()])),
         HirKind::Class(Class::Unicode(class)) => {
-            let count = class.ranges().iter().map(|range| range.end() as u32 - range.start() as u32 + 1).sum::<u32>();
+            let count: u32 = class.ranges().iter().map(|r| r.end() as u32 - r.start() as u32 + 1).sum();
             if count == 0 || count > CLASS_LIMIT { return Unknown; }
-            Exact(class.ranges().iter().flat_map(|range| (range.start()..=range.end()).map(String::from)).collect())
+            Exact(class.ranges().iter().flat_map(|r| (r.start()..=r.end()).map(String::from)).collect())
         }
         HirKind::Class(Class::Bytes(class)) => {
-            let count = class.ranges().iter().map(|range| range.end() as u32 - range.start() as u32 + 1).sum::<u32>();
-            if count == 0 || count > CLASS_LIMIT || class.ranges().iter().any(|range| !range.end().is_ascii()) { return Unknown; }
-            Exact(class.ranges().iter().flat_map(|range| (range.start()..=range.end()).map(|byte| char::from(byte).to_string())).collect())
+            let count: u32 = class.ranges().iter().map(|r| r.end() as u32 - r.start() as u32 + 1).sum();
+            if count == 0 || count > CLASS_LIMIT || class.ranges().iter().any(|r| !r.end().is_ascii()) { return Unknown; }
+            Exact(class.ranges().iter().flat_map(|r| (r.start()..=r.end()).map(|b| char::from(b).to_string())).collect())
         }
         HirKind::Repetition(repeat) => repetition(self::hir(&repeat.sub), repeat.min as usize, repeat.max.map(|max| max as usize)),
         HirKind::Capture(capture) => self::hir(&capture.sub),
@@ -188,8 +178,7 @@ pub(crate) fn linear(source: &str, case_insensitive: bool, multi_line: bool, dot
     finish(hir(&parse_linear(source, case_insensitive, multi_line, dot_matches_new_line)?))
 }
 
-/// The named group a linear grammar's every match opens with, so that the group starts where the
-/// match does.
+/// Named group every match of a linear grammar opens with, if any.
 pub(crate) fn leading_group(source: &str, case_insensitive: bool, multi_line: bool, dot_matches_new_line: bool) -> Option<String> {
     let parsed = parse_linear(source, case_insensitive, multi_line, dot_matches_new_line)?;
     let first = match parsed.kind() {
@@ -203,8 +192,7 @@ pub(crate) fn leading_group(source: &str, case_insensitive: bool, multi_line: bo
 }
 
 
-/// A match of this alternative needs at least one literal from each group.
-/// An empty list leaves the alternative open for the grammar to decide.
+/// Required literal groups for one branch (empty leaves the branch unscreened).
 #[derive(Default, Debug)]
 pub struct LiteralBranch {
     pub required: Vec<Vec<String>>,
@@ -216,9 +204,7 @@ fn branch(parts: impl Iterator<Item = Reading>) -> LiteralBranch {
         // Short, common fragments cost more to index than they save. Keep
         // them only as a fallback, or for structural punctuation.
         if group.iter().all(|s| s.len() >= 4 || (s.len() >= 2 && s.as_bytes()[0].is_ascii_uppercase())
-            || matches!(s.as_str(), "<" | "/" | "(" | "[")) {
-            required.push(group.to_vec());
-        }
+            || matches!(s.as_str(), "<" | "/" | "(" | "[")) { required.push(group.to_vec()); }
     });
     if required.is_empty() {
         // Indexing every decimal digit costs a hit for every digit in the document.
@@ -232,24 +218,18 @@ fn branch(parts: impl Iterator<Item = Reading>) -> LiteralBranch {
 
 pub(crate) fn linear_branches(source: &str, flags: &str) -> Option<Vec<LiteralBranch>> {
     let tree = parse_linear(source, flags.contains('i'), flags.contains('m'), flags.contains('s'))?;
-    let alternatives = match tree.kind() {
-        HirKind::Alternation(parts) => parts.as_slice(),
-        _ => std::slice::from_ref(&tree),
-    };
-    Some(alternatives.iter().map(|alternative| match alternative.kind() {
-        HirKind::Concat(parts) => branch(parts.iter().map(hir)),
-        _ => branch(std::iter::once(hir(alternative))),
+    let alts = match tree.kind() { HirKind::Alternation(p) => p.as_slice(), _ => std::slice::from_ref(&tree) };
+    Some(alts.iter().map(|a| match a.kind() {
+        HirKind::Concat(p) => branch(p.iter().map(hir)),
+        _ => branch(std::iter::once(hir(a))),
     }).collect())
 }
 
 pub(crate) fn backtracking_branches(source: &str, case_insensitive: bool) -> Option<Vec<LiteralBranch>> {
     let tree = parse_backtracking(source, case_insensitive)?;
-    let alternatives = match &tree {
-        Expr::Alt(parts) => parts.as_slice(),
-        _ => std::slice::from_ref(&tree),
-    };
-    Some(alternatives.iter().map(|alternative| match alternative {
-        Expr::Concat(parts) => branch(parts.iter().map(expr)),
-        _ => branch(std::iter::once(expr(alternative))),
+    let alts = match &tree { Expr::Alt(p) => p.as_slice(), _ => std::slice::from_ref(&tree) };
+    Some(alts.iter().map(|a| match a {
+        Expr::Concat(p) => branch(p.iter().map(expr)),
+        _ => branch(std::iter::once(expr(a))),
     }).collect())
 }

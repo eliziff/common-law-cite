@@ -1,7 +1,4 @@
-//! Works' extents a host registers once from a works pack ([`register`]), read for a key a request's own
-//! [`crate::Options::extents`] do not give. Kept compact: a key is its text before the last `:` (a court
-//! year's neutral citations, a reporter volume) and a number, so the table holds each such prefix once and
-//! a row of numbers per extent.
+//! Host-registered work extents, keyed by prefix (before last `:`) and number.
 
 use crate::Extent;
 use legal_grammar::table::{Blob, Rows, Strings};
@@ -43,26 +40,17 @@ enum Store {
 static REGISTERED: RwLock<Option<Store>> = RwLock::new(None);
 
 #[inline]
-pub(crate) fn any_registered() -> bool {
-    REGISTERED.read().map(|guard| guard.is_some()).unwrap_or(false)
-}
+pub(crate) fn any_registered() -> bool { REGISTERED.read().map(|guard| guard.is_some()).unwrap_or(false) }
 
 fn split_key(key: &str) -> Option<(&str, u32)> {
     let (prefix, number) = key.rsplit_once(':')?;
     // Only a number written as a key writes it: digits without a leading zero.
-    if number.is_empty()
-        || !number.bytes().all(|byte| byte.is_ascii_digit())
-        || (number.len() > 1 && number.starts_with('0'))
-    {
-        return None;
-    }
-    let number = u32::try_from(number.parse::<u64>().ok()?).ok()?;
-    Some((prefix, number))
+    if number.is_empty() || !number.bytes().all(|byte| byte.is_ascii_digit()) || (number.len() > 1 && number.starts_with('0'))
+    { return None; }
+    Some((prefix, u32::try_from(number.parse::<u64>().ok()?).ok()?))
 }
 
-fn opt_u32(value: u32) -> Option<u64> {
-    (value != NONE).then_some(u64::from(value))
-}
+fn opt_u32(value: u32) -> Option<u64> { (value != NONE).then_some(u64::from(value)) }
 
 fn read_u64(rows: Rows, row: usize, col: usize) -> u64 {
     (u64::from(rows.get(row, col)) << 32) | u64::from(rows.get(row, col + 1))
@@ -72,8 +60,7 @@ impl Table {
     fn get(&self, key: &str) -> Option<(Option<u64>, Option<u64>)> {
         let row = split_key(key).and_then(|(prefix, number)| {
             let id = self.prefixes.binary_search_by(|&[start, end]| self.arena[start as usize..end as usize].cmp(prefix)).ok()? as u32;
-            self.rows.binary_search_by(|row| (row[0], row[1]).cmp(&(id, number))).ok()
-        });
+            self.rows.binary_search_by(|row| (row[0], row[1]).cmp(&(id, number))).ok()});
         match row {
             Some(row) => Some((opt_u32(self.rows[row][2]), opt_u32(self.rows[row][3]))),
             None => self.other.get(key).copied(),
@@ -115,41 +102,38 @@ impl StaticTable {
 pub fn register_blob(bytes: &'static [u8]) {
     let blob = Blob::new(bytes);
     let store = StaticTable {
-        strings: blob.strings(0),
-        prefixes: blob.rows(2, 1),
-        rows: blob.rows(3, 4),
-        sections: blob.rows(4, 5),
-        other: blob.rows(5, 7),
+        strings: blob.strings(0), prefixes: blob.rows(2, 1), rows: blob.rows(3, 4),
+        sections: blob.rows(4, 5), other: blob.rows(5, 7),
     };
     *REGISTERED.write().expect("extents lock") = Some(Store::Static(store));
 }
 
-/// Registers the extents a works pack gives (lines of tab-separated fields) for every later extraction,
-/// replacing what was registered before. "N" lines give a court year's decisions' last paragraphs, by
-/// neutral citation: court, year, then each number's gap from the last and paragraph count. "V" lines give
-/// a reporter volume's works by first page: each page's gap from the last, how many pages more the work
-/// runs, and its paragraph count. "S" lines give a statute's first and last numbered sections by its key
-/// ("statute:ca:rsc:1985:c-46", "1:849"). A later line's extent for a key replaces an earlier one's.
+/// Registers TSV work extents (`N` neutral, `V` reporter volume, `S` statute section range),
+/// replacing any previous store. Later lines override earlier entries for the same key.
 pub fn register(pack: &str) {
     let number = |value: Option<&str>| value.and_then(|value| value.parse::<u64>().ok());
     let mut sections = HashMap::new();
     let mut prefixes: HashMap<String, u32> = HashMap::new();
-    // Rows in the pack's order, by each prefix's first appearance; a row whose page or paragraph
-    // count does not fit holds OVERFLOW and the extent's place in `overflow`.
+    // Overflowing page/paragraph counts store OVERFLOW and index into `overflow`.
     let mut rows: Vec<[u32; 4]> = Vec::with_capacity(pack.bytes().filter(|&byte| byte == b',' || byte == b'\n').count() + 1);
     let mut overflow = Vec::new();
     let mut other = HashMap::new();
     for line in pack.split('\n') {
-        let fields = line.split('\t').collect::<Vec<_>>();
-        if let ["S", key, range, ..] = fields.as_slice() {
-            if let Some((low, high)) = range.split_once(':').and_then(|(low, high)| Some((number(Some(low))?, number(Some(high))?))) {
-                sections.insert(format!("{}:{key}", crate::key::KEY_VERSION), [low, high]);
+        let mut fields = line.split('\t');
+        let Some(tag) = fields.next() else { continue };
+        let (Some(a), Some(b)) = (fields.next(), fields.next()) else { continue };
+        if tag == "S" {
+            if let Some((low, high)) = b.split_once(':').and_then(|(l, h)| Some((number(Some(l))?, number(Some(h))?))) {
+                sections.insert(format!("{}:{a}", crate::key::KEY_VERSION), [low, high]);
             }
             continue;
         }
-        let (prefix, list) = match fields.as_slice() {
-            ["N", court, year, list, ..] => (format!("{}:neutral:{year}:{court}", crate::key::KEY_VERSION), list),
-            ["V", volume, list, ..] => (format!("{}:{volume}", crate::key::KEY_VERSION), list),
+        let (prefix, list) = match tag {
+            "N" => match fields.next() {
+                Some(list) => (format!("{}:neutral:{b}:{a}", crate::key::KEY_VERSION), list),
+                None => continue,
+            },
+            "V" => (format!("{}:{a}", crate::key::KEY_VERSION), b),
             _ => continue,
         };
         let count = prefixes.len() as u32;
@@ -158,7 +142,7 @@ pub fn register(pack: &str) {
         for entry in list.split(',') {
             let mut parts = entry.split(':');
             at += number(parts.next()).unwrap_or(0);
-            let (last_page, paragraphs) = if fields[0] == "N" {
+            let (last_page, paragraphs) = if tag == "N" {
                 // As JavaScript's Number reads it: an empty count is 0.
                 (None, parts.next().and_then(|count| if count.is_empty() { Some(0) } else { number(Some(count)) }))
             } else {
@@ -176,8 +160,7 @@ pub fn register(pack: &str) {
                 _ => {
                     overflow.push((last_page, paragraphs));
                     [id, number, OVERFLOW, overflow.len() as u32 - 1]
-                }
-            });
+                }});
         }
     }
     let mut sorted: Vec<(String, u32)> = prefixes.into_iter().collect();

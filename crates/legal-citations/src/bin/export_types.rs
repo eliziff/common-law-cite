@@ -40,19 +40,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         HasCitationResponse,
         VersionResponse,
         ApiError,
-        legal_citations::excerpt::ExcerptClassification
-    );
+        legal_citations::excerpt::ExcerptClassification);
     for entry in std::fs::read_dir(config.out_dir())? {
         let path = entry?.path();
-        if path.extension().is_some_and(|extension| extension == "ts")
-            && !path
+        if path.extension().is_some_and(|extension| extension == "ts") && !path
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
                 .ends_with(".d.ts")
-        {
-            std::fs::rename(&path, path.with_extension("d.ts"))?;
-        }
+        { std::fs::rename(&path, path.with_extension("d.ts"))?; }
     }
     Ok(())
 }

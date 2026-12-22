@@ -1,89 +1,105 @@
-//! Short-form inference.
-//! Patterns retain their source definitions in the grammar corpus.
-//! Canadian/McGill-oriented author and title inference is an aggressive
-//! fallback. Exact source identity, note scope and ambiguity are general
-//! resolution contracts and do not depend on that inference or on retrieval.
+//! Short-form inference and surface parsing for back-references (`supra`, `ibid`, notes).
 
+use crate::fx::FxSet;
 use regex::Regex;
-use crate::resolve::Target;
 use serde::Serialize;
-use std::{borrow::Borrow, collections::HashSet, sync::LazyLock};
-use unicode_casefold::UnicodeCaseFold;
+use std::borrow::Cow;
+use std::sync::LazyLock;
 
 macro_rules! pattern {
-    ($name:ident, $id:literal) => {
-        static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($id).unwrap());
+    ($($name:ident => $id:literal),+ $(,)?) => {
+        $(static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($id).unwrap());)+
     };
 }
-pattern!(EXPLICIT_SKIP, "ref.infer.explicit-skip");
-pattern!(EXPLICIT, "ref.infer.explicit");
-pattern!(CASE_CITE, "ref.infer.case-cite");
-pattern!(ACT, "ref.infer.act");
-pattern!(PARTIES, "ref.infer.parties");
-pattern!(REFERENCE, "ref.token");
-pattern!(AUTHORS, "ref.author-separator");
-pattern!(AUTHOR_TOKEN, "ref.author-token");
-pattern!(HINT, "ref.infer.hint");
-pattern!(REGISTRY_NOTE, "ref.registry.note");
-pattern!(BRACKET_SKIP, "ref.registry.bracket-skip");
-pattern!(SUPRA, "ref.registry.supra");
-pattern!(SUPRA_HINT_START, "ref.registry.hint-start");
-pattern!(SUPRA_HINT_ANY, "ref.registry.hint-any");
-pattern!(IBID_HINT, "ref.registry.ibid-hint");
-pattern!(BARE_PROVISION, "ref.provision.bare");
-pattern!(HEREINAFTER, "ref.registry.hereinafter");
-pattern!(ANCHOR_PARAGRAPH, "ref.anchor.paragraph");
-pattern!(ANCHOR_PROVISION, "ref.anchor.provision");
-pattern!(ANCHOR_SCOPE, "ref.anchor.scope");
-pattern!(IBID, "ref.anchor.ibid");
-pattern!(READING_SIGNAL, "ref.registry.reading-signal");
-pattern!(PUBLICATION_FACTS, "ref.registry.publication-facts");
-pattern!(SHORT_FORM_WORDING, "ref.registry.short-form-wording");
+pattern! {
+    EXPLICIT_SKIP => "ref.infer.explicit-skip", EXPLICIT => "ref.infer.explicit",
+    CASE_CITE => "ref.infer.case-cite", ACT => "ref.infer.act", PARTIES => "ref.infer.parties",
+    REFERENCE => "ref.token", AUTHORS => "ref.author-separator", AUTHOR_TOKEN => "ref.author-token",
+    HINT => "ref.infer.hint", REGISTRY_NOTE => "ref.registry.note",
+    BRACKET_SKIP => "ref.registry.bracket-skip", SUPRA => "ref.registry.supra",
+    SUPRA_HINT_START => "ref.registry.hint-start", SUPRA_HINT_ANY => "ref.registry.hint-any",
+    BARE_PROVISION => "ref.provision.bare", HEREINAFTER => "ref.registry.hereinafter",
+    ANCHOR_PARAGRAPH => "ref.anchor.paragraph", ANCHOR_PROVISION => "ref.anchor.provision",
+    ANCHOR_SCOPE => "ref.anchor.scope", IBID => "ref.anchor.ibid",
+    READING_SIGNAL => "ref.registry.reading-signal", PUBLICATION_FACTS => "ref.registry.publication-facts",
+    SHORT_FORM_WORDING => "ref.registry.short-form-wording",
+}
 
-/// Text without the signals that open it ("See also", "cf", "citing", "quoted in", "voir notamment", "in"), every one.
-pub(crate) fn strip_signals(text: &str) -> &str {
-    let mut rest = text;
+pub(crate) const REFERENCE_WORDS: [&str; 18] = [
+    "see", "also", "but", "and", "the", "note", "supra", "ibid", "generally", "contra",
+    "compare", "with", "above", "voir", "aussi", "et", "of", "de",
+];
+
+/// Strip leading citation signals ("See also", "cf", "citing", "voir notamment", "in").
+pub(crate) fn strip_signals(mut rest: &str) -> &str {
+    const SIGNALS: &[&str] = &[
+        "see", "voir", "also", "but", "cf", "compare", "comparer", "contra", "accord",
+        "e", "eg", "i", "ie", "for", "par", "notamment", "citing", "quoting",
+        "as", "cited", "quoted", "cit", "citant", "and", "et", "aussi", "in", "dans",
+    ];
     loop {
         let trimmed = rest.trim_start();
-        let Some(&b) = trimmed.as_bytes().first() else { break };
-        if !matches!(b.to_ascii_lowercase(), b'a' | b'b' | b'c' | b'd' | b'e' | b'f' | b'i' | b'n' | b'p' | b'q' | b's' | b'v') {
-            break;
-        }
-        let Some(signal) = READING_SIGNAL.find(rest).filter(|signal| signal.start() == 0 && signal.end() > 0) else {
-            break;
-        };
-        rest = &rest[signal.end()..];
+        let len = trimmed.bytes().take_while(u8::is_ascii_alphabetic).count();
+        if len == 0 || !crate::text::matches_ascii_ci(&trimmed[..len], SIGNALS) { break; }
+        let Some(sig) = READING_SIGNAL.find(rest).filter(|s| s.start() == 0 && s.end() > 0) else { break };
+        rest = &rest[sig.end()..];
     }
     rest
 }
 
-pub(crate) fn is_reference(text: &str) -> bool {
-    (crate::text::contains_ascii_ci(text, b"supra") || crate::text::contains_ascii_ci(text, b"ibid"))
-        && REFERENCE.is_match(text)
+#[inline]
+fn has_ref_cue(text: &str) -> bool {
+    crate::text::contains_ascii_ci(text, b"supra") || crate::text::contains_ascii_ci(text, b"ibid")
 }
 
+pub(crate) fn is_reference(text: &str) -> bool { has_ref_cue(text) && REFERENCE.is_match(text) }
+
+#[inline]
+pub(crate) fn is_reference_raw(text: &str) -> bool { REFERENCE.is_match(text) }
+
 pub(crate) fn reference_ends(text: &str) -> impl Iterator<Item = usize> + '_ {
-    let has = crate::text::contains_ascii_ci(text, b"supra") || crate::text::contains_ascii_ci(text, b"ibid");
-    has.then(|| REFERENCE.find_iter(text).map(|found| found.end())).into_iter().flatten()
+    has_ref_cue(text).then(|| REFERENCE.find_iter(text).map(|f| f.end())).into_iter().flatten()
 }
 
 fn has_explicit(text: &str) -> bool {
-    if !text.as_bytes().contains(&b'[') {
-        return false;
-    }
-    EXPLICIT.captures_iter(text).any(|captures| {
-        let value = captures[1].trim();
-        value.chars().any(|character| character.is_ascii_alphabetic()) && !EXPLICIT_SKIP.is_match(value)
+    text.as_bytes().contains(&b'[') && EXPLICIT.captures_iter(text).any(|c| {
+        let v = c[1].trim();
+        v.chars().any(|ch| ch.is_ascii_alphabetic()) && !EXPLICIT_SKIP.is_match(v)
     })
 }
 
+pub(crate) fn extract_brackets(verbatim: &str, clean: bool) -> Vec<String> {
+    if !verbatim.contains('[') { return Vec::new(); }
+    EXPLICIT.captures_iter(verbatim).filter(|b| !BRACKET_SKIP.is_match(b[1].trim())).flat_map(|b| {
+        b[1].split(';').filter_map(|p| {
+            let p: Cow<'_, str> = if clean { clean_short_form(p).into() } else { HEREINAFTER.replace(p, "") };
+            let norm = ref_normalize(&p);
+            let t = norm.trim_matches(['[', ']', '(', ')', ' ']);
+            (!t.is_empty()).then(|| t.to_owned())
+        }).collect::<Vec<_>>()
+    }).collect()
+}
+
+pub(crate) fn strip_publication_facts(verbatim: &str, years: &mut String) -> String {
+    PUBLICATION_FACTS.replace_all(verbatim, |facts: &regex::Captures| {
+        for w in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|w| w.len() == 4) {
+            years.push(' ');
+            years.push_str(w);
+        }
+        " ".to_owned()
+    }).into_owned()
+}
+
 pub(crate) fn surname(name: &str) -> Option<String> {
-    AUTHOR_TOKEN.find_iter(name).map(|token| token.as_str()).filter(|token|
-            !matches!(token.case_fold().collect::<String>().as_str(), "et" | "al" | "eds" | "ed" | "kc" | "qc"))
-            .last().map(|surname| surname.trim_matches('.').to_owned())
+    const SKIP: &[&str] = &["et", "al", "eds", "ed", "kc", "qc"];
+    AUTHOR_TOKEN.find_iter(name).map(|t| t.as_str()).filter(|t| !crate::text::matches_ascii_ci(t, SKIP))
+        .last().map(|s| s.trim_matches('.').to_owned())
 }
 
 fn surname_list(prefix: &str) -> Vec<String> {
+    if !prefix.as_bytes().contains(&b'&') && !crate::text::contains_ascii_ci(prefix, b"and") {
+        return surname(prefix).into_iter().collect();
+    }
     AUTHORS.split(prefix).filter_map(surname).collect()
 }
 
@@ -91,18 +107,14 @@ fn author_short_form(names: &[String]) -> String {
     match names {
         [] => String::new(),
         [one] => one.clone(),
-        [left, right] => format!("{left}, {right}"),
+        [l, r] => format!("{l}, {r}"),
         many => format!("{} & {}", many[..many.len() - 1].join(", "), many.last().unwrap()),
     }
 }
 
 /// Uppercase-initial acronym for multi-word statutory titles (>= 3 words, >= 2 initials).
 pub(crate) fn statute_acronym(head: &str) -> Option<String> {
-    if head.split_whitespace().count() < 3 {
-        return None;
-    }
-    let acronym = crate::resolve::acronym_of(head);
-    (acronym.chars().count() >= 2).then_some(acronym)
+    (head.split_whitespace().count() >= 3).then(|| crate::resolve::acronym_of(head)).filter(|a| a.chars().count() >= 2)
 }
 
 fn dedup_folded(values: &mut Vec<String>) {
@@ -110,149 +122,107 @@ fn dedup_folded(values: &mut Vec<String>) {
         if values.first().is_some_and(|v| legal_text::fold(v).is_empty()) { values.clear(); }
         return;
     }
-    let mut seen = HashSet::new();
-    values.retain(|value| { let key = legal_text::fold(value); !key.is_empty() && seen.insert(key) });
+    let mut seen: FxSet<String> = FxSet::with_capacity_and_hasher(values.len(), Default::default());
+    values.retain(|v| {
+        let k = legal_text::fold(v);
+        !k.is_empty() && seen.insert(k)
+    });
 }
 
-/// The short forms a work's citation implies: a case's style and parties, an act's title and acronym, a work's authors.
+static ACT_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+    aho_corasick::AhoCorasick::new([
+        "Act", "Code", "Regulation", "Charter", "Constitution", "Rule", "Loi", "Règlement", "Charte",
+    ]).expect("act infer prefilter")
+});
+
+#[inline]
+pub(crate) fn has_act_keyword(text: &str) -> bool { ACT_PRE.is_match(text) }
+
+#[inline]
+pub(crate) fn has_party_vs_cue(s: &str) -> bool {
+    if !s.is_ascii() { return true; }
+    let b = s.as_bytes();
+    b.len() >= 4 && (1..b.len() - 1).any(|i| {
+        matches!(b[i], b'v' | b'V' | b'c' | b'C') && b[i - 1].is_ascii_whitespace()
+            && (b[i + 1].is_ascii_whitespace() || (b[i + 1] == b'.' && b.get(i + 2).is_some_and(u8::is_ascii_whitespace)))
+    })
+}
+
+/// Short forms implied by a citation: case style/parties, act title/acronym, or work authors.
 pub(crate) fn infer(text: &str, kind: crate::Authority) -> Vec<String> {
-    if text.is_empty() || is_reference(text) || has_explicit(text) { return Vec::new(); }
+    use crate::Authority;
+    let is_sec = matches!(kind, Authority::Journal | Authority::Book | Authority::BookChapter
+        | Authority::GovernmentDocument | Authority::Webpage);
+    if text.is_empty() || (kind == Authority::Case && !has_party_vs_cue(text))
+        || (kind.is_legislation() && !ACT_PRE.is_match(text))
+        || (kind == Authority::Webpage && crate::text::starts_ascii_ci(text.trim_start(), &["http", "www."]))
+        || (!is_sec && kind != Authority::Case && !kind.is_legislation()) || is_reference(text) || has_explicit(text)
+    { return Vec::new(); }
     let clean = strip_signals(text.trim()).trim();
     let mut forms = Vec::new();
-    let mut add = |value: &str| forms.push(value.to_owned());
-    use crate::Authority;
-    if kind == Authority::Case {
+    if kind == Authority::Case && has_party_vs_cue(clean) {
         let style = CASE_CITE.find(clean).map_or_else(
             || clean.split(',').next().unwrap_or(clean).trim(),
-            |citation| clean[..citation.start()].trim_end_matches([' ', ',', '.', ';']));
-        if style.as_bytes().windows(3).any(|w| w[0].is_ascii_whitespace() && matches!(w[1], b'v' | b'V' | b'c' | b'C')) {
-            if let Some(parts) = PARTIES.captures(style) {
-                let (left, right) = (parts[1].trim(), parts[2].trim());
-                add(style);
-                if !crate::find::crown(left) { add(left); }
-                add(right);
-            }
+            |c| clean[..c.start()].trim_end_matches([' ', ',', '.', ';']),
+        );
+        if let Some(parts) = has_party_vs_cue(style).then(|| PARTIES.captures(style)).flatten() {
+            let (left, right) = (parts[1].trim(), parts[2].trim());
+            forms.push(style.to_owned());
+            if !crate::find::crown(left) { forms.push(left.to_owned()); }
+            forms.push(right.to_owned());
         }
     }
     if kind.is_legislation() {
-        static ACT_PRE: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
-            aho_corasick::AhoCorasick::new(["Act", "Code", "Regulation", "Charter", "Constitution", "Rule", "Loi", "Règlement", "Charte"])
-                .expect("act infer prefilter")
-        });
-        if ACT_PRE.is_match(clean) {
-            if let Some(captures) = ACT.captures(clean) {
-                let title = captures[1].trim();
-                add(title);
-                if let Some(acronym) = statute_acronym(title) {
-                    add(&acronym);
-                    let after_title = clean[captures.get(0).unwrap().end()..].trim_start_matches([',', ' ']);
-                    if after_title.get(..4).is_some_and(|y| crate::text::is_year_bytes(y.as_bytes())) {
-                        add(&format!("{acronym} {}", &after_title[..4]));
-                    }
+        if let Some(cap) = ACT.captures(clean) {
+            let title = cap[1].trim();
+            forms.push(title.to_owned());
+            if let Some(acr) = statute_acronym(title) {
+                forms.push(acr.clone());
+                let after = clean[cap.get(0).unwrap().end()..].trim_start_matches([',', ' ']);
+                if after.get(..4).is_some_and(|y| crate::text::is_year_bytes(y.as_bytes())) {
+                    forms.push(format!("{acr} {}", &after[..4]));
                 }
             }
         }
     }
-    if matches!(kind, Authority::Journal | Authority::Book | Authority::BookChapter | Authority::GovernmentDocument | Authority::Webpage) {
+    if is_sec {
         let prefix = clean.find(['"', '\u{201c}']).map_or_else(
             || clean.split(',').next().unwrap_or(clean).trim(),
-            |position| clean[..position].trim_matches([' ', ',']));
+            |pos| clean[..pos].trim_matches([' ', ',']),
+        );
         let short = author_short_form(&surname_list(prefix));
-        if !short.is_empty() { add(&short); }
+        if !short.is_empty() { forms.push(short); }
     }
     dedup_folded(&mut forms);
     forms
 }
 
 pub(crate) fn reference_candidates(text: &str) -> Vec<String> {
-    let hint = HINT.captures_iter(text).last().map(|captures|
-        captures[1].trim_matches([' ', ',', ';', ':', '.']).to_owned()).unwrap_or_default();
-    reference_candidates_for_hint(&hint)
-}
-
-pub(crate) fn reference_candidates_for_hint(hint: &str) -> Vec<String> {
-    let hint = strip_signals(hint);
-    let mut candidates = Vec::new();
-    if !hint.is_empty() { candidates.push(hint.to_owned()); }
-    candidates.extend(infer(hint, crate::Authority::Case));
+    let raw = HINT.captures_iter(text).last()
+        .map(|c| c[1].trim_matches([' ', ',', ';', ':', '.']).to_owned()).unwrap_or_default();
+    let hint = strip_signals(&raw);
+    let mut out = Vec::new();
+    if !hint.is_empty() { out.push(hint.to_owned()); }
+    out.extend(infer(hint, crate::Authority::Case));
     let author = author_short_form(&surname_list(hint));
-    if !author.is_empty() { candidates.push(author); }
-    dedup_folded(&mut candidates);
-    candidates
+    if !author.is_empty() { out.push(author); }
+    dedup_folded(&mut out);
+    out
 }
 
-/// A work a reference can name, as the resolver registered it: a note part, or a full citation read on its own.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct ReferenceSource {
-    /// The number of the note it was registered from.
-    pub note: Option<u32>,
-    pub sequence: Option<u32>,
-    pub verbatim: String,
-    pub target: Option<Target>,
-    /// Names of the identified source, also inherited by references to it.
-    pub names: Vec<String>,
-    pub short_form: Option<String>,
-    /// Authority kind for lazy [`infer`] computation when `inferred_short_forms` is enabled.
-    pub infer_kind: Option<crate::Authority>,
-    /// The short forms [`infer`] reads from its text, computed lazily on first fallback use.
-    pub(crate) cached_inferred: std::cell::OnceCell<Vec<String>>,
-    /// The source part the entry was registered from.
-    pub part: Option<usize>,
-    pub(crate) cached_match_text: std::cell::OnceCell<String>,
-    pub(crate) cached_match_bloom: std::cell::Cell<u64>,
-    pub(crate) cached_work_words: std::cell::OnceCell<HashSet<String>>,
-    pub(crate) cached_short_norm: std::cell::OnceCell<String>,
-    pub(crate) cached_short_bloom: std::cell::Cell<u64>,
-    pub(crate) cached_brackets_raw: std::cell::OnceCell<Vec<String>>,
-    pub(crate) cached_brackets_clean: std::cell::OnceCell<Vec<String>>,
-}
-
-impl ReferenceSource {
-    /// Lazily inferred short forms (computed only when [`inferred_fallback`] inspects this record).
-    pub(crate) fn inferred_forms(&self) -> &[String] {
-        self.cached_inferred.get_or_init(|| match self.infer_kind {
-            Some(kind) => infer(&self.verbatim, kind),
-            None => Vec::new(),
-        })
-    }
-
-    /// Whether the entry was registered from the note numbered `number`.
-    pub(crate) fn in_note(&self, number: u64) -> bool { self.note.is_some_and(|note| u64::from(note) == number) }
-
-    /// Update `short_form` and invalidate cached normalized representations.
-    pub(crate) fn set_short_form(&mut self, short: String) {
-        self.short_form = Some(short);
-        self.cached_match_text.take();
-        self.cached_match_bloom.set(0);
-        self.cached_work_words.take();
-        self.cached_short_norm.take();
-        self.cached_short_bloom.set(0);
-    }
-
-    fn brackets(&self, clean: bool) -> &[String] {
-        let cell = if clean { &self.cached_brackets_clean } else { &self.cached_brackets_raw };
-        cell.get_or_init(|| {
-            if !self.verbatim.contains('[') {
-                return Vec::new();
+pub(crate) fn ref_normalize(value: &str) -> String {
+    if value.is_ascii() {
+        let (mut out, mut need_sp) = (String::with_capacity(value.len()), false);
+        for &b in value.as_bytes() {
+            if b.is_ascii_whitespace() || (0x1c..=0x1f).contains(&b) || b == 0x0b {
+                need_sp = !out.is_empty();
+            } else {
+                if need_sp { (out.push(' '), need_sp = false); }
+                out.push(b.to_ascii_lowercase() as char);
             }
-            let mut out = Vec::new();
-            for bracket in EXPLICIT.captures_iter(&self.verbatim) {
-                if BRACKET_SKIP.is_match(bracket[1].trim()) { continue; }
-                for piece in bracket[1].split(';') {
-                    let piece = if clean { clean_short_form(piece).into() } else { HEREINAFTER.replace(piece, "") };
-                    let norm_owned = ref_normalize(&piece);
-                    let norm = trim_brackets_ws(&norm_owned);
-                    if !norm.is_empty() {
-                        out.push(norm.to_owned());
-                    }
-                }
-            }
-            out
-        })
+        }
+        return out;
     }
-}
-
-fn ref_normalize(value: &str) -> String {
     let plain = crate::text::plain_typography(value);
     let mut out = String::with_capacity(plain.len());
     for part in plain.split(crate::text::python_whitespace).filter(|p| !p.is_empty()) {
@@ -262,8 +232,7 @@ fn ref_normalize(value: &str) -> String {
     out
 }
 
-/// Reference markers: its kind, the note numbers it writes, and its text normalized.
-/// Decimal strings let each binding retain Python's unbounded note integers.
+/// Reference markers: kind, note numbers, and normalized text (unbounded note ints as strings).
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct ReferenceInfo {
@@ -273,76 +242,129 @@ pub struct ReferenceInfo {
 }
 
 pub fn reference_info(text: &str) -> ReferenceInfo {
-    ReferenceInfo { kind: reference_kind(text), notes: note_digits(text).map(str::to_owned).collect(), normalized: ref_normalize(text) }
+    let kind = match reference_form(text) {
+        Some(crate::Form::Ibid) => "ibid",
+        Some(crate::Form::Supra) => "supra",
+        _ => "",
+    };
+    ReferenceInfo { kind, notes: note_digits(text).map(str::to_owned).collect(), normalized: ref_normalize(text) }
+}
+
+static REF_FORM_AC: LazyLock<aho_corasick::AhoCorasick> = LazyLock::new(|| {
+    crate::prefilter::dfa_ac(true, [
+        "ibid", "idem", "supra", "above", "(n", "(f", "precit", "pr\u{00e9}cit", "pr\u{00c9}cit",
+        "op.", "op ", "op\t", "op\n", "op\r", "op\u{00a0}", "opcit",
+        "loc.", "loc ", "loc\t", "loc\n", "loc\r", "loc\u{00a0}", "loccit",
+    ])
+});
+
+#[inline]
+fn supra_cue_matches(b: &[u8], i: usize, pat: usize) -> bool {
+    match pat {
+        3 => b.get(i + 5) == Some(&b'-')
+            || b[i.saturating_sub(32)..(i + 32).min(b.len())].iter().any(u8::is_ascii_digit)
+            || b[i.saturating_sub(20)..i].windows(3).any(|w| w.eq_ignore_ascii_case(b"cit")),
+        4 | 5 => b[i + 2..(i + 24).min(b.len())].iter().any(u8::is_ascii_digit),
+        6..=8 => true,
+        9..=22 => (i == 0 || !b[i - 1].is_ascii_alphanumeric())
+            && b[i + 2..(i + 16).min(b.len())].windows(3).any(|w| w.eq_ignore_ascii_case(b"cit")),
+        _ => false,
+    }
 }
 
 /// Whether a text is an ibid (`Form::Ibid`), a supra (`Form::Supra`), or neither.
 pub(crate) fn reference_form(text: &str) -> Option<crate::Form> {
-    let has_any = |ks: &[&[u8]]| ks.iter().any(|k| crate::text::contains_ascii_ci(text, k));
-    if (has_any(&[b"ibid", b"id.", b"id ", b"id,"]) || text.trim().eq_ignore_ascii_case("id")) && IBID.is_match(text) {
-        return Some(crate::Form::Ibid);
+    let is_word = |b: u8| crate::text::is_ascii_word_byte(b) || b >= 0x80;
+    let (bytes, mut may_ibid, mut may_supra, mut sure_supra) = (text.as_bytes(), false, false, false);
+    for m in REF_FORM_AC.find_iter(bytes) {
+        let (i, pat) = (m.start(), m.pattern().as_usize());
+        match pat {
+            0 | 1 if !may_ibid => {
+                if (i == 0 || !is_word(bytes[i - 1])) && (i + 4 == bytes.len() || !is_word(bytes[i + 4])) {
+                    return Some(crate::Form::Ibid);
+                }
+                may_ibid = true;
+            }
+            2 if !sure_supra => {
+                may_supra = true;
+                sure_supra = (i == 0 || !is_word(bytes[i - 1])) && (i + 5 == bytes.len() || !is_word(bytes[i + 5]));
+            }
+            _ if !sure_supra && !may_supra && supra_cue_matches(bytes, i, pat) => may_supra = true,
+            _ => {}
+        }
+        if may_ibid && sure_supra { break; }
     }
-    ((has_any(&[b"supra", b"above", b"ci-dessus", b"note"])
-        || text.as_bytes().windows(2).any(|w| matches!(w, b"(n" | b"(N" | b" n")))
-        && SUPRA.is_match(text))
-        .then_some(crate::Form::Supra)
+    if may_ibid && IBID.is_match(text) { return Some(crate::Form::Ibid); }
+    (sure_supra || (may_supra && SUPRA.is_match(text))).then_some(crate::Form::Supra)
 }
 
-pub(crate) fn reference_kind(text: &str) -> &'static str {
-    match reference_form(text) { Some(crate::Form::Ibid) => "ibid", Some(crate::Form::Supra) => "supra", _ => "" }
+pub(crate) fn note_digits(text: &str) -> impl Iterator<Item = &str> {
+    REGISTRY_NOTE.captures_iter(text).map(|f| f.get(1).or_else(|| f.get(2)).expect("note group").as_str())
 }
 
-/// The digits of each note number a reference writes ("supra note 4", "above n 6", "supra nn 7"), in the text's order.
-fn note_digits(text: &str) -> impl Iterator<Item = &str> {
-    REGISTRY_NOTE.captures_iter(text).map(|found| found.get(1).or_else(|| found.get(2)).expect("note group").as_str())
-}
-
-/// The note numbers a reference writes ([`note_digits`]); one past every note's is read as the largest number.
 pub(crate) fn written_notes(text: &str) -> Vec<u64> {
-    note_digits(text).map(|digits| crate::text::decimal(digits).and_then(|number| u64::try_from(number).ok())
-        .unwrap_or(u64::MAX)).collect()
-}
-
-fn ref_tokens(value: &str) -> Vec<String> {
-    ref_normalize(value).trim_matches(['[', ']', '(', ')'])
-        .split(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit())
-        .filter(|token| token.len() >= 3 && !REFERENCE_WORDS.contains(token))
-        .map(str::to_owned).collect()
+    let b = text.as_bytes();
+    if !b.iter().any(u8::is_ascii_digit) { return Vec::new(); }
+    let sep = |c: u8| c.is_ascii_whitespace() || c == b'.' || c >= 0x80;
+    let cue = (0..b.len()).any(|i| match b[i].to_ascii_lowercase() {
+        b'n' => b.get(i + 1).is_some_and(|&n| sep(n)
+            || (n.to_ascii_lowercase() == b'n' && b.get(i + 2).is_some_and(|&m| sep(m)))
+            || b.get(i..i + 4).is_some_and(|w| w.eq_ignore_ascii_case(b"note"))),
+        b'f' => b.get(i + 1).is_some_and(|n| n.to_ascii_lowercase() == b'n'),
+        _ => false,
+    });
+    if !cue { return Vec::new(); }
+    note_digits(text).map(|d| crate::text::decimal(d).and_then(|n| u64::try_from(n).ok()).unwrap_or(u64::MAX)).collect()
 }
 
 pub fn supra_hint(text: &str, aggressive: bool) -> String {
-    let cleaned = strip_signals(text);
-    let trim_hint = |hint: &str| crate::text::normalize_javascript_whitespace(hint
-        .trim_start_matches(|c: char| c.is_whitespace() || "([{\"'“”".contains(c))
-        .trim_end_matches(|c: char| c.is_whitespace() || ")]}\"'“”".contains(c)));
-    if let Some(found) = SUPRA_HINT_START.captures(cleaned) {
-        return trim_hint(&found[1]);
-    }
+    let trim_h = |h: &str| crate::text::normalize_javascript_whitespace(
+        h.trim_start_matches(|c: char| c.is_whitespace() || "([{\"'“”".contains(c))
+            .trim_end_matches(|c: char| c.is_whitespace() || ")]}\"'“”".contains(c)),
+    );
+    if let Some(f) = SUPRA_HINT_START.captures(strip_signals(text)) { return trim_h(&f[1]); }
     if aggressive {
-        if let Some(found) = SUPRA_HINT_ANY.captures(text) {
-            let hint = trim_hint(&found[1]);
-            if hint.chars().any(|c| c.is_ascii_alphabetic()) { return hint; }
+        if let Some(h) = SUPRA_HINT_ANY.captures(text).map(|f| trim_h(&f[1])).filter(|h| h.chars().any(|c| c.is_ascii_alphabetic())) {
+            return h;
         }
     }
     String::new()
 }
 
-/// The name a named ibid writes before it ("Blue, ibid at para 51" names Blue); a bare ibid names none.
 pub(crate) fn ibid_hint(text: &str) -> String {
-    IBID_HINT.captures(strip_signals(text)).map(|found| crate::text::normalize_javascript_whitespace(&found[1]))
-        .unwrap_or_default()
+    let s = strip_signals(text).trim_start();
+    let Some(sep) = memchr::memchr2(b',', b';', s.as_bytes()).filter(|&i| s.as_bytes()[i] == b',') else { return String::new() };
+    let left = s[..sep].trim_end();
+    if left.is_empty() { return String::new(); }
+    let after = s[sep + 1..].trim_start();
+    let ab = after.as_bytes();
+    let len = if ab.get(..4).is_some_and(|w| w.eq_ignore_ascii_case(b"ibid") || w.eq_ignore_ascii_case(b"idem")) { 4 }
+        else if ab.get(..2).is_some_and(|w| w.eq_ignore_ascii_case(b"id")) { 2 } else { return String::new() };
+    if after[len..].chars().next().is_some_and(|c| c.is_alphanumeric() || c == '_') { return String::new(); }
+    crate::text::normalize_javascript_whitespace(left)
 }
 
-/// The provisions of statutes a text writes ("s. 503", "ss 31, 31.1 and 213", "section 12 of the Charter", "(see
-/// s 33(5))"): each one's span and the statute it names, if it names one. A letter or apostrophe before the "s" makes
-/// it a word's ending ("Canada’s 2020"), no provision.
 pub(crate) fn provision_mentions(text: &str) -> Vec<(std::ops::Range<usize>, Option<String>)> {
-    BARE_PROVISION.captures_iter(text).filter_map(|found| {
-        let whole = found.get(0)?;
-        let before = text[..whole.start()].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '’' | '\'' | '‘' | '-')) { return None; }
-        let name = found.name("name").map(|name| name.as_str().trim().trim_end_matches([',', ';']).to_owned());
-        Some((whole.range(), name.filter(|name| !name.is_empty())))
+    let b = text.as_bytes();
+    let (mut i, mut hit) = (0, false);
+    while i < b.len() {
+        if !b[i].is_ascii_digit() { i += 1; continue; }
+        let mut p = crate::text::skip_ws_bytes_back(b, i);
+        if p > 0 && b[p - 1] == b'.' { p -= 1; }
+        if p > 0 && matches!(b[p - 1], b's' | b'S' | b'n' | b'N' | b't' | b'T' | b'e' | b'E') {
+            hit = true;
+            break;
+        }
+        i += crate::text::count_digits(b, i, b.len());
+    }
+    if !hit { return Vec::new(); }
+    BARE_PROVISION.captures_iter(text).filter_map(|f| {
+        let whole = f.get(0)?;
+        if text[..whole.start()].chars().next_back().is_some_and(|c| c.is_alphanumeric() || matches!(c, '’' | '\'' | '‘' | '-')) {
+            return None;
+        }
+        let name = f.name("name").map(|n| n.as_str().trim().trim_end_matches([',', ';']).to_owned());
+        Some((whole.range(), name.filter(|n| !n.is_empty())))
     }).collect()
 }
 
@@ -353,608 +375,66 @@ pub(crate) fn names_year(text: &str) -> bool {
         && (i == 0 || !b[i - 1].is_ascii_digit()) && b.get(i + 4).is_none_or(|c| !c.is_ascii_digit()))
 }
 
-/// The source a name names by its short form, a bracketed definition or a party's name; never by words
-/// that merely occur in a source's text ("Poirier" in "… which Johanne Poirier described as …").
-pub(crate) fn resolve_named<R: Borrow<ReferenceSource>>(hint: &str, registry: &[R]) -> Option<Target> {
-    if let (Some(target), "exact_sf" | "token_sf" | "bracket_definition") = resolve_name(hint, registry) {
-        return Some(target);
-    }
-    let name = ref_normalize(hint);
-    let name = name.trim_matches(['[', ']', '(', ')', ' ', '.']);
-    if name.is_empty() { return None; }
-    unique_target(entries(registry).filter(|entry| entry.names.iter()
-        .any(|party| ref_normalize(party).trim_matches(['[', ']', '(', ')', ' ', '.']) == name)))
-}
-
 pub fn fallback_hint(text: &str) -> String {
-    let Some(found) = SUPRA.find(text) else { return String::new(); };
-    let prefix = strip_signals(text[..found.start()].trim()).trim_matches([' ', ',', ';', ':', '.']);
-    prefix.chars().skip(prefix.chars().count().saturating_sub(80)).collect()
+    let Some(f) = SUPRA.find(text) else { return String::new() };
+    let p = strip_signals(text[..f.start()].trim()).trim_matches([' ', ',', ';', ':', '.']);
+    p.chars().skip(p.chars().count().saturating_sub(80)).collect()
 }
 
 pub(crate) fn supra_position(text: &str) -> Option<usize> {
-    SUPRA.find(text).map(|found| found.start())
+    let b = text.as_bytes();
+    let may = REF_FORM_AC.find_iter(b).any(|m| m.pattern().as_usize() == 2 || supra_cue_matches(b, m.start(), m.pattern().as_usize()));
+    may.then(|| SUPRA.find(text).map(|f| f.start())).flatten()
 }
 
-#[inline]
-fn trim_brackets_ws(s: &str) -> &str {
-    s.trim_matches(['[', ']', '(', ')', ' '])
-}
-
-#[inline]
-fn char_prefix(s: &str, max_chars: usize) -> &str {
-    let end = s.char_indices().nth(max_chars).map_or(s.len(), |(i, _)| i);
-    &s[..end]
-}
-
-#[inline]
-fn trigram_bloom(s: &str) -> u64 {
-    let mut mask = 0u64;
-    for w in s.as_bytes().windows(3) {
-        let h = ((w[0] as u32).wrapping_mul(31) ^ (w[1] as u32).wrapping_mul(17) ^ (w[2] as u32)) & 63;
-        mask |= 1u64 << h;
-    }
-    mask
-}
-
-fn match_text_and_bloom(entry: &ReferenceSource) -> (&str, u64) {
-    let text = entry.cached_match_text.get_or_init(|| {
-        let cap = entry.short_form.as_deref().map_or(0, str::len)
-            + entry.names.iter().map(|n| n.len() + 1).sum::<usize>() + 200;
-        let mut raw = String::with_capacity(cap);
-        if let Some(sf) = &entry.short_form { raw.push_str(sf); }
-        for name in &entry.names { raw.push(' '); raw.push_str(name); }
-        raw.push(' ');
-        raw.push_str(char_prefix(&entry.verbatim, 200));
-        let norm = ref_normalize(&raw);
-        entry.cached_match_bloom.set(trigram_bloom(&norm));
-        norm
-    }).as_str();
-    (text, entry.cached_match_bloom.get())
-}
-
-fn short_norm_and_bloom<'a>(entry: &'a ReferenceSource, short: &str) -> (&'a str, u64) {
-    let text = entry.cached_short_norm.get_or_init(|| {
-        let norm = ref_normalize(short);
-        entry.cached_short_bloom.set(trigram_bloom(&norm));
-        norm
-    }).as_str();
-    (text, entry.cached_short_bloom.get())
-}
-
-/// A registry's entries, whether the caller holds them or refers to them.
-fn entries<R: Borrow<ReferenceSource>>(registry: &[R]) -> impl Iterator<Item = &ReferenceSource> + Clone {
-    registry.iter().map(Borrow::borrow)
-}
-
-#[inline]
-fn unique_opt<T: PartialEq>(mut items: impl Iterator<Item = T>) -> Option<T> {
-    let first = items.next()?;
-    items.all(|item| item == first).then_some(first)
-}
-
-/// The one identity entries name, an entry without one counting as another.
-fn unique_target<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
-    unique_opt(entries.into_iter().map(|entry| entry.target)).flatten()
-}
-
-/// The registry's name tiers for a name already read, with no note number.
-pub(crate) fn resolve_name<R: Borrow<ReferenceSource>>(hint: &str, registry: &[R]) -> (Option<Target>, &'static str) {
-    resolve_hint_filtered(None, hint, registry, None, &Matching::default(), |_| true)
-}
-
-/// [`resolve_name`] restricted to entries accepted by `allow`, without allocating a temporary pool.
-pub(crate) fn resolve_name_filtered<R: Borrow<ReferenceSource>>(
-    hint: &str,
-    registry: &[R],
-    allow: impl Fn(&ReferenceSource) -> bool,
-) -> (Option<Target>, &'static str) {
-    resolve_hint_filtered(None, hint, registry, None, &Matching::default(), allow)
-}
-
-/// A reference's name as the name tiers compare it: by its whole words ([`Matching::matching`]), else by its ASCII
-/// runs of three letters or more within a work's text.
-struct Name {
-    normalized: String,
-    tokens: Vec<String>,
-    token_bloom: u64,
-    /// The name as a short form is compared to it.
-    wanted: String,
-    words: bool,
-    /// Short forms read without their McGill wording ([`Matching::short_forms`]).
-    clean: bool,
-    /// Short forms compared without their quotation marks.
-    keyed: bool,
-}
-
-impl Name {
-    fn new(hint: &str, rules: &Matching) -> Self {
-        let normalized = trim_brackets_ws(&ref_normalize(hint)).to_owned();
-        let (words, keyed) = (rules.matching, rules.short_forms || rules.matching);
-        let mut tokens = if words { word_tokens(hint, 3) } else { ref_tokens(hint) };
-        // Short capitalized designations can be the entire distinction
-        // between two names ("HC judgment" and "CA judgment").
-        tokens.extend(hint.split(|c: char| !c.is_alphanumeric())
-            .filter(|word| word.len() == 2 && word.bytes().all(|c| c.is_ascii_uppercase()))
-            .map(str::to_ascii_lowercase));
-        let token_bloom = tokens.iter().fold(0u64, |acc, t| acc | trigram_bloom(t));
-        Self { tokens, token_bloom, wanted: if keyed { name_key(hint) } else { normalized.clone() }, normalized, words, clean: rules.short_forms, keyed }
-    }
-
-    fn unnamed(&self) -> bool { self.normalized.is_empty() && self.tokens.is_empty() }
-
-    /// Whether the work holds every token of the name.
-    fn named_by(&self, entry: &ReferenceSource) -> bool {
-        if self.words {
-            let held = work_words(entry);
-            self.tokens.iter().all(|token| held.contains(token))
-        } else {
-            let (text, bloom) = match_text_and_bloom(entry);
-            (bloom & self.token_bloom) == self.token_bloom
-                && self.tokens.iter().all(|token| text.contains(token.as_str()))
-        }
-    }
-
-    /// The work's short form as the name is compared to it.
-    fn short_of<'a>(&self, entry: &'a ReferenceSource) -> std::borrow::Cow<'a, str> {
-        let Some(short) = entry.short_form.as_deref().filter(|s| !s.is_empty()) else {
-            return std::borrow::Cow::Borrowed("");
-        };
-        if !self.clean && !self.keyed {
-            let (norm, _) = short_norm_and_bloom(entry, short);
-            return std::borrow::Cow::Borrowed(trim_brackets_ws(norm));
-        }
-        let short = if self.clean { clean_short_form(short) } else { short.to_owned() };
-        std::borrow::Cow::Owned(if self.keyed { name_key(&short) } else { trim_brackets_ws(&ref_normalize(&short)).to_owned() })
-    }
-
-    /// Whether the work's short form holds every token, and can name the article it writes ([`names_article`]).
-    fn short_named(&self, entry: &ReferenceSource) -> bool {
-        let Some(short) = entry.short_form.as_deref().filter(|short| !short.is_empty() && !self.tokens.is_empty())
-        else { return false };
-        if self.words {
-            let held = word_tokens(short, 1);
-            self.tokens.iter().all(|token| held.contains(token)) && names_article(&self.tokens, short, |value| word_tokens(value, 3))
-        } else {
-            let (written, bloom) = short_norm_and_bloom(entry, short);
-            (bloom & self.token_bloom) == self.token_bloom
-                && self.tokens.iter().all(|token| written.contains(token.as_str()))
-                && names_article(&self.tokens, short, ref_tokens)
-        }
-    }
-
-    /// The one identity a pool names: by whole words, entries without one aside ([`unique_identified`]).
-    fn pick<'a>(&self, pool: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
-        if self.words { unique_identified(pool) } else { unique_target(pool) }
-    }
-}
-
-/// The name tiers: the note `number` names, else the registry's short forms, names and texts, else a bracketed
-/// definition. A numbered note that cites another work than the name, or none, leaves the name to the other tiers.
-fn resolve_hint_filtered<R: Borrow<ReferenceSource>>(number: Option<u64>, hint: &str, registry: &[R], sequence: Option<u32>,
-    rules: &Matching, allow: impl Fn(&ReferenceSource) -> bool) -> (Option<Target>, &'static str) {
-    let name = Name::new(hint, rules);
-    let numbered = match number.map(|number| note_reading(&name, hint, number, registry, sequence, rules)) {
-        Some((target, reason)) if target.is_some() || !matches!(reason, "note_name_conflict" | "note_without_authority") =>
-            return (target, reason),
-        numbered => numbered.map(|(_, reason)| reason),
-    };
-    if name.unnamed() { return (None, numbered.unwrap_or("abstain_no_hint")); }
-    let mut abstain = "abstain_no_match";
-    for (method, ambiguous) in [
-        ("exact_sf", "abstain_ambiguous_exact_sf"),
-        ("token_sf", "abstain_ambiguous_token_sf"),
-        ("token_verb", "abstain_ambiguous_token_verb"),
-    ] {
-        // A name read past its numbered note is matched only to an exact short form,
-        // never to loose token subsets or body words in an unrelated note.
-        if (numbered.is_some() && method != "exact_sf")
-            || if method == "exact_sf" { name.wanted.is_empty() } else { name.tokens.is_empty() }
-        {
-            continue;
-        }
-        let (mut any, mut conflict, mut unique) = (false, false, None::<Option<Target>>);
-        for entry in entries(registry).filter(|e| allow(e)) {
-            let matches_method = match method {
-                "exact_sf" => entry.short_form.is_some() && name.short_of(entry) == name.wanted,
-                "token_sf" => entry.short_form.is_some() && name.short_named(entry),
-                _ => name.named_by(entry),
-            };
-            if !matches_method || !rules.fits.is_none_or(|fits| entry.target.is_none() || fits(entry)) { continue; }
-            any = true;
-            if name.words && entry.target.is_none() { continue; }
-            match unique {
-                None => unique = Some(entry.target),
-                Some(prev) if prev != entry.target => { conflict = true; break; }
-                _ => {}
-            }
-        }
-        if !any { continue; }
-        if !conflict {
-            if let Some(Some(target)) = unique { return (Some(target), method); }
-        }
-        abstain = ambiguous;
-        break;
-    }
-    if let Some(target) = bracket_definition(&name.normalized, entries(registry).filter(|e| allow(e)), rules.short_forms) {
-        return (Some(target), "bracket_definition");
-    }
-    (None, numbered.unwrap_or(abstain))
-}
-
-/// The work of the note `number` names that the name names.
-fn note_reading<R: Borrow<ReferenceSource>>(name: &Name, hint: &str, number: u64, registry: &[R], sequence: Option<u32>,
-    rules: &Matching) -> (Option<Target>, &'static str) {
-    let local = sequence.filter(|&sequence| entries(registry).any(|entry| entry.in_note(number) && entry.sequence == Some(sequence)));
-    if local.is_none() && sequence.is_some() {
-        let mut seqs = entries(registry).filter(|e| e.in_note(number)).filter_map(|e| e.sequence).peekable();
-        if seqs.peek().is_some() && unique_opt(seqs).is_none() {
-            return (None, "abstain_ambiguous_note_number_scope");
-        }
-    }
-    let mut note_sources = entries(registry).filter(|entry| entry.in_note(number)
-        && local.is_none_or(|sequence| entry.sequence == Some(sequence))).collect::<Vec<_>>();
-    if note_sources.is_empty() { return (None, "note_without_authority"); }
-    // A work the reference's pinpoint cannot be in is no work it names. A name none of the note's works bears
-    // says the note is not the one it means ("Johnson, supra note 243" written for note 242), and the pinpoint
-    // then settles nothing.
-    let named_here = || note_sources.iter().any(|entry| name.named_by(entry) || name.short_of(entry) == name.wanted);
-    if let Some(fits) = rules.fits.filter(|_| name.unnamed() || named_here()) {
-        let fitting = note_sources.iter().copied().filter(|entry| entry.target.is_none() || fits(entry)).collect::<Vec<_>>();
-        if fitting.iter().all(|entry| entry.target.is_none()) && !note_sources.iter().all(|entry| entry.target.is_none()) {
-            return (None, "locator_conflict");
-        }
-        note_sources = fitting;
-    }
-    if name.unnamed() {
-        if let Some(target) = name.pick(note_sources.iter().copied()) { return (Some(target), "note_only"); }
-        if let Some((target, reason)) = rules.body.and_then(|body| body_named(body, &note_sources)) { return (Some(target), reason); }
-        // Of a note's several works, the one the pinpoint is likely in.
-        if let Some(target) = rules.prefers.and_then(|prefers|
-            unique_identified(note_sources.iter().copied().filter(|entry| prefers(entry)))) {
-            return (Some(target), "locator_preferred");
-        }
-        return (None, "ambiguous_note");
-    }
-    // A work's own short form names it before words that occur in another's text ("Chesler" over a
-    // sentence that mentions her; "Renvoi manitobain (C.A.)" over "Renvoi manitobain").
-    if !name.wanted.is_empty() && (name.words || note_sources.len() > 1) {
-        let exact = note_sources.iter().copied().filter(|entry| {
-            let short = name.short_of(entry);
-            !short.is_empty() && short == name.wanted
-        });
-        if let Some(target) = name.pick(exact) { return (Some(target), "note_short_form"); }
-    }
-    let origin_agrees = |entry: &ReferenceSource| {
-        if !REFERENCE.is_match(&entry.verbatim) { return true; }
-        let Some(target) = entry.target else { return true };
-        let mut origins = entries(registry)
-            .filter(|e| e.target == Some(target) && e.note != entry.note && !REFERENCE.is_match(&e.verbatim))
-            .peekable();
-        if origins.peek().is_none() { return true; }
-        origins.any(|o| name.named_by(o) || (!name.wanted.is_empty() && name.short_of(o) == name.wanted))
-    };
-    let matching = note_sources.iter().copied().filter(|entry| name.named_by(entry) && origin_agrees(entry)).collect::<Vec<_>>();
-    if let Some(target) = name.pick(matching.iter().copied()) { return (Some(target), "note_number"); }
-    // A title may also occur verbatim in another work's description of it. The
-    // distinguishing words of a printed short name are stronger evidence.
-    if matching.len() > 1 && name.tokens.len() >= 2 {
-        if let Some(target) = name.pick(matching.iter().copied().filter(|entry| name.short_named(entry))) {
-            return (Some(target), "note_short_form");
-        }
-    }
-    // Where the name's words fit several works, the one that holds the most of them, its
-    // short words and court included ("(C.A.)", "Part 2").
-    if matching.len() > 1 {
-        let words = word_tokens(hint, 1);
-        let scored = matching.iter().filter_map(|entry| entry.target.map(|target| {
-            let held = work_words(entry);
-            (words.iter().filter(|word| held.contains(*word)).count(), target)
-        })).collect::<Vec<_>>();
-        let best = scored.iter().map(|(score, _)| *score).max().unwrap_or(0);
-        if best > 0 {
-            if let Some(target) = unique_opt(scored.iter().filter(|(score, _)| *score == best).map(|(_, target)| *target)) {
-                return (Some(target), "distinguishing_words");
-            }
-        }
-    }
-    // Of several works the name fits, the one the pinpoint is likely in.
-    if let Some(prefers) = rules.prefers.filter(|_| matching.len() > 1) {
-        if let Some(target) = unique_identified(matching.iter().copied().filter(|entry| prefers(entry))) {
-            return (Some(target), "locator_preferred");
-        }
-    }
-    // A supra names the work its note cites, not a reference in that note to another work.
-    if let Some(target) = name.pick(matching.iter().copied().filter(|entry| !REFERENCE.is_match(&entry.verbatim))) {
-        return (Some(target), "note_number");
-    }
-    let suffix = note_sources.iter().copied().filter(|entry| {
-        let short = ref_tokens(entry.short_form.as_deref().unwrap_or(""));
-        short.len() >= 2 && name.tokens.ends_with(&short)
-    }).collect::<Vec<_>>();
-    if !matching.is_empty() {
-        // "R v Mann & Mann, supra" names the source whose short form it ends with.
-        return match bracket_definition(&name.normalized, matching.into_iter(), rules.short_forms)
-            .or_else(|| unique_target(suffix.iter().copied())) {
-            Some(target) => (Some(target), "bracket_definition"),
-            None => (None, "abstain_ambiguous_note_number"),
-        };
-    }
-    if let Some(target) = unique_target(suffix.iter().copied()) { return (Some(target), "note_number_short_form_suffix"); }
-    if !suffix.is_empty() { return (None, "abstain_ambiguous_note_number_suffix"); }
-    if let Some(target) = bracket_definition(&name.normalized, note_sources.iter().copied(), rules.short_forms) {
-        return (Some(target), "bracket_definition");
-    }
-    // A name one letter off the only work of the note that writes it so ("Campell" for Campbell).
-    if let [word] = word_tokens(hint, 5).as_slice() {
-        let near = note_sources.iter().copied().filter(|entry| work_words(entry).iter().any(|held| edit_distance_one(word, held, false)));
-        if let Some(target) = unique_identified(near) { return (Some(target), "near_name"); }
-    }
-    // A name that names no work anywhere ("The English statute") leaves the note to say which: its one work.
-    if rules.descriptive && !name.tokens.is_empty() && !rules.document.iter().any(|entry| {
-        let held = work_words(entry);
-        name.tokens.iter().all(|token| held.contains(token))
-    }) {
-        if let Some(target) = unique_identified(note_sources.iter().copied()) { return (Some(target), "note_single_work"); }
-    }
-    // A name half-written ("Lekcey & Mendelsohn", "Ashley noted that …") names the work of its note that holds
-    // the most of its words, unless a work elsewhere holds them all: then the number is the slip.
-    if rules.best_fit {
-        let words = word_tokens(hint, 4);
-        // The words a work holds as written and those it holds one slip off.
-        let held = |entry: &ReferenceSource| {
-            let held = work_words(entry);
-            let exact = words.iter().filter(|word| held.contains(*word)).count();
-            let near = words.iter().filter(|word| !held.contains(*word) && word.chars().count() >= 5
-                && held.iter().any(|other| edit_distance_one(word, other, true))).count();
-            (exact, near)
-        };
-        let elsewhere = || entries(registry).any(|entry| !entry.in_note(number) && entry.target.is_some()
-            && !note_sources.iter().any(|own| own.target == entry.target) && held(entry).0 == words.len());
-        let scored = note_sources.iter().filter_map(|entry| entry.target.map(|target| (held(entry), target))).collect::<Vec<_>>();
-        let best = scored.iter().map(|((exact, near), _)| exact + near).max().unwrap_or(0);
-        let leaders = scored.iter().filter(|((exact, near), _)| exact + near == best).collect::<Vec<_>>();
-        // One word held as written is what the stricter rules above already read: a slip or a second word says more.
-        let telling = leaders.iter().all(|((exact, near), _)| *near > 0 || *exact >= 2);
-        if !words.is_empty() && best > 0 && telling && !elsewhere() {
-            if let Some(target) = unique_opt(leaders.iter().map(|(_, target)| *target)) {
-                return (Some(target), "note_best_fit");
-            }
-        }
-    }
-    (None, "note_name_conflict")
-}
-
-/// Whether a name's words can name the article a short form writes whole, its authors, a comma and its title ("Catherine
-/// Ordway et al, “Human Rights … in Elite Sport …”"): they hold an author's name or open the title, as an article's
-/// short form does, not a word from within the title ("Sport, supra note 8"). Any other short form they can.
-fn names_article(tokens: &[String], short: &str, words: impl Fn(&str) -> Vec<String>) -> bool {
-    let Some(quote) = short.find(['“', '"', '«']).filter(|&quote| short[..quote].trim_end().ends_with(',')) else { return true; };
-    let authors = words(&short[..quote]);
-    tokens.iter().any(|token| authors.contains(token)) || words(&short[quote..]).starts_with(tokens)
-}
-
-/// The work whose bracketed definition is the name; with `clean`, a definition read without its McGill
-/// wording ([`clean_short_form`]).
-fn bracket_definition<'a>(normalized: &str, entries: impl Iterator<Item = &'a ReferenceSource>, clean: bool) -> Option<Target> {
-    if normalized.is_empty() { return None; }
-    let mut found: Option<Option<Target>> = None;
-    for entry in entries {
-        if !entry.verbatim.contains('[') { continue; }
-        if entry.brackets(clean).iter().any(|b| b == normalized) {
-            match found {
-                None => found = Some(entry.target),
-                Some(prev) if prev != entry.target => return None,
-                _ => {}
-            }
-        }
-    }
-    found.flatten()
-}
-
-/// The fallbacks where the name tiers abstain ([`crate::Linking::inferred_short_forms`]), among the works of the notes
-/// `notes` names (every work where it names none): for a bare supra ("supra note 4"), the one work its note cites
-/// other than through a reference; else the one work a name the supra writes is an inferred short form of.
-pub(crate) fn inferred_fallback(text: &str, notes: &[u64], registry: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
-    let candidates = reference_candidates(text);
-    let registry = registry.iter().copied()
-        .filter(|entry| notes.is_empty() || notes.iter().any(|&number| entry.in_note(number))).collect::<Vec<_>>();
-    if let Some(&number) = notes.first().filter(|_| candidates.is_empty() && note_digits(text).next().is_some()) {
-        let pool = registry.iter().copied().filter(|entry| entry.in_note(number) && !REFERENCE.is_match(&entry.verbatim));
-        if let Some(target) = unique_target(pool) { return Some((target, "bare_note_unique_citation")); }
-    }
-    let keys = candidates.iter().map(|value| legal_text::fold(value)).collect::<HashSet<_>>();
-    let inferred = registry.iter().copied()
-        .filter(|entry| entry.inferred_forms().iter().any(|form| keys.contains(&legal_text::fold(form)))).collect::<Vec<_>>();
-    if inferred.is_empty() { return None; }
-    let authoritative = registry.iter().copied()
-        .filter(|entry| keys.contains(&legal_text::fold(entry.short_form.as_deref().unwrap_or(""))));
-    unique_target(inferred.into_iter().chain(authoritative)).map(|target| (target, "inferred_short_form"))
-}
-
-/// Own-scope pinpoints replace inherited fragments;
-/// bare supra removes the fragment, while bare ibid retains it verbatim.
+/// Own-scope pinpoints replace inherited fragments; bare supra removes it; bare ibid retains it.
 pub fn reanchor_reference(origin_link: &str, text: &str) -> String {
-    let link = origin_link.split(crate::text::python_whitespace)
-        .filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+    let link = origin_link.split(crate::text::python_whitespace).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ");
     if link.is_empty() || link.eq_ignore_ascii_case("other") || !crate::text::contains_ascii_ci(&link, b"canlii.org") {
         return link;
     }
     let base = link.split('#').next().unwrap_or("").trim();
-    let scope = ANCHOR_SCOPE.split(text).find(|scope| REFERENCE.is_match(scope))
-        .unwrap_or_else(|| ANCHOR_SCOPE.split(text).next().unwrap_or(""));
+    let mut scopes = ANCHOR_SCOPE.split(text);
+    let first = scopes.next().unwrap_or("");
+    let scope = std::iter::once(first).chain(scopes).find(|s| REFERENCE.is_match(s)).unwrap_or(first);
     if crate::text::contains_ascii_ci(base, b"/doc/") {
         if let Some(pin) = ANCHOR_PARAGRAPH.captures(scope) { return format!("{base}#par{}", &pin[1]); }
     }
     if crate::text::contains_ascii_ci(base, b"/laws/") {
         if let Some(pin) = ANCHOR_PROVISION.captures(scope) {
-            if let Some(number) = pin.name("section").or_else(|| pin.name("rule")).or_else(|| pin.name("article")) {
-                return format!("{base}#sec{}", number.as_str());
+            if let Some(num) = pin.name("section").or_else(|| pin.name("rule")).or_else(|| pin.name("article")) {
+                return format!("{base}#sec{}", num.as_str());
             }
         }
     }
     if !IBID.is_match(text) && SUPRA.is_match(text) { base.to_owned() } else { link }
 }
 
-/// What a resolver's linking rules ask of the registry's name tiers ([`crate::Linking`]).
-#[derive(Default)]
-pub(crate) struct Matching<'a> {
-    /// [`crate::Linking::name_matching`]: names compared by their whole words, a work's own short form first.
-    pub matching: bool,
-    /// [`crate::Linking::descriptive_names`].
-    pub descriptive: bool,
-    /// Every work the document has cited, whatever note sequence: what "a name that names no work anywhere" reads.
-    pub document: &'a [ReferenceSource],
-    /// [`crate::Linking::short_forms`]: short forms read without their McGill wording.
-    pub short_forms: bool,
-    /// [`crate::Linking::locators`]: whether a registered work can hold the reference's pinpoint, to refuse it.
-    pub fits: Option<&'a dyn Fn(&ReferenceSource) -> bool>,
-    /// [`crate::Linking::locators`]: whether the pinpoint is likely in a registered work, to choose among several.
-    pub prefers: Option<&'a dyn Fn(&ReferenceSource) -> bool>,
-    /// [`crate::Linking::body_names`]: the text's clause before the reference's own note marker.
-    pub body: Option<&'a str>,
-    /// [`crate::Linking::note_best_fit`].
-    pub best_fit: bool,
-}
-
-/// A short form without the McGill wording its brackets hold around it ("hereinafter “Caron, SCC”",
-/// "Lavoie avec renvois aux N.S.R.") and the quotation marks it is written in.
+/// Strip McGill wording ("hereinafter …") and outer quotes around a short form.
 pub(crate) fn clean_short_form(value: &str) -> String {
-    let value = SHORT_FORM_WORDING.replace_all(value, "");
-    value.trim_matches(|c: char| c.is_whitespace() || "\"'“”«»‹›‘’".contains(c)).to_owned()
+    SHORT_FORM_WORDING.replace_all(value, "")
+        .trim_matches(|c: char| c.is_whitespace() || "\"'“”«»‹›‘’".contains(c)).to_owned()
 }
 
-/// A name's words, case-folded, at least `min` letters or digits long, without the words that write a
-/// reference rather than name a work.
-fn filtered_word_tokens(value: &str, min: usize) -> impl Iterator<Item = String> + '_ {
-    value.split(|c: char| !c.is_alphanumeric())
-        .filter(move |word| word.chars().count() >= min)
-        .map(|word| word.case_fold().collect::<String>())
-        .filter(|word| !REFERENCE_WORDS.contains(&word.as_str()))
-}
-
-fn word_tokens(value: &str, min: usize) -> Vec<String> {
-    filtered_word_tokens(value, min).collect()
-}
-
-/// The words that write a reference (its signals, "supra", "note") rather than name a work.
-const REFERENCE_WORDS: [&str; 18] = ["see", "also", "but", "and", "the", "note", "supra", "ibid", "generally", "contra",
-    "compare", "with", "above", "voir", "aussi", "et", "of", "de"];
-
-/// The words a registered work is named by: its short form, names and text, without its publication facts but
-/// with their year, which tells editions apart ("Nadeau & Nadeau, 1971").
-fn work_words(entry: &ReferenceSource) -> &HashSet<String> {
-    entry.cached_work_words.get_or_init(|| {
-        let mut years = String::new();
-        let verbatim = PUBLICATION_FACTS.replace_all(&entry.verbatim, |facts: &regex::Captures| {
-            for word in facts[0].split(|c: char| !c.is_ascii_digit()).filter(|word| word.len() == 4) {
-                years.push(' ');
-                years.push_str(word);
-            }
-            " ".to_owned()
-        });
-        let mut out = HashSet::new();
-        for piece in entry.short_form.iter().map(String::as_str)
-            .chain(entry.names.iter().map(String::as_str))
-            .chain([char_prefix(&verbatim, 240), years.as_str()])
-        {
-            out.extend(filtered_word_tokens(piece, 1));
-        }
-        out
-    })
-}
-
-/// A name as names are compared: lower case, spaced once, without its quotation marks and outer brackets.
-fn name_key(value: &str) -> String {
-    crate::text::normalize_javascript_whitespace(ref_normalize(value).chars().filter(|c| !"\"'“”«»‹›‘’".contains(*c)).collect::<String>()
-        .trim_matches(|c: char| c.is_whitespace() || "[](),.;:".contains(c)))
-}
-
-/// Of a note's several works, the one the text names before the reference's note marker: the one whose short
-/// form it writes, else the one a distinctive word of whose name (a party's, a statute's) it writes and no other
-/// work's name holds. A bare supra's sentence speaks of its work by a party or the short form the note set.
-fn body_named(body: &str, pool: &[&ReferenceSource]) -> Option<(Target, &'static str)> {
-    let said = legal_text::folded_words(body);
-    let identified = pool.iter().copied().filter(|entry| entry.target.is_some()).collect::<Vec<_>>();
-    let short = identified.iter().copied().filter(|entry| {
-        let short = legal_text::folded_words(&clean_short_form(entry.short_form.as_deref().unwrap_or("")));
-        !short.is_empty() && said.windows(short.len()).any(|w| w == short.as_slice())
-    });
-    if let Some(target) = unique_identified(short) { return Some((target, "body_short_form")); }
-    let words = identified.iter().map(|entry| {
-        crate::format::distinctive_party_words(entry.names.first().unwrap_or(&entry.verbatim)).into_iter()
-            .filter(|word| word.chars().count() >= 4 && word.chars().all(char::is_alphabetic)).collect::<Vec<_>>()
-    }).collect::<Vec<_>>();
-    let named = identified.iter().enumerate().filter(|&(at, _)| words[at].iter().any(|word| said.contains(word)
-        && !words.iter().enumerate().any(|(other, theirs)| other != at && theirs.contains(word)))).map(|(_, entry)| *entry);
-    unique_identified(named).map(|target| (target, "body_name"))
-}
-
-/// The one identity entries name, entries with none aside.
-fn unique_identified<'a>(entries: impl IntoIterator<Item = &'a ReferenceSource>) -> Option<Target> {
-    unique_opt(entries.into_iter().filter_map(|entry| entry.target))
-}
-
-/// Whether two words are one letter apart (one added, dropped or changed), or, when `allow_swap`,
-/// have two neighbouring letters swapped ("Hyrniak", "Hryniak").
-fn edit_distance_one(left: &str, right: &str, allow_swap: bool) -> bool {
-    let (l, r): (Vec<_>, Vec<_>) = (left.chars().collect(), right.chars().collect());
-    if l == r || l.len().abs_diff(r.len()) > 1 { return false; }
-    let (mut i, mut j, mut edits) = (0, 0, 0);
-    while i < l.len() && j < r.len() {
-        if l[i] == r[j] { i += 1; j += 1; continue; }
-        edits += 1;
-        if edits > 1 { return false; }
-        if allow_swap && l.len() == r.len() && i + 1 < l.len() && l[i] == r[j + 1] && l[i + 1] == r[j] {
-            i += 2; j += 2;
-        } else {
-            i += usize::from(l.len() >= r.len());
-            j += usize::from(r.len() >= l.len());
-        }
-    }
-    edits + (l.len() - i) + (r.len() - j) <= 1
-}
-
-/// The words a lead-in writes before a name, which are no part of it ("In Lewis v. Bankole",
-/// "Both Professor Iacobucci", "C'est … dans Lavoie").
-fn lead_in(word: &str) -> bool {
-    crate::text::matches_ascii_ci(word.trim_matches(|c: char| !c.is_alphanumeric()), &[
-        "in", "dans", "both", "professor", "prof", "justice", "j", "dr", "mr", "ms", "mrs", "mme",
-        "m", "me", "chief", "lord", "lady", "sir", "madam", "honourable", "the", "la", "le", "les",
-        "see", "voir", "also", "aussi", "and", "et", "of", "de", "du", "des",
-    ])
-}
-
-/// The words a name joins its capitalized words with ("R v Oakes", "Re Ulrike Roth", "Procureur général du Québec").
-fn connector(word: &str) -> bool {
-    word == "à" || word == "À" || crate::text::matches_ascii_ci(word, &[
-        "v", "v.", "vs", "vs.", "c", "c.", "et", "&", "and", "de", "du", "des", "la", "le", "les",
-        "l'", "d'", "of", "the", "for", "re", "ex", "parte", "van", "von", "der", "den", "da", "di", "y", "en", "au", "aux", "sur", "on",
-    ])
-}
-
-/// The name that ends a lead-in ("This assertion stemmed from Sheehy's research, see Froc & Sheehy" ends with
-/// "Froc & Sheehy"): the capitalized words and their joiners last in it. None where the words are a title
-/// (written in quotation marks or after a colon), or where they are all the hint.
 fn tail_name(hint: &str) -> Option<String> {
     if hint.contains(['“', '”', '«', '»', '"', ':']) { return None; }
-    let words = hint.split_whitespace().collect::<Vec<_>>();
+    let lead_in = |w: &str| crate::text::matches_ascii_ci(
+        w.trim_matches(|c: char| !c.is_alphanumeric()), crate::text::word_list("short_form_lead_in"));
+    let conn = |w: &str| w == "à" || w == "À" || crate::text::matches_ascii_ci(w, crate::text::word_list("short_form_connector"));
+    let words: Vec<_> = hint.split_whitespace().collect();
     let mut start = words.len();
     while start > 0 {
-        let word = words[start - 1];
-        let first = word.trim_start_matches(|c: char| "([\"'“«".contains(c)).chars().next();
-        if first.is_some_and(|c| c.is_uppercase() || c.is_numeric()) || connector(word) { start -= 1; } else { break; }
+        let w = words[start - 1];
+        let first = w.trim_start_matches(|c: char| "([\"'“«".contains(c)).chars().next();
+        if first.is_some_and(|c| c.is_uppercase() || c.is_numeric()) || conn(w) { start -= 1; } else { break; }
     }
     if start == 0 || start == words.len() { return None; }
     let mut tail = &words[start..];
-    while tail.first().is_some_and(|word| lead_in(word) || connector(word)) { tail = &tail[1..]; }
+    while tail.first().is_some_and(|w| lead_in(w) || conn(w)) { tail = &tail[1..]; }
     (!tail.is_empty()).then(|| tail.join(" ").trim_matches([',', ';', ':', '.', ' ']).to_owned())
-        .filter(|tail| !tail.is_empty() && tail.as_str() != hint)
+        .filter(|t| !t.is_empty() && t.as_str() != hint)
 }
 
-/// The words of a reference's own clause before it: after the last semicolon, or within a parenthesis still open
-/// before it ("R v Hoy, 2010 ABQB 575 (citing M(A), supra …"; "Brown (SCC), supra" keeps its closed one), without the
-/// signals that open it and the quotation marks around it.
 fn clause_name(prior: &str) -> String {
     let (mut start, mut open) = (0, Vec::new());
     for (at, c) in prior.char_indices() {
@@ -970,95 +450,64 @@ fn clause_name(prior: &str) -> String {
     crate::text::normalize_javascript_whitespace(rest.trim_matches(|c: char| c.is_whitespace() || ",;:.[{]}\"'“”«»‹›".contains(c)))
 }
 
-/// The names an ibid written after another citation in its note is given ("…; Tham, “Anti-Assignment Clauses”, ibid
-/// at 290", "noted in J.J., ibid"): its clause's words and the name a lead-in ends with, where they run up to it or to
-/// a comma before it. None where a colon, closing quote, bracket, or prose sentence break precedes the ibid.
 pub(crate) fn ibid_names(prior: &str) -> Vec<String> {
-    let signal_only = prior.rsplit_once(',').is_some_and(|(_, cue)| {
-        !cue.trim().is_empty() && strip_signals(cue).trim().is_empty()
-    });
+    let signal_only = prior.rsplit_once(',').is_some_and(|(_, c)| !c.trim().is_empty() && strip_signals(c).trim().is_empty());
     let prior = prior.trim_end();
     if signal_only || prior.is_empty()
         || prior.ends_with([':', '(', '[', '.', ';', '"', '”', '’', '\'', ')', ']', '?', '!'])
         || has_prose_sentence_break(prior)
-    {
-        return Vec::new();
-    }
+    { return Vec::new(); }
     clause_names(prior, None)
 }
 
 fn has_prose_sentence_break(prior: &str) -> bool {
     if prior.trim_start().starts_with('.')
-        || [".” ", ".”", "?” ", "! ”", "?\""].iter().any(|mark| prior.contains(mark))
+        || [".” ", ".”", "?” ", "! ”", "?\""].iter().any(|m| prior.contains(m))
         || (prior.contains(['”', '"', '»'])
-            && prior.rsplit(['”', '"', '»']).next().is_some_and(|after| after.chars().any(char::is_alphabetic)))
-    {
-        return true;
-    }
-    prior.match_indices(". ").any(|(at, _)| {
-        prior.as_bytes().get(at + 2).is_some()
+            && prior.rsplit(['”', '"', '»']).next().is_some_and(|a| a.chars().any(char::is_alphabetic)))
+    { return true; }
+    prior.match_indices('.').any(|(at, _)| {
+        prior[at + 1..].chars().next().is_some_and(|c| matches!(c, ' ' | '\n' | '\r' | '\t' | '\u{00a0}'))
             && prior[..at].rsplit(|c: char| !c.is_alphabetic()).next().is_some_and(|w| w.chars().count() >= 3)
     })
 }
 
-/// A reference's clause words before it ([`clause_name`]), then `reader`'s name, then the name a lead-in ends with, each once.
 fn clause_names(prior: &str, reader: Option<String>) -> Vec<String> {
     let mut hint = clause_name(prior);
-    // Letter-spaced small caps can be the whole name, "L e e" or
-    // "G r a y, O p e n B o o k s". Preserve the original citation span.
-    if hint.starts_with(char::is_uppercase) && hint.len() >= 5
-        && hint.split(' ').all(|w| w.trim_end_matches(',').len() == 1)
+    if hint.starts_with(char::is_uppercase) && hint.len() >= 5 && hint.split(' ').all(|w| w.trim_end_matches(',').len() == 1)
         && hint.bytes().filter(u8::is_ascii_lowercase).take(2).count() == 2
     {
         let mut name = String::with_capacity(hint.len());
-        for word in hint.split(' ') {
-            if !name.is_empty() && word.starts_with(char::is_uppercase) { name.push(' '); }
-            name.push_str(word);
+        for w in hint.split(' ') {
+            if !name.is_empty() && w.starts_with(char::is_uppercase) { name.push(' '); }
+            name.push_str(w);
         }
         hint = name;
     }
     let tail = tail_name(&hint);
-    [Some(hint), reader, tail].into_iter().flatten().filter(|name| !name.is_empty())
-        .fold(Vec::new(), |mut names, name| { if !names.contains(&name) { names.push(name); } names })
+    let mut names = Vec::new();
+    for n in [Some(hint), reader, tail].into_iter().flatten() {
+        if !n.is_empty() && !names.contains(&n) { names.push(n); }
+    }
+    names
 }
 
-/// A supra's names as a reader reads them: the words of its own clause
-/// before it, without the signals that open it and the quotation marks around it, and the name that ends
-/// them where they lead in to one. None where the supra opens its own sentence ("… flawed.” Supra note 58").
 pub(crate) fn reading_hints(text: &str) -> Vec<String> {
-    let Some(found) = SUPRA.find(text) else { return Vec::new(); };
-    // A parenthesis the supra opens ("(supra note 6 at 679)") names nothing.
-    let prior = text[..found.start()].trim_end().trim_end_matches(['(', '[']).trim_end();
-    let opens = text[found.start()..].starts_with(|c: char| c.is_uppercase());
-    if prior.is_empty() || (opens && prior.ends_with(['.', '!', '?', '”', '"', ')', ']', '’', '»'])) {
-        return Vec::new();
+    if let Some((f, reader)) = SUPRA.find(text).map(|f| (f, supra_hint(text, true))) {
+        let prior = text[..f.start()].trim_end().trim_end_matches(['(', '[']).trim_end();
+        let opens = text[f.start()..].starts_with(|c: char| c.is_uppercase());
+        if !prior.is_empty() && !(opens && prior.ends_with(['.', '!', '?', '”', '"', ')', ']', '’', '»'])) {
+            return clause_names(prior, Some(if reader.is_empty() { fallback_hint(text) } else { reader }));
+        }
     }
-    let reader = supra_hint(text, true);
-    clause_names(prior, Some(if reader.is_empty() { fallback_hint(text) } else { reader }))
-}
-
-/// A supra read by the registry's name tiers ([`Matching`]): each of the names [`reading_hints`] reads in turn, the
-/// first that names a work winning; a bare supra read by its note alone. `number` is the note it writes.
-pub(crate) fn resolve_supra(text: &str, number: Option<u64>, registry: &[&ReferenceSource], sequence: Option<u32>,
-    rules: &Matching) -> (Option<Target>, &'static str) {
-    let hints = reading_hints(text);
-    if hints.is_empty() { return resolve_hint_filtered(number, "", registry, sequence, rules, |_| true); }
-    let mut first = None;
-    for hint in &hints {
-        let result = resolve_hint_filtered(number, hint, registry, sequence, rules, |_| true);
-        if result.0.is_some() { return result; }
-        first.get_or_insert(result);
-    }
-    first.expect("a hint")
+    Vec::new()
 }
 
 /// Build the `legal-grammar` automata this module relies on now (`crate::warm`).
 pub(crate) fn warm() {
     crate::warm_statics!(
-        EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS,
-        AUTHOR_TOKEN, HINT, REGISTRY_NOTE,
-        BRACKET_SKIP, SUPRA, SUPRA_HINT_START, SUPRA_HINT_ANY,
-        IBID_HINT, BARE_PROVISION, HEREINAFTER, ANCHOR_PARAGRAPH, ANCHOR_PROVISION, ANCHOR_SCOPE,
-        IBID, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING
+        EXPLICIT_SKIP, EXPLICIT, CASE_CITE, ACT, PARTIES, REFERENCE, AUTHORS, AUTHOR_TOKEN, HINT, REGISTRY_NOTE,
+        BRACKET_SKIP, SUPRA, SUPRA_HINT_START, SUPRA_HINT_ANY, BARE_PROVISION, HEREINAFTER, ANCHOR_PARAGRAPH,
+        ANCHOR_PROVISION, ANCHOR_SCOPE, IBID, READING_SIGNAL, PUBLICATION_FACTS, SHORT_FORM_WORDING,
     );
 }

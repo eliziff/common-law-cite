@@ -1,0 +1,735 @@
+{
+  "pinpoints": [
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          null
+        ]
+      ],
+      "en",
+      "at para 12"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          "14"
+        ]
+      ],
+      "en",
+      "at paras 12-14"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "20",
+          null
+        ],
+        [
+          "23",
+          null
+        ],
+        [
+          "25",
+          null
+        ]
+      ],
+      "en",
+      "at paras 20, 23, 25"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          null
+        ],
+        [
+          "13",
+          null
+        ],
+        [
+          "14",
+          null
+        ],
+        [
+          "20",
+          null
+        ]
+      ],
+      "en",
+      "at paras 12-14, 20"
+    ],
+    [
+      "Page",
+      [
+        [
+          "353",
+          null
+        ]
+      ],
+      "en",
+      "at 353"
+    ],
+    [
+      "Page",
+      [
+        [
+          "553",
+          null
+        ],
+        [
+          "559",
+          null
+        ]
+      ],
+      "en",
+      "at 553, 559"
+    ],
+    [
+      "Page",
+      [
+        [
+          "553",
+          "559"
+        ]
+      ],
+      "en",
+      "at 553-559"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7",
+          null
+        ]
+      ],
+      "en",
+      "s 7"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7(2)",
+          null
+        ]
+      ],
+      "en",
+      "s 7(2)"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7(2)",
+          null
+        ],
+        [
+          "7(3)",
+          null
+        ],
+        [
+          "7(4)",
+          null
+        ]
+      ],
+      "en",
+      "ss 7(2)-(4)"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7(2)",
+          "7(4)"
+        ]
+      ],
+      "en",
+      "ss 7(2)-(4)"
+    ],
+    [
+      "Section",
+      [
+        [
+          "20(a)",
+          null
+        ],
+        [
+          "20(b)(i)",
+          null
+        ]
+      ],
+      "en",
+      "ss 20(a), (b)(i)"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7",
+          null
+        ],
+        [
+          "9",
+          null
+        ]
+      ],
+      "en",
+      "ss 7, 9"
+    ],
+    [
+      "Section",
+      [
+        [
+          "8(1)(a)",
+          null
+        ],
+        [
+          "8(1)(b)",
+          null
+        ],
+        [
+          "8(1)(c)",
+          null
+        ]
+      ],
+      "en",
+      "ss 8(1)(a)-(c)"
+    ],
+    [
+      "Section",
+      [
+        [
+          "2.1",
+          null
+        ],
+        [
+          "2.2",
+          null
+        ]
+      ],
+      "en",
+      "ss 2.1-2.2"
+    ],
+    [
+      "Section",
+      [
+        [
+          "2.1",
+          null
+        ],
+        [
+          "3.1",
+          null
+        ]
+      ],
+      "en",
+      "ss 2.1, 3.1"
+    ],
+    [
+      "Section",
+      [
+        [
+          "5(a)(ii)",
+          null
+        ],
+        [
+          "5(a)(iii)",
+          null
+        ]
+      ],
+      "en",
+      "ss 5(a)(ii)-(iii)"
+    ],
+    [
+      "Rule",
+      [
+        [
+          "3",
+          null
+        ]
+      ],
+      "en",
+      "r 3"
+    ],
+    [
+      "Rule",
+      [
+        [
+          "3",
+          null
+        ],
+        [
+          "4",
+          null
+        ]
+      ],
+      "en",
+      "rr 3-4"
+    ],
+    [
+      "Article",
+      [
+        [
+          "1457",
+          null
+        ]
+      ],
+      "en",
+      "art 1457"
+    ],
+    [
+      "Article",
+      [
+        [
+          "1457",
+          null
+        ],
+        [
+          "1458",
+          null
+        ]
+      ],
+      "en",
+      "arts 1457-1458"
+    ],
+    [
+      "Footnote",
+      [
+        [
+          "4",
+          null
+        ]
+      ],
+      "en",
+      "n 4"
+    ],
+    [
+      "Footnote",
+      [
+        [
+          "4",
+          null
+        ],
+        [
+          "7",
+          null
+        ]
+      ],
+      "en",
+      "nn 4, 7"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          null
+        ]
+      ],
+      "fr",
+      "au para 12"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          "14"
+        ]
+      ],
+      "fr",
+      "aux paras 12-14"
+    ],
+    [
+      "Page",
+      [
+        [
+          "353",
+          null
+        ]
+      ],
+      "fr",
+      "à la p 353"
+    ],
+    [
+      "Page",
+      [
+        [
+          "353",
+          null
+        ],
+        [
+          "359",
+          null
+        ]
+      ],
+      "fr",
+      "aux pp 353, 359"
+    ],
+    [
+      "Article",
+      [
+        [
+          "1457",
+          null
+        ]
+      ],
+      "fr",
+      "art 1457"
+    ],
+    [
+      "Section",
+      [
+        [
+          "7(2)",
+          null
+        ]
+      ],
+      "fr",
+      "art 7(2)"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          "14"
+        ]
+      ],
+      "–",
+      "at paras 12–14"
+    ]
+  ],
+  "case_names": [
+    [
+      "R. v. Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "Regina v. Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "The Queen v. Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "Her Majesty the Queen v. Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "Rex v Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "R v Jordan",
+      "en",
+      "R v Jordan"
+    ],
+    [
+      "Sa Majesté la Reine c. Jordan",
+      "fr",
+      "R c Jordan"
+    ],
+    [
+      "R. v. Jordan",
+      "fr",
+      "R c Jordan"
+    ],
+    [
+      "Attorney General of Canada v. Bedford",
+      "en",
+      "Canada (AG) v Bedford"
+    ],
+    [
+      "Canada (Attorney General) v. Bedford",
+      "en",
+      "Canada (AG) v Bedford"
+    ],
+    [
+      "Canada (Attorney General) v. Bedford",
+      "fr",
+      "Canada (PG) c Bedford"
+    ],
+    [
+      "Procureur général du Québec c. Smith",
+      "fr",
+      "Québec (PG) c Smith"
+    ],
+    [
+      "Hunter v. Southam Inc.",
+      "en",
+      "Hunter v Southam Inc"
+    ],
+    [
+      "R. v. D.B.",
+      "en",
+      "R v DB"
+    ],
+    [
+      "Smith v. Jones Ltd. et al.",
+      "en",
+      "Smith v Jones Ltd"
+    ],
+    [
+      "R. v. J. (J.T.)",
+      "en",
+      "R v J (JT)"
+    ],
+    [
+      "Smith vs. Jones",
+      "en",
+      "Smith v Jones"
+    ],
+    [
+      "Eurig Estate, Re",
+      "en",
+      "Re Eurig Estate"
+    ],
+    [
+      "Eurig Estate (Re)",
+      "en",
+      "Re Eurig Estate"
+    ],
+    [
+      "In re Smith",
+      "en",
+      "Re Smith"
+    ],
+    [
+      "Reference re Secession of Quebec",
+      "en",
+      "Reference re Secession of Quebec"
+    ],
+    [
+      "R. v. Jordan (S.C.C.)",
+      "en",
+      "R v Jordan"
+    ]
+  ],
+  "normalize": [
+    [
+      "[1964] S.C.R. 642",
+      "[1964] SCR 642"
+    ],
+    [
+      "26 D.L.R. (4th) 200",
+      "26 DLR (4th) 200"
+    ],
+    [
+      "2004 CanLII 12345 (CanLII)",
+      "2004 CanLII 12345"
+    ],
+    [
+      "R.S.C. 1985, c. C-46",
+      "RSC 1985, c C-46"
+    ],
+    [
+      "2016 SCC 27",
+      "2016 SCC 27"
+    ]
+  ],
+  "full_extracted": [
+    [
+      "2019 CarswellOnt 123",
+      "2019 CarswellOnt 123 (WL Can)"
+    ],
+    [
+      "[2019] O.J. No. 45",
+      "[2019] OJ No 45 (QL)"
+    ],
+    [
+      "2016 SCC 27",
+      "2016 SCC 27"
+    ]
+  ],
+  "collapse": [
+    [
+      [
+        "5",
+        "5",
+        "6",
+        "9"
+      ],
+      "5-6, 9"
+    ],
+    [
+      [
+        " 12 ",
+        ""
+      ],
+      "12"
+    ],
+    [
+      [
+        "xii",
+        "xiii"
+      ],
+      "xii, xiii"
+    ]
+  ],
+  "attach": [
+    [
+      "R v Jordan, 2016 SCC 27",
+      "at para 5",
+      "R v Jordan, 2016 SCC 27 at para 5"
+    ],
+    [
+      "Criminal Code, RSC 1985, c C-46",
+      "s 7",
+      "Criminal Code, RSC 1985, c C-46, s 7"
+    ],
+    [
+      "X",
+      "",
+      "X"
+    ]
+  ],
+  "ibid": [
+    [
+      null,
+      "Ibid"
+    ],
+    [
+      "at para 5",
+      "Ibid at para 5"
+    ],
+    [
+      "au para 5",
+      "Ibid au para 5"
+    ],
+    [
+      "s 7",
+      "Ibid, s 7"
+    ]
+  ],
+  "supra": [
+    [
+      "Jordan",
+      4,
+      null,
+      "Jordan, supra note 4"
+    ],
+    [
+      "Jordan",
+      4,
+      "at para 5",
+      "Jordan, supra note 4 at para 5"
+    ],
+    [
+      "Charter",
+      2,
+      "s 7",
+      "Charter, supra note 2, s 7"
+    ]
+  ],
+  "guide_pinpoints": [
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          "14"
+        ]
+      ],
+      "oscola",
+      "[12]-[14]"
+    ],
+    [
+      "Page",
+      [
+        [
+          "580",
+          null
+        ]
+      ],
+      "oscola",
+      "580"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          null
+        ]
+      ],
+      "nzlsg",
+      "at [12]"
+    ],
+    [
+      "Paragraph",
+      [
+        [
+          "12",
+          "14"
+        ]
+      ],
+      "bluebook",
+      "¶¶ 12-14"
+    ],
+    [
+      "Section",
+      [
+        [
+          "1983",
+          null
+        ]
+      ],
+      "bluebook",
+      "§ 1983"
+    ]
+  ],
+  "ibid_in": [
+    [
+      "[5]",
+      "oscola",
+      "ibid [5]"
+    ],
+    [
+      "[5]",
+      "aglc",
+      "Ibid [5]"
+    ],
+    [
+      "at 153",
+      "bluebook",
+      "Id. at 153"
+    ]
+  ],
+  "supra_in": [
+    [
+      "Jordan",
+      4,
+      "[5]",
+      "oscola",
+      "Jordan (n 4) [5]"
+    ],
+    [
+      "Jordan",
+      4,
+      "at [5]",
+      "nzlsg",
+      "Jordan, above n 4 at [5]"
+    ],
+    [
+      "Jordan",
+      4,
+      "at 353",
+      "bluebook",
+      "Jordan, supra note 4, at 353"
+    ]
+  ]
+}

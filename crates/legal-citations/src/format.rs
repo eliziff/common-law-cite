@@ -1,59 +1,24 @@
-//! Render citations, pinpoints and short forms in McGill style (Canadian Guide
-//! to Uniform Legal Citation, 10th ed), English and French.
-//!
-//! What the apps rely on, in one place:
-//!
-//! * Pinpoints ([`pinpoint`], [`pinpoints`]): `at para 12`, `at paras 12-14`,
-//!   `at paras 20, 23, 25`, `at 353`, `at 553, 559`, `s 7(2)`, `ss 7(2)-(4)`,
-//!   `r 3`, `art 1457`, `n 4`. Pages are `at 353`, never `at p 353`.
-//!   Consecutive locators collapse into ranges and a range or list states a
-//!   shared section number once. French:
-//!   `au para 12`, `aux paras 12-14`, `à la p 353`, `aux pp 353, 359`,
-//!   `art 7(2)` for a section.
-//! * Back references: [`ibid`] (`Ibid`, `Ibid at para 5`, `Ibid, s 7`) and
-//!   [`supra`] (`Jordan, supra note 4 at para 5`).
-//! * Styles of cause ([`case_name`], [`party`]): the Crown is `R`, the
-//!   Attorney General is `(AG)` (`(PG)` in French), abbreviations lose their
-//!   periods, `X, Re` is `Re X`, French uses `c` for `v`.
-//! * Core citations ([`normalize_citation`], [`database_citation`]),
-//!   whole first references ([`full`]) and journal articles ([`article`]).
-//! * Tables of authorities: [`short_label`], [`toa_sort_key`], [`heading`]
-//!   and the Word `TA \c` category ([`ta_category`]).
+//! Render citations, pinpoints, short forms, and case names in McGill and other guide styles (EN/FR).
 
 use crate::model::{Authority, Citation, Format, Pinpoint, PinpointKind};
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// Output language.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub enum Language {
-    #[default]
-    En,
-    Fr,
-}
+pub enum Language { #[default] En, Fr }
 
-/// Rendering options.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Style {
     pub language: Language,
-    /// Joins range endpoints: `-` by default, or `\u{2013}` for an en dash.
+    /// Range endpoint joiner: `-` (default) or `\u{2013}`.
     pub range_dash: &'static str,
     pub guide: crate::CitationStyle,
 }
 
 impl Default for Style {
-    fn default() -> Self {
-        Self {
-            language: Language::En,
-            range_dash: "-",
-            guide: crate::CitationStyle::Mcgill,
-        }
-    }
+    fn default() -> Self { Self { language: Language::En, range_dash: "-", guide: crate::CitationStyle::Mcgill } }
 }
 
-
-// ---------------------------------------------------------------------------
-// Locators
 
 pub(crate) struct Locator {
     pub(crate) root: String,
@@ -61,115 +26,69 @@ pub(crate) struct Locator {
     pub(crate) suffixes: Vec<String>,
 }
 
-/// `7(2)(a)` → root `7`, suffixes `2`, `a`. Page and paragraph numbers are
-/// roots without suffixes; `xii` does not parse.
+/// Parse `7(2)(a)` into root `7` and suffixes `["2", "a"]`; roman numerals return `None`.
 pub(crate) fn parse_locator(value: &str) -> Option<Locator> {
     let raw = crate::text::normalize_javascript_whitespace(value);
-    let root_end = raw
-        .char_indices()
-        .find(|&(position, character)| {
-            !(character.is_ascii_digit()
-                || (character == '.'
-                    && position > 0
-                    && raw[position + 1..].starts_with(|next: char| next.is_ascii_digit())))
-        })
-        .map_or(raw.len(), |(position, _)| position);
+    let root_end = raw.char_indices().find(|&(pos, ch)| !(ch.is_ascii_digit()
+        || (ch == '.' && pos > 0 && raw[pos + 1..].starts_with(|n: char| n.is_ascii_digit()))))
+        .map_or(raw.len(), |(pos, _)| pos);
     let root = &raw[..root_end];
-    if root.is_empty() || !root.starts_with(|character: char| character.is_ascii_digit()) {
-        return None;
-    }
+    if root.is_empty() || !root.starts_with(|c: char| c.is_ascii_digit()) { return None; }
     let mut suffixes = Vec::new();
     let mut tail = &raw[root_end..];
     while !tail.is_empty() {
         let inner = tail.strip_prefix('(')?;
         let close = inner.find(')')?;
-        if close == 0 || inner[..close].contains('(') {
-            return None;
-        }
+        if close == 0 || inner[..close].contains('(') { return None; }
         suffixes.push(inner[..close].to_owned());
         tail = &inner[close + 1..];
     }
-    Some(Locator {
-        root: root.to_owned(),
-        root_parts: root.split('.').map(|part| part.parse().unwrap_or(0)).collect(),
-        suffixes,
-    })
+    Some(Locator { root: root.to_owned(), root_parts: root.split('.').map(|p| p.parse().unwrap_or(0)).collect(), suffixes })
 }
 
 fn roman_number(value: &str) -> Option<u32> {
     let lower = value.to_lowercase();
-    if lower.is_empty() || !lower.chars().all(|character| "ivxlc".contains(character)) {
-        return None;
-    }
-    let digit = |character: char| match character {
-        'i' => 1,
-        'v' => 5,
-        'x' => 10,
-        'l' => 50,
-        _ => 100,
-    };
-    let characters = lower.chars().collect::<Vec<_>>();
-    let mut total: i64 = 0;
-    for (position, &character) in characters.iter().enumerate() {
-        let current = digit(character);
-        let next = characters.get(position + 1).map_or(0, |&next| digit(next));
-        total += if current < next { -current } else { current };
-    }
+    if lower.is_empty() || !lower.bytes().all(|b| b"ivxlc".contains(&b)) { return None; }
+    let digit = |b: u8| match b { b'i' => 1i64, b'v' => 5, b'x' => 10, b'l' => 50, _ => 100 };
+    let bytes = lower.as_bytes();
+    let total: i64 = bytes.iter().enumerate().map(|(i, &b)| {
+        let cur = digit(b);
+        if bytes.get(i + 1).is_some_and(|&n| cur < digit(n)) { -cur } else { cur }
+    }).sum();
     u32::try_from(total).ok()
 }
 
 fn alphabet_number(value: &str) -> Option<u32> {
     let lower = value.to_lowercase();
-    if lower.is_empty() || !lower.chars().all(|character| character.is_ascii_lowercase()) {
-        return None;
-    }
-    lower
-        .bytes()
-        .try_fold(0u32, |total, byte| total.checked_mul(26)?.checked_add(u32::from(byte - b'a' + 1)))
+    if lower.is_empty() || !lower.bytes().all(|b| b.is_ascii_lowercase()) { return None; }
+    lower.bytes().try_fold(0u32, |total, b| total.checked_mul(26)?.checked_add(u32::from(b - b'a' + 1)))
 }
 
 fn consecutive_atomic(left: &str, right: &str) -> bool {
-    if let (Ok(left), Ok(right)) = (left.parse::<u64>(), right.parse::<u64>()) {
-        return right == left + 1;
+    if let (Ok(l), Ok(r)) = (left.parse::<u64>(), right.parse::<u64>()) { return r == l + 1; }
+    if let (Some(l), Some(r)) = (roman_number(left), roman_number(right)) {
+        if left.len() > 1 || right.len() > 1 { return r == l + 1; }
     }
-    let both_roman = roman_number(left).is_some() && roman_number(right).is_some();
-    if both_roman && (left.len() > 1 || right.len() > 1) {
-        return roman_number(right) == roman_number(left).map(|value| value + 1);
-    }
-    match (alphabet_number(left), alphabet_number(right)) {
-        (Some(left), Some(right)) => right == left + 1,
-        _ => false,
-    }
+    matches!((alphabet_number(left), alphabet_number(right)), (Some(l), Some(r)) if r == l + 1)
 }
 
 fn is_consecutive(left: &str, right: &str) -> bool {
-    let (Some(left), Some(right)) = (parse_locator(left), parse_locator(right)) else {
-        return false;
-    };
+    let (Some(left), Some(right)) = (parse_locator(left), parse_locator(right)) else { return false };
     if left.suffixes.is_empty() && right.suffixes.is_empty() {
-        if left.root_parts.len() != right.root_parts.len() {
-            return false;
-        }
-        let prefix = left.root_parts.len() - 1;
-        return left.root_parts[..prefix] == right.root_parts[..prefix]
-            && right.root_parts[prefix] == left.root_parts[prefix] + 1;
+        let n = left.root_parts.len();
+        return n == right.root_parts.len() && left.root_parts[..n - 1] == right.root_parts[..n - 1]
+            && right.root_parts[n - 1] == left.root_parts[n - 1] + 1;
     }
-    if left.root != right.root || left.suffixes.len() != right.suffixes.len() {
-        return false;
-    }
-    let prefix = left.suffixes.len() - 1;
-    left.suffixes[..prefix] == right.suffixes[..prefix]
-        && consecutive_atomic(&left.suffixes[prefix], &right.suffixes[prefix])
+    let n = left.suffixes.len();
+    left.root == right.root && n == right.suffixes.len() && left.suffixes[..n - 1] == right.suffixes[..n - 1]
+        && consecutive_atomic(&left.suffixes[n - 1], &right.suffixes[n - 1])
 }
 
 /// The end of a range with the shared root dropped: `7(2)`..`7(4)` → `(4)`.
 fn shortened_range_end(left: &str, right: &str) -> String {
-    let (Some(parsed_left), Some(parsed_right)) = (parse_locator(left), parse_locator(right)) else {
-        return right.to_owned();
-    };
-    if parsed_left.root != parsed_right.root || parsed_right.suffixes.is_empty() {
-        return right.to_owned();
-    }
+    let (Some(parsed_left), Some(parsed_right)) = (parse_locator(left), parse_locator(right))
+        else { return right.to_owned() };
+    if parsed_left.root != parsed_right.root || parsed_right.suffixes.is_empty() { return right.to_owned(); }
     let prefix = parsed_right.suffixes.len() - 1;
     if parsed_left.suffixes.len() < prefix || parsed_left.suffixes[..prefix] != parsed_right.suffixes[..prefix] {
         return right.to_owned();
@@ -180,19 +99,15 @@ fn shortened_range_end(left: &str, right: &str) -> String {
 /// A list states a shared section number once: `20(a), (b)(i)`.
 fn shared_root_display(previous: &str, locator: &str) -> String {
     match (parse_locator(previous), parse_locator(locator)) {
-        (Some(left), Some(right))
-            if !left.suffixes.is_empty() && !right.suffixes.is_empty() && left.root == right.root =>
-        {
-            locator.trim()[right.root.len()..].to_owned()
+        (Some(l), Some(r)) if !l.suffixes.is_empty() && !r.suffixes.is_empty() && l.root == r.root => {
+            locator.trim()[r.root.len()..].to_owned()
         }
         _ => locator.to_owned(),
     }
 }
 
 
-/// Collapse locators into McGill ranges and lists: `12, 13, 14, 20` →
-/// `12-14, 20`; `7(2), 7(3), 7(4)` → `7(2)-(4)`. Each `(first, last)` item
-/// is a single locator (`last` = `None`) or an explicit range.
+/// Collapse locators into ranges/lists (`12, 13, 14` -> `12-14`; `7(2), 7(3)` -> `7(2)-(3)`).
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
@@ -215,8 +130,7 @@ fn locator_groups(items: &[(String, String)]) -> Vec<LocatorGroup> {
         groups.push(LocatorGroup {
             start, end, first: first.clone(), last: last.clone(),
             first_display: if start > 0 { shared_root_display(&items[start - 1].1, first) } else { first.clone() },
-            last_display: if first != last { shortened_range_end(first, last) } else { last.clone() },
-        });
+            last_display: if first != last { shortened_range_end(first, last) } else { last.clone() }});
         start = end + 1;
     }
     groups
@@ -249,7 +163,7 @@ fn prefix(kind: PinpointKind, plural: bool, style: Style) -> &'static str {
     use crate::CitationStyle::*;
     use PinpointKind::*;
     if style.language == Language::En {
-        match (style.guide, kind, plural) {
+        return match (style.guide, kind, plural) {
             (Oscola | Aglc, Paragraph | Page, _) => "",
             (Nzlsg, Paragraph, _) => "at ",
             (Bluebook, Paragraph, false) => "¶ ",
@@ -257,86 +171,57 @@ fn prefix(kind: PinpointKind, plural: bool, style: Style) -> &'static str {
             (Bluebook, Section | Subsection, false) => "§ ",
             (Bluebook, Section | Subsection, true) => "§§ ",
             _ => prefix_mcgill(kind, plural, style.language),
-        }
-    } else {
-        prefix_mcgill(kind, plural, style.language)
+        };
     }
+    prefix_mcgill(kind, plural, style.language)
 }
 
 fn prefix_mcgill(kind: PinpointKind, plural: bool, language: Language) -> &'static str {
     use PinpointKind::*;
+    use Language::{En, Fr};
     let (sg, pl) = match (language, kind) {
-        (Language::En, Paragraph) => ("at para ", "at paras "),
-        (Language::En, Page) => ("at ", "at "),
-        (Language::En, Section | Subsection) => ("s ", "ss "),
-        (Language::Fr, Paragraph) => ("au para ", "aux paras "),
-        (Language::Fr, Page) => ("\u{e0} la p ", "aux pp "),
-        (Language::Fr, Section | Subsection | Article) | (Language::En, Article) => ("art ", "arts "),
-        (_, Rule) => ("r ", "rr "),
-        (Language::En, Schedule) => ("Schedule ", "Schedules "),
-        (Language::Fr, Schedule) => ("annexe ", "annexes "),
-        (_, Footnote) => ("n ", "nn "),
-        (Language::En, Clause) => ("cl ", "cls "),
-        (Language::Fr, Clause) => ("al ", "als "),
-        (Language::En, Part) => ("pt ", "pts "),
-        (Language::Fr, Part) => ("partie ", "parties "),
-        (_, Chapter) => ("ch ", "ch "),
-        (_, Division) => ("div ", "div "),
-        (Language::En, Order) => ("O ", "O "),
-        (Language::Fr, Order) => ("ord ", "ord "),
-        (Language::En, Regulation) => ("reg ", "regs "),
-        (Language::Fr, Regulation) => ("r\u{e8}gl ", "r\u{e8}gl "),
-        (Language::En, Item) => ("item ", "items "),
-        (Language::Fr, Item) => ("point ", "points "),
-        (_, Preamble) => ("", ""),
-        (Language::En, Recital) => ("recital ", "recitals "),
-        (Language::Fr, Recital) => ("consid\u{e9}rant ", "consid\u{e9}rants "),
+        (En, Paragraph) => ("at para ", "at paras "), (En, Page) => ("at ", "at "),
+        (En, Section | Subsection) => ("s ", "ss "), (Fr, Paragraph) => ("au para ", "aux paras "),
+        (Fr, Page) => ("\u{e0} la p ", "aux pp "), (Fr, Section | Subsection | Article) | (En, Article) => ("art ", "arts "),
+        (_, Rule) => ("r ", "rr "), (En, Schedule) => ("Schedule ", "Schedules "), (Fr, Schedule) => ("annexe ", "annexes "),
+        (_, Footnote) => ("n ", "nn "), (En, Clause) => ("cl ", "cls "), (Fr, Clause) => ("al ", "als "),
+        (En, Part) => ("pt ", "pts "), (Fr, Part) => ("partie ", "parties "), (_, Chapter) => ("ch ", "ch "),
+        (_, Division) => ("div ", "div "), (En, Order) => ("O ", "O "), (Fr, Order) => ("ord ", "ord "),
+        (En, Regulation) => ("reg ", "regs "), (Fr, Regulation) => ("r\u{e8}gl ", "r\u{e8}gl "),
+        (En, Item) => ("item ", "items "), (Fr, Item) => ("point ", "points "), (_, Preamble) => ("", ""),
+        (En, Recital) => ("recital ", "recitals "), (Fr, Recital) => ("consid\u{e9}rant ", "consid\u{e9}rants "),
     };
     if plural { pl } else { sg }
 }
 
-/// The label for locators of one kind: `pinpoint(Paragraph, &[("12", Some("14"))])`
-/// → `at paras 12-14`. Empty when nothing is left after trimming.
+/// Formatted label for locators of one kind (e.g. `at paras 12-14`).
 pub fn pinpoint(kind: PinpointKind, items: &[(&str, Option<&str>)], style: Style) -> String {
     let normalized = normalized_items(items);
-    if normalized.is_empty() {
-        return String::new();
-    }
+    if normalized.is_empty() { return String::new(); }
     let bracketed = kind == PinpointKind::Paragraph
         && matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc | crate::CitationStyle::Nzlsg);
     let collapsed = display_groups(&locator_groups(&normalized), style.range_dash, bracketed);
-    let plural = normalized.len() > 1 || normalized.iter().any(|(first, last)| first != last);
+    let plural = normalized.len() > 1 || normalized.iter().any(|(f, l)| f != l);
     format!("{}{collapsed}", prefix(kind, plural, style))
 }
 
-/// Labels for a citation's pinpoints, one label per run of the same kind,
-/// joined by `, ` (`at para 12`, `s 7(2)`).
+/// Labels for a citation's pinpoints, one per consecutive kind run, joined by `, `.
 pub fn pinpoints(pins: &[Pinpoint], style: Style) -> String {
-    let mut labels: Vec<(PinpointKind, String)> = Vec::new();
-    let mut start = 0;
+    let (mut labels, mut start): (Vec<(PinpointKind, String)>, usize) = (Vec::new(), 0);
     while start < pins.len() {
         let kind = pins[start].kind;
-        let mut end = start + 1;
-        while end < pins.len() && pins[end].kind == kind {
-            end += 1;
-        }
-        let items = pins[start..end]
-            .iter()
-            .map(|pin| (pin.first.as_str(), pin.last.as_deref()))
-            .collect::<Vec<_>>();
+        let end = pins[start + 1..].iter().position(|p| p.kind != kind).map_or(pins.len(), |d| start + 1 + d);
+        let items: Vec<_> = pins[start..end].iter().map(|p| (p.first.as_str(), p.last.as_deref())).collect();
         let label = pinpoint(kind, &items, style);
-        if !label.is_empty() {
-            labels.push((kind, label));
-        }
+        if !label.is_empty() { labels.push((kind, label)); }
         start = end;
     }
     let mut joined = String::new();
-    for (index, (kind, label)) in labels.iter().enumerate() {
-        if index > 0 {
-            let space_join = matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc)
-                && labels[index - 1].0 == PinpointKind::Page
-                && *kind == PinpointKind::Paragraph;
-            joined.push_str(if space_join { " " } else { ", " });
+    for (i, (kind, label)) in labels.iter().enumerate() {
+        if i > 0 {
+            let space = matches!(style.guide, crate::CitationStyle::Oscola | crate::CitationStyle::Aglc)
+                && labels[i - 1].0 == PinpointKind::Page && *kind == PinpointKind::Paragraph;
+            joined.push_str(if space { " " } else { ", " });
         }
         joined.push_str(label);
     }
@@ -346,20 +231,10 @@ pub fn pinpoints(pins: &[Pinpoint], style: Style) -> String {
 /// Attach a pinpoint label to an authority: `X at para 5`, `X, s 7`.
 pub fn attach(authority: &str, label: &str) -> String {
     let label = label.trim();
-    if label.is_empty() {
-        return authority.to_owned();
-    }
-    if authority.trim().is_empty() {
-        return label.to_owned();
-    }
-    let connective = ["at ", "au ", "aux ", "\u{e0} la ", "["]
-        .iter()
-        .any(|prefix| label.starts_with(prefix));
-    if connective {
-        format!("{} {label}", authority.trim_end())
-    } else {
-        format!("{}, {label}", authority.trim_end())
-    }
+    if label.is_empty() { return authority.to_owned(); }
+    if authority.trim().is_empty() { return label.to_owned(); }
+    let sep = if ["at ", "au ", "aux ", "\u{e0} la ", "["].iter().any(|p| label.starts_with(p)) { " " } else { ", " };
+    format!("{}{sep}{label}", authority.trim_end())
 }
 
 fn attach_oscola(base: &str, label: &str) -> String {
@@ -368,25 +243,18 @@ fn attach_oscola(base: &str, label: &str) -> String {
     else { format!("{base}, {label}") }
 }
 
-/// `Ibid`, `Ibid at para 5`, `Ibid, s 7` (the same in French).
-pub fn ibid(pinpoint_label: Option<&str>) -> String {
-    ibid_in(pinpoint_label, Style::default())
-}
+pub fn ibid(pinpoint_label: Option<&str>) -> String { ibid_in(pinpoint_label, Style::default()) }
 
 pub fn ibid_in(pinpoint_label: Option<&str>, style: Style) -> String {
     use crate::CitationStyle::*;
     let label = pinpoint_label.unwrap_or_default().trim();
     match style.guide {
-        Oscola | Aglc => attach_oscola(if style.guide == Oscola { "ibid" } else { "Ibid" }, label),
-        Bluebook => attach("Id.", label),
-        Mcgill | Coal | Nzlsg => attach("Ibid", label),
+        Oscola => attach_oscola("ibid", label), Aglc => attach_oscola("Ibid", label),
+        Bluebook => attach("Id.", label), Mcgill | Coal | Nzlsg => attach("Ibid", label),
     }
 }
 
-/// `Jordan, supra note 4`, `Jordan, supra note 4 at para 5`.
-pub fn supra(short: &str, note: u32, pinpoint_label: Option<&str>) -> String {
-    supra_in(short, note, pinpoint_label, Style::default())
-}
+pub fn supra(short: &str, note: u32, pinpoint_label: Option<&str>) -> String { supra_in(short, note, pinpoint_label, Style::default()) }
 
 pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Style) -> String {
     use crate::CitationStyle::*;
@@ -403,25 +271,18 @@ pub fn supra_in(short: &str, note: u32, pinpoint_label: Option<&str>, style: Sty
     }
 }
 
-// ---------------------------------------------------------------------------
-// Case names
-
 macro_rules! rust_entries {
     ($($name:ident => $entry:expr),* $(,)?) => {
-        $(static $name: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry($entry).unwrap());)*
+        $(static $name: LazyLock<Regex> =
+            LazyLock::new(|| legal_grammar::compile_rust_table_entry($entry).unwrap());)*
     };
 }
+
 rust_entries! {
-    ET_AL => "format.party.et-al",
-    AG_BARE => "format.party.ag-bare",
-    AG_OF => "format.party.ag-of",
-    AG_LEAD => "format.party.ag-lead",
-    PG_PAREN => "format.party.pg-paren",
-    PG_LEAD => "format.party.pg-lead",
-    ABBREVIATION => "format.party.abbreviation",
-    MATTER_SUFFIX => "format.party.matter-suffix",
-    MATTER_PREFIX => "format.party.matter-prefix",
-    COURT_SUFFIX => "format.party.court-suffix",
+    ET_AL => "format.party.et-al", AG_BARE => "format.party.ag-bare", AG_OF => "format.party.ag-of",
+    AG_LEAD => "format.party.ag-lead", PG_PAREN => "format.party.pg-paren", PG_LEAD => "format.party.pg-lead",
+    ABBREVIATION => "format.party.abbreviation", MATTER_SUFFIX => "format.party.matter-suffix",
+    MATTER_PREFIX => "format.party.matter-prefix", COURT_SUFFIX => "format.party.court-suffix",
 }
 static UPPER_INITIALS: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.upper-initials"));
 static SINGLE_INITIAL: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.single-initial"));
@@ -431,9 +292,7 @@ static VERSUS: LazyLock<Regex> = LazyLock::new(|| crate::prefilter::linear("part
 /// One party in McGill form.
 pub fn party(value: &str, language: Language) -> String {
     let party = crate::text::normalize_javascript_whitespace(value);
-    if crate::find::crown(&party) {
-        return "R".into();
-    }
+    if crate::find::crown(&party) { return "R".into(); }
     let ag = if language == Language::Fr { "PG" } else { "AG" };
     let replace_lead = |s: &str, re: &Regex, role: &str| {
         re.replace(s, |c: &regex::Captures| {
@@ -442,16 +301,12 @@ pub fn party(value: &str, language: Language) -> String {
     };
     let mut party = ET_AL.replace(&party, "").into_owned();
     party = AG_BARE.replace_all(&party, format!("({ag})").as_str()).into_owned();
-    party = AG_OF
-        .replace_all(&party, |captures: &regex::Captures| format!("({ag} {})", &captures[1]))
-        .into_owned();
+    party = AG_OF.replace_all(&party, |c: &regex::Captures| format!("({ag} {})", &c[1])).into_owned();
     party = replace_lead(&party, &AG_LEAD, ag);
-    party = PG_PAREN
-        .replace_all(&party, |captures: &regex::Captures| match (captures.get(1), captures.get(2)) {
-            (Some(article), Some(place)) => format!("(PG {} {})", article.as_str(), place.as_str()),
-            _ => "(PG)".into(),
-        })
-        .into_owned();
+    party = PG_PAREN.replace_all(&party, |c: &regex::Captures| match (c.get(1), c.get(2)) {
+        (Some(article), Some(place)) => format!("(PG {} {})", article.as_str(), place.as_str()),
+        _ => "(PG)".into(),
+    }).into_owned();
     party = replace_lead(&party, &PG_LEAD, "PG");
     let strip_dots = |s: &str, re: &legal_grammar::CompiledGrammar| {
         re.replace_all(s, |c: &legal_grammar::GrammarCaptures| c[1].replace('.', "")).into_owned()
@@ -463,14 +318,8 @@ pub fn party(value: &str, language: Language) -> String {
     crate::text::normalize_javascript_whitespace(&party)
 }
 
-/// A style of cause in McGill form:
-/// `R. v. Jordan` → `R v Jordan`; `Her Majesty the Queen v. Smith` →
-/// `R v Smith`; `Attorney General of Canada v. Bedford` → `Canada (AG) v
-/// Bedford`; `Eurig Estate, Re` → `Re Eurig Estate`. French output uses `c`
-/// and `(PG)`.
-pub fn case_name(style: &str, language: Language) -> String {
-    case_name_language(style, Some(language))
-}
+/// Style of cause in McGill form (`c` and `(PG)` in French).
+pub fn case_name(style: &str, language: Language) -> String { case_name_language(style, Some(language)) }
 
 fn case_name_language(style: &str, language: Option<Language>) -> String {
     let name = crate::text::normalize_javascript_whitespace(style.trim().trim_end_matches([',', ';']));
@@ -498,15 +347,8 @@ fn case_name_language(style: &str, language: Option<Language>) -> String {
     output
 }
 
-/// The words of a style of cause that tell its case from another: each party's capitalized words,
-/// without the Crown ("R", "Her Majesty the Queen"), a party that is a jurisdiction ("Canada",
-/// "Ontario") or a description in parentheses ("(Attorney General)"), and without the words a party's
-/// office or form takes ("Attorney General", "Minister", "Ltd", "Inc"). Folded to compare.
+/// Folded distinctive party words excluding Crown, offices, jurisdictions, and corporate forms.
 pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
-    const GENERIC: &[&str] = &["attorney", "general", "minister", "ministry", "queen", "king", "majesty", "her", "his",
-        "regina", "rex", "crown", "the", "re", "in", "matter", "reference", "procureur", "procureure", "generale", "reine",
-        "roi", "sa", "ltd", "ltee", "limited", "inc", "corp", "corporation", "co", "company", "cie", "et", "al", "and", "of",
-        "province", "government", "gouvernement", "estate"];
     let jurisdictions = crate::registry::registry().jurisdictions().iter()
         .flat_map(|jurisdiction| { let name = jurisdiction.name(); [Some(name.en), name.fr] })
         .flatten().map(legal_text::fold).collect::<std::collections::HashSet<_>>();
@@ -521,9 +363,6 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
             if depth > 0 || character == ')' { ' ' } else { character }
         }).collect::<String>();
         if jurisdictions.contains(&legal_text::fold(&plain)) { continue; }
-        // A party known by initials is one word of them, given initials first: "M(A)", as McGill writes the
-        // surname's initial before the given name's, and "A.M." are both "am"; the surname's alone ("m") is
-        // kept too, for a name that gives only it ("R v S" for "R. v. S. (S.)").
         let (mut given, mut surname, mut tokens, mut depth) = (String::new(), String::new(), 0, 0i32);
         let initials = party.split_inclusive(|character: char| !character.is_alphanumeric()).all(|piece| {
             let letters = piece.trim_end_matches(|character: char| !character.is_alphanumeric());
@@ -546,24 +385,20 @@ pub(crate) fn distinctive_party_words(style: &str) -> Vec<String> {
                 .trim_end_matches(['\'', '\u{2019}']);
             let folded = legal_text::fold(word);
             if folded.is_empty() || !word.starts_with(|character: char| character.is_uppercase() || character.is_ascii_digit())
-                || GENERIC.contains(&folded.as_str()) || jurisdictions.contains(&folded) || words.contains(&folded) { continue; }
+                || crate::text::in_word_list("distinctive_party_generic", &folded)
+                || jurisdictions.contains(&folded) || words.contains(&folded)
+            { continue; }
             words.push(folded);
         }
     }
     words
 }
 
-/// Whether a style of cause can name the case another names: they share a distinctive word of a
-/// party's name ("Parranto" and "R v Murtaza" do not; "R v Toth" and "R. v. Toth" do), a long word
-/// misspelled by a letter or two still shared ("Gattelero" and "Gattellaro"). Where either
-/// gives no such word ("R v R", "Canada (AG) v Ontario"), they are taken to agree: nothing tells them
-/// apart. `written` holds the names a document gives the case: its style of cause, its short form.
+/// Whether `written` and `other` share a distinctive party word (allowing minor typos on long words).
 pub fn case_names_agree(request: &CaseNamesRequest) -> CaseNamesAgreement {
     let mut written = Vec::new();
-    for name in &request.written {
-        for word in distinctive_party_words(name) {
-            if !written.contains(&word) { written.push(word); }
-        }
+    for word in request.written.iter().flat_map(|n| distinctive_party_words(n)) {
+        if !written.contains(&word) { written.push(word); }
     }
     let other = distinctive_party_words(&request.other);
     let agrees = written.is_empty() || other.is_empty()
@@ -575,20 +410,8 @@ pub fn case_names_agree(request: &CaseNamesRequest) -> CaseNamesAgreement {
 /// in five to seven letters, two from eight ("Gattelero" for "Gattellaro"), with the first letter kept.
 fn same_name_word(left: &str, right: &str) -> bool {
     if left == right { return true; }
-    let (left, right) = (left.chars().collect::<Vec<_>>(), right.chars().collect::<Vec<_>>());
-    let shorter = left.len().min(right.len());
-    let allowed = match shorter { 0..=4 => return false, 5..=7 => 1, _ => 2 };
-    if left[0] != right[0] || left.len().abs_diff(right.len()) > allowed { return false; }
-    let mut previous = (0..=right.len()).collect::<Vec<_>>();
-    for (row, &letter) in left.iter().enumerate() {
-        let mut current = vec![row + 1; right.len() + 1];
-        for (column, &other) in right.iter().enumerate() {
-            current[column + 1] = (previous[column] + usize::from(letter != other))
-                .min(previous[column + 1] + 1).min(current[column] + 1);
-        }
-        previous = current;
-    }
-    previous[right.len()] <= allowed
+    let allowed = match left.chars().count().min(right.chars().count()) { 0..=4 => return false, 5..=7 => 1, _ => 2 };
+    left.chars().next() == right.chars().next() && crate::text::within_edit_distance(left, right, allowed, false)
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -607,9 +430,7 @@ pub struct CaseNamesAgreement {
     pub other: Vec<String>,
 }
 
-/// The short label a later reference or a table uses: the explicit short
-/// name, else for a case the non-Crown party (`R v Jordan` → `Jordan`) or the
-/// first party, else the observed name, else the citation core.
+/// Short label for back-references or tables (explicit short form, non-Crown party, observed name, or core).
 pub fn short_label(citation: &Citation, language: Language) -> String {
     if let Some(explicit) = citation.explicit_short_name.as_deref().filter(|value| !value.trim().is_empty()) {
         return explicit.trim().to_owned();
@@ -621,24 +442,21 @@ pub fn short_label(citation: &Citation, language: Language) -> String {
             let chosen = if plaintiff.is_some_and(crate::find::crown) { defendant } else { plaintiff.or(defendant) };
             if let Some(chosen) = chosen { return party(chosen, language); }
         }
-        if let Some(style) = citation.style.as_ref().map(|style| style.text.as_str()) {
-            let name = case_name(style, language);
-            let mut sides = name.split([' ']).collect::<Vec<_>>();
-            if let Some(split) = sides.iter().position(|word| *word == "v" || *word == "c") {
-                let (left, right) = sides.split_at_mut(split);
-                let left = left.join(" ");
-                let right = right[1..].join(" ");
-                return if left == "R" { right } else { left };
-            }
-            return name;
+    if let Some(style) = citation.style.as_ref().map(|s| s.text.as_str()) {
+        let name = case_name(style, language);
+        let words: Vec<_> = name.split(' ').collect();
+        if let Some(at) = words.iter().position(|w| matches!(*w, "v" | "c")) {
+            let left = words[..at].join(" ");
+            return if left == "R" { words[at + 1..].join(" ") } else { left };
         }
+        return name;
+    }
     }
     citation
         .short_name
         .as_deref()
         .or(citation.style.as_ref().map(|style| style.text.as_str()))
-        .map(|value| value.trim().trim_end_matches(',').trim().to_owned())
-        .filter(|value| !value.is_empty())
+        .map(|value| value.trim().trim_end_matches(',').trim().to_owned()).filter(|value| !value.is_empty())
         .unwrap_or_else(|| normalize_citation(&citation.span.text))
 }
 
@@ -646,11 +464,7 @@ fn format_pattern(id: &str) -> legal_grammar::CompiledGrammar {
     legal_grammar::compile_ecmascript_backtracking_table_entry(id).unwrap_or_else(|error| panic!("{error}"))
 }
 
-// ---------------------------------------------------------------------------
-// Citations
-
-/// McGill abbreviations carry no periods: `[1964] S.C.R. 642` → `[1964] SCR
-/// 642`, `(CanLII)` is dropped.
+/// Normalize citation core by dropping periods and `(CanLII)`.
 pub fn normalize_citation(value: &str) -> String {
     static LABEL: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.citation-canlii-label"));
     static PERIOD: LazyLock<legal_grammar::CompiledGrammar> = LazyLock::new(|| format_pattern("format.citation-period"));
@@ -659,57 +473,39 @@ pub fn normalize_citation(value: &str) -> String {
     crate::text::normalize_javascript_whitespace(&PERIOD.replace_all(&without_label, "${1}"))
 }
 
-/// A first reference in McGill form (or the chosen `style.guide`): normalized
-/// style, core and pinpoints (`R v Jordan, 2016 SCC 27 at para 5`; `Criminal
-/// Code, RSC 1985, c C-46, s 7`). Citations that are not cases or legislation
-/// keep their written text.
+/// First reference rendered in `style.guide` form (non-case/legislation keeps written text).
 ///
 /// ```
 /// # use legal_citations_data as _;
 /// use legal_citations::format::{full, Style};
-///
 /// let citations = legal_citations::extract("R. v. Jordan, 2016 SCC 27 at para 5", &Default::default());
 /// assert_eq!(full(&citations[0], Style::default()), "R v Jordan, 2016 SCC 27 at para 5");
 /// ```
 pub fn full(citation: &Citation, style: Style) -> String {
     use crate::CitationStyle::*;
-    let core = if style.guide == Bluebook {
-        crate::text::normalize_javascript_whitespace(&citation.span.text)
-    } else {
+    let norm = |s: &str| crate::text::normalize_javascript_whitespace(s);
+    let core = if style.guide == Bluebook { norm(&citation.span.text) } else {
         let normalized = normalize_citation(&citation.span.text);
         match (citation.format, citation.fields.reporter.as_deref()) {
-            (Some(Format::Database), Some(service)) if service.starts_with("Carswell") => format!("{normalized} (WL Can)"),
+            (Some(Format::Database), Some(s)) if s.starts_with("Carswell") => format!("{normalized} (WL Can)"),
             (Some(Format::Database), _) if citation.span.text.starts_with('[') => format!("{normalized} (QL)"),
             _ => normalized,
         }
     };
-    let name = citation
-        .style
-        .as_ref()
-        .map(|span| span.text.trim().trim_end_matches([',', ';']).trim().to_owned())
-        .filter(|name| !name.is_empty());
-    let authority = match citation.authority {
-        Authority::Case => match name {
-            Some(name) => {
-                let rendered_name = if style.guide == Bluebook {
-                    crate::text::normalize_javascript_whitespace(&name)
-                } else {
-                    case_name(&name, style.language)
-                };
-                let separator = if matches!(style.guide, Oscola | Aglc | Nzlsg)
-                    && (core.starts_with('[') || core.starts_with('(')) { " " } else { ", " };
-                format!("{rendered_name}{separator}{core}")
-            }
-            None => core,
-        },
-        authority if authority.is_legislation() => match name {
-            Some(name) => {
-                let separator = if matches!(style.guide, Oscola | Aglc | Nzlsg) && core.starts_with('(') { " " } else { ", " };
-                format!("{}{separator}{core}", crate::text::normalize_javascript_whitespace(&name))
-            }
-            None => core,
-        },
-        _ => return crate::text::normalize_javascript_whitespace(&citation.full_span.text),
+    let name = citation.style.as_ref().map(|s| s.text.trim().trim_end_matches([',', ';']).trim())
+        .filter(|s| !s.is_empty());
+    if citation.authority != Authority::Case && !citation.authority.is_legislation() {
+        return norm(&citation.full_span.text);
+    }
+    let authority = match name {
+        Some(name) => {
+            let is_case = citation.authority == Authority::Case;
+            let rendered = if is_case && style.guide != Bluebook { case_name(name, style.language) } else { norm(name) };
+            let space_ok = core.starts_with('(') || (is_case && core.starts_with('['));
+            let sep = if matches!(style.guide, Oscola | Aglc | Nzlsg) && space_ok { " " } else { ", " };
+            format!("{rendered}{sep}{core}")
+        }
+        None => core,
     };
     let pins = pinpoints(&citation.pinpoints, style);
     if style.guide == Bluebook {
@@ -737,48 +533,28 @@ pub struct Article {
     pub document: Option<String>,
 }
 
-/// McGill 6.1: `Author, "Title" (Year) Volume:Issue Journal FirstPage`; more
-/// than three authors become `First et al`; two or three are joined
-/// `A, B & C`.
+/// McGill 6.1: `Author, "Title" (Year) Volume:Issue Journal FirstPage`.
 pub fn article(article: &Article) -> String {
-    let authors = article
-        .authors
-        .iter()
-        .map(|author| crate::text::normalize_javascript_whitespace(author))
-        .filter(|author| !author.is_empty())
-        .collect::<Vec<_>>();
-    let byline = match authors.len() {
-        0 => String::new(),
-        1 => authors[0].clone(),
-        2 | 3 => format!("{} & {}", authors[..authors.len() - 1].join(", "), authors[authors.len() - 1]),
-        _ => format!("{} et al", authors[0]),
+    let unit = |val: &Option<String>| val.as_deref().map(crate::text::normalize_javascript_whitespace).filter(|s| !s.is_empty());
+    let norm = |s: &str| crate::text::normalize_javascript_whitespace(s);
+    let authors: Vec<_> = article.authors.iter().map(|a| norm(a)).filter(|s| !s.is_empty()).collect();
+    let byline = match authors.as_slice() {
+        [] => String::new(),
+        [one] => one.clone(),
+        [head @ .., last] if authors.len() <= 3 => format!("{} & {last}", head.join(", ")),
+        [first, ..] => format!("{first} et al"),
     };
-    let clean = |value: &Option<String>| value.as_deref().map(crate::text::normalize_javascript_whitespace).filter(|value| !value.is_empty());
-    let year = clean(&article.year).map(|year| year.chars().take(4).collect::<String>());
-    let volume = [clean(&article.volume), clean(&article.issue)]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(":");
-    let tail = if article.journal.as_ref().is_some_and(|journal| !journal.is_empty()) {
-        [Some(volume).filter(|value| !value.is_empty()), clean(&article.journal), clean(&article.first_page)]
+    let year = unit(&article.year).map(|y| y.chars().take(4).collect::<String>());
+    let volume = [unit(&article.volume), unit(&article.issue)].into_iter().flatten().collect::<Vec<_>>().join(":");
+    let tail = if article.journal.as_deref().is_some_and(|j| !j.is_empty()) {
+        [Some(volume).filter(|s| !s.is_empty()), unit(&article.journal), unit(&article.first_page)]
             .into_iter().flatten().collect::<Vec<_>>().join(" ")
     } else { String::new() };
-    let located = if !tail.is_empty() {
-        format!("({}) {tail}", year.as_deref().unwrap_or_default())
-    } else {
-        [year.map(|year| format!("({year})")), article.document.clone().filter(|value| !value.is_empty())]
+    let located = if !tail.is_empty() { format!("({}) {tail}", year.as_deref().unwrap_or_default()) } else {
+        [year.map(|y| format!("({y})")), article.document.clone().filter(|s| !s.is_empty())]
             .into_iter().flatten().collect::<Vec<_>>().join(", ")
     };
-    let title = crate::text::normalize_javascript_whitespace(&article.title);
-    let work = format!("\u{201c}{title}\u{201d} {located}").trim().to_owned();
-    [byline, work]
-        .into_iter()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ")
+    let work = format!("\u{201c}{}\u{201d} {located}", norm(&article.title)).trim().to_owned();
+    [byline, work].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ")
 }
-
-// ---------------------------------------------------------------------------
-// Tables of authorities
 

@@ -1,11 +1,11 @@
 use super::responses::{capture, claude, new_run, save};
-use super::corpus::{load_doc, parse_csv_set, read_jsonl};
+use super::corpus::{load_doc, parse_csv_set, read_file_str, read_jsonl};
 use super::lines::{format_numbered_lines, numbered_lines, LineSpan};
 use super::place::{
     merge_extra_mentions, place_mentions, FailedMention, ModelOutput, RawHist, RawMention,
     EXTRACTION_SCHEMA,
 };
-use super::types::{CharText, DocGold, ManifestRow, Mention, MentionRole};
+use super::types::{span_str, CharText, DocGold, ManifestRow, Mention, MentionRole};
 use super::AnnotateArgs;
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::env;
@@ -87,207 +87,103 @@ DOCUMENT LINES (`{doc_id}`):
 
 struct TempDirGuard(PathBuf);
 
-impl Drop for TempDirGuard {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+impl Drop for TempDirGuard { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
 fn next_temp_dir(prefix: &str) -> Result<TempDirGuard, String> {
     static SEQ: AtomicU64 = AtomicU64::new(0);
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let id = SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = env::temp_dir().join(format!("{prefix}_{}_{}_{id}", std::process::id(), nanos));
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let dir = env::temp_dir().join(format!("{prefix}_{}_{nanos}_{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
     fs::create_dir_all(&dir).map_err(|e| format!("create temp dir {}: {e}", dir.display()))?;
     Ok(TempDirGuard(dir))
 }
 
+fn write_schema_temp(prefix: &str) -> Result<(TempDirGuard, PathBuf), String> {
+    let guard = next_temp_dir(prefix)?;
+    let schema_path = guard.0.join("schema.json");
+    fs::write(&schema_path, EXTRACTION_SCHEMA).map_err(|e| format!("write schema: {e}"))?;
+    Ok((guard, schema_path))
+}
+
 fn find_codex_exe() -> PathBuf {
-    if let Ok(appdata) = env::var("APPDATA") {
-        let exe = PathBuf::from(&appdata)
-            .join("npm")
-            .join("node_modules")
-            .join("@openai")
-            .join("codex")
-            .join("node_modules")
-            .join("@openai")
-            .join("codex-win32-x64")
-            .join("vendor")
-            .join("x86_64-pc-windows-msvc")
-            .join("bin")
-            .join("codex.exe");
-        if exe.is_file() {
-            return exe;
-        }
-    }
-    PathBuf::from(if cfg!(windows) { "codex.exe" } else { "codex" })
+    super::responses::npm_path(&[
+        "@openai", "codex", "node_modules", "@openai", "codex-win32-x64",
+        "vendor", "x86_64-pc-windows-msvc", "bin", "codex.exe",
+    ]).unwrap_or_else(|| PathBuf::from(if cfg!(windows) { "codex.exe" } else { "codex" }))
 }
 
 fn find_agy_exe() -> PathBuf {
-    if let Ok(local) = env::var("LOCALAPPDATA") {
-        let exe = PathBuf::from(&local)
-            .join("agy")
-            .join("bin")
-            .join(if cfg!(windows) { "agy.exe" } else { "agy" });
-        if exe.is_file() {
-            return exe;
-        }
-    }
-    PathBuf::from(if cfg!(windows) { "agy.exe" } else { "agy" })
+    let bin = if cfg!(windows) { "agy.exe" } else { "agy" };
+    env::var("LOCALAPPDATA").ok().map(|l| PathBuf::from(l).join("agy").join("bin").join(bin))
+        .filter(|p| p.is_file()).unwrap_or_else(|| PathBuf::from(bin))
 }
 
 fn parse_agy_stream_result(stdout: &str) -> Result<(ModelOutput, String), String> {
-    let mut last_result: Option<serde_json::Value> = None;
-    for line in stdout.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
-            if val.get("event").and_then(serde_json::Value::as_str) == Some("result") {
-                last_result = val.get("result").cloned();
-            }
-        }
-    }
-    let res = last_result.ok_or_else(|| {
-        format!(
-            "agy stream-json output missing result event\nraw: {}",
-            &stdout[..stdout.len().min(300)]
-        )
-    })?;
-    let status = res
-        .get("status")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or("UNKNOWN");
+    let res = stdout.lines().filter_map(|line| {
+        let val: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
+        (val["event"].as_str() == Some("result")).then(|| val["result"].clone())
+    }).last().ok_or_else(|| format!("agy stream-json output missing result event\nraw: {}", &stdout[..stdout.len().min(300)]))?;
+    let status = res["status"].as_str().unwrap_or("UNKNOWN");
     if status != "SUCCESS" {
-        let msg = res
-            .get("error")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or(status);
-        return Err(format!("agy returned status={status}: {msg}"));
+        return Err(format!("agy returned status={status}: {}", res["error"].as_str().unwrap_or(status)));
     }
-    let structured_val = match res.get("structured_output").filter(|v| !v.is_null()) {
+    let val = match res.get("structured_output").filter(|v| !v.is_null()) {
         Some(v) => v.clone(),
-        None => {
-            let resp_str = res
-                .get("response")
-                .and_then(serde_json::Value::as_str)
-                .ok_or_else(|| "agy result missing both structured_output and response".to_owned())?;
-            serde_json::from_str(resp_str)
-                .map_err(|e| format!("parse agy response JSON: {e}"))?
-        }
+        None => serde_json::from_str(res["response"].as_str()
+            .ok_or_else(|| "agy result missing both structured_output and response".to_owned())?)
+            .map_err(|e| format!("parse agy response JSON: {e}"))?,
     };
-    let raw_json = serde_json::to_string_pretty(&structured_val).map_err(|e| e.to_string())?;
-    let parsed: ModelOutput = serde_json::from_value(structured_val)
-        .map_err(|e| format!("deserialize agy structured_output: {e}"))?;
-    Ok((parsed, raw_json))
+    let raw_json = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
+    Ok((serde_json::from_value(val).map_err(|e| format!("deserialize agy structured_output: {e}"))?, raw_json))
 }
 
 fn invoke_structured(
-    doc: &str,
-    runner: &str,
-    prompt: &str,
-    model: Option<&str>,
-    effort: Option<&str>,
-    path: &Path,
+    doc: &str, runner: &str, prompt: &str, model: Option<&str>, effort: Option<&str>, path: &Path,
 ) -> Result<(ModelOutput, String), String> {
     match runner {
         "claude" => {
-            let m = model.unwrap_or("opus");
-            let eff = effort.unwrap_or("high");
+            let (m, eff) = (model.unwrap_or("opus"), effort.unwrap_or("high"));
             let parsed = claude(prompt, m, eff, EXTRACTION_SCHEMA, path, |raw| {
                 serde_json::from_str(raw).map_err(|e| format!("deserialize claude structured_output: {e}"))
             })?;
             Ok((parsed, format!("claude:{m}")))
         }
         "codex" => {
-            let guard = next_temp_dir("gp_codex")?;
-            let schema_path = guard.0.join("schema.json");
-            let out_path = path;
-            fs::write(&schema_path, EXTRACTION_SCHEMA)
-                .map_err(|e| format!("write codex schema: {e}"))?;
-
-            let codex = find_codex_exe();
-            let mut cmd = Command::new(&codex);
+            let (guard, schema_path) = write_schema_temp("gp_codex")?;
+            let mut cmd = Command::new(find_codex_exe());
             // Keep repository instructions and earlier annotations out of the model's context.
-            cmd.current_dir(&guard.0);
-            cmd.args([
-                "exec",
-                "--json",
-                "--ignore-user-config",
-                "--ephemeral",
-                "--skip-git-repo-check",
-                "--color",
-                "never",
-                "-s",
-                "read-only",
-                "--output-schema",
-            ]);
-            cmd.arg(&schema_path);
-            cmd.arg("-o");
-            cmd.arg(out_path);
-            if let Some(m) = model {
-                cmd.args(["-m", m]);
-            }
+            cmd.current_dir(&guard.0)
+                .args(["exec", "--json", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
+                    "--color", "never", "-s", "read-only", "--output-schema"])
+                .arg(&schema_path).arg("-o").arg(path);
+            if let Some(m) = model { cmd.args(["-m", m]); }
             if let Some(eff) = effort.filter(|s| !s.is_empty()) {
                 cmd.args(["-c", &format!("model_reasoning_effort=\"{eff}\"")]);
             }
             cmd.arg("-");
             let stdout = capture(cmd, prompt, &path.with_extension("provider.jsonl"))?;
             for line in stdout.split(|&b| b == b'\n') {
-                let Ok(event) = serde_json::from_slice::<serde_json::Value>(line) else { continue };
-                if event["type"] == "turn.completed" {
-                    eprintln!(
-                        "[usage] {doc} model={} effort={} {}",
-                        model.unwrap_or("default"),
-                        effort.unwrap_or("default"),
-                        event["usage"]
-                    );
+                if let Ok(event) = serde_json::from_slice::<serde_json::Value>(line) {
+                    if event["type"] == "turn.completed" {
+                        eprintln!("[usage] {doc} model={} effort={} {}",
+                            model.unwrap_or("default"), effort.unwrap_or("default"), event["usage"]);
+                    }
                 }
             }
-            let raw_json = fs::read_to_string(out_path)
-                .map_err(|e| format!("read codex output {}: {e}", out_path.display()))?;
-            let parsed: ModelOutput = serde_json::from_str(&raw_json)
-                .map_err(|e| format!("parse codex schema output: {e}"))?;
-            let model_tag = match model {
-                Some(m) => format!("codex:{m}"),
-                None => "codex".to_owned(),
-            };
-            Ok((parsed, model_tag))
+            let raw_json = fs::read_to_string(path).map_err(|e| format!("read codex output {}: {e}", path.display()))?;
+            let parsed = serde_json::from_str(&raw_json).map_err(|e| format!("parse codex schema output: {e}"))?;
+            Ok((parsed, model.map_or_else(|| "codex".to_owned(), |m| format!("codex:{m}"))))
         }
         "agy" => {
             let m = model.unwrap_or("gemini-4-hydrogen-xhigh");
-            let guard = next_temp_dir("gp_agy")?;
-            let schema_path = guard.0.join("schema.json");
-            fs::write(&schema_path, EXTRACTION_SCHEMA)
-                .map_err(|e| format!("write agy schema: {e}"))?;
-
-            let agy = find_agy_exe();
-            let mut cmd = Command::new(&agy);
-            cmd.args([
-                "--model",
-                m,
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--disable-slash-commands",
-                "--json-schema",
-            ]);
-            cmd.arg(&schema_path);
-            if let Some(eff) = effort.filter(|s| !s.is_empty()) {
-                cmd.args(["--effort", eff]);
-            }
-            let payload = serde_json::json!({
-                "event": "user",
-                "message": { "content": prompt }
-            });
+            let (_guard, schema_path) = write_schema_temp("gp_agy")?;
+            let mut cmd = Command::new(find_agy_exe());
+            cmd.args(["--model", m, "--input-format", "stream-json", "--output-format", "stream-json",
+                "--disable-slash-commands", "--json-schema"]).arg(&schema_path);
+            if let Some(eff) = effort.filter(|s| !s.is_empty()) { cmd.args(["--effort", eff]); }
+            let payload = serde_json::json!({ "event": "user", "message": { "content": prompt } });
             let bytes = capture(cmd, &format!("{payload}\n"), &path.with_extension("provider.json"))?;
-            let stdout = String::from_utf8(bytes)
-                .map_err(|e| format!("agy non-utf8 stdout: {e}"))?;
-            let (parsed, raw_json) = parse_agy_stream_result(&stdout)?;
+            let text = String::from_utf8(bytes).map_err(|e| format!("agy non-utf8 stdout: {e}"))?;
+            let (parsed, raw_json) = parse_agy_stream_result(&text)?;
             save(path, raw_json.as_bytes())?;
             Ok((parsed, format!("agy:{m}")))
         }
@@ -298,50 +194,27 @@ fn invoke_structured(
 fn mention_line(m: &Mention, lines: &[LineSpan]) -> usize {
     let (start, _) = m.primary_envelope();
     let idx = lines.partition_point(|l| l.end <= start);
-    lines
-        .get(idx)
-        .or_else(|| lines.last())
-        .map_or(1, |l| l.num)
+    lines.get(idx).or_else(|| lines.last()).map_or(1, |l| l.num)
 }
+
+fn collapse_ws(s: &str) -> String { s.split_whitespace().collect::<Vec<_>>().join(" ") }
 
 fn docgold_to_raw_mentions(gold: &DocGold, doc: &CharText) -> Vec<RawMention> {
     let lines = numbered_lines(doc);
     let mut emitted_types: HashSet<usize> = HashSet::new();
-    let mut out = Vec::with_capacity(gold.mentions.len());
-    for m in &gold.mentions {
-        let auth_type = if m.role == MentionRole::Src {
-            m.auth
-                .and_then(|a| gold.authorities.get(&a).copied())
-                .filter(|_| m.auth.is_some_and(|a| emitted_types.insert(a)))
-        } else {
-            None
-        };
-        let norm_span = |s: &Option<super::types::TextSpan>| {
-            s.as_ref()
-                .map(|sp| sp.text.split_whitespace().collect::<Vec<_>>().join(" "))
-        };
-        out.push(RawMention {
-            internal: m.internal,
-            line: mention_line(m, &lines),
-            role: m.role,
-            auth: m.auth,
-            auth_type,
-            name: norm_span(&m.name),
-            cite: norm_span(&m.cite),
-            pin: norm_span(&m.pin),
-            short: norm_span(&m.short),
-            hist: m
-                .hist
-                .iter()
-                .map(|h| RawHist {
-                    of: h.of,
-                    cue: h.cue.text.split_whitespace().collect::<Vec<_>>().join(" "),
-                })
-                .collect(),
+    let norm = |s: &Option<super::types::TextSpan>| s.as_ref().map(|sp| collapse_ws(&sp.text));
+    gold.mentions.iter().map(|m| {
+        let auth_type = (m.role == MentionRole::Src)
+            .then_some(m.auth).flatten()
+            .filter(|a| emitted_types.insert(*a))
+            .and_then(|a| gold.authorities.get(&a).copied());
+        RawMention {
+            internal: m.internal, line: mention_line(m, &lines), role: m.role, auth: m.auth, auth_type,
+            name: norm(&m.name), cite: norm(&m.cite), pin: norm(&m.pin), short: norm(&m.short),
+            hist: m.hist.iter().map(|h| RawHist { of: h.of, cue: collapse_ws(&h.cue.text) }).collect(),
             quoted: m.quoted,
-        });
-    }
-    out
+        }
+    }).collect()
 }
 
 fn summarize_known_auths(gold: &DocGold) -> (usize, String) {
@@ -351,29 +224,18 @@ fn summarize_known_auths(gold: &DocGold) -> (usize, String) {
         let Some(a) = m.auth else { continue };
         max_auth = max_auth.max(a);
         by_auth.entry(a).or_insert_with(|| {
-            let name = m.name.as_ref().map_or("", |s| s.text.as_str());
-            let cite = m.cite.as_ref().map_or("", |s| s.text.as_str());
+            let (name, cite) = (span_str(&m.name), span_str(&m.cite));
             let desc = match (name.is_empty(), cite.is_empty()) {
                 (false, false) => format!("{name}, {cite}"),
                 (false, true) => name.to_owned(),
                 (true, false) => cite.to_owned(),
-                (true, true) => m.pin.as_ref().map_or_else(String::new, |s| s.text.clone()),
+                (true, true) => span_str(&m.pin).to_owned(),
             };
-            if let Some(ty) = gold.authorities.get(&a) {
-                format!("[{}] {desc}", ty.as_str())
-            } else {
-                desc
-            }
+            gold.authorities.get(&a).map_or(desc.clone(), |ty| format!("[{}] {desc}", ty.as_str()))
         });
     }
-    let summary = if by_auth.is_empty() {
-        "(none)".to_owned()
-    } else {
-        by_auth
-            .into_iter()
-            .map(|(id, desc)| format!("{id}: {desc}"))
-            .collect::<Vec<_>>()
-            .join("\n")
+    let summary = if by_auth.is_empty() { "(none)".to_owned() } else {
+        by_auth.into_iter().map(|(id, desc)| format!("{id}: {desc}")).collect::<Vec<_>>().join("\n")
     };
     (max_auth + 1, summary)
 }
@@ -381,39 +243,21 @@ fn summarize_known_auths(gold: &DocGold) -> (usize, String) {
 fn build_local_lines_context(doc: &CharText, failed: &[FailedMention]) -> String {
     let lines = numbered_lines(doc);
     let max_ln = lines.len();
-    let mut want: BTreeSet<usize> = BTreeSet::new();
-    for f in failed {
-        let start = f.raw.line.saturating_sub(2).max(1);
-        let end = (f.raw.line + 2).min(max_ln);
-        for ln in start..=end {
-            want.insert(ln);
-        }
-    }
+    let want: BTreeSet<usize> = failed.iter()
+        .flat_map(|f| f.raw.line.saturating_sub(2).max(1)..=(f.raw.line + 2).min(max_ln))
+        .collect();
     let by_num: BTreeMap<usize, LineSpan> = lines.into_iter().map(|l| (l.num, l)).collect();
     want.into_iter()
-        .filter_map(|ln| {
-            let ls = by_num.get(&ln)?;
-            doc.slice(ls.start, ls.end).map(|s| format!("{ln} | {s}"))
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+        .filter_map(|ln| { let ls = by_num.get(&ln)?; doc.slice(ls.start, ls.end).map(|s| format!("{ln} | {s}")) })
+        .collect::<Vec<_>>().join("\n")
 }
 
 #[derive(Default)]
-struct DocRunStats {
-    repaired: usize,
-    audit_added: usize,
-    secs: f64,
-}
+struct DocRunStats { repaired: usize, audit_added: usize, secs: f64 }
 
 fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(DocGold, DocRunStats), String> {
     let started = Instant::now();
-    let loaded = load_doc(
-        &row.corpus_path,
-        row.units_file.as_deref(),
-        args.corpus_root.as_deref(),
-        &args.manifest,
-    )?;
+    let loaded = load_doc(&row.corpus_path, row.units_file.as_deref(), args.corpus_root.as_deref(), &args.manifest)?;
     if row.id.is_empty() || row.id.contains(['/', '\\', ':']) {
         return Err(format!("invalid document identifier {:?}", row.id));
     }
@@ -421,10 +265,8 @@ fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(D
     if args.replay_dir.is_none() {
         save(&source, loaded.sha256.as_bytes())?;
     } else if source.exists() {
-        let expected = fs::read_to_string(&source).map_err(|e| format!("read {}: {e}", source.display()))?;
-        if expected.trim() != loaded.sha256 {
-            return Err(format!("{}: replay source hash differs", row.id));
-        }
+        let expected = read_file_str(&source)?;
+        if expected.trim() != loaded.sha256 { return Err(format!("{}: replay source hash differs", row.id)); }
     }
     let invoke = |stage: &str, prompt: &str| -> Result<(ModelOutput, String), String> {
         let path = dir.join(format!("{}.{stage}.json", row.id));
@@ -437,37 +279,22 @@ fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(D
         invoke_structured(&row.id, &args.runner, prompt, args.model.as_deref(), args.effort.as_deref(), &path)
     };
     let numbered = format_numbered_lines(&loaded.text);
-    let pass1_prompt = super::prompt::instructions(PROMPT_TEMPLATE, row)
-        .replace("{numbered_lines}", &numbered);
-
+    let pass1_prompt = super::prompt::instructions(PROMPT_TEMPLATE, row).replace("{numbered_lines}", &numbered);
     let (pass1_out, model_tag) = invoke("pass1", &pass1_prompt)?;
-    let initial = place_mentions(
-        &row.id,
-        &loaded.sha256,
-        Some(model_tag),
-        &loaded.text,
-        &pass1_out.mentions,
-    );
-    let mut gold = initial.gold;
-    let mut pending_failed = initial.failed;
-    let mut stats = DocRunStats::default();
+    let initial = place_mentions(&row.id, &loaded.sha256, Some(model_tag), &loaded.text, &pass1_out.mentions);
+    let (mut gold, mut pending_failed, mut stats) = (initial.gold, initial.failed, DocRunStats::default());
 
     // Surgical repair: keep all valid mentions, fix ONLY the failed items.
     for round in 1..=args.max_retries {
-        if pending_failed.is_empty() {
-            break;
-        }
+        if pending_failed.is_empty() { break; }
         let (_, known_auths) = summarize_known_auths(&gold);
         let failed_items = serde_json::to_string_pretty(&pending_failed).unwrap_or_default();
         let local_lines = build_local_lines_context(&loaded.text, &pending_failed);
         let repair_prompt = super::prompt::instructions(REPAIR_TEMPLATE, row)
-            .replace("{known_auths}", &known_auths)
-            .replace("{failed_items}", &failed_items)
+            .replace("{known_auths}", &known_auths).replace("{failed_items}", &failed_items)
             .replace("{local_lines}", &local_lines);
-
         let (repair_out, _) = invoke(&format!("repair{round}"), &repair_prompt)?;
-        let (merged, added, still_failed) =
-            merge_extra_mentions(&gold, &loaded.text, &repair_out.mentions);
+        let (merged, added, still_failed) = merge_extra_mentions(&gold, &loaded.text, &repair_out.mentions);
         gold = merged;
         stats.repaired += added;
         pending_failed = still_failed;
@@ -475,15 +302,11 @@ fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(D
 
     if args.audit_recall {
         let (next_auth, _) = summarize_known_auths(&gold);
-        let existing_raw = ModelOutput {
-            mentions: docgold_to_raw_mentions(&gold, &loaded.text),
-        };
+        let existing_raw = ModelOutput { mentions: docgold_to_raw_mentions(&gold, &loaded.text) };
         let existing_json = serde_json::to_string(&existing_raw).unwrap_or_default();
         let audit_prompt = super::prompt::instructions(RECALL_AUDIT_TEMPLATE, row)
-            .replace("{next_auth}", &next_auth.to_string())
-            .replace("{existing_json}", &existing_json)
+            .replace("{next_auth}", &next_auth.to_string()).replace("{existing_json}", &existing_json)
             .replace("{numbered_lines}", &numbered);
-
         let (audit_out, _) = invoke("audit", &audit_prompt)?;
         let (merged, added, failed) = merge_extra_mentions(&gold, &loaded.text, &audit_out.mentions);
         pending_failed.extend(failed);
@@ -509,32 +332,15 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
     let filter = parse_csv_set(args.docs.as_deref());
 
     let mut completed: HashSet<String> = HashSet::new();
-    for path in &args.existing {
-        if path.is_file() {
-            let rows: Vec<DocGold> = read_jsonl(path)?;
-            for r in rows {
-                completed.insert(r.doc);
-            }
-        }
-    }
-    if args.out.is_file() {
-        let rows: Vec<DocGold> = read_jsonl(&args.out)?;
-        for r in rows {
-            completed.insert(r.doc);
-        }
+    for path in args.existing.iter().chain(std::iter::once(&args.out)).filter(|p| p.is_file()) {
+        for r in read_jsonl::<DocGold>(path)? { completed.insert(r.doc); }
     }
 
-    let todo: Vec<ManifestRow> = manifest
-        .into_iter()
-        .filter(|m| filter.as_ref().is_none_or(|f| f.contains(&m.id)))
-        .filter(|m| !completed.contains(&m.id))
+    let todo: Vec<ManifestRow> = manifest.into_iter()
+        .filter(|m| filter.as_ref().is_none_or(|f| f.contains(&m.id)) && !completed.contains(&m.id))
         .collect();
-
     if todo.is_empty() {
-        println!(
-            "Nothing to annotate (all matching docs already present in {}).",
-            args.out.display()
-        );
+        println!("Nothing to annotate (all matching docs already present in {}).", args.out.display());
         return Ok(true);
     }
 
@@ -553,59 +359,30 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
         }
     };
 
-    if let Some(parent) = args.out.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
-        }
-    }
-    let out_file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&args.out)
+    super::corpus::ensure_parent(&args.out)?;
+    let out_file = OpenOptions::new().create(true).append(true).open(&args.out)
         .map_err(|e| format!("open {}: {e}", args.out.display()))?;
-    let writer = Mutex::new(BufWriter::new(out_file));
-    let queue = Mutex::new(VecDeque::from(todo));
-    let failures: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let (writer, queue, failures) = (Mutex::new(BufWriter::new(out_file)), Mutex::new(VecDeque::from(todo)), Mutex::new(Vec::new()));
     let workers = args.workers.max(1);
 
     std::thread::scope(|s| {
         for _ in 0..workers {
             s.spawn(|| loop {
-                let next = {
-                    let mut q = queue.lock().unwrap();
-                    q.pop_front()
-                };
-                let Some(row) = next else { break };
+                let Some(row) = queue.lock().unwrap().pop_front() else { break };
                 match annotate_one(&row, &args, &dir) {
                     Ok((gold, st)) => {
-                        let n = gold.mentions.len();
                         let line = match serde_json::to_string(&gold) {
                             Ok(s) => s,
-                            Err(e) => {
-                                failures
-                                    .lock()
-                                    .unwrap()
-                                    .push(format!("{}: serialize: {e}", row.id));
-                                continue;
-                            }
+                            Err(e) => { failures.lock().unwrap().push(format!("{}: serialize: {e}", row.id)); continue; }
                         };
                         let mut w = writer.lock().unwrap();
                         if let Err(e) = writeln!(w, "{line}").and_then(|()| w.flush()) {
-                            failures
-                                .lock()
-                                .unwrap()
-                                .push(format!("{}: write: {e}", row.id));
+                            failures.lock().unwrap().push(format!("{}: write: {e}", row.id));
                             continue;
                         }
-                        println!(
-                            "[ok] {} mentions={n} (repaired={}, +{} audit) {:.1}s",
-                            row.id, st.repaired, st.audit_added, st.secs
-                        );
+                        println!("[ok] {} mentions={} (repaired={}, +{} audit) {:.1}s", row.id, gold.mentions.len(), st.repaired, st.audit_added, st.secs);
                     }
-                    Err(e) => {
-                        eprintln!("[err] {e}");
-                        failures.lock().unwrap().push(e);
-                    }
+                    Err(e) => { eprintln!("[err] {e}"); failures.lock().unwrap().push(e); }
                 }
             });
         }

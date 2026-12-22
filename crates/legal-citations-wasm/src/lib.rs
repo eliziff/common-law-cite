@@ -19,6 +19,4 @@ pub fn call(method: &str, request_json: &str) -> Result<String, JsError> {
 
 /// The crate version this module was built from.
 #[wasm_bindgen]
-pub fn version() -> String {
-    env!("CARGO_PKG_VERSION").to_owned()
-}
+pub fn version() -> String { env!("CARGO_PKG_VERSION").to_owned() }

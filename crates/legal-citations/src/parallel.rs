@@ -1,38 +1,15 @@
-//! Group citations to the same decision printed side by side.
+//! Group consecutive parallel case citations (`[1986] 1 SCR 103, 26 DLR (4th) 200`).
 //!
-//! `R v Oakes, [1986] 1 SCR 103, 26 DLR (4th) 200` and
-//! `2015 SCC 5, [2015] 1 SCR 331` are one decision cited in several reporters.
-//! Following eyecite's `is_parallel_citation`, two consecutive case citations
-//! are parallel when nothing but commas and whitespace separates them and the
-//! later one carries no style of cause or signal of its own. A semicolon, a
-//! sentence break, a name or any other citation in between ends the group.
-//!
-//! On top of eyecite, two readings are refused because they always name two
-//! decisions: two neutral citations with different identities, and two cites
-//! to the same reporter at different volumes or pages. Citations with
-//! different registry courts, or whose years are more than two years apart,
-//! are never grouped either. Statutes, journals and every other non-case
-//! authority are never grouped.
-//!
-//! Every member's [`Citation::parallel_group`] is the index of the group's
-//! first member. Later members inherit the first member's parties, style,
-//! short names and year when they have none; court and jurisdiction are shared
-//! from whichever member names them (a trailing `(ON CA)` usually sits on the
-//! last one).
-//!
-//! [`preferred`] picks the member a consumer that keeps only one citation per
-//! decision should keep.
+//! Refuses distinct neutral IDs, same-reporter volume/page mismatches, incompatible courts,
+//! years > 2 years apart, and non-case authorities. Members share `parallel_group`, metadata,
+//! and pick one [`preferred`] citation.
 
 use crate::key;
 use crate::model::{Authority, Citation, Form, Format};
 use crate::registry::{self, ReporterKind};
 use legal_text::fold;
 
-/// Group parallel citations in place. `text` is the text the citations were
-/// extracted from; spans index into it. Neighbours are neighbours in the text:
-/// the list may order a citation by the case name it shares ("R v Ash, 2008 SCC
-/// 69, 2008 CarswellQue 12595, [2008] 3 S.C.R. 560" lists the report with the
-/// neutral citation whose name it carries).
+/// Group parallel citations in place using text-order adjacency.
 pub fn group(text: &str, citations: &mut [Citation]) {
     let mut order: Vec<usize> = (0..citations.len()).collect();
     order.sort_by_key(|&at| (citations[at].span.start, citations[at].span.end));
@@ -46,16 +23,12 @@ pub fn group(text: &str, citations: &mut [Citation]) {
             let current = &citations[order[end]];
             if !joinable(text, &citations[order[end - 1]], current)
                 || order[start..end].iter().any(|&at| distinct(&citations[at], current))
-            {
-                break;
-            }
+            { break; }
             citations[order[start]].parallel_group = Some(group);
             citations[order[end]].parallel_group = Some(group);
             end += 1;
         }
-        if end > start + 1 {
-            share_metadata(text, citations, &order[start..end]);
-        }
+        if end > start + 1 { share_metadata(text, citations, &order[start..end]); }
         start = end;
     }
 }
@@ -64,8 +37,7 @@ fn case_like(citation: &Citation) -> bool {
     citation.form == Form::Full && match citation.authority {
         Authority::Case => true,
         Authority::Unknown => matches!(citation.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database))
-            || (citation.format.is_none()
-                && citation.span.text.starts_with(['[', '('])
+            || (citation.format.is_none() && citation.span.text.starts_with(['[', '('])
                 && citation.span.text.contains("No.")),
         _ => false,
     }
@@ -82,9 +54,7 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
     let styled_prev = previous.style.is_some() || previous.parallel_group.is_some();
     if !case_like(previous) || (!case_like(current) && !(unstyled_report_like(current) && styled_prev))
         || current.style.is_some() || current.signal.is_some()
-    {
-        return false;
-    }
+    { return false; }
     let start = current.full_span.start;
     // A shared trailing court/date extends the first full span across its parallels; compare the core
     // and its own locators while excluding citations nested inside an explanatory parenthetical.
@@ -110,30 +80,23 @@ fn joinable(text: &str, previous: &Citation, current: &Citation) -> bool {
                     && crate::text::starts_ascii_ci(trimmed.trim_start_matches([',', ' ']), &["per ", "coram "]));
             opens_ok && text.get(current.full_span.end..).is_some_and(|a| a.trim_start().starts_with(close))
         };
-        let same_yr_rep_neutral = previous.format == Some(Format::Reporter)
-            && current.format == Some(Format::Neutral)
-            && previous.fields.year.is_some()
-            && previous.fields.year == current.fields.year;
+        let same_yr_rep_neutral = previous.format == Some(Format::Reporter) && current.format == Some(Format::Neutral)
+            && previous.fields.year.is_some() && previous.fields.year == current.fields.year;
         let semi_ok = (styled_prev || (previous.format == Some(Format::Reporter) && current.format == Some(Format::Neutral)))
             && gap.split_once(';').is_some_and(|(b, a)| {
                 let bt = b.trim();
-                a.trim().is_empty() && !a.contains(';')
-                    && (matches!(bt, "" | "CA" | "FC" | "SC" | "HC" | "PC")
+                a.trim().is_empty() && !a.contains(';') && (matches!(bt, "" | "CA" | "FC" | "SC" | "HC" | "PC")
                         || (styled_prev && bt.len() <= 120 && !bt.contains(['.', ';', '\n'])
                             && crate::text::starts_ascii_ci(bt, &["per ", "coram "]))
                         || (same_yr_rep_neutral && bt.len() <= 48 && !bt.contains(['.', ';', '\n'])))
             });
-        semi_ok
-            || [':', '/', '='].into_iter().any(|sep| gap.chars().all(|c| c == sep || c.is_whitespace()))
-            || enclosed("(", ')')
-            || enclosed("[", ']')
+        semi_ok || [':', '/', '='].into_iter().any(|sep| gap.chars().all(|c| c == sep || c.is_whitespace()))
+            || enclosed("(", ')') || enclosed("[", ']')
     };
     gap_ok && !distinct(previous, current)
 }
 
-fn country_of(jur: &str) -> &str {
-    jur.split('-').next().unwrap_or(jur)
-}
+fn country_of(jur: &str) -> &str { jur.split('-').next().unwrap_or(jur) }
 
 fn court_id_compat(a: &str, b: &str) -> bool {
     if a.eq_ignore_ascii_case(b) { return true; }
@@ -142,10 +105,8 @@ fn court_id_compat(a: &str, b: &str) -> bool {
         && matches!(other, "hca" | "scc" | "nzsc" | "nzca" | "hkcfa" | "sgca" | "myfc" | "ccj");
     if pc_commonwealth(a, b) || pc_commonwealth(b, a) { return true; }
     let raw_match = |full: &str, tag: &str| {
-        (2..=5).contains(&tag.len())
-            && tag.bytes().all(|c| c.is_ascii_uppercase())
-            && full.len() >= tag.len() + 2
-            && full[full.len() - tag.len()..].eq_ignore_ascii_case(tag)
+        (2..=5).contains(&tag.len()) && tag.bytes().all(|c| c.is_ascii_uppercase())
+            && full.len() >= tag.len() + 2 && full[full.len() - tag.len()..].eq_ignore_ascii_case(tag)
     };
     raw_match(a, b) || raw_match(b, a)
 }
@@ -170,13 +131,10 @@ fn disambiguate_reporter_by_jur(ambig: &Citation, jur: &str) -> Option<usize> {
 
 /// Readings that always name two different decisions.
 pub fn distinct(left: &Citation, right: &Citation) -> bool {
-    if left.is_ambiguous() && right.is_ambiguous() { return true; }
-    if left.is_ambiguous() && right.jurisdiction.as_deref().and_then(|j| disambiguate_reporter_by_jur(left, j)).is_none() {
-        return true;
-    }
-    if right.is_ambiguous() && left.jurisdiction.as_deref().and_then(|j| disambiguate_reporter_by_jur(right, j)).is_none() {
-        return true;
-    }
+    let ambig_blocks = |a: &Citation, b: &Citation| {
+        a.is_ambiguous() && b.jurisdiction.as_deref().and_then(|j| disambiguate_reporter_by_jur(a, j)).is_none()
+    };
+    if ambig_blocks(left, right) || ambig_blocks(right, left) { return true; }
     if let (Some(ls), Some(rs)) = (left.explicit_short_name.as_deref(), right.explicit_short_name.as_deref()) {
         if fold(ls) != fold(rs) { return true; }
     }
@@ -243,18 +201,13 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     if left.format == Some(Format::Reporter) && right.format == Some(Format::Reporter)
         && reporter(left).is_some() && reporter(left) == reporter(right)
     {
-        let omitted_vol1 = left.fields.year.is_some()
-            && left.fields.year == right.fields.year
-            && left.fields.page.is_some()
-            && left.fields.page == right.fields.page
+        let omitted_vol1 = left.fields.year.is_some() && left.fields.year == right.fields.year
+            && left.fields.page.is_some() && left.fields.page == right.fields.page
             && matches!((left.fields.volume.as_deref(), right.fields.volume.as_deref()), (None, Some("1")) | (Some("1"), None));
-        if (!omitted_vol1 && left.fields.volume != right.fields.volume)
-            || left.fields.page != right.fields.page
+        if (!omitted_vol1 && left.fields.volume != right.fields.volume) || left.fields.page != right.fields.page
             || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some() && left.fields.reporter_id != right.fields.reporter_id)
             || (!omitted_vol1 && matches!(&keys, [Some(l), Some(r)] if l != r))
-        {
-            return true;
-        }
+        { return true; }
     }
     let year = |c: &Citation| c.fields.year.as_deref().and_then(|y| y.trim_matches(|ch: char| !ch.is_ascii_digit()).parse::<i32>().ok());
     matches!((year(left), year(right)), (Some(l), Some(r)) if (l - r).abs() > 2)
@@ -269,12 +222,14 @@ fn share_metadata(text: &str, citations: &mut [Citation], members: &[usize]) {
     }
     let first = &citations[members[0]];
     let (parties, style, short_name, explicit_short_name) = (
-        first.parties.clone(), first.style.clone(), first.short_name.clone(), first.explicit_short_name.clone(),
-    );
+        first.parties.clone(), first.style.clone(), first.short_name.clone(), first.explicit_short_name.clone());
+    let pick_shared = |get: fn(&Citation) -> Option<String>| {
+        members.iter().find_map(|&at| (!citations[at].is_ambiguous()).then(|| get(&citations[at])).flatten())
+            .or_else(|| members.iter().find_map(|&at| get(&citations[at])))
+    };
     let court = members.iter().find_map(|&at| (!citations[at].is_ambiguous()).then(|| citations[at].court.clone()).flatten())
         .or_else(|| members.iter().find_map(|&at| citations[at].court.clone()));
-    let jurisdiction = members.iter().find_map(|&at| (!citations[at].is_ambiguous()).then(|| citations[at].jurisdiction.clone()).flatten())
-        .or_else(|| members.iter().find_map(|&at| citations[at].jurisdiction.clone()));
+    let jurisdiction = pick_shared(|c| c.jurisdiction.clone());
     if let Some(jur) = jurisdiction.as_deref() {
         for &at in members {
             if let Some(idx) = disambiguate_reporter_by_jur(&citations[at], jur) {
@@ -313,15 +268,11 @@ pub fn members(citations: &[Citation], group: usize) -> Vec<usize> {
     if ms.is_empty() { vec![group] } else { ms }
 }
 
-/// How strongly a consumer should prefer this citation within its group:
-/// 0 neutral, 1 official reporter, 2 general reporter, 3 specialty reporter
-/// or a reporter the registry does not know (or only knows unverified), 4
-/// CanLII, 5 commercial database, 6 digest. Lower is better.
+/// Preference rank (lower wins): 0 neutral, 1 official, 2 general, 3 specialty/unknown, 4 CanLII, 5 database, 6 digest.
 pub fn rank(citation: &Citation) -> u8 {
     let kind = key::selected_reporter(citation, registry::registry())
         // An unverified registry entry is no evidence of kind.
-        .filter(|(reporter, _)| reporter.verified())
-        .map(|(reporter, _)| reporter.kind());
+        .filter(|(reporter, _)| reporter.verified()).map(|(reporter, _)| reporter.kind());
     match (citation.format, kind) {
         (Some(Format::Neutral), _) => 0,
         (_, Some(ReporterKind::Digest)) => 6,
@@ -333,9 +284,7 @@ pub fn rank(citation: &Citation) -> u8 {
     }
 }
 
-/// The member of parallel group `group` a consumer keeping one citation per
-/// decision should keep: neutral > official reporter > general > specialty >
-/// CanLII > commercial database > digest; the earliest wins a tie.
+/// Best member of `group` by [`rank`]; earliest index breaks ties.
 pub fn preferred(citations: &[Citation], group: usize) -> usize {
     members(citations, group)
         .into_iter()

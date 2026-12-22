@@ -17,11 +17,10 @@ static LITERALS: LazyLock<Literals> = LazyLock::new(|| {
     let blob = Blob::new(legal_grammar::data("grammar-literals.bin"));
     Literals {
         strings: blob.strings(0),
-        entries: blob.rows(2, 10),
-        requirements: blob.rows(5, 3),
-        pool: blob.words(4),
-    }
-});
+        entries: blob.rows(2, 8),
+        requirements: blob.rows(4, 3),
+        pool: blob.words(3),
+    }});
 
 #[derive(Clone, Copy)]
 pub(crate) struct Entry {
@@ -39,8 +38,8 @@ impl Entry {
 
     /// Alternative index, required group within that alternative, and one spelling.
     pub(crate) fn requirements(self) -> impl Iterator<Item = (usize, u32, &'static str)> {
-        let start = self.table.entries.get(self.row, 8) as usize;
-        let len = self.table.entries.get(self.row, 9) as usize;
+        let start = self.table.entries.get(self.row, 6) as usize;
+        let len = self.table.entries.get(self.row, 7) as usize;
         let rows = self.table.requirements;
         (start..start + len).map(move |at| (rows.get(at, 0) as usize, rows.get(at, 1),
             self.table.strings.get(rows.get(at, 2))))
@@ -48,9 +47,8 @@ impl Entry {
 
     pub(crate) fn linear(self) -> Option<Vec<&'static str>> { self.run(1) }
     pub(crate) fn backtracking(self) -> Option<Vec<&'static str>> { self.run(3) }
-    pub(crate) fn ascii(self) -> Option<Vec<&'static str>> { self.run(5) }
     pub(crate) fn leading(self) -> Option<&'static str> {
-        let id = self.table.entries.get(self.row, 7);
+        let id = self.table.entries.get(self.row, 5);
         (id != NONE).then(|| self.table.strings.get(id))
     }
 }
@@ -62,6 +60,4 @@ pub(crate) fn entry(id: &str) -> Entry {
     Entry { row, table }
 }
 
-pub(crate) fn warm() {
-    LazyLock::force(&LITERALS);
-}
+pub(crate) fn warm() { LazyLock::force(&LITERALS); }

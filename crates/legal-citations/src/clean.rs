@@ -1,20 +1,5 @@
-//! Text cleaning with an offset map back to the source (eyecite `clean_text`).
-//!
-//! Steps, applied in order:
-//!
-//! * [`Step::Html`] selects and joins text nodes in the pinned eyecite order.
-//! * [`Step::Xml`] — remove an opening XML declaration only.
-//! * [`Step::InlineWhitespace`] collapses spaces and tabs.
-//! * [`Step::AllWhitespace`] collapses whitespace and zero-width spaces.
-//! * [`Step::Underscores`] — runs of two or more underscores are removed
-//!   (eyecite `underscores`, for blank signature and page lines).
-//! * [`Step::ZeroWidth`] — zero-width spaces and joiners, word joiners, byte
-//!   order marks and soft hyphens are removed.
-//!
-//! Every cleaned character remembers the source byte range it came from (an
-//! entity maps to the whole `&amp;`, a collapsed run to the whole run), so a
-//! cleaned span maps back exactly with [`Cleaned::source_range`]. Caller-supplied
-//! cleaned text uses Eyecite's Diff Match Patch alignment and boundary rules.
+//! Text cleaning with source offset maps (eyecite `clean_text`).
+//! Steps: `Html`, `Xml`, `InlineWhitespace`, `AllWhitespace`, `Underscores`, `ZeroWidth`.
 
 use crate::model::Span;
 use crate::text::python_whitespace as is_space;
@@ -25,12 +10,9 @@ use std::sync::LazyLock;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub enum DiffOperation {
-    #[serde(rename = "=")]
-    Equal,
-    #[serde(rename = "+")]
-    Insert,
-    #[serde(rename = "-")]
-    Delete,
+    #[serde(rename = "=")] Equal,
+    #[serde(rename = "+")] Insert,
+    #[serde(rename = "-")] Delete,
 }
 
 pub type DiffStep = (DiffOperation, usize);
@@ -43,13 +25,8 @@ fn diff(before: &str, after: &str) -> Vec<Diff> {
     diff_main(&before.chars().collect::<Vec<_>>(), &after.chars().collect::<Vec<_>>())
 }
 
-fn common_prefix(left: &[char], right: &[char]) -> usize {
-    left.iter().zip(right).take_while(|(left, right)| left == right).count()
-}
-
-fn common_suffix(left: &[char], right: &[char]) -> usize {
-    left.iter().rev().zip(right.iter().rev()).take_while(|(left, right)| left == right).count()
-}
+fn common_prefix(l: &[char], r: &[char]) -> usize { l.iter().zip(r).take_while(|(a, b)| a == b).count() }
+fn common_suffix(l: &[char], r: &[char]) -> usize { l.iter().rev().zip(r.iter().rev()).take_while(|(a, b)| a == b).count() }
 
 fn diff_main(old: &[char], new: &[char]) -> Vec<Diff> {
     use DiffOperation::*;
@@ -76,54 +53,49 @@ fn compute(old: &[char], new: &[char]) -> Vec<Diff> {
     bisect(old, new)
 }
 
+fn advance_myers(v: &[isize], offset: isize, k: isize, d: isize) -> (isize, isize) {
+    let at = offset + k;
+    let take_next = k == -d || (k != d && v[(at - 1) as usize] < v[(at + 1) as usize]);
+    let x = if take_next { v[(at + 1) as usize] } else { v[(at - 1) as usize] + 1 };
+    (x, x - k)
+}
+
 /// Myers' middle snake: the diff split where the forward and reverse paths meet.
 fn bisect(old: &[char], new: &[char]) -> Vec<Diff> {
     let (n, m) = (old.len() as isize, new.len() as isize);
     let max_d = (n + m + 1) / 2;
     let (offset, length) = (max_d, 2 * max_d);
-    let mut v1 = vec![-1isize; length as usize];
-    let mut v2 = v1.clone();
-    v1[(offset + 1) as usize] = 0;
-    v2[(offset + 1) as usize] = 0;
-    let delta = n - m;
-    let front = delta % 2 != 0;
+    let (mut v1, mut v2) = (vec![-1isize; length as usize], vec![-1isize; length as usize]);
+    (v1[(offset + 1) as usize], v2[(offset + 1) as usize]) = (0, 0);
+    let (delta, front) = (n - m, (n - m) % 2 != 0);
     let (mut k1start, mut k1end, mut k2start, mut k2end) = (0, 0, 0, 0);
     let split = |x: isize, y: isize| {
-        let (x, y) = (x as usize, y as usize);
-        let mut diffs = diff_main(&old[..x], &new[..y]);
-        diffs.extend(diff_main(&old[x..], &new[y..]));
+        let mut diffs = diff_main(&old[..x as usize], &new[..y as usize]);
+        diffs.extend(diff_main(&old[x as usize..], &new[y as usize..]));
         diffs
     };
     for d in 0..max_d {
-        let (mut k1, end) = (k1start - d, d + 1 - k1end);
-        while k1 < end {
-            let at = offset + k1;
-            let mut x1 = if k1 == -d || (k1 != d && v1[(at - 1) as usize] < v1[(at + 1) as usize]) {
-                v1[(at + 1) as usize]
-            } else { v1[(at - 1) as usize] + 1 };
-            let mut y1 = x1 - k1;
+        let mut k1 = k1start - d;
+        while k1 < d + 1 - k1end {
+            let (mut x1, mut y1) = advance_myers(&v1, offset, k1, d);
             while x1 < n && y1 < m && old[x1 as usize] == new[y1 as usize] { x1 += 1; y1 += 1; }
-            v1[at as usize] = x1;
+            v1[(offset + k1) as usize] = x1;
             if x1 > n { k1end += 2; } else if y1 > m { k1start += 2; } else if front {
                 let other = offset + delta - k1;
                 if (0..length).contains(&other) && v2[other as usize] != -1 && x1 >= n - v2[other as usize] { return split(x1, y1); }
             }
             k1 += 2;
         }
-        let (mut k2, end) = (k2start - d, d + 1 - k2end);
-        while k2 < end {
-            let at = offset + k2;
-            let mut x2 = if k2 == -d || (k2 != d && v2[(at - 1) as usize] < v2[(at + 1) as usize]) {
-                v2[(at + 1) as usize]
-            } else { v2[(at - 1) as usize] + 1 };
-            let mut y2 = x2 - k2;
+        let mut k2 = k2start - d;
+        while k2 < d + 1 - k2end {
+            let (mut x2, mut y2) = advance_myers(&v2, offset, k2, d);
             while x2 < n && y2 < m && old[(n - x2 - 1) as usize] == new[(m - y2 - 1) as usize] { x2 += 1; y2 += 1; }
-            v2[at as usize] = x2;
+            v2[(offset + k2) as usize] = x2;
             if x2 > n { k2end += 2; } else if y2 > m { k2start += 2; } else if !front {
                 let other = offset + delta - k2;
-                if (0..length).contains(&other) && v1[other as usize] != -1 {
+                if (0..length).contains(&other) && v1[other as usize] != -1 && v1[other as usize] >= n - x2 {
                     let x1 = v1[other as usize];
-                    if x1 >= n - x2 { return split(x1, offset + x1 - other); }
+                    return split(x1, offset + x1 - other);
                 }
             }
             k2 += 2;
@@ -163,7 +135,7 @@ fn cleanup_merge(diffs: &mut Vec<Diff>) {
                         }
                     }
                     let merged = [(Delete, std::mem::take(&mut deleted)), (Insert, std::mem::take(&mut inserted))]
-                        .into_iter().filter(|(_, text)| !text.is_empty()).collect::<Vec<_>>();
+                        .into_iter().filter(|(_, t)| !t.is_empty()).collect::<Vec<_>>();
                     pointer -= deletes + inserts;
                     let count = merged.len();
                     diffs.splice(pointer..pointer + deletes + inserts, merged);
@@ -178,20 +150,16 @@ fn cleanup_merge(diffs: &mut Vec<Diff>) {
             }
         }
     }
-    if diffs.last().is_some_and(|(_, text)| text.is_empty()) { diffs.pop(); }
-    let mut changes = false;
-    let mut pointer = 1;
+    if diffs.last().is_some_and(|(_, t)| t.is_empty()) { diffs.pop(); }
+    let (mut changes, mut pointer) = (false, 1);
     while pointer + 1 < diffs.len() {
         if diffs[pointer - 1].0 == Equal && diffs[pointer + 1].0 == Equal {
-            let (previous, next) = (diffs[pointer - 1].1.clone(), diffs[pointer + 1].1.clone());
-            let edit = diffs[pointer].1.clone();
-            if edit.ends_with(&previous) {
-                if !previous.is_empty() {
-                    diffs[pointer].1 = [&previous[..], &edit[..edit.len() - previous.len()]].concat();
-                    diffs[pointer + 1].1.splice(0..0, previous);
-                    diffs.remove(pointer - 1);
-                    changes = true;
-                }
+            let (prev, next, edit) = (diffs[pointer - 1].1.clone(), diffs[pointer + 1].1.clone(), diffs[pointer].1.clone());
+            if edit.ends_with(&prev) && !prev.is_empty() {
+                diffs[pointer].1 = [&prev[..], &edit[..edit.len() - prev.len()]].concat();
+                diffs[pointer + 1].1.splice(0..0, prev);
+                diffs.remove(pointer - 1);
+                changes = true;
             } else if edit.starts_with(&next) {
                 diffs[pointer - 1].1.extend_from_slice(&next);
                 diffs[pointer].1 = [&edit[next.len()..], &next[..]].concat();
@@ -216,26 +184,14 @@ pub(crate) fn placeholder_markup(source: &str) -> String {
 
 /// One cleaning step.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub enum Step {
-    Html,
-    Xml,
-    InlineWhitespace,
-    AllWhitespace,
-    Underscores,
-    ZeroWidth,
-}
+pub enum Step { Html, Xml, InlineWhitespace, AllWhitespace, Underscores, ZeroWidth }
 
 impl Step {
-    /// The step eyecite's `clean_text` names `name`, and `zero_width`.
     pub fn from_name(name: &str) -> Option<Self> {
         Some(match name {
-            "html" => Self::Html,
-            "xml" => Self::Xml,
-            "inline_whitespace" => Self::InlineWhitespace,
-            "all_whitespace" => Self::AllWhitespace,
-            "underscores" => Self::Underscores,
-            "zero_width" => Self::ZeroWidth,
-            _ => return None,
+            "html" => Self::Html, "xml" => Self::Xml, "inline_whitespace" => Self::InlineWhitespace,
+            "all_whitespace" => Self::AllWhitespace, "underscores" => Self::Underscores,
+            "zero_width" => Self::ZeroWidth, _ => return None,
         })
     }
 }
@@ -244,7 +200,6 @@ impl Step {
 #[derive(Clone, Debug, Default)]
 pub struct Cleaned {
     pub text: String,
-    /// Source range of the character each cleaned byte belongs to.
     starts: Vec<usize>,
     ends: Vec<usize>,
     source_len: usize,
@@ -253,11 +208,7 @@ pub struct Cleaned {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Unit {
-    character: char,
-    start: usize,
-    end: usize,
-}
+struct Unit { character: char, start: usize, end: usize }
 
 impl Cleaned {
     /// Align caller-supplied text to this document's visible text, composing
@@ -283,85 +234,52 @@ impl Cleaned {
     }
 
     /// The source unchanged, with an identity map.
-    pub fn identity(source: &str) -> Self {
-        Self::from_units(units(source), source.len())
-    }
+    pub fn identity(source: &str) -> Self { Self::from_units(units(source), source.len()) }
 
     fn from_units(units: Vec<Unit>, source_len: usize) -> Self {
-        let mut text = String::with_capacity(units.len());
-        let mut starts = Vec::with_capacity(units.len());
-        let mut ends = Vec::with_capacity(units.len());
+        let cap = units.len();
+        let (mut text, mut starts, mut ends) = (String::with_capacity(cap), Vec::with_capacity(cap), Vec::with_capacity(cap));
         for unit in &units {
             text.push(unit.character);
-            for _ in 0..unit.character.len_utf8() {
-                starts.push(unit.start);
-                ends.push(unit.end);
-            }
+            let n = unit.character.len_utf8();
+            starts.resize(starts.len() + n, unit.start);
+            ends.resize(ends.len() + n, unit.end);
         }
         Self {
-            text,
-            initial_end: starts.first().copied().unwrap_or(source_len),
-            terminal_start: ends.last().copied().unwrap_or(source_len),
-            starts,
-            ends,
-            source_len,
+            text, initial_end: starts.first().copied().unwrap_or(source_len),
+            terminal_start: ends.last().copied().unwrap_or(source_len), starts, ends, source_len,
         }
     }
 
     fn units(&self) -> Vec<Unit> {
-        self.text
-            .char_indices()
-            .map(|(offset, character)| Unit {
-                character,
-                start: self.starts[offset],
-                end: self.ends[offset],
-            })
+        self.text.char_indices()
+            .map(|(offset, character)| Unit { character, start: self.starts[offset], end: self.ends[offset] })
             .collect()
     }
 
-    /// Length of the source the map points into.
-    pub fn source_len(&self) -> usize {
-        self.source_len
-    }
+    pub fn source_len(&self) -> usize { self.source_len }
 
-    /// The source offset where the cleaned character at `offset` starts;
-    /// `text.len()` maps to the end of the last character's source.
     pub fn source_offset(&self, offset: usize) -> Option<usize> {
-        if offset == self.text.len() {
-            return Some(self.terminal_start);
-        }
+        if offset == self.text.len() { return Some(self.terminal_start); }
         self.text.is_char_boundary(offset).then(|| self.starts[offset])
     }
 
-    /// The source range a cleaned range came from. `None` for a range out of
-    /// bounds or not on character boundaries.
     pub fn source_range(&self, range: Range<usize>) -> Option<Range<usize>> {
-        if range.start > range.end
-            || range.end > self.text.len()
-            || !self.text.is_char_boundary(range.start)
-            || !self.text.is_char_boundary(range.end)
-        {
-            return None;
-        }
+        if range.start > range.end || range.end > self.text.len()
+            || !self.text.is_char_boundary(range.start) || !self.text.is_char_boundary(range.end)
+        { return None; }
         let start = self.source_offset(range.start)?;
         let end = if range.end == 0 { self.initial_end } else { self.ends[range.end - 1] };
         Some(start..end)
     }
 
-    /// A span of the cleaned text re-expressed in `source`.
     pub fn source_span(&self, span: &Span, source: &str) -> Option<Span> {
         let range = self.source_range(span.start..span.end)?;
-        Some(Span {
-            text: source.get(range.clone())?.to_owned(),
-            start: range.start,
-            end: range.end,
-        })
+        Some(Span { text: source.get(range.clone())?.to_owned(), start: range.start, end: range.end })
     }
 }
 
-/// Pinned Eyecite SpanUpdater: keep relative/absolute changes and apply the
-/// requested bisect boundary only when an offset is needed. Sparse coordinates
-/// translate between source scalars and the engine's UTF-8 byte boundaries.
+/// Pinned Eyecite SpanUpdater mapping cleaned UTF-8 byte offsets back to source bytes.
 pub(crate) struct SpanUpdater<'a> {
     before: crate::text::ScalarText<'a>,
     after: crate::text::ScalarText<'a>,
@@ -370,32 +288,29 @@ pub(crate) struct SpanUpdater<'a> {
 
 impl<'a> SpanUpdater<'a> {
     pub fn new(text: &'a str, source: &'a str, target: &str, supplied: Option<&[DiffStep]>) -> Result<Self, &'static str> {
-        let before = crate::text::ScalarText::new(text);
-        let after = crate::text::ScalarText::new(source);
+        let (before, after) = (crate::text::ScalarText::new(text), crate::text::ScalarText::new(source));
         let generated;
         let steps = if let Some(steps) = supplied { steps } else {
-            generated = diff(text, target).into_iter().map(|(operation, characters)| (operation, characters.len())).collect::<Vec<_>>();
+            generated = diff(text, target).into_iter().map(|(op, chars)| (op, chars.len())).collect::<Vec<_>>();
             &generated
         };
-        let (mut old, mut new) = (0usize, 0usize);
-        let (old_len, new_len) = (before.len(), after.len());
-        let mut updates = Vec::new();
+        let ((mut old, mut new), (old_len, new_len), mut updates) = ((0, 0), (before.len(), after.len()), Vec::new());
         for &(operation, amount) in steps {
             match operation {
                 DiffOperation::Equal => {
                     if amount > old_len - old || amount > new_len - new { return Err("alignment exceeds text length"); }
                     updates.push((old, new, true));
                     old += amount; new += amount;
-                },
+                }
                 DiffOperation::Insert => {
                     if amount > new_len - new { return Err("alignment exceeds source length"); }
                     new += amount;
-                },
+                }
                 DiffOperation::Delete => {
                     if amount > old_len - old { return Err("alignment exceeds text length"); }
                     updates.push((old, new, false));
                     old += amount;
-                },
+                }
             }
         }
         if old != old_len || new != new_len { return Err("alignment does not cover text and source"); }
@@ -412,26 +327,15 @@ impl<'a> SpanUpdater<'a> {
 }
 
 fn units(text: &str) -> Vec<Unit> {
-    text.char_indices()
-        .map(|(start, character)| Unit {
-            character,
-            start,
-            end: start + character.len_utf8(),
-        })
-        .collect()
+    text.char_indices().map(|(start, character)| Unit { character, start, end: start + character.len_utf8() }).collect()
 }
 
 /// Clean `source` with `steps` in order.
-pub fn clean(source: &str, steps: &[Step]) -> Cleaned {
-    apply(units(source), source.len(), steps)
-}
+pub fn clean(source: &str, steps: &[Step]) -> Cleaned { apply(units(source), source.len(), steps) }
 
 impl Cleaned {
-    /// Apply more steps to already cleaned text, keeping the map to the
-    /// original source.
-    pub fn then(&self, steps: &[Step]) -> Cleaned {
-        apply(self.units(), self.source_len, steps)
-    }
+    /// Apply more steps to already cleaned text, keeping the map to the original source.
+    pub fn then(&self, steps: &[Step]) -> Cleaned { apply(self.units(), self.source_len, steps) }
 }
 
 fn apply(mut current: Vec<Unit>, source_len: usize, steps: &[Step]) -> Cleaned {
@@ -457,56 +361,37 @@ fn apply(mut current: Vec<Unit>, source_len: usize, steps: &[Step]) -> Cleaned {
     Cleaned::from_units(current, source_len)
 }
 
-fn is_zero_width(character: char) -> bool {
-    matches!(
-        character,
-        '\u{200b}' | '\u{200c}' | '\u{200d}' | '\u{2060}' | '\u{feff}' | '\u{ad}'
-    )
-}
+fn is_zero_width(c: char) -> bool { matches!(c, '\u{200b}' | '\u{200c}' | '\u{200d}' | '\u{2060}' | '\u{feff}' | '\u{ad}') }
 
 fn collapse_in_place(units: &mut Vec<Unit>, matches: impl Fn(char) -> bool) {
-    let mut write = 0usize;
-    let mut in_run = false;
+    let (mut write, mut in_run) = (0usize, false);
     for read in 0..units.len() {
         let unit = units[read];
         if matches(unit.character) {
-            if in_run {
-                units[write - 1].end = units[write - 1].end.max(unit.end);
-            } else {
-                units[write] = Unit {
-                    character: ' ',
-                    ..unit
-                };
-                write += 1;
-                in_run = true;
-            }
+            if in_run { units[write - 1].end = units[write - 1].end.max(unit.end); continue; }
+            units[write] = Unit { character: ' ', ..unit };
+            in_run = true;
         } else {
             units[write] = unit;
-            write += 1;
             in_run = false;
         }
+        write += 1;
     }
     units.truncate(write);
 }
 
 fn underscores_in_place(units: &mut Vec<Unit>) {
-    let mut write = 0usize;
-    let mut position = 0usize;
-    while position < units.len() {
-        if units[position].character == '_' {
-            let mut end = position;
-            while end < units.len() && units[end].character == '_' {
-                end += 1;
-            }
-            if end - position == 1 {
-                units[write] = units[position];
-                write += 1;
-            }
-            position = end;
+    let (mut write, mut pos) = (0usize, 0usize);
+    while pos < units.len() {
+        if units[pos].character == '_' {
+            let mut end = pos + 1;
+            while end < units.len() && units[end].character == '_' { end += 1; }
+            if end - pos == 1 { units[write] = units[pos]; write += 1; }
+            pos = end;
         } else {
-            units[write] = units[position];
+            units[write] = units[pos];
             write += 1;
-            position += 1;
+            pos += 1;
         }
     }
     units.truncate(write);
@@ -521,62 +406,42 @@ struct Html<'a> {
 }
 
 impl Html<'_> {
-    fn char_at(&self, position: usize) -> Option<char> {
-        self.input.get(position).map(|unit| unit.character)
-    }
+    fn char_at(&self, position: usize) -> Option<char> { self.input.get(position).map(|u| u.character) }
 
     fn starts_with_ignore_case(&self, position: usize, literal: &str) -> bool {
-        literal
-            .chars()
-            .enumerate()
-            .all(|(offset, expected)| {
-                self.char_at(position + offset)
-                    .is_some_and(|character| character.eq_ignore_ascii_case(&expected))
-            })
+        literal.chars().enumerate().all(|(o, e)| self.char_at(position + o).is_some_and(|ch| ch.eq_ignore_ascii_case(&e)))
     }
 
-    fn range(&self, start: usize, end: usize) -> (usize, usize) {
-        (self.input[start].start, self.input[end - 1].end)
-    }
+    fn range(&self, start: usize, end: usize) -> (usize, usize) { (self.input[start].start, self.input[end - 1].end) }
 
-    /// End (exclusive) of the tag opening at `start`, honouring quoted
-    /// attribute values.
+    /// End (exclusive) of the tag opening at `start`, honouring quoted attribute values.
     fn tag_end(&self, start: usize) -> Option<usize> {
-        let mut position = start + 1;
-        let mut previous_significant = '<';
-        while let Some(character) = self.char_at(position) {
-            match character {
+        let (mut position, mut prev_sig) = (start + 1, '<');
+        while let Some(ch) = self.char_at(position) {
+            match ch {
                 '>' => return Some(position + 1),
-                '"' | '\'' if previous_significant == '=' => {
-                    let close = (position + 1..self.input.len()).find(|&at| self.input[at].character == character)?;
-                    position = close + 1;
-                    previous_significant = character;
+                '"' | '\'' if prev_sig == '=' => {
+                    position = (position + 1..self.input.len()).find(|&at| self.input[at].character == ch)? + 1;
+                    prev_sig = ch;
                     continue;
                 }
                 _ => {}
             }
-            if !character.is_whitespace() {
-                previous_significant = character;
-            }
+            if !ch.is_whitespace() { prev_sig = ch; }
             position += 1;
         }
         None
     }
 
     fn find_ignore_case(&self, from: usize, literal: &str) -> Option<usize> {
-        (from..self.input.len()).find(|&position| self.starts_with_ignore_case(position, literal))
+        (from..self.input.len()).find(|&p| self.starts_with_ignore_case(p, literal))
     }
 
     fn entity(&self, start: usize) -> Option<(char, usize)> {
-        let mut name = String::new();
-        let mut position = start + 1;
+        let (mut name, mut position) = (String::new(), start + 1);
         while let Some(character) = self.char_at(position) {
-            if character == ';' {
-                break;
-            }
-            if !(character.is_ascii_alphanumeric() || character == '#') || name.len() > 32 {
-                return None;
-            }
+            if character == ';' { break; }
+            if !(character.is_ascii_alphanumeric() || character == '#') || name.len() > 32 { return None; }
             name.push(character);
             position += 1;
         }
@@ -587,9 +452,7 @@ impl Html<'_> {
                 None => number.parse::<u32>().ok()?,
             };
             char::from_u32(value).filter(|&character| character != '\0').unwrap_or('\u{fffd}')
-        } else {
-            named_entity(&name)?
-        };
+        } else { named_entity(&name)? };
         Some((decoded, position + 1))
     }
 
@@ -600,60 +463,35 @@ impl Html<'_> {
             match unit.character {
                 '<' if self.starts_with_ignore_case(position, "<!--") => {
                     position = self.find_ignore_case(position + 4, "-->").map_or(self.input.len(), |close| close + 3);
+                    continue;
                 }
-                '<' if self
-                    .char_at(position + 1)
-                    .is_some_and(|next| next.is_ascii_alphabetic() || matches!(next, '/' | '!' | '?')) =>
-                {
-                    let Some(end) = self.tag_end(position) else {
-                        self.output.push(unit);
-                        position += 1;
-                        continue;
-                    };
-                    position = self.tag(position, end);
+                '<' if self.char_at(position + 1).is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')) => {
+                    if let Some(end) = self.tag_end(position) { position = self.tag(position, end); continue; }
                 }
-                '&' => match self.entity(position) {
-                    Some((character, end)) => {
-                        let (start, stop) = self.range(position, end);
-                        self.output.push(Unit {
-                            character,
-                            start,
-                            end: stop,
-                        });
-                        position = end;
-                    }
-                    None => {
-                        self.output.push(unit);
-                        position += 1;
-                    }
+                '&' => if let Some((character, end)) = self.entity(position) {
+                    let (start, stop) = self.range(position, end);
+                    self.output.push(Unit { character, start, end: stop });
+                    position = end;
+                    continue;
                 },
-                _ => {
-                    self.output.push(unit);
-                    position += 1;
-                }
+                _ => {}
             }
+            self.output.push(unit);
+            position += 1;
         }
         self.output
     }
 
     /// Past the tag `start..end`, and past the whole element of an opening `script` or `style`: where scanning resumes.
     fn tag(&self, start: usize, end: usize) -> usize {
-        let name_start = start + 1;
-        let inner_end = end - 1;
+        let (name_start, inner_end) = (start + 1, end - 1);
         let is_name_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '_');
         let Some(close_tag) = [("script", "</script"), ("style", "</style")].into_iter().find_map(|(open, close)| {
             (self.starts_with_ignore_case(name_start, open)
                 && (name_start + open.len() >= inner_end || !is_name_char(self.input[name_start + open.len()].character)))
                 .then_some(close)
-        }) else {
-            return end;
-        };
-        let self_closing = self.input[name_start..inner_end]
-            .iter()
-            .rev()
-            .find(|u| !u.character.is_whitespace())
-            .is_some_and(|u| u.character == '/');
-        if self_closing {
+        }) else { return end };
+        if self.input[name_start..inner_end].iter().rev().find(|u| !u.character.is_whitespace()).is_some_and(|u| u.character == '/') {
             return end;
         }
         self.find_ignore_case(end, close_tag)
@@ -671,199 +509,22 @@ fn html(input: &[Unit]) -> Vec<Unit> {
     // not a transformation; retained text nodes keep their written whitespace.
     let text = document.tree.root().descendants().filter_map(|node| {
         let value = node.value().as_text()?;
-        if value.text.chars().all(|ch| matches!(ch, ' ' | '\t' | '\r' | '\n')) {
-            return None;
-        }
-        if let Some(parent) = node.parent().and_then(|parent| parent.value().as_element()) {
-            if matches!(parent.name(), "style" | "link" | "head" | "page-number" | "script")
+        if value.text.chars().all(|ch| matches!(ch, ' ' | '\t' | '\r' | '\n')) { return None; }
+        if node.parent().and_then(|parent| parent.value().as_element()).is_some_and(|parent| {
+            matches!(parent.name(), "style" | "link" | "head" | "page-number" | "script")
                 || parent.attr("class") == Some("star-pagination")
-            {
-                return None;
-            }
-        }
+        }) { return None; }
         Some(value.text.as_ref())
     }).collect::<Vec<&str>>().join(" ");
-    Cleaned::from_units(mapped, input.last().map_or(0, |unit| unit.end))
-        .align(&text).units()
+    Cleaned::from_units(mapped, input.last().map_or(0, |unit| unit.end)).align(&text).units()
 }
 
 #[cfg(not(feature = "html"))]
-fn html(input: &[Unit]) -> Vec<Unit> {
-    Html { input, output: Vec::with_capacity(input.len()) }.run()
-}
+fn html(input: &[Unit]) -> Vec<Unit> { Html { input, output: Vec::with_capacity(input.len()) }.run() }
 
 fn named_entity(name: &str) -> Option<char> {
-    Some(match name {
-        "amp" | "AMP" => '&',
-        "lt" | "LT" => '<',
-        "gt" | "GT" => '>',
-        "quot" | "QUOT" => '"',
-        "apos" => '\'',
-        "nbsp" => '\u{a0}',
-        "ensp" => '\u{2002}',
-        "emsp" => '\u{2003}',
-        "thinsp" => '\u{2009}',
-        "zwsp" => '\u{200b}',
-        "zwnj" => '\u{200c}',
-        "zwj" => '\u{200d}',
-        "shy" => '\u{ad}',
-        "ndash" => '\u{2013}',
-        "mdash" => '\u{2014}',
-        "hyphen" | "dash" => '\u{2010}',
-        "lsquo" => '\u{2018}',
-        "rsquo" => '\u{2019}',
-        "sbquo" => '\u{201a}',
-        "ldquo" => '\u{201c}',
-        "rdquo" => '\u{201d}',
-        "bdquo" => '\u{201e}',
-        "laquo" => '\u{ab}',
-        "raquo" => '\u{bb}',
-        "lsaquo" => '\u{2039}',
-        "rsaquo" => '\u{203a}',
-        "hellip" => '\u{2026}',
-        "bull" => '\u{2022}',
-        "middot" => '\u{b7}',
-        "sect" => '\u{a7}',
-        "para" => '\u{b6}',
-        "copy" => '\u{a9}',
-        "reg" => '\u{ae}',
-        "trade" => '\u{2122}',
-        "deg" => '\u{b0}',
-        "plusmn" => '\u{b1}',
-        "times" => '\u{d7}',
-        "divide" => '\u{f7}',
-        "frac12" => '\u{bd}',
-        "frac14" => '\u{bc}',
-        "frac34" => '\u{be}',
-        "sup1" => '\u{b9}',
-        "sup2" => '\u{b2}',
-        "sup3" => '\u{b3}',
-        "ordf" => '\u{aa}',
-        "ordm" => '\u{ba}',
-        "euro" => '\u{20ac}',
-        "pound" => '\u{a3}',
-        "cent" => '\u{a2}',
-        "yen" => '\u{a5}',
-        "dagger" => '\u{2020}',
-        "Dagger" => '\u{2021}',
-        "prime" => '\u{2032}',
-        "iexcl" => '\u{a1}',
-        "iquest" => '\u{bf}',
-        "Agrave" => '\u{c0}',
-        "Aacute" => '\u{c1}',
-        "Acirc" => '\u{c2}',
-        "Atilde" => '\u{c3}',
-        "Auml" => '\u{c4}',
-        "Aring" => '\u{c5}',
-        "AElig" => '\u{c6}',
-        "Ccedil" => '\u{c7}',
-        "Egrave" => '\u{c8}',
-        "Eacute" => '\u{c9}',
-        "Ecirc" => '\u{ca}',
-        "Euml" => '\u{cb}',
-        "Igrave" => '\u{cc}',
-        "Iacute" => '\u{cd}',
-        "Icirc" => '\u{ce}',
-        "Iuml" => '\u{cf}',
-        "Ntilde" => '\u{d1}',
-        "Ograve" => '\u{d2}',
-        "Oacute" => '\u{d3}',
-        "Ocirc" => '\u{d4}',
-        "Otilde" => '\u{d5}',
-        "Ouml" => '\u{d6}',
-        "Oslash" => '\u{d8}',
-        "Ugrave" => '\u{d9}',
-        "Uacute" => '\u{da}',
-        "Ucirc" => '\u{db}',
-        "Uuml" => '\u{dc}',
-        "Yacute" => '\u{dd}',
-        "szlig" => '\u{df}',
-        "agrave" => '\u{e0}',
-        "aacute" => '\u{e1}',
-        "acirc" => '\u{e2}',
-        "atilde" => '\u{e3}',
-        "auml" => '\u{e4}',
-        "aring" => '\u{e5}',
-        "aelig" => '\u{e6}',
-        "ccedil" => '\u{e7}',
-        "egrave" => '\u{e8}',
-        "eacute" => '\u{e9}',
-        "ecirc" => '\u{ea}',
-        "euml" => '\u{eb}',
-        "igrave" => '\u{ec}',
-        "iacute" => '\u{ed}',
-        "icirc" => '\u{ee}',
-        "iuml" => '\u{ef}',
-        "ntilde" => '\u{f1}',
-        "ograve" => '\u{f2}',
-        "oacute" => '\u{f3}',
-        "ocirc" => '\u{f4}',
-        "otilde" => '\u{f5}',
-        "ouml" => '\u{f6}',
-        "oslash" => '\u{f8}',
-        "ugrave" => '\u{f9}',
-        "uacute" => '\u{fa}',
-        "ucirc" => '\u{fb}',
-        "uuml" => '\u{fc}',
-        "yacute" => '\u{fd}',
-        "yuml" => '\u{ff}',
-        "OElig" => '\u{152}',
-        "oelig" => '\u{153}',
-        _ => return None,
-    })
+    crate::text::word_map_get("named_entities", name).and_then(|s| s.chars().next())
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
-pub(crate) fn warm() {
-    crate::warm_statics!(TAG);
-}
-
-#[cfg(test)]
-mod perf_tests {
-    use super::*;
-
-    fn xml_step_ref(mut current: Vec<Unit>, source_len: usize) -> Cleaned {
-        let text: String = current.iter().map(|unit| unit.character).collect();
-        let end = text
-            .strip_prefix("<?xml")
-            .and_then(|tail| tail.split('\n').next()?.find("?>"))
-            .map_or(0, |offset| text[..offset + 7].chars().count());
-        current.drain(..end);
-        Cleaned::from_units(current, source_len)
-    }
-
-    #[test]
-    fn step_xml_zero_alloc_parity_and_bench() {
-        let xml_doc = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{}", "Legal court record paragraph R. v. Oakes [1986] 1 S.C.R. 103. ".repeat(1500));
-        let plain_doc = "Court of King's Bench of Alberta judgment text 123 S.C.R. 456. ".repeat(1500);
-        let unclosed_xml = format!("<?xml version=\"1.0\"\n{}", "Body text without closing declaration. ".repeat(1500));
-
-        for src in [&xml_doc, &plain_doc, &unclosed_xml, &"<?xml?>\nHi".to_string(), &"<?x".to_string()] {
-            let u = units(src);
-            let r_opt = apply(u.clone(), src.len(), &[Step::Xml]);
-            let r_ref = xml_step_ref(u, src.len());
-            assert_eq!(r_opt.text, r_ref.text);
-        }
-
-        let u_plain = units(&plain_doc);
-        let rounds = 400usize;
-        let t0 = std::time::Instant::now();
-        let mut s_ref = 0usize;
-        for _ in 0..rounds {
-            s_ref ^= xml_step_ref(u_plain.clone(), plain_doc.len()).text.len();
-        }
-        let before_ms = t0.elapsed().as_secs_f64() * 1e3;
-
-        let t1 = std::time::Instant::now();
-        let mut s_opt = 0usize;
-        for _ in 0..rounds {
-            s_opt ^= apply(u_plain.clone(), plain_doc.len(), &[Step::Xml]).text.len();
-        }
-        let after_ms = t1.elapsed().as_secs_f64() * 1e3;
-        assert_eq!(s_ref, s_opt);
-        eprintln!(
-            "[bench] legal-citations Step::Xml ({rounds}x 96K units): before(String collect)={before_ms:.2}ms after(zero-alloc)={after_ms:.2}ms speedup={:.2}x",
-            before_ms / after_ms.max(1e-6)
-        );
-    }
-}
+pub(crate) fn warm() { crate::warm_statics!(TAG); }

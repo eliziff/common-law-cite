@@ -1,5 +1,7 @@
 //! Compile the source registry into the small records used by citation matching.
 //! Source fields and keys remain intact in the separately embedded registry API.
+use super::{push_span, push_strs, str_array, write_blob};
+use legal_grammar::table::StringsWriter;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs, path::Path};
@@ -11,20 +13,17 @@ fn read(path: &str) -> Value {
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 fn string(value: &Value) -> &str { value.as_str().unwrap_or("") }
-fn strings(value: &Value) -> Vec<String> {
-    value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
-}
+fn strings(value: &Value) -> Vec<String> { str_array(value).map(str::to_owned).collect() }
 fn year(value: &Value) -> Option<u16> { string(value).get(..4)?.parse().ok() }
 fn slug(value: &str) -> String {
-    let mut result = String::new();
-    let mut separator = false;
+    let (mut result, mut sep) = (String::new(), false);
     for c in value.nfkd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)) {
         if matches!(c, '.' | '\'' | '’') { continue; }
         if c.is_ascii_alphanumeric() {
-            if separator && !result.is_empty() { result.push('-'); }
+            if sep && !result.is_empty() { result.push('-'); }
             result.push(c.to_ascii_lowercase());
-            separator = false;
-        } else { separator = true; }
+            sep = false;
+        } else { sep = true; }
     }
     if result.is_empty() { "x".into() } else { result }
 }
@@ -32,11 +31,7 @@ fn unique(base: &str, taken: &mut BTreeSet<String>, suffix: &str) -> String {
     if taken.insert(base.into()) { return base.into(); }
     let base = if suffix.is_empty() { base.into() } else { format!("{base}-{suffix}") };
     if taken.insert(base.clone()) { return base; }
-    for n in 2.. {
-        let id = format!("{base}-{n}");
-        if taken.insert(id.clone()) { return id; }
-    }
-    unreachable!()
+    (2..).map(|n| format!("{base}-{n}")).find(|id| taken.insert(id.clone())).unwrap()
 }
 fn region(values: &Value) -> String {
     // Preserve the engine's national scope for upstream reporters. Detailed
@@ -79,15 +74,14 @@ fn names(row: &Value) -> Value {
 }
 
 fn court_hierarchy(court: &Value) -> &'static str {
-    let level = string(&court["level"]);
-    let kind = string(&court["type"]);
-    if string(&court["id"]) == "scotus" || level == "colr" { "apex" }
-    else if level == "iac" { "appellate" }
-    else if level.starts_with("gjc") { "superior_trial" }
-    else if level == "ljc" { "inferior_trial" }
-    else if kind == "appellate" { "appellate" }
-    else if kind.starts_with("trial") { "superior_trial" }
-    else if kind == "bankruptcy" { "inferior_trial" } else { "tribunal" }
+    match (string(&court["id"]), string(&court["level"]), string(&court["type"])) {
+        ("scotus", _, _) | (_, "colr", _) => "apex",
+        (_, "iac", _) | (_, _, "appellate") => "appellate",
+        (_, l, _) if l.starts_with("gjc") => "superior_trial",
+        (_, _, k) if k.starts_with("trial") => "superior_trial",
+        (_, "ljc", _) | (_, _, "bankruptcy") => "inferior_trial",
+        _ => "tribunal",
+    }
 }
 
 /// Authored extensions carry citation identity independently of the upstream key.
@@ -104,18 +98,17 @@ fn authored_index(table: &str, row: &Value) -> Value {
         result["level"] = json!(court_hierarchy(row));
     }
     if table == "reporters" {
-        result["editions"] = Value::Array(row["editions"].as_object().unwrap().iter().map(|(key, edition)| {
-            let mut edition = edition.clone();
-            edition["abbreviation"] = json!(key);
-            for bound in ["start", "end"] {
-                if let Some(value) = year(&edition[bound]) { edition[bound] = json!(value); }
-                else { edition.as_object_mut().unwrap().remove(bound); }
+        let mut eds: Vec<Value> = row["editions"].as_object().unwrap().iter().map(|(key, ed)| {
+            let mut ed = ed.clone();
+            ed["abbreviation"] = json!(key);
+            for b in ["start", "end"] {
+                if let Some(v) = year(&ed[b]) { ed[b] = json!(v) } else { ed.as_object_mut().unwrap().remove(b); }
             }
-            edition
-        }).collect());
+            ed
+        }).collect();
         let order = row["edition_order"].as_array().unwrap();
-        result["editions"].as_array_mut().unwrap().sort_by_key(|edition|
-            order.iter().position(|key| key == &edition["abbreviation"]).unwrap());
+        eds.sort_by_key(|ed| order.iter().position(|k| k == &ed["abbreviation"]).unwrap());
+        result["editions"] = Value::Array(eds);
     }
     result
 }
@@ -183,16 +176,10 @@ fn substitute(value: &str, variables: &BTreeMap<String, String>) -> String {
     while let Some(at) = rest.find('$') {
         expanded.push_str(&rest[..at]);
         let after = &rest[at + 1..];
-        if let Some(after) = after.strip_prefix('$') {
-            expanded.push('$');
-            rest = after;
-            continue;
-        }
-        let length = after.bytes().enumerate()
-            .take_while(|&(index, byte)| byte == b'_' || byte.is_ascii_alphabetic() || index > 0 && byte.is_ascii_digit())
-            .count();
+        if let Some(after) = after.strip_prefix('$') { expanded.push('$'); rest = after; continue; }
+        let length = after.bytes().enumerate().take_while(|&(i, b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())).count();
         match variables.get(&after[..length]).filter(|_| length > 0) {
-            Some(variable) => expanded.push_str(variable),
+            Some(v) => expanded.push_str(v),
             None => { expanded.push('$'); expanded.push_str(&after[..length]); }
         }
         rest = &after[length..];
@@ -212,200 +199,38 @@ fn expand(value: &str, variables: &BTreeMap<String, String>) -> String {
     panic!("template exceeds reporters-db's recursion depth: {value}")
 }
 
-/// eyecite's `_relax_ws(re.escape(name))`: a period may be followed by whitespace, and a run of spaces is any.
-fn relaxed(name: &str) -> String {
-    let escaped = legal_grammar::python_escape(name).replace(r"\.", r"\.\s*");
-    let space = |rest: &str| rest.strip_prefix("\\ ").or_else(|| rest.strip_prefix(' ')).map(str::len);
-    let mut relaxed = String::with_capacity(escaped.len());
-    let mut rest = escaped.as_str();
-    while let Some(character) = rest.chars().next() {
-        if space(rest).is_some() {
-            while let Some(left) = space(rest) { rest = &rest[rest.len() - left..]; }
-            relaxed.push_str(r"\s*");
-        } else {
-            relaxed.push(character);
-            rest = &rest[character.len_utf8()..];
-        }
-    }
-    relaxed
-}
-
-/// eyecite's citation extractors (tokenizers._populate_reporter_extractors at its pinned commit) over the registry's
-/// reporters-db tables: each edition's templates (the standard citation when it has none; a law's section sign may be
-/// doubled or closed up), its name and its variations each filled in as eyecite spells them, one extractor per
-/// pattern with its short form beside it, each holding the editions it reads exactly and by variation and the names a
-/// text must write for it to run; and the always-on U.S.C. form the grammar reads. src/us_extractors.rs reads them.
-fn us_extractors(variables: &BTreeMap<String, String>) -> Value {
-    let tables = legal_grammar::load_tables().expect("grammar corpus");
-    let mut editions: Vec<Value> = Vec::new();
-    let mut extractors: Vec<(String, Value)> = Vec::new();
-    let mut add = |template: &str, names: &[String], edition: usize, kind: &str, standard: bool| {
-        let filled = names.iter().map(|name| relaxed(name)).collect::<Vec<_>>().join("|");
-        let pattern = substitute(&expand(template, variables), &BTreeMap::from([("edition".to_owned(), filled)]));
-        let strings: &[String] = if pattern.contains(&relaxed(&names[0])) { names } else { &[] };
-        let short = pattern.replace("(?P<page>", r"at\s?(p(\.|age)?)? (?P<page>");
-        let forms = std::iter::once((pattern.clone(), false)).chain((short != pattern).then_some((short, true)));
-        for (expression, is_short) in forms {
-            let at = match extractors.iter().position(|(seen, _)| *seen == expression) {
-                Some(at) => at,
-                None => {
-                    extractors.push((expression, json!({"exact": [], "variations": [], "strings": [], "short": is_short, "standard": standard})));
-                    extractors.len() - 1
-                }
-            };
-            let cluster = &mut extractors[at].1;
-            cluster[kind].as_array_mut().unwrap().push(json!(edition));
-            cluster["strings"].as_array_mut().unwrap().extend(strings.iter().map(|name| json!(name)));
-        }
-    };
-    for source_name in ["reporters", "laws", "journals"] {
-        let sources = read(&format!("registry/upstream/reporters-db/{source_name}.json"));
-        for (source_key, cluster) in sources.as_object().unwrap() {
-            for source in cluster.as_array().unwrap() {
-                let reporter = json!({"short_name": source_key, "name": source["name"], "cite_type": source["cite_type"], "source": source_name});
-                let rows: Vec<(String, &Value)> = if source_name == "reporters" {
-                    source["editions"].as_object().unwrap().iter().map(|(name, row)| (name.clone(), row)).collect()
-                } else {
-                    vec![(source_key.clone(), source)]
-                };
-                for (name, row) in rows {
-                    let edition = editions.len();
-                    editions.push(json!({"short_name": name, "reporter": reporter, "start": row["start"], "end": row["end"]}));
-                    let variations: Vec<String> = if source_name == "reporters" {
-                        source["variations"].as_object().unwrap().iter().filter(|(_, value)| string(value) == name)
-                            .map(|(key, _)| key.clone()).collect()
-                    } else {
-                        strings(&source["variations"])
-                    };
-                    let templates = row.get("regexes").map(strings).filter(|templates| !templates.is_empty())
-                        .unwrap_or_else(|| vec!["$full_cite".into()]);
-                    for template in templates {
-                        let template = if source_name == "laws" { template.replace("§ ", "§§? ?") } else { template };
-                        let standard = template == "$full_cite" && source_name != "laws";
-                        add(&template, std::slice::from_ref(&name), edition, "exact", standard);
-                        if !variations.is_empty() { add(&template, &variations, edition, "variations", standard); }
-                    }
-                }
-            }
-        }
-    }
-    let mut rows: Vec<Value> = extractors.into_iter().map(|(pattern, mut cluster)| {
-        let pattern = if cluster["short"] == json!(true) {
-            pattern.replace(r"at\s?(p(\.|age)?)? (?P<page>", r"(?P<__short_at>at)\s?(p(\.|age)?)? (?P<page>")
-        } else { pattern };
-        let pattern = format!("(?:^|[^a-zA-Z0-9])(?<__citation>{})(?:[^a-zA-Z0-9]|$)", pattern.replace("(?P<", "(?<"));
-        let mut names: Vec<String> = strings(&cluster["strings"]);
-        names.sort();
-        names.dedup();
-        let mut row = json!({"pattern": pattern});
-        for field in ["exact", "variations"] { row[field] = cluster[field].take(); }
-        row["strings"] = json!(names);
-        for field in ["short", "standard"] { row[field] = cluster[field].take(); }
-        row
-    }).collect();
-    let common = &tables["cite.us.law.common"].entry.pattern;
-    let common = common.strip_prefix("(?<![A-Za-z0-9])").unwrap_or(common);
-    let common = common.strip_suffix("(?![A-Za-z0-9])").unwrap_or(common);
-    let usc: Vec<usize> = editions.iter().enumerate()
-        .filter(|(_, edition)| edition["short_name"] == json!("U.S.C.") && edition["reporter"]["source"] == json!("laws"))
-        .map(|(at, _)| at).collect();
-    rows.push(json!({"pattern": format!("(?<![A-Za-z0-9])(?<__citation>{common})(?![A-Za-z0-9])"), "exact": usc,
-        "variations": [], "strings": [], "short": false, "standard": true, "ecmascript": true}));
-    json!({"editions": editions, "extractors": rows})
-}
-
 /// The literal screens src/grammar_literals.rs reads, worked out here once instead of at every start: for each grammar
-/// entry, the literals one of which its every match holds as each compiler reads it (linear, backtracking, Python,
-/// ASCII-bounded) and the group its every match opens with; for each US extractor, its pattern's. `null` where there
-/// are none or the entry does not compile that way.
-fn compile_grammar_literals(out: &Path, extractors: Option<&Value>) {
-    use legal_grammar::table::{blob, rows, words, StringsWriter};
+/// entry, the literals one of which its every match holds as each compiler reads it (linear, backtracking) and the group
+/// its every match opens with, plus per-branch required literals. `null` where there are none or the entry does not compile that way.
+fn compile_grammar_literals(out: &Path) {
+    use legal_grammar::table::{rows, words};
     let ok = |value: legal_grammar::Result<Option<Vec<String>>>| value.ok().flatten();
-    let mut text = StringsWriter::default();
-    let mut pool = Vec::new();
+    let (mut text, mut pool) = (StringsWriter::default(), Vec::new());
     let mut push_run = |values: Option<Vec<String>>, text: &mut StringsWriter| -> [u32; 2] {
         let Some(values) = values else { return [u32::MAX, 0]; };
-        let start = pool.len() as u32;
-        let len = values.len() as u32;
-        for value in values { pool.push(text.id(&value)); }
-        [start, len]
+        push_span::<1>(&mut pool, |p| p.extend(values.iter().map(|v| text.id(v))))
     };
     let mut ids: Vec<String> = legal_grammar::load_tables().expect("grammar corpus").keys().cloned().collect();
     ids.sort();
-    let mut entries = Vec::with_capacity(ids.len() * 10);
-    let mut requirements = Vec::new();
+    let (mut entries, mut requirements) = (Vec::with_capacity(ids.len() * 8), Vec::new());
     for id in &ids {
         entries.push(text.id(id));
         entries.extend(push_run(ok(legal_grammar::ecmascript_table_entry_literals(id)), &mut text));
         entries.extend(push_run(ok(legal_grammar::table_entry_literals(id)), &mut text));
-        entries.extend(push_run(ok(legal_grammar::ascii_bounded_table_entry_literals(id)), &mut text));
-        entries.push(legal_grammar::ecmascript_table_entry_leading_group(id).ok().flatten()
-            .map_or(u32::MAX, |leading| text.id(&leading)));
+        entries.push(legal_grammar::ecmascript_table_entry_leading_group(id).ok().flatten().map_or(u32::MAX, |l| text.id(&l)));
         // A branch with no necessary literal makes screening the entire form unsafe.
-        let start = requirements.len() / 3;
-        let branches = legal_grammar::source_branches(id).expect("source literals");
-        if branches.iter().all(|branch| !branch.required.is_empty()) {
-            for (branch, alternative) in branches.iter().enumerate() {
-                for (group, words) in alternative.required.iter().enumerate() {
-                    for word in words {
-                        requirements.extend([branch as u32, group as u32, text.id(word)]);
+        let span = push_span::<3>(&mut requirements, |req| {
+            let branches = legal_grammar::source_branches(id).expect("source literals");
+            if branches.iter().all(|b| !b.required.is_empty()) {
+                for (branch, alt) in branches.iter().enumerate() {
+                    for (group, words) in alt.required.iter().enumerate() {
+                        for word in words { req.extend([branch as u32, group as u32, text.id(word)]); }
                     }
                 }
-            }
-        }
-        entries.extend([start as u32, (requirements.len() / 3 - start) as u32]);
+            }});
+        entries.extend(span);
     }
-    let mut ext_rows = Vec::new();
-    for extractor in extractors.into_iter().flat_map(|data| data["extractors"].as_array().unwrap()) {
-        let pattern = string(&extractor["pattern"]);
-        let lits = if extractor["ecmascript"] == json!(true) {
-            ok(legal_grammar::ecmascript_backtracking_pattern_literals(pattern, ""))
-        } else {
-            ok(legal_grammar::python_pattern_literals(pattern, ""))
-        };
-        ext_rows.extend(push_run(lits, &mut text));
-    }
-    let [offsets, arena] = text.sections();
-    std::fs::write(out.join("grammar-literals.bin"),
-        blob(&[offsets, arena, rows(&entries, 10), rows(&ext_rows, 2), words(pool), rows(&requirements, 3)])).expect("compiled grammar literals");
-}
-
-/// The extractors as the blob src/us_extractors.rs reads: strings (sections 0 and 1); extractor rows (2) of pattern,
-/// exact editions, variation editions and names (each a run in the pool, 3: start and length) and flags; edition rows
-/// (4) of short name, reporter short name, name, cite type and source, start and end.
-fn compile_us_extractors(out: &Path, data: &Value) {
-    use legal_grammar::table::{blob, rows, words, StringsWriter};
-    let mut text = StringsWriter::default();
-    let (mut extractors, mut pool, mut editions) = (Vec::new(), Vec::new(), Vec::new());
-    let run = |values: Vec<u32>, pool: &mut Vec<u32>| {
-        let start = pool.len() as u32;
-        let len = values.len() as u32;
-        pool.extend(values);
-        [start, len]
-    };
-    for extractor in data["extractors"].as_array().unwrap() {
-        let indices = |field: &str| extractor[field].as_array().unwrap().iter()
-            .map(|index| u32::try_from(index.as_u64().unwrap()).unwrap()).collect::<Vec<_>>();
-        let flag = |field: &str, bit: u32| if extractor.get(field).and_then(Value::as_bool).unwrap_or(false) { bit } else { 0 };
-        extractors.push(text.id(string(&extractor["pattern"])));
-        extractors.extend(run(indices("exact"), &mut pool));
-        extractors.extend(run(indices("variations"), &mut pool));
-        let names = extractor["strings"].as_array().unwrap().iter().map(|name| text.id(string(name))).collect();
-        extractors.extend(run(names, &mut pool));
-        extractors.push(flag("short", 1) | flag("standard", 2) | flag("ecmascript", 4));
-    }
-    for edition in data["editions"].as_array().unwrap() {
-        let reporter = &edition["reporter"];
-        for value in [&edition["short_name"], &reporter["short_name"], &reporter["name"], &reporter["cite_type"], &reporter["source"]] {
-            editions.push(text.id(string(value)));
-        }
-        for date in [&edition["start"], &edition["end"]] {
-            editions.push(date.as_str().map_or(u32::MAX, |date| text.id(date)));
-        }
-    }
-    let [offsets, arena] = text.sections();
-    std::fs::write(out.join("us-extractors.bin"),
-        blob(&[offsets, arena, rows(&extractors, 8), words(pool), rows(&editions, 7)])).expect("compiled US extractors");
+    write_blob(out, "grammar-literals.bin", text, vec![rows(&entries, 8), words(pool), rows(&requirements, 3)]);
 }
 
 /// One named row: a registry row a citation names, its names (`exact`) and variations, and its templates.
@@ -414,10 +239,16 @@ fn named_row(table: &str, edition: &str, source: &str, jurisdiction: &str, varia
         "variations": variations, "templates": templates})
 }
 
-/// The named rows of an authored court, reporter or journal (laws are read by the legislation grammars and the US
-/// extractors). A row's own `regexes` (a reporter's on each edition) are its templates; without them a reporter takes
-/// reporters-db's standard citation and, when its volume is a year, the year-volume report, and a court its neutral
-/// citation.
+fn edition_variations(row: &Value, edition: &str) -> Vec<String> {
+    let mut variations: Vec<String> = row["variations"].as_object().into_iter().flatten()
+        .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
+    variations.sort();
+    variations
+}
+
+/// The named rows of an authored court, reporter or journal (laws are read by the legislation grammars). A row's own
+/// `regexes` (a reporter's on each edition) are its templates; without them a reporter takes reporters-db's standard
+/// citation and, when its volume is a year, the year-volume report, and a court its neutral citation.
 fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
     let jurisdiction = string(&row[if table == "courts" { "region" } else { "jurisdiction" }]);
     if !enabled(jurisdiction) { return; }
@@ -438,10 +269,7 @@ fn authored_named(table: &str, row: &Value, into: &mut Vec<Value>) {
                 None if by_year => vec!["$full_cite".into(), "$commonwealth_report_year_volume".into()],
                 None => vec!["$full_cite".into()],
             };
-            let mut variations: Vec<String> = row["variations"].as_object().into_iter().flatten()
-                .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
-            variations.sort();
-            into.push(named_row(table, edition, string(&row["source"]), jurisdiction, variations, templates));
+            into.push(named_row(table, edition, string(&row["source"]), jurisdiction, edition_variations(row, edition), templates));
         },
         _ => {
             let templates = row.get("regexes").map_or_else(|| vec!["$full_cite".into()], strings);
@@ -463,10 +291,7 @@ fn upstream_named(table: &str, key: &str, original: &Value, into: &mut Vec<Value
     };
     if table == "reporters" {
         for (edition, record) in original["editions"].as_object().unwrap() {
-            let mut variations: Vec<String> = original["variations"].as_object().into_iter().flatten()
-                .filter(|(_, canonical)| string(canonical) == edition).map(|(surface, _)| surface.clone()).collect();
-            variations.sort();
-            into.push(named_row(table, edition, "reporters-db", jurisdiction, variations, templates(record)));
+            into.push(named_row(table, edition, "reporters-db", jurisdiction, edition_variations(original, edition), templates(record)));
         }
     } else {
         into.push(named_row(table, key, "reporters-db", jurisdiction, strings(&original["variations"]), templates(original)));
@@ -478,459 +303,239 @@ const NONE: u32 = u32::MAX;
 /// The named rows src/named.rs reads, compiled to `named.bin`:
 /// strings (0..2), conventions (2), shapes (3), rows (4), str_pool (5), shape_idx_pool (6).
 fn compile_named(out: &Path, input_rows: Vec<Value>) {
-    use legal_grammar::table::{blob, rows, words, StringsWriter};
+    use legal_grammar::table::{rows, words};
     let variables = template_variables();
-    let mut shapes: Vec<String> = Vec::new();
-    let mut positions: BTreeMap<String, usize> = BTreeMap::new();
-    let mut writer = StringsWriter::default();
-    let mut str_pool = Vec::new();
-    let mut shape_idx_pool = Vec::new();
-    let mut row_words = Vec::with_capacity(input_rows.len() * 8);
-
+    let (mut shapes, mut positions, mut writer) = (Vec::<String>::new(), BTreeMap::<String, usize>::new(), StringsWriter::default());
+    let (mut str_pool, mut shape_idx_pool, mut row_words) = (Vec::new(), Vec::new(), Vec::with_capacity(input_rows.len() * 8));
     for row in &input_rows {
-        let templates = strings(&row["templates"]);
-        let shapes_start = shape_idx_pool.len() as u32;
-        for template in &templates {
-            let shape = expand(template, &variables);
-            assert!(!shape.contains('$') || shape.contains("(?P<reporter>$edition)"), "template {template} names an unknown variable: {shape}");
-            let idx = *positions.entry(shape.clone()).or_insert_with(|| { shapes.push(shape); shapes.len() - 1 });
-            shape_idx_pool.push(idx as u32);
-        }
-        let shapes_len = shape_idx_pool.len() as u32 - shapes_start;
+        let [shapes_start, shapes_len] = push_span::<1>(&mut shape_idx_pool, |p| {
+            for template in strings(&row["templates"]) {
+                let shape = expand(&template, &variables);
+                assert!(!shape.contains('$') || shape.contains("(?P<reporter>$edition)"), "template {template} names an unknown variable: {shape}");
+                let idx = *positions.entry(shape.clone()).or_insert_with(|| { shapes.push(shape); shapes.len() - 1 });
+                p.push(idx as u32);
+            }});
         let table = match string(&row["table"]) {
-            "reporters" => 0u32,
-            "journals" => 1u32,
-            "courts" => 2u32,
+            "reporters" => 0u32, "journals" => 1u32, "courts" => 2u32,
             other => panic!("unknown named table {other}"),
         };
-        let edition = writer.id(string(&row["edition"]));
-        let source = writer.id(string(&row["source"]));
-        let jurisdiction = writer.id(string(&row["jurisdiction"]));
-        let vars_start = str_pool.len() as u32;
-        for variation in strings(&row["variations"]) {
-            str_pool.push(writer.id(&variation));
-        }
-        let vars_len = str_pool.len() as u32 - vars_start;
-        row_words.extend([table, edition, source, jurisdiction, vars_start, vars_len, shapes_start, shapes_len]);
+        let [vars_start, vars_len] = push_strs(&mut writer, &mut str_pool, &row["variations"]);
+        row_words.extend([table, writer.id(string(&row["edition"])), writer.id(string(&row["source"])),
+            writer.id(string(&row["jurisdiction"])), vars_start, vars_len, shapes_start, shapes_len]);
     }
-
-    let conventions = [
-        writer.id(&expand("$commonwealth_year_before", &variables)),
-        writer.id(&expand("$commonwealth_issue", &variables)),
-        writer.id(&expand("$volume", &variables)),
-    ];
+    let conventions = [writer.id(&expand("$commonwealth_year_before", &variables)),
+        writer.id(&expand("$commonwealth_issue", &variables)), writer.id(&expand("$volume", &variables))];
     let mut shape_rows = Vec::with_capacity(shapes.len() * 4);
     for shape in &shapes {
-        let pattern_id = writer.id(shape);
-        let lits = if shape.contains("(?P<reporter>$edition)") {
-            None
-        } else {
-            legal_grammar::python_pattern_literals(&legal_grammar::spaced(shape), "").ok().flatten()
+        let lits = (!shape.contains("(?P<reporter>$edition)"))
+            .then(|| legal_grammar::python_pattern_literals(&legal_grammar::spaced(shape), "").ok().flatten()).flatten();
+        let (has_lits, [lits_start, lits_len]) = match lits {
+            Some(list) => (1u32, push_span::<1>(&mut str_pool, |p| p.extend(list.iter().map(|lit| writer.id(lit))))),
+            None => (0u32, [0, 0]),
         };
-        let (has_lits, lits_start, lits_len) = match lits {
-            Some(list) => {
-                let start = str_pool.len() as u32;
-                for lit in list {
-                    str_pool.push(writer.id(&lit));
-                }
-                (1u32, start, str_pool.len() as u32 - start)
-            }
-            None => (0u32, 0, 0),
-        };
-        shape_rows.extend([pattern_id, has_lits, lits_start, lits_len]);
+        shape_rows.extend([writer.id(shape), has_lits, lits_start, lits_len]);
     }
-    let [offsets, arena] = writer.sections();
-    fs::write(
-        out.join("named.bin"),
-        blob(&[
-            offsets,
-            arena,
-            words(conventions),
-            rows(&shape_rows, 4),
-            rows(&row_words, 8),
-            words(str_pool),
-            words(shape_idx_pool),
-        ]),
-    )
-    .expect("compiled named rows");
+    write_blob(out, "named.bin", writer, vec![
+        words(conventions), rows(&shape_rows, 4), rows(&row_words, 8), words(str_pool), words(shape_idx_pool)]);
 }
 
-/// Compiles `registry-index.bin` (24 sections) with all entity tables and precomputed folded indexes.
-fn compile_registry_index(out: &Path, index: &Value) {
-    use legal_grammar::table::{blob, rows, words, StringsWriter};
-    let mut strings = StringsWriter::default();
-    let mut str_pool = Vec::new();
-    let mut kv_pool = Vec::new();
-    let mut canlii_routes = Vec::new();
-    let mut editions_rows = Vec::new();
-    let mut numberings_rows = Vec::new();
-    let mut volume_years_rows = Vec::new();
+fn us_state_region(codes: &BTreeMap<String, String>, place: &str) -> String {
+    codes.get(&place.to_lowercase()).map_or_else(|| "us".into(), |code| format!("us-{code}"))
+}
 
-    let opt_str = |s: &mut StringsWriter, v: &Value| v.as_str().map_or(NONE, |text| s.id(text));
-    let opt_u16 = |v: &Value| v.as_u64().map_or(NONE, |n| u32::try_from(n).expect("u16 bound"));
-    let push_strs = |s: &mut StringsWriter, pool: &mut Vec<u32>, v: &Value| -> (u32, u32) {
-        let start = pool.len() as u32;
-        if let Some(arr) = v.as_array() {
-            for item in arr.iter().filter_map(Value::as_str) {
-                pool.push(s.id(item));
-            }
-        }
-        (start, pool.len() as u32 - start)
-    };
-    let push_route = |s: &mut StringsWriter, routes: &mut Vec<u32>, v: &Value| -> u32 {
+fn push_opt_bound(row: &mut Value, bound: &str, value: Option<u16>) {
+    if let Some(value) = value { row[bound] = json!(value); }
+}
+fn set_opt_obj(row: &mut Value, field: &str, value: &Value) {
+    if !string(value).is_empty() { row[field] = value.clone(); }
+}
+fn enum_code(val: &Value, names: &[&str], label: &str) -> u32 {
+    let s = string(val);
+    names.iter().position(|&n| n == s).unwrap_or_else(|| panic!("unknown {label} {s}")) as u32
+}
+fn opt_u16(v: &Value) -> u32 { v.as_u64().map_or(NONE, |n| u32::try_from(n).expect("u16 bound")) }
+fn push_unique_surface(map: &mut BTreeMap<String, Vec<u32>>, surface: &str, pos: u32) {
+    let entry = map.entry(legal_text::fold(surface)).or_default();
+    if !entry.contains(&pos) { entry.push(pos); }
+}
+fn pack_map_runs<V, const W: usize>(
+    strings: &mut StringsWriter, pool: &mut Vec<u32>, map: BTreeMap<String, Vec<V>>,
+    mut push: impl FnMut(&mut StringsWriter, &mut Vec<u32>, V),
+) -> Vec<u32> {
+    let mut out = Vec::with_capacity(map.len() * 3);
+    for (key, list) in map {
+        let [start, len] = push_span::<W>(pool, |p| for item in list { push(strings, p, item) });
+        out.extend([strings.id(&key), start, len]);
+    }
+    out
+}
+
+/// Compiles `registry-index.bin` with entity tables and folded lookup indexes.
+fn push_surfaces(map: &mut BTreeMap<String, Vec<u32>>, abbr: &str, vars: &Value, id: u32) {
+    for sf in std::iter::once(abbr).chain(str_array(vars)) { push_unique_surface(map, sf, id); }
+}
+
+fn compile_registry_index(out: &Path, index: &Value) {
+    use legal_grammar::table::{rows, words};
+    let mut strings = StringsWriter::default();
+    let (mut str_pool, mut kv_pool, mut canlii_routes, mut editions_rows, mut numberings_rows, mut volume_years_rows) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let s = |sw: &mut StringsWriter, v: &Value| sw.id(string(v));
+    let opt = |sw: &mut StringsWriter, v: &Value| v.as_str().map_or(NONE, |t| sw.id(t));
+    let flag = |v: &Value, d: bool| u32::from(v.as_bool().unwrap_or(d));
+    let route = |sw: &mut StringsWriter, routes: &mut Vec<u32>, v: &Value| -> u32 {
         let Some(obj) = v.as_object() else { return NONE };
         let idx = (routes.len() / 8) as u32;
-        routes.extend([
-            s.id(obj["jurisdiction"].as_str().expect("route jurisdiction")),
-            s.id(obj["database"].as_str().expect("route database")),
-            obj.get("series").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-            obj.get("year").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-            obj.get("as_enacted_from").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-            obj.get("historical_before").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-            obj.get("numbered_supplement").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-            obj.get("schedules").and_then(Value::as_str).map_or(NONE, |x| s.id(x)),
-        ]);
+        routes.extend([s(sw, &obj["jurisdiction"]), s(sw, &obj["database"])]);
+        for key in ["series", "year", "as_enacted_from", "historical_before", "numbered_supplement", "schedules"] {
+            routes.push(obj.get(key).map_or(NONE, |x| opt(sw, x)));
+        }
         idx
     };
-
-    // Jurisdictions sorted by id so lookup is O(log N).
     let mut jurisdictions = index["jurisdictions"].as_array().expect("jurisdictions").clone();
     jurisdictions.sort_by_key(|row| string(&row["id"]).to_owned());
-    let mut jurisdiction_rows = Vec::with_capacity(jurisdictions.len() * 4);
-    for j in &jurisdictions {
-        jurisdiction_rows.extend([
-            strings.id(string(&j["id"])),
-            strings.id(string(&j["name"]["en"])),
-            opt_str(&mut strings, &j["name"]["fr"]),
-            opt_str(&mut strings, &j["parent"]),
-        ]);
-    }
-
+    let jurisdiction_rows: Vec<u32> = jurisdictions.iter().flat_map(|j| [
+        s(&mut strings, &j["id"]), s(&mut strings, &j["name"]["en"]),
+        opt(&mut strings, &j["name"]["fr"]), opt(&mut strings, &j["parent"]),
+    ]).collect();
     let courts = index["courts"].as_array().expect("courts");
-    let nonword = legal_grammar::compile_rust_table_entry("court.parenthetical.nonword")
-        .expect("court parenthetical normalization");
-    let paren_fold = |surface: &str| nonword.replace_all(surface, "").to_lowercase();
-
+    let nonword = legal_grammar::compile_rust_table_entry("court.parenthetical.nonword").expect("court parenthetical normalization");
     let mut court_rows = Vec::with_capacity(courts.len() * 22);
-    let mut court_by_id: BTreeMap<String, u32> = BTreeMap::new();
-    let mut court_by_surface: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    let mut court_by_parenthetical: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    let mut canlii_names: BTreeMap<String, Vec<(u32, u32, u32)>> = BTreeMap::new();
-
+    let (mut court_by_id, mut court_by_surface, mut court_by_paren, mut canlii_names) =
+        (BTreeMap::new(), BTreeMap::new(), BTreeMap::<String, Vec<u32>>::new(), BTreeMap::<String, Vec<(u32, u32, u32)>>::new());
     for (pos, c) in courts.iter().enumerate() {
-        let pos_u32 = pos as u32;
-        let id = string(&c["id"]);
+        let (pos_u32, id) = (pos as u32, string(&c["id"]));
         court_by_id.insert(id.to_owned(), pos_u32);
-        let level = match string(&c["level"]) {
-            "apex" => 0,
-            "appellate" => 1,
-            "superior_trial" => 2,
-            "inferior_trial" => 3,
-            "tribunal" => 4,
-            other => panic!("unknown court level {other}"),
-        };
-        let (neutral_start, neutral_len) = push_strs(&mut strings, &mut str_pool, &c["neutral"]);
-        let (aliases_start, aliases_len) = push_strs(&mut strings, &mut str_pool, &c["aliases"]);
-        let canlii = push_route(&mut strings, &mut canlii_routes, &c["canlii"]);
-        let canlii_fr = push_route(&mut strings, &mut canlii_routes, &c["canlii_fr"]);
-        let canlii_french = u32::from(c.get("canlii_french").and_then(Value::as_bool).unwrap_or(false));
-        let (codes_start, codes_len) = push_strs(&mut strings, &mut str_pool, &c["canlii_codes"]);
-        let (codes_fr_start, codes_fr_len) = push_strs(&mut strings, &mut str_pool, &c["canlii_codes_fr"]);
-
+        let level = enum_code(&c["level"], &["apex", "appellate", "superior_trial", "inferior_trial", "tribunal"], "court level");
+        let mut ps = |k: &str| push_strs(&mut strings, &mut str_pool, &c[k]);
+        let ([ns, nl], [als, all]) = (ps("neutral"), ps("aliases"));
+        let ([cs, cl], [cfs, cfl]) = (ps("canlii_codes"), ps("canlii_codes_fr"));
+        let (canlii, canlii_fr) =
+            (route(&mut strings, &mut canlii_routes, &c["canlii"]), route(&mut strings, &mut canlii_routes, &c["canlii_fr"]));
         court_rows.extend([
-            strings.id(id),
-            strings.id(string(&c["name"]["en"])),
-            opt_str(&mut strings, &c["name"]["fr"]),
-            strings.id(string(&c["jurisdiction"])),
-            level,
-            neutral_start, neutral_len,
-            aliases_start, aliases_len,
-            opt_str(&mut strings, &c["citation_string"]),
-            canlii,
-            canlii_fr,
-            canlii_french,
-            codes_start, codes_len,
-            codes_fr_start, codes_fr_len,
-            opt_str(&mut strings, &c["canlii_id_code"]),
-            opt_str(&mut strings, &c["caselaw"]),
-            opt_u16(&c["start"]),
-            opt_u16(&c["end"]),
-            opt_str(&mut strings, &c["parent"]),
-        ]);
-
+            strings.id(id), s(&mut strings, &c["name"]["en"]), opt(&mut strings, &c["name"]["fr"]),
+            s(&mut strings, &c["jurisdiction"]), level, ns, nl, als, all, opt(&mut strings, &c["citation_string"]),
+            canlii, canlii_fr, flag(&c["canlii_french"], false), cs, cl, cfs, cfl,
+            opt(&mut strings, &c["canlii_id_code"]), opt(&mut strings, &c["caselaw"]),
+            opt_u16(&c["start"]), opt_u16(&c["end"]), opt(&mut strings, &c["parent"])]);
         if let Some(cs) = c["citation_string"].as_str() {
-            court_by_parenthetical.entry(paren_fold(cs)).or_default().push(pos_u32);
+            court_by_paren.entry(nonword.replace_all(cs, "").to_lowercase()).or_default().push(pos_u32);
         }
-        for s in c["neutral"].as_array().into_iter().flatten().chain(c["aliases"].as_array().into_iter().flatten()).filter_map(Value::as_str) {
-            let entry = court_by_surface.entry(legal_text::fold(s)).or_default();
-            if !entry.contains(&pos_u32) { entry.push(pos_u32); }
+        for sf in str_array(&c["neutral"]).chain(str_array(&c["aliases"])) {
+            push_unique_surface(&mut court_by_surface, sf, pos_u32);
         }
         let mut push_canlii = |name: &str, kind: u32, detail: u32| {
             canlii_names.entry(legal_text::fold(name)).or_default().push((pos_u32, kind, detail));
         };
-        for (french, route) in [(false, &c["canlii"]), (true, &c["canlii_fr"])] {
-            if let Some(db) = route.get("database").and_then(Value::as_str) {
-                push_canlii(db, u32::from(french), 0);
-                if let Some((prefix, _)) = db.split_once('-') {
-                    push_canlii(prefix, 2 + u32::from(french), 0);
-                }
+        for (fr, rt) in [(0u32, &c["canlii"]), (1, &c["canlii_fr"])] {
+            if let Some(db) = rt.get("database").and_then(Value::as_str) {
+                push_canlii(db, fr, 0);
+                if let Some((prefix, _)) = db.split_once('-') { push_canlii(prefix, 2 + fr, 0); }
             }
         }
-        for (at, code) in c["neutral"].as_array().into_iter().flatten().filter_map(Value::as_str).enumerate() {
-            push_canlii(code, 4, at as u32);
-        }
-        for (french, codes) in [(false, &c["canlii_codes"]), (true, &c["canlii_codes_fr"])] {
-            for (at, code) in codes.as_array().into_iter().flatten().filter_map(Value::as_str).enumerate() {
-                push_canlii(code, 5 + u32::from(french), at as u32);
-            }
+        for (at, code) in str_array(&c["neutral"]).enumerate() { push_canlii(code, 4, at as u32); }
+        for (fr, codes) in [(0u32, &c["canlii_codes"]), (1, &c["canlii_codes_fr"])] {
+            for (at, code) in str_array(codes).enumerate() { push_canlii(code, 5 + fr, at as u32); }
         }
     }
-
     let reporters = index["reporters"].as_array().expect("reporters");
-    let mut reporter_rows = Vec::with_capacity(reporters.len() * 15);
-    let mut reporter_by_surface: BTreeMap<String, Vec<(u32, String)>> = BTreeMap::new();
-    let mut reporter_verified = Vec::with_capacity(reporters.len());
-
+    let (mut reporter_rows, mut reporter_by_surface, mut reporter_verified) =
+        (Vec::with_capacity(reporters.len() * 15), BTreeMap::<String, Vec<(u32, String)>>::new(), Vec::with_capacity(reporters.len()));
     for (pos, r) in reporters.iter().enumerate() {
-        let pos_u32 = pos as u32;
-        let verified = r.get("verified").and_then(Value::as_bool).unwrap_or(true);
+        let (pos_u32, verified) = (pos as u32, r.get("verified").and_then(Value::as_bool).unwrap_or(true));
         reporter_verified.push(verified);
-        let kind = match string(&r["kind"]) {
-            "official" => 0,
-            "general" => 1,
-            "specialty" => 2,
-            "database" => 3,
-            "digest" => 4,
-            other => panic!("unknown reporter kind {other}"),
-        };
-        let (courts_start, courts_len) = push_strs(&mut strings, &mut str_pool, &r["courts"]);
-        let ed_start = (editions_rows.len() / 5) as u32;
+        let kind = enum_code(&r["kind"], &["official", "general", "specialty", "database", "digest"], "reporter kind");
+        let [courts_start, courts_len] = push_strs(&mut strings, &mut str_pool, &r["courts"]);
         let ed_arr = r["editions"].as_array().expect("reporter editions");
-        for ed in ed_arr {
-            let num_start = (numberings_rows.len() / 6) as u32;
-            let num_arr = ed["numbering"].as_array();
-            if let Some(nums) = num_arr {
-                for n in nums {
-                    numberings_rows.extend([
-                        opt_u16(&n["start"]),
-                        opt_u16(&n["end"]),
-                        u32::from(n["year_volume"].as_bool().expect("numbering year_volume")),
-                        opt_u16(&n["short_year_century"]),
-                        opt_str(&mut strings, &n["edition"]),
-                        strings.id(string(&n["evidence"])),
-                    ]);
-                }
-            }
-            let num_len = (numberings_rows.len() / 6) as u32 - num_start;
-            editions_rows.extend([
-                strings.id(string(&ed["abbreviation"])),
-                opt_u16(&ed["start"]),
-                opt_u16(&ed["end"]),
-                num_start,
-                num_len,
-            ]);
-        }
-        let ed_len = (editions_rows.len() / 5) as u32 - ed_start;
-
+        let [ed_start, ed_len] = push_span::<5>(&mut editions_rows, |ed_rows| {
+            for ed in ed_arr {
+                let [num_start, num_len] = push_span::<6>(&mut numberings_rows, |nr| {
+                    for n in ed["numbering"].as_array().into_iter().flatten() {
+                        nr.extend([
+                            opt_u16(&n["start"]), opt_u16(&n["end"]),
+                            u32::from(n["year_volume"].as_bool().expect("numbering year_volume")),
+                            opt_u16(&n["short_year_century"]), opt(&mut strings, &n["edition"]), s(&mut strings, &n["evidence"]),
+                        ]);
+                    }});
+                ed_rows.extend([
+                    s(&mut strings, &ed["abbreviation"]), opt_u16(&ed["start"]), opt_u16(&ed["end"]), num_start, num_len]);
+            }});
         let mut variations: Vec<(&String, &str)> = r["variations"].as_object().into_iter().flatten()
-            .filter_map(|(k, v)| Some((k, v.as_str()?)))
-            .collect();
+            .filter_map(|(k, v)| Some((k, v.as_str()?))).collect();
         variations.sort();
-        let vars_start = (kv_pool.len() / 2) as u32;
-        for &(surface, canonical) in &variations {
-            kv_pool.extend([strings.id(surface), strings.id(canonical)]);
-        }
-        let vars_len = (kv_pool.len() / 2) as u32 - vars_start;
-
+        let [vs, vl] = push_span::<2>(&mut kv_pool, |p| {
+            for &(sf, can) in &variations { p.extend([strings.id(sf), strings.id(can)]); }
+        });
         reporter_rows.extend([
-            strings.id(string(&r["id"])),
-            strings.id(string(&r["name"]["en"])),
-            opt_str(&mut strings, &r["name"]["fr"]),
-            kind,
-            opt_str(&mut strings, &r["jurisdiction"]),
-            courts_start, courts_len,
-            opt_str(&mut strings, &r["default_court"]),
-            ed_start, ed_len,
-            vars_start, vars_len,
-            u32::from(r.get("year_volume").and_then(Value::as_bool).unwrap_or(false)),
-            strings.id(string(&r["source"])),
-            u32::from(verified),
-        ]);
-
-        for ed in ed_arr {
-            let abbr = string(&ed["abbreviation"]);
-            let found = reporter_by_surface.entry(legal_text::fold(abbr)).or_default();
-            if !found.iter().any(|(at, _)| *at == pos_u32) {
-                found.push((pos_u32, abbr.to_owned()));
-            }
-        }
-        for (surface, canonical) in variations {
-            let found = reporter_by_surface.entry(legal_text::fold(surface)).or_default();
-            if !found.iter().any(|(at, _)| *at == pos_u32) {
-                found.push((pos_u32, canonical.to_owned()));
-            }
+            s(&mut strings, &r["id"]), s(&mut strings, &r["name"]["en"]), opt(&mut strings, &r["name"]["fr"]),
+            kind, opt(&mut strings, &r["jurisdiction"]), courts_start, courts_len, opt(&mut strings, &r["default_court"]),
+            ed_start, ed_len, vs, vl, flag(&r["year_volume"], false), s(&mut strings, &r["source"]), u32::from(verified)]);
+        for (sf, can) in ed_arr.iter().map(|ed| { let a = string(&ed["abbreviation"]); (a, a) })
+            .chain(variations.into_iter().map(|(k, v)| (k.as_str(), v)))
+        {
+            let found = reporter_by_surface.entry(legal_text::fold(sf)).or_default();
+            if !found.iter().any(|(at, _)| *at == pos_u32) { found.push((pos_u32, can.to_owned())); }
         }
     }
-    for found in reporter_by_surface.values_mut() {
-        found.sort_by_key(|&(at, _)| !reporter_verified[at as usize]);
-    }
-
+    for found in reporter_by_surface.values_mut() { found.sort_by_key(|&(at, _)| !reporter_verified[at as usize]); }
     let series_arr = index["series"].as_array().expect("series");
-    let mut series_rows = Vec::with_capacity(series_arr.len() * 10);
-    let mut series_by_surface: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    for (pos, s) in series_arr.iter().enumerate() {
-        let pos_u32 = pos as u32;
-        let kind = match string(&s["kind"]) {
-            "revised_statutes" => 0,
-            "annual_statutes" => 1,
-            "regulations" => 2,
-            "code" => 3,
-            "dockets" => 4,
-            "filings" => 5,
-            "treaties" => 6,
-            other => panic!("unknown series kind {other}"),
-        };
-        let (vars_start, vars_len) = push_strs(&mut strings, &mut str_pool, &s["variations"]);
-        let canlii = push_route(&mut strings, &mut canlii_routes, &s["canlii"]);
-        let abbr = string(&s["abbreviation"]);
+    let (mut series_rows, mut series_by_surface) = (Vec::with_capacity(series_arr.len() * 10), BTreeMap::new());
+    for (pos, sr) in series_arr.iter().enumerate() {
+        let kind = enum_code(&sr["kind"],
+            &["revised_statutes", "annual_statutes", "regulations", "code", "dockets", "filings", "treaties"], "series kind");
+        let [vs, vl] = push_strs(&mut strings, &mut str_pool, &sr["variations"]);
+        let (canlii, abbr) = (route(&mut strings, &mut canlii_routes, &sr["canlii"]), string(&sr["abbreviation"]));
         series_rows.extend([
-            strings.id(string(&s["id"])),
-            strings.id(string(&s["name"]["en"])),
-            opt_str(&mut strings, &s["name"]["fr"]),
-            kind,
-            strings.id(string(&s["jurisdiction"])),
-            strings.id(abbr),
-            vars_start, vars_len,
-            opt_str(&mut strings, &s["language"]),
-            canlii,
+            s(&mut strings, &sr["id"]), s(&mut strings, &sr["name"]["en"]), opt(&mut strings, &sr["name"]["fr"]),
+            kind, s(&mut strings, &sr["jurisdiction"]), strings.id(abbr), vs, vl, opt(&mut strings, &sr["language"]), canlii,
         ]);
-        for surface in std::iter::once(abbr).chain(s["variations"].as_array().into_iter().flatten().filter_map(Value::as_str)) {
-            let entry = series_by_surface.entry(legal_text::fold(surface)).or_default();
-            if !entry.contains(&pos_u32) { entry.push(pos_u32); }
-        }
+        push_surfaces(&mut series_by_surface, abbr, &sr["variations"], pos as u32);
     }
-
     let journals_arr = index["journals"].as_array().expect("journals");
-    let mut journal_rows = Vec::with_capacity(journals_arr.len() * 12);
-    let mut journal_by_surface: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    let mut journal_verified = Vec::with_capacity(journals_arr.len());
+    let (mut journal_rows, mut journal_by_surface, mut journal_verified) =
+        (Vec::with_capacity(journals_arr.len() * 12), BTreeMap::new(), Vec::with_capacity(journals_arr.len()));
     for (pos, j) in journals_arr.iter().enumerate() {
-        let pos_u32 = pos as u32;
         let verified = j.get("verified").and_then(Value::as_bool).unwrap_or(true);
         journal_verified.push(verified);
-        let (vars_start, vars_len) = push_strs(&mut strings, &mut str_pool, &j["variations"]);
-        let anchors_start = (volume_years_rows.len() / 3) as u32;
-        if let Some(anchors) = j["anchors"].as_array() {
-            for a in anchors {
-                volume_years_rows.extend([
+        let [vs, vl] = push_strs(&mut strings, &mut str_pool, &j["variations"]);
+        let [anchors_start, anchors_len] = push_span::<3>(&mut volume_years_rows, |p| {
+            for a in j["anchors"].as_array().into_iter().flatten() {
+                p.extend([
                     u32::try_from(a["volume"].as_u64().expect("anchor volume")).expect("u32 volume"),
-                    opt_u16(&a["year"]),
-                    opt_u16(&a["last_year"]),
-                ]);
-            }
-        }
-        let anchors_len = (volume_years_rows.len() / 3) as u32 - anchors_start;
+                    opt_u16(&a["year"]), opt_u16(&a["last_year"])]);
+            }});
         let abbr = string(&j["abbreviation"]);
         journal_rows.extend([
-            strings.id(string(&j["id"])),
-            opt_str(&mut strings, &j["name"]),
-            strings.id(abbr),
-            vars_start, vars_len,
-            opt_str(&mut strings, &j["jurisdiction"]),
-            strings.id(string(&j["source"])),
-            u32::from(verified),
-            opt_u16(&j["start"]),
-            opt_u16(&j["end"]),
-            anchors_start, anchors_len,
-        ]);
-        for surface in std::iter::once(abbr).chain(j["variations"].as_array().into_iter().flatten().filter_map(Value::as_str)) {
-            let entry = journal_by_surface.entry(legal_text::fold(surface)).or_default();
-            if !entry.contains(&pos_u32) { entry.push(pos_u32); }
-        }
+            s(&mut strings, &j["id"]), opt(&mut strings, &j["name"]), strings.id(abbr), vs, vl,
+            opt(&mut strings, &j["jurisdiction"]), s(&mut strings, &j["source"]), u32::from(verified),
+            opt_u16(&j["start"]), opt_u16(&j["end"]), anchors_start, anchors_len]);
+        push_surfaces(&mut journal_by_surface, abbr, &j["variations"], pos as u32);
     }
-    for entries in journal_by_surface.values_mut() {
-        entries.sort_by_key(|&at| !journal_verified[at as usize]);
-    }
-
+    for entries in journal_by_surface.values_mut() { entries.sort_by_key(|&at| !journal_verified[at as usize]); }
     let canlii_index = read("registry/canlii-index.json");
-    let mut const_docs: Vec<(&String, &str)> = canlii_index["constitutionalDocuments"]
-        .as_object().expect("constitutionalDocuments").iter()
-        .map(|(k, v)| (k, v.as_str().expect("constitutional id")))
-        .collect();
+    let mut const_docs: Vec<(&String, &str)> = canlii_index["constitutionalDocuments"].as_object()
+        .expect("constitutionalDocuments").iter().map(|(k, v)| (k, v.as_str().expect("constitutional id"))).collect();
     const_docs.sort_by_key(|(k, _)| *k);
-    let mut const_rows = Vec::with_capacity(const_docs.len() * 2);
-    for (doc, id) in const_docs {
-        const_rows.extend([strings.id(doc), strings.id(id)]);
-    }
-
-    let mut idx_pool = Vec::new();
-    fn pack_idx_map(strings: &mut StringsWriter, idx_pool: &mut Vec<u32>, map: BTreeMap<String, Vec<u32>>) -> Vec<u32> {
-        let mut out_rows = Vec::with_capacity(map.len() * 3);
-        for (key, list) in map {
-            let start = idx_pool.len() as u32;
-            idx_pool.extend_from_slice(&list);
-            out_rows.extend([strings.id(&key), start, list.len() as u32]);
-        }
-        out_rows
-    }
+    let const_rows: Vec<u32> = const_docs.into_iter().flat_map(|(doc, id)| [strings.id(doc), strings.id(id)]).collect();
+    let (mut idx_pool, mut canlii_pool, mut reporter_pool) = (Vec::new(), Vec::new(), Vec::new());
+    let push_u32 = |_: &mut StringsWriter, pool: &mut Vec<u32>, v: u32| pool.push(v);
     let court_by_id_rows: Vec<u32> = court_by_id.into_iter().flat_map(|(k, idx)| [strings.id(&k), idx]).collect();
-    let court_by_surface_rows = pack_idx_map(&mut strings, &mut idx_pool, court_by_surface);
-    let court_by_paren_rows = pack_idx_map(&mut strings, &mut idx_pool, court_by_parenthetical);
-
-    let mut canlii_pool = Vec::new();
-    let mut canlii_names_rows = Vec::with_capacity(canlii_names.len() * 3);
-    for (key, list) in canlii_names {
-        let start = (canlii_pool.len() / 3) as u32;
-        for (c, kind, detail) in &list {
-            canlii_pool.extend([*c, *kind, *detail]);
-        }
-        canlii_names_rows.extend([strings.id(&key), start, list.len() as u32]);
-    }
-
-    let mut reporter_pool = Vec::new();
-    let mut reporter_by_surface_rows = Vec::with_capacity(reporter_by_surface.len() * 3);
-    for (key, list) in reporter_by_surface {
-        let start = (reporter_pool.len() / 2) as u32;
-        for (r_idx, canonical) in &list {
-            reporter_pool.extend([*r_idx, strings.id(canonical)]);
-        }
-        reporter_by_surface_rows.extend([strings.id(&key), start, list.len() as u32]);
-    }
-
-    let series_by_surface_rows = pack_idx_map(&mut strings, &mut idx_pool, series_by_surface);
-    let journal_by_surface_rows = pack_idx_map(&mut strings, &mut idx_pool, journal_by_surface);
-
-    let [offsets, arena] = strings.sections();
-    fs::write(
-        out.join("registry-index.bin"),
-        blob(&[
-            offsets,
-            arena,
-            rows(&jurisdiction_rows, 4),
-            rows(&court_rows, 22),
-            rows(&reporter_rows, 15),
-            rows(&editions_rows, 5),
-            rows(&numberings_rows, 6),
-            rows(&series_rows, 10),
-            rows(&journal_rows, 12),
-            rows(&volume_years_rows, 3),
-            rows(&canlii_routes, 8),
-            rows(&const_rows, 2),
-            words(str_pool),
-            rows(&kv_pool, 2),
-            rows(&court_by_id_rows, 2),
-            rows(&court_by_surface_rows, 3),
-            rows(&court_by_paren_rows, 3),
-            rows(&canlii_names_rows, 3),
-            rows(&canlii_pool, 3),
-            rows(&reporter_by_surface_rows, 3),
-            rows(&reporter_pool, 2),
-            rows(&series_by_surface_rows, 3),
-            rows(&journal_by_surface_rows, 3),
-            words(idx_pool),
-        ]),
-    )
-    .expect("compiled registry index");
+    let rest = vec![
+        rows(&jurisdiction_rows, 4), rows(&court_rows, 22), rows(&reporter_rows, 15),
+        rows(&editions_rows, 5), rows(&numberings_rows, 6), rows(&series_rows, 10), rows(&journal_rows, 12),
+        rows(&volume_years_rows, 3), rows(&canlii_routes, 8), rows(&const_rows, 2), words(str_pool), rows(&kv_pool, 2),
+        rows(&court_by_id_rows, 2),
+        rows(&pack_map_runs::<_, 1>(&mut strings, &mut idx_pool, court_by_surface, push_u32), 3),
+        rows(&pack_map_runs::<_, 1>(&mut strings, &mut idx_pool, court_by_paren, push_u32), 3),
+        rows(&pack_map_runs::<_, 3>(&mut strings, &mut canlii_pool, canlii_names, |_, p, (c, k, d)| p.extend([c, k, d])), 3),
+        rows(&canlii_pool, 3),
+        rows(&pack_map_runs::<_, 2>(&mut strings, &mut reporter_pool, reporter_by_surface,
+            |sw, p, (r, c)| p.extend([r, sw.id(&c)])), 3),
+        rows(&reporter_pool, 2),
+        rows(&pack_map_runs::<_, 1>(&mut strings, &mut idx_pool, series_by_surface, push_u32), 3),
+        rows(&pack_map_runs::<_, 1>(&mut strings, &mut idx_pool, journal_by_surface, push_u32), 3),
+        words(idx_pool)];
+    write_blob(out, "registry-index.bin", strings, rest);
 }
 
 pub fn compile(out: &Path) {
@@ -938,14 +543,14 @@ pub fn compile(out: &Path) {
     let states = read("registry/upstream/courts-db/states.json");
     let mut codes: BTreeMap<String, String> = states.as_object().unwrap().iter()
         .filter(|(code, _)| code.len() == 2).map(|(code, name)| (string(name).to_lowercase(), code.to_lowercase())).collect();
-    codes.insert("washington d.c.".into(), "dc".into());
-    codes.insert("district of columbia".into(), "dc".into());
+    for (k, v) in [("washington d.c.", "dc"), ("district of columbia", "dc")] { codes.insert(k.into(), v.into()); }
     let mut jurisdictions = read("registry/jurisdictions.json");
     jurisdictions.as_array_mut().unwrap().retain(|row| enabled(string(&row["id"])));
-    let mut index = json!({"jurisdictions": jurisdictions});
-    let mut source = json!({"jurisdictions": jurisdictions, "states": states,
-        "regexes": read("registry/upstream/reporters-db/regexes.json")});
-    let mut source_positions = json!({});
+    let (mut index, mut source_positions) = (json!({"jurisdictions": jurisdictions}), json!({}));
+    let mut source = json!({"jurisdictions": jurisdictions, "states": states, "regexes": read("registry/upstream/reporters-db/regexes.json")});
+    let push_all_row = |all: &mut Map<String, Value>, key: &str, row: Value| {
+        all.entry(key).or_insert_with(|| json!([])).as_array_mut().unwrap().push(row);
+    };
     for (table, file) in [("courts", "courts"), ("reporters", "reporters"), ("series", "laws"), ("journals", "journals")] {
         let authored = read(&format!("registry/{file}.json"));
         let authored = authored.as_array().unwrap();
@@ -953,63 +558,53 @@ pub fn compile(out: &Path) {
         let mut taken: BTreeSet<String> = rows.iter().map(|row| string(&row["id"]).to_owned()).collect();
         let authored_ids = taken.clone();
         if table == "courts" {
-            let upstream = read("registry/upstream/courts-db/courts.json");
-            let mut upstream = upstream.as_array().unwrap().clone();
+            let mut upstream = read("registry/upstream/courts-db/courts.json").as_array().unwrap().clone();
             upstream.sort_by_key(|row| string(&row["id"]).to_owned());
             let mut all = authored.clone();
             for court in authored { authored_named(table, court, &mut named); }
             for court in &mut all { court["hierarchy"] = json!(court_hierarchy(court)); }
-            for court in upstream {
+            for mut court in upstream {
                 let id = string(&court["id"]);
                 assert!(taken.insert(id.into()), "duplicate court {id}");
-                let hierarchy = court_hierarchy(&court);
-                let location = string(&court["location"]).to_lowercase();
+                let (hierarchy, location) = (court_hierarchy(&court), string(&court["location"]).to_lowercase());
                 let region = match string(&court["system"]) {
                     "federal" => "us".into(),
                     "international" => if location == "england" { "uk-ew".into() } else { "int".into() },
-                    _ => codes.get(&location).map_or_else(|| "us".into(), |code| format!("us-{code}")),
+                    _ => us_state_region(&codes, &location),
                 };
-                let mut row = json!({"id": id, "name": {"en": court["name"]}, "jurisdiction": region, "level": hierarchy});
                 let mut aliases = Vec::new();
                 for field in ["citation_string", "name_abbreviation"] {
                     let alias = string(&court[field]);
                     if !alias.is_empty() && alias != string(&court["name"]) && !aliases.contains(&alias) { aliases.push(alias); }
                 }
-                row["aliases"] = json!(aliases);
-                if !string(&court["citation_string"]).is_empty() { row["citation_string"] = court["citation_string"].clone(); }
+                let mut row = json!({"id": id, "name": {"en": court["name"]}, "jurisdiction": region, "level": hierarchy, "aliases": aliases});
+                set_opt_obj(&mut row, "citation_string", &court["citation_string"]);
                 let dates = court["dates"].as_array();
-                let bounds = |name: &str| -> Option<Vec<u16>> { dates.filter(|dates| !dates.is_empty())?.iter().map(|date| year(&date[name])).collect() };
-                let start = bounds("start").and_then(|values| values.into_iter().min());
-                let end = bounds("end").and_then(|values| values.into_iter().max());
-                if !start.zip(end).is_some_and(|(start, end)| start > end) {
-                    if let Some(start) = start { row["start"] = json!(start); }
-                    if let Some(end) = end { row["end"] = json!(end); }
+                let bounds = |name: &str| -> Option<Vec<u16>> { dates.filter(|d| !d.is_empty())?.iter().map(|d| year(&d[name])).collect() };
+                let (start, end) = (bounds("start").and_then(|v| v.into_iter().min()), bounds("end").and_then(|v| v.into_iter().max()));
+                if !start.zip(end).is_some_and(|(s, e)| s > e) {
+                    push_opt_bound(&mut row, "start", start);
+                    push_opt_bound(&mut row, "end", end);
                 }
-                if !string(&court["parent"]).is_empty() { row["parent"] = court["parent"].clone(); }
+                set_opt_obj(&mut row, "parent", &court["parent"]);
                 rows.push(row);
-                let mut court = court;
-                court["region"] = json!(region);
-                court["hierarchy"] = json!(hierarchy);
+                (court["region"], court["hierarchy"]) = (json!(region), json!(hierarchy));
                 all.push(court);
             }
             all.retain(|court| enabled(row_jurisdiction(court)));
             source[file] = json!(all);
         } else {
             let upstream = read(&format!("registry/upstream/reporters-db/{file}.json"));
-            // Edition years reporters-db gets wrong, each with the page that states it, by its key and edition.
             let corrected = read("registry/edition-years.json");
             let mut all = Map::new();
-            if table != "series" { for row in authored { authored_named(table, row, &mut named); } }
             for row in authored {
-                let key = string(&row["abbreviation"]);
-                all.entry(key).or_insert_with(|| json!([])).as_array_mut().unwrap().push(row.clone());
+                if table != "series" { authored_named(table, row, &mut named); }
+                push_all_row(&mut all, string(&row["abbreviation"]), row.clone());
             }
             for (key, entries) in upstream.as_object().unwrap() {
                 let replacement = authored.iter().find(|row| row.get("upstream_key").and_then(Value::as_str) == Some(key));
-                for original in entries.as_array().unwrap() {
-                    let mut original = original.clone();
+                for mut original in entries.as_array().unwrap().iter().cloned() {
                     if let Some(replacement) = replacement {
-                        // Preserve the original record even when corrected authored data wins matching.
                         original["citation_id"] = replacement["citation_id"].clone();
                     } else if table == "reporters" {
                         let place = region(&original["mlz_jurisdiction"]);
@@ -1020,15 +615,15 @@ pub fn compile(out: &Path) {
                             "state" | "neutral" | "scotus_early" => "official", "federal" | "state_regional" => "general",
                             "specialty_west" | "specialty_lexis" => "database", _ => "specialty",
                         }};
-                        let mut editions: Vec<Value> = original["editions"].as_object().unwrap().iter().map(|(abbreviation, dates)| {
-                            let mut edition = json!({"abbreviation": abbreviation});
-                            for bound in ["start", "end"] {
-                                let value = corrected[key][abbreviation][bound]["year"].as_u64().and_then(|year| u16::try_from(year).ok()).or_else(|| year(&dates[bound]));
-                                if let Some(value) = value { edition[bound] = json!(value); }
+                        let mut editions: Vec<Value> = original["editions"].as_object().unwrap().iter().map(|(abbr, dates)| {
+                            let mut ed = json!({"abbreviation": abbr});
+                            for b in ["start", "end"] {
+                                let v = corrected[key][abbr][b]["year"].as_u64().and_then(|y| u16::try_from(y).ok()).or_else(|| year(&dates[b]));
+                                push_opt_bound(&mut ed, b, v);
                             }
-                            edition
+                            ed
                         }).collect();
-                        editions.sort_by_key(|edition| (edition["start"].as_u64().unwrap_or(0), string(&edition["abbreviation"]).to_owned()));
+                        editions.sort_by_key(|ed| (ed["start"].as_u64().unwrap_or(0), string(&ed["abbreviation"]).to_owned()));
                         let mut row = json!({"id": id, "name": {"en": original["name"]}, "kind": kind,
                             "jurisdiction": place, "editions": editions, "year_volume": false, "source": "reporters-db"});
                         if original["variations"].is_object() { row["variations"] = original["variations"].clone(); }
@@ -1036,9 +631,7 @@ pub fn compile(out: &Path) {
                         if cite_type.contains("scotus") || (cite_type == "federal" && string(&original["name"]).to_lowercase().contains("supreme")) {
                             row["default_court"] = json!("scotus");
                         }
-                        original["citation_id"] = json!(id);
-                        original["kind"] = json!(kind);
-                        original["region"] = json!(place);
+                        (original["citation_id"], original["kind"], original["region"]) = (json!(id), json!(kind), json!(place));
                         rows.push(row);
                     } else {
                         let kind = match string(&original["cite_type"]) {
@@ -1046,30 +639,24 @@ pub fn compile(out: &Path) {
                             "admin_compilation" | "admin_register" | "municipal" => Some("regulations"),
                             "admin_docket" => Some("dockets"), "admin_filing" => Some("filings"),
                             _ if table == "journals" => None,
-                            // A law the registry cannot hold would still be read by its named row, with no series behind it.
                             other => panic!("reporters-db law {key} has cite_type {other:?}, which no series kind holds"),
                         };
                         if table == "journals" || kind.is_some() {
                             let id = unique(&slug(key), &mut taken, "us");
-                            let mut row = json!({"id": id, "name": original["name"], "abbreviation": key});
-                            let variations: BTreeSet<_> = original["variations"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-                            row["variations"] = json!(variations);
-                            if table == "journals" { row["source"] = json!("reporters-db"); }
-                            else {
-                                row["name"] = json!({"en": original["name"]});
-                                row["kind"] = json!(kind.unwrap());
-                                let place = string(&original["jurisdiction"]).to_lowercase();
-                                row["jurisdiction"] = json!(codes.get(&place).map_or_else(|| "us".into(), |code| format!("us-{code}")));
+                            let vars: BTreeSet<_> = original["variations"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+                            let mut row = json!({"id": id, "name": original["name"], "abbreviation": key, "variations": vars});
+                            if table == "journals" { row["source"] = json!("reporters-db"); } else {
+                                (row["name"], row["kind"]) = (json!({"en": original["name"]}), json!(kind.unwrap()));
+                                row["jurisdiction"] = json!(us_state_region(&codes, string(&original["jurisdiction"])));
                             }
                             original["citation_id"] = json!(id);
                             rows.push(row);
                         }
                     }
                     if table != "series" { upstream_named(table, key, &original, &mut named); }
-                    all.entry(key).or_insert_with(|| json!([])).as_array_mut().unwrap().push(original);
+                    push_all_row(&mut all, key, original);
                 }
             }
-            // An upstream (reporters-db) record is US unless its own region says otherwise.
             for entries in all.values_mut() {
                 entries.as_array_mut().unwrap().retain(|row| enabled(match row_jurisdiction(row) {
                     "" if row.get("cite_type").is_some() => "us",
@@ -1093,9 +680,7 @@ pub fn compile(out: &Path) {
     }
     compile_registry_index(out, &index);
     compile_named(out, named);
-    let extractors = std::env::var_os("CARGO_FEATURE_US").is_some().then(|| us_extractors(&template_variables()));
-    if let Some(extractors) = &extractors { compile_us_extractors(out, extractors); }
-    compile_grammar_literals(out, extractors.as_ref());
+    compile_grammar_literals(out);
     if std::env::var_os("CARGO_FEATURE_REGISTRY_SOURCE").is_some() {
         for table in ["reporters", "laws", "journals"] {
             let mut positions = Map::new();

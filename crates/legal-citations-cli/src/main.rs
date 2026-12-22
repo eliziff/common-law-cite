@@ -1,6 +1,4 @@
-//! `legal-citations`: the JSON API on the command line. `legal-citations <method> [files]` calls any API method
-//! (`legal_citations::api::call`) with `--request`, once, or once per input text as the request's `text`;
-//! `legal-citations batch` serves calls as JSON Lines. The CLI, the Python package and the npm package return identical JSON for equivalent options.
+//! `legal-citations` CLI: invokes `legal_citations::api::call` or runs JSON Lines `batch` mode.
 
 // The citation engine's data (legal-citations-data): this program runs the citation engine, whose data the program supplies.
 use legal_citations_data as _;
@@ -14,16 +12,14 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(name = "legal-citations", version, about = "Find, key, format and link legal citations (JSON out)")]
 struct Cli {
-    /// An API method (extract, resolve, keyForText, format, url, annotate, clean, registry, version, …), or `batch`:
-    /// read `{"id"?, "method", "request"}` lines from stdin and answer each with an `{"id", "result"}` or
-    /// `{"id", "error"}` line.
+    /// API method (`extract`, `resolve`, `keyForText`, `format`, `url`, `annotate`, `clean`, …) or `batch`.
     method: String,
-    /// Input files (`-` for stdin), each text the request's `text`; none, the request is sent once as it is.
+    /// Input files (`-` for stdin); omit to run `--request` once as given.
     files: Vec<PathBuf>,
     /// The request, a JSON object.
     #[arg(long, default_value = "{}")]
     request: String,
-    /// Each input is JSON Lines, one `{"text": …}` object or JSON string per line, answered line by line.
+    /// Read each input as JSON Lines (`{"text": …}` or JSON string per line).
     #[arg(long)]
     jsonl: bool,
     /// Print a `{text}` response's text itself (annotate, clean).
@@ -47,7 +43,7 @@ impl From<io::Error> for Failure {
 }
 
 fn main() -> ExitCode {
-    let code = match run(Cli::parse()) {
+    match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Io(message)) if message.contains("Broken pipe") => ExitCode::SUCCESS,
         Err(Failure::Io(message)) => {
@@ -58,9 +54,7 @@ fn main() -> ExitCode {
             eprintln!("{}", json!({"error": error}));
             ExitCode::from(2)
         }
-    };
-    legal_citations::dump_profile();
-    code
+    }
 }
 
 fn cli_request(method: &str, mut request: Value) -> Value {
@@ -73,9 +67,7 @@ fn cli_request(method: &str, mut request: Value) -> Value {
     };
     if extracts && !fields.contains_key("jurisdictionPriority")
         && fields.get("options").and_then(|o| o.get("jurisdictionPriority")).is_none()
-    {
-        fields.insert("jurisdictionPriority".into(), json!([]));
-    }
+    { fields.insert("jurisdictionPriority".into(), json!([])); }
     request
 }
 
@@ -146,8 +138,7 @@ fn batch() -> Result<(), Failure> {
                 if send.send(Box::new(reply)).is_err() { break; }
             }
         }
-        Ok(())
-    });
+        Ok(())});
     let mut out = io::stdout().lock();
     for finish in replies {
         writeln!(out, "{}", finish())?;
@@ -159,7 +150,7 @@ fn batch() -> Result<(), Failure> {
 
 type InputEntry = (Map<String, Value>, String);
 
-/// Each text with where it came from: one per file (`-` stdin), or one per line with `--jsonl`.
+/// Collect texts with source metadata (one per file, or per line with `--jsonl`).
 fn texts(cli: &Cli) -> Result<Vec<InputEntry>, Failure> {
     let mut texts = Vec::new();
     for path in &cli.files {

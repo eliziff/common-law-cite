@@ -1,0 +1,84 @@
+{
+  "text": "R v Jordan, 2016 SCC 27; [2016] 1 SCR 631\nCriminal Code, RSC 1985, c C-46, s 718\nSee Smith v Jones, 2020 ONCA 5 at 42.\n407 SCRA 201, 209\nStone, \"Damages\"\naff'd, 2021 SCC 1\n",
+  "doc": {
+    "doc": "sample",
+    "model": "opus",
+    "authorities": [
+      {
+        "id": 1,
+        "type": "case"
+      },
+      {
+        "id": 2,
+        "type": "leg"
+      },
+      {
+        "id": 3,
+        "type": "case"
+      },
+      {
+        "id": 4,
+        "type": "journal"
+      },
+      {
+        "id": 5,
+        "type": "book"
+      }
+    ],
+    "mentions": [
+      {
+        "auth": 1,
+        "role": "intro",
+        "forms": [
+          [
+            {
+              "line": 1,
+              "text": "<name>R v Jordan</name>, <cite><date>2016</date> <court>SCC</court> <number>27</number></cite>"
+            }
+          ],
+          [
+            {
+              "line": 1,
+              "text": "<cite>[<date>2016</date>] <volume>1</volume> <series>SCR</series> <pages>631</pages></cite>"
+            }
+          ]
+        ]
+      },
+      {
+        "auth": 2,
+        "role": "intro",
+        "line": 2,
+        "text": "<name>Criminal Code</name>, <cite><series>RSC</series> <date>1985</date>, <chapter>c C-46</chapter></cite>, <pin>s 718</pin>"
+      },
+      {
+        "auth": 3,
+        "role": "intro",
+        "forms": [
+          [
+            {
+              "line": 3,
+              "text": "<name>Smith v Jones</name>"
+            },
+            {
+              "line": 4,
+              "text": "<cite><volume>407</volume> <series>SCRA</series> <pages>201</pages>, <pin>209</pin></cite>"
+            }
+          ]
+        ]
+      },
+      {
+        "auth": 4,
+        "role": "intro",
+        "quoted": true,
+        "line": 5,
+        "text": "<name><author>Stone</author>, \"<title>Damages</title>\"</name>"
+      },
+      {
+        "auth": 5,
+        "internal": true,
+        "line": 6,
+        "text": "<history of=\"1\">aff'd</history>, <cite><date>2021</date> <court>SCC</court> <number>1</number></cite>"
+      }
+    ]
+  }
+}

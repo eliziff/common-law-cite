@@ -1,0 +1,322 @@
+{
+  "neutral": [
+    [
+      "2015 SCC 5",
+      "2015",
+      "SCC",
+      "5",
+      null,
+      "4:neutral:2015:scc:5"
+    ],
+    [
+      "2015 CSC 5",
+      "2015",
+      "CSC",
+      "5",
+      null,
+      "4:neutral:2015:scc:5"
+    ],
+    [
+      "2019 ONCA 05",
+      "2019",
+      "ONCA",
+      "05",
+      "onca",
+      "4:neutral:2019:onca:5"
+    ],
+    [
+      "2020 ZZ Trib 6",
+      "2020",
+      "ZZ Trib",
+      "6",
+      null,
+      "4:neutral:2020:zztrib:6"
+    ],
+    [
+      "2020 Comp Trib 6",
+      "2020",
+      "Comp Trib",
+      "6",
+      null,
+      "4:neutral:2020:cact:6"
+    ],
+    [
+      "2020 Trib conc 6",
+      "2020",
+      "Trib conc",
+      "6",
+      null,
+      "4:neutral:2020:cact:6"
+    ]
+  ],
+  "reporter": [
+    [
+      "26 DLR (4th) 200",
+      null,
+      "26",
+      "DLR (4th)",
+      "200",
+      "4:reporter:dlr:dlr4th:26:200"
+    ],
+    [
+      "(1986), 26 D.L.R. (4th) 200",
+      "1986",
+      "26",
+      "D.L.R. (4th)",
+      "200",
+      "4:reporter:dlr:dlr4th:26:200"
+    ],
+    [
+      "410 U.S. 113",
+      "1973",
+      "410",
+      "U.S.",
+      "113",
+      "4:reporter:us:us:410:113"
+    ],
+    [
+      "410 US 113",
+      null,
+      "410",
+      "US",
+      "113",
+      "4:reporter:us:us:410:113"
+    ],
+    [
+      "123 F.3d 456",
+      null,
+      "123",
+      "F.3d",
+      "456",
+      "4:reporter:f:f3d:123:456"
+    ],
+    [
+      "123 F. 3d 456",
+      null,
+      "123",
+      "F. 3d",
+      "456",
+      "4:reporter:f:f3d:123:456"
+    ],
+    [
+      "5 F. Supp. 2d 7",
+      null,
+      "5",
+      "F. Supp. 2d",
+      "7",
+      "4:reporter:f-supp:fsupp2d:5:7"
+    ],
+    [
+      "5 F.Supp.2d 7",
+      null,
+      "5",
+      "F.Supp.2d",
+      "7",
+      "4:reporter:f-supp:fsupp2d:5:7"
+    ],
+    [
+      "[1999] 2 XYZ 5",
+      "1999",
+      "2",
+      "XYZ",
+      "5",
+      "4:reporter:unknown:xyz:1999:2:5"
+    ],
+    [
+      "(1999), 2 XYZ 5",
+      "1999",
+      "2",
+      "XYZ",
+      "5",
+      "4:reporter:unknown:xyz:2:5"
+    ],
+    [
+      "600 U.S. ___",
+      null,
+      "600",
+      "U.S.",
+      "___",
+      null
+    ],
+    [
+      "DLR 200",
+      null,
+      null,
+      "DLR (4th)",
+      "200",
+      null
+    ]
+  ],
+  "database": [
+    [
+      "2019 CarswellOnt 123",
+      "CarswellOnt",
+      "123",
+      "4:database:carswellont:2019:123"
+    ],
+    [
+      "[2019] OJ No 45",
+      "OJ No",
+      "45",
+      "4:database:oj:2019:45"
+    ],
+    [
+      "[2019] OJ No 45",
+      "O.J. No.",
+      "45",
+      "4:database:oj:2019:45"
+    ],
+    [
+      "[2019] OJ No 45",
+      "OJ",
+      "45",
+      "4:database:oj:2019:45"
+    ]
+  ],
+  "statute": [
+    [
+      "RSC 1985, c C-46",
+      "RSC",
+      "1985",
+      "C-46",
+      null,
+      "4:statute:ca:rsc:1985:c-46"
+    ],
+    [
+      "LRC 1985, ch C-46",
+      "LRC",
+      "1985",
+      "ch C-46",
+      null,
+      "4:statute:ca:rsc:1985:c-46"
+    ],
+    [
+      "R.S.C. 1985, c. C-46",
+      "R.S.C.",
+      "1985",
+      "c. C-46",
+      null,
+      "4:statute:ca:rsc:1985:c-46"
+    ],
+    [
+      "SO 2006, c 21",
+      "SO",
+      "2006",
+      "21",
+      null,
+      "4:statute:ca-on:so:2006:21"
+    ],
+    [
+      "RSC 1985, c S-22.6",
+      "RSC",
+      "1985",
+      "S-22.6",
+      null,
+      "4:statute:ca:rsc:1985:s-22.6"
+    ],
+    [
+      "RSC 1985, c 1 (2nd Supp)",
+      "RSC",
+      "1985",
+      "1 (2nd Supp)",
+      null,
+      "4:statute:ca:rsc:1985:1-2nd-supp"
+    ],
+    [
+      "Human Rights Act 1998 (UK), c 42",
+      null,
+      "1998",
+      "42",
+      "uk",
+      "4:statute:uk:-:1998:42"
+    ]
+  ],
+  "regulation": [
+    [
+      "SOR/2002-227",
+      "SOR",
+      "2002",
+      "227",
+      null,
+      "4:regulation:ca:sor:2002:227"
+    ],
+    [
+      "DORS/2002-227",
+      "DORS",
+      null,
+      "2002-227",
+      null,
+      "4:regulation:ca:sor:2002:227"
+    ],
+    [
+      "O Reg 191/11",
+      "O Reg",
+      null,
+      "191/11",
+      null,
+      "4:regulation:ca-on:oreg:2011:191"
+    ],
+    [
+      "O. Reg. 191/11",
+      "O. Reg.",
+      "11",
+      "191",
+      null,
+      "4:regulation:ca-on:oreg:2011:191"
+    ],
+    [
+      "SOR/98-123",
+      "SOR",
+      null,
+      "98-123",
+      null,
+      "4:regulation:ca:sor:1998:123"
+    ],
+    [
+      "CRC, c 870",
+      "CRC",
+      null,
+      null,
+      "c 870",
+      "4:regulation:ca:crc:-:870"
+    ],
+    [
+      "C.R.C. 1978, c. 870",
+      "C.R.C.",
+      "1978",
+      null,
+      "870",
+      "4:regulation:ca:crc:-:870"
+    ],
+    [
+      "RRO 1990, Reg 194",
+      "RRO",
+      "1990",
+      "Reg 194",
+      null,
+      "4:regulation:ca-on:rro:1990:194"
+    ],
+    [
+      "RLRQ, c C-12, r 1",
+      "RLRQ",
+      null,
+      "r 1",
+      "c C-12",
+      "4:regulation:ca-qc:cqlr:-:c-12-r-1"
+    ]
+  ],
+  "code": [
+    [
+      "42",
+      "U.S.C.",
+      "1983",
+      "4:code:usc:42:1983"
+    ],
+    [
+      "42",
+      "USC",
+      "§ 1983(a)",
+      "4:code:usc:42:1983"
+    ]
+  ]
+}

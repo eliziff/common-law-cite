@@ -1,6 +1,4 @@
-//! Reporter parallels supported by the direct A2AJ evidence table.
-//! Direct observed spellings may identify a decision even without a structural
-//! key. Contradictory identities and invalid spellings cannot authorize a link.
+//! Reporter parallels backed by the A2AJ alias evidence table; rejects conflicting identities.
 
 use crate::{key, registry, Citation, Form, Format};
 use serde::{Deserialize, Serialize};
@@ -8,8 +6,7 @@ use std::collections::{HashMap, HashSet};
 use legal_grammar::table::{Blob, Rows, Strings, Words};
 use std::sync::LazyLock;
 
-/// One citation's complete alias closure from an installed source index.
-/// An ambiguous index supplies only the citation's own key.
+/// Complete alias closure for one citation from an installed source index.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
@@ -18,8 +15,7 @@ pub struct SourceAliasGroup {
     pub keys: Vec<String>,
 }
 
-/// Reciprocal-closure check: an observed key must agree with every other member's
-/// closure; asymmetric or conflicting source inventories cannot merge cases.
+/// Reciprocal-closure check: asymmetric or conflicting inventories cannot merge cases.
 pub(crate) fn source_links(citations: &mut [Citation], evidence: &[SourceAliasGroup]) -> Vec<(usize, usize)> {
     if evidence.is_empty() { return Vec::new(); }
     let candidates: HashMap<_, _> = citations.iter().filter(|citation|
@@ -56,22 +52,20 @@ pub(crate) fn source_links(citations: &mut [Citation], evidence: &[SourceAliasGr
         links.extend(group[1..].iter().map(|citation| (group[0].index, citation.index)));
     }
     for citation in citations {
-        if conflicts.contains(&citation.index) && !citation.reasons.iter().any(|reason| reason == "source_alias_conflict") {
+        if conflicts.contains(&citation.index) && !crate::has_reason(citation, "source_alias_conflict") {
             citation.reasons.push("source_alias_conflict".into());
         }
     }
     links
 }
 
-/// The alias table as build.rs compiles it from registry/aliases.json: what the engine binds with, so a store keyed by
-/// it can tell when it changed by these bytes (the JSON itself is not carried in the engine).
+/// Compiled `aliases.bin` bytes built from `registry/aliases.json`.
 pub use crate::model::AliasTarget;
 
 pub fn compiled() -> &'static [u8] { legal_grammar::data("aliases.bin") }
 
 
-/// The alias mappings build.rs compiles from registry/aliases.json: targets by structural key and
-/// observed spellings by folded form (each with its target, records and court), and the blocked forms.
+/// Compiled targets by structural key, observed spellings by folded form, and blocked forms.
 struct Table {
     strings: Strings,
     targets: Rows,
@@ -89,14 +83,50 @@ static TABLE: LazyLock<Table> = LazyLock::new(|| {
     Table { strings, targets: blob.rows(3, 6), observed: blob.rows(4, 6), records: blob.words(5), blocked: blob.rows(6, 1) }
 });
 
+#[inline]
+fn bloom_hashes(s: &str) -> (u64, u64) {
+    let mut h1 = 0xcbf29ce484222325u64;
+    let mut h2 = 0x9e3779b97f4a7c15u64;
+    for &b in s.as_bytes() {
+        h1 = (h1 ^ u64::from(b)).wrapping_mul(0x100000001b3);
+        h2 = h2.rotate_left(5).wrapping_add(u64::from(b)).wrapping_mul(0x517cc1b727220a95);
+    }
+    (h1 ^ (h1 >> 32), h2 ^ (h2 >> 32))
+}
+
+#[inline]
+fn bloom_pair<const WORDS: usize>(s: &str) -> (usize, usize) {
+    let mask = (WORDS * 64 - 1) as u64;
+    let (h1, h2) = bloom_hashes(s);
+    ((h1 & mask) as usize, (h2 & mask) as usize)
+}
+
+fn build_bloom<const WORDS: usize>(table: &Table, rows: Rows) -> Box<[u64; WORDS]> {
+    let mut bits = vec![0u64; WORDS].into_boxed_slice();
+    for r in 0..rows.len() {
+        let (b1, b2) = bloom_pair::<WORDS>(table.strings.get(rows.get(r, 0)));
+        bits[b1 >> 6] |= 1u64 << (b1 & 63);
+        bits[b2 >> 6] |= 1u64 << (b2 & 63);
+    }
+    bits.try_into().expect("bloom length")
+}
+
+#[inline]
+fn bloom_has<const WORDS: usize>(bits: &[u64; WORDS], s: &str) -> bool {
+    let (b1, b2) = bloom_pair::<WORDS>(s);
+    ((bits[b1 >> 6] >> (b1 & 63)) & (bits[b2 >> 6] >> (b2 & 63)) & 1) != 0
+}
+
+static TARGETS_BLOOM: LazyLock<Box<[u64; 32_768]>> = LazyLock::new(|| build_bloom(&TABLE, TABLE.targets));
+static OBSERVED_BLOOM: LazyLock<Box<[u64; 4_096]>> = LazyLock::new(|| build_bloom(&TABLE, TABLE.observed));
+
 impl Table {
     /// The target of a `rows` row: its key, citation and records.
     fn target(&self, rows: Rows, row: usize) -> AliasTarget {
         AliasTarget {
             key: self.strings.get(rows.get(row, 1)).to_owned(),
             citation: self.strings.get(rows.get(row, 2)).to_owned(),
-            records: self.records.run(rows.get(row, 3), rows.get(row, 4))
-                .map(|id| self.strings.get(id).to_owned()).collect(),
+            records: self.records.run(rows.get(row, 3), rows.get(row, 4)).map(|id| self.strings.get(id).to_owned()).collect(),
         }
     }
 
@@ -104,21 +134,15 @@ impl Table {
         Some(rows.get(row, 5)).filter(|&id| id != NO_COURT).map(|id| self.strings.get(id))
     }
 
-    fn blocked(&self, form: &str) -> bool {
-        self.blocked.find(self.strings, 0, form).is_some()
-    }
+    fn blocked(&self, form: &str) -> bool { self.blocked.find(self.strings, 0, form).is_some() }
 }
 
-/// An observed spelling is source evidence,
-/// including misspellings that have no structural reporter interpretation.
-pub(crate) fn observed_form(text: &str) -> bool {
-    TABLE.observed.find(TABLE.strings, 0, &legal_text::fold(text)).is_some()
-}
+/// Source evidence for observed spellings, including misspellings without a structural reading.
+pub(crate) fn observed_form(text: &str) -> bool { TABLE.observed.find(TABLE.strings, 0, &legal_text::fold(text)).is_some() }
 
 fn supports_court(citation: &Citation, court: &str) -> bool {
     let registry = registry::registry();
-    let reporter = citation.fields.reporter_id.as_deref()
-        .and_then(|id| registry.reporter(id));
+    let reporter = citation.fields.reporter_id.as_deref().and_then(|id| registry.reporter(id));
     if reporter.zip(registry.court(court)).is_some_and(|(reporter, court)|
         !crate::classify::reporter_supports_court(reporter, court)) { return false; }
     crate::classify::explicit_courts(citation).is_none_or(|courts|
@@ -128,52 +152,45 @@ fn supports_court(citation: &Citation, court: &str) -> bool {
 
 /// The observed row of the citation's written form (`form`, folded), when that form identifies its record and court.
 fn observed(citation: &Citation, form: &str, structural: Option<&str>) -> Option<usize> {
+    if !bloom_has(&OBSERVED_BLOOM, form) { return None; }
     let evidence = TABLE.observed.find(TABLE.strings, 0, form)?;
-    // A bare volume/page can recur when a reporter uses the year as its
-    // volume or changes numbering regimes. The source index's observed row
-    // identifies its record, but the shorter written form does not identify
-    // that record without a publication year.
+    // Bare volume/page without a year cannot safely identify a record when the reporter lacks a structural key.
     if citation.format == Some(Format::Reporter) && citation.fields.year.is_none() {
         let registry = registry::registry();
         let surface = citation.fields.reporter.as_deref()?;
-        if registry.reporters_by_surface(surface).len() == 1
-            && structural.is_none() { return None; }
+        if registry.reporters_by_surface(surface).len() == 1 && structural.is_none() { return None; }
     }
     if !supports_court(citation, observed_court_id(evidence)) { return None; }
     Some(evidence)
 }
 
-fn observed_court_id(row: usize) -> &'static str {
-    TABLE.court(TABLE.observed, row).expect("observed court")
-}
+fn observed_court_id(row: usize) -> &'static str { TABLE.court(TABLE.observed, row).expect("observed court") }
 
 pub(crate) fn observed_court(citation: &Citation) -> Option<registry::Court> {
     let form = legal_text::fold(&citation.span.text);
-    if TABLE.blocked(&form) { return None; }
+    if !bloom_has(&OBSERVED_BLOOM, &form) || TABLE.observed.find(TABLE.strings, 0, &form).is_none() || TABLE.blocked(&form) {
+        return None;
+    }
     let structural = key::key_in(citation, registry::registry());
     registry::registry().court(observed_court_id(observed(citation, &form, structural.as_deref())?))
 }
 
 /// The alias target of a full citation whose structural key is `structural` ([`key::identify`] sets it).
 pub(crate) fn resolve(citation: &Citation, structural: Option<&str>) -> Option<AliasTarget> {
-    if citation.form != Form::Full
-        || citation.is_ambiguous()
+    if citation.form != Form::Full || citation.is_ambiguous()
         || !matches!(citation.authority, crate::Authority::Case | crate::Authority::Unknown)
-        || !matches!(
-            citation.format,
-            None | Some(Format::Reporter | Format::Neutral | Format::CanLii | Format::Database)
-        )
-    {
-        return None;
-    }
-    let form = legal_text::fold(&citation.span.text);
-    if TABLE.blocked(&form) { return None; }
-    let target = structural.and_then(|key| TABLE.targets.find(TABLE.strings, 0, key))
+        || !matches!(citation.format, None | Some(Format::Reporter | Format::Neutral | Format::CanLii | Format::Database))
+    { return None; }
+    let structural_hit = structural.filter(|key| bloom_has(&TARGETS_BLOOM, key));
+    let target = structural_hit.and_then(|key| TABLE.targets.find(TABLE.strings, 0, key))
         .filter(|&row| TABLE.court(TABLE.targets, row).is_none_or(|court| supports_court(citation, court)))
         .map(|row| TABLE.target(TABLE.targets, row));
+    let ca_possible = citation.jurisdiction.as_deref().is_none_or(|j| j == "ca" || j.starts_with("ca-"));
+    if target.is_none() && !ca_possible { return None; }
+    let form = legal_text::fold(&citation.span.text);
+    if TABLE.blocked(&form) { return None; }
     if let Some(evidence) = observed(citation, &form, structural) {
-        // Keep the full provenance for equivalent structural spellings. An
-        // exact observed form still controls when the structural reading differs.
+        // Keep full provenance for equivalent structural spellings; exact observed form still wins on conflict.
         let key = TABLE.strings.get(TABLE.observed.get(evidence, 1));
         return target.filter(|target| target.key == key).or_else(|| Some(TABLE.target(TABLE.observed, evidence)));
     }
@@ -187,11 +204,7 @@ pub(crate) fn canonical(target: &AliasTarget, options: &crate::Options) -> Optio
 }
 
 /// Build this module's lazily built statics now ([`crate::warm`]).
-pub(crate) fn warm() {
-    crate::warm_statics!(
-        TABLE
-    );
-}
+pub(crate) fn warm() { crate::warm_statics!(TABLE, TARGETS_BLOOM, OBSERVED_BLOOM); }
 
 #[cfg(test)]
 mod tests {
@@ -227,9 +240,7 @@ mod tests {
             }
             records.extend(target.records);
         }
-        for row in 0..TABLE.observed.len() {
-            records.extend(TABLE.target(TABLE.observed, row).records);
-        }
+        for row in 0..TABLE.observed.len() { records.extend(TABLE.target(TABLE.observed, row).records); }
         // A target only the table's own evidence names cites it (`inventory`), no ALR record.
         accounted.extend(records.iter().map(String::as_str).filter(|record| *record != "inventory"));
         assert!(data["inventory"].is_object() || !records.iter().any(|record| record == "inventory"));

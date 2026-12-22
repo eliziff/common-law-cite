@@ -10,86 +10,64 @@ mod build_registry;
 macro_rules! citations { ($path:literal) => { concat!("../legal-citations/", $path) } }
 const GRAMMAR_TABLES: &str = "../legal-grammar/data/tables";
 
+pub(crate) fn str_array(v: &serde_json::Value) -> impl Iterator<Item = &str> {
+    v.as_array().into_iter().flatten().filter_map(serde_json::Value::as_str)
+}
+pub(crate) fn push_strs(s: &mut StringsWriter, pool: &mut Vec<u32>, v: &serde_json::Value) -> [u32; 2] {
+    push_span::<1>(pool, |p| p.extend(str_array(v).map(|item| s.id(item))))
+}
+pub(crate) fn push_span<const W: usize>(pool: &mut Vec<u32>, f: impl FnOnce(&mut Vec<u32>)) -> [u32; 2] {
+    let start = (pool.len() / W) as u32;
+    f(pool);
+    [start, (pool.len() / W) as u32 - start]
+}
+pub(crate) fn write_blob(out: &std::path::Path, name: &str, strings: StringsWriter, rest: Vec<Vec<u8>>) {
+    let mut sections = strings.sections().to_vec();
+    sections.extend(rest);
+    fs::write(out.join(name), blob(&sections)).unwrap_or_else(|e| panic!("write {name}: {e}"));
+}
+
 fn compiled_grammar() -> Vec<u8> {
-    let mut entries: Vec<PathBuf> = fs::read_dir(GRAMMAR_TABLES)
-        .expect("grammar tables dir")
-        .filter_map(|e| {
-            let p = e.ok()?.path();
-            (p.extension().and_then(|s| s.to_str()) == Some("json")).then_some(p)
-        })
-        .collect();
+    let mut entries: Vec<PathBuf> = fs::read_dir(GRAMMAR_TABLES).expect("grammar tables dir").filter_map(|e| {
+        let p = e.ok()?.path();
+        (p.extension().and_then(|s| s.to_str()) == Some("json")).then_some(p)
+    }).collect();
     entries.sort();
     let mut tables = serde_json::Map::new();
     for path in entries {
         println!("cargo:rerun-if-changed={}", path.display());
-        let name = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .expect("grammar table stem")
-            .to_owned();
-        let mut table: serde_json::Value =
-            serde_json::from_slice(&fs::read(&path).expect("grammar table source"))
-                .expect("grammar table JSON");
+        let name = path.file_stem().and_then(|s| s.to_str()).expect("grammar table stem").to_owned();
+        let mut table: serde_json::Value = serde_json::from_slice(&fs::read(&path).expect("grammar table source")).expect("grammar table JSON");
         if let Some(root) = table.as_object_mut() {
             root.remove("provenance");
-            if let Some(entries) = root.get_mut("entries").and_then(|v| v.as_array_mut()) {
-                for entry in entries {
-                    if let Some(obj) = entry.as_object_mut() {
-                        obj.remove("provenance");
-                        obj.remove("conventions");
-                        obj.remove("vectors");
-                    }
-                }
+            for entry in root.get_mut("entries").and_then(|v| v.as_array_mut()).into_iter().flatten() {
+                if let Some(obj) = entry.as_object_mut() { for k in ["provenance", "conventions", "vectors"] { obj.remove(k); } }
             }
         }
         tables.insert(name, table);
     }
-    let mut corpus = serde_json::json!({
-        "format": "legal-grammar-corpus:v1",
-        "tables": tables,
-    });
+    let mut corpus = serde_json::json!({"format": "legal-grammar-corpus:v1", "tables": tables});
     registry_defs(&mut corpus);
-
-    // Fold mcgill-inventory.json directly into `citations` defs (`inventory_reporters`).
     let inv_path = citations!("registry/mcgill-inventory.json");
     println!("cargo:rerun-if-changed={inv_path}");
-    let inventory: Vec<String> = serde_json::from_slice(&fs::read(inv_path).expect("mcgill-inventory.json"))
-        .expect("mcgill-inventory JSON");
-    let inventory_reporters = inventory
-        .iter()
-        .filter(|value| value.starts_with(|first: char| first.is_ascii_uppercase()))
-        .map(|value| legal_grammar::abbreviation_pattern(value))
-        .collect::<Vec<_>>()
-        .join("|");
-    corpus["tables"]["citations"]["defs"]
-        .as_object_mut()
-        .expect("citation defs")
+    let inventory: Vec<String> = serde_json::from_slice(&fs::read(inv_path).expect("mcgill-inventory.json")).expect("mcgill-inventory JSON");
+    let inventory_reporters = inventory.iter().filter(|v| v.starts_with(|c: char| c.is_ascii_uppercase()))
+        .map(|v| legal_grammar::abbreviation_pattern(v)).collect::<Vec<_>>().join("|");
+    corpus["tables"]["citations"]["defs"].as_object_mut().expect("citation defs")
         .insert("inventory_reporters".to_owned(), serde_json::Value::String(inventory_reporters));
-
     let sha256: String = {
         use sha2::{Digest, Sha256};
-        Sha256::digest(serde_json::to_vec(&corpus).unwrap())
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect()
+        Sha256::digest(serde_json::to_vec(&corpus).unwrap()).iter().map(|b| format!("{b:02x}")).collect()
     };
-
     let mut strings = StringsWriter::default();
-    let format_id = strings.id(corpus["format"].as_str().unwrap());
-    let sha256_id = strings.id(&sha256);
-
-    let mut table_rows = Vec::new();
-    let mut def_rows = Vec::new();
-    let mut entry_rows = Vec::new();
-    let mut str_pool = Vec::new();
-    let mut strip_pool = Vec::new();
-    let mut map_pool = Vec::new();
-
-    for (table_idx, (_name, table)) in corpus["tables"].as_object().unwrap().iter().enumerate() {
+    let (format_id, sha256_id) = (strings.id(corpus["format"].as_str().unwrap()), strings.id(&sha256));
+    let (mut table_rows, mut def_rows, mut entry_rows, mut str_pool, mut strip_pool, mut map_pool) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (table_idx, (name, table)) in corpus["tables"].as_object().unwrap().iter().enumerate() {
         let defs_start = (def_rows.len() / 2) as u32;
         let mut current_defs = HashMap::new();
         if let Some(defs) = table.get("defs").and_then(|v| v.as_object()) {
-            let mut sorted: Vec<(&String, &serde_json::Value)> = defs.iter().collect();
+            let mut sorted: Vec<_> = defs.iter().collect();
             sorted.sort_by_key(|(k, _)| *k);
             for (k, v) in sorted {
                 let value = v.as_str().unwrap();
@@ -97,118 +75,61 @@ fn compiled_grammar() -> Vec<u8> {
                 def_rows.extend([strings.id(k), strings.id(value)]);
             }
         }
-        let defs_len = (def_rows.len() / 2) as u32 - defs_start;
-        table_rows.extend([strings.id(_name), defs_start, defs_len]);
-
-        if let Some(entries) = table.get("entries").and_then(|v| v.as_array()) {
-            for entry in entries {
-                let pat_str = entry["pattern"].as_str().unwrap();
-                let flags_str = entry.get("flags").and_then(|v| v.as_str()).unwrap_or("");
-                let id = strings.id(entry["id"].as_str().unwrap());
-                let pattern = strings.id(pat_str);
-                let flags = strings.id(flags_str);
-                let rust = u32::from(entry.get("rust").and_then(|v| v.as_bool()).unwrap_or(false));
-
-                let mut list = |key: &str| {
-                    let start = str_pool.len() as u32;
-                    if let Some(values) = entry["source"].get(key) {
-                        for value in values.as_array().unwrap_or_else(|| panic!("{}: source.{key} must be an array", entry["id"])) {
-                            str_pool.push(strings.id(value.as_str().expect("source list item must be a string")));
-                        }
+        table_rows.extend([strings.id(name), defs_start, (def_rows.len() / 2) as u32 - defs_start]);
+        for entry in table.get("entries").and_then(|v| v.as_array()).into_iter().flatten() {
+            let pat_str = entry["pattern"].as_str().unwrap();
+            let flags_str = entry.get("flags").and_then(|v| v.as_str()).unwrap_or("");
+            let (id, pattern, flags) = (strings.id(entry["id"].as_str().unwrap()), strings.id(pat_str), strings.id(flags_str));
+            let rust = u32::from(entry.get("rust").and_then(|v| v.as_bool()).unwrap_or(false));
+        let mut list = |key: &str| {
+            let v = &entry["source"][key];
+            assert!(v.is_null() || v.is_array(), "{}: source.{key} must be an array", entry["id"]);
+            push_strs(&mut strings, &mut str_pool, v)
+        };
+        let ([guides_start, guides_len], [jurisdictions_start, jurisdictions_len]) = (list("guides"), list("jurisdictions"));
+        let ([triggers_start, triggers_len], [prefilter_start, prefilter_len]) = (list("triggers"), list("prefilter"));
+        let window_packed = entry["source"]["window"].as_array().map_or(0u32, |w| {
+            (w[0].as_u64().unwrap() as u32) | ((w[1].as_u64().unwrap() as u32) << 16)
+        });
+        let (has_source, authority, reason, source_flags) = if let Some(source) = entry.get("source").filter(|v| !v.is_null()) {
+            let b = |k, d| u32::from(source.get(k).and_then(|v| v.as_bool()).unwrap_or(d));
+            let captures = source.get("captures").is_some_and(|v| v.as_bool().expect("source.captures must be boolean"));
+            let is_linear = source.get("linear").and_then(|v| v.as_bool())
+                .map_or_else(|| u32::from(legal_grammar::can_compile_linear(pat_str, flags_str, &current_defs)), u32::from);
+            let prefix_bits = match source.get("prefix").and_then(|v| v.as_str()) {
+                Some("authored") => 1u32, Some("quoted") => 2u32, Some("work") => 3u32,
+                Some(other) => panic!("unknown source.prefix {other:?} on {}", entry["id"]),
+                None => 0u32,
+            };
+            (1u32, strings.id(source["authority"].as_str().unwrap()), strings.id(source["reason"].as_str().unwrap()),
+                is_linear | (b("relaxed", false) << 1) | (prefix_bits << 2)
+                    | (u32::from(captures) << 4) | (b("moderate", false) << 5))
+        } else { (0u32, strings.id(""), strings.id(""), 0) };
+            let canonical = entry.get("canonical");
+            let [lower_start, lower_len] = canonical.map_or([str_pool.len() as u32, 0], |c| push_strs(&mut strings, &mut str_pool, &c["lowercase"]));
+            let [strip_start, strip_len] = push_span::<2>(&mut strip_pool, |p| {
+                for (group, chars) in canonical.and_then(|c| c.get("strip")).and_then(|v| v.as_object()).into_iter().flatten() {
+                    if let Some(chars) = chars.as_str() { p.extend([strings.id(group), strings.id(chars)]); }
+                }});
+            let [map_start, map_len] = push_span::<3>(&mut map_pool, |p| {
+                for (group, mapping) in canonical.and_then(|c| c.get("map")).and_then(|v| v.as_object()).into_iter().flatten() {
+                    for (from, to) in mapping.as_object().into_iter().flatten() {
+                        if let Some(to) = to.as_str() { p.extend([strings.id(group), strings.id(from), strings.id(to)]); }
                     }
-                    (start, str_pool.len() as u32 - start)
-                };
-                let (guides_start, guides_len) = list("guides");
-                let (jurisdictions_start, jurisdictions_len) = list("jurisdictions");
-                let (has_source, authority, reason, source_flags) =
-                    if let Some(source) = entry.get("source").filter(|v| !v.is_null()) {
-                        let captures = source.get("captures").is_some_and(|v| v.as_bool().expect("source.captures must be boolean"));
-                        let is_linear = u32::from(match source.get("linear").and_then(|v| v.as_bool()) {
-                            Some(explicit) => explicit,
-                            None => legal_grammar::can_compile_linear(pat_str, flags_str, &current_defs),
-                        });
-                        let is_relaxed = u32::from(source.get("relaxed").and_then(|v| v.as_bool()).unwrap_or(false));
-                        let prefix_bits = match source.get("prefix").and_then(|v| v.as_str()) {
-                            Some("authored") => 1u32,
-                            Some("quoted") => 2u32,
-                            Some("work") => 3u32,
-                            Some(other) => panic!("unknown source.prefix {other:?} on {}", entry["id"]),
-                            None => 0u32,
-                        };
-                        (
-                            1u32,
-                            strings.id(source["authority"].as_str().unwrap()),
-                            strings.id(source["reason"].as_str().unwrap()),
-                            is_linear | (is_relaxed << 1) | (prefix_bits << 2) | (u32::from(captures) << 4),
-                        )
-                    } else {
-                        (0u32, strings.id(""), strings.id(""), 0)
-                    };
-
-                let canonical = entry.get("canonical");
-                let lower_start = str_pool.len() as u32;
-                if let Some(names) = canonical.and_then(|c| c.get("lowercase")).and_then(|v| v.as_array()) {
-                    for name in names.iter().filter_map(|v| v.as_str()) {
-                        str_pool.push(strings.id(name));
-                    }
-                }
-                let lower_len = str_pool.len() as u32 - lower_start;
-
-                let strip_start = (strip_pool.len() / 2) as u32;
-                if let Some(strip) = canonical.and_then(|c| c.get("strip")).and_then(|v| v.as_object()) {
-                    for (group, chars) in strip {
-                        if let Some(chars) = chars.as_str() {
-                            strip_pool.extend([strings.id(group), strings.id(chars)]);
-                        }
-                    }
-                }
-                let strip_len = (strip_pool.len() / 2) as u32 - strip_start;
-
-                let map_start = (map_pool.len() / 3) as u32;
-                if let Some(maps) = canonical.and_then(|c| c.get("map")).and_then(|v| v.as_object()) {
-                    for (group, mapping) in maps {
-                        if let Some(mapping) = mapping.as_object() {
-                            for (from, to) in mapping {
-                                if let Some(to) = to.as_str() {
-                                    map_pool.extend([strings.id(group), strings.id(from), strings.id(to)]);
-                                }
-                            }
-                        }
-                    }
-                }
-                let map_len = (map_pool.len() / 3) as u32 - map_start;
-
-                entry_rows.extend([
-                    id, table_idx as u32, pattern, flags, rust,
-                    has_source, authority, reason, guides_start, guides_len, source_flags,
-                    lower_start, lower_len, strip_start, strip_len, map_start, map_len,
-                    jurisdictions_start, jurisdictions_len,
-                ]);
-            }
+                }});
+            entry_rows.extend([
+                id, table_idx as u32, pattern, flags, rust, has_source, authority, reason, guides_start, guides_len, source_flags,
+                lower_start, lower_len, strip_start, strip_len, map_start, map_len, jurisdictions_start, jurisdictions_len,
+                window_packed, triggers_start, triggers_len, prefilter_start, prefilter_len]);
         }
     }
-
-    let [offsets, arena] = strings.sections();
-    blob(&[
-        offsets,
-        arena,
-        words([format_id, sha256_id]),
-        rows(&table_rows, 3),
-        rows(&def_rows, 2),
-        rows(&entry_rows, legal_grammar::ENTRY_WIDTH),
-        words(str_pool),
-        rows(&strip_pool, 2),
-        rows(&map_pool, 3),
-    ])
+    let mut sections = strings.sections().to_vec();
+    sections.extend([words([format_id, sha256_id]), rows(&table_rows, 3), rows(&def_rows, 2),
+        rows(&entry_rows, legal_grammar::ENTRY_WIDTH), words(str_pool), rows(&strip_pool, 2), rows(&map_pool, 3)]);
+    blob(&sections)
 }
 
-/// The citation grammar's defs that list registry names, which live once, in the registry's rows. The statute grammar
-/// reads each form of citation by the series a law row's `forms` say it is cited in (a revised or annual statute series
-/// by year and chapter when it says nothing), French names apart where its `french` says; a court row's `bracketed`
-/// names are the neutral citations written after a bracketed year ("[2020] UKSC 5") and its `multiword` a neutral
-/// name's forms of several words ("2005 Comp. Trib. 12"); a treaty series' row names its forms (`treaty` by volume and
-/// page, `treaty_year` by year and number, `treaty_number` by number alone), with a period after each letter too; the
-/// layout cues read Canada's courts (its tribunals aside) by their neutral names.
+/// Populates citation grammar defs derived from registry rows.
 fn registry_defs(corpus: &mut serde_json::Value) {
     use serde_json::Value;
     let rows = |name: &str| -> Vec<Value> {
@@ -217,11 +138,10 @@ fn registry_defs(corpus: &mut serde_json::Value) {
         serde_json::from_slice(&fs::read(&path).expect("registry rows")).expect("registry JSON")
     };
     let (laws, courts, journals) = (rows("laws"), rows("courts"), rows("journals"));
-    let strings = |row: &Value, field: &str| row.get(field).and_then(Value::as_array).into_iter().flatten()
-        .filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+    let strings_of = |row: &Value, field: &str| str_array(&row[field]).map(str::to_owned).collect::<Vec<_>>();
     let surfaces = |row: &Value| [row["abbreviation"].as_str().expect("law abbreviation").to_owned()].into_iter()
-        .chain(strings(row, "variations")).collect::<Vec<_>>();
-    let forms = |row: &Value| if row.get("forms").is_some() { strings(row, "forms") }
+        .chain(strings_of(row, "variations")).collect::<Vec<_>>();
+    let forms = |row: &Value| if row.get("forms").is_some() { strings_of(row, "forms") }
         else if matches!(row["kind"].as_str(), Some("revised_statutes" | "annual_statutes")) { vec!["statute".to_owned()] }
         else { Vec::new() };
     // Each def and the names it lists: a law form and whether its French names, its others or both (`None`).
@@ -231,7 +151,7 @@ fn registry_defs(corpus: &mut serde_json::Value) {
         ("ca_consolidated_series", "consolidated", None), ("ca_revised_regulation_series", "revised_regulation", None)];
     let mut names: BTreeMap<&str, std::collections::BTreeSet<String>> = BTreeMap::new();
     for row in &laws {
-        let french = strings(row, "french");
+        let french = strings_of(row, "french");
         for surface in surfaces(row) {
             for (def, form, wanted) in SERIES {
                 if forms(row).iter().any(|written| written == form) && wanted.is_none_or(|wanted| french.contains(&surface) == wanted) {
@@ -242,16 +162,16 @@ fn registry_defs(corpus: &mut serde_json::Value) {
     }
     for row in &courts {
         for (def, field) in [("neutral_bracketed_courts", "bracketed"), ("neutral_multiword_courts", "multiword")] {
-            names.entry(def).or_default().extend(strings(row, field));
+            names.entry(def).or_default().extend(strings_of(row, field));
         }
         if row["region"].as_str().is_some_and(|region| region.starts_with("ca")) && row["type"] != "tribunal" {
-            names.entry("cue_court_codes").or_default().extend(strings(row, "neutral"));
+            names.entry("cue_court_codes").or_default().extend(strings_of(row, "neutral"));
         }
     }
     for row in laws.iter().chain(&journals) {
         for (def, form) in [("treaty_series", "treaty"), ("treaty_year_series", "treaty_year"), ("treaty_number_series", "treaty_number")] {
             let listed = names.entry(def).or_default();
-            if !strings(row, "forms").iter().any(|written| written == form) { continue; }
+            if !strings_of(row, "forms").iter().any(|written| written == form) { continue; }
             for surface in surfaces(row) {
                 if surface.chars().all(char::is_alphabetic) && !surface.is_empty() {
                     listed.insert(surface.chars().map(|letter| format!("{letter}.")).collect());
@@ -336,17 +256,15 @@ fn compile_aliases(out: &std::path::Path) {
     let targets = table_rows(&source["targets"], &|target| {
         let courts: Option<std::collections::HashSet<&String>> = target["records"].as_array().unwrap().iter()
             .map(|record| record_courts.get(record.as_str().unwrap())).collect();
-        courts.filter(|courts| courts.len() == 1).map(|courts| courts.into_iter().next().unwrap().clone())
-    });
+        courts.filter(|courts| courts.len() == 1).map(|courts| courts.into_iter().next().unwrap().clone())});
     let observed = table_rows(&source["observed"], &|evidence| Some(text(&evidence["court"])));
     let mut blocked: Vec<String> = source["blockedForms"].as_array().unwrap().iter().map(text).collect();
     blocked.sort();
     blocked.dedup();
     let blocked: Vec<u32> = blocked.iter().map(|form| strings.id(form)).collect();
     let version = strings.id(&text(&source["keyVersion"]));
-    let [offsets, arena] = strings.sections();
-    fs::write(out.join("aliases.bin"), blob(&[offsets, arena, words([version]), rows(&targets, 6), rows(&observed, 6),
-        words(pool), rows(&blocked, 1)])).expect("compiled alias mappings");
+    write_blob(out, "aliases.bin", strings, vec![
+        words([version]), rows(&targets, 6), rows(&observed, 6), words(pool), rows(&blocked, 1)]);
 }
 
 /// The statute titles src/reference_names.rs reads (registry/statute-titles.txt), compressed.
@@ -384,8 +302,37 @@ fn upstream_pins(out: &std::path::Path) {
     for (project, [repo, version, commit]) in pins {
         pin_rows.extend([strings.id(&project), strings.id(&repo), strings.id(&version), strings.id(&commit)]);
     }
-    let [offsets, arena] = strings.sections();
-    fs::write(out.join("pins.bin"), blob(&[offsets, arena, rows(&pin_rows, 4)])).expect("upstream pins");
+    write_blob(out, "pins.bin", strings, vec![rows(&pin_rows, 4)]);
+}
+
+fn compile_word_lists(out: &std::path::Path) {
+    println!("cargo:rerun-if-changed=data/word_lists.json");
+    let src: serde_json::Value =
+        serde_json::from_slice(&fs::read("data/word_lists.json").expect("word_lists.json")).expect("valid word_lists");
+    let mut strings = StringsWriter::default();
+    let (mut set_rows, mut set_pool, mut map_rows, mut map_pool) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut sets: Vec<_> = src["sets"].as_object().unwrap().iter().collect();
+    sets.sort_by_key(|(k, _)| *k);
+    for (name, val) in sets {
+        let mut items: Vec<&str> = str_array(val).collect();
+        items.sort_unstable();
+        items.dedup();
+        let [start, len] = push_span::<1>(&mut set_pool, |p| p.extend(items.iter().map(|s| strings.id(s))));
+        set_rows.extend([strings.id(name), start, len]);
+    }
+    let mut maps: Vec<_> = src["maps"].as_object().unwrap().iter().collect();
+    maps.sort_by_key(|(k, _)| *k);
+    for (name, val) in maps {
+        let mut pairs: Vec<(&str, &str)> = val.as_object().unwrap().iter()
+            .map(|(k, v)| (k.as_str(), v.as_str().unwrap())).collect();
+        pairs.sort_unstable_by_key(|&(k, _)| k);
+        let [start, len] = push_span::<2>(&mut map_pool, |p| {
+            for (k, v) in pairs { p.extend([strings.id(k), strings.id(v)]); }
+        });
+        map_rows.extend([strings.id(name), start, len]);
+    }
+    write_blob(out, "word-lists.bin", strings,
+        vec![rows(&set_rows, 3), words(set_pool), rows(&map_rows, 3), rows(&map_pool, 2)]);
 }
 
 fn main() {
@@ -395,5 +342,6 @@ fn main() {
     fs::write(out.join("grammar-corpus.bin"), compiled_grammar()).expect("embedded grammar");
     build_registry::compile(&out);
     compile_aliases(&out);
+    compile_word_lists(&out);
     compress_statute_titles(&out);
 }

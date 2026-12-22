@@ -130,7 +130,7 @@ def admit_document(jur: str, meta: dict, text: str, max_per_court_year: int | No
     # Write text file
     txt_rel = f"text/{did}.txt"
     txt_path = PUB_DIR / txt_rel
-    txt_path.write_text(text, encoding="utf-8")
+    txt_path.write_text(text.replace("\r\n", "\n").replace("\r", "\n"), encoding="utf-8", newline="\n")
 
     rec = {k: v for k, v in meta.items() if k != "genre"}
     rec["jurisdiction"] = jur

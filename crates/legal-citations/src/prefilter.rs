@@ -1,14 +1,11 @@
-//! Which of a set of grammars can match a text at all, from one pass over it: a grammar whose every
-//! match contains one of a few literal strings ([`legal_grammar::table_entry_literals`]) cannot
-//! match a text that holds none of them, so it need not run there.
+//! Literal prefilter screening: skip grammars whose required literals are absent from the text.
 
 use aho_corasick::AhoCorasick;
 use legal_grammar::{CompiledEcmascriptGrammar, CompiledGrammar};
 use std::ops::Deref;
 use std::sync::OnceLock;
 
-/// A module's grammar statics, each built the first time it is read, and `warm_grammars`, which builds them all now
-/// ([`crate::warm`]): a `screened` grammar ([`Screened`]) is compiled, a `built` static built.
+/// Declare lazily initialized grammar statics plus a `warm_grammars` helper.
 macro_rules! grammars {
     (@warm screened $name:ident) => { $name.warm() };
     (@warm built $name:ident) => { std::sync::LazyLock::force(&$name); };
@@ -37,8 +34,7 @@ impl Dialect {
     }
 }
 
-/// A grammar with the literals one of which its every match contains, compiled the first time a
-/// text that holds one of them is searched.
+/// Lazily compiled grammar gated by required literal Aho-Corasick screening.
 pub(crate) struct Screened<G> {
     grammar: OnceLock<G>,
     compile: Box<dyn Fn() -> G + Send + Sync>,
@@ -48,17 +44,13 @@ pub(crate) struct Screened<G> {
 }
 
 impl<G> Screened<G> {
-    pub(crate) fn new<I, P>(compile: impl Fn() -> G + Send + Sync + 'static, literals: Option<I>) -> Self
-    where
-        I: IntoIterator<Item = P>,
-        P: AsRef<[u8]>,
-    {
+    fn new<I, P>(compile: impl Fn() -> G + Send + Sync + 'static, literals: Option<I>) -> Self
+    where I: IntoIterator<Item = P>, P: AsRef<[u8]> {
         Self { grammar: OnceLock::new(), compile: Box::new(compile),
             literals: literals.map(|literals| AhoCorasick::new(literals).expect("grammar literals")), leading: None }
     }
 
-    /// The grammar read without its screen: one anchored at the text's start fails within the first words, and its
-    /// screen would read the whole text for its literals first.
+    /// Bypass literal screening (for start-anchored grammars that fail immediately).
     pub(crate) fn unscreened(mut self) -> Self {
         self.literals = None;
         self
@@ -69,14 +61,10 @@ impl<G> Screened<G> {
         self.literals.as_ref().is_none_or(|literals| literals.is_match(text))
     }
 
-    fn grammar(&self) -> &G {
-        self.grammar.get_or_init(|| (self.compile)())
-    }
+    fn grammar(&self) -> &G { self.grammar.get_or_init(|| (self.compile)()) }
 
     /// Compile the grammar now ([`crate::warm`]).
-    pub(crate) fn warm(&self) {
-        self.grammar();
-    }
+    pub(crate) fn warm(&self) { self.grammar(); }
 }
 
 impl<G> Deref for Screened<G> {
@@ -84,19 +72,13 @@ impl<G> Deref for Screened<G> {
     fn deref(&self) -> &G { self.grammar() }
 }
 
-fn or_panic<T>(result: legal_grammar::Result<T>) -> T {
-    result.unwrap_or_else(|error| panic!("{error}"))
-}
+fn or_panic<T>(result: legal_grammar::Result<T>) -> T { result.unwrap_or_else(|error| panic!("{error}")) }
 
 /// A table entry compiled as an ECMAScript (linear-time) grammar; a corpus that cannot compile its own entry is a bug.
-pub(crate) fn linear(id: &str) -> CompiledEcmascriptGrammar {
-    or_panic(legal_grammar::compile_ecmascript_table_entry(id))
-}
+pub(crate) fn linear(id: &str) -> CompiledEcmascriptGrammar { or_panic(legal_grammar::compile_ecmascript_table_entry(id)) }
 
 /// A table entry compiled as a backtracking grammar.
-pub(crate) fn backtracking(id: &str) -> CompiledGrammar {
-    or_panic(legal_grammar::compile_table_entry(id))
-}
+pub(crate) fn backtracking(id: &str) -> CompiledGrammar { or_panic(legal_grammar::compile_table_entry(id)) }
 
 impl Screened<CompiledGrammar> {
     /// [`legal_grammar::compile_table_entry`] with its literals.
@@ -119,15 +101,12 @@ impl GroupStart for Screened<CompiledEcmascriptGrammar> {
     fn group_start(&self, group: &str, text: &str) -> Option<usize> {
         if self.leading == Some(group) {
             self.find_screened(text).map(|found| found.start())
-        } else {
-            self.captures_screened(text).and_then(|captures| captures.name(group)).map(|found| found.start())
-        }
+        } else { self.captures_screened(text).and_then(|captures| captures.name(group)).map(|found| found.start()) }
     }
 }
 
 impl Screened<legal_grammar::StartGrammar> {
-    /// [`legal_grammar::compile_start_table_entry`] with its literals: a grammar read only for where a match starts,
-    /// which is where the group its every match opens with does, or, having no such group, for where its groups do.
+    /// [`legal_grammar::compile_start_table_entry`] with literal screening.
     pub(crate) fn start(id: &'static str) -> Self {
         let leading = crate::grammar_literals::entry(id).leading();
         let groups = leading.is_none();
@@ -169,7 +148,89 @@ impl Screened<CompiledEcmascriptGrammar> {
         if self.may_match(text) { self.grammar().find(text) } else { None }
     }
 
-    pub(crate) fn is_match_screened(&self, text: &str) -> bool {
-        self.may_match(text) && self.grammar().is_match(text)
+    pub(crate) fn is_match_screened(&self, text: &str) -> bool { self.may_match(text) && self.grammar().is_match(text) }
+}
+
+/// Build a DFA-backed Aho-Corasick automaton.
+pub(crate) fn dfa_ac<I, P>(ci: bool, pats: I) -> AhoCorasick
+where I: IntoIterator<Item = P>, P: AsRef<[u8]> {
+    AhoCorasick::builder().ascii_case_insensitive(ci)
+        .kind(Some(aho_corasick::AhoCorasickKind::DFA)).build(pats).expect("dfa automaton")
+}
+
+/// Shared linear-with-backtracking fallback regex wrapper (`named.rs`, `find/forms.rs`).
+pub(crate) enum CompiledRegex {
+    Linear(CompiledEcmascriptGrammar),
+    Backtracking(CompiledGrammar),
+}
+
+impl CompiledRegex {
+    pub(crate) fn from_python(pattern: &str) -> Self {
+        let rust_pat = pattern.replace("(?P<", "(?<");
+        regex::RegexBuilder::new(&rust_pat).size_limit(4 << 20).dfa_size_limit(4 << 20).build().map(Self::Linear)
+            .unwrap_or_else(|_| Self::Backtracking(legal_grammar::compile_python_pattern(pattern, "")
+                .unwrap_or_else(|error| panic!("shape {pattern}: {error}"))))
+    }
+
+    pub(crate) fn capture_into<'r>(
+        &'r self, text: &str, offset: usize, into: &mut Vec<(&'r str, std::ops::Range<usize>)>, marker: &str,
+    ) -> Option<(std::ops::Range<usize>, Option<usize>)> {
+        macro_rules! read_caps {
+            ($re:expr, $caps:expr) => {{
+                let caps = $caps?;
+                let found = caps.name(marker)?.range();
+                let short_at = caps.name("__short_at").map(|m| m.start());
+                for name in $re.capture_names().flatten().filter(|n| !n.starts_with("__")) {
+                    if let Some(m) = caps.name(name) { into.push((name, offset + m.start()..offset + m.end())); }
+                }
+                Some((found, short_at))
+            }};
+        }
+        match self {
+            Self::Linear(re) => read_caps!(re, re.captures(text)),
+            Self::Backtracking(re) => read_caps!(re, re.captures(text).ok().flatten()),
+        }
+    }
+
+    pub(crate) fn captures_iter_into(
+        &self, text: &str, offset: usize,
+        mut on_match: impl FnMut(std::ops::Range<usize>, Option<std::ops::Range<usize>>, Vec<(String, std::ops::Range<usize>)>),
+    ) {
+        macro_rules! scan_caps {
+            ($re:expr, $iter:expr) => {
+                for caps in $iter {
+                    let cm = caps.name("__core").unwrap();
+                    let rep = caps.name("reporter").map(|m| offset + m.start()..offset + m.end());
+                    let read = $re.capture_names().flatten().filter(|n| !n.starts_with("__"))
+                        .filter_map(|n| caps.name(n).map(|m| (n.to_owned(), offset + m.start()..offset + m.end()))).collect();
+                    on_match(offset + cm.start()..offset + cm.end(), rep, read);
+                }
+            };
+        }
+        match self {
+            Self::Linear(re) => scan_caps!(re, re.captures_iter(text)),
+            Self::Backtracking(re) => scan_caps!(re, re.captures_iter(text).flatten()),
+        }
+    }
+
+    pub(crate) fn form_matches(&'static self, text: &str, captures: bool)
+        -> Vec<(std::ops::Range<usize>, Vec<(&'static str, std::ops::Range<usize>)>)>
+    {
+        macro_rules! read_hits {
+            ($g:expr, $finds:expr, $caps:expr) => {{
+                if !captures {
+                    $finds.map(|f| (f.range(), Vec::new())).collect()
+                } else {
+                    $caps.map(|c| {
+                        let gs = $g.capture_names().flatten().filter_map(|n| c.name(n).map(|m| (n, m.range())));
+                        (c.get(0).unwrap().range(), gs.collect())
+                    }).collect()
+                }
+            }};
+        }
+        match self {
+            Self::Linear(g) => read_hits!(g, g.find_iter(text), g.captures_iter(text)),
+            Self::Backtracking(g) => read_hits!(g, g.find_iter(text).flatten(), g.captures_iter(text).flatten()),
+        }
     }
 }

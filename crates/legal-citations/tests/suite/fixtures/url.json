@@ -1,0 +1,728 @@
+{
+  "canlii_cases": [
+    [
+      "2016",
+      "SCC",
+      "27",
+      "en",
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html"
+    ],
+    [
+      "2019",
+      "ONCA",
+      "123",
+      "en",
+      "https://www.canlii.org/en/on/onca/doc/2019/2019onca123/2019onca123.html"
+    ],
+    [
+      "2019",
+      "FC",
+      "123",
+      "en",
+      "https://www.canlii.org/en/ca/fct/doc/2019/2019fc123/2019fc123.html"
+    ],
+    [
+      "2020",
+      "HRTO",
+      "5",
+      "en",
+      "https://www.canlii.org/en/on/onhrt/doc/2020/2020hrto5/2020hrto5.html"
+    ],
+    [
+      "2019",
+      "NWTCA",
+      "5",
+      "en",
+      "https://www.canlii.org/en/nt/ntca/doc/2019/2019nwtca5/2019nwtca5.html"
+    ],
+    [
+      "2016",
+      "CSC",
+      "27",
+      "en",
+      "https://www.canlii.org/fr/ca/csc/doc/2016/2016csc27/2016csc27.html"
+    ],
+    [
+      "2016",
+      "SCC",
+      "27",
+      "fr",
+      "https://www.canlii.org/fr/ca/csc/doc/2016/2016csc27/2016csc27.html"
+    ],
+    [
+      "2019",
+      "FC",
+      "5",
+      "fr",
+      "https://www.canlii.org/fr/ca/cf/doc/2019/2019cf5/2019cf5.html"
+    ],
+    [
+      "2019",
+      "ONCA",
+      "1",
+      "fr",
+      "https://www.canlii.org/fr/on/onca/doc/2019/2019onca1/2019onca1.html"
+    ],
+    [
+      "2019",
+      "NBBR",
+      "12",
+      "en",
+      "https://www.canlii.org/fr/nb/NBQB/doc/2019/2019nbbr12/2019nbbr12.html"
+    ],
+    [
+      "2019",
+      "NBQB",
+      "12",
+      "en",
+      "https://www.canlii.org/en/nb/nbqb/doc/2019/2019nbqb12/2019nbqb12.html"
+    ],
+    [
+      "2010",
+      "PSLRB",
+      "14",
+      "en",
+      "https://www.canlii.org/en/ca/pslrb/doc/2010/2010pslrb14/2010pslrb14.html"
+    ],
+    [
+      "2010",
+      "CRTFP",
+      "14",
+      "en",
+      "https://www.canlii.org/fr/ca/pslrb/doc/2010/2010crtfp14/2010crtfp14.html"
+    ],
+    [
+      "2015",
+      "CRTEFP",
+      "40",
+      "en",
+      "https://www.canlii.org/fr/ca/pslreb/doc/2015/2015crtefp40/2015crtefp40.html"
+    ],
+    [
+      "2021",
+      "CRTESPF",
+      "110",
+      "en",
+      "https://www.canlii.org/fr/ca/pslreb/doc/2021/2021crtespf110/2021crtespf110.html"
+    ],
+    [
+      "2009",
+      "TDFP",
+      "0013",
+      "en",
+      "https://www.canlii.org/fr/ca/psst/doc/2009/2009tdfp13/2009tdfp13.html"
+    ],
+    [
+      "2019",
+      "TSS",
+      "1537",
+      "en",
+      "https://www.canlii.org/fr/ca/sst/doc/2019/2019tss1537/2019tss1537.html"
+    ],
+    [
+      "2014",
+      "SSTAD",
+      "300",
+      "en",
+      "https://www.canlii.org/en/ca/sst/doc/2014/2014sstad300/2014sstad300.html"
+    ],
+    [
+      "2014",
+      "TSSDA",
+      "300",
+      "en",
+      "https://www.canlii.org/fr/ca/sst/doc/2014/2014tssda300/2014tssda300.html"
+    ],
+    [
+      "2019",
+      "TPFD",
+      "1",
+      "en",
+      "https://www.canlii.org/fr/ca/psdpt/doc/2019/2019tpfd1/2019tpfd1.html"
+    ],
+    [
+      "2021",
+      "TATCE",
+      "22",
+      "en",
+      "https://www.canlii.org/en/ca/tatc/doc/2021/2021tatce22/2021tatce22.html"
+    ],
+    [
+      "2021",
+      "TATCF",
+      "22",
+      "en",
+      "https://www.canlii.org/fr/ca/tatc/doc/2021/2021tatcf22/2021tatcf22.html"
+    ],
+    [
+      "2022",
+      "CI",
+      "62",
+      "en",
+      "https://www.canlii.org/fr/ca/oic/doc/2022/2022ci62/2022ci62.html"
+    ],
+    [
+      "2020",
+      "SCTC",
+      "1",
+      "en",
+      "https://www.canlii.org/en/ca/sct/doc/2020/2020sctc1/2020sctc1.html"
+    ]
+  ],
+  "links": [
+    [
+      "2009 PSST 0013",
+      "https://www.canlii.org/en/ca/psst/doc/2009/2009psst13/2009psst13.html"
+    ],
+    [
+      "2016 SSTADEI 250",
+      "https://www.canlii.org/en/ca/sst/doc/2016/2016sstadei250/2016sstadei250.html"
+    ],
+    [
+      "2017 SSTGDIS 32",
+      "https://www.canlii.org/en/ca/sst/doc/2017/2017sstgdis32/2017sstgdis32.html"
+    ],
+    [
+      "2020 Comp Trib 7",
+      null
+    ],
+    [
+      "2026 CRAC 18",
+      "https://www.canlii.org/en/ca/cart/doc/2026/2026cart18/2026cart18.html"
+    ],
+    [
+      "[2019] UKSC 5",
+      "https://caselaw.nationalarchives.gov.uk/uksc/2019/5"
+    ],
+    [
+      "[2020] EWCA Civ 12 at [5]",
+      "https://caselaw.nationalarchives.gov.uk/ewca/civ/2020/12"
+    ],
+    [
+      "Smith v Jones [2019] EWHC 123 (Ch)",
+      "https://caselaw.nationalarchives.gov.uk/ewhc/ch/2019/123"
+    ],
+    [
+      "Smith v Jones [2016] EWHC 7 (Mercantile)",
+      "https://caselaw.nationalarchives.gov.uk/ewhc/mercantile/2016/7"
+    ],
+    [
+      "Brown v Black [2019] UKUT 10 (LC)",
+      "https://caselaw.nationalarchives.gov.uk/ukut/lc/2019/10"
+    ],
+    [
+      "[2019] EWHC 123",
+      null
+    ],
+    [
+      "[2019] EWHC 123 (Unknown)",
+      null
+    ],
+    [
+      "[2005] UKHL 1",
+      "https://www.bailii.org/uk/cases/UKHL/2005/1.html"
+    ],
+    [
+      "[2024] EWFC 1 (B)",
+      "https://caselaw.nationalarchives.gov.uk/ewfc/b/2024/1"
+    ],
+    [
+      "42 U.S.C. § 1983(a)",
+      "https://www.law.cornell.edu/uscode/text/42/1983"
+    ],
+    [
+      "29 C.F.R. § 1910.1200",
+      "https://www.ecfr.gov/current/title-29/section-1910.1200"
+    ],
+    [
+      "Spandeck [2020] SGCA 1",
+      "https://www.elitigation.sg/gd/s/2020_SGCA_1"
+    ],
+    [
+      "Case [2020] SGHC(I) 1",
+      "https://www.elitigation.sg/gd/s/2020_SGHCI_1"
+    ],
+    [
+      "Opinion [2020] CSIH 1",
+      "https://www.bailii.org/scot/cases/ScotCS/2020/2020_CSIH_1.html"
+    ],
+    [
+      "Appeal [2020] NICA 1",
+      "https://www.bailii.org/nie/cases/NICA/2020/1.html"
+    ],
+    [
+      "SI 2020/1",
+      "https://www.legislation.gov.uk/uksi/2020/1"
+    ],
+    [
+      "SSI 2020/1",
+      "https://www.legislation.gov.uk/ssi/2020/1"
+    ],
+    [
+      "Regulation (EU) 2016/679",
+      "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    ],
+    [
+      "Directive (EU) 2019/790",
+      "https://eur-lex.europa.eu/eli/dir/2019/790/oj"
+    ],
+    [
+      "ECLI:EU:C:2020:559",
+      "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=ecli:ECLI:EU:C:2020:559"
+    ],
+    [
+      "SI 1996/1919 (N.I. 16)",
+      "https://www.legislation.gov.uk/nisi/1996/1919"
+    ],
+    [
+      "SR 2020/1",
+      "https://www.legislation.gov.uk/nisr/2020/1"
+    ],
+    [
+      "S.I. No. 1/2020",
+      "https://www.irishstatutebook.ie/eli/2020/si/1/made/en/html"
+    ],
+    [
+      "[2023] SGHC(A) 1",
+      "https://www.elitigation.sg/gd/s/2023_SGHCA_1"
+    ],
+    [
+      "[2024] EWFC B 1",
+      "https://caselaw.nationalarchives.gov.uk/ewfc/b/2024/1"
+    ],
+    [
+      "[2012] FMCA 1",
+      "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/FMCA/2012/1.html"
+    ],
+    [
+      "[2025] ARTA 1",
+      "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/ARTA/2025/1.html"
+    ],
+    [
+      "[2020] VUCA 40",
+      "https://www.paclii.org/vu/cases/VUCA/2020/40.html"
+    ],
+    [
+      "[2021] VUSC 100",
+      "https://www.paclii.org/vu/cases/VUSC/2021/100.html"
+    ],
+    [
+      "Cap. 32",
+      null
+    ]
+  ],
+  "is_canlii": [
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html",
+      true
+    ],
+    [
+      "http://canlii.ca/t/1234",
+      true
+    ],
+    [
+      "https://primary.CanLII.ca./x",
+      true
+    ],
+    [
+      "https://user:pw@www.canlii.org:443/x",
+      true
+    ],
+    [
+      "https://canlii.org.evil.com/x",
+      false
+    ],
+    [
+      "https://notcanlii.org/x",
+      false
+    ],
+    [
+      "www.canlii.org/en",
+      false
+    ],
+    [
+      "mailto:someone@canlii.org",
+      false
+    ],
+    [
+      "",
+      false
+    ]
+  ],
+  "canlii_pdf": [
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html",
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.pdf"
+    ],
+    [
+      "https://www.canlii.org/en/ukjcpc/doc/1932/1932canlii354/1932canlii354.html",
+      "https://www.canlii.org/en/ukjcpc/doc/1932/1932canlii354/1932canlii354.pdf"
+    ],
+    [
+      "http://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html",
+      null
+    ],
+    [
+      "https://canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html",
+      null
+    ],
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc28.html",
+      null
+    ],
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2015scc27/2015scc27.html",
+      null
+    ],
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html?x=1",
+      null
+    ],
+    [
+      "https://www.canlii.org/en/ca/scc/doc/2016/2016scc27/2016scc27.html#par5",
+      null
+    ],
+    [
+      "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html",
+      null
+    ],
+    [
+      "not a url",
+      null
+    ]
+  ],
+  "citation_keys": [
+    [
+      "R.S.O. 1990, c. H.8",
+      "rso-1990-c-h.8"
+    ],
+    [
+      "RSO 1990, c H.8",
+      "rso-1990-c-h.8"
+    ],
+    [
+      "RRS c T-18.1 Reg 1",
+      "rrs-c-t-18.1-reg-1"
+    ],
+    [
+      "CQLR c C-25.01, r 0.1",
+      "cqlr-c-c-25.01-r-0.1"
+    ],
+    [
+      "SO 2010, c 1, Sch 24",
+      "so-2010-c-1-sch-24"
+    ],
+    [
+      "NWT Reg (Nu) 060-93",
+      "nwt-reg-nu-060-93"
+    ],
+    [
+      "SC 2005, c 11, s 7",
+      "sc-2005-c-11-s-7"
+    ]
+  ],
+  "caselaw": [
+    [
+      "Love v Commonwealth [2020] HCA 3",
+      "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/cth/HCA/2020/3.html"
+    ],
+    [
+      "Ellis v R [2020] NZSC 89",
+      "https://www.nzlii.org/nz/cases/NZSC/2020/89.html"
+    ],
+    [
+      "S v Makwanyane [1995] ZACC 3",
+      "https://www.saflii.org/za/cases/ZACC/1995/3.html"
+    ],
+    [
+      "HKSAR v Lai [2021] HKCFA 3",
+      "https://www.hklii.hk/en/cases/hkcfa/2021/3"
+    ],
+    [
+      "Smith v Minister [2020] IESC 1",
+      "https://www.bailii.org/ie/cases/IESC/2020/1.html"
+    ],
+    [
+      "Doe v State [2020] NSWCA 1",
+      "https://www.austlii.edu.au/cgi-bin/viewdoc/au/cases/nsw/NSWCA/2020/1.html"
+    ],
+    [
+      "Doe v Minister [2020] ZAGPJHC 1",
+      "https://www.saflii.org/za/cases/ZAGPJHC/2020/1.html"
+    ]
+  ],
+  "anchors": [
+    [
+      "dec",
+      "paragraph",
+      "par12",
+      "par12"
+    ],
+    [
+      "page",
+      "section",
+      "7",
+      "sec7"
+    ],
+    [
+      "page",
+      "section",
+      "7(2)",
+      "sec7subsec2"
+    ],
+    [
+      "page",
+      "section",
+      "7(2)(a)",
+      "sec7subsec2"
+    ],
+    [
+      "page",
+      "article",
+      "1457",
+      "art1457"
+    ],
+    [
+      "page",
+      "rule",
+      "3",
+      "rule3"
+    ],
+    [
+      "qc",
+      "section",
+      "18.1",
+      "se:18_1"
+    ],
+    [
+      "page",
+      "section",
+      "abc",
+      null
+    ]
+  ],
+  "encode": [
+    [
+      "a b&c/d?e=f",
+      "a%20b%26c%2Fd%3Fe%3Df"
+    ],
+    [
+      "-_.!~*'()",
+      "-_.!~*'()"
+    ],
+    [
+      "é",
+      "%C3%A9"
+    ]
+  ],
+  "canlii_statutes": [
+    [
+      "RSC 1985, c C-46",
+      "RSC",
+      "1985",
+      "C-46",
+      "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html"
+    ],
+    [
+      "LRC 1985, ch C-46",
+      "LRC",
+      "1985",
+      "ch C-46",
+      "https://www.canlii.org/en/ca/laws/stat/rsc-1985-c-c-46/latest/rsc-1985-c-c-46.html"
+    ],
+    [
+      "SC 2012, c 1",
+      "SC",
+      "2012",
+      "1",
+      "https://www.canlii.org/en/ca/laws/astat/sc-2012-c-1/latest/sc-2012-c-1.html"
+    ],
+    [
+      "CQLR c C-12",
+      "CQLR",
+      null,
+      "c C-12",
+      "https://www.canlii.org/en/qc/laws/stat/cqlr-c-c-12/latest/cqlr-c-c-12.html"
+    ]
+  ],
+  "canlii_regs": [
+    [
+      "SOR/2002-227",
+      "SOR",
+      "2002",
+      "2002-227",
+      null,
+      "https://www.canlii.org/en/ca/laws/regu/sor-2002-227/latest/sor-2002-227.html"
+    ],
+    [
+      "O Reg 191/11",
+      "O Reg",
+      null,
+      "191/11",
+      null,
+      "https://www.canlii.org/en/on/laws/regu/o-reg-191-11/latest/o-reg-191-11.html"
+    ],
+    [
+      "CRC, c 870",
+      "CRC",
+      null,
+      null,
+      "c 870",
+      "https://www.canlii.org/en/ca/laws/regu/crc-c-870/latest/crc-c-870.html"
+    ]
+  ],
+  "justice_laws": [
+    [
+      "stat",
+      "RSC 1985, c C-46",
+      "RSC",
+      "1985",
+      "C-46",
+      "en",
+      "https://laws-lois.justice.gc.ca/eng/acts/C-46/"
+    ],
+    [
+      "stat",
+      "RSC 1985, c C-46",
+      "RSC",
+      "1985",
+      "C-46",
+      "fr",
+      "https://laws-lois.justice.gc.ca/fra/lois/C-46/"
+    ],
+    [
+      "reg",
+      "SOR/2002-227",
+      "SOR",
+      "2002",
+      "227",
+      "en",
+      "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2002-227/"
+    ],
+    [
+      "reg",
+      "SOR/2002-227",
+      "SOR",
+      "2002",
+      "227",
+      "fr",
+      "https://laws-lois.justice.gc.ca/fra/reglements/DORS-2002-227/"
+    ],
+    [
+      "reg",
+      "SI/2000-1",
+      "SI",
+      null,
+      "2000-1",
+      "fr",
+      "https://laws-lois.justice.gc.ca/fra/reglements/TR-2000-1/"
+    ],
+    [
+      "reg",
+      "CRC, c 870",
+      "CRC",
+      null,
+      "c 870",
+      "en",
+      "https://laws-lois.justice.gc.ca/eng/regulations/C.R.C.,_c._870/"
+    ],
+    [
+      "stat",
+      "SC 2001, c 27",
+      "SC",
+      "2001",
+      "27",
+      "en",
+      null
+    ],
+    [
+      "stat",
+      "RSC 1985, c 1 (5th Supp)",
+      "RSC",
+      "1985",
+      "1 (5th Supp)",
+      "en",
+      null
+    ],
+    [
+      "stat",
+      "RSC 1970, c C-34",
+      "RSC",
+      "1970",
+      "C-34",
+      "en",
+      null
+    ]
+  ],
+  "uk_acts": [
+    [
+      "1998",
+      null,
+      "42",
+      "uk",
+      "https://www.legislation.gov.uk/ukpga/1998/42"
+    ],
+    [
+      "1867",
+      "30 & 31 Vict",
+      "3",
+      "uk",
+      "https://www.legislation.gov.uk/ukpga/Vict/30-31/3"
+    ],
+    [
+      "1867",
+      "22 & 23 Geo V",
+      "4",
+      "uk",
+      "https://www.legislation.gov.uk/ukpga/Geo5/22-23/4"
+    ],
+    [
+      "1925",
+      null,
+      "42",
+      "uk",
+      null
+    ],
+    [
+      "1998",
+      null,
+      "42",
+      "ca",
+      null
+    ]
+  ],
+  "courtlistener": [
+    [
+      "410 U.S. 113",
+      "1973",
+      "410",
+      "U.S.",
+      "113",
+      "https://www.courtlistener.com/c/U.S./410/113/"
+    ],
+    [
+      "5 F.Supp.2d 7",
+      null,
+      "5",
+      "F.Supp.2d",
+      "7",
+      "https://www.courtlistener.com/c/F.%20Supp.%202d/5/7/"
+    ],
+    [
+      "26 DLR (4th) 200",
+      null,
+      "26",
+      "DLR (4th)",
+      "200",
+      null
+    ],
+    [
+      "600 U.S. ___",
+      null,
+      "600",
+      "U.S.",
+      "___",
+      null
+    ]
+  ]
+}

@@ -1,7 +1,4 @@
-//! Source annotation with two established output policies: typed Rust callers
-//! retain structure-aware tag balancing, while [`prepare`] and [`render`]
-//! implement the pinned eyecite ordering for the JSON facade. Offsets are
-//! bytes here; bindings translate at the boundary.
+//! Source annotation with XML-balanced Rust spans and eyecite-ordered JSON facade helpers.
 
 use crate::clean::Cleaned;
 use serde::{Deserialize, Serialize};
@@ -22,12 +19,7 @@ pub struct Annotation {
 
 impl Annotation {
     pub fn new(start: usize, end: usize, before: impl Into<String>, after: impl Into<String>) -> Self {
-        Self {
-            start,
-            end,
-            before: before.into(),
-            after: after.into(),
-        }
+        Self { start, end, before: before.into(), after: after.into() }
     }
 }
 
@@ -57,24 +49,15 @@ pub enum Extent {
 
 /// One annotation per citation for which `markup` returns `(before, after)`.
 pub fn citation_annotations(
-    citations: &[Citation],
-    extent: Extent,
-    mut markup: impl FnMut(&Citation) -> Option<(String, String)>,
+    citations: &[Citation], extent: Extent, mut markup: impl FnMut(&Citation) -> Option<(String, String)>,
 ) -> Vec<Annotation> {
-    citations
-        .iter()
-        .filter_map(|citation| {
-            let span = match extent {
-                Extent::Core => &citation.span,
-                Extent::Full => &citation.full_span,
-            };
-            markup(citation).map(|(before, after)| Annotation::new(span.start, span.end, before, after))
-        })
-        .collect()
+    citations.iter().filter_map(|citation| {
+        let span = match extent { Extent::Core => &citation.span, Extent::Full => &citation.full_span };
+        markup(citation).map(|(before, after)| Annotation::new(span.start, span.end, before, after))
+    }).collect()
 }
 
-/// A whole annotation after offset mapping and markup treatment. `index`
-/// identifies the input annotation so hosts can invoke callbacks with objects.
+/// Whole annotation after offset mapping and markup treatment (`index` identifies the input).
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
 pub struct PreparedAnnotation {
@@ -94,30 +77,23 @@ fn balanced(text: &str) -> bool {
 fn balance_style_tags(source: &str, mut start: usize, mut end: usize) -> (usize, usize) {
     let span = source.get(start..end).unwrap_or_default();
     for tag in ["i", "em", "b"] {
-        let opening = format!("<{tag}>");
-        let closing = format!("</{tag}>");
-        let has_opening = span.contains(&opening);
-        let has_closing = span.contains(&closing);
+        let (opening, closing) = (format!("<{tag}>"), format!("</{tag}>"));
+        let (has_opening, has_closing) = (span.contains(&opening), span.contains(&closing));
         if has_opening && !has_closing {
             let extended_end = source[end..].char_indices().nth(closing.len() + 10)
                 .map_or(source.len(), |(offset, _)| end + offset);
-            if let Some(offset) = source[start..extended_end].find(&closing) {
-                end = start + offset + closing.len();
-            }
+            if let Some(offset) = source[start..extended_end].find(&closing) { end = start + offset + closing.len(); }
         }
         if !has_opening && has_closing {
             let extended_start = source[..start].char_indices().rev().nth(opening.len() + 9)
                 .map_or(0, |(offset, _)| offset);
-            if let Some(offset) = source[extended_start..end].rfind(&opening) {
-                start = extended_start + offset;
-            }
+            if let Some(offset) = source[extended_start..end].rfind(&opening) { start = extended_start + offset; }
         }
     }
     (start, end)
 }
 
-/// Prepare whole spans in the pinned annotate_citations order. Partial
-/// overlaps are clamped; style-tag recovery is performed after that clamp.
+/// Prepare whole spans in pinned `annotate_citations` order (clamp overlaps, then recover style tags).
 pub fn source_annotations(source: &str, cleaned: &Cleaned, annotations: &[Annotation], unbalanced: Unbalanced) -> Vec<PreparedAnnotation> {
     prepare(source, annotations, unbalanced, |_, annotation| cleaned.source_range(annotation.start..annotation.end))
 }
@@ -142,7 +118,7 @@ pub fn prepare(
             if start >= end { continue; }
         }
         let mut text = source.get(start..end).unwrap_or_default().to_owned();
-        if unbalanced != Unbalanced::Unchecked && !balanced(&text) {
+        if !balanced(&text) {
             match unbalanced {
                 Unbalanced::Wrap => {
                     text = tag_re.replace_all(&text, |captures: &regex::Captures<'_>| {
@@ -154,7 +130,7 @@ pub fn prepare(
                     text = source.get(start..end).unwrap_or_default().to_owned();
                     if !balanced(&text) { continue; }
                 }
-                Unbalanced::Unchecked => unreachable!(),
+                Unbalanced::Unchecked => {}
             }
         }
         output.push(PreparedAnnotation { index, start, end, before: annotation.before.clone(), after: annotation.after.clone(), text });
@@ -167,8 +143,7 @@ pub fn render(source: &str, annotations: &[PreparedAnnotation]) -> String {
     let mut output = String::new();
     let mut last_end = 0;
     for annotation in annotations {
-        // Style-tag recovery can extend a span back across last_end. Python
-        // slicing then emits an empty gap, while retaining the recovered span.
+        // Style-tag recovery may step back past `last_end`; emit an empty gap and keep the recovered span.
         output.push_str(source.get(last_end..annotation.start).unwrap_or_default());
         output.push_str(&annotation.before);
         output.push_str(&annotation.text);
