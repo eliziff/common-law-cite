@@ -534,7 +534,7 @@ pub fn full(citation: &Citation, style: Style) -> String {
             format!("{rendered}{}{core}", name_separator(style.guide, is_case, &core))
         }
     });
-    let parens = trailing_meta_parens(citation, &core, style.guide);
+    let parens = trailing_meta_parens(citation, &authority, style.guide);
     let parens_after = cfg.parens_after_pins && (is_case || style.guide == CitationStyle::Bluebook);
     if !parens_after { for p in &parens { authority.push(' '); authority.push_str(p); } }
     let raw_pins = pinpoints(&citation.pinpoints, style);
@@ -558,7 +558,8 @@ pub fn short(citation: &Citation, antecedent: Option<&Citation>, style: Style) -
     }
     let has_name = citation.style.is_some() || citation.short_name.is_some() || citation.explicit_short_name.is_some();
     if !has_name && antecedent.is_none() { return None; }
-    let label = if let Some(ant) = antecedent.filter(|_| !has_name) { short_label_in(ant, style) } else { short_label_in(citation, style) };
+    let prefer_ant = !has_name || (citation.form == Form::Reference && citation.explicit_short_name.is_none());
+    let label = if let Some(ant) = antecedent.filter(|_| prefer_ant) { short_label_in(ant, style) } else { short_label_in(citation, style) };
     if label.is_empty() { return None; }
     let is_leg = citation.authority.is_legislation() || antecedent.is_some_and(|a| a.authority.is_legislation());
     Some(attach_in(&label, &pins, is_leg, style))
@@ -583,12 +584,14 @@ pub fn citation(c: &Citation, antecedent: Option<&Citation>, style: Style) -> Op
             if let Some(note) = c.fields.note {
                 return Some(if style.guide == CitationStyle::Salj && secondary { op_cit_salj(&short, note, label) } else { supra_in(&short, note, label, style) });
             }
+            let is_leg = c.authority.is_legislation() || antecedent.is_some_and(|a| a.authority.is_legislation());
             Some(match style.guide {
-                CitationStyle::Coal => attach(&short, label.unwrap_or_default()),
+                CitationStyle::Coal | CitationStyle::Oscola | CitationStyle::Aglc | CitationStyle::Pulp => attach_in(&short, label.unwrap_or_default(), is_leg, style),
+                CitationStyle::Nzlsg => attach_space_or_comma(&format!("{short}, above"), label.unwrap_or_default(), false),
                 CitationStyle::Salj => attach_space_or_comma(&format!("{short} (supra)"), label.unwrap_or_default(), true),
-                CitationStyle::Bluebook => attach_space_or_comma(&format!("{short}, supra"), label.unwrap_or_default(), false),
+                CitationStyle::Bluebook | CitationStyle::Sal => attach_space_or_comma(&format!("{short}, supra"), label.unwrap_or_default(), false),
                 CitationStyle::Ili => attach_space_or_comma(&format!("{short}, supra"), label.unwrap_or_default(), label.is_some_and(starts_with_at)),
-                _ => attach(&format!("{short}, supra"), label.unwrap_or_default()),
+                CitationStyle::Mcgill => attach(&format!("{short}, supra"), label.unwrap_or_default()),
             })
         }
         Form::Unknown => None,

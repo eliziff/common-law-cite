@@ -233,4 +233,13 @@ fn ten_style_guides_end_to_end() {
     assert_eq!(article_in(&art, sg(Bluebook)), "Jane Doe & John Roe, Legal Style, 10(2) Law Rev 50 (2020)");
     assert_eq!(article_in(&art, sg(Salj)), "Jane Doe & John Roe \u{2018}Legal Style\u{2019} (2020) 10(2) Law Rev 50");
     assert_eq!(article_in(&art, sg(Ili)), "Jane Doe & John Roe, \u{201c}Legal Style\u{201d} 10(2) Law Rev 50 (2020)");
+
+    // Anti-Latin unnumbered supra & resolved generic reference ("that Act").
+    let sup_bare = cite(1, Form::Supra, Authority::Case, "supra", 20).style("Williams").pin(PinpointKind::Paragraph, "12", None).build();
+    assert_eq!(format_citation(&sup_bare, None, sg(Oscola)).as_deref(), Some("Williams [12]"));
+    assert_eq!(format_citation(&sup_bare, None, sg(Pulp)).as_deref(), Some("Williams para 12"));
+    assert_eq!(format_citation(&sup_bare, None, sg(Nzlsg)).as_deref(), Some("Williams, above, at [12]"));
+    assert_eq!(format_citation(&sup_bare, None, sg(Salj)).as_deref(), Some("Williams (supra) para 12"));
+    let ref_act = cite(1, Form::Reference, Authority::Statute, "that Act", 40).style("Act").pin(PinpointKind::Section, "37", None).build();
+    assert_eq!(short(&ref_act, Some(&au_stat[0]), sg(Aglc)).as_deref(), Some("Crimes Act 1958 (Vic) s 37"));
 }
