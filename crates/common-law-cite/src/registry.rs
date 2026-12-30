@@ -411,6 +411,13 @@ pub(crate) fn try_source_record(table: &str, id: &str) -> Option<&'static serde_
 }
 /// The embedded registry.
 pub fn registry() -> &'static Registry { static REGISTRY: LazyLock<Registry> = LazyLock::new(load); &REGISTRY }
+/// The embedded newline-delimited list of known statute titles from the registry data.
+pub fn statute_titles() -> String {
+    use std::io::Read;
+    let mut titles = String::new();
+    flate2::read::GzDecoder::new(legal_grammar::data("statute-titles.txt.gz")).read_to_string(&mut titles).expect("statute titles");
+    titles
+}
 /// Build this module's lazily built statics now ([`crate::warm`]).
 pub(crate) fn warm() {
     let r = registry();

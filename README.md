@@ -45,6 +45,11 @@ api.keyForText("R v Jordan, 2016 SCC 27").key;
 common-law-cite extract opinion.txt --pretty
 common-law-cite url brief.txt --request '{"anchor": true}'
 common-law-cite batch < requests.jsonl
+
+# Build a citator index over a folder of decisions (or JSONL) and note up a case or statute:
+common-law-cite citator build ./cases -o corpus.cites
+common-law-cite citator noteup corpus.cites "2019 SCC 65" --pretty
+common-law-cite citator cocited corpus.cites "2019 SCC 65" --authority case --limit 10
 ```
 
 ## Accuracy & speed
@@ -71,6 +76,7 @@ Every language binding returns the same JSON shape (defined in [`api.rs`](crates
 - **No silent guessing between jurisdictions:** By default, no jurisdiction takes priority. Shared abbreviations (like `SCR` in Canada and India) stay marked ambiguous unless context or an explicit `jurisdictionPriority` (e.g. `["ca"]` or `["us"]`) resolves them.
 - **Adjustable strictness:** `detectionTier` and `resolutionTier` let you trade recall for caution (`safest`, `safe`, `moderate`, `aggressive`).
 - **Stable authority keys:** `key` gives the same ID regardless of spelling or language (`2015 SCC 5` and `2015 CSC 5` both map to `4:neutral:2015:scc:5`).
+- **Built-in citator:** Index a whole collection of decisions into a single `.cites` file (from Rust, Python, or the CLI) to note up any case or statute, filter by court, date, pinpoint, or treatment signal, discover parallel citations across the collection, and find co-cited authorities in milliseconds.
 - **Official public links:** `url()` builds direct links to public court and legislation websites across 16 jurisdictions when the link is unambiguous; see [`docs/publishers.md`](docs/publishers.md).
 
 ## Registry & tests

@@ -292,7 +292,7 @@ pub fn project_citations(text: &str, parsed: &ParseOutput) -> Vec<Citation> {
 }
 
 /// Normalize a surface introductory signal to canonical lowercase text (`"See, e.g.,"` -> `"see eg"`).
-fn canonical_signal_text(raw: &str) -> String {
+pub(crate) fn canonical_signal_text(raw: &str) -> String {
     let (mut out, mut prev_space, bytes, mut i) = (String::with_capacity(raw.len()), true, raw.as_bytes(), 0);
     while i < bytes.len() {
         let b = bytes[i];

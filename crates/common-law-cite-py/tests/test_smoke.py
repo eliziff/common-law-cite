@@ -84,3 +84,33 @@ def test_eyecite_facade():
     idc = eyecite.get_citations(s_id)[0]
     assert s_id[idc.span()[0] : idc.span()[1]] == "Id. at 2"
     assert s_id[idc.full_span()[0] : idc.full_span()[1]] == "Id. at 2"
+
+
+def test_citator_roundtrip(tmp_path):
+    idx = tmp_path / "test.cites"
+    docs = [
+        {
+            "id": "d1",
+            "citation": "2020 ONCA 100",
+            "court": "ONCA",
+            "date": "2020-05-01",
+            "own_citations": ["2020 ONCA 100"],
+            "text": "See R. v. Jordan, 2016 SCC 27 at para. 46 [Jordan]. Smith v. Jones, 2021 ONCA 412, 155 O.R. (3d) 1. Later Jordan at para. 49.",
+        },
+        {
+            "id": "d2",
+            "citation": "2022 BCCA 50",
+            "court": "BCCA",
+            "date": "2022-06-01",
+            "own_citations": ["2022 BCCA 50"],
+            "text": "Contra [2016] 1 S.C.R. 631 at para. 46. Followed 155 O.R. (3d) 1.",
+        },
+    ]
+    citator, stats = common_law_cite.Citator.build(docs, str(idx))
+    assert stats["docs"] == 2
+    assert citator.noteup("2021 ONCA 412")["totalDocs"] == 2
+    neg = citator.noteup("2016 SCC 27", signal="negative")
+    assert neg["totalDocs"] == 1
+    assert neg["docs"][0]["docId"] == "d2"
+    assert citator.metrics("2016 SCC 27")["citingDocs"] == 2
+    assert citator.stats()["docs"] == 2

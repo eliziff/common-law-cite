@@ -125,3 +125,25 @@ fn standalone_history_edge_and_court_paren_ibid_never_panic() {
     let cites = extract(&text, &Options { resolve: true, notes: Some(notes), ..Default::default() });
     assert!(cites.len() >= 2);
 }
+
+#[test]
+fn zero_copy_view_accessors_and_key_for_text_into_match_projected() {
+    use common_law_cite::key::{key_for_text, key_for_text_into};
+
+    let mut scratch = common_law_cite::Scratch::new();
+    for sample in ["R v Jordan, 2016 SCC 27", "[1999] 2 S.C.R. 817", "Charter s. 7", "not a cite"] {
+        assert_eq!(key_for_text_into(sample, &mut scratch), key_for_text(sample));
+    }
+
+    let doc = "See also R. v. Jordan, 2016 SCC 27 at paras. 46-48 [Jordan], aff'd 2017 SCC 1; Canadian Charter of Rights and Freedoms, s. 7; Personal Information Protection and Electronic Documents Act, S.C. 2000, c. 5 [PIPEDA]. Cf. Jordan at para. 50.";
+    let view = common_law_cite::extract_into(doc, &Options { resolve: true, notes: Some(Vec::new()), ..Default::default() }, &mut scratch);
+    let projected = view.project_citations();
+    assert_eq!(view.cites().len(), projected.len());
+    for (rc, c) in view.cites().iter().zip(&projected) {
+        assert_eq!(view.cite_signal_text(rc), c.signal.as_ref().map(|s| s.text.clone()));
+        assert_eq!(view.cite_style_text(rc), c.style.as_ref().map(|s| s.text.as_str()));
+        assert_eq!(view.cite_explicit_short(rc), c.explicit_short_name.as_deref());
+        assert_eq!(view.cite_own_key(rc), c.key.as_deref());
+    }
+    assert_eq!(view.cite_history_signal(&view.cites()[0]), common_law_cite::SignalKind::Affirming);
+}

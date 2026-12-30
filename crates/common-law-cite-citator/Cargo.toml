@@ -1,0 +1,24 @@
+[package]
+name = "common-law-cite-citator"
+description = "Fast, zero-dependency legal citator index, corpus-wide parallel-citation linker, and note-up query engine for common-law-cite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+keywords = ["legal", "citation", "citator", "noteup", "shepardize"]
+categories = ["text-processing", "database-implementations"]
+include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
+
+[dependencies]
+common-law-cite = { path = "../common-law-cite", version = "0.1.0", default-features = false }
+rustc-hash = "2"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+common-law-cite = { path = "../common-law-cite", version = "0.1.0" }
+common-law-cite-data.workspace = true
+
+[lints]
+workspace = true

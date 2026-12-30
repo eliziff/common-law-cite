@@ -158,6 +158,19 @@ impl<'a> ResolvedView<'a> {
     #[inline] pub fn clusters(&self) -> &[AuthorityCluster] { &self.scratch.clusters }
     #[inline] pub fn pins(&self) -> &[NormalizedPin] { &self.scratch.norm_pins }
     #[inline] pub fn source_parts(&self) -> &[SourcePartSpan] { &self.scratch.parts }
+    #[inline] pub fn history(&self) -> &[HistoryEdge] { &self.scratch.ref_scratch.history }
+    #[inline] pub fn cite_history_signal(&self, cite: &ResolvedCite) -> SignalKind {
+        let mut best = SignalKind::None;
+        for e in &self.scratch.ref_scratch.history {
+            if e.from == cite.raw_index && e.kind != SignalKind::None {
+                if matches!(e.kind, SignalKind::Overruling | SignalKind::Reversing | SignalKind::Distinguishing | SignalKind::NotFollowing) {
+                    return e.kind;
+                }
+                if best == SignalKind::None { best = e.kind; }
+            }
+        }
+        best
+    }
     #[inline] pub fn pin_locator(&self, pin: &NormalizedPin) -> &str {
         &self.scratch.pin_buf[pin.locator_start as usize..pin.locator_start as usize + pin.locator_len as usize]
     }
@@ -167,6 +180,29 @@ impl<'a> ResolvedView<'a> {
     }
     #[inline] pub fn cite_resolved_key(&self, cite: &ResolvedCite) -> Option<&str> {
         self.cite_own_key(cite).or_else(|| self.cluster_keys(self.scratch.clusters.get(cite.cluster_id?.0 as usize)?).next())
+    }
+    #[inline] pub fn cite_signal_text(&self, cite: &ResolvedCite) -> Option<String> {
+        self.scratch.parsed.cites.get(cite.raw_index as usize)?.signal
+            .map(|sp| crate::v2::project::canonical_signal_text(sp.slice(self.text)))
+    }
+    #[inline] pub fn cite_style_text(&self, cite: &ResolvedCite) -> Option<&'a str> {
+        let ri = cite.raw_index as usize;
+        let c = self.scratch.parsed.cites.get(ri)?;
+        let fallback = || match c.kind {
+            CiteKind::Leg(LegCite::Titled { .. }) => !(c.diagnostic_reason == "court_rules_grammar" && c.pins_len > 0 && c.span != c.full_span),
+            CiteKind::Leg(LegCite::Constitution { .. }) => !crate::text::starts_ascii_ci(c.span.slice(self.text), &["part i of", "part 1 of"]),
+            CiteKind::Leg(LegCite::Treaty { series: Some(_), volume: None, number: None, .. }) => true,
+            _ => false,
+        }.then_some(c.span);
+        c.style.or_else(fallback).or(self.scratch.meta[ri].inherited_style).map(|sp| sp.slice(self.text))
+    }
+    #[inline] pub fn cite_explicit_short(&self, cite: &ResolvedCite) -> Option<&'a str> {
+        let ri = cite.raw_index as usize;
+        self.scratch.parsed.cites.get(ri)?.explicit_short.or(self.scratch.meta[ri].inherited_short).map(|sp| sp.slice(self.text))
+    }
+    #[inline] pub fn cite_year(&self, cite: &ResolvedCite) -> Option<i32> {
+        let ri = cite.raw_index as usize;
+        self.scratch.meta.get(ri)?.year_num.map(i32::from).or(self.scratch.parsed.cites.get(ri)?.year_num)
     }
     pub fn cluster_keys(&self, cluster: &AuthorityCluster) -> impl ExactSizeIterator<Item = &str> + '_ {
         let kb = &self.scratch.key_buf;

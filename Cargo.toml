@@ -13,6 +13,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 legal-grammar = { path = "crates/legal-grammar", version = "0.1.0", default-features = false }
 common-law-cite = { path = "crates/common-law-cite", version = "0.1.0" }
+common-law-cite-citator = { path = "crates/common-law-cite-citator", version = "0.1.0" }
 legal-text = { path = "crates/legal-text", version = "0.1.0" }
 common-law-cite-data = { path = "crates/common-law-cite-data", version = "0.1.0" }
 common-law-cite-model = { path = "crates/common-law-cite-model", version = "0.1.0" }

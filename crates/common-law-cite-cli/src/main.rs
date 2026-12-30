@@ -1,5 +1,7 @@
 //! `common-law-cite` CLI: invokes `common_law_cite::api::call` or runs JSON Lines `batch` mode.
 
+mod citator;
+
 // The citation engine's data (common-law-cite-data): this program runs the citation engine, whose data the program supplies.
 use common_law_cite_data as _;
 use clap::Parser;
@@ -10,9 +12,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "common-law-cite", version, about = "Find, key, format and link legal citations (JSON out)")]
+#[command(name = "common-law-cite", version, about = "Find, key, format, link, and note up legal citations (JSON out)")]
 struct Cli {
-    /// API method (`extract`, `resolve`, `keyForText`, `format`, `url`, `annotate`, `clean`, …) or `batch`.
+    /// API method (`extract`, `resolve`, `keyForText`, `format`, `url`, `annotate`, `clean`, …), `batch`, or `citator`.
     method: String,
     /// Input files (`-` for stdin); omit to run `--request` once as given.
     files: Vec<PathBuf>,
@@ -43,6 +45,20 @@ impl From<io::Error> for Failure {
 }
 
 fn main() -> ExitCode {
+    let mut raw_args = std::env::args();
+    if let (Some(bin), Some(first)) = (raw_args.next(), raw_args.next()) {
+        if first == "citator" {
+            let forwarded = std::iter::once(format!("{bin} citator")).chain(raw_args);
+            return match citator::run(forwarded) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(msg) if msg.is_empty() => ExitCode::from(2),
+                Err(msg) => {
+                    eprintln!("{}", json!({"error": {"code": "citator", "message": msg}}));
+                    ExitCode::from(1)
+                }
+            };
+        }
+    }
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Io(message)) if message.contains("Broken pipe") => ExitCode::SUCCESS,

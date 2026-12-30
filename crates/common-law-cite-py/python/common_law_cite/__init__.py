@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Optional
 
+from ._native import Citator as _NativeCitator
 from ._native import __version__
 from ._native import call as _native_call
 
@@ -66,6 +67,82 @@ def __getattr__(name: str):
 
     function.__name__ = function.__qualname__ = name
     return function
+
+
+class Citator:
+    """Fast, zero-dependency citator index over a corpus of legal documents."""
+
+    def __init__(self, _native: _NativeCitator):
+        self._native = _native
+
+    @classmethod
+    def open(cls, path: str) -> "Citator":
+        return cls(_NativeCitator.open(str(path)))
+
+    @classmethod
+    def build(
+        cls,
+        docs: Any,
+        output_path: str,
+        *,
+        threads: int = 0,
+        resolve: bool = True,
+        cases_only: bool = False,
+    ) -> tuple["Citator", dict[str, Any]]:
+        payload = [
+            {_camel(k): v for k, v in d.items()} for d in docs
+        ]
+        stats = json.loads(
+            _NativeCitator.build_json(
+                json.dumps(payload), str(output_path), threads, resolve, cases_only
+            )
+        )
+        return cls.open(output_path), stats
+
+    @classmethod
+    def build_from_paths(
+        cls,
+        paths: list[str] | str,
+        output_path: str,
+        *,
+        jsonl: bool = False,
+        threads: int = 0,
+        resolve: bool = True,
+        cases_only: bool = False,
+    ) -> tuple["Citator", dict[str, Any]]:
+        path_list = [str(paths)] if isinstance(paths, (str, bytes)) else [str(p) for p in paths]
+        stats = json.loads(
+            _NativeCitator.build_from_paths(
+                path_list, str(output_path), jsonl, threads, resolve, cases_only
+            )
+        )
+        return cls.open(output_path), stats
+
+    def noteup(self, citation: str, **query: Any) -> dict[str, Any]:
+        body = {_camel(k): v for k, v in query.items()}
+        return json.loads(self._native.noteup_json(citation, json.dumps(body)))
+
+    def metrics(self, citation: str, *, include_parallels: bool = True) -> Optional[dict[str, Any]]:
+        return json.loads(self._native.metrics_json(citation, include_parallels))
+
+    def parallels(self, citation: str) -> list[str]:
+        return self._native.parallels(citation)
+
+    def co_cited(
+        self, citation: str, *, authority: Optional[str] = None, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        return json.loads(self._native.co_cited_json(citation, authority, limit))
+
+    def top_authorities(
+        self, *, authority: Optional[str] = None, limit: int = 25
+    ) -> list[dict[str, Any]]:
+        return json.loads(self._native.top_authorities_json(authority, limit))
+
+    def doc_citations(self, doc_id: str) -> Optional[list[dict[str, Any]]]:
+        return json.loads(self._native.doc_citations_json(doc_id))
+
+    def stats(self) -> dict[str, Any]:
+        return json.loads(self._native.stats_json())
 
 
 from . import eyecite  # noqa: E402,F401  (keep submodule out of __getattr__)

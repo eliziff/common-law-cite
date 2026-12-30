@@ -159,7 +159,6 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 name = "common-law-cite"
 version = "0.1.0"
 dependencies = [
- "aho-corasick",
  "common-law-cite-data",
  "common-law-cite-model",
  "flate2",
@@ -179,11 +178,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "common-law-cite-citator"
+version = "0.1.0"
+dependencies = [
+ "common-law-cite",
+ "common-law-cite-data",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "common-law-cite-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
  "common-law-cite",
+ "common-law-cite-citator",
  "common-law-cite-data",
  "flate2",
  "regex",
@@ -217,8 +228,10 @@ name = "common-law-cite-py"
 version = "0.1.0"
 dependencies = [
  "common-law-cite",
+ "common-law-cite-citator",
  "common-law-cite-data",
  "pyo3",
+ "serde_json",
 ]
 
 [[package]]

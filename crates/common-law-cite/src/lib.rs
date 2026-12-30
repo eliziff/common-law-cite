@@ -28,7 +28,6 @@ pub mod parallel;
 mod readers;
 use readers::read_each;
 pub use readers::submit_read;
-pub mod reference_names;
 pub mod registry;
 pub mod resolve;
 pub mod source;

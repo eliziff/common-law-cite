@@ -31,6 +31,7 @@ path = "../../experiments/citation-forms/main.rs"
 [dependencies]
 common-law-cite-data.workspace = true
 common-law-cite.workspace = true
+common-law-cite-citator.workspace = true
 regex.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }

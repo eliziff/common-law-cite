@@ -12,9 +12,14 @@ versioned separately and noted here when they change.
 
 ## [0.1.0] - 2026-12-30
 
-- Initial release of `common-law-cite` (`common-law-cite`, `common-law-cite-model`, `common-law-cite-data`,
-  `common-law-cite-cli`, `common-law-cite-py`, `common-law-cite-wasm`, `legal-grammar`, and `legal-text`) covering
-  23 common-law, mixed, and international jurisdictions with neutral default jurisdiction priority (`[]`).
+- Initial release of `common-law-cite` (`common-law-cite`, `common-law-cite-citator`, `common-law-cite-model`,
+  `common-law-cite-data`, `common-law-cite-cli`, `common-law-cite-py`, `common-law-cite-wasm`, `legal-grammar`, and
+  `legal-text`) covering 23 common-law, mixed, and international jurisdictions with neutral default jurisdiction priority
+  (`[]`).
+- Added built-in citator (`common-law-cite-citator`, `common-law-cite citator build|noteup|metrics|parallels|cocited|top|stats`,
+  and Python `common_law_cite.Citator`): streams folders, JSONL, or custom iterators into a compact `.cites` binary
+  index with automatic corpus-wide parallel-citation discovery, pinpoint and treatment-signal filtering, authority
+  metrics, and co-citation queries.
 - Added `Options::eyecite_compat` (`eyeciteCompat` in JSON) and the `common_law_cite.eyecite` Python compatibility
   module (`get_citations`, `resolve_citations`, `annotate_citations`, `clean_text`, `Resource`, `Metadata`, and
   eyecite citation classes).

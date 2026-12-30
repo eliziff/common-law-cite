@@ -307,13 +307,28 @@ impl fmt::Display for KeyError {
         }
     }
 }
+/// Key of the single full citation in `text`, reusing `scratch` without projecting DTOs.
+pub fn key_for_text_into(text: &str, scratch: &mut crate::Scratch) -> Result<String, KeyError> {
+    let view = crate::extract_into(text, &crate::Options::unresolved(), scratch);
+    let (mut only, mut count) = (None, 0usize);
+    for rc in view.cites().iter().filter(|c| c.form == Form::Full) {
+        count += 1;
+        only = Some(rc);
+    }
+    match (count, only) {
+        (0, _) if charter_short_name(text) => Ok(format!("{KEY_VERSION}:{CHARTER_KEY}")),
+        (0, _) => Err(KeyError::NoCitation),
+        (1, Some(rc)) => view.cite_own_key(rc).map(str::to_owned).ok_or(KeyError::NoIdentity),
+        (n, _) => Err(KeyError::Multiple(n)),
+    }
+}
 /// Key of the single full citation in `text` (replacing `caselaw_citation_lookup_key`).
 /// ```
 /// # use common_law_cite_data as _;
 /// assert_eq!(common_law_cite::key::key_for_text("R v Jordan, 2016 SCC 27").as_deref(), Ok("4:neutral:2016:scc:27"));
 /// ```
 pub fn key_for_text(text: &str) -> Result<String, KeyError> {
-    text_key(&crate::extract(text, &crate::Options::unresolved()), text)
+    key_for_text_into(text, &mut crate::Scratch::new())
 }
 /// Single full citation's key, or the Charter key for bare Charter + pinpoint mentions.
 pub(crate) fn text_key(citations: &[Citation], text: &str) -> Result<String, KeyError> {

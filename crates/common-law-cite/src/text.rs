@@ -47,11 +47,6 @@ pub(crate) fn window_end(text: &str, at: usize, bytes: usize) -> usize {
 }
 /// Whether `text` contains a blank line (`\n\n` or `\r\n\r\n`).
 #[inline] pub(crate) fn has_blank_line(text: &str) -> bool { text.contains("\n\n") || text.contains("\r\n\r\n") }
-/// Whether `text[start..end]` is whole words: no letter or digit runs on at either side.
-pub(crate) fn whole_words(text: &str, start: usize, end: usize) -> bool {
-    !text[..start].chars().next_back().is_some_and(char::is_alphanumeric)
-        && !text[end..].chars().next().is_some_and(char::is_alphanumeric)
-}
 
 /// NFKC with typographic quotes, dashes, and NBSP folded to ASCII and BOMs dropped.
 pub(crate) fn plain_typography(text: &str) -> std::borrow::Cow<'_, str> {
