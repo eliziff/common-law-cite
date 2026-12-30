@@ -23,9 +23,10 @@ versioned separately and noted here when they change.
   83–88 per jurisdiction) with core-locator precision, citation-subtype recall, and `--dump-diagnostics` export in
   `gold-packets score`.
 - Replaced regex-heavy extraction and linking with a SIMD-accelerated (AVX2 / scalar) token-level parser,
-  zero-allocation identity/clustering, and reusable `Scratch` buffers (`extract_into`), reaching **28.0 MB/s**
-  (`574 docs/s`) single-threaded and **97.6 MB/s** (`2,003 docs/s`; up to **130.5 MB/s** with `extract_into` scratch
-  reuse) on 8 threads across all 2,005 documents (`97.7 MB`), with zero single-jurisdiction scoping overhead.
+  zero-allocation identity/clustering, and reusable `Scratch` buffers (`extract_into`), sustaining **21–25 MB/s**
+  (`430–510 docs/s`) single-threaded and **94–167 MB/s** (`1,930–3,440 docs/s`, `0.58–1.04s` wall clock) across all
+  cores on 2,005 documents (`97.7 MB`) across Intel laptop and AMD desktop Windows/Linux targets, with zero
+  single-jurisdiction scoping overhead.
 - Improved recall, precision, linking, and authority clustering across all 23 jurisdictions:
   - Secondary sources & books: extracted OSCOLA/AGLC imprints, edition-backed treatises, Bluebook/Commonwealth
     publisher-less books, APA/Harvard author-year books and chapters, institutional reports, academic theses/working

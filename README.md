@@ -53,7 +53,7 @@ Tested on **2,005 public legal documents** (`97.7 MB`) across 23 jurisdictions (
 
 | Metric | Result |
 |---|---:|
-| **Speed** | **~3,200 documents/sec** (`160 MB/s`) — processes all 2,005 documents in **0.6 seconds** on an Intel Core i3 laptop |
+| **Speed** | **~2,000–3,400 documents/sec** (`100–165 MB/s`) — processes all 2,005 documents in **0.6–1.0 seconds** on an ordinary laptop or desktop |
 | **Case citations found** | **96.2%** (`38,805 / 40,351`; every jurisdiction ≥ 90.6%) |
 | **Statutes & regulations found** | **96.5%** of formal citations (`7,123 / 7,385`); **82.1%** across all legislation mentions |
 | **Journal articles & books found** | **94.1%** of journal articles; **77.7%** of books |
