@@ -355,11 +355,11 @@ The weekly `upstream` workflow moves the pins, re-ports eyecite's tests and runs
 
 ## Public source links
 
-`url()` maps full citations to public case law and legislation portals across 16 jurisdictions when the target URL is deterministic, and returns `null` when a citation is ambiguous or a portal uses opaque database IDs. On the 1,637-document public benchmark (scoped by jurisdiction), `url()` links **93.2%** (`5,468 / 5,867`) of neutral and CanLII case citations across all 23 jurisdictions and **94.6%** (`2,622 / 2,773`) of US locatable primary citations (`97.4%` of US reporters, `96.6%` of `C.F.R.`). See [`docs/publishers.md`](docs/publishers.md) for the full list of supported portals, measured coverage, `jurisdictionPriority` scoping rules, and unsupported portals.
+`url()` maps full citations to public case law and legislation portals across 16 jurisdictions when the target URL is deterministic, and returns `null` when a citation is ambiguous or a portal uses opaque database IDs. See [`docs/publishers.md`](docs/publishers.md) for the full list of supported portals, measured coverage, `jurisdictionPriority` scoping rules, and unsupported portals.
 
 ## Public benchmark
 
-[`benchmarks/public/`](benchmarks/public/) contains **4,485 openly licensed, born-digital legal documents** across 23 jurisdictions (`2,005` annotated in `gold/version3`: 83–88 per jurisdiction). Upstream provenance, source attributions, and per-document open licenses (public domain / statutory judgment exclusions, OGL v3.0, EU Open Data, `CC BY 4.0`, and 30 disclosed `CC BY-SA 4.0` rows) are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per row in `benchmarks/public/manifests/*.jsonl`. Restricted-license documents (such as TNA Open Justice Licence or `CC BY-NC`/`ND` items) are excluded from the public repository and kept only in gitignored local storage.
+[`benchmarks/public/`](benchmarks/public/) contains **4,485 openly licensed, born-digital legal documents** across 23 jurisdictions (**2,005** annotated: 83–88 per jurisdiction). Upstream provenance, source attributions, and per-document open licenses (public domain / statutory judgment exclusions, OGL v3.0, EU Open Data, `CC BY 4.0`, and 30 disclosed `CC BY-SA 4.0` rows) are documented in [`benchmarks/public/README.md`](benchmarks/public/README.md) and recorded per row in `benchmarks/public/manifests/*.jsonl`. Restricted-license documents (such as TNA Open Justice Licence or `CC BY-NC`/`ND` items) are excluded from the public repository.
 
 ## License
 

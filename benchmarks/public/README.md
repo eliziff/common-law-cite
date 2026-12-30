@@ -1,6 +1,6 @@
 # Public Multi-Jurisdictional Citation Benchmark
 
-Redistributable multi-jurisdictional citation benchmark covering **4,485 openly licensed, born-digital legal documents** across **23 jurisdictions** (judgments plus non-judgments spanning briefs/factums, law reform and regulatory reports, Advocate General opinions, and open-access legal scholarship), with **2,005 annotated version 3 gold documents** (`83`–`88` per jurisdiction).
+Redistributable multi-jurisdictional citation benchmark covering **4,485 openly licensed, born-digital legal documents** across **23 jurisdictions** (judgments plus non-judgments spanning briefs/factums, law reform and regulatory reports, Advocate General opinions, and open-access legal scholarship), with **2,005 annotated gold documents** (`83`–`88` per jurisdiction).
 
 Extracted plain text lives in [`text/`](text/) and per-document manifests live in [`manifests/<jur>.jsonl`](manifests/). Each manifest row records `id`, `corpus_path`, `bucket`, `jurisdiction`, `subjurisdiction`, `court_level`, `court`/`reporter`, `era`, `text_reader`, `source_url`, and upstream `license`.
 
@@ -67,7 +67,7 @@ python tools/eyecite-gold.py --gold benchmarks/public/gold/version3/us.jsonl
 
 ## Provenance & Licensure by Jurisdiction
 
-| Code | Styles | Public Docs (J / NJ) | Gold v3 | Primary Provenance | Governing Licensure / Statutory Basis |
+| Code | Styles | Public Docs (J / NJ) | Annotated | Primary Provenance | Governing Licensure / Statutory Basis |
 |---|---|---:|---:|---|---|
 | `au` | `aglc` | 240 (192 / 48) | 88 | NSW Caselaw, Federal Court & High Court via OALC & `corto-ai/nsw-caselaw`; QUT *LTHJ*, *IJCJSD*, *AJLR* | `CC BY 4.0` (OALC, LTHJ, IJCJSD, DOAJ); NSW Caselaw Open Licence; Commonwealth Crown Copyright (`hcourt.gov.au`) |
 | `bd` | `commonwealth` | 88 (65 / 23) | 88 | Supreme Court of Bangladesh (`supremecourt.gov.bd`); open-access law journals | Public domain (Bangladesh Copyright Act 2000 s 72(1)(q) / 2023 Act); `CC BY 4.0` |
@@ -96,7 +96,7 @@ python tools/eyecite-gold.py --gold benchmarks/public/gold/version3/us.jsonl
 ## Licensure, Attribution & Reuse Notes
 
 1. **Manifest-level authority:** Always inspect `license` and `source_url` in [`manifests/<jur>.jsonl`](manifests/) before redistribution:
-   - **Zero `NC`, `ND`, or UK TNA Open Justice Licence rows** remain in `benchmarks/public/` (5 Malawi `CC-BY-NC*` OpenAlex articles previously admitted were removed).
+   - **No `NC`, `ND`, or UK TNA Open Justice Licence rows** are included in `benchmarks/public/`.
    - **`nz-local-nzsc-2023-92c4f16e`** carries `"NZ Crown Copyright / Open Justice"` — a New Zealand Supreme Court judgment from `courtsofnz.govt.nz` (not the UK TNA Open Justice Licence).
    - **`CC BY-SA 4.0` (30 docs):** 22 `za` SCA judgments (`dsfsi/zasca-sum`), 4 `ph`, 3 `my`, and 1 `mw` scholarship articles carry share-alike terms.
    - **Canadian court notices:** A2AJ-sourced Canadian federal/ONCA judgments retain upstream court reproduction notices (unofficial reproductions; downstream users remain responsible for publication bans, statutory anonymity rules, and privacy obligations).
@@ -104,16 +104,10 @@ python tools/eyecite-gold.py --gold benchmarks/public/gold/version3/us.jsonl
 
 2. **Upstream Dataset Attribution:** Open Australian Legal Corpus (OALC, `CC BY 4.0`), NSW Caselaw Open Licence / `corto-ai/nsw-caselaw`, A2AJ Canadian Legal Data, Free Law Project / CourtListener, Indian High Court Judgments on AWS Open Data (`CC BY 4.0`), EUR-Lex (Decision 2011/833/EU), Council of Europe ECtHR HUDOC, OpenLaw NZ, MakiniAI / Kenya Law Corpus, IHRDA African Human Rights Case Law Analyser, DSFSI ZASCA-Sum (`CC BY-SA 4.0`), SciELO South Africa, LawPhil, HKLII, Singapore eLitigation, and DOAJ / OJS open-access legal journals.
 
-## Gold versions
-
-- **Version 3 ([`gold/version3/`](gold/version3/)):** Current benchmark (`2,005` documents across 23 jurisdictions) using tagged excerpts. Each JSONL row holds `doc`, `authorities`, and `mentions`.
-- **Version 2 ([`gold/version2/`](gold/version2/)):** Previous 428-document annotations and [rubric](gold/version2/GOLD_RUBRIC.md), sharing the same manifests and plain texts.
-
 ## Layout
 
 - `manifests/<jur>.jsonl`: 23 per-jurisdiction manifests (`4,485` rows total).
-- `gold/version3/<jur>.jsonl`: 23 version 3 annotation files (`2,005` docs total).
-- `manifests-expansion/`: Historical 128-doc candidate pools for the 7 promoted jurisdictions.
+- `gold/version3/<jur>.jsonl`: 23 per-jurisdiction annotation files (`2,005` docs total; each JSONL row holds `doc`, `authorities`, and `mentions`).
 - `text/<id>.txt`: Plain-text benchmark documents (`4,485` files).
 - [`qc_flags.jsonl`](qc_flags.jsonl): Automated QC flags for reading-order inversions, mid-sentence footnotes, font/OCR issues, and near-duplicates.
 - [`synth/`](synth/) & [`generate_synth.py`](generate_synth.py): Synthetic messy drafts covering 6 citation style guides with injected author errors.
