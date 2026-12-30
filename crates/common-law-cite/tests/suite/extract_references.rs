@@ -76,4 +76,15 @@ fn note_at_ibids_and_caption_suppression() {
         let refs = extract(&text, &Options { resolve: true, forms: Some(vec![cs[0].form]), ..Options::default() });
         assert!(refs.len() == 1 && refs[0].antecedent == Some(0));
     }
+
+    // Appellate headers must suppress the court's own neutral citation while keeping appealed/prior neutral citations.
+    let appeal_hdr = "COURT OF APPEAL FOR BRITISH COLUMBIA\nCitation: Shoolestani v. Ichikawa\n2018 BCCA 155\n\n\
+        On appeal from: An order of the Supreme Court of British Columbia, dated\n\
+        October 7, 2016 (Shoolestani v. Ichikawa, 2016 BCSC 1892,\nVancouver Registry S151691).\n\
+        Supplementary Reasons to Paterson v. Burgess, 2017 BCCA 298.\nOral Reasons for Judgment\n[1] The appeal is dismissed.";
+    let hdr_cites = extract(appeal_hdr, &Options::default());
+    let spans: Vec<&str> = hdr_cites.iter().map(|c| c.span.text.as_str()).collect();
+    assert!(!spans.contains(&"2018 BCCA 155"), "own header neutral should be suppressed: {spans:?}");
+    assert!(spans.contains(&"2016 BCSC 1892"), "wrapped On appeal from citation must be preserved: {spans:?}");
+    assert!(spans.contains(&"2017 BCCA 298"), "prior supplementary reasons citation must be preserved: {spans:?}");
 }

@@ -650,7 +650,7 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         return;
     }
     let mut front_limit = if opening.starts_with("WARNING") || opening.contains("PUBLICATION BAN") || contains_any_ascii_ci(opening, &[b"district registry", b"file number:", b"file number(s):", b"court file number"]) { 4800 } else { FRONT };
-    let (mut own_spans, mut own_dockets, mut last_cap_end): (Vec<&str>, Vec<u64>, usize) = (Vec::new(), Vec::new(), 0);
+    let (mut own_spans, mut own_dockets, mut last_cap_end, mut has_own_neutral): (Vec<&str>, Vec<u64>, usize, bool) = (Vec::new(), Vec::new(), 0, false);
     let is_own_dkt = |m: &CiteMeta, c: &ParsedCite| m.format == Some(Format::Docket) || (m.format == Some(Format::Database) && c.diagnostic_reason == "database_grammar");
     fn record_own<'a>(sp: &'a str, spans: &mut Vec<&'a str>, dkts: &mut Vec<u64>, dkt: bool) {
         if !spans.contains(&sp) { spans.push(sp); }
@@ -661,7 +661,10 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
             if m.dropped || m.form != Form::Full || m.authority != Authority::Case { continue; }
             let at = c.span.start as usize; if at >= front_limit { break; }
             let (label, prefix) = (prev_nonempty_line(text, c.full_span.start as usize, usize::MAX), prev_nonempty_line(text, at, usize::MAX));
-            if !is_other_case_lead(label) && !is_other_case_lead(prefix) && (is_own_label_fast(label) || is_own_label_fast(prefix) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"))) { record_own(c.span.slice(text), &mut own_spans, &mut own_dockets, is_own_dkt(m, c)); }
+            if !is_other_case_lead(label) && !is_other_case_lead(prefix) && (is_own_label_fast(label) || is_own_label_fast(prefix) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"))) {
+                record_own(c.span.slice(text), &mut own_spans, &mut own_dockets, is_own_dkt(m, c));
+                if m.format == Some(Format::Neutral) { has_own_neutral = true; }
+            }
         }
     }
     for (c, m) in cites.iter().zip(meta.iter_mut()) {
@@ -692,7 +695,13 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         if !body_ok && !maybe_counsel { continue; }
         let lead = if is_body && is_docket && lead_early.is_empty() { line_before(text, at, usize::MAX) } else { lead_early };
         let is_counsel = maybe_counsel && (contains_any_ascii_ci(lead, &[b"for the petitioner", b"for the respondent", b"for the appellant", b"for the applicant", b"for the plaintiff", b"for the defendant", b"advocate-on-record"]) || starts_ascii_ci(lead, &["for appellant", "for respondent", "for petitioner", "counsel for", "solicitor for", "attorney for"]) || has_in_clause(lead) || (lead.is_empty() && { let w = &text[end..window_end(text, end, 320)]; contains_any_ascii_ci(w, &[b"appellant", b"respondent", b"petitioner"]) && contains_any_ascii_ci(w, &[b"with", b"versus", b"\n:\n", b"solicitor for"]) }));
-        if (!body_ok && !is_counsel) || (!is_counsel && !own_dkt_rep && any3(lead, prev_line, prefix_line, is_other_case_lead)) { continue; }
+        let wrapped_other = !is_body && !has_cap_label && !repeated && m.format != Some(Format::Docket) && {
+            let floor = window_start(text, at, 320).max(last_cap_end.min(at));
+            let win = &text[floor..at];
+            let block = win.rfind("\n\n").map_or(win, |p| &win[p + 2..]);
+            is_other_case_lead(block)
+        };
+        if (!body_ok && !is_counsel) || (!is_counsel && !own_dkt_rep && (wrapped_other || any3(lead, prev_line, prefix_line, is_other_case_lead))) { continue; }
         let (after, next_nws) = (text[end..window_end(text, end, 256)].split('\n').next().unwrap_or("").trim(), text[end..].trim_start());
         let cit_pfxs = ["citation:", "citation :", "official citation:", "official citation :"];
         let labelled = has_cap_label || (at < 2400 && m.format != Some(Format::Reporter) && (starts_ascii_ci(lead, &cit_pfxs) || starts_ascii_ci(prefix_line, &cit_pfxs))) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"));
@@ -702,7 +711,7 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         let is_par = last_cap_end > 0 && at >= last_cap_end && at - last_cap_end <= 28 && { let g = text[last_cap_end..at].trim(); matches!(g, "" | "," | ":" | "/" | "|") || (is_docket && (g == "&" || matches_ascii_ci(g, &["and", "with", "consolidated with"]))) };
         let is_front = is_counsel || (!(last_cap_end > 0 && at > last_cap_end && body_started_fast(&text[last_cap_end..at])) && at < front_limit && match m.format {
             Some(Format::Docket) if !style_has_v || (at < 512 && (lead.is_empty() || lead == "(" || lead.ends_with(':'))) => front_docket_ok(text, end, span_s, lead, prev_line, after, at < FRONT),
-            Some(Format::Neutral) => at < 1500 && front_neutral_ok(lead, after),
+            Some(Format::Neutral) => at < 1500 && (!has_own_neutral || repeated) && front_neutral_ok(lead, after),
             Some(Format::Database) => lead.trim_matches(['[', ' ']).is_empty() && (after.is_empty() || after == "]" || looks_like_date_tail(after.trim_start_matches([',', '.', ' ']).trim_end_matches([']', ' ']))),
             Some(Format::Reporter) => at < 600 && ((at < 80 && lead.is_empty() && after.starts_with(':')) || (after.starts_with(':') && contains_ascii_ci(after, b"insc")) || (hdr_follows && contains_ascii_ci(opening, b"decision content"))),
             _ => false,
@@ -711,7 +720,11 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         let rep_hdr = repeated && (lead.is_empty() || standalone || is_affix(lead) || lead.ends_with(['\u{2014}', '|']) || !lead.bytes().any(|b| b.is_ascii_lowercase())) && (is_affix(after) || is_trailing_short_docket_fast(after));
         if labelled || is_title || is_par || is_front || rep_hdr || own_dkt_rep {
             mark_caption(m);
-            if at < front_limit || is_counsel { last_cap_end = last_cap_end.max(end); record_own(span_s, &mut own_spans, &mut own_dockets, is_own_dkt(m, c)); }
+            if at < front_limit || is_counsel {
+                last_cap_end = last_cap_end.max(end);
+                record_own(span_s, &mut own_spans, &mut own_dockets, is_own_dkt(m, c));
+                if m.format == Some(Format::Neutral) { has_own_neutral = true; }
+            }
         }
     }
     if last_cap_end > 0 { for (c, m) in cites.iter().zip(meta.iter_mut()) { if !m.dropped && m.form == Form::Reference && (c.span.end as usize) <= last_cap_end { mark_caption(m); } } }
@@ -853,7 +866,8 @@ fn has_court_heading_fast(opening: &str) -> bool {
 }
 #[inline] fn is_other_case_lead(s: &str) -> bool {
     const CUES: &[&[u8]] = &[
-        b"see ", b"see:", b"appeal from", b"appealed from", b"on appeal", b"cases cited", b"arising out of", b"arising from", b"impugned",
+        b"see ", b"see:", b"appeal from", b"appealed from", b"on appeal", b"en appel", b"supplementary reasons", b"corrigendum to", b"addendum to",
+        b"cases cited", b"arising out of", b"arising from", b"impugned",
         b"from the judgment", b"from the order", b"against the judgment", b"against the order", b"against the decision", b"against decision",
         b"board of appeal", b"passed by", b"related case", b"related decision", b"appealed decision",
     ];
