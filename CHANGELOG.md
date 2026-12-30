@@ -18,10 +18,17 @@ versioned separately and noted here when they change.
 - Added `Options::eyecite_compat` (`eyeciteCompat` in JSON) and the `common_law_cite.eyecite` Python compatibility
   module (`get_citations`, `resolve_citations`, `annotate_citations`, `clean_text`, `Resource`, `Metadata`, and
   eyecite citation classes).
-- Added 639 language-neutral conformance cases (0 pending) verified identically across Rust, CLI, Python, and
+- Added 653 language-neutral conformance cases (0 pending) verified identically across Rust, CLI, Python, and
   WebAssembly/JS, plus a 4,485-document public benchmark (`benchmarks/public/`, 2,005 annotated across 23 jurisdictions:
   83–88 per jurisdiction) with core-locator precision, citation-subtype recall, and `--dump-diagnostics` export in
   `gold-packets score`.
+- Tightened citation formatting across all 6 existing guides (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`)
+  and added 4 jurisdiction style guides (`sal` Singapore Academy of Law, `salj` South African Law Journal, `ili` Indian
+  Law Institute, `pulp` Pretoria University Law Press), preserving court/date parentheticals in guide order, fixing
+  COAL (`at p`/`at s`, party periods, `(Westlaw)`/`(Lexis)`, short-form replacement for `ibid`/`supra`), AGLC
+  (`[No 2]`, comma before `[para]`, space after `(Vic)`), NZLSG (`, above n N,`, `At [N]`), OSCOLA/Bluebook
+  separators and en-dash defaults, short-form formatting (`Form::Short` / `Form::Reference`), and multi-guide journal
+  article formatting (`article_in` and JSON API `article` support).
 - Replaced regex-heavy extraction and linking with a SIMD-accelerated (AVX2 / scalar) token-level parser,
   zero-allocation identity/clustering, and reusable `Scratch` buffers (`extract_into`), sustaining **21–25 MB/s**
   (`430–510 docs/s`) single-threaded and **94–167 MB/s** (`1,930–3,440 docs/s`, `0.58–1.04s` wall clock) across all

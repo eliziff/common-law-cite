@@ -37,12 +37,16 @@ const JURISDICTIONS = [
 
 const STYLES = [
   ["", "As written"],
-  ["mcgill", "McGill"],
-  ["bluebook", "Bluebook"],
-  ["oscola", "OSCOLA"],
-  ["aglc", "AGLC"],
-  ["nzlsg", "NZLSG"],
-  ["coal", "COAL"],
+  ["mcgill", "McGill (Canada)"],
+  ["coal", "COAL (Canada)"],
+  ["bluebook", "Bluebook (US)"],
+  ["oscola", "OSCOLA (UK / Ireland)"],
+  ["aglc", "AGLC4 (Australia)"],
+  ["nzlsg", "NZLSG (New Zealand)"],
+  ["sal", "SAL (Singapore)"],
+  ["salj", "SALJ (South Africa)"],
+  ["ili", "ILI (India)"],
+  ["pulp", "PULP (Africa)"],
 ] as const;
 
 const GROUPS: Record<string, string[]> = {

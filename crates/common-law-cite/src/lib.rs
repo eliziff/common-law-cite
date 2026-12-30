@@ -193,13 +193,27 @@ pub enum Tier { Safest, #[default] Safe, Moderate, Aggressive }
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
-pub enum CitationStyle { #[default] Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg }
+pub enum CitationStyle { #[default] Mcgill, Coal, Bluebook, Aglc, Oscola, Nzlsg, Sal, Salj, Ili, Pulp }
 
 impl CitationStyle {
+    pub const ALL: &[Self] = &[
+        Self::Mcgill, Self::Coal, Self::Oscola, Self::Aglc, Self::Nzlsg,
+        Self::Bluebook, Self::Sal, Self::Salj, Self::Ili, Self::Pulp,
+    ];
+
+    pub const fn canonical_name(self) -> &'static str {
+        match self {
+            Self::Mcgill => "mcgill", Self::Coal => "coal", Self::Oscola => "oscola",
+            Self::Aglc => "aglc", Self::Nzlsg => "nzlsg", Self::Bluebook => "bluebook",
+            Self::Sal => "sal", Self::Salj => "salj", Self::Ili => "ili", Self::Pulp => "pulp",
+        }
+    }
+
     pub fn from_name(name: &str) -> Option<Self> {
         Some(match name.trim().to_ascii_lowercase().as_str() {
-            "mcgill" => Self::Mcgill, "coal" => Self::Coal, "oscola" => Self::Oscola,
-            "aglc" => Self::Aglc, "nzlsg" => Self::Nzlsg, "bluebook" => Self::Bluebook,
+            "mcgill" => Self::Mcgill, "coal" | "rjal" => Self::Coal, "oscola" => Self::Oscola,
+            "aglc" | "aglc4" => Self::Aglc, "nzlsg" => Self::Nzlsg, "bluebook" | "indigo" => Self::Bluebook,
+            "sal" => Self::Sal, "salj" => Self::Salj, "ili" => Self::Ili, "pulp" => Self::Pulp,
             _ => return None,
         })
     }

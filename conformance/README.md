@@ -77,7 +77,7 @@ docstring lists the class-by-class mapping onto this model.
 
 ## Upstream parity review
 
-All **639** conformance cases pass with **0 pending**:
+All **653** conformance cases pass with **0 pending**:
 
 | File | Pass | Pending | Documented divergences |
 |---|---:|---:|---:|
@@ -88,9 +88,10 @@ All **639** conformance cases pass with **0 pending**:
 | `eyecite-find.json` | 216 | 0 | 58 |
 | `eyecite-models.json` | 13 | 0 | 1 |
 | `eyecite-resolve.json` | 27 | 0 | 4 |
+| `format-styles.json` | 14 | 0 | 0 |
 | `registry-routes.json` | 12 | 0 | 0 |
 | `supra-identity.json` | 40 | 0 | 0 |
-| **Total** | **639** | **0** | **64** |
+| **Total** | **653** | **0** | **64** |
 
 Of the **288** ported `eyecite` cases, **224** match verbatim and **64** are locked with explicit `divergence` notes explaining each deliberate difference (retaining full plaintiffs/case names and court/date parentheticals in `fullSpan`, trimming trailing docket numbers from parsed defendant names, excluding trailing explanatory parentheticals from `fullSpan` on full citations, keeping Commonwealth year-prefixed cores consistent, refusing noisy bare `supra.`/`§99`/uncued name mentions, undotted `Or` vs dotted `Or.`/`jurisdictionPriority: ["us"]`, and HTML5 `scraper` vs `lxml` spacing at `</p>`). Passing `eyeciteCompat: true` (`Options::eyecite_compat`, enabled by default in `common_law_cite.eyecite`) aligns `span`/`fullSpan` conventions (`supra`/`Id.` pinpoints, parallel leader starts, trailing explanatory parentheticals) and US jurisdiction priority with `eyecite`.
 

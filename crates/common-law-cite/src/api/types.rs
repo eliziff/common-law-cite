@@ -118,6 +118,8 @@ api_struct! {
         pub citations: Vec<Formatted>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub pinpoint: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub article: Option<String>,
     }
     pub struct CitationUrl { pub index: usize, pub url: Option<String> }
     pub struct UrlResponse { pub urls: Vec<CitationUrl> }
@@ -240,9 +242,10 @@ api_struct! {
 
 api_struct! {
     req_opt;
-    /// Format citations (`citation` or `text`) or a bare `pinpoint`.
+    /// Format citations (`citation` or `text`), a bare `pinpoint`, or a journal `article`.
     pub struct FormatRequest {
         pub citation: Option<Citation>, pub text: Option<String>, pub pinpoint: Option<PinpointRequest>,
+        pub article: Option<crate::format::Article>,
         pub options: Options, pub offset_unit: OffsetUnit,
         pub style: Option<String>, pub language: Option<String>, pub range_dash: Option<String>,
     }

@@ -262,13 +262,16 @@ pub fn key_for_text(request: &ExtractRequest) -> Result<KeyForTextResponse, ApiE
 fn format_style(request: &FormatRequest) -> Result<format_stage::Style, ApiError> {
     let guide = match request.style.as_deref() {
         None => crate::CitationStyle::Mcgill,
-        Some(s) => crate::CitationStyle::from_name(s).ok_or_else(|| ApiError::invalid(format!(
-            "format: unsupported style {:?}; expected mcgill, coal, oscola, aglc, nzlsg, or bluebook", s.trim().to_ascii_lowercase()
-        )))?,
+        Some(s) => crate::CitationStyle::from_name(s).ok_or_else(|| {
+            let names = crate::CitationStyle::ALL.iter().map(|g| g.canonical_name()).collect::<Vec<_>>().join(", ");
+            ApiError::invalid(format!("format: unsupported style {:?}; expected one of {names}", s.trim().to_ascii_lowercase()))
+        })?,
     };
     let language = api_language("format", request.language.as_deref())?;
     let range_dash = match request.range_dash.as_deref() {
-        None | Some("-") => "-", Some("\u{2013}") => "\u{2013}",
+        None => format_stage::Style::for_guide(guide).range_dash,
+        Some("-") => "-",
+        Some("\u{2013}") => "\u{2013}",
         Some(o) => return Err(ApiError::invalid(format!("format: rangeDash must be \"-\" or \"\u{2013}\", got {o:?}"))),
     };
     Ok(format_stage::Style { language, range_dash, guide })
@@ -291,26 +294,24 @@ fn request_citations(method: &str, citation: &Option<Citation>, text: &Option<St
 pub fn format(request: &FormatRequest) -> Result<FormatResponse, ApiError> {
     let style = format_style(request)?;
     if let Some(pin) = &request.pinpoint {
-        if request.citation.is_some() || request.text.is_some() { return Err(ApiError::invalid("format: pass one of `citation`, `text` or `pinpoint`")); }
+        if request.citation.is_some() || request.text.is_some() || request.article.is_some() {
+            return Err(ApiError::invalid("format: pass one of `citation`, `text`, `pinpoint`, or `article`"));
+        }
         let items: Vec<_> = pin.locators.iter().map(|l| (l.first.as_str(), l.last.as_deref())).collect();
-        return Ok(FormatResponse { citations: Vec::new(), pinpoint: Some(format_stage::pinpoint(pin.kind, &items, style)) });
+        return Ok(FormatResponse { pinpoint: Some(format_stage::pinpoint(pin.kind, &items, style)), ..Default::default() });
+    }
+    if let Some(art) = &request.article {
+        if request.citation.is_some() || request.text.is_some() {
+            return Err(ApiError::invalid("format: pass one of `citation`, `text`, `pinpoint`, or `article`"));
+        }
+        return Ok(FormatResponse { article: Some(format_stage::article_in(art, style)), ..Default::default() });
     }
     let (citations, _) = request_citations("format", &request.citation, &request.text, &request.options, request.offset_unit)?;
     let formatted = citations.iter().map(|c| {
-        let label = Some(format_stage::pinpoints(&c.pinpoints, style)).filter(|l| !l.is_empty());
-        let formatted = match c.form {
-            Form::Full => Some(format_stage::full(c, style)),
-            Form::Ibid => Some(format_stage::ibid_in(label.as_deref(), style)),
-            Form::Supra => c.fields.note.and_then(|note| {
-                let short = c.antecedent.and_then(|a| citations.iter().find(|x| x.index == a)).map(|a| format_stage::short_label(a, style.language))
-                    .or_else(|| c.style.as_ref().map(|s| s.text.trim().trim_end_matches(',').trim().to_owned()).filter(|n| !n.is_empty()))?;
-                Some(format_stage::supra_in(&short, note, label.as_deref(), style))
-            }),
-            _ => None,
-        };
-        Formatted { index: c.index, formatted }
+        let antecedent = c.antecedent.and_then(|a| citations.iter().find(|x| x.index == a));
+        Formatted { index: c.index, formatted: format_stage::citation(c, antecedent, style) }
     }).collect();
-    Ok(FormatResponse { citations: formatted, pinpoint: None })
+    Ok(FormatResponse { citations: formatted, ..Default::default() })
 }
 /// Public-source URL of each citation; back references inherit their antecedent's URL.
 pub fn url(request: &UrlRequest) -> Result<UrlResponse, ApiError> {

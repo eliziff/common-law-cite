@@ -2,7 +2,7 @@
 
 A fast legal citation extractor, resolver, and formatter covering 23 common-law, mixed, and international jurisdictions, available for Rust, Python, JavaScript/TypeScript, and the command line.
 
-Given a judgment, brief, contract, or article, it finds citations to cases, statutes, regulations, treaties, journals, books, and web sources; parses their parts and pinpoints; groups parallel citations; resolves `Ibid.`, `Id.`, `supra`, and short names back to the right authority; formats citations (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`); builds links to official public databases; and annotates plain text or HTML.
+Given a judgment, brief, contract, or article, it finds citations to cases, statutes, regulations, treaties, journals, books, and web sources; parses their parts and pinpoints; groups parallel citations; resolves `Ibid.`, `Id.`, `supra`, and short names back to the right authority; formats citations (`mcgill`, `coal`, `oscola`, `aglc`, `nzlsg`, `bluebook`, `sal`, `salj`, `ili`, `pulp`); builds links to official public databases; and annotates plain text or HTML.
 
 [Try the live browser demo](https://eliziff.github.io/common-law-cite/) — paste a document to extract its citations and build a table of authorities locally in your browser (nothing is uploaded).
 
@@ -76,7 +76,7 @@ Every language binding returns the same JSON shape (defined in [`api.rs`](crates
 ## Registry & tests
 
 - **Court and reporter tables:** Maintained in [`crates/common-law-cite/registry/`](crates/common-law-cite/registry/), combining authored Commonwealth/McGill tables with Free Law Project's `reporters-db` and `courts-db` (see the [registry docs](crates/common-law-cite/registry/README.md)).
-- **Cross-language tests:** 639 shared test cases in [`conformance/`](conformance/) pass identically across Rust, Python, JavaScript, and the CLI, including tests ported from Free Law Project's [eyecite](https://github.com/freelawproject/eyecite).
+- **Cross-language tests:** 653 shared test cases in [`conformance/`](conformance/) pass identically across Rust, Python, JavaScript, and the CLI, including tests ported from Free Law Project's [eyecite](https://github.com/freelawproject/eyecite).
 
 ## Install
 
