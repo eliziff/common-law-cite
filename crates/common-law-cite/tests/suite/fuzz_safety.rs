@@ -109,3 +109,19 @@ fn incremental_link_units_matches_single_pass_extract() {
     assert_eq!(inc_cites, one.project_citations());
     assert_eq!(inc_auths, one.project_authorities());
 }
+
+#[test]
+fn standalone_history_edge_and_court_paren_ibid_never_panic() {
+    // Regression: outcome-only history (`leave to appeal to SCC refused`) emits a
+    // targetless HistoryEdge (`to = u32::MAX`); a subsequent footnote `Ibid. (SCC)`
+    // inspecting `ctx.history` must not index out of bounds.
+    let n1 = "1. Smith v. Jones, 2010 ONCA 123, leave to appeal to SCC refused.";
+    let n2 = "2. Ibid. (SCC) at para. 4.";
+    let text = format!("{n1}\n{n2}");
+    let notes = vec![
+        common_law_cite::NoteRange { start: 0, end: n1.len(), number: 1, sequence: 0, anchor: None },
+        common_law_cite::NoteRange { start: n1.len() + 1, end: text.len(), number: 2, sequence: 0, anchor: None },
+    ];
+    let cites = extract(&text, &Options { resolve: true, notes: Some(notes), ..Default::default() });
+    assert!(cites.len() >= 2);
+}

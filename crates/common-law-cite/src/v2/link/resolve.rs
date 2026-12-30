@@ -917,7 +917,7 @@ fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '
         if c.parens_len > 0 && !ctx.history.is_empty() {
             for pr in ctx.parens_of(ci) {
                 if let Some(ct) = ctx.reg.court_by_surface(pr.content.slice(ctx.text).trim()) {
-                    if let Some(e) = ctx.history.iter().find(|e| env.meta[e.to as usize].note_idx == Some(prev_u32) && env.meta[e.to as usize].court_row == Some(ct.row_id())) { return env.rs.with_part(e.to, "ibid_history"); }
+                    if let Some(e) = ctx.history.iter().find(|e| env.meta.get(e.to as usize).is_some_and(|m| !m.dropped && m.note_idx == Some(prev_u32) && m.court_row == Some(ct.row_id()))) { return env.rs.with_part(e.to, "ibid_history"); }
                 }
             }
         }
@@ -2017,7 +2017,7 @@ fn lookup_case_with_court_tag(ctx: &Ctx<'_>, ci: usize, name_raw: &str, env: &mu
     UniqueByKey::pick_unique(slots.iter().filter(|s| s.authority == Authority::Case).filter_map(|s| {
         ct_ok(s.head_cite).then_some((s.head_cite, s.cluster_id)).or_else(|| ctx.history.iter().find_map(|e| {
             let o = if e.from == s.head_cite { e.to } else if e.to == s.head_cite { e.from } else { return None };
-            ((o as usize) < env.meta.len() && ct_ok(o)).then(|| (o, env.meta[o as usize].cluster_id.unwrap_or(ClusterId(o))))
+            ((o as usize) < env.meta.len() && !env.meta[o as usize].dropped && ct_ok(o)).then(|| (o, env.meta[o as usize].cluster_id.unwrap_or(ClusterId(o))))
         }))
     })).map_or(CourtTagMatch::Mismatch, CourtTagMatch::Hit)
 }

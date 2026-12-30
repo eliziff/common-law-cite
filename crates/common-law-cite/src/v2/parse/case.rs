@@ -544,6 +544,7 @@ fn try_year_neutral(scan: &DocScan<'_>, options: &Options, jm: JurMask, out: &mu
     if (toks[ct_body_i].has(tf::BLANK_LINE_BEFORE) && ct_text.len() < 2) || !court_sub_allowed(reg, ct_text, jm, options) || !reg.has_court_surface(ct_text) || matches_ascii_ci(ct_text, &["ISSN", "ISBN", "ISMN"]) { return false; }
     let is_court_div = |d: &str| -> bool {
         let dc = d.trim_matches(['(', ')', ' ', '.']);
+        if !dc.bytes().any(|b| b.is_ascii_uppercase()) { return false; }
         if voc.surface_flags(dc) & sflags::NEUTRAL_DIV != 0 { return true; }
         if ct_text.len() + dc.len() + 4 > 96 { return false; }
         let (mut buf, n0) = ([0u8; 96], ct_text.len());
@@ -591,15 +592,15 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
         let (yi, ytok) = (yi_u32 as usize, toks[yi_u32 as usize]);
         let (y_span, y_num) = (ytok.span(), parse_year_i32(ytok.slice(scan.text)));
         if emit_year_unrep_and_news(scan, out, yi, y_span, y_num) || try_year_header(scan, jm, out, yi, y_span, y_num) { continue; }
-        let (prev_lbrack, prev_lparen) = (yi > 0 && toks[yi - 1].kind == TokKind::LBracket, yi > 0 && toks[yi - 1].kind == TokKind::LParen);
+        let (prev_lbrack, prev_lparen_tok) = (yi > 0 && toks[yi - 1].kind == TokKind::LBracket, yi > 0 && toks[yi - 1].kind == TokKind::LParen);
         let is_dash_yr = |cl: TokKind| scan.is_kind(yi + 1, TokKind::Dash) && toks.get(yi + 2).is_some_and(|t| t.kind == TokKind::Number && matches!(t.len, 1 | 2 | 4)) && scan.is_kind(yi + 3, cl);
-        let (cite_start, after_y, bracketed) = if prev_lbrack && (toks.get(yi + 1).is_some_and(|t| matches!(t.kind, TokKind::RBracket | TokKind::RParen)) || is_dash_yr(TokKind::RBracket)) {
+        let (cite_start, after_y, bracketed, prev_lparen) = if prev_lbrack && (toks.get(yi + 1).is_some_and(|t| matches!(t.kind, TokKind::RBracket | TokKind::RParen)) || is_dash_yr(TokKind::RBracket)) {
             let Some(cl) = close_le(scan, yi - 1, 4).or_else(|| scan.is_kind(yi + 1, TokKind::RParen).then_some(yi + 1)) else { continue };
-            (toks[yi - 1].start as usize, cl + 1, true)
-        } else if prev_lparen && (toks.get(yi + 1).is_some_and(|t| matches!(t.kind, TokKind::RParen | TokKind::RBracket)) || is_dash_yr(TokKind::RParen)) {
+            (toks[yi - 1].start as usize, cl + 1, true, false)
+        } else if prev_lparen_tok && (toks.get(yi + 1).is_some_and(|t| matches!(t.kind, TokKind::RParen | TokKind::RBracket)) || is_dash_yr(TokKind::RParen)) {
             let (mut nx, mut sb) = (yi + if scan.is_kind(yi + 1, TokKind::Dash) { 4 } else { 2 }, toks[yi - 1].start as usize);
             if yi >= 2 && toks[yi - 2].kind == TokKind::LParen && scan.is_kind(nx, TokKind::RParen) { (sb, nx) = (toks[yi - 2].start as usize, nx + 1); }
-            (sb, scan.skip_comma(nx), false)
+            (sb, scan.skip_comma(nx), false, true)
         } else {
             if let Some((sep_kind, ce, mf, ne, ns)) = toks.get(yi + 1).filter(|t| matches!(t.kind, TokKind::Colon | TokKind::Dash) && !t.has(tf::SPACE_BEFORE)).map(|t| t.kind)
                 .and_then(|sk| voc.match_surface_jur(scan, yi + 2, sflags::COURT | sflags::REPORTER, jm.bits).filter(|&(ce, _)| is_tight(scan, ce, sk)).and_then(|(ce, mf)| parse_page_or_num(scan, ce + 1).map(|(ne, ns)| (sk, ce, mf, ne, ns))))
@@ -610,7 +611,7 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
             if is_tight(scan, yi + 1, TokKind::Dash) && is_num_rng(scan, yi + 2, 1, 5, true, false) && is_tight(scan, yi + 3, TokKind::LParen) && scan.matching_close(yi + 3) == Some(yi + 5) && tok_eq_any(scan, yi + 4, &["IT", "GST", "EI", "CPP"]) {
                 push_docket(out, scan.tok_span(yi, yi + 6 + usize::from(toks.get(yi + 6).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && matches!(t.slice(scan.text), "G" | "I")))), Some(y_span), y_num, R_CF); continue;
             }
-            (ytok.start as usize, yi + 1, false)
+            (ytok.start as usize, yi + 1, false, false)
         };
         if after_y >= toks.len() || (toks[after_y].has(tf::BLANK_LINE_BEFORE) && !bracketed && !prev_lparen) { continue; }
         if prev_lparen && no_bl(scan, after_y) && scan.is_cap(after_y) {

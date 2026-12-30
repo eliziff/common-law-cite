@@ -33,3 +33,33 @@ fn presence_utf8_offsets_and_excerpt_classification() {
 
 #[test]
 fn extract_fixture_suite() { run_fixtures(include_str!("fixtures/extract.json")); }
+
+#[test]
+fn parenthesized_neutral_and_lowercase_list_item_after_neutral() {
+    use common_law_cite::{extract, Format, Options};
+
+    // Parenthesized neutral citations must not be treated as parenthesized-year reporters.
+    for (text, want_key) in [
+        ("The Court dismissed the application (2017 FC 917).", "4:neutral:2017:fc:917"),
+        ("La Cour a rejeté la demande (2017 CF 917).", "4:neutral:2017:fc:917"),
+        ("The Supreme Court held (2017 SCC 123) that...", "4:neutral:2017:scc:123"),
+    ] {
+        let cites = extract(text, &Options::default());
+        assert_eq!(cites.len(), 1, "expected 1 cite in {text:?}, got {cites:?}");
+        assert_eq!(cites[0].format, Some(Format::Neutral), "expected neutral format for {text:?}");
+        assert_eq!(cites[0].key.as_deref(), Some(want_key), "unexpected key for {text:?}");
+    }
+
+    // Genuine bracketed/parenthesized-year reporters still parse as reporters.
+    let rep = extract("Smith v. Jones, [2001] 2 FC 123 and (2017) 5 SCC 10.", &Options::default());
+    assert_eq!(rep.len(), 2);
+    assert_eq!(rep[0].format, Some(Format::Reporter));
+    assert_eq!(rep[1].format, Some(Format::Reporter));
+
+    // Lowercase enumerated list markers like `(a)` after a neutral cite are not court divisions.
+    let list = extract("Tracey v. Canada (Attorney General), 2015 FC 1300\n(a) Constitutional issues", &Options::default());
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].format, Some(Format::Neutral));
+    assert_eq!(list[0].key.as_deref(), Some("4:neutral:2015:fc:1300"));
+    assert_eq!(list[0].span.text, "2015 FC 1300");
+}
