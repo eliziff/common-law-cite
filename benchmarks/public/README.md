@@ -65,6 +65,65 @@ cargo run --release -p common-law-cite --example bench_speed -- --full-only --th
 python tools/eyecite-gold.py --gold benchmarks/public/gold/version3/us.jsonl
 ```
 
+## Results (`common-law-cite`, 2,005 docs, `97.7 MB`, `--scoped`)
+
+<details>
+<summary>Citation-type recall & precision decomposition</summary>
+
+#### Primary recall by citation subtype (`1,007` sub-tagged docs)
+
+| Citation subtype | Found | Recall |
+|---|---:|---:|
+| Reported cases (`[2016] 1 SCR 631`, `410 U.S. 113`) | `14,073 / 14,217` | **99.0%** |
+| Neutral citations (`2016 SCC 27`, `[2020] UKSC 1`) | `4,136 / 4,197` | **98.5%** |
+| Docket-cited unreported decisions (`Case No. ...`, `Writ Petition ...`) | `2,718 / 2,902` | **93.7%** |
+| Date/court-only unreported & foreign civil-law rulings | `587 / 743` | **79.0%** |
+| Chapter statutes (`R.S.C. 1985, c. C-46`, `Cap. 32`) | `1,194 / 1,201` | **99.4%** |
+| Codes & regulation series (`42 U.S.C. § 1983`, `SOR/2000-187`) | `845 / 854` | **99.0%** |
+| Numbered Acts & instruments (`Act No. 23 of 1979`, `2000 No 24`) | `1,882 / 1,970` | **95.5%** |
+
+#### Precision breakdown across all `195,367` predictions (`2,005` docs)
+
+| Prediction class | Total | All 4 fields exact | Core exact (style/pin differs) | Core inside wider gold `<cite>` | Core boundary mismatch | Non-`<cite>` field overlap | No gold overlap |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Locatable cores** (neutral, reporter, CanLII, statute, code, ECLI, URL) | `51,112` | `65.6%` | `13.6%` | `15.3%` | `1.5%` | `3.0%` | `1.0%` |
+| **Dockets** (court files & unreported case numbers) | `7,692` | `31.3%` | `13.6%` | `45.9%` | `2.3%` | `1.5%` | `5.4%` |
+| **Named works, short forms & references** | `136,563` | `75.6%` | `4.0%` | `3.5%` | `1.7%` | `13.7%` | `1.5%` |
+| **All predictions** | `195,367` | `71.2%` | `6.9%` | `8.2%` | `1.7%` | `10.4%` | `1.5%` |
+
+</details>
+
+<details>
+<summary>Per-jurisdiction scores (83–88 docs each)</summary>
+
+| Jurisdiction | Docs | Full case citations | Formal legislation | Linking accuracy | Left unlinked | Parallel & authority grouping |
+|---|---:|---:|---:|---:|---:|---:|
+| Australia (`au`) | 88 | 98.0% | 96.2% | 99.7% | 29.5% | 98.7% |
+| Bangladesh (`bd`) | 88 | 93.6% | 88.5% | 99.1% | 37.4% | 96.5% |
+| Canada (`ca`) | 88 | 98.6% | 95.3% | 98.9% | 35.0% | 97.6% |
+| Caribbean (`carib`) | 88 | 97.3% | 98.0% | 98.8% | 33.8% | 91.8% |
+| Hong Kong (`hk`) | 86 | 97.2% | 98.0% | 99.3% | 31.1% | 93.5% |
+| Ireland (`ie`) | 87 | 96.3% | 91.4% | 98.7% | 36.8% | 95.0% |
+| India (`in`) | 88 | 97.7% | 97.8% | 99.2% | 49.3% | 95.8% |
+| International (`int`) | 88 | 96.5% | 93.5% | 98.8% | 38.1% | 96.8% |
+| Kenya (`ke`) | 87 | 90.6% | 98.0% | 98.2% | 37.4% | 91.5% |
+| Sri Lanka (`lk`) | 88 | 92.0% | 93.1% | 99.5% | 36.1% | 97.4% |
+| Malawi (`mw`) | 83 | 95.3% | 97.3% | 98.4% | 35.8% | 93.0% |
+| Malaysia (`my`) | 88 | 98.5% | 95.2% | 98.8% | 35.4% | 94.2% |
+| Nigeria (`ng`) | 88 | 96.9% | 96.4% | 98.4% | 39.7% | 87.8% |
+| Northern Ireland (`nir`) | 88 | 93.7% | 86.2% | 98.2% | 46.8% | 97.6% |
+| New Zealand (`nz`) | 88 | 96.7% | 93.2% | 99.4% | 33.9% | 98.3% |
+| Philippines (`ph`) | 88 | 96.8% | 96.9% | 98.6% | 40.3% | 88.3% |
+| Scotland (`sct`) | 88 | 96.7% | 89.5% | 98.9% | 49.3% | 96.7% |
+| Singapore (`sg`) | 86 | 95.5% | 97.9% | 99.0% | 40.7% | 97.5% |
+| Tanzania (`tz`) | 87 | 94.4% | 99.0% | 98.6% | 38.8% | 89.9% |
+| United Kingdom (`uk`) | 86 | 95.6% | 95.6% | 98.9% | 29.8% | 96.9% |
+| United States (`us`) | 86 | 96.4% | 96.7% | 99.4% | 23.7% | 93.8% |
+| Vanuatu (`vu`) | 88 | 94.8% | 99.4% | 99.0% | 37.7% | 96.5% |
+| South Africa (`za`) | 85 | 96.5% | 97.5% | 99.3% | 37.6% | 94.5% |
+
+</details>
+
 ## Provenance & Licensure by Jurisdiction
 
 | Code | Styles | Public Docs (J / NJ) | Annotated | Primary Provenance | Governing Licensure / Statutory Basis |
