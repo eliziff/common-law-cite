@@ -1,11 +1,11 @@
-legal-citations
+common-law-cite
 Copyright (c) 2026 legal-structure contributors. Licensed under the MIT License (see LICENSE).
 
 Copies of this file and LICENSE live in the Rust crates and the Python and WASM
 packages so distributable archives ship the same terms; keep them in sync.
 
-The alias table (crates/legal-citations/registry/aliases.json) and the CanLII case ids
-(crates/legal-citations/registry/canlii-case-ids.tsv.gz) contain citation keys and citations derived in part
+The alias table (crates/common-law-cite/registry/aliases.json) and the CanLII case ids
+(crates/common-law-cite/registry/canlii-case-ids.tsv.gz) contain citation keys and citations derived in part
 from the A2AJ open Canadian case-law metadata (Access to Algorithmic Justice, https://a2aj.ca/), joined to
 CanLII case identifiers. They contain no decision text; the decisions remain on CanLII and the courts' own sites.
 
@@ -17,18 +17,18 @@ below.
     Copyright (c) 2020, Free Law Project. All rights reserved.
     Citation-extraction patterns in crates/legal-grammar/data/{grammar-corpus,us-extractors}.json
     and the resolution, cleaning, annotation and facade behavior in
-    crates/legal-citations and crates/legal-citations-py derive from eyecite 2.7.8.
+    crates/common-law-cite and crates/common-law-cite-py derive from eyecite 2.7.8.
 
   reporters-db (https://github.com/freelawproject/reporters-db)
     Copyright (c) 2014, Free Law Project. All rights reserved.
-    crates/legal-citations/registry/upstream/{reporters,series,journals}.json
+    crates/common-law-cite/registry/upstream/{reporters,series,journals}.json
     are generated from reporters-db (version and commit pinned in upstream.lock) by
     tools/sync-upstream.py, and the US reporter, journal and law patterns in
     crates/legal-grammar/data/{grammar-corpus,us-extractors}.json derive from reporters-db at the version pinned in upstream.lock.
 
   courts-db (https://github.com/freelawproject/courts-db)
     Copyright (c) 2020, Free Law Project. All rights reserved.
-    crates/legal-citations/registry/upstream/courts.json is generated from
+    crates/common-law-cite/registry/upstream/courts.json is generated from
     courts-db (version and commit pinned in upstream.lock) by tools/sync-upstream.py.
 
 BSD 2-Clause License (applies to each of the three projects above; the

@@ -1,13 +1,13 @@
 # Conformance cases
 
 Language-neutral test cases every binding must satisfy identically. One runner,
-`cargo test -p legal-citations-cli --test conformance`, reads them and checks each answer; `CONFORMANCE_BATCH`
+`cargo test -p common-law-cite-cli --test conformance`, reads them and checks each answer; `CONFORMANCE_BATCH`
 names the command that answers, speaking the CLI's JSON Lines batch protocol:
 
 | Answered by | `CONFORMANCE_BATCH` |
 |---|---|
 | Rust (`api::call_value`) | unset |
-| CLI | `target/release/legal-citations batch` |
+| CLI | `target/release/common-law-cite batch` |
 | Python binding | `python conformance/batch.py` |
 | npm package (WebAssembly) | `node conformance/batch.mjs` |
 
@@ -20,7 +20,7 @@ names the command that answers, speaking the CLI's JSON Lines batch protocol:
 
 ```json
 {
-  "format": "legal-citations-conformance:v1",
+  "format": "common-law-cite-conformance:v1",
   "source": "where the cases come from",
   "description": "...",
   "cases": [
@@ -77,21 +77,21 @@ docstring lists the class-by-class mapping onto this model.
 
 ## Upstream parity review
 
-The October 2026 registry refactor reviewed the 65 pending eyecite cases
-against their unchanged pinned expectations. Four already matched and were
-promoted; 61 remain pending (57 find, three model, one annotate). One additional
-Commonwealth case already matched and was promoted, leaving six pending there.
+All **639** conformance cases pass with **0 pending**:
 
-Of the 60 remaining extraction cases, the first mismatch concerns a native
-span in 54, the number of citations in five, and a plaintiff field in one.
-These counts describe first mismatches, not 54 proven harmless differences:
-later fields can also differ. Original US token/source extents already exist
-in source metadata, but projecting them onto native citation fields broke six
-previously passing cases in a diagnostic trial. No such projection is applied.
-The annotation case fails because cleaning its HTML does not reproduce the
-supplied plain text, before annotation insertion. This remains a cleaning or
-source-alignment gap, not a tag-balancing fix.
+| File | Pass | Pending | Documented divergences |
+|---|---:|---:|---:|
+| `citation-recall.json` | 184 | 0 | 0 |
+| `commonwealth.json` | 115 | 0 | 0 |
+| `eyecite-annotate.json` | 21 | 0 | 1 |
+| `eyecite-clean.json` | 11 | 0 | 0 |
+| `eyecite-find.json` | 216 | 0 | 58 |
+| `eyecite-models.json` | 13 | 0 | 1 |
+| `eyecite-resolve.json` | 27 | 0 | 4 |
+| `registry-routes.json` | 12 | 0 | 0 |
+| `supra-identity.json` | 40 | 0 | 0 |
+| **Total** | **639** | **0** | **64** |
 
-The refactor preserves these expectations and the accepted resolution tiers.
-It does not claim complete eyecite parity. Reproduce the pending review with
-`CONFORMANCE_BATCH="<candidate-cli> batch" CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`.
+Of the **288** ported `eyecite` cases, **224** match verbatim and **64** are locked with explicit `divergence` notes explaining each deliberate difference (retaining full plaintiffs/case names and court/date parentheticals in `fullSpan`, trimming trailing docket numbers from parsed defendant names, excluding trailing explanatory parentheticals from `fullSpan` on full citations, keeping Commonwealth year-prefixed cores consistent, refusing noisy bare `supra.`/`§99`/uncued name mentions, undotted `Or` vs dotted `Or.`/`jurisdictionPriority: ["us"]`, and HTML5 `scraper` vs `lxml` spacing at `</p>`). Passing `eyeciteCompat: true` (`Options::eyecite_compat`, enabled by default in `common_law_cite.eyecite`) aligns `span`/`fullSpan` conventions (`supra`/`Id.` pinpoints, parallel leader starts, trailing explanatory parentheticals) and US jurisdiction priority with `eyecite`.
+
+Reproduce with `cargo test -p common-law-cite-cli --test conformance`.

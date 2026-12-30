@@ -7,20 +7,17 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/config.toml'
-      - 'crates/legal-grammar/src/**'
-      - 'crates/legal-grammar/data/**'
-      - 'crates/legal-grammar/tests/**'
-      - 'crates/legal-grammar/Cargo.toml'
-      - 'crates/legal-grammar/build.rs'
-      - 'crates/legal-citations/src/**'
-      - 'crates/legal-citations/registry/**'
-      - 'crates/legal-citations/vendor/**'
-      - 'crates/legal-citations/tests/**'
-      - 'crates/legal-citations/Cargo.toml'
-      - 'crates/legal-citations/build.rs'
-      - 'crates/legal-citations-cli/src/**'
-      - 'crates/legal-citations-cli/tests/**'
-      - 'crates/legal-citations-cli/Cargo.toml'
+      - 'crates/legal-text/**'
+      - 'crates/legal-grammar/**'
+      - 'crates/common-law-cite-model/**'
+      - 'crates/common-law-cite-data/**'
+      - 'crates/common-law-cite/src/**'
+      - 'crates/common-law-cite/registry/**'
+      - 'crates/common-law-cite/tests/**'
+      - 'crates/common-law-cite/Cargo.toml'
+      - 'crates/common-law-cite-cli/src/**'
+      - 'crates/common-law-cite-cli/tests/**'
+      - 'crates/common-law-cite-cli/Cargo.toml'
       - 'conformance/cases/**'
       - 'upstream.lock'
       - '.github/workflows/ci.yml'
@@ -51,14 +48,14 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - name: Clippy
-        run: cargo clippy --locked -p legal-grammar -p legal-citations -p legal-citations-cli --all-targets -- -D warnings
+        run: cargo clippy --locked -p legal-text -p legal-grammar -p common-law-cite-model -p common-law-cite-data -p common-law-cite -p common-law-cite-cli --all-targets -- -D warnings
       - name: Grammar, engine and API conformance
-        run: cargo test --locked -p legal-grammar -p legal-citations -p legal-citations-cli
+        run: cargo test --locked -p legal-text -p legal-grammar -p common-law-cite-model -p common-law-cite -p common-law-cite-cli
       - name: CLI transport smoke
         run: |
-          echo 'R v Jordan, 2016 SCC 27 at para 5' | cargo run --locked -q -p legal-citations-cli -- extract --pretty
-          echo 'R v Jordan, 2016 SCC 27' | cargo run --locked -q -p legal-citations-cli -- key
-          echo '{"id":1,"method":"version"}' | cargo run --locked -q -p legal-citations-cli -- batch
+          echo 'R v Jordan, 2016 SCC 27 at para 5' | cargo run --locked -q -p common-law-cite-cli --bin common-law-cite -- extract - --pretty
+          echo 'R v Jordan, 2016 SCC 27' | cargo run --locked -q -p common-law-cite-cli --bin common-law-cite -- keyForText -
+          echo '{"id":1,"method":"version"}' | cargo run --locked -q -p common-law-cite-cli --bin common-law-cite -- batch
   registry:
     name: Registry is in sync with upstream.lock
     runs-on: ubuntu-latest

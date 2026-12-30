@@ -1,0 +1,43 @@
+[package]
+name = "common-law-cite-data"
+description = "The citation engine's data: its grammar and its registry, compiled. Only programs link it, so a data edit recompiles no engine crate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# The registry and the grammar stay beside the code that maintains them (common-law-cite/registry, legal-grammar/data).
+# shortcut: so this crate cannot be packaged for crates.io as it stands; to publish it, move both folders here.
+
+# Its registry holds the jurisdictions its features name, which must be the engine's (common-law-cite checks): every one
+# by default, as common-law-cite has.
+[features]
+default = ["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa", "india", "malaysia", "kenya", "nigeria", "philippines", "caribbean", "registry-source"]
+canada = []
+uk = []
+us = []
+australia = []
+new-zealand = []
+ireland = []
+hong-kong = []
+singapore = []
+south-africa = []
+india = []
+malaysia = []
+kenya = []
+nigeria = []
+philippines = []
+caribbean = []
+registry-source = []
+
+[dependencies]
+legal-grammar.workspace = true
+
+[build-dependencies]
+legal-text.workspace = true
+legal-grammar.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+flate2 = "1"
+unicode-normalization.workspace = true

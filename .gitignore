@@ -14,14 +14,14 @@ dist/
 *.so
 *.pyd
 
-# npm package build output (crates/legal-citations-wasm/build.sh)
-crates/legal-citations-wasm/js/pkg/
-crates/legal-citations-wasm/js/bindings/
-crates/legal-citations-wasm/js/node_modules/
-crates/legal-citations-wasm/js/LICENSE
-crates/legal-citations-wasm/js/NOTICE
-crates/legal-citations-wasm/js/README.md
-crates/legal-citations-wasm/js/source-canlii-routes.json
+# npm package build output (crates/common-law-cite-wasm/build.sh)
+crates/common-law-cite-wasm/js/pkg/
+crates/common-law-cite-wasm/js/bindings/
+crates/common-law-cite-wasm/js/node_modules/
+crates/common-law-cite-wasm/js/LICENSE
+crates/common-law-cite-wasm/js/NOTICE
+crates/common-law-cite-wasm/js/README.md
+crates/common-law-cite-wasm/js/source-canlii-routes.json
 *.tgz
 
 # eyecite caches from the port/diff tools

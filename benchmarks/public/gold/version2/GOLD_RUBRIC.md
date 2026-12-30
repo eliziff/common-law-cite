@@ -1,6 +1,6 @@
 # Citation Gold Annotation Rubric (`DocGold`)
 
-Canonical schema and annotation rules for the public legal citation benchmark, built and scored directly via `gold-packets` (`crates/legal-citations-cli/src/bin/gold_packets/`).
+Canonical schema and annotation rules for the public legal citation benchmark, built and scored directly via `gold-packets` (`crates/common-law-cite-cli/src/bin/gold_packets/`).
 
 ---
 

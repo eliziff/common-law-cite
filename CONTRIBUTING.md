@@ -1,6 +1,6 @@
 # Contributing
 
-legal-citations is the only place where legal citation logic lives: grammar,
+common-law-cite is the only place where legal citation logic lives: grammar,
 court/reporter/series data, identity keys, short-form resolution, parallel
 grouping, formatting and public-source URLs. Applications call it rather than
 carrying their own ([docs/boundary.md](docs/boundary.md)). A change that an
@@ -13,12 +13,12 @@ when requested.
 | Path | What |
 |---|---|
 | `crates/legal-grammar` | The citation, pinpoint, reference and provision grammar corpus (`data/grammar-corpus.json`) with its test vectors, and the code that expands and compiles it |
-| `crates/legal-citations` | The engine: find → classify → metadata → parallel → resolve → key, then format, url, annotate, clean and excerpt; `api.rs` is the JSON surface every binding uses |
-| `crates/legal-citations/registry` | Courts, reporters, series, journals and jurisdictions as JSON (`upstream/` is generated) |
-| `crates/legal-citations-data` | The engine's data, compiled from the corpus and the registry when it builds |
-| `crates/legal-citations-cli` | The `legal-citations` binary; hosts the Rust conformance and schema tests |
-| `crates/legal-citations-py` | PyO3/maturin package `legal_citations` |
-| `crates/legal-citations-wasm` | wasm-bindgen build and the npm package in `js/` |
+| `crates/common-law-cite` | The engine: find → classify → metadata → parallel → resolve → key, then format, url, annotate, clean and excerpt; `api.rs` is the JSON surface every binding uses |
+| `crates/common-law-cite/registry` | Courts, reporters, series, journals and jurisdictions as JSON (`upstream/` is generated) |
+| `crates/common-law-cite-data` | The engine's data, compiled from the corpus and the registry when it builds |
+| `crates/common-law-cite-cli` | The `common-law-cite` binary; hosts the Rust conformance and schema tests |
+| `crates/common-law-cite-py` | PyO3/maturin package `common_law_cite` |
+| `crates/common-law-cite-wasm` | wasm-bindgen build and the npm package in `js/` |
 | `conformance/` | Language-neutral cases, the JSON Schema, the Python/JS runners and the eyecite port tool |
 | `tools/` | `sync-upstream.py` (registry from reporters-db/courts-db), `eyecite-diff.py` (differential harness) |
 
@@ -47,7 +47,7 @@ candidate. The vector suite checks that the index admits every positive example.
 Keep literal requirements in the grammar so they change with the pattern.
 
 **Registry data is JSON, not code.** Courts, reporters, series, journals and
-jurisdictions are rows in `crates/legal-citations/registry/*.json`, read by
+jurisdictions are rows in `crates/common-law-cite/registry/*.json`, read by
 every binding through `registry`: no court, reporter or series tables in Rust
 source and no per-binding copies. The grammar spells out no names of its own:
 the data crate's build writes every name list the corpus reads from the registry
@@ -93,9 +93,9 @@ grouped (`parallelGroup`) and `parallel::preferred` names the member a
 one-citation display keeps, but dropping parallels is the application's
 decision; `resolve` links `ibid`/`supra` to antecedents, but whether a document
 shows `Ibid` is the application's choice. Options are named for what they do,
-never for a consumer. The engine is Canadian-first: defaults read text as a
-Canadian legal writer means it (`jurisdictionPriority: ["ca"]`), and an
-application reading US-, UK- or other-first text says so with an option.
+never for a consumer. The engine defaults to neutral jurisdiction priority
+(`jurisdictionPriority: []`); an application reading Canadian-, US-, UK- or
+other-first text says so with an option.
 
 **Bindings are the API.** A capability exists once, as a Rust function plus a
 method in `api.rs` (`call`/`call_value` dispatch, camelCase JSON,
@@ -122,30 +122,30 @@ explicit package targets, so ordinary core edits do not compile those wrappers.
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets
-cargo test -p legal-grammar -p legal-citations -p legal-citations-cli   # vectors, engine, conformance, schema
+cargo test -p legal-grammar -p common-law-cite -p common-law-cite-cli   # vectors, engine, conformance, schema
 python tools/sync-upstream.py --check                                   # registry matches upstream.lock
 
 # Python binding smoke; reuse the engine build
 pip install maturin pytest
-(cd crates/legal-citations-py && maturin develop)
-python -m pytest crates/legal-citations-py/tests
-CONFORMANCE_BATCH="python conformance/batch.py" cargo test -p legal-citations-cli --test conformance
+(cd crates/common-law-cite-py && maturin develop)
+python -m pytest crates/common-law-cite-py/tests
+CONFORMANCE_BATCH="python conformance/batch.py" cargo test -p common-law-cite-cli --test conformance
 
 # npm package (needs wasm32-unknown-unknown and wasm-bindgen-cli at the version pinned in
-# crates/legal-citations-wasm/Cargo.toml)
-crates/legal-citations-wasm/build.sh
-(cd crates/legal-citations-wasm/js && node smoke.mjs)
-CONFORMANCE_BATCH="node conformance/batch.mjs" cargo test -p legal-citations-cli --test conformance
+# crates/common-law-cite-wasm/Cargo.toml)
+crates/common-law-cite-wasm/build.sh
+(cd crates/common-law-cite-wasm/js && node smoke.mjs)
+CONFORMANCE_BATCH="node conformance/batch.mjs" cargo test -p common-law-cite-cli --test conformance
 ```
 
 One runner checks the cases, answered by the Rust API or by the command `CONFORMANCE_BATCH` names
 ([conformance/README.md](conformance/README.md)). Pending cases: `CONFORMANCE_PROMOTE=1` flips the cases that now pass
-(review that diff), and `CONFORMANCE_FILTER=substring CONFORMANCE_VERBOSE=1 cargo test -p legal-citations-cli --test conformance -- --nocapture`
+(review that diff), and `CONFORMANCE_FILTER=substring CONFORMANCE_VERBOSE=1 cargo test -p common-law-cite-cli --test conformance -- --nocapture`
 shows why a pending case fails.
 
 ### Single-document extraction
 
-Run `cargo run --release -p legal-citations --example bench_citator`
+Run `cargo run --release -p common-law-cite --example bench_citator`
 with one JSON string per line on stdin. The example documents the local A2AJ
 sample and its hash. It times native extraction and statute-name collection
 after warm-up, excluding input loading and graph construction. Each worker
@@ -164,9 +164,9 @@ python tools/sync-upstream.py --update            # move reporters-db/courts-db 
 git clone https://github.com/freelawproject/eyecite /tmp/eyecite
 python -m venv /tmp/ec && /tmp/ec/bin/pip install -e /tmp/eyecite
 (cd /tmp/eyecite && /tmp/ec/bin/python "$OLDPWD/conformance/tools/port-eyecite.py" --eyecite /tmp/eyecite)
-cargo build -p legal-citations-cli
-CONFORMANCE_PROMOTE=1 cargo test -p legal-citations-cli --test conformance
-/tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/debug/legal-citations \
+cargo build -p common-law-cite-cli
+CONFORMANCE_PROMOTE=1 cargo test -p common-law-cite-cli --test conformance
+/tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/debug/common-law-cite \
     --baseline tools/eyecite-diff-baseline.json --report eyecite-diff.json
 ```
 
@@ -191,8 +191,8 @@ vendor eyecite code.
 
 Bump `version` in the root `Cargo.toml` (all crates share it), add a
 `## [x.y.z]` section to `CHANGELOG.md`, and push a `vx.y.z` tag. The `release`
-workflow checks the tag, then publishes `legal-grammar`, `legal-citations` and
-`legal-citations-cli` to crates.io, abi3 wheels and an sdist to PyPI, the npm
+workflow checks the tag, then publishes `legal-grammar`, `common-law-cite` and
+`common-law-cite-cli` to crates.io, abi3 wheels and an sdist to PyPI, the npm
 package, and CLI binaries to the GitHub release. Publishing uses trusted
 publishing (OIDC); the workflow header lists the one-time registry settings
 and the token fallbacks. Run it with `workflow_dispatch` (dry run) first.

@@ -1,2704 +1,3457 @@
 {
- "format": "legal-citations-conformance:v1",
- "source": "legal-citations authored gold cases",
- "description": "Canadian, Commonwealth and cross-jurisdiction behavior eyecite does not cover: neutral citations, year-volume reporters, parallel groups, CanLII and database identifiers, bilingual statutes and regulations, supra note / above n / (n N) / ibid, McGill pinpoints, subsequent history, the S.C.R. vs South Carolina collision, and offset units.",
- "cases": [
-  {
-   "name": "neutral/scc-with-paragraph",
-   "input": "R v Jordan, 2016 SCC 27 at para 105.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 12,
-       "end": 23,
-       "text": "2016 SCC 27"
+  "format": "common-law-cite-conformance:v1",
+  "source": "common-law-cite authored gold cases",
+  "description": "Canadian, Commonwealth and cross-jurisdiction behavior eyecite does not cover: neutral citations, year-volume reporters, parallel groups, CanLII and database identifiers, bilingual statutes and regulations, supra note / above n / (n N) / ibid, McGill pinpoints, subsequent history, the S.C.R. vs South Carolina collision, and offset units.",
+  "cases": [
+    {
+      "name": "neutral/scc-with-paragraph",
+      "input": "R v Jordan, 2016 SCC 27 at para 105.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 SCC 27"
+            },
+            "shortName": "R v Jordan",
+            "parties": {
+              "plaintiff": "R",
+              "defendant": "Jordan"
+            },
+            "fields": {
+              "year": "2016",
+              "series": "SCC",
+              "number": "27"
+            },
+            "court": {
+              "id": "scc"
+            },
+            "jurisdiction": "ca",
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "105",
+                "last": null,
+                "span": {
+                  "start": 32,
+                  "end": 35,
+                  "text": "105"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/csc-french",
+      "input": "R c Jordan, 2016 CSC 27, au para 105.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 CSC 27"
+            },
+            "fields": {
+              "year": "2016",
+              "series": "CSC",
+              "number": "27"
+            },
+            "court": {
+              "id": "scc"
+            },
+            "jurisdiction": "ca",
+            "language": "fr",
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "105"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/scc-long-style",
+      "input": "Canada (Minister of Citizenship and Immigration) v Vavilov, 2019 SCC 65.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 60,
+              "end": 71,
+              "text": "2019 SCC 65"
+            },
+            "shortName": "Canada (Minister of Citizenship and Immigration) v Vavilov",
+            "fields": {
+              "year": "2019",
+              "number": "65"
+            },
+            "court": {
+              "id": "scc"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/onca",
+      "input": "Smith v Jones, 2021 ONCA 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 ONCA 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "ONCA",
+              "number": "123"
+            },
+            "court": {
+              "id": "onca"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/bcca",
+      "input": "Smith v Jones, 2021 BCCA 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 BCCA 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "BCCA",
+              "number": "123"
+            },
+            "court": {
+              "id": "bcca"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/fca",
+      "input": "Smith v Jones, 2021 FCA 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 27,
+              "text": "2021 FCA 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "FCA",
+              "number": "123"
+            },
+            "court": {
+              "id": "fca"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/fc",
+      "input": "Smith v Jones, 2021 FC 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 26,
+              "text": "2021 FC 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "FC",
+              "number": "123"
+            },
+            "court": {
+              "id": "fc"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/qcca",
+      "input": "Smith v Jones, 2021 QCCA 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 QCCA 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "QCCA",
+              "number": "123"
+            },
+            "court": {
+              "id": "qcca"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/abkb",
+      "input": "Smith v Jones, 2021 ABKB 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 ABKB 123"
+            },
+            "fields": {
+              "year": "2021",
+              "series": "ABKB",
+              "number": "123"
+            },
+            "court": {
+              "id": "abkb"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/uksc-bracketed-paragraph",
+      "input": "R (Miller) v Prime Minister [2019] UKSC 41 at [50].",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 28,
+              "end": 42,
+              "text": "[2019] UKSC 41"
+            },
+            "fields": {
+              "year": "2019",
+              "series": "UKSC",
+              "number": "41"
+            },
+            "court": {
+              "id": "uksc"
+            },
+            "jurisdiction": "uk",
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "50"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/uksc-2021-5",
+      "input": "Uber BV v Aslam [2021] UKSC 5",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 16,
+              "end": 29,
+              "text": "[2021] UKSC 5"
+            },
+            "shortName": "Uber BV v Aslam",
+            "fields": {
+              "year": "2021",
+              "series": "UKSC",
+              "number": "5"
+            },
+            "court": {
+              "id": "uksc"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/uksc-2019-5",
+      "input": "Cavendish Square Holding BV v Makdessi [2015] UKSC 67; [2019] UKSC 5.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 39,
+              "end": 53,
+              "text": "[2015] UKSC 67"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 55,
+              "end": 68,
+              "text": "[2019] UKSC 5"
+            },
+            "fields": {
+              "year": "2019",
+              "series": "UKSC",
+              "number": "5"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/ewca-civ",
+      "input": "Smith v Jones [2010] EWCA Civ 1234",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 14,
+              "end": 34,
+              "text": "[2010] EWCA Civ 1234"
+            },
+            "fields": {
+              "year": "2010",
+              "number": "1234"
+            },
+            "court": {
+              "id": "ewca-civ"
+            },
+            "jurisdiction": "uk-ew"
+          }
+        ]
+      }
+    },
+    {
+      "name": "neutral/nzsc-and-hca",
+      "input": "Hoskins v Commissioner [2020] NZSC 1; Mabo v Queensland [No 2] [1992] HCA 23.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 23,
+              "end": 36,
+              "text": "[2020] NZSC 1"
+            },
+            "jurisdiction": "nz"
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 63,
+              "end": 76,
+              "text": "[1992] HCA 23"
+            },
+            "court": {
+              "id": "hca"
+            },
+            "jurisdiction": "au"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/scr-year-volume",
+      "input": "R v Jordan, [2016] 1 SCR 631 at 650.",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
       },
-      "shortName": "R v Jordan",
-      "parties": {
-       "plaintiff": "R",
-       "defendant": "Jordan"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 12,
+              "end": 28,
+              "text": "[2016] 1 SCR 631"
+            },
+            "fields": {
+              "year": "2016",
+              "volume": "1",
+              "reporter": "SCR",
+              "reporterCanonical": "SCR",
+              "page": "631"
+            },
+            "jurisdiction": "ca",
+            "pinpoints": [
+              {
+                "kind": "page",
+                "first": "650"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/scr-dotted",
+      "input": "R v Oakes, [1986] 1 S.C.R. 103.",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
       },
-      "fields": {
-       "year": "2016",
-       "series": "SCC",
-       "number": "27"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 11,
+              "end": 30,
+              "text": "[1986] 1 S.C.R. 103"
+            },
+            "fields": {
+              "year": "1986",
+              "volume": "1",
+              "reporter": "S.C.R.",
+              "reporterCanonical": "SCR",
+              "page": "103"
+            },
+            "jurisdiction": "ca"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/scr-no-volume",
+      "input": "Roncarelli v Duplessis, [1959] SCR 121.",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
       },
-      "court": {
-       "id": "scc"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 24,
+              "end": 38,
+              "text": "[1959] SCR 121"
+            },
+            "fields": {
+              "year": "1959",
+              "reporterCanonical": "SCR",
+              "page": "121",
+              "volume": null
+            },
+            "jurisdiction": "ca"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/south-carolina-not-scr",
+      "input": "State v. Smith, 300 S.C. 1, 386 S.E.2d 1 (1989).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 16,
+              "end": 26,
+              "text": "300 S.C. 1"
+            },
+            "fields": {
+              "volume": "300",
+              "reporter": "S.C.",
+              "reporterCanonical": "S.C.",
+              "page": "1",
+              "year": "1989"
+            },
+            "jurisdiction": "us",
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 28,
+              "end": 40,
+              "text": "386 S.E.2d 1"
+            },
+            "fields": {
+              "reporterCanonical": "S.E.2d"
+            },
+            "parallelGroup": 0
+          }
+        ]
       },
-      "jurisdiction": "ca",
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "105",
-        "last": null,
-        "span": {
-         "start": 32,
-         "end": 35,
-         "text": "105"
+      "note": "S.C. (South Carolina Reports) must not be read as S.C.R. Upstream reporters-db entries normalize to national scope 'us' (Juris-M 'us:sc' stays in source metadata)."
+    },
+    {
+      "name": "reporter/scr-vs-sc-same-text",
+      "input": "Reference re Secession of Quebec, [1998] 2 S.C.R. 217 and Doe v. Roe, 123 S.C. 456 (1923).",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "start": 34,
+              "end": 53,
+              "text": "[1998] 2 S.C.R. 217"
+            },
+            "fields": {
+              "reporterCanonical": "SCR"
+            },
+            "jurisdiction": "ca"
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "start": 70,
+              "end": 82,
+              "text": "123 S.C. 456"
+            },
+            "fields": {
+              "reporterCanonical": "S.C.",
+              "year": "1923"
+            },
+            "jurisdiction": "us"
+          }
+        ]
+      },
+      "note": "Upstream reporters-db entries normalize to national scope 'us' (Juris-M 'us:sc' stays in source metadata)."
+    },
+    {
+      "name": "reporter/donoghue-ac",
+      "input": "Donoghue v Stevenson [1932] AC 562 (HL).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 21,
+              "end": 34,
+              "text": "[1932] AC 562"
+            },
+            "shortName": "Donoghue v Stevenson",
+            "parties": {
+              "plaintiff": "Donoghue",
+              "defendant": "Stevenson"
+            },
+            "fields": {
+              "year": "1932",
+              "reporter": "AC",
+              "reporterCanonical": "AC",
+              "page": "562"
+            },
+            "jurisdiction": "uk",
+            "parentheticals": {
+              "$contains": [
+                {
+                  "kind": "court",
+                  "content": "HL"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/ac-pinpoint-page",
+      "input": "Hedley Byrne & Co Ltd v Heller & Partners Ltd [1964] AC 465 at 502.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 46,
+              "end": 59,
+              "text": "[1964] AC 465"
+            },
+            "fields": {
+              "year": "1964",
+              "reporterCanonical": "AC",
+              "page": "465"
+            },
+            "pinpoints": [
+              {
+                "kind": "page",
+                "first": "502"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/qb-volume",
+      "input": "Carlill v Carbolic Smoke Ball Co [1893] 1 QB 256 (CA).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 33,
+              "end": 48,
+              "text": "[1893] 1 QB 256"
+            },
+            "fields": {
+              "year": "1893",
+              "volume": "1",
+              "reporterCanonical": "QB",
+              "page": "256"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "reporter/clr-round-year",
+      "input": "Mabo v Queensland (No 2) (1992) 175 CLR 1.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 25,
+              "end": 41,
+              "text": "(1992) 175 CLR 1"
+            },
+            "fields": {
+              "year": "1992",
+              "volume": "175",
+              "reporterCanonical": "CLR",
+              "page": "1"
+            },
+            "jurisdiction": "au"
+          }
+        ]
+      },
+      "note": "CLR is shared by Australian, Canadian and US reporters. This Australian example supplies its jurisdiction instead of asking the engine to guess from an ambiguous abbreviation; the original expected captures are unchanged.",
+      "options": {
+        "jurisdictionPriority": [
+          "au"
+        ]
+      }
+    },
+    {
+      "name": "parallel/scr-dlr",
+      "input": "Hill v Church of Scientology of Toronto, [1995] 2 SCR 1130, 126 DLR (4th) 129.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "start": 41,
+              "end": 58,
+              "text": "[1995] 2 SCR 1130"
+            },
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "start": 60,
+              "end": 77,
+              "text": "126 DLR (4th) 129"
+            },
+            "fields": {
+              "volume": "126",
+              "reporter": "DLR (4th)",
+              "reporterCanonical": "DLR (4th)",
+              "page": "129"
+            },
+            "parallelGroup": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "parallel/neutral-and-scr",
+      "input": "R v Jordan, 2016 SCC 27, [2016] 1 SCR 631.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "span": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 SCC 27"
+            },
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "span": {
+              "start": 25,
+              "end": 41,
+              "text": "[2016] 1 SCR 631"
+            },
+            "parallelGroup": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "parallel/three-way-with-pinpoint",
+      "input": "R v Grant, 2009 SCC 32, [2009] 2 SCR 353, 309 DLR (4th) 1 at para 71.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 11,
+              "end": 22,
+              "text": "2009 SCC 32"
+            },
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "span": {
+              "start": 24,
+              "end": 40,
+              "text": "[2009] 2 SCR 353"
+            },
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "span": {
+              "start": 42,
+              "end": 57,
+              "text": "309 DLR (4th) 1"
+            },
+            "parallelGroup": 0,
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "71"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "parallel/semicolon-separates-groups",
+      "input": "R v Jordan, 2016 SCC 27; R v Cody, 2017 SCC 31.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 SCC 27"
+            },
+            "parallelGroup": null
+          },
+          {
+            "form": "full",
+            "span": {
+              "start": 35,
+              "end": 46,
+              "text": "2017 SCC 31"
+            },
+            "parallelGroup": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "canlii/with-court",
+      "input": "Smith v Jones, 2004 CanLII 12345 (ON CA).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "can_lii",
+            "span": {
+              "start": 15,
+              "end": 32,
+              "text": "2004 CanLII 12345"
+            },
+            "fields": {
+              "year": "2004",
+              "number": "12345"
+            },
+            "court": {
+              "id": "onca"
+            },
+            "parentheticals": {
+              "$contains": [
+                {
+                  "kind": "court",
+                  "content": "ON CA"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "canlii/parallel-with-scr",
+      "input": "Doe v Roe, 1999 CanLII 3717 (SCC), [1999] 2 SCR 817.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "format": "can_lii",
+            "span": {
+              "start": 11,
+              "end": 27,
+              "text": "1999 CanLII 3717"
+            },
+            "court": {
+              "id": "scc"
+            },
+            "parallelGroup": 0
+          },
+          {
+            "form": "full",
+            "format": "reporter",
+            "span": {
+              "start": 35,
+              "end": 51,
+              "text": "[1999] 2 SCR 817"
+            },
+            "parallelGroup": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "database/qj-and-carswell",
+      "input": "Smith v Jones, [2019] OJ No 45 (QL) and 2019 CarswellOnt 123.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "database",
+            "span": {
+              "start": 15,
+              "end": 30,
+              "text": "[2019] OJ No 45"
+            },
+            "parentheticals": {
+              "$contains": [
+                {
+                  "kind": "source",
+                  "content": "QL"
+                }
+              ]
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "database",
+            "span": {
+              "start": 40,
+              "end": 60,
+              "text": "2019 CarswellOnt 123"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "statute/rsc-with-section",
+      "input": "Criminal Code, RSC 1985, c C-46, s 11(b).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "format": "statute_volume",
+            "span": {
+              "start": 15,
+              "end": 31,
+              "text": "RSC 1985, c C-46"
+            },
+            "shortName": "Criminal Code",
+            "fields": {
+              "series": "RSC",
+              "year": "1985",
+              "chapter": "C-46"
+            },
+            "jurisdiction": "ca",
+            "language": null,
+            "pinpoints": [
+              {
+                "kind": "section",
+                "first": "11(b)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "statute/lrc-french",
+      "input": "Code criminel, LRC 1985, c C-46, art 11b).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "format": "statute_volume",
+            "span": {
+              "start": 15,
+              "end": 31,
+              "text": "LRC 1985, c C-46"
+            },
+            "fields": {
+              "series": "LRC",
+              "year": "1985",
+              "chapter": "C-46"
+            },
+            "jurisdiction": "ca",
+            "language": "fr"
+          }
+        ]
+      }
+    },
+    {
+      "name": "statute/so-schedule",
+      "input": "Personal Health Information Protection Act, 2004, SO 2004, c 3, Sched A, s 4.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "format": "statute_volume",
+            "span": {
+              "start": 50,
+              "end": 71,
+              "text": "SO 2004, c 3, Sched A"
+            },
+            "fields": {
+              "series": "SO",
+              "year": "2004",
+              "chapter": "3",
+              "schedule": "A"
+            },
+            "jurisdiction": "ca-on"
+          }
+        ]
+      }
+    },
+    {
+      "name": "statute/rlrq-french",
+      "input": "Charte de la langue française, RLRQ c C-11, art 1.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "start": 31,
+              "end": 42,
+              "text": "RLRQ c C-11"
+            },
+            "fields": {
+              "series": "RLRQ",
+              "chapter": "C-11"
+            },
+            "jurisdiction": "ca-qc",
+            "language": "fr",
+            "pinpoints": [
+              {
+                "kind": "article",
+                "first": "1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "regulation/sor",
+      "input": "Canadian Aviation Regulations, SOR/96-433, s 602.01.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "regulation",
+            "format": "regulation_series",
+            "span": {
+              "start": 31,
+              "end": 41,
+              "text": "SOR/96-433"
+            },
+            "fields": {
+              "series": "SOR"
+            },
+            "jurisdiction": "ca",
+            "pinpoints": [
+              {
+                "kind": "section",
+                "first": "602.01"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "regulation/dors-french",
+      "input": "Règlement de l'aviation canadien, DORS/96-433.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "regulation",
+            "format": "regulation_series",
+            "span": {
+              "start": 34,
+              "end": 45,
+              "text": "DORS/96-433"
+            },
+            "fields": {
+              "series": "DORS"
+            },
+            "language": "fr"
+          }
+        ]
+      }
+    },
+    {
+      "name": "regulation/ontario",
+      "input": "General, O Reg 191/11, s 3; RRO 1990, Reg 194, r 20.05.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "regulation",
+            "span": {
+              "start": 9,
+              "end": 21,
+              "text": "O Reg 191/11"
+            },
+            "fields": {
+              "series": "O Reg"
+            },
+            "jurisdiction": "ca-on"
+          },
+          {
+            "form": "full",
+            "authority": "regulation",
+            "span": {
+              "start": 28,
+              "end": 45,
+              "text": "RRO 1990, Reg 194"
+            },
+            "jurisdiction": "ca-on"
+          }
+        ]
+      }
+    },
+    {
+      "name": "statute/charter",
+      "input": "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11.",
+      "status": "pass",
+      "expect": {
+        "citations": {
+          "$contains": [
+            {
+              "form": "full",
+              "authority": "constitution"
+            }
+          ]
         }
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/csc-french",
-   "input": "R c Jordan, 2016 CSC 27, au para 105.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 12,
-       "end": 23,
-       "text": "2016 CSC 27"
-      },
-      "fields": {
-       "year": "2016",
-       "series": "CSC",
-       "number": "27"
-      },
-      "court": {
-       "id": "scc"
-      },
-      "jurisdiction": "ca",
-      "language": "fr",
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "105"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/scc-long-style",
-   "input": "Canada (Minister of Citizenship and Immigration) v Vavilov, 2019 SCC 65.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 60,
-       "end": 71,
-       "text": "2019 SCC 65"
-      },
-      "shortName": "Canada (Minister of Citizenship and Immigration) v Vavilov",
-      "fields": {
-       "year": "2019",
-       "number": "65"
-      },
-      "court": {
-       "id": "scc"
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/onca",
-   "input": "Smith v Jones, 2021 ONCA 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 28,
-       "text": "2021 ONCA 123"
-      },
-      "fields": {
-       "year": "2021",
-       "series": "ONCA",
-       "number": "123"
-      },
-      "court": {
-       "id": "onca"
+    },
+    {
+      "name": "ref/ibid-paragraph",
+      "input": "R v Jordan, 2016 SCC 27 at para 5. Ibid at para 7.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 SCC 27"
+            }
+          },
+          {
+            "form": "ibid",
+            "span": {
+              "start": 35,
+              "end": 39,
+              "text": "Ibid"
+            },
+            "antecedent": 0,
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "7"
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/bcca",
-   "input": "Smith v Jones, 2021 BCCA 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 28,
-       "text": "2021 BCCA 123"
-      },
-      "fields": {
-       "year": "2021",
-       "series": "BCCA",
-       "number": "123"
-      },
-      "court": {
-       "id": "bcca"
+    },
+    {
+      "name": "ref/ibid-follows-latest",
+      "input": "R v Jordan, 2016 SCC 27. Ibid. R v Cody, 2017 SCC 31. Ibid at para 3.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": 2
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/fca",
-   "input": "Smith v Jones, 2021 FCA 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 27,
-       "text": "2021 FCA 123"
+    },
+    {
+      "name": "ref/supra-note",
+      "input": "1 R v Jordan, 2016 SCC 27.\n2 See generally the literature.\n3 Jordan, supra note 1 at para 5.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 26
+          },
+          {
+            "number": 2,
+            "start": 27,
+            "end": 58
+          },
+          {
+            "number": 3,
+            "start": 59,
+            "end": 92
+          }
+        ]
       },
-      "fields": {
-       "year": "2021",
-       "series": "FCA",
-       "number": "123"
-      },
-      "court": {
-       "id": "fca"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 14,
+              "end": 25,
+              "text": "2016 SCC 27"
+            }
+          },
+          {
+            "form": "supra",
+            "fields": {
+              "note": 1
+            },
+            "antecedent": 0,
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "5"
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/fc",
-   "input": "Smith v Jones, 2021 FC 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 26,
-       "text": "2021 FC 123"
+    },
+    {
+      "name": "ref/above-n-aglc",
+      "input": "1 Mabo v Queensland (No 2) (1992) 175 CLR 1.\n2 Ibid.\n3 Mabo, above n 1, 42.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 44
+          },
+          {
+            "number": 2,
+            "start": 45,
+            "end": 52
+          },
+          {
+            "number": 3,
+            "start": 53,
+            "end": 75
+          }
+        ]
       },
-      "fields": {
-       "year": "2021",
-       "series": "FC",
-       "number": "123"
-      },
-      "court": {
-       "id": "fc"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          },
+          {
+            "form": "supra",
+            "fields": {
+              "note": 1
+            },
+            "antecedent": 0
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/qcca",
-   "input": "Smith v Jones, 2021 QCCA 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 28,
-       "text": "2021 QCCA 123"
+    },
+    {
+      "name": "ref/oscola-n",
+      "input": "1 Donoghue v Stevenson [1932] AC 562 (HL).\n2 Something else.\n3 Donoghue (n 1) 580.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 42
+          },
+          {
+            "number": 2,
+            "start": 43,
+            "end": 60
+          },
+          {
+            "number": 3,
+            "start": 61,
+            "end": 82
+          }
+        ]
       },
-      "fields": {
-       "year": "2021",
-       "series": "QCCA",
-       "number": "123"
-      },
-      "court": {
-       "id": "qcca"
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 23,
+              "end": 36,
+              "text": "[1932] AC 562"
+            }
+          },
+          {
+            "form": "supra",
+            "fields": {
+              "note": 1
+            },
+            "antecedent": 0,
+            "pinpoints": [
+              {
+                "kind": "page",
+                "first": "580"
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/abkb",
-   "input": "Smith v Jones, 2021 ABKB 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 15,
-       "end": 28,
-       "text": "2021 ABKB 123"
+    },
+    {
+      "name": "ref/explicit-short-name-reference",
+      "input": "R v Jordan, 2016 SCC 27 [Jordan]. Later, in Jordan at para 5, the Court held.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "explicitShortName": "Jordan",
+            "shortName": "R v Jordan"
+          },
+          {
+            "form": "reference",
+            "antecedent": 0,
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "5"
+              }
+            ]
+          }
+        ]
       },
-      "fields": {
-       "year": "2021",
-       "series": "ABKB",
-       "number": "123"
-      },
-      "court": {
-       "id": "abkb"
+      "note": "shortName preserves the observed style of cause while explicitShortName captures '[Jordan]' and format::short_label prefers explicitShortName."
+    },
+    {
+      "name": "pinpoint/paragraph-range",
+      "input": "R v Jordan, 2016 SCC 27 at paras 62-64.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "62",
+                "last": "64"
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/uksc-bracketed-paragraph",
-   "input": "R (Miller) v Prime Minister [2019] UKSC 41 at [50].",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 28,
-       "end": 42,
-       "text": "[2019] UKSC 41"
-      },
-      "fields": {
-       "year": "2019",
-       "series": "UKSC",
-       "number": "41"
-      },
-      "court": {
-       "id": "uksc"
-      },
-      "jurisdiction": "uk",
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "50"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/uksc-2021-5",
-   "input": "Uber BV v Aslam [2021] UKSC 5",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 16,
-       "end": 29,
-       "text": "[2021] UKSC 5"
-      },
-      "shortName": "Uber BV v Aslam",
-      "fields": {
-       "year": "2021",
-       "series": "UKSC",
-       "number": "5"
-      },
-      "court": {
-       "id": "uksc"
+    },
+    {
+      "name": "pinpoint/paragraph-list",
+      "input": "R v Jordan, 2016 SCC 27 at paras 20, 23 and 25.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "20"
+              },
+              {
+                "kind": "paragraph",
+                "first": "23"
+              },
+              {
+                "kind": "paragraph",
+                "first": "25"
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/uksc-2019-5",
-   "input": "Cavendish Square Holding BV v Makdessi [2015] UKSC 67; [2019] UKSC 5.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 39,
-       "end": 53,
-       "text": "[2015] UKSC 67"
+    },
+    {
+      "name": "pinpoint/subsection-range",
+      "input": "Criminal Code, RSC 1985, c C-46, ss 7(2)-(4).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "pinpoints": [
+              {
+                "kind": "section",
+                "first": "7(2)",
+                "last": "7(4)"
+              }
+            ]
+          }
+        ]
       }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 55,
-       "end": 68,
-       "text": "[2019] UKSC 5"
-      },
-      "fields": {
-       "year": "2019",
-       "series": "UKSC",
-       "number": "5"
+    },
+    {
+      "name": "pinpoint/page-range-and-footnote",
+      "input": "R v Oakes, [1986] 1 SCR 103 at 138-39, n 12.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "pinpoints": {
+              "$contains": [
+                {
+                  "kind": "page",
+                  "first": "138",
+                  "last": "139"
+                },
+                {
+                  "kind": "footnote",
+                  "first": "12"
+                }
+              ]
+            }
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/ewca-civ",
-   "input": "Smith v Jones [2010] EWCA Civ 1234",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 14,
-       "end": 34,
-       "text": "[2010] EWCA Civ 1234"
+    },
+    {
+      "name": "history/leave-refused",
+      "input": "R v Smith (1999), 45 OR (3d) 123 (CA), leave to appeal to SCC refused, [2000] 1 SCR xiv.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 10,
+              "end": 32,
+              "text": "(1999), 45 OR (3d) 123"
+            },
+            "history": [
+              {
+                "relation": "leave_refused",
+                "target": 1
+              }
+            ]
+          },
+          {
+            "form": "full",
+            "span": {
+              "start": 71,
+              "end": 87,
+              "text": "[2000] 1 SCR xiv"
+            }
+          }
+        ]
       },
-      "fields": {
-       "year": "2010",
-       "number": "1234"
-      },
-      "court": {
-       "id": "ewca-civ"
-      },
-      "jurisdiction": "uk-ew"
-     }
-    ]
-   }
-  },
-  {
-   "name": "neutral/nzsc-and-hca",
-   "input": "Hoskins v Commissioner [2020] NZSC 1; Mabo v Queensland [No 2] [1992] HCA 23.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 23,
-       "end": 36,
-       "text": "[2020] NZSC 1"
-      },
-      "jurisdiction": "nz"
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 63,
-       "end": 76,
-       "text": "[1992] HCA 23"
-      },
-      "court": {
-       "id": "hca"
-      },
-      "jurisdiction": "au"
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/scr-year-volume",
-   "input": "R v Jordan, [2016] 1 SCR 631 at 650.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 12,
-       "end": 28,
-       "text": "[2016] 1 SCR 631"
-      },
-      "fields": {
-       "year": "2016",
-       "volume": "1",
-       "reporter": "SCR",
-       "reporterCanonical": "SCR",
-       "page": "631"
-      },
-      "jurisdiction": "ca",
-      "pinpoints": [
-       {
-        "kind": "page",
-        "first": "650"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/scr-dotted",
-   "input": "R v Oakes, [1986] 1 S.C.R. 103.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 11,
-       "end": 30,
-       "text": "[1986] 1 S.C.R. 103"
-      },
-      "fields": {
-       "year": "1986",
-       "volume": "1",
-       "reporter": "S.C.R.",
-       "reporterCanonical": "SCR",
-       "page": "103"
-      },
-      "jurisdiction": "ca"
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/scr-no-volume",
-   "input": "Roncarelli v Duplessis, [1959] SCR 121.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 24,
-       "end": 38,
-       "text": "[1959] SCR 121"
-      },
-      "fields": {
-       "year": "1959",
-       "reporterCanonical": "SCR",
-       "page": "121",
-       "volume": null
-      },
-      "jurisdiction": "ca"
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/south-carolina-not-scr",
-   "input": "State v. Smith, 300 S.C. 1, 386 S.E.2d 1 (1989).",
-   "status": "pending",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 16,
-       "end": 26,
-       "text": "300 S.C. 1"
-      },
-      "fields": {
-       "volume": "300",
-       "reporter": "S.C.",
-       "reporterCanonical": "S.C.",
-       "page": "1",
-       "year": "1989"
-      },
-      "jurisdiction": "us-sc",
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 28,
-       "end": 40,
-       "text": "386 S.E.2d 1"
-      },
-      "fields": {
-       "reporterCanonical": "S.E.2d"
-      },
-      "parallelGroup": 0
-     }
-    ]
-   },
-   "note": "S.C. (South Carolina Reports) must not be read as S.C.R.; the [year] volume shape decides."
-  },
-  {
-   "name": "reporter/scr-vs-sc-same-text",
-   "input": "Reference re Secession of Quebec, [1998] 2 S.C.R. 217 and Doe v. Roe, 123 S.C. 456 (1923).",
-   "status": "pending",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "span": {
-       "start": 34,
-       "end": 53,
-       "text": "[1998] 2 S.C.R. 217"
-      },
-      "fields": {
-       "reporterCanonical": "SCR"
-      },
-      "jurisdiction": "ca"
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "span": {
-       "start": 70,
-       "end": 82,
-       "text": "123 S.C. 456"
-      },
-      "fields": {
-       "reporterCanonical": "S.C.",
-       "year": "1923"
-      },
-      "jurisdiction": "us-sc"
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/donoghue-ac",
-   "input": "Donoghue v Stevenson [1932] AC 562 (HL).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 21,
-       "end": 34,
-       "text": "[1932] AC 562"
-      },
-      "shortName": "Donoghue v Stevenson",
-      "parties": {
-       "plaintiff": "Donoghue",
-       "defendant": "Stevenson"
-      },
-      "fields": {
-       "year": "1932",
-       "reporter": "AC",
-       "reporterCanonical": "AC",
-       "page": "562"
-      },
-      "jurisdiction": "uk",
-      "parentheticals": {
-       "$contains": [
-        {
-         "kind": "court",
-         "content": "HL"
+      "note": "Matches reporter/clr-round-year: leading (year) prefix is part of the citation core span for Commonwealth year-prefixed reporters."
+    },
+    {
+      "name": "history/affirmed",
+      "input": "Smith v Jones, 2015 ONCA 100, aff'd 2016 SCC 27.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "start": 15,
+              "end": 28,
+              "text": "2015 ONCA 100"
+            },
+            "history": [
+              {
+                "relation": "affirmed",
+                "target": 1
+              }
+            ],
+            "parallelGroup": null
+          },
+          {
+            "form": "full",
+            "span": {
+              "start": 36,
+              "end": 47,
+              "text": "2016 SCC 27"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "signal/see-also",
+      "input": "See also R v Jordan, 2016 SCC 27.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "signal": {
+              "start": 0,
+              "end": 8
+            },
+            "shortName": "R v Jordan"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secondary/journal-mcgill",
+      "input": "Kent Roach, “Wrongful Convictions” (2010) 56:3 McGill LJ 1 at 5.",
+      "status": "pass",
+      "expect": {
+        "citations": {
+          "$contains": [
+            {
+              "form": "full",
+              "authority": "journal",
+              "fields": {
+                "volume": "56",
+                "page": "1"
+              }
+            }
+          ]
         }
-       ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/ac-pinpoint-page",
-   "input": "Hedley Byrne & Co Ltd v Heller & Partners Ltd [1964] AC 465 at 502.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 46,
-       "end": 59,
-       "text": "[1964] AC 465"
-      },
-      "fields": {
-       "year": "1964",
-       "reporterCanonical": "AC",
-       "page": "465"
-      },
-      "pinpoints": [
-       {
-        "kind": "page",
-        "first": "502"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/qb-volume",
-   "input": "Carlill v Carbolic Smoke Ball Co [1893] 1 QB 256 (CA).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 33,
-       "end": 48,
-       "text": "[1893] 1 QB 256"
-      },
-      "fields": {
-       "year": "1893",
-       "volume": "1",
-       "reporterCanonical": "QB",
-       "page": "256"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "name": "reporter/clr-round-year",
-   "input": "Mabo v Queensland (No 2) (1992) 175 CLR 1.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 25,
-       "end": 41,
-       "text": "(1992) 175 CLR 1"
-      },
-      "fields": {
-       "year": "1992",
-       "volume": "175",
-       "reporterCanonical": "CLR",
-       "page": "1"
-      },
-      "jurisdiction": "au"
-     }
-    ]
-   },
-   "note": "CLR is shared by Australian, Canadian and US reporters. This Australian example supplies its jurisdiction instead of asking the engine to guess from an ambiguous abbreviation; the original expected captures are unchanged.",
-   "options": {
-    "jurisdictionPriority": [
-     "au"
-    ]
-   }
-  },
-  {
-   "name": "parallel/scr-dlr",
-   "input": "Hill v Church of Scientology of Toronto, [1995] 2 SCR 1130, 126 DLR (4th) 129.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "span": {
-       "start": 41,
-       "end": 58,
-       "text": "[1995] 2 SCR 1130"
-      },
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "span": {
-       "start": 60,
-       "end": 77,
-       "text": "126 DLR (4th) 129"
-      },
-      "fields": {
-       "volume": "126",
-       "reporter": "DLR (4th)",
-       "reporterCanonical": "DLR (4th)",
-       "page": "129"
-      },
-      "parallelGroup": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "parallel/neutral-and-scr",
-   "input": "R v Jordan, 2016 SCC 27, [2016] 1 SCR 631.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "span": {
-       "start": 12,
-       "end": 23,
-       "text": "2016 SCC 27"
-      },
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "span": {
-       "start": 25,
-       "end": 41,
-       "text": "[2016] 1 SCR 631"
-      },
-      "parallelGroup": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "parallel/three-way-with-pinpoint",
-   "input": "R v Grant, 2009 SCC 32, [2009] 2 SCR 353, 309 DLR (4th) 1 at para 71.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 11,
-       "end": 22,
-       "text": "2009 SCC 32"
-      },
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "span": {
-       "start": 24,
-       "end": 40,
-       "text": "[2009] 2 SCR 353"
-      },
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "span": {
-       "start": 42,
-       "end": 57,
-       "text": "309 DLR (4th) 1"
-      },
-      "parallelGroup": 0,
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "71"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "parallel/semicolon-separates-groups",
-   "input": "R v Jordan, 2016 SCC 27; R v Cody, 2017 SCC 31.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 12,
-       "end": 23,
-       "text": "2016 SCC 27"
-      },
-      "parallelGroup": null
-     },
-     {
-      "form": "full",
-      "span": {
-       "start": 35,
-       "end": 46,
-       "text": "2017 SCC 31"
-      },
-      "parallelGroup": null
-     }
-    ]
-   }
-  },
-  {
-   "name": "canlii/with-court",
-   "input": "Smith v Jones, 2004 CanLII 12345 (ON CA).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "can_lii",
-      "span": {
-       "start": 15,
-       "end": 32,
-       "text": "2004 CanLII 12345"
-      },
-      "fields": {
-       "year": "2004",
-       "number": "12345"
-      },
-      "court": {
-       "id": "onca"
-      },
-      "parentheticals": {
-       "$contains": [
-        {
-         "kind": "court",
-         "content": "ON CA"
+    },
+    {
+      "name": "secondary/book",
+      "input": "Peter W Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 36-12.",
+      "status": "pass",
+      "expect": {
+        "citations": {
+          "$contains": [
+            {
+              "form": "full",
+              "authority": "book",
+              "fields": {
+                "edition": "5th",
+                "place": "Toronto",
+                "publisher": "Carswell",
+                "year": "2007"
+              }
+            }
+          ]
         }
-       ]
+      },
+      "note": "Preserves ordinal edition text ('5th'), matching citations.json book vectors and non-numeric editions ('rev', 'new')."
+    },
+    {
+      "name": "offsets/byte",
+      "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
+      "options": {
+        "offsetUnit": "byte"
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "span": {
+              "start": 28,
+              "end": 39,
+              "text": "2016 CSC 27"
+            },
+            "pinpoints": [
+              {
+                "first": "5",
+                "span": {
+                  "start": 49,
+                  "end": 50,
+                  "text": "5"
+                }
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "canlii/parallel-with-scr",
-   "input": "Doe v Roe, 1999 CanLII 3717 (SCC), [1999] 2 SCR 817.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "format": "can_lii",
-      "span": {
-       "start": 11,
-       "end": 27,
-       "text": "1999 CanLII 3717"
+    },
+    {
+      "name": "offsets/char",
+      "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
+      "options": {
+        "offsetUnit": "char"
       },
-      "court": {
-       "id": "scc"
-      },
-      "parallelGroup": 0
-     },
-     {
-      "form": "full",
-      "format": "reporter",
-      "span": {
-       "start": 35,
-       "end": 51,
-       "text": "[1999] 2 SCR 817"
-      },
-      "parallelGroup": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "database/qj-and-carswell",
-   "input": "Smith v Jones, [2019] OJ No 45 (QL) and 2019 CarswellOnt 123.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "database",
-      "span": {
-       "start": 15,
-       "end": 30,
-       "text": "[2019] OJ No 45"
-      },
-      "parentheticals": {
-       "$contains": [
-        {
-         "kind": "source",
-         "content": "QL"
-        }
-       ]
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "span": {
+              "start": 22,
+              "end": 33,
+              "text": "2016 CSC 27"
+            },
+            "pinpoints": [
+              {
+                "first": "5",
+                "span": {
+                  "start": 43,
+                  "end": 44,
+                  "text": "5"
+                }
+              }
+            ]
+          }
+        ]
       }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "database",
-      "span": {
-       "start": 40,
-       "end": 60,
-       "text": "2019 CarswellOnt 123"
+    },
+    {
+      "name": "offsets/utf16",
+      "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
+      "options": {
+        "offsetUnit": "utf16"
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "span": {
+              "start": 23,
+              "end": 34,
+              "text": "2016 CSC 27"
+            },
+            "pinpoints": [
+              {
+                "first": "5",
+                "span": {
+                  "start": 44,
+                  "end": 45,
+                  "text": "5"
+                }
+              }
+            ]
+          }
+        ]
       }
-     }
-    ]
-   }
-  },
-  {
-   "name": "statute/rsc-with-section",
-   "input": "Criminal Code, RSC 1985, c C-46, s 11(b).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "statute",
-      "format": "statute_volume",
-      "span": {
-       "start": 15,
-       "end": 31,
-       "text": "RSC 1985, c C-46"
-      },
-      "shortName": "Criminal Code",
-      "fields": {
-       "series": "RSC",
-       "year": "1985",
-       "chapter": "C-46"
-      },
-      "jurisdiction": "ca",
-      "language": null,
-      "pinpoints": [
-       {
-        "kind": "section",
-        "first": "11(b)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "statute/lrc-french",
-   "input": "Code criminel, LRC 1985, c C-46, art 11b).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "statute",
-      "format": "statute_volume",
-      "span": {
-       "start": 15,
-       "end": 31,
-       "text": "LRC 1985, c C-46"
-      },
-      "fields": {
-       "series": "LRC",
-       "year": "1985",
-       "chapter": "C-46"
-      },
-      "jurisdiction": "ca",
-      "language": "fr"
-     }
-    ]
-   }
-  },
-  {
-   "name": "statute/so-schedule",
-   "input": "Personal Health Information Protection Act, 2004, SO 2004, c 3, Sched A, s 4.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "statute",
-      "format": "statute_volume",
-      "span": {
-       "start": 50,
-       "end": 71,
-       "text": "SO 2004, c 3, Sched A"
-      },
-      "fields": {
-       "series": "SO",
-       "year": "2004",
-       "chapter": "3",
-       "schedule": "A"
-      },
-      "jurisdiction": "ca-on"
-     }
-    ]
-   }
-  },
-  {
-   "name": "statute/rlrq-french",
-   "input": "Charte de la langue française, RLRQ c C-11, art 1.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "statute",
-      "span": {
-       "start": 31,
-       "end": 42,
-       "text": "RLRQ c C-11"
-      },
-      "fields": {
-       "series": "RLRQ",
-       "chapter": "C-11"
-      },
-      "jurisdiction": "ca-qc",
-      "language": "fr",
-      "pinpoints": [
-       {
-        "kind": "article",
-        "first": "1"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "regulation/sor",
-   "input": "Canadian Aviation Regulations, SOR/96-433, s 602.01.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "regulation",
-      "format": "regulation_series",
-      "span": {
-       "start": 31,
-       "end": 41,
-       "text": "SOR/96-433"
-      },
-      "fields": {
-       "series": "SOR"
-      },
-      "jurisdiction": "ca",
-      "pinpoints": [
-       {
-        "kind": "section",
-        "first": "602.01"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "regulation/dors-french",
-   "input": "Règlement de l'aviation canadien, DORS/96-433.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "regulation",
-      "format": "regulation_series",
-      "span": {
-       "start": 34,
-       "end": 45,
-       "text": "DORS/96-433"
-      },
-      "fields": {
-       "series": "DORS"
-      },
-      "language": "fr"
-     }
-    ]
-   }
-  },
-  {
-   "name": "regulation/ontario",
-   "input": "General, O Reg 191/11, s 3; RRO 1990, Reg 194, r 20.05.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "regulation",
-      "span": {
-       "start": 9,
-       "end": 21,
-       "text": "O Reg 191/11"
-      },
-      "fields": {
-       "series": "O Reg"
-      },
-      "jurisdiction": "ca-on"
-     },
-     {
-      "form": "full",
-      "authority": "regulation",
-      "span": {
-       "start": 28,
-       "end": 45,
-       "text": "RRO 1990, Reg 194"
-      },
-      "jurisdiction": "ca-on"
-     }
-    ]
-   }
-  },
-  {
-   "name": "statute/charter",
-   "input": "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11.",
-   "status": "pass",
-   "expect": {
-    "citations": {
-     "$contains": [
-      {
-       "form": "full",
-       "authority": "constitution"
+    },
+    {
+      "name": "negative/no-citations",
+      "input": "Aucune citation ici. No citation here.",
+      "status": "pass",
+      "expect": {
+        "citations": []
       }
-     ]
+    },
+    {
+      "name": "negative/numbers-are-not-citations",
+      "input": "In 1985 the Court sat for 27 days; 2016 was a good year.",
+      "status": "pass",
+      "expect": {
+        "citations": []
+      }
+    },
+    {
+      "name": "supra/same-name-distinct-targets",
+      "input": "R v Smith, 2020 SCC 1; R v Smith, 2020 SCC 2.\n\nR v Smith, supra note 1 at para 4.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 45
+          },
+          {
+            "number": 2,
+            "start": 47,
+            "end": 81
+          }
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": null
+          }
+        ]
+      },
+      "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
+    },
+    {
+      "name": "supra/repeated-same-target",
+      "input": "R v Smith, 2020 SCC 1; R v Smith, 2020 SCC 1.\n\nR v Smith, supra note 1 at para 4.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 45
+          },
+          {
+            "number": 2,
+            "start": 47,
+            "end": 81
+          }
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": 0
+          }
+        ]
+      },
+      "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
+    },
+    {
+      "name": "supra/unique-name-in-shared-note",
+      "input": "R v Smith, 2020 SCC 1; R v Jones, 2020 SCC 2.\n\nR v Jones, supra note 1 at para 4.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 45
+          },
+          {
+            "number": 2,
+            "start": 47,
+            "end": 81
+          }
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": 1
+          }
+        ]
+      },
+      "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
+    },
+    {
+      "name": "supra/explicit-definition-disambiguates-shared-name",
+      "input": "R v Smith, 2020 SCC 1 [Smith]; R v Smith, 2020 SCC 2 [Other].\n\nSmith, supra note 1.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 61
+          },
+          {
+            "number": 2,
+            "start": 63,
+            "end": 83
+          }
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full"
+          },
+          {
+            "form": "supra",
+            "antecedent": 0
+          }
+        ]
+      },
+      "note": "The explicit short name identifies one source even when another source in the same note repeats its name."
+    },
+    {
+      "name": "style/floor-after-reference-pinpoint",
+      "input": "Campbell, supra note 122 at para 43. R v Lukacs, 2021 BCSC 1769 cites Smith, ibid at 4 and Jones v Brown, 2020 SCC 1.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "supra",
+            "fullSpan": {
+              "start": 0,
+              "end": 35,
+              "text": "Campbell, supra note 122 at para 43"
+            }
+          },
+          {
+            "form": "full",
+            "style": {
+              "start": 37,
+              "end": 47,
+              "text": "R v Lukacs"
+            },
+            "fullSpan": {
+              "start": 37,
+              "end": 63,
+              "text": "R v Lukacs, 2021 BCSC 1769"
+            }
+          },
+          {
+            "form": "ibid",
+            "fullSpan": {
+              "start": 77,
+              "end": 86,
+              "text": "ibid at 4"
+            }
+          },
+          {
+            "form": "full",
+            "style": {
+              "start": 91,
+              "end": 104,
+              "text": "Jones v Brown"
+            },
+            "fullSpan": {
+              "start": 91,
+              "end": 116,
+              "text": "Jones v Brown, 2020 SCC 1"
+            }
+          }
+        ]
+      },
+      "note": "A case name never reaches back into the pinpoint of a preceding supra or ibid reference."
+    },
+    {
+      "name": "extent/date-follows-parallels-only",
+      "input": "R v Stone, [1999] 2 S.C.R. 290, at para 162. The criteria followed. R v Fontaine, [2004] 1 S.C.R. 702, 2004 SCC 27. See Roe v. Wade, 410 U.S. 113, 153, 93 S. Ct. 705 (1973).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 0,
+              "end": 43,
+              "text": "R v Stone, [1999] 2 S.C.R. 290, at para 162"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 68,
+              "end": 101,
+              "text": "R v Fontaine, [2004] 1 S.C.R. 702"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 103,
+              "end": 114,
+              "text": "2004 SCC 27"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 120,
+              "end": 172,
+              "text": "Roe v. Wade, 410 U.S. 113, 153, 93 S. Ct. 705 (1973)"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 152,
+              "end": 172,
+              "text": "93 S. Ct. 705 (1973)"
+            }
+          }
+        ]
+      },
+      "note": "A full case's trailing court or date may follow its parallel citations, never a later citation with other text in between: the next case's bracketed year is not this case's date."
+    },
+    {
+      "name": "extent/sentence-period-outside-citation",
+      "input": "R v Tanaka, 2030 SCC 4 [Tanaka]. Fisheries Act, RSC 1985, c F-14, s 35 [Act]. Tanaka, supra note 2. Ibid at 6 [emphasis added]. Ibid.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 0,
+              "end": 31,
+              "text": "R v Tanaka, 2030 SCC 4 [Tanaka]"
+            },
+            "style": {
+              "start": 0,
+              "end": 10,
+              "text": "R v Tanaka"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 33,
+              "end": 76,
+              "text": "Fisheries Act, RSC 1985, c F-14, s 35 [Act]"
+            },
+            "style": {
+              "start": 33,
+              "end": 46,
+              "text": "Fisheries Act"
+            }
+          },
+          {
+            "form": "supra",
+            "fullSpan": {
+              "start": 78,
+              "end": 98,
+              "text": "Tanaka, supra note 2"
+            },
+            "style": {
+              "start": 78,
+              "end": 84,
+              "text": "Tanaka"
+            }
+          },
+          {
+            "form": "ibid",
+            "fullSpan": {
+              "start": 100,
+              "end": 126,
+              "text": "Ibid at 6 [emphasis added]"
+            }
+          },
+          {
+            "form": "ibid",
+            "fullSpan": {
+              "start": 128,
+              "end": 133,
+              "text": "Ibid."
+            }
+          }
+        ]
+      },
+      "note": "The sentence period after a short-form bracket, a supra note number or an editorial bracket ends the sentence and stays outside the citation; the abbreviation period of Ibid. stays inside."
+    },
+    {
+      "name": "extent/author-remark-after-citation",
+      "input": "R v Halvorsen, 2031 ONCA 88 at para 14 (Ms. Halvorsen did not appeal the sentence). R v Pell, 2030 BCCA 12 at para 3 (concession of the Crown).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 0,
+              "end": 38,
+              "text": "R v Halvorsen, 2031 ONCA 88 at para 14"
+            },
+            "style": {
+              "start": 0,
+              "end": 13,
+              "text": "R v Halvorsen"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 84,
+              "end": 142,
+              "text": "R v Pell, 2030 BCCA 12 at para 3 (concession of the Crown)"
+            },
+            "style": {
+              "start": 84,
+              "end": 92,
+              "text": "R v Pell"
+            }
+          }
+        ]
+      },
+      "note": "A parenthetical that is the author's own sentence (a capitalized subject and a finite verb) ends the citation; a citation parenthetical such as a concession, a judge or a 'holding' phrase stays in its extent."
+    },
+    {
+      "name": "journal/volume-issue-block",
+      "input": "Dana Kerr, “Le régime des permis: bilan” (2029) 61:2 RJT 211; Omar Basu, “Harbour Leases” (2028), 14 Can. Mar L Rev 90 at 92.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 0,
+              "end": 60,
+              "text": "Dana Kerr, “Le régime des permis: bilan” (2029) 61:2 RJT 211"
+            },
+            "style": {
+              "start": 0,
+              "end": 40,
+              "text": "Dana Kerr, “Le régime des permis: bilan”"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 62,
+              "end": 124,
+              "text": "Omar Basu, “Harbour Leases” (2028), 14 Can. Mar L Rev 90 at 92"
+            },
+            "style": {
+              "start": 62,
+              "end": 89,
+              "text": "Omar Basu, “Harbour Leases”"
+            }
+          }
+        ]
+      },
+      "note": "The citation grammar's partial read of a periodical block (the issue '2 RJT 211' of '61:2', or '(2028), 14 Can.') gives way to the whole (year) volume journal page block, so the article keeps its author and title."
+    },
+    {
+      "name": "style/party-wrapped-across-lines",
+      "input": "NOTICE OF APPLICATION\n\n1. The marina asks the Court to quash the refusal.\n\n2. The standard is correctness: Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina, 2031 SCC 9 at para 22.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "start": 107,
+              "end": 201,
+              "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina, 2031 SCC 9 at para 22"
+            },
+            "style": {
+              "start": 107,
+              "end": 178,
+              "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina"
+            }
+          }
+        ]
+      },
+      "note": "A parenthesized party wrapped across a line break stays one party, and the style of cause starts at the party in front of the versus, never at an earlier line end."
+    },
+    {
+      "name": "supra/record-document-note",
+      "input": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 [Halvorsen].\n\nSee Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 (Transcript of hearing at 41 lines 3–8) [Halvorsen transcript].\n\nHalvorsen transcript, supra note 2 at 44 lines 1–6.\n\nIbid at 45.\n\nHalvorsen, supra note 1 at para 30.",
+      "options": {
+        "notes": [
+          {
+            "number": 1,
+            "start": 0,
+            "end": 59
+          },
+          {
+            "number": 2,
+            "start": 61,
+            "end": 175
+          },
+          {
+            "number": 3,
+            "start": 177,
+            "end": 228
+          },
+          {
+            "number": 4,
+            "start": 230,
+            "end": 241
+          },
+          {
+            "number": 5,
+            "start": 243,
+            "end": 278
+          }
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full"
+          },
+          {
+            "form": "full",
+            "parentheticals": [
+              {
+                "kind": "record"
+              }
+            ]
+          },
+          {
+            "form": "supra",
+            "fields": {
+              "note": 2
+            },
+            "antecedent": null
+          },
+          {
+            "form": "ibid",
+            "antecedent": null
+          },
+          {
+            "form": "supra",
+            "fields": {
+              "note": 1
+            },
+            "antecedent": 0
+          }
+        ]
+      },
+      "note": "A note citing a hearing transcript names the case, not its decision: a supra to that note, and an ibid after it, do not resolve to the decision; a supra to the note citing the decision does."
+    },
+    {
+      "name": "pinpoint/following-ff",
+      "input": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff (discussing the berth).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff"
+            },
+            "parentheticals": [
+              {
+                "kind": "explanatory",
+                "content": "discussing the berth"
+              }
+            ],
+            "pinpoints": [
+              {
+                "kind": "paragraph",
+                "first": "41"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "The pinpoint includes 'ff'. The gold rubric excludes the following explanation from the citation but retains it as metadata."
+    },
+    {
+      "name": "bill/title-ends-with-its-sentence",
+      "input": "Bill C-77, An Act to amend the Ferry Services Act and the Harbours Code. The act added tidal berths to the list.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Bill C-77, An Act to amend the Ferry Services Act and the Harbours Code"
+            }
+          }
+        ]
+      },
+      "note": "A bill's title ends at its sentence's end, never inside a later word."
+    },
+    {
+      "name": "webpage/bracketed-link-and-archive",
+      "input": "Port Authority, “Annual Berth Report” (2029), online: <https://example.org/berths/2029.pdf>. [https://web.archive.org/web/2030/https://example.org/berths/2029.pdf].",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Port Authority, “Annual Berth Report” (2029), online: <https://example.org/berths/2029.pdf>. [https://web.archive.org/web/2030/https://example.org/berths/2029.pdf]"
+            }
+          }
+        ]
+      },
+      "note": "A link's closing bracket and the archived link written after it belong to the one source."
+    },
+    {
+      "name": "webpage/perma-pair",
+      "input": "Harbour Board, “Tidal Notices” (undated), online: [perma.cc/AB12-CD34] perma.cc/EF56-GH78 See also the notices.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Harbour Board, “Tidal Notices” (undated), online: [perma.cc/AB12-CD34] perma.cc/EF56-GH78"
+            }
+          }
+        ]
+      },
+      "note": "A second link written right after a source's link is that source's, not a source of its own."
+    },
+    {
+      "name": "statute/title-chapter-reprint",
+      "input": "Harbours Act, 1871 (UK), 34 & 35 Vict, c 9, reprinted in RSC 1985, App II, No 7; Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Harbours Act, 1871 (UK), 34 & 35 Vict, c 9, reprinted in RSC 1985, App II, No 7"
+            }
+          },
+          {
+            "form": "full",
+            "fullSpan": {
+              "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12"
+            }
+          }
+        ]
+      },
+      "note": "A statute's title and chapter are one citation, and its reprint is part of it."
+    },
+    {
+      "name": "date/month-is-no-reporter",
+      "input": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <https://rivernews.example/ferry>; Ola Fenn, “Moss Notes” (7 Sept. 2031) Fen Wire.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "(12 Feb 2030) River News"
+            },
+            "fullSpan": {
+              "text": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <https://rivernews.example/ferry>"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "(7 Sept. 2031) Fen Wire"
+            }
+          }
+        ]
+      },
+      "note": "A date is never a reporter: each dated news item is a citation of its publication, its link with it."
+    },
+    {
+      "name": "date/registered-reporter-written-as-registered",
+      "input": "Harbour Fen Ltd v Moss (1990), 12 APR 345 (NBCA).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "fields": {
+              "volume": "12",
+              "reporterCanonical": "APR",
+              "page": "345"
+            }
+          }
+        ]
+      },
+      "note": "A reporter written exactly as registered stays a reporter though it spells a month."
+    },
+    {
+      "name": "journal/unregistered-without-first-page",
+      "input": "Bo Chan, “Moss and Memory” (2031) 88 Q J Fen Pol’y (surveying twelve growers).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "start": 27,
+              "end": 50,
+              "text": "(2031) 88 Q J Fen Pol’y"
+            },
+            "style": {
+              "start": 0,
+              "end": 26,
+              "text": "Bo Chan, “Moss and Memory”"
+            },
+            "fields": {
+              "year": "2031",
+              "volume": "88",
+              "reporter": "Q J Fen Pol’y"
+            }
+          }
+        ]
+      },
+      "note": "A journal the registry lacks is read whole up to where the citation ends, with its author and title."
+    },
+    {
+      "name": "journal/article-number-and-online-link",
+      "input": "Cy Dunn, “Tidal Records” (2034) 41 Rev Marsh Hydrology 108772; Lane Mott, “On Slow Water” (2030) 54 Notes of the Marsh, online: <https://marsh.example/slow>.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "start": 25,
+              "end": 61,
+              "text": "(2034) 41 Rev Marsh Hydrology 108772"
+            },
+            "fields": {
+              "page": "108772"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "start": 90,
+              "end": 118,
+              "text": "(2030) 54 Notes of the Marsh"
+            },
+            "style": {
+              "start": 63,
+              "end": 89,
+              "text": "Lane Mott, “On Slow Water”"
+            },
+            "fullSpan": {
+              "start": 63,
+              "end": 156,
+              "text": "Lane Mott, “On Slow Water” (2030) 54 Notes of the Marsh, online: <https://marsh.example/slow>"
+            },
+            "fields": {
+              "url": "https://marsh.example/slow"
+            }
+          }
+        ]
+      },
+      "note": "An article number may run to six digits, and the link a journal is read online at is part of its citation."
+    },
+    {
+      "name": "case/lead-in-is-no-party",
+      "input": "The record was thin. In R v Oak-Elm, 2030 BCPC 512 [Oak-Elm], the court said so. E.g. Tamsin v Reed Estate, 2031 ABQB 57.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "style": {
+              "start": 24,
+              "end": 35,
+              "text": "R v Oak-Elm"
+            },
+            "parties": {
+              "plaintiff": "R",
+              "defendant": "Oak-Elm"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "style": {
+              "start": 86,
+              "end": 106,
+              "text": "Tamsin v Reed Estate"
+            }
+          }
+        ]
+      },
+      "note": "A sentence-opening 'In' and a bare 'E.g.' introduce a case; neither is part of its style of cause."
+    },
+    {
+      "name": "journal/case-comment",
+      "input": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "start": 65,
+              "end": 93,
+              "text": "(2032) 48:2 Imag Law Rev 233"
+            },
+            "style": {
+              "start": 0,
+              "end": 64,
+              "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431"
+            },
+            "fullSpan": {
+              "start": 0,
+              "end": 93,
+              "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233"
+            }
+          }
+        ]
+      },
+      "note": "A case comment is one citation, styled from its author and title; the decision it comments on is its subject, not an authority of its own."
+    },
+    {
+      "name": "book/link-after-pinpoint",
+      "input": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF (Ottawa: MR, 2032), s 9, online (pdf): [perma.cc/QX7R-2LTM]; Pat Rowe, Lantern Studies (Halifax: Harbour Press, 2024) at 12, online (pdf): <https://example.org/lantern.pdf>.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "book",
+            "style": {
+              "start": 0,
+              "end": 52,
+              "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF"
+            },
+            "fullSpan": {
+              "start": 0,
+              "end": 112,
+              "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF (Ottawa: MR, 2032), s 9, online (pdf): [perma.cc/QX7R-2LTM]"
+            },
+            "fields": {
+              "url": "perma.cc/QX7R-2LTM"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "book",
+            "fullSpan": {
+              "start": 114,
+              "end": 225,
+              "text": "Pat Rowe, Lantern Studies (Halifax: Harbour Press, 2024) at 12, online (pdf): <https://example.org/lantern.pdf>"
+            },
+            "fields": {
+              "url": "https://example.org/lantern.pdf"
+            }
+          }
+        ]
+      },
+      "note": "A link written after a work's pinpoint belongs to the work, not to a source of its own."
+    },
+    {
+      "name": "journal/title-punctuation-and-nested-quotes",
+      "input": "Ida Wren, “Why Ferns? Notes on the “Green” Turn” (2030) 12:3 J Fern Stud 45; Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water” (2032) 21:4 Soc & Fen Studies 87; Jo Marsh, “Fen Law; or, What the Reeds Keep” (2029) 7 Q J Marsh 41.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "style": {
+              "start": 0,
+              "end": 48,
+              "text": "Ida Wren, “Why Ferns? Notes on the “Green” Turn”"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "style": {
+              "start": 77,
+              "end": 136,
+              "text": "Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water”"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "style": {
+              "start": 171,
+              "end": 215,
+              "text": "Jo Marsh, “Fen Law; or, What the Reeds Keep”"
+            }
+          }
+        ]
+      },
+      "note": "A question mark, semicolon or nested quotation inside a title never cuts the author and title off."
+    },
+    {
+      "name": "book/sentence-case-title",
+      "input": "Lou Park, Telling the Story of Moss (Regina: Fen Press, 2031) at 19; see also Nina Ash, Past lakes and rivers: a survey of wetlands in the north (Boston: Reed Press, 2028).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "book",
+            "style": {
+              "start": 0,
+              "end": 35,
+              "text": "Lou Park, Telling the Story of Moss"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "book",
+            "style": {
+              "start": 78,
+              "end": 144,
+              "text": "Nina Ash, Past lakes and rivers: a survey of wetlands in the north"
+            }
+          }
+        ]
+      },
+      "note": "A book's title keeps its lowercase words, after the author."
+    },
+    {
+      "name": "webpage/unsigned-quoted-title",
+      "input": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "Fen Wire (30 March 2031)"
+            },
+            "style": {
+              "text": "“Ferns Return to the Lake”"
+            },
+            "fullSpan": {
+              "text": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>"
+            }
+          }
+        ]
+      },
+      "note": "An unsigned news item is styled by its quoted title alone; the words that introduce its link are not its name."
+    },
+    {
+      "name": "case/year-in-parentheses",
+      "input": "Doe (AB) v Roe (CD) (2029) ABQB 812; Rowan v Ash (2028) ABPC 41; Wren v Fenn (1986) CanLII 4471 (ON SC); Harrow Fen Estate (Re) (2028) ABQB 3104; Lark v Lark (2003) 2 SCR 118.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "style": {
+              "start": 0,
+              "end": 19,
+              "text": "Doe (AB) v Roe (CD)"
+            },
+            "fields": {
+              "year": "2029",
+              "number": "812"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "style": {
+              "start": 37,
+              "end": 48,
+              "text": "Rowan v Ash"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "can_lii",
+            "style": {
+              "start": 65,
+              "end": 76,
+              "text": "Wren v Fenn"
+            },
+            "fields": {
+              "year": "1986",
+              "number": "4471"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "neutral",
+            "style": {
+              "start": 105,
+              "end": 127,
+              "text": "Harrow Fen Estate (Re)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "format": "reporter",
+            "style": {
+              "start": 146,
+              "end": 157,
+              "text": "Lark v Lark"
+            }
+          }
+        ]
+      },
+      "note": "A case whose year is written in parentheses before its neutral citation or report is a case, styled by its parties."
+    },
+    {
+      "name": "journal/round-year-comma",
+      "input": "Ada Fenn, “Testing the Fens” (2027), 71 Crim LQ 212 at 215.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "style": {
+              "start": 0,
+              "end": 28,
+              "text": "Ada Fenn, “Testing the Fens”"
+            }
+          }
+        ]
+      },
+      "note": "A registered journal written (year), volume keeps its author and title."
+    },
+    {
+      "name": "journal/title-closed-twice",
+      "input": "Ann Roe, “The History of Fens\"” (2003) 9 Fen L 97 at 111.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "style": {
+              "start": 0,
+              "end": 31,
+              "text": "Ann Roe, “The History of Fens\"”"
+            }
+          }
+        ]
+      },
+      "note": "A title closed on a straight mark doubled by a curly one keeps its author."
+    },
+    {
+      "name": "book/edition-ed-by",
+      "input": "Jeremy Fenn, Of Reeds in General, ed by Ola Marsh (London: Fen Press, 1970) at 152.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "book",
+            "style": {
+              "start": 0,
+              "end": 49,
+              "text": "Jeremy Fenn, Of Reeds in General, ed by Ola Marsh"
+            }
+          }
+        ]
+      },
+      "note": "An edition 'ed by' its editor is a monograph, not a chapter in a collection."
+    },
+    {
+      "name": "ref/id-after-year-period",
+      "input": "Roe v. Wade, 410 U.S. 113, 115 (1973). Id. at 116.",
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ],
+        "resolve": true
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "410 U.S. 113"
+            }
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          }
+        ]
+      },
+      "note": "A sentence-ending period after a parenthetical year must not swallow a following Id./Ibid. into a journal citation."
+    },
+    {
+      "name": "ref/ibid-after-standalone-year-period",
+      "input": "See Doe (2020). Ibid. at 5.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "ibid"
+          }
+        ]
+      },
+      "note": "Standalone parenthetical year followed by a period and Ibid. must remain a back reference, not a journal citation."
+    },
+    {
+      "name": "case/oscola-imprint-not-court-paren",
+      "input": "ATP Tour, Inc v Deutscher Tennis Bund, 91 A (3d) 554 at 558 (Del 2014). Peter Hogg, Liability of the Crown, 4th ed (Toronto: Carswell, 2011).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "91 A (3d) 554"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "book",
+            "span": {
+              "text": "4th ed (Toronto: Carswell, 2011)"
+            }
+          }
+        ]
+      },
+      "note": "An OSCOLA bare (Name YYYY) imprint must not match a court/year parenthetical immediately following a case citation and pinpoint even when cite.book.imprint is triggered by a real monograph later in the document."
+    },
+    {
+      "name": "url/bracket-perma-not-short-form",
+      "input": "The Caroline, http://opil.ouplaw.com/home/epil [https://perma.cc/8VZD-LRAU].",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "webpage",
+            "explicitShortName": null
+          }
+        ]
+      },
+      "note": "A bracketed archive URL ([https://perma.cc/...]) must not be captured as an explicit short-form alias."
+    },
+    {
+      "name": "statute/us-stat-and-fed-reg-not-journal",
+      "input": "See Pub. L. No. 92-225, 86 Stat. 3 (1972); 86 Fed. Reg. 7619 (Feb. 1, 2021).",
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "Pub. L. No. 92-225, 86 Stat. 3 (1972)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "86 Fed. Reg. 7619 (Feb. 1, 2021)"
+            }
+          }
+        ]
+      },
+      "note": "U.S. Statutes at Large, Public Law + Stat. pairs, and Federal Register citations must classify as statute, not journal/news_grammar."
+    },
+    {
+      "name": "case/star-page-heading-wrap-rejected",
+      "input": "test.\n2\n*1147\nB.\n1.\nStandard argues",
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": []
+      },
+      "note": "Star-page markers and single-letter section headings separated by newlines must not form a case reporter hit."
+    },
+    {
+      "name": "ref/heading-blank-line-not-provision",
+      "input": "O. Reg. 612/00, s. 11 (2).\n\nBylaws\n\n15. (1) A school council",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "regulation",
+            "span": {
+              "text": "O. Reg. 612/00"
+            }
+          }
+        ]
+      },
+      "note": "A pinpoint label separated from a number by a blank line is a heading break, not a bare provision reference."
+    },
+    {
+      "name": "style/four-letter-sentence-break-and-serial-comma",
+      "input": "He worked for White Rose. White v. White Rose Food, 237 F.3d 174 (2d Cir. 2001). See Communications, Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd, 2013 SCC 34.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "style": {
+              "text": "White v. White Rose Food"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "style": {
+              "text": "Communications, Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd"
+            }
+          }
+        ]
+      },
+      "note": "Four-letter non-abbreviation words end the preceding sentence, while serial commas inside coordinated party names stay attached."
+    },
+    {
+      "name": "style/french-institutional-plaintiff",
+      "input": "See Commission scolaire francophone des Territoires du Nord-Ouest v. Northwest Territories (Education, Culture and Employment), 2023 SCC 31.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "style": {
+              "text": "Commission scolaire francophone des Territoires du Nord-Ouest v. Northwest Territories (Education, Culture and Employment)"
+            }
+          }
+        ]
+      },
+      "note": "French institutional names with lowercase adjectives before des/du/de stay intact in the style of cause."
+    },
+    {
+      "name": "case/echr-app-number-not-split-by-preceding-para",
+      "input": "See para 2 ECHR 57375/08 (2012).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "ECHR 57375/08"
+            }
+          }
+        ]
+      },
+      "note": "An ECHR application number after a paragraph digit must not be misread as volume+page reporter '2 ECHR 57375'."
+    },
+    {
+      "name": "statute/uk-ni-chapter-and-nz-bill",
+      "input": "See Parliament Act 1911 (c 13) and Planning Act (Northern Ireland) 2011 (c. 25).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "1911 (c 13)"
+            },
+            "style": {
+              "text": "Parliament Act"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "2011 (c. 25)"
+            }
+          }
+        ]
+      },
+      "note": "UK and Northern Ireland statute/chapter citations including Act (Northern Ireland) YYYY (c. N) are recognized."
+    },
+    {
+      "name": "bill/nz-parliamentary-bill",
+      "input": "See Employment Relations Bill (8-1) and Statutes Amendment Bill (No 5) 2005 (249-2).",
+      "options": {
+        "jurisdictionPriority": [
+          "nz"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "bill",
+            "span": {
+              "text": "Bill (8-1)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "bill",
+            "span": {
+              "text": "Bill (No 5) 2005 (249-2)"
+            }
+          }
+        ]
+      },
+      "note": "New Zealand parliamentary bill citations with bill/version numbers are recognized without capturing leading signals."
+    },
+    {
+      "name": "compat/eyecite-mode-spans",
+      "input": "before Foo, supra, at 2 (overruling ...). Id. at 2 (overruling ...).",
+      "options": {
+        "eyeciteCompat": true
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "supra",
+            "span": {
+              "text": "supra, at 2"
+            },
+            "fullSpan": {
+              "text": "Foo, supra, at 2"
+            }
+          },
+          {
+            "form": "ibid",
+            "span": {
+              "text": "Id. at 2"
+            },
+            "fullSpan": {
+              "text": "Id. at 2"
+            }
+          }
+        ]
+      },
+      "note": "eyeciteCompat aligns supra/Id. span and fullSpan boundaries with Free Law Project eyecite conventions."
+    },
+    {
+      "name": "precision/us-code-balanced-closing-paren",
+      "input": "See (15 U.S.C. 78u-3) and (15 U.S.C. 78u(d)(2)).",
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "15 U.S.C. 78u-3"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "15 U.S.C. 78u(d)(2)"
+            }
+          }
+        ]
+      },
+      "note": "Parenthesized U.S.C. citations stop before an unmatched enclosing closing parenthesis."
+    },
+    {
+      "name": "precision/footnote-before-ca-statute-and-ibid-section",
+      "input": "10 SC 1999, c 18. 2 Ibid. § 3.",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "format": "statute_volume",
+            "span": {
+              "text": "SC 1999, c 18"
+            }
+          },
+          {
+            "form": "ibid",
+            "span": {
+              "text": "Ibid."
+            }
+          }
+        ]
+      },
+      "note": "Footnote numbers before Canadian statutes ('10 SC 1999, c 18') or 'Ibid. § 3' are not misread as reporters or U.S. state codes."
+    },
+    {
+      "name": "precision/judge-parenthetical-not-court",
+      "input": "See R v Smith [2010] HCA 1. Ibid [120] (Gray J).",
+      "options": {
+        "jurisdictionPriority": [
+          "au"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "span": {
+              "text": "[2010] HCA 1"
+            }
+          },
+          {
+            "form": "ibid",
+            "span": {
+              "text": "Ibid"
+            },
+            "parentheticals": [
+              {
+                "kind": "explanatory",
+                "content": "Gray J"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Judge-name parentheticals such as (Gray J) classify as explanatory rather than court."
+    },
+    {
+      "name": "recall/commonwealth-unreported-abbreviated-and-unparenthesized",
+      "input": "R v Ehrenburg (Court of Criminal Appeal (NSW), 14 December 1990, unrep); Farrow Finance Ltd v Farrow Properties Ltd, 16 April 1998, unreported.",
+      "options": {
+        "jurisdictionPriority": [
+          "au"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "(Court of Criminal Appeal (NSW), 14 December 1990, unrep)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "16 April 1998, unreported"
+            }
+          }
+        ]
+      },
+      "note": "Abbreviated 'unrep' and unparenthesized Commonwealth unreported decisions are detected."
+    },
+    {
+      "name": "precision/reject-record-no-and-spaced-table-noise",
+      "input": "CHAPTER 23 ORDERS\n\n1259. Record No. [2026] No. 2026/16. 3  F  3.",
+      "status": "pass",
+      "expect": {
+        "citations": []
+      },
+      "note": "Heading numbers, 'No.' record numbers, and double-spaced single-letter table cells are not misread as reporters."
+    },
+    {
+      "name": "precision/newline-wrapped-usc-key-and-subsection-not-court",
+      "input": "See 8 U.S.C.\n§ 1158\n(b)(3)(A) and 11 U.S.C. § 362\n(a).",
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "key": "4:code:usc:8:1158"
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "key": "4:code:usc:11:362"
+          }
+        ]
+      },
+      "note": "Newline-wrapped U.S.C. sections produce clean keys and trailing '(A)' subsections are not read as courts."
+    },
+    {
+      "name": "precision/reject-air-footnote-shadow-french-date-and-volume-word",
+      "input": "5 AIR 2008 Cal 6. 28 MAI 2013. 2013 VOLUME 16.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "AIR 2008 Cal 6"
+            }
+          }
+        ]
+      },
+      "note": "Footnote numbers before AIR citations, French dates ('28 MAI 2013'), and '2013 VOLUME 16' are not misread as reporters or neutral courts."
+    },
+    {
+      "name": "recall/harvard-and-vol-issue-journals-without-statute-shadow",
+      "input": "See ‘Using the Constitution to Challenge State Abortion Laws’ (1998) 20(2) Adelaide Law Review 207; Smith (2007) The American Model Penal Code: A Brief Overview. New Criminal Law Review 10(3): 319–341; 93(1) Philosophical Studies 77 (1999).",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "(1998) 20(2) Adelaide Law Review 207"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "New Criminal Law Review 10(3): 319–341"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "93(1) Philosophical Studies 77 (1999)"
+            }
+          }
+        ]
+      },
+      "note": "Quoted titles ending in 'Laws' do not shadow journals, author-year titles do not swallow Harvard volumes, and Harvard/Vol(Iss) journal citations are extracted."
+    },
+    {
+      "name": "recall/commonwealth-insolvency-style-and-canadian-statute-variants",
+      "input": "Farrow Finance Ltd (in liquidation) v Farrow Properties Ltd (SC(Vic), Hansen J, 16 April 1998, unreported); L.R.C. 1985, 2e suppl., c.16; Federal Court Act, 1970 (Can.),c. 1.",
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "(SC(Vic), Hansen J, 16 April 1998, unreported)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "L.R.C. 1985, 2e suppl., c.16"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "1970 (Can.),c. 1"
+            }
+          }
+        ]
+      },
+      "note": "Case styles with '(in liquidation)', French Canadian revised-statute supplements, and tight '(Can.),c.' statutes are extracted."
+    },
+    {
+      "name": "recall/oscola-aglc-books-and-bluebook-journals",
+      "input": "See H.L.A. Hart, The Concept of Law (2nd edn, Clarendon Press, 1994); Jane Doe, 'Housing Rights' 18 HASTINGS RACE & POVERTY L.J. 3 (2021); Cambridge Law Journal, 69, 133–150.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "book",
+            "span": {
+              "text": "(2nd edn, Clarendon Press, 1994)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "18 HASTINGS RACE & POVERTY L.J. 3 (2021)"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "journal",
+            "span": {
+              "text": "Cambridge Law Journal, 69, 133–150"
+            }
+          }
+        ]
+      },
+      "note": "OSCOLA/AGLC book imprints survive Safe tier with publisher/edition extracted, and Bluebook/APA journals are found without trigger chokes."
+    },
+    {
+      "name": "recall/parenthesized-statutes-allcaps-and-un-treaty-bodies",
+      "input": "See (Pharmacy Act 1852); HEALTH AND SAFETY AT WORK ACT 2015; Companies Act (Northern Ireland) 1960; CEDAW/C/GC/35.",
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "Pharmacy Act 1852"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "HEALTH AND SAFETY AT WORK ACT 2015"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "Companies Act (Northern Ireland) 1960"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "government_document",
+            "span": {
+              "text": "CEDAW/C/GC/35"
+            }
+          }
+        ]
+      },
+      "note": "Parenthesized, ALL-CAPS, and jurisdiction-parenthesized dated statutes plus UN treaty-body symbols are extracted."
+    },
+    {
+      "name": "recall/commonwealth-docket-unreported-and-glued-ibid",
+      "input": "See Commercial Cause No. 12 of 2020; Smith v Jones (High Court, 14 March 2018).\n12Ibid. at 45.",
+      "options": {
+        "resolve": true
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "Commercial Cause No. 12 of 2020"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "(High Court, 14 March 2018)"
+            }
+          },
+          {
+            "form": "ibid",
+            "span": {
+              "text": "Ibid."
+            },
+            "antecedent": 1
+          }
+        ]
+      },
+      "note": "Commonwealth proceeding dockets, style-preceded (Court, Date) unreported cases, and PDF-glued footnote '12Ibid.' are extracted and resolved."
+    },
+    {
+      "name": "resolve/named-leg-intro-and-swapped-cap-guard",
+      "input": "Under Section 36 of the Evidence Act, hearsay is barred. Later s 36(1) applies. Compare Land Adjudication Act, Cap 5:01 and Land Registration Act, Cap 5:01.",
+      "options": {
+        "resolve": true
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "reference",
+            "authority": "statute",
+            "span": {
+              "text": "Section 36 of the Evidence Act"
+            }
+          },
+          {
+            "form": "reference",
+            "authority": "statute",
+            "span": {
+              "text": "s 36(1)"
+            },
+            "antecedent": 0
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "Cap 5:01"
+            }
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "span": {
+              "text": "Cap 5:01"
+            }
+          }
+        ],
+        "authorities": [
+          [
+            0,
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "note": "Named legislation introductions anchor subsequent bare provisions and stay in their cluster, while conflicting statute titles with a swapped Cap number stay separate."
+    },
+    {
+      "name": "cluster/cap-spacing-normalization-and-parenthesized-at-pinpoint",
+      "input": "See Trade Marks Act, Cap T 14 and Trade Marks Act, Cap T14. R v Oakes [1986] 1 SCR 103 (at 136).",
+      "options": {
+        "resolve": true
+      },
+      "status": "pass",
+      "expect": {
+        "citations": [
+          {
+            "form": "full",
+            "authority": "statute",
+            "key": "4:statute:-:cap:-:t14"
+          },
+          {
+            "form": "full",
+            "authority": "statute",
+            "key": "4:statute:-:cap:-:t14"
+          },
+          {
+            "form": "full",
+            "authority": "case",
+            "span": {
+              "text": "[1986] 1 SCR 103"
+            },
+            "pinpoints": [
+              {
+                "kind": "page",
+                "first": "136"
+              }
+            ]
+          }
+        ],
+        "authorities": [
+          [
+            0,
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "note": "Cap spacing variants ('Cap T 14' vs 'Cap T14') share one key/cluster, and parenthesized '(at 136)' pinpoints are extracted."
     }
-   }
-  },
-  {
-   "name": "ref/ibid-paragraph",
-   "input": "R v Jordan, 2016 SCC 27 at para 5. Ibid at para 7.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 12,
-       "end": 23,
-       "text": "2016 SCC 27"
-      }
-     },
-     {
-      "form": "ibid",
-      "span": {
-       "start": 35,
-       "end": 39,
-       "text": "Ibid"
-      },
-      "antecedent": 0,
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "7"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "ref/ibid-follows-latest",
-   "input": "R v Jordan, 2016 SCC 27. Ibid. R v Cody, 2017 SCC 31. Ibid at para 3.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "ibid",
-      "antecedent": 0
-     },
-     {
-      "form": "full"
-     },
-     {
-      "form": "ibid",
-      "antecedent": 2
-     }
-    ]
-   }
-  },
-  {
-   "name": "ref/supra-note",
-   "input": "1 R v Jordan, 2016 SCC 27.\n2 See generally the literature.\n3 Jordan, supra note 1 at para 5.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 26
-     },
-     {
-      "number": 2,
-      "start": 27,
-      "end": 58
-     },
-     {
-      "number": 3,
-      "start": 59,
-      "end": 92
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 14,
-       "end": 25,
-       "text": "2016 SCC 27"
-      }
-     },
-     {
-      "form": "supra",
-      "fields": {
-       "note": 1
-      },
-      "antecedent": 0,
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "5"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "ref/above-n-aglc",
-   "input": "1 Mabo v Queensland (No 2) (1992) 175 CLR 1.\n2 Ibid.\n3 Mabo, above n 1, 42.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 44
-     },
-     {
-      "number": 2,
-      "start": 45,
-      "end": 52
-     },
-     {
-      "number": 3,
-      "start": 53,
-      "end": 75
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "ibid",
-      "antecedent": 0
-     },
-     {
-      "form": "supra",
-      "fields": {
-       "note": 1
-      },
-      "antecedent": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "ref/oscola-n",
-   "input": "1 Donoghue v Stevenson [1932] AC 562 (HL).\n2 Something else.\n3 Donoghue (n 1) 580.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 42
-     },
-     {
-      "number": 2,
-      "start": 43,
-      "end": 60
-     },
-     {
-      "number": 3,
-      "start": 61,
-      "end": 82
-     }
-    ]
-   },
-   "status": "pending",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 23,
-       "end": 36,
-       "text": "[1932] AC 562"
-      }
-     },
-     {
-      "form": "supra",
-      "fields": {
-       "note": 1
-      },
-      "antecedent": 0,
-      "pinpoints": [
-       {
-        "kind": "page",
-        "first": "580"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "ref/explicit-short-name-reference",
-   "input": "R v Jordan, 2016 SCC 27 [Jordan]. Later, in Jordan at para 5, the Court held.",
-   "status": "pending",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "explicitShortName": "Jordan",
-      "shortName": "Jordan"
-     },
-     {
-      "form": "reference",
-      "antecedent": 0,
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "5"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "pinpoint/paragraph-range",
-   "input": "R v Jordan, 2016 SCC 27 at paras 62-64.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "62",
-        "last": "64"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "pinpoint/paragraph-list",
-   "input": "R v Jordan, 2016 SCC 27 at paras 20, 23 and 25.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "20"
-       },
-       {
-        "kind": "paragraph",
-        "first": "23"
-       },
-       {
-        "kind": "paragraph",
-        "first": "25"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "pinpoint/subsection-range",
-   "input": "Criminal Code, RSC 1985, c C-46, ss 7(2)-(4).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "statute",
-      "pinpoints": [
-       {
-        "kind": "section",
-        "first": "7(2)",
-        "last": "7(4)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "pinpoint/page-range-and-footnote",
-   "input": "R v Oakes, [1986] 1 SCR 103 at 138-39, n 12.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "pinpoints": {
-       "$contains": [
-        {
-         "kind": "page",
-         "first": "138",
-         "last": "139"
-        },
-        {
-         "kind": "footnote",
-         "first": "12"
-        }
-       ]
-      }
-     }
-    ]
-   }
-  },
-  {
-   "name": "history/leave-refused",
-   "input": "R v Smith (1999), 45 OR (3d) 123 (CA), leave to appeal to SCC refused, [2000] 1 SCR xiv.",
-   "status": "pending",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 18,
-       "end": 32,
-       "text": "45 OR (3d) 123"
-      },
-      "history": [
-       {
-        "relation": "leave_refused",
-        "target": 1
-       }
-      ]
-     },
-     {
-      "form": "full",
-      "span": {
-       "start": 71,
-       "end": 87,
-       "text": "[2000] 1 SCR xiv"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "name": "history/affirmed",
-   "input": "Smith v Jones, 2015 ONCA 100, aff'd 2016 SCC 27.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "span": {
-       "start": 15,
-       "end": 28,
-       "text": "2015 ONCA 100"
-      },
-      "history": [
-       {
-        "relation": "affirmed",
-        "target": 1
-       }
-      ],
-      "parallelGroup": null
-     },
-     {
-      "form": "full",
-      "span": {
-       "start": 36,
-       "end": 47,
-       "text": "2016 SCC 27"
-      }
-     }
-    ]
-   }
-  },
-  {
-   "name": "signal/see-also",
-   "input": "See also R v Jordan, 2016 SCC 27.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "signal": {
-       "start": 0,
-       "end": 8
-      },
-      "shortName": "R v Jordan"
-     }
-    ]
-   }
-  },
-  {
-   "name": "secondary/journal-mcgill",
-   "input": "Kent Roach, “Wrongful Convictions” (2010) 56:3 McGill LJ 1 at 5.",
-   "status": "pass",
-   "expect": {
-    "citations": {
-     "$contains": [
-      {
-       "form": "full",
-       "authority": "journal",
-       "fields": {
-        "volume": "56",
-        "page": "1"
-       }
-      }
-     ]
-    }
-   }
-  },
-  {
-   "name": "secondary/book",
-   "input": "Peter W Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 36-12.",
-   "status": "pending",
-   "expect": {
-    "citations": {
-     "$contains": [
-      {
-       "form": "full",
-       "authority": "book",
-       "fields": {
-        "edition": "5",
-        "place": "Toronto",
-        "publisher": "Carswell",
-        "year": "2007"
-       }
-      }
-     ]
-    }
-   }
-  },
-  {
-   "name": "offsets/byte",
-   "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
-   "options": {
-    "offsetUnit": "byte"
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "span": {
-       "start": 28,
-       "end": 39,
-       "text": "2016 CSC 27"
-      },
-      "pinpoints": [
-       {
-        "first": "5",
-        "span": {
-         "start": 49,
-         "end": 50,
-         "text": "5"
-        }
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "offsets/char",
-   "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
-   "options": {
-    "offsetUnit": "char"
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "span": {
-       "start": 22,
-       "end": 33,
-       "text": "2016 CSC 27"
-      },
-      "pinpoints": [
-       {
-        "first": "5",
-        "span": {
-         "start": 43,
-         "end": 44,
-         "text": "5"
-        }
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "offsets/utf16",
-   "input": "Voilà — 😀 R c Jordan, 2016 CSC 27, au para 5.",
-   "options": {
-    "offsetUnit": "utf16"
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "span": {
-       "start": 23,
-       "end": 34,
-       "text": "2016 CSC 27"
-      },
-      "pinpoints": [
-       {
-        "first": "5",
-        "span": {
-         "start": 44,
-         "end": 45,
-         "text": "5"
-        }
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "name": "negative/no-citations",
-   "input": "Aucune citation ici. No citation here.",
-   "status": "pass",
-   "expect": {
-    "citations": []
-   }
-  },
-  {
-   "name": "negative/numbers-are-not-citations",
-   "input": "In 1985 the Court sat for 27 days; 2016 was a good year.",
-   "status": "pass",
-   "expect": {
-    "citations": []
-   }
-  },
-  {
-   "name": "supra/same-name-distinct-targets",
-   "input": "R v Smith, 2020 SCC 1; R v Smith, 2020 SCC 2.\n\nR v Smith, supra note 1 at para 4.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 45
-     },
-     {
-      "number": 2,
-      "start": 47,
-      "end": 81
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "full"
-     },
-     {
-      "form": "supra",
-      "antecedent": null
-     }
-    ]
-   },
-   "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
-  },
-  {
-   "name": "supra/repeated-same-target",
-   "input": "R v Smith, 2020 SCC 1; R v Smith, 2020 SCC 1.\n\nR v Smith, supra note 1 at para 4.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 45
-     },
-     {
-      "number": 2,
-      "start": 47,
-      "end": 81
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "full"
-     },
-     {
-      "form": "supra",
-      "antecedent": 0
-     }
-    ]
-   },
-   "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
-  },
-  {
-   "name": "supra/unique-name-in-shared-note",
-   "input": "R v Smith, 2020 SCC 1; R v Jones, 2020 SCC 2.\n\nR v Jones, supra note 1 at para 4.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 45
-     },
-     {
-      "number": 2,
-      "start": 47,
-      "end": 81
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "full"
-     },
-     {
-      "form": "supra",
-      "antecedent": 1
-     }
-    ]
-   },
-   "note": "A numbered name must identify one authority, including when the note contains multiple source parts."
-  },
-  {
-   "name": "supra/explicit-definition-disambiguates-shared-name",
-   "input": "R v Smith, 2020 SCC 1 [Smith]; R v Smith, 2020 SCC 2 [Other].\n\nSmith, supra note 1.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 61
-     },
-     {
-      "number": 2,
-      "start": 63,
-      "end": 83
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "full"
-     },
-     {
-      "form": "supra",
-      "antecedent": 0
-     }
-    ]
-   },
-   "note": "The explicit short name identifies one source even when another source in the same note repeats its name."
-  },
-  {
-   "name": "style/floor-after-reference-pinpoint",
-   "input": "Campbell, supra note 122 at para 43. R v Lukacs, 2021 BCSC 1769 cites Smith, ibid at 4 and Jones v Brown, 2020 SCC 1.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "supra",
-      "fullSpan": {
-       "start": 0,
-       "end": 35,
-       "text": "Campbell, supra note 122 at para 43"
-      }
-     },
-     {
-      "form": "full",
-      "style": {
-       "start": 37,
-       "end": 47,
-       "text": "R v Lukacs"
-      },
-      "fullSpan": {
-       "start": 37,
-       "end": 63,
-       "text": "R v Lukacs, 2021 BCSC 1769"
-      }
-     },
-     {
-      "form": "ibid",
-      "fullSpan": {
-       "start": 77,
-       "end": 86,
-       "text": "ibid at 4"
-      }
-     },
-     {
-      "form": "full",
-      "style": {
-       "start": 91,
-       "end": 104,
-       "text": "Jones v Brown"
-      },
-      "fullSpan": {
-       "start": 91,
-       "end": 116,
-       "text": "Jones v Brown, 2020 SCC 1"
-      }
-     }
-    ]
-   },
-   "note": "A case name never reaches back into the pinpoint of a preceding supra or ibid reference."
-  },
-  {
-   "name": "extent/date-follows-parallels-only",
-   "input": "R v Stone, [1999] 2 S.C.R. 290, at para 162. The criteria followed. R v Fontaine, [2004] 1 S.C.R. 702, 2004 SCC 27. See Roe v. Wade, 410 U.S. 113, 153, 93 S. Ct. 705 (1973).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 0,
-       "end": 43,
-       "text": "R v Stone, [1999] 2 S.C.R. 290, at para 162"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 68,
-       "end": 101,
-       "text": "R v Fontaine, [2004] 1 S.C.R. 702"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 103,
-       "end": 114,
-       "text": "2004 SCC 27"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 120,
-       "end": 172,
-       "text": "Roe v. Wade, 410 U.S. 113, 153, 93 S. Ct. 705 (1973)"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 152,
-       "end": 172,
-       "text": "93 S. Ct. 705 (1973)"
-      }
-     }
-    ]
-   },
-   "note": "A full case's trailing court or date may follow its parallel citations, never a later citation with other text in between: the next case's bracketed year is not this case's date."
-  },
-  {
-   "name": "extent/sentence-period-outside-citation",
-   "input": "R v Tanaka, 2030 SCC 4 [Tanaka]. Fisheries Act, RSC 1985, c F-14, s 35 [Act]. Tanaka, supra note 2. Ibid at 6 [emphasis added]. Ibid.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 0,
-       "end": 31,
-       "text": "R v Tanaka, 2030 SCC 4 [Tanaka]"
-      },
-      "style": {
-       "start": 0,
-       "end": 10,
-       "text": "R v Tanaka"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 33,
-       "end": 76,
-       "text": "Fisheries Act, RSC 1985, c F-14, s 35 [Act]"
-      },
-      "style": {
-       "start": 33,
-       "end": 46,
-       "text": "Fisheries Act"
-      }
-     },
-     {
-      "form": "supra",
-      "fullSpan": {
-       "start": 78,
-       "end": 98,
-       "text": "Tanaka, supra note 2"
-      },
-      "style": {
-       "start": 78,
-       "end": 84,
-       "text": "Tanaka"
-      }
-     },
-     {
-      "form": "ibid",
-      "fullSpan": {
-       "start": 100,
-       "end": 126,
-       "text": "Ibid at 6 [emphasis added]"
-      }
-     },
-     {
-      "form": "ibid",
-      "fullSpan": {
-       "start": 128,
-       "end": 133,
-       "text": "Ibid."
-      }
-     }
-    ]
-   },
-   "note": "The sentence period after a short-form bracket, a supra note number or an editorial bracket ends the sentence and stays outside the citation; the abbreviation period of Ibid. stays inside."
-  },
-  {
-   "name": "extent/author-remark-after-citation",
-   "input": "R v Halvorsen, 2031 ONCA 88 at para 14 (Ms. Halvorsen did not appeal the sentence). R v Pell, 2030 BCCA 12 at para 3 (concession of the Crown).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 0,
-       "end": 38,
-       "text": "R v Halvorsen, 2031 ONCA 88 at para 14"
-      },
-      "style": {
-       "start": 0,
-       "end": 13,
-       "text": "R v Halvorsen"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 84,
-       "end": 142,
-       "text": "R v Pell, 2030 BCCA 12 at para 3 (concession of the Crown)"
-      },
-      "style": {
-       "start": 84,
-       "end": 92,
-       "text": "R v Pell"
-      }
-     }
-    ]
-   },
-   "note": "A parenthetical that is the author's own sentence (a capitalized subject and a finite verb) ends the citation; a citation parenthetical such as a concession, a judge or a 'holding' phrase stays in its extent."
-  },
-  {
-   "name": "journal/volume-issue-block",
-   "input": "Dana Kerr, “Le régime des permis: bilan” (2029) 61:2 RJT 211; Omar Basu, “Harbour Leases” (2028), 14 Can. Mar L Rev 90 at 92.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 0,
-       "end": 60,
-       "text": "Dana Kerr, “Le régime des permis: bilan” (2029) 61:2 RJT 211"
-      },
-      "style": {
-       "start": 0,
-       "end": 40,
-       "text": "Dana Kerr, “Le régime des permis: bilan”"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 62,
-       "end": 124,
-       "text": "Omar Basu, “Harbour Leases” (2028), 14 Can. Mar L Rev 90 at 92"
-      },
-      "style": {
-       "start": 62,
-       "end": 89,
-       "text": "Omar Basu, “Harbour Leases”"
-      }
-     }
-    ]
-   },
-   "note": "The citation grammar's partial read of a periodical block (the issue '2 RJT 211' of '61:2', or '(2028), 14 Can.') gives way to the whole (year) volume journal page block, so the article keeps its author and title."
-  },
-  {
-   "name": "style/party-wrapped-across-lines",
-   "input": "NOTICE OF APPLICATION\n\n1. The marina asks the Court to quash the refusal.\n\n2. The standard is correctness: Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina, 2031 SCC 9 at para 22.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "start": 107,
-       "end": 201,
-       "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina, 2031 SCC 9 at para 22"
-      },
-      "style": {
-       "start": 107,
-       "end": 178,
-       "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina"
-      }
-     }
-    ]
-   },
-   "note": "A parenthesized party wrapped across a line break stays one party, and the style of cause starts at the party in front of the versus, never at an earlier line end."
-  },
-  {
-   "name": "supra/record-document-note",
-   "input": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 [Halvorsen].\n\nSee Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 (Transcript of hearing at 41 lines 3–8) [Halvorsen transcript].\n\nHalvorsen transcript, supra note 2 at 44 lines 1–6.\n\nIbid at 45.\n\nHalvorsen, supra note 1 at para 30.",
-   "options": {
-    "notes": [
-     {
-      "number": 1,
-      "start": 0,
-      "end": 59
-     },
-     {
-      "number": 2,
-      "start": 61,
-      "end": 175
-     },
-     {
-      "number": 3,
-      "start": 177,
-      "end": 228
-     },
-     {
-      "number": 4,
-      "start": 230,
-      "end": 241
-     },
-     {
-      "number": 5,
-      "start": 243,
-      "end": 278
-     }
-    ]
-   },
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full"
-     },
-     {
-      "form": "full",
-      "parentheticals": [
-       {
-        "kind": "record"
-       }
-      ]
-     },
-     {
-      "form": "supra",
-      "fields": {
-       "note": 2
-      },
-      "antecedent": null
-     },
-     {
-      "form": "ibid",
-      "antecedent": null
-     },
-     {
-      "form": "supra",
-      "fields": {
-       "note": 1
-      },
-      "antecedent": 0
-     }
-    ]
-   },
-   "note": "A note citing a hearing transcript names the case, not its decision: a supra to that note, and an ibid after it, do not resolve to the decision; a supra to the note citing the decision does."
-  },
-  {
-   "name": "pinpoint/following-ff",
-   "input": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff (discussing the berth).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff"
-      },
-      "parentheticals": [
-       {
-        "kind": "explanatory",
-        "content": "discussing the berth"
-       }
-      ],
-      "pinpoints": [
-       {
-        "kind": "paragraph",
-        "first": "41"
-       }
-      ]
-     }
-    ]
-   },
-   "note": "The pinpoint includes 'ff'. The gold rubric excludes the following explanation from the citation but retains it as metadata."
-  },
-  {
-   "name": "bill/title-ends-with-its-sentence",
-   "input": "Bill C-77, An Act to amend the Ferry Services Act and the Harbours Code. The act added tidal berths to the list.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Bill C-77, An Act to amend the Ferry Services Act and the Harbours Code"
-      }
-     }
-    ]
-   },
-   "note": "A bill's title ends at its sentence's end, never inside a later word."
-  },
-  {
-   "name": "webpage/bracketed-link-and-archive",
-   "input": "Port Authority, “Annual Berth Report” (2029), online: <https://example.org/berths/2029.pdf>. [https://web.archive.org/web/2030/https://example.org/berths/2029.pdf].",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Port Authority, “Annual Berth Report” (2029), online: <https://example.org/berths/2029.pdf>. [https://web.archive.org/web/2030/https://example.org/berths/2029.pdf]"
-      }
-     }
-    ]
-   },
-   "note": "A link's closing bracket and the archived link written after it belong to the one source."
-  },
-  {
-   "name": "webpage/perma-pair",
-   "input": "Harbour Board, “Tidal Notices” (undated), online: [perma.cc/AB12-CD34] perma.cc/EF56-GH78 See also the notices.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Harbour Board, “Tidal Notices” (undated), online: [perma.cc/AB12-CD34] perma.cc/EF56-GH78"
-      }
-     }
-    ]
-   },
-   "note": "A second link written right after a source's link is that source's, not a source of its own."
-  },
-  {
-   "name": "statute/title-chapter-reprint",
-   "input": "Harbours Act, 1871 (UK), 34 & 35 Vict, c 9, reprinted in RSC 1985, App II, No 7; Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Harbours Act, 1871 (UK), 34 & 35 Vict, c 9, reprinted in RSC 1985, App II, No 7"
-      }
-     },
-     {
-      "form": "full",
-      "fullSpan": {
-       "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12"
-      }
-     }
-    ]
-   },
-   "note": "A statute's title and chapter are one citation, and its reprint is part of it."
-  },
-  {
-   "name": "date/month-is-no-reporter",
-   "input": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <https://rivernews.example/ferry>; Ola Fenn, “Moss Notes” (7 Sept. 2031) Fen Wire.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "text": "(12 Feb 2030) River News"
-      },
-      "fullSpan": {
-       "text": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <https://rivernews.example/ferry>"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "text": "(7 Sept. 2031) Fen Wire"
-      }
-     }
-    ]
-   },
-   "note": "A date is never a reporter: each dated news item is a citation of its publication, its link with it."
-  },
-  {
-   "name": "date/registered-reporter-written-as-registered",
-   "input": "Harbour Fen Ltd v Moss (1990), 12 APR 345 (NBCA).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "fields": {
-       "volume": "12",
-       "reporterCanonical": "APR",
-       "page": "345"
-      }
-     }
-    ]
-   },
-   "note": "A reporter written exactly as registered stays a reporter though it spells a month."
-  },
-  {
-   "name": "journal/unregistered-without-first-page",
-   "input": "Bo Chan, “Moss and Memory” (2031) 88 Q J Fen Pol’y (surveying twelve growers).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "start": 27,
-       "end": 50,
-       "text": "(2031) 88 Q J Fen Pol’y"
-      },
-      "style": {
-       "start": 0,
-       "end": 26,
-       "text": "Bo Chan, “Moss and Memory”"
-      },
-      "fields": {
-       "year": "2031",
-       "volume": "88",
-       "reporter": "Q J Fen Pol’y"
-      }
-     }
-    ]
-   },
-   "note": "A journal the registry lacks is read whole up to where the citation ends, with its author and title."
-  },
-  {
-   "name": "journal/article-number-and-online-link",
-   "input": "Cy Dunn, “Tidal Records” (2034) 41 Rev Marsh Hydrology 108772; Lane Mott, “On Slow Water” (2030) 54 Notes of the Marsh, online: <https://marsh.example/slow>.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "start": 25,
-       "end": 61,
-       "text": "(2034) 41 Rev Marsh Hydrology 108772"
-      },
-      "fields": {
-       "page": "108772"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "start": 90,
-       "end": 118,
-       "text": "(2030) 54 Notes of the Marsh"
-      },
-      "style": {
-       "start": 63,
-       "end": 89,
-       "text": "Lane Mott, “On Slow Water”"
-      },
-      "fullSpan": {
-       "start": 63,
-       "end": 156,
-       "text": "Lane Mott, “On Slow Water” (2030) 54 Notes of the Marsh, online: <https://marsh.example/slow>"
-      },
-      "fields": {
-       "url": "https://marsh.example/slow"
-      }
-     }
-    ]
-   },
-   "note": "An article number may run to six digits, and the link a journal is read online at is part of its citation."
-  },
-  {
-   "name": "case/lead-in-is-no-party",
-   "input": "The record was thin. In R v Oak-Elm, 2030 BCPC 512 [Oak-Elm], the court said so. E.g. Tamsin v Reed Estate, 2031 ABQB 57.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "style": {
-       "start": 24,
-       "end": 35,
-       "text": "R v Oak-Elm"
-      },
-      "parties": {
-       "plaintiff": "R",
-       "defendant": "Oak-Elm"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "style": {
-       "start": 86,
-       "end": 106,
-       "text": "Tamsin v Reed Estate"
-      }
-     }
-    ]
-   },
-   "note": "A sentence-opening 'In' and a bare 'E.g.' introduce a case; neither is part of its style of cause."
-  },
-  {
-   "name": "journal/case-comment",
-   "input": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "start": 65,
-       "end": 93,
-       "text": "(2032) 48:2 Imag Law Rev 233"
-      },
-      "style": {
-       "start": 0,
-       "end": 64,
-       "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 93,
-       "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233"
-      }
-     }
-    ]
-   },
-   "note": "A case comment is one citation, styled from its author and title; the decision it comments on is its subject, not an authority of its own."
-  },
-  {
-   "name": "book/link-after-pinpoint",
-   "input": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF (Ottawa: MR, 2032), s 9, online (pdf): [perma.cc/QX7R-2LTM]; Pat Rowe, Lantern Studies (Halifax: Harbour Press, 2024) at 12, online (pdf): <https://example.org/lantern.pdf>.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "book",
-      "style": {
-       "start": 0,
-       "end": 52,
-       "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 112,
-       "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF (Ottawa: MR, 2032), s 9, online (pdf): [perma.cc/QX7R-2LTM]"
-      },
-      "fields": {
-       "url": "perma.cc/QX7R-2LTM"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "book",
-      "fullSpan": {
-       "start": 114,
-       "end": 225,
-       "text": "Pat Rowe, Lantern Studies (Halifax: Harbour Press, 2024) at 12, online (pdf): <https://example.org/lantern.pdf>"
-      },
-      "fields": {
-       "url": "https://example.org/lantern.pdf"
-      }
-     }
-    ]
-   },
-   "note": "A link written after a work's pinpoint belongs to the work, not to a source of its own."
-  },
-  {
-   "name": "journal/title-punctuation-and-nested-quotes",
-   "input": "Ida Wren, “Why Ferns? Notes on the “Green” Turn” (2030) 12:3 J Fern Stud 45; Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water” (2032) 21:4 Soc & Fen Studies 87; Jo Marsh, “Fen Law; or, What the Reeds Keep” (2029) 7 Q J Marsh 41.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "style": {
-       "start": 0,
-       "end": 48,
-       "text": "Ida Wren, “Why Ferns? Notes on the “Green” Turn”"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "journal",
-      "style": {
-       "start": 77,
-       "end": 136,
-       "text": "Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water”"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "journal",
-      "style": {
-       "start": 171,
-       "end": 215,
-       "text": "Jo Marsh, “Fen Law; or, What the Reeds Keep”"
-      }
-     }
-    ]
-   },
-   "note": "A question mark, semicolon or nested quotation inside a title never cuts the author and title off."
-  },
-  {
-   "name": "book/sentence-case-title",
-   "input": "Lou Park, Telling the Story of Moss (Regina: Fen Press, 2031) at 19; see also Nina Ash, Past lakes and rivers: a survey of wetlands in the north (Boston: Reed Press, 2028).",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "book",
-      "style": {
-       "start": 0,
-       "end": 35,
-       "text": "Lou Park, Telling the Story of Moss"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "book",
-      "style": {
-       "start": 78,
-       "end": 144,
-       "text": "Nina Ash, Past lakes and rivers: a survey of wetlands in the north"
-      }
-     }
-    ]
-   },
-   "note": "A book's title keeps its lowercase words, after the author."
-  },
-  {
-   "name": "webpage/unsigned-quoted-title",
-   "input": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "span": {
-       "text": "Fen Wire (30 March 2031)"
-      },
-      "style": {
-       "text": "“Ferns Return to the Lake”"
-      },
-      "fullSpan": {
-       "text": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>"
-      }
-     }
-    ]
-   },
-   "note": "An unsigned news item is styled by its quoted title alone; the words that introduce its link are not its name."
-  },
-  {
-   "name": "case/year-in-parentheses",
-   "input": "Doe (AB) v Roe (CD) (2029) ABQB 812; Rowan v Ash (2028) ABPC 41; Wren v Fenn (1986) CanLII 4471 (ON SC); Harrow Fen Estate (Re) (2028) ABQB 3104; Lark v Lark (2003) 2 SCR 118.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "style": {
-       "start": 0,
-       "end": 19,
-       "text": "Doe (AB) v Roe (CD)"
-      },
-      "fields": {
-       "year": "2029",
-       "number": "812"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "style": {
-       "start": 37,
-       "end": 48,
-       "text": "Rowan v Ash"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "can_lii",
-      "style": {
-       "start": 65,
-       "end": 76,
-       "text": "Wren v Fenn"
-      },
-      "fields": {
-       "year": "1986",
-       "number": "4471"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "neutral",
-      "style": {
-       "start": 105,
-       "end": 127,
-       "text": "Harrow Fen Estate (Re)"
-      }
-     },
-     {
-      "form": "full",
-      "authority": "case",
-      "format": "reporter",
-      "style": {
-       "start": 146,
-       "end": 157,
-       "text": "Lark v Lark"
-      }
-     }
-    ]
-   },
-   "note": "A case whose year is written in parentheses before its neutral citation or report is a case, styled by its parties."
-  },
-  {
-   "name": "journal/round-year-comma",
-   "input": "Ada Fenn, “Testing the Fens” (2027), 71 Crim LQ 212 at 215.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "style": {
-       "start": 0,
-       "end": 28,
-       "text": "Ada Fenn, “Testing the Fens”"
-      }
-     }
-    ]
-   },
-   "note": "A registered journal written (year), volume keeps its author and title."
-  },
-  {
-   "name": "journal/title-closed-twice",
-   "input": "Ann Roe, “The History of Fens\"” (2003) 9 Fen L 97 at 111.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "journal",
-      "style": {
-       "start": 0,
-       "end": 31,
-       "text": "Ann Roe, “The History of Fens\"”"
-      }
-     }
-    ]
-   },
-   "note": "A title closed on a straight mark doubled by a curly one keeps its author."
-  },
-  {
-   "name": "book/edition-ed-by",
-   "input": "Jeremy Fenn, Of Reeds in General, ed by Ola Marsh (London: Fen Press, 1970) at 152.",
-   "status": "pass",
-   "expect": {
-    "citations": [
-     {
-      "form": "full",
-      "authority": "book",
-      "style": {
-       "start": 0,
-       "end": 49,
-       "text": "Jeremy Fenn, Of Reeds in General, ed by Ola Marsh"
-      }
-     }
-    ]
-   },
-   "note": "An edition 'ed by' its editor is a monograph, not a chapter in a collection."
-  }
- ]
+  ]
 }

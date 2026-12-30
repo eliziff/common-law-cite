@@ -1,27 +1,27 @@
 //! Select and inspect source passages without invoking the citation engine.
 //! Usage and limitations in README.md. Sampling and annotation are separate commands.
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/corpus.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/corpus.rs"]
 mod corpus;
 mod discover;
 #[path = "../inline-gold/excerpt.rs"]
 mod excerpt;
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/lines.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/lines.rs"]
 mod lines;
 mod opinion;
 mod packet;
 mod profile;
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/prompt.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/prompt.rs"]
 mod prompt;
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/responses.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/responses.rs"]
 mod responses;
 mod study;
 mod trial;
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/types.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/types.rs"]
 mod types;
 use corpus::sha256_hex as digest;
-use legal_citations_data as _;
+use common_law_cite_data as _;
 
 use discover::Survey;
 use flate2::read::MultiGzDecoder;

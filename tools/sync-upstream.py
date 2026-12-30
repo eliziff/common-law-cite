@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate crates/legal-citations/registry/upstream/*.json from Free Law
+"""Regenerate crates/common-law-cite/registry/upstream/*.json from Free Law
 Project's reporters-db and courts-db at the versions pinned in upstream.lock.
 
     python3 tools/sync-upstream.py            # fetch the pinned files, regenerate
@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "upstream.lock"
-REGISTRY = ROOT / "crates" / "legal-citations" / "registry"
+REGISTRY = ROOT / "crates" / "common-law-cite" / "registry"
 OUT = REGISTRY / "upstream"
 
 FILES = {
@@ -44,7 +44,7 @@ VERSION_FILE = "pyproject.toml"
 # ---------------------------------------------------------------- fetching
 
 def http_get(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "legal-citations-sync-upstream"})
+    request = urllib.request.Request(url, headers={"User-Agent": "common-law-cite-sync-upstream"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
@@ -55,7 +55,7 @@ def read_lock():
 
 def write_lock(lock):
     lines = [
-        "# Pinned upstream data for crates/legal-citations/registry/upstream/.",
+        "# Pinned upstream data for crates/common-law-cite/registry/upstream/.",
         "# Regenerate with `python3 tools/sync-upstream.py`; move the pins with `--update`.",
         "# Both projects are BSD-2-Clause (see NOTICE).",
         "",

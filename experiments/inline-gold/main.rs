@@ -1,25 +1,25 @@
 //! Inline annotation prototype. The only source positions supplied by an annotator are line numbers and tags.
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/corpus.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/corpus.rs"]
 mod corpus;
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/lines.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/lines.rs"]
 mod lines;
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/types.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/types.rs"]
 mod types;
 
 #[allow(dead_code)]
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/compare.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/compare.rs"]
 mod compare;
 mod excerpt;
 mod opus;
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/prompt.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/prompt.rs"]
 mod prompt;
-#[path = "../../crates/legal-citations-cli/src/bin/gold_packets/responses.rs"]
+#[path = "../../crates/common-law-cite-cli/src/bin/gold_packets/responses.rs"]
 mod responses;
 use corpus::{jurisdiction_files, load_doc, read_jsonl, sha256_hex};
-use legal_citations_data as _;
+use common_law_cite_data as _;
 use lines::{numbered_lines, LineSpan};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -109,6 +109,7 @@ fn read_row(doc: &CharText, lines: &[LineSpan], row: &Row) -> Result<Mention, St
         pin: pin?,
         short: short?,
         hist: vec![],
+        cite_tags: vec![],
     };
     // A later footnote or a collective definition can contain only the
     // short form. Keep it at that location on each applicable authority.

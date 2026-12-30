@@ -82,9 +82,9 @@ This replay does not test the revised prompt or its classification accuracy.
 Run from the common-law-cite root with the local benchmark sources available.
 
 ```sh
-cargo test --offline -j 1 -p legal-citations-cli --example inline-gold
-cargo run --offline -j 1 -p legal-citations-cli --example inline-gold
-cargo run --offline -j 1 -p legal-citations-cli --example inline-gold -- --review "$CURRENT_SCHEMA_RUN_DIRECTORY"
+cargo test --offline -j 1 -p common-law-cite-cli --example inline-gold
+cargo run --offline -j 1 -p common-law-cite-cli --example inline-gold
+cargo run --offline -j 1 -p common-law-cite-cli --example inline-gold -- --review "$CURRENT_SCHEMA_RUN_DIRECTORY"
 ```
 
 The round trip preserved 94,265 mentions across 428 documents, including

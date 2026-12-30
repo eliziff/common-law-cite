@@ -34,22 +34,22 @@ jobs:
           echo "commit=$(git -C /tmp/eyecite rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: build the CLI
-        run: cargo build --release -p legal-citations-cli
+        run: cargo build --release -p common-law-cite-cli --bin common-law-cite
 
       - name: re-port eyecite's tests into conformance cases
         run: |
           (cd /tmp/eyecite && /tmp/ec/bin/python "$GITHUB_WORKSPACE/conformance/tools/port-eyecite.py" --eyecite /tmp/eyecite) | tee port.log
           # New cases arrive pending; mark those the engine already satisfies.
-          CONFORMANCE_PROMOTE=1 cargo test --release -p legal-citations-cli --test conformance -- --nocapture 2>&1 | tee conformance.log || true
+          CONFORMANCE_PROMOTE=1 cargo test --release -p common-law-cite-cli --test conformance -- --nocapture 2>&1 | tee conformance.log || true
 
       - name: differential run against eyecite
         id: diff
         run: |
           set +e
-          /tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/release/legal-citations \
+          /tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/release/common-law-cite \
             --baseline tools/eyecite-diff-baseline.json --report eyecite-diff.json 2> diff.log
           echo "drift=$?" >> "$GITHUB_OUTPUT"
-          /tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/release/legal-citations \
+          /tmp/ec/bin/python tools/eyecite-diff.py --conformance --cli target/release/common-law-cite \
             --write-baseline tools/eyecite-diff-baseline.json 2>/dev/null
           cat diff.log
 
@@ -57,14 +57,14 @@ jobs:
         id: tests
         run: |
           set +e
-          cargo test -p legal-citations -p legal-citations-cli > tests.log 2>&1
+          cargo test -p common-law-cite -p common-law-cite-cli > tests.log 2>&1
           echo "status=$?" >> "$GITHUB_OUTPUT"
           tail -40 tests.log
 
       - name: commit and push sync branch
         run: |
           git add upstream.lock \
-            crates/legal-citations/registry/upstream/ \
+            crates/common-law-cite/registry/upstream/ \
             conformance/cases/ \
             conformance/tools/eyecite.lock.json \
             tools/eyecite-diff-baseline.json

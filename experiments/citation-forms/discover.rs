@@ -1,5 +1,5 @@
 use super::{digest, Result, Source};
-use legal_citations::registry::registry;
+use common_law_cite::registry::registry;
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;

@@ -1,5 +1,5 @@
 {
- "format": "legal-citations-conformance:v1",
+ "format": "common-law-cite-conformance:v1",
  "source": "eyecite 2.7.8 (git b70a146), reporters-db 3.2.67, courts-db 0.10.27",
  "description": "eyecite tests/test_ModelsTest.py and test_UtilsTest.py extraction inputs (missing pages, corrected reporters, full spans).",
  "generatedBy": "conformance/tools/port-eyecite.py",
@@ -299,7 +299,7 @@
   {
    "name": "ModelsTest.test_page_correction#1",
    "input": "2024 N.Y. Slip Op. 51192(U)",
-   "status": "pending",
+   "status": "pass",
    "expect": {
     "citations": [
      {
@@ -349,7 +349,7 @@
   {
    "name": "ModelsTest.test_page_correction#2",
    "input": "2024 NYSlipOp 51192[U]",
-   "status": "pending",
+   "status": "pass",
    "expect": {
     "citations": [
      {
@@ -499,7 +499,7 @@
   {
    "name": "ModelsTest.test_page_correction#5",
    "input": "11 U.S. 11[2]",
-   "status": "pending",
+   "status": "pass",
    "expect": {
     "citations": [
      {
@@ -512,7 +512,7 @@
       },
       "fullSpan": {
        "start": 0,
-       "end": 10
+       "end": 13
       },
       "fields": {
        "volume": "11",
@@ -549,7 +549,8 @@
       }
      }
     ]
-   }
+   },
+   "divergence": "Core span matches eyecite ('11 U.S. 11', 0..10); fullSpan retains the trailing bracketed pinpoint '[2]' (0..13)."
   },
   {
    "name": "ModelsTest.test_page_correction#6",

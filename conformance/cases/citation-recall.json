@@ -1,5 +1,5 @@
 {
-  "format": "legal-citations-conformance:v1",
+  "format": "common-law-cite-conformance:v1",
   "source": "Independently invented citations and prose controls; McGill conventions are descriptive and are not engine modes.",
   "cases": [
     {
@@ -51,8 +51,8 @@
       "input": "Rule 71 of the Code of Ethics set out in the Third Schedule of the Grenada Legal Profession Act (the “LPA”).",
       "expect": {
         "citations": [
-          { "span": { "text": "Grenada Legal Profession Act" }, "fields": { "pinCite": { "text": "Third Schedule" } }, "explicitShortName": "LPA" },
-          { "style": { "text": "Code of Ethics" } }
+          { "style": { "text": "Code of Ethics" } },
+          { "span": { "text": "Grenada Legal Profession Act" }, "fields": { "pinCite": { "text": "Third Schedule" } }, "explicitShortName": "LPA" }
         ]
       }
     },
@@ -3546,6 +3546,7 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [1989] 2 S.C.R . 418.",
+      "options": {"jurisdictionPriority": ["ca"]},
       "expect": {"citations": [{"span": {"text": "[1989] 2 S.C.R . 418"}, "key": "4:reporter:scr:scr:1989:2:418"}]},
       "note": "OCR's space before a period inside a reporter abbreviation: the report is read whole, with its year."
     },
@@ -3562,7 +3563,7 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [1989] 2 S.C.R . 418.",
-      "options": {"reporterNames": false},
+      "options": {"reporterNames": false, "jurisdictionPriority": ["ca"]},
       "expect": {"citations": [{"span": {"text": "[1989] 2 S.C.R . 418"}, "key": "4:reporter:scr:scr:1989:2:418"}]},
       "note": "With reporterNames off the report is found only by a name reporters-db's rows give (S.C.R., a variation of South Carolina's), from the year before it like every report; the registry as a whole still identifies it."
     },

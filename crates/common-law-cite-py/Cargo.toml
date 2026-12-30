@@ -1,0 +1,22 @@
+[package]
+name = "common-law-cite-py"
+description = "Python bindings for common-law-cite (PyPI package `common-law-cite`, module `common_law_cite`)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "common_law_cite_py"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+common-law-cite-data.workspace = true
+common-law-cite.workspace = true
+pyo3 = { version = "0.29", features = ["abi3-py39"] }
+
+[features]
+# maturin enables this when building the wheel (see pyproject.toml).
+extension-module = ["pyo3/extension-module"]

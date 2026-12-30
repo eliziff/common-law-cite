@@ -1,0 +1,54 @@
+{
+    "#": "Authored template variables, read beside reporters-db's (upstream/reporters-db/regexes.json) and written as it writes them: a row's regexes name these with $, and $reporter is the slot its own names fill. A variable here never shadows one there.",
+    "commonwealth": {
+        "#": "Commonwealth reports and legislation, as Canadian, UK and other Commonwealth writers cite them.",
+        "year": {
+            "": "(?P<year>(?:1[6-9]|20)\\d{2})",
+            "#": "A year a citation states"
+        },
+        "year_before": {
+            "": "(?:\\[$commonwealth_year\\]|\\((?P<year_parenthesized>(?:1[6-9]|20)\\d{2}(?:-(?:1[6-9]|20)?\\d{2})?)\\)[,.]?) ?",
+            "#": "The year (or years) a writer puts before a volume, read before any citation by volume where the reading asks for it: '[2016] 1 SCR 631', '[1987] 36 CCC (3d) 417', '(1989), 49 NBR 144', '(1981), 401 U.S. 424', '(1943-1944), 57 Harv. L. Rev. 269', and with a period for its comma, '(1957). 21 W.W.R. 134'"
+        },
+        "issue": {
+            "": "(?::(?P<issue>\\d+))?",
+            "#": "The issue a writer puts after a volume, read after any volume where the reading asks for it: '(1998) 43:2 McGill LJ 287'"
+        },
+        "report": {
+            "year_volume": "[\\[(](?P<volume>(?:1[6-9]|20)\\d{2})[\\])],? $reporter $page",
+            "year_volume#": "A report whose volume is its year, in brackets (or, as some write it, parentheses): '[1932] AC 562'",
+            "south_africa": "$commonwealth_year \\((?P<volume>\\d{1,2})\\) $reporter $page",
+            "south_africa#": "A South African report with its unbracketed year before a parenthesized volume: '2016 (4) SA 1'",
+            "law_reports": "(?:$commonwealth_year_before)?L\\.? ?R\\.? $volume $reporter,? $page",
+            "law_reports#": "A series of the Law Reports (1865-1875) cited with its volume after 'L.R.' and its own name after the volume: 'L.R. 1 Ex. 265'",
+            "india_scc_paren": "[\\[(]$commonwealth_year[\\])] ?(?:Supp ?)?\\(?(?P<volume>\\d{1,2})\\)? $reporter(?:,? (?:page|p\\.?) | )(?:\\(Supp\\) )?$page",
+            "india_scc_paren#": "Parenthesized-year Supreme Court Cases ('(2015) 10 SCC 1', '(1994) Supp (1) SCC 644', '(2004)3 SCC, page 654')",
+            "year_range": "\\[(?P<volume>(?:1[6-9]|20)\\d{2}) ?[-\\u2013] ?(?:1[6-9]|20)\\d{2}\\] $reporter $page",
+            "year_range#": "Consolidated multi-year volume ('[1980 – 1994] Van LR 679')",
+            "vol_hyphen": "$volume $reporter-$page",
+            "vol_hyphen#": "Hyphen-joined reporter and page ('44 DLR (AD)-287')",
+            "year_first_bare": "(?:$commonwealth_year, )?$reporter $page",
+            "year_first_bare#": "Historical Scottish dictionary/supplement citations ('1580, Mor 12382', 'Mor 12354')",
+            "india_scc_supp": "$commonwealth_year Supp \\((?P<volume>\\d{1,2})\\) $reporter $page",
+            "india_scc_supp#": "Supplement volume before reporter ('1994 Supp (1) SCC 644')",
+            "india_scc_postvol": "$commonwealth_year $reporter \\((?P<volume>\\d{1,2})\\) $page",
+            "india_scc_postvol#": "Year-first with parenthesized volume after reporter ('1995 SCC (5) 251')",
+            "india_scc_early": "(?P<year>19[56]\\d) $reporter $page",
+            "india_scc_early#": "Pre-1970 Indian SCC ('1950 SCC 228'); bounded below 1970 so Canadian 2000+ SCC neutrals never collide",
+            "prefix_court": "$reporter $commonwealth_year (?:SC|P ?C|FC|All|AP|Assam|Bom|Cal|Chh|Del|Gau|Goa|Guj|HP|Hyd|J ?& ?K|Jhar|Kant|Kar|Ker|Lah|Mad|Mani|Megh|MP|Mys|Nag|NOC|Ori|Oudh|Pat|P ?& ?H|Punj|Raj|Sikk|Sind|Tel|Tr ?& ?C|Tri|Utt|Utr|FSC|LHC|SHC|IHC|PHC|BHC)\\.? $page",
+            "prefix_court#": "South Asian prefix reporter + year + court + page ('AIR 1973 SC 1461', 'PLD 2020 SC 1')",
+            "india_scr_supp": "[\\[(]$commonwealth_year[\\])] Supp (?:\\((?P<volume>\\d{1,2})\\) )?$reporter $page",
+            "india_scr_supp#": "Supplementary Supreme Court Reports ('[1973] Supp SCR 1')",
+            "part_paren": "[\\[(]$commonwealth_year[\\])] (?P<volume>\\d{1,3}) $reporter \\(Pt\\.? ?\\d{1,4}\\) $page",
+            "part_paren#": "Year-volume-reporter with parenthesized part number ('(2018) 12 NWLR (Pt. 1632) 1')"
+        },
+        "neutral": {
+            "": "$commonwealth_year $reporter (?P<number>\\d+)",
+            "#": "A court's neutral citation: '2019 SCC 65'",
+            "bracketed": "\\[$commonwealth_year\\] $reporter (?P<number>\\d+)",
+            "bracketed#": "A neutral citation with its year in brackets: '[2024] EWCA Civ 138'",
+            "colon": "$commonwealth_year:$reporter:(?P<number>\\d{1,7}(?:-[A-Z]{1,6})?)",
+            "colon#": "Colon-delimited neutral citation ('2023:DHC:4512')"
+        }
+    }
+}

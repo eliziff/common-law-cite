@@ -2,14 +2,14 @@
 
 The [prompt](prompt.txt) and [schema](gold.schema.json) describe the response and the stored gold. `authorities` declares each cited work's integer ID and coarse `type`. In `mentions`, `role` distinguishes introductions, repeated citations, table entries, and references (default when omitted), `internal` and `quoted` are emitted only when true, and single-excerpt mentions place `line` and `text` directly on the mention (using `forms` only for parallel reports or split excerpts). The reader checks the full excerpt against its numbered line and reads field boundaries from the tags. It never searches for individual field values.
 
-Run `cargo run --offline -j 1 -p legal-citations-cli --example citation-forms --` with one of these commands from the repository root.
+Run `cargo run --offline -j 1 -p common-law-cite-cli --example citation-forms --` with one of these commands from the repository root.
 
 - `prompt <jurisdiction> <document-id>` prints the complete input.
 - `check <source.txt>` validates a tagged response from stdin. Add `--spans` to print the one-based mention, form and excerpt numbers, tag and original zero-based character range (end excluded) for each field in a valid response.
 - `check <source.txt> --comparison-spans` prints ranges for comparing annotations. It omits a redundant `date` tag for a four-digit year ending a legislative name and ends `cite` at `pages` when only a comma and a tagged `pin` follow inside it. The complete name, opening page and pinpoint still have to match exactly.
 - `replay <run-directory>` checks the document ID, digest and numbered lines, validates the raw response and compares it with accepted gold when present. It does not write files.
 
-The private fixture `benchmarks/local-data/citation-forms/tagged-excerpts.jsonl` contains hand-tagged passages with source digests and independently recorded character ranges. They are placement tests only. Run `cargo test --offline -j 1 -p legal-citations-cli --example citation-forms international_excerpts -- --ignored` to check them.
+The private fixture `benchmarks/local-data/citation-forms/tagged-excerpts.jsonl` contains hand-tagged passages with source digests and independently recorded character ranges. They are placement tests only. Run `cargo test --offline -j 1 -p common-law-cite-cli --example citation-forms international_excerpts -- --ignored` to check them.
 
 ## Version 3
 
@@ -105,16 +105,16 @@ The 16 texts are purposively mixed. One text does not estimate the frequency of 
 Run from this checkout with the private data mounted. Run one command at a time.
 
 ```sh
-cargo run --offline -j 1 -p legal-citations-cli --example citation-forms -- gold
-cargo run --offline -j 1 -p legal-citations-cli --example citation-forms -- study
-cargo run --offline -j 1 -p legal-citations-cli --example inline-gold
+cargo run --offline -j 1 -p common-law-cite-cli --example citation-forms -- gold
+cargo run --offline -j 1 -p common-law-cite-cli --example citation-forms -- study
+cargo run --offline -j 1 -p common-law-cite-cli --example inline-gold
 ```
 
 The third command without flags only round-trips the current four-field protocol. It also makes one deliberately incorrect copy of every source excerpt and checks rejection. It does not simulate new annotations. The study verifies the exact document digest, the complete selected set of row indices, their target IDs and every part against the original character positions. The manual decisions are private benchmark inputs under `benchmarks/local-data/citation-forms/`. The checked-in code does not regenerate human decisions from citation syntax.
 
 ### Independent text survey
 
-Run `cargo run --offline -j 1 -p legal-citations-cli --example citation-forms -- sample` to rebuild the two discovery files. The input is the unannotated public benchmark pool, local `common-law-cite-v2/<group>/*.txt` in the OpenLegalData corpus store, then the eight [pinned shards](shards.tsv). Each cloud source is `open-corpora/<source>/<source>_shard000.jsonl.gz`, stored through the corpus store as `citation-research/<group>/shard/<sha256>.bin`. Use `OPEN_LEGAL_DATA_HOME` to override the default local data directory. See the [guide cache](../../benchmarks/guides/README.md) for originals, source URLs, missing manuals and receipts.
+Run `cargo run --offline -j 1 -p common-law-cite-cli --example citation-forms -- sample` to rebuild the two discovery files. The input is the unannotated public benchmark pool, local `common-law-cite-v2/<group>/*.txt` in the OpenLegalData corpus store, then the eight [pinned shards](shards.tsv). Each cloud source is `open-corpora/<source>/<source>_shard000.jsonl.gz`, stored through the corpus store as `citation-research/<group>/shard/<sha256>.bin`. Use `OPEN_LEGAL_DATA_HOME` to override the default local data directory. See the [guide cache](../../benchmarks/guides/README.md) for originals, source URLs, missing manuals and receipts.
 
 Each text must contain at least 1,000 UTF-8 bytes. Seed duplicate detection with all annotated texts. Reject repeated IDs, repeated nonempty public URLs, equivalent lowercased alphanumeric text and likely copies sharing at least six sampled 72-byte fingerprints covering 60% of the smaller fingerprint set. This filter cannot guarantee independence of editions or boilerplate. The sample contains 36,484 texts outside Canada and the US. It overrepresents Indian orders, European materials and Philippine legislation. Avoid pooling it into a country-weighted performance statistic.
 

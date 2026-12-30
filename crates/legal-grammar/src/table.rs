@@ -45,7 +45,7 @@ impl Rows {
 }
 
 /// The first index in `0..len` for which `before` is false; `before` holds for a prefix.
-fn partition_point(len: usize, before: impl Fn(usize) -> bool) -> usize {
+pub fn partition_point(len: usize, before: impl Fn(usize) -> bool) -> usize {
     let (mut low, mut high) = (0, len);
     while low < high {
         let middle = low + (high - low) / 2;

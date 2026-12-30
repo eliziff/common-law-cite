@@ -1,5 +1,5 @@
 {
-  "format": "legal-citations-conformance:v1",
+  "format": "common-law-cite-conformance:v1",
   "source": "Public CanLII database paths; independently invented citation locators.",
   "cases": [
     {
@@ -124,6 +124,103 @@
         "urls": [
           {
             "url": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "url/bailii-zero-padded-ukait",
+      "method": "url",
+      "request": {
+        "text": "[2009] UKAIT 00001",
+        "language": "en"
+      },
+      "status": "pass",
+      "expect": {
+        "urls": [
+          {
+            "url": "https://www.bailii.org/uk/cases/UKIAT/2009/00001.html"
+          }
+        ]
+      }
+    },
+    {
+      "name": "url/nz-legislation-act-and-instrument",
+      "method": "url",
+      "request": {
+        "text": "2000 No 24; LI 2016/225; SR 2004/427",
+        "jurisdictionPriority": ["nz"]
+      },
+      "status": "pass",
+      "expect": {
+        "urls": [
+          {
+            "url": "https://www.legislation.govt.nz/act/public/2000/0024/latest/whole.html"
+          },
+          {
+            "url": "https://www.legislation.govt.nz/regulation/public/2016/0225/latest/whole.html"
+          },
+          {
+            "url": "https://www.legislation.govt.nz/regulation/public/2004/0427/latest/whole.html"
+          }
+        ]
+      }
+    },
+    {
+      "name": "url/us-govinfo-statute-and-fr",
+      "method": "url",
+      "request": {
+        "text": "86 Stat. 3; 86 Fed. Reg. 7619",
+        "jurisdictionPriority": ["us"]
+      },
+      "status": "pass",
+      "expect": {
+        "urls": [
+          {
+            "url": "https://www.govinfo.gov/link/statute/86/3"
+          },
+          {
+            "url": "https://www.govinfo.gov/link/fr/86/7619"
+          }
+        ]
+      }
+    },
+    {
+      "name": "url/eu-eli-prefixed-and-legacy",
+      "method": "url",
+      "request": {
+        "text": "Council Directive 95/46/EC; Commission Regulation (EC) No 1234/2007; Council Decision 2011/833/EU"
+      },
+      "status": "pass",
+      "expect": {
+        "urls": [
+          {
+            "url": "https://eur-lex.europa.eu/eli/dir/1995/46/oj"
+          },
+          {
+            "url": "https://eur-lex.europa.eu/eli/reg/2007/1234/oj"
+          },
+          {
+            "url": "https://eur-lex.europa.eu/eli/dec/2011/833/oj"
+          }
+        ]
+      }
+    },
+    {
+      "name": "url/uk-northern-ireland-si-and-act",
+      "method": "url",
+      "request": {
+        "text": "S.I. 1998/1504 (N.I. 9); Justice Act (Northern Ireland) 2011 (c. 24)",
+        "jurisdictionPriority": ["uk"]
+      },
+      "status": "pass",
+      "expect": {
+        "urls": [
+          {
+            "url": "https://www.legislation.gov.uk/nisi/1998/1504"
+          },
+          {
+            "url": "https://www.legislation.gov.uk/nia/2011/24"
           }
         ]
       }

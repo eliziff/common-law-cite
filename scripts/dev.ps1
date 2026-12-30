@@ -13,11 +13,11 @@ $repo = Split-Path -Parent $PSScriptRoot
 Push-Location $repo
 try {
     if ($Task -eq "check") {
-        cargo clippy -p legal-grammar -p legal-citations -p legal-citations-cli --all-targets -- -D warnings
+        cargo clippy -p legal-grammar -p common-law-cite -p common-law-cite-cli --all-targets -- -D warnings
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         cargo test -p legal-grammar
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        cargo test -p legal-citations
+        cargo test -p common-law-cite
         exit $LASTEXITCODE
     }
 

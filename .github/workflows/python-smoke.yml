@@ -7,19 +7,17 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/config.toml'
-      - 'crates/legal-grammar/src/**'
-      - 'crates/legal-grammar/data/**'
-      - 'crates/legal-grammar/tests/**'
-      - 'crates/legal-grammar/Cargo.toml'
-      - 'crates/legal-grammar/build.rs'
-      - 'crates/legal-citations/src/**'
-      - 'crates/legal-citations/registry/**'
-      - 'crates/legal-citations/vendor/**'
-      - 'crates/legal-citations/tests/**'
-      - 'crates/legal-citations/Cargo.toml'
-      - 'crates/legal-citations/build.rs'
-      - 'crates/legal-citations-py/**'
-      - '!crates/legal-citations-py/**/*.md'
+      - 'crates/legal-text/**'
+      - 'crates/legal-grammar/**'
+      - 'crates/common-law-cite-model/**'
+      - 'crates/common-law-cite-data/**'
+      - 'crates/common-law-cite/src/**'
+      - 'crates/common-law-cite/registry/**'
+      - 'crates/common-law-cite/tests/**'
+      - 'crates/common-law-cite/Cargo.toml'
+      - 'crates/common-law-cite-py/**'
+      - '!crates/common-law-cite-py/**/*.md'
+      - 'conformance/**'
       - '.github/workflows/python-smoke.yml'
       - '!**/*.md'
   pull_request:
@@ -39,7 +37,7 @@ env:
 
 jobs:
   python:
-    name: Python adapter smoke
+    name: Python adapter smoke and conformance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,11 +46,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Load development extension and smoke its transport
+      - name: Load development extension, smoke, and run conformance
         shell: bash
         run: |
           python -m venv .venv
           source .venv/bin/activate
           python -m pip install maturin pytest
-          maturin develop --locked -m crates/legal-citations-py/Cargo.toml
-          python -m pytest -q crates/legal-citations-py/tests
+          maturin develop --locked -m crates/common-law-cite-py/Cargo.toml
+          python -m pytest -q crates/common-law-cite-py/tests
+          CONFORMANCE_BATCH="python conformance/batch.py" cargo test --locked -p common-law-cite-cli --test conformance

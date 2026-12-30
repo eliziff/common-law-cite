@@ -1,5 +1,5 @@
 {
-  "format": "legal-citations-conformance:v1",
+  "format": "common-law-cite-conformance:v1",
   "source": "Independently invented source records and references; no private document or report data.",
   "description": "Supra association uses source identity without a retrieval URL.",
   "cases": [
@@ -1749,6 +1749,9 @@
       "status": "pass",
       "input": "R v Jordan, 2016 SCC 27.\n\nR v Oakes, [1986] 1 SCR 103.\n\nSupra note 1.",
       "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ],
         "notes": [
           {
             "number": 1,

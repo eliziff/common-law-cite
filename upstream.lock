@@ -1,4 +1,4 @@
-# Pinned upstream data for crates/legal-citations/registry/upstream/.
+# Pinned upstream data for crates/common-law-cite/registry/upstream/.
 # Regenerate with `python3 tools/sync-upstream.py`; move the pins with `--update`.
 # Both projects are BSD-2-Clause (see NOTICE).
 

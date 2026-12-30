@@ -1,0 +1,65 @@
+[package]
+name = "common-law-cite"
+description = "Deterministic legal citation extraction, resolution and formatting for Canadian, Commonwealth and US law"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+include = ["src/**", "registry/**", "Cargo.toml", "LICENSE", "NOTICE"]
+
+[dependencies]
+flate2 = "1"
+legal-text.workspace = true
+legal-grammar.workspace = true
+common-law-cite-model.workspace = true
+regex.workspace = true
+aho-corasick = "1"
+memchr = { version = "2", default-features = false, features = ["std"] }
+rustc-hash = "2"
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization.workspace = true
+url = "2.5.8"
+roxmltree = "0.21"
+ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }
+# For this package's own programs only (the `data` feature): the engine's crates never link it.
+common-law-cite-data = { workspace = true, optional = true }
+scraper = { version = "0.27", default-features = false, optional = true }
+
+[features]
+default = ["canada", "uk", "us", "australia", "new-zealand", "ireland", "hong-kong", "singapore", "south-africa", "india", "malaysia", "kenya", "nigeria", "philippines", "caribbean", "html", "registry-source"]
+html = ["dep:scraper"]
+registry-source = []
+# Each jurisdiction's grammar, data and publishers.
+canada = []
+uk = []
+australia = []
+new-zealand = []
+ireland = []
+hong-kong = []
+singapore = []
+south-africa = []
+india = []
+malaysia = []
+kenya = []
+nigeria = []
+philippines = []
+caribbean = []
+# US reporters, journals and laws (legal-grammar's eyecite/reporters-db extractors) and CourtListener.
+us = []
+binding-types = ["dep:ts-rs", "common-law-cite-model/binding-types"]
+# This package's programs link the engine's data.
+data = ["dep:common-law-cite-data"]
+
+[[bin]]
+name = "export-types"
+path = "src/bin/export_types.rs"
+required-features = ["binding-types", "data"]
+
+[dev-dependencies]
+common-law-cite-data.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

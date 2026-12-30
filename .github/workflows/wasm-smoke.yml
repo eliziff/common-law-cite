@@ -7,20 +7,17 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.cargo/config.toml'
-      - 'crates/legal-grammar/src/**'
-      - 'crates/legal-grammar/data/**'
-      - 'crates/legal-grammar/tests/**'
-      - 'crates/legal-grammar/Cargo.toml'
-      - 'crates/legal-grammar/build.rs'
-      - 'crates/legal-citations/src/**'
-      - 'crates/legal-citations/registry/**'
-      - 'crates/legal-citations/vendor/**'
-      - 'crates/legal-citations/tests/**'
-      - 'crates/legal-citations/Cargo.toml'
-      - 'crates/legal-citations/build.rs'
-      - 'crates/legal-citations/bindings/**'
-      - 'crates/legal-citations-wasm/**'
-      - '!crates/legal-citations-wasm/**/*.md'
+      - 'crates/legal-text/**'
+      - 'crates/legal-grammar/**'
+      - 'crates/common-law-cite-model/**'
+      - 'crates/common-law-cite-data/**'
+      - 'crates/common-law-cite/src/**'
+      - 'crates/common-law-cite/registry/**'
+      - 'crates/common-law-cite/tests/**'
+      - 'crates/common-law-cite/Cargo.toml'
+      - 'crates/common-law-cite-wasm/**'
+      - '!crates/common-law-cite-wasm/**/*.md'
+      - 'conformance/**'
       - '.github/workflows/wasm-smoke.yml'
       - '!**/*.md'
   pull_request:
@@ -40,7 +37,7 @@ env:
 
 jobs:
   wasm:
-    name: WebAssembly adapter smoke
+    name: WebAssembly adapter smoke and conformance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +46,7 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - id: bindgen
-        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/legal-citations-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/common-law-cite-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
@@ -57,7 +54,9 @@ jobs:
         with:
           node-version: "22"
       - name: build
-        run: crates/legal-citations-wasm/build.sh
+        run: crates/common-law-cite-wasm/build.sh
       - name: smoke (Node)
-        working-directory: crates/legal-citations-wasm/js
+        working-directory: crates/common-law-cite-wasm/js
         run: node smoke.mjs
+      - name: conformance (Node)
+        run: CONFORMANCE_BATCH="node conformance/batch.mjs" cargo test --locked -p common-law-cite-cli --test conformance

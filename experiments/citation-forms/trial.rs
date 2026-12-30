@@ -223,6 +223,7 @@ fn candidate_venue(row: &ManifestCandidate) -> String {
     }
 }
 
+#[allow(clippy::type_complexity)]
 fn diverse_sample(
     bench: &Path,
     existing: &HashMap<String, (String, String)>,
@@ -233,6 +234,7 @@ fn diverse_sample(
     let mut counts = HashMap::new();
     for (jur, file) in corpus::jurisdiction_files(&public.join("manifests"))? {
         let rows = corpus::read_jsonl::<ManifestCandidate>(&file)?;
+        #[allow(clippy::type_complexity)]
         let (mut seen_bucket, mut seen_level, mut seen_subjur, mut seen_venue, mut seen_era): (
             HashMap<String, usize>,
             HashMap<String, usize>,
@@ -428,7 +430,7 @@ pub(super) fn batch(
         in_flight: HashMap<String, usize>,
     }
     let untried_count = if per_jur.is_some() {
-        by_jur_queue.values().map(|q| q.len()).sum::<usize>()
+        by_jur_queue.values().map(std::collections::VecDeque::len).sum::<usize>()
     } else {
         flat_queue.len()
     };
@@ -451,12 +453,15 @@ pub(super) fn batch(
             s.spawn(|| {
                 while !stopped.load(Relaxed) {
                     if let Some(cap) = limit {
-                        if reserved
-                            .try_update(Relaxed, Relaxed, |r| (r < cap).then_some(r + 1))
-                            .is_err()
-                        {
-                            break;
-                        }
+                        let mut cur = reserved.load(Relaxed);
+                        let ok = loop {
+                            if cur >= cap { break false; }
+                            match reserved.compare_exchange_weak(cur, cur + 1, Relaxed, Relaxed) {
+                                Ok(_) => break true,
+                                Err(next) => cur = next,
+                            }
+                        };
+                        if !ok { break; }
                     }
                     let next_task = {
                         let mut st = todo.lock().unwrap();
@@ -481,7 +486,7 @@ pub(super) fn batch(
                             });
                             jurs.first().cloned().and_then(|j| {
                                 *st.in_flight.entry(j.clone()).or_default() += 1;
-                                st.by_jur.get_mut(&j).and_then(|q| q.pop_front())
+                                st.by_jur.get_mut(&j).and_then(std::collections::VecDeque::pop_front)
                             })
                         } else {
                             st.flat.pop_front()

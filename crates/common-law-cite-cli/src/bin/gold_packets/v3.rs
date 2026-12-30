@@ -1,0 +1,238 @@
+//! Load version3 gold packets (`authorities` + inline-tagged `mentions`) into `DocGold`.
+use super::{
+    lines::{numbered_lines, LineSpan},
+    types::{span_bounds, AuthorityType, CharText, DocGold, HistoryLink, Mention, MentionRole, SourceRole, TextSpan},
+};
+use serde::Deserialize;
+use serde_json::value::RawValue;
+use std::collections::BTreeMap;
+
+const PRIMARY: &[&str] = &["name", "cite", "pin", "short"];
+const DETAILS: &[&str] = &[
+    "court", "division", "series", "volume", "issue", "pages", "number", "docket", "chapter",
+    "date", "url", "note", "author", "title"];
+const NON_DATE_CITE_DETAILS: &[&str] = &["docket", "series", "number", "pages", "url"];
+
+#[derive(Deserialize)]
+struct Probe<'a> { #[serde(default, borrow)] authorities: Option<&'a RawValue> }
+
+#[derive(Deserialize)]
+struct V3Doc {
+    doc: String, sha256: String,
+    #[serde(default)] model: Option<String>,
+    authorities: Vec<V3Authority>,
+    mentions: Vec<V3Mention>,
+}
+
+#[derive(Deserialize)]
+struct V3Authority { id: usize, #[serde(rename = "type")] kind: AuthorityType }
+
+#[derive(Deserialize)]
+struct V3Mention {
+    auth: Option<usize>,
+    #[serde(default)] role: Option<String>,
+    #[serde(default)] internal: bool,
+    #[serde(default)] quoted: bool,
+    line: Option<usize>, text: Option<String>,
+    forms: Option<Vec<Vec<V3Excerpt>>>,
+}
+
+#[derive(Deserialize)]
+struct V3Excerpt { line: usize, text: String }
+
+struct Mark<'a> { tag: &'a str, start: usize, end: usize }
+
+fn known(key: &str) -> bool {
+    PRIMARY.contains(&key) || DETAILS.contains(&key) || key == "history" || key.starts_with("history ")
+}
+
+fn untag<'a>(marked: &'a str) -> Result<(String, Vec<Mark<'a>>), String> {
+    let (mut text, mut tags, mut open, mut chars, mut input) = (String::new(), Vec::new(), Vec::new(), 0usize, marked);
+    while !input.is_empty() {
+        if let Some((tag, rest)) = input.strip_prefix('<').and_then(|s| s.split_once('>')) {
+            let key = tag.strip_prefix('/').unwrap_or(tag);
+            if known(key) {
+                if tag.starts_with('/') {
+                    let mark: &mut Mark<'a> = &mut tags[open.pop().ok_or_else(|| format!("unmatched closing tag {tag}"))?];
+                    if mark.tag.split(' ').next() != Some(key) || key.contains(' ') { return Err(format!("mismatched closing tag {tag}")); }
+                    if mark.start == chars { return Err(format!("empty field {key}")); }
+                    mark.end = chars;
+                } else {
+                    open.push(tags.len());
+                    tags.push(Mark { tag, start: chars, end: 0 });
+                }
+                input = rest;
+                continue;
+            }
+        }
+        let ch = input.chars().next().unwrap();
+        text.push(ch);
+        chars += 1;
+        input = &input[ch.len_utf8()..];
+    }
+    if !open.is_empty() { return Err("unclosed tag".into()); }
+    Ok((text, tags))
+}
+
+fn locate(doc: &CharText, lines: &[LineSpan], line: usize, plain: &str) -> Result<impl Fn(usize) -> usize, String> {
+    let first = line.checked_sub(1).ok_or("line numbering starts at one")?;
+    let mut parts = plain.split('\n').peekable();
+    let (mut origin, mut pos, mut i) = (Vec::new(), 0usize, first);
+    while let Some(part) = parts.next() {
+        let line = lines.get(i).ok_or("line outside document")?;
+        let src = doc.slice(line.start, line.end).unwrap();
+        let last = parts.peek().is_none();
+        let at = match (i == first, last) {
+            (true, true) => {
+                if part.is_empty() { return Err("empty excerpt".into()); }
+                let byte = src.find(part).ok_or("excerpt absent from line")?;
+                if src.rfind(part) != Some(byte) { return Err("ambiguous excerpt, include surrounding context".into()); }
+                byte
+            }
+            (true, false) if src.ends_with(part) && !part.is_empty() => src.len() - part.len(),
+            (false, true) if src.starts_with(part) && !part.is_empty() => 0,
+            (false, false) if src == part => 0,
+            _ => return Err(format!("excerpt differs on line {}", i + 1)),
+        };
+        origin.push((pos, doc.byte_to_char(doc.char_bytes[line.start] + at)));
+        pos += part.chars().count() + 1;
+        i += 1;
+    }
+    Ok(move |offset: usize| {
+        let (base, start) = origin[origin.partition_point(|&(at, _)| at <= offset) - 1];
+        start + (offset - base)
+    })
+}
+
+fn comparison_spans(doc: &CharText, legislation: bool, marks: &mut Vec<Mark<'_>>) {
+    if legislation {
+        let mut name_end = 0usize;
+        marks.retain(|m| {
+            if m.tag == "name" { name_end = m.end; }
+            !(m.tag == "date" && m.end == name_end && m.end - m.start == 4 && !doc.cuts_token(m.start)
+                && doc.slice(m.start, m.end).unwrap().bytes().all(|b| b.is_ascii_digit()))});
+    }
+    for i in 0..marks.len() {
+        let (before, after) = marks.split_at_mut(i + 1);
+        let cite = &mut before[i];
+        if cite.tag != "cite" { continue; }
+        if let Some(pair) = after.windows(2).find(|p| {
+            p[0].tag == "pages" && p[1].tag == "pin" && p[1].end == cite.end
+                && doc.slice(p[0].end, p[1].start).is_some_and(|gap| gap.trim() == ",")
+        }) { cite.end = pair[0].end; }
+    }
+}
+
+fn history_target(tag: &str) -> Result<Option<usize>, String> {
+    if !tag.starts_with("history ") { return Ok(None); }
+    tag.strip_prefix("history of=\"").and_then(|s| s.strip_suffix('"')).and_then(|s| s.parse().ok())
+        .map(Some).ok_or_else(|| format!("invalid history tag <{tag}>"))
+}
+
+fn span_from(doc: &CharText, start: usize, end: usize) -> Result<TextSpan, String> {
+    Ok(TextSpan { start, end, text: doc.slice(start, end).ok_or("invalid tag range")?.to_owned() })
+}
+
+fn pick_cite(marks: &[Mark<'_>]) -> Option<(usize, usize)> {
+    let mut first = None;
+    for (idx, m) in marks.iter().enumerate() {
+        if m.tag != "cite" { continue; }
+        first.get_or_insert((m.start, m.end));
+        if marks[idx + 1..].iter().any(|inner| inner.start >= m.start && inner.end <= m.end && NON_DATE_CITE_DETAILS.contains(&inner.tag)) {
+            return Some((m.start, m.end));
+        }
+    }
+    first
+}
+
+fn convert_v3(row: V3Doc, doc: &CharText, sha256: &str) -> Result<DocGold, String> {
+    if row.sha256 != sha256 { return Err(format!("hash mismatch for {}", row.doc)); }
+    let mut authorities = BTreeMap::new();
+    for auth in row.authorities {
+        if authorities.insert(auth.id, auth.kind).is_some() { return Err(format!("{}: duplicate authority {}", row.doc, auth.id)); }
+    }
+    let lines = numbered_lines(doc);
+    let mut mentions = Vec::new();
+    for (idx, m) in row.mentions.into_iter().enumerate() {
+        let n = idx + 1;
+        let legislation = m.auth.and_then(|id| authorities.get(&id)).is_some_and(|kind| *kind == AuthorityType::Leg);
+        let forms = match (m.line, m.text, m.forms) {
+            (Some(line), Some(text), None) => vec![vec![V3Excerpt { line, text }]],
+            (None, None, Some(forms)) => forms,
+            _ => return Err(format!("{}: mention {n} must provide either line+text or forms", row.doc)),
+        };
+        let role_str = m.role.as_deref().unwrap_or("ref");
+        for (form_idx, form) in forms.iter().enumerate() {
+            for part in form {
+                let (plain, mut marks) = untag(&part.text).map_err(|e| format!("{}: mention {n}: {e}", row.doc))?;
+                let absolute = locate(doc, &lines, part.line, &plain)
+                    .map_err(|e| format!("{}: mention {n}, line {}: {e}", row.doc, part.line))?;
+                for mark in &mut marks { (mark.start, mark.end) = (absolute(mark.start), absolute(mark.end)); }
+                comparison_spans(doc, legislation, &mut marks);
+                if !marks.iter().any(|mark| PRIMARY.contains(&mark.tag)) { continue; }
+                let find_span = |tag: &str| marks.iter().find(|m| m.tag == tag).map(|m| span_from(doc, m.start, m.end)).transpose();
+                let (name, short) = (find_span("name")?, find_span("short")?);
+                let cite_bounds = pick_cite(&marks);
+                let cite = cite_bounds.map(|(s, e)| span_from(doc, s, e)).transpose()?;
+                let mut cite_tags: Vec<String> = cite_bounds.map_or_else(Vec::new, |(cs, ce)| {
+                    marks.iter().filter(|m| DETAILS.contains(&m.tag) && m.start >= cs && m.end <= ce)
+                        .map(|m| m.tag.to_owned()).collect()
+                });
+                cite_tags.sort();
+                cite_tags.dedup();
+                let pin = span_bounds(marks.iter().filter(|m| m.tag == "pin").map(|m| (m.start, m.end)))
+                    .map(|(s, e)| span_from(doc, s, e)).transpose()?;
+                let hist = marks.iter().filter(|m| m.tag == "history" || m.tag.starts_with("history "))
+                    .map(|m| Ok(HistoryLink { of: history_target(m.tag)?, cue: span_from(doc, m.start, m.end)? }))
+                    .collect::<Result<Vec<_>, String>>()?;
+                let role = (role_str, form_idx > 0);
+                let (role, source_role) = match role {
+                    ("toa", _) => (MentionRole::Toa, None),
+                    (_, true) => (MentionRole::Src, Some(SourceRole::Parallel)),
+                    ("intro" | "repeat", false) if form.len() > 1 && cite.is_none() => (MentionRole::Src, Some(SourceRole::NameOnly)),
+                    ("intro", false) => (MentionRole::Src, Some(SourceRole::Introducing)),
+                    ("repeat", false) => (MentionRole::Src, Some(SourceRole::RepeatedFull)),
+                    ("ref", false) => (MentionRole::Ref, None),
+                    (other, _) => return Err(format!("{}: mention {n}: unknown role {other}", row.doc)),
+                };
+                mentions.push(Mention {
+                    role, source_role, identifiers: Vec::new(), internal: m.internal,
+                    auth: m.auth, name, cite, pin, short, hist, quoted: m.quoted, cite_tags});
+            }
+        }
+    }
+    Ok(DocGold { doc: row.doc, sha256: row.sha256, model: row.model, authorities, mentions })
+}
+
+pub(crate) fn load_row(raw: &str, doc: &CharText, sha256: &str) -> Result<DocGold, String> {
+    let probe: Probe = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+    if probe.authorities.is_some_and(|a| a.get().trim_start().starts_with('[')) {
+        convert_v3(serde_json::from_str(raw).map_err(|e| e.to_string())?, doc, sha256)
+    } else { serde_json::from_str(raw).map_err(|e| e.to_string()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::corpus::sha256_hex;
+
+    #[test]
+    fn loads_v3_parallel_split_comparison_and_v2_passthrough() {
+        let mut fx: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/v3_sample.json")).unwrap();
+        let text = fx["text"].as_str().unwrap().to_owned();
+        let (doc, sha) = (CharText::new(text.clone()), sha256_hex(text.as_bytes()));
+        fx["doc"]["sha256"] = serde_json::json!(sha);
+        let gold = load_row(&fx["doc"].to_string(), &doc, &sha).unwrap();
+        gold.check_source(&doc, &sha).unwrap();
+        let ms = &gold.mentions;
+        assert_eq!(
+            (gold.authorities.get(&4), gold.authorities.get(&5), ms.len(), ms[0].source_role, ms[1].source_role, ms[3].source_role),
+            (Some(&AuthorityType::Journal), Some(&AuthorityType::Book), 7,
+             Some(SourceRole::Introducing), Some(SourceRole::Parallel), Some(SourceRole::NameOnly)));
+        assert_eq!(
+            (ms[4].cite.as_ref().unwrap().text.as_str(), ms[4].pin.as_ref().unwrap().text.as_str(),
+             ms[5].quoted, ms[6].internal, ms[6].hist[0].of),
+            ("407 SCRA 201", "209", true, true, Some(1)));
+        assert_eq!(load_row(&serde_json::to_string(&gold).unwrap(), &doc, &sha).unwrap(), gold);
+    }
+}

@@ -37,7 +37,7 @@ The full commercial McGill Guide and Bluebook are outside this public collection
 The local `EXAMPLES.md` records selected passages with source IDs and zero-based, half-open character ranges. These are exploratory examples. No score is calculated from them. To replicate an individual extraction, use the document's manifest jurisdiction, character offsets and the full text. For example, send this request through the CLI from PowerShell.
 
 ```powershell
-.\target\debug\legal-citations.exe --% extract --request "{\"jurisdictionPriority\":[\"my\"],\"offsetUnit\":\"char\"}" benchmarks/public/text/my-hc-johor-2019-f1719815-2b4.txt
+.\target\debug\common-law-cite.exe --% extract --request "{\"jurisdictionPriority\":[\"my\"],\"offsetUnit\":\"char\"}" benchmarks/public/text/my-hc-johor-2019-f1719815-2b4.txt
 ```
 
 For each observed form, keep the document and exact passage available for inspection. A missing entry in a guide cannot make a judicial citation incorrect. Neither these guides nor their examples feed the gold grader.

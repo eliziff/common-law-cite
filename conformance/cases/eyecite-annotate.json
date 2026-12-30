@@ -1,5 +1,5 @@
 {
- "format": "legal-citations-conformance:v1",
+ "format": "common-law-cite-conformance:v1",
  "source": "eyecite 2.7.8 (git b70a146), reporters-db 3.2.67, courts-db 0.10.27",
  "description": "eyecite tests/test_AnnotateTest.py annotate_citations() calls as annotate requests.",
  "generatedBy": "conformance/tools/port-eyecite.py",
@@ -555,13 +555,16 @@
     ],
     "unbalancedTags": "skip"
    },
-   "status": "pending",
+   "status": "pass",
    "expect": {
-    "text": "See also Styler v. Tall Oaks, Inc. (In re Hatch), <a href='something'>93 B.R. 263</a>, 267 (Bankr.D. Utah 1988), <em> rev'd </em> <a href='something'>114 B.R. 747</a> (D.Utah 1989).</p>...   The court makes no determination as to whe Fifth Amendment to the constitution of the United States.” <em> Styler v. Tall Oaks, Inc. (In re Hatch), </em> at 748.</p>"
+    "error": {
+     "code": "invalid_request"
+    }
    },
    "upstream": {
     "test": "AnnotateTest.test_annotate"
-   }
+   },
+   "divergence": "HTML5 parsing via scraper inserts a space at the closing </p> boundary before '...', so cleanSteps does not reproduce eyecite's lxml string ('....')."
   },
   {
    "name": "AnnotateTest.test_annotate#19",

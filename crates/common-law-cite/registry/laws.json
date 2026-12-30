@@ -1,0 +1,1300 @@
+[
+ {
+  "name": "Revised Statutes of Canada",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca",
+  "abbreviation": "RSC",
+  "variations": [
+   "LRC"
+  ],
+  "french": [
+   "LRC"
+  ],
+  "canlii": {
+   "jurisdiction": "ca",
+   "database": "cas"
+  },
+  "name_fr": "Lois révisées du Canada",
+  "citation_id": "rsc"
+ },
+ {
+  "name": "Statutes of Canada",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca",
+  "abbreviation": "SC",
+  "variations": [
+   "LC"
+  ],
+  "french": [
+   "LC"
+  ],
+  "canlii": {
+   "jurisdiction": "ca",
+   "database": "caa",
+   "as_enacted_from": "2001"
+  },
+  "name_fr": "Lois du Canada",
+  "citation_id": "sc"
+ },
+ {
+  "name": "Statutory Orders and Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca",
+  "abbreviation": "SOR",
+  "variations": [
+   "DORS"
+  ],
+  "examples": [
+   "SOR/98-106",
+   "DORS/2002-227"
+  ],
+  "forms": [
+   "instrument"
+  ],
+  "french": [
+   "DORS"
+  ],
+  "canlii": {
+   "jurisdiction": "ca",
+   "database": "car"
+  },
+  "name_fr": "Décrets, ordonnances et règlements statutaires",
+  "citation_id": "sor"
+ },
+ {
+  "name": "Statutory Instruments (Canada)",
+  "kind": "regulations",
+  "jurisdiction": "ca",
+  "abbreviation": "SI",
+  "variations": [
+   "TR"
+  ],
+  "examples": [
+   "SI/2000-12"
+  ],
+  "forms": [
+   "instrument"
+  ],
+  "french": [
+   "TR"
+  ],
+  "canlii": {
+   "jurisdiction": "ca",
+   "database": "car"
+  },
+  "name_fr": "Textes réglementaires",
+  "citation_id": "si"
+ },
+ {
+  "name": "Consolidated Regulations of Canada",
+  "kind": "regulations",
+  "jurisdiction": "ca",
+  "abbreviation": "CRC",
+  "examples": [
+   "CRC, c 870",
+   "C.R.C., c. 368"
+  ],
+  "forms": [
+   "consolidated"
+  ],
+  "canlii": {
+   "jurisdiction": "ca",
+   "database": "car"
+  },
+  "name_fr": "Codification des règlements du Canada",
+  "citation_id": "crc"
+ },
+ {
+  "name": "Revised Statutes of Ontario",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-on",
+  "abbreviation": "RSO",
+  "variations": [
+   "LRO"
+  ],
+  "french": [
+   "LRO"
+  ],
+  "canlii": {
+   "jurisdiction": "on",
+   "database": "ons"
+  },
+  "name_fr": "Lois refondues de l'Ontario",
+  "citation_id": "rso"
+ },
+ {
+  "name": "Statutes of Ontario",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-on",
+  "abbreviation": "SO",
+  "variations": [
+   "LO"
+  ],
+  "french": [
+   "LO"
+  ],
+  "canlii": {
+   "jurisdiction": "on",
+   "database": "ona",
+   "as_enacted_from": "2000"
+  },
+  "name_fr": "Lois de l'Ontario",
+  "citation_id": "so"
+ },
+ {
+  "name": "Ontario Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-on",
+  "abbreviation": "O Reg",
+  "variations": [
+   "Règl de l'Ont",
+   "Ont Reg",
+   "ontario Reg",
+   "Ontario Regulation",
+   "ONTARIO REGULATION"
+  ],
+  "canlii": {
+   "jurisdiction": "on",
+   "database": "onr",
+   "year": "two"
+  },
+  "name_fr": "Règlements de l'Ontario",
+  "citation_id": "oreg"
+ },
+ {
+  "name": "Revised Regulations of Ontario",
+  "kind": "regulations",
+  "jurisdiction": "ca-on",
+  "abbreviation": "RRO",
+  "examples": [
+   "RRO 1990, Reg 194"
+  ],
+  "forms": [
+   "revised_regulation"
+  ],
+  "canlii": {
+   "jurisdiction": "on",
+   "database": "onr"
+  },
+  "name_fr": "Règlements refondus de l'Ontario",
+  "citation_id": "rro"
+ },
+ {
+  "name": "Revised Statutes of British Columbia",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-bc",
+  "abbreviation": "RSBC",
+  "canlii": {
+   "jurisdiction": "bc",
+   "database": "bcs"
+  },
+  "citation_id": "rsbc"
+ },
+ {
+  "name": "Statutes of British Columbia",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-bc",
+  "abbreviation": "SBC",
+  "canlii": {
+   "jurisdiction": "bc",
+   "database": "bca",
+   "as_enacted_from": "1997"
+  },
+  "citation_id": "sbc"
+ },
+ {
+  "name": "British Columbia Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-bc",
+  "abbreviation": "BC Reg",
+  "canlii": {
+   "jurisdiction": "bc",
+   "database": "bcr"
+  },
+  "variations": [
+   "britishcolumbia Reg"
+  ],
+  "citation_id": "bcreg"
+ },
+ {
+  "name": "Revised Statutes of Alberta",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-ab",
+  "abbreviation": "RSA",
+  "canlii": {
+   "jurisdiction": "ab",
+   "database": "abs",
+   "historical_before": "2000",
+   "numbered_supplement": "1980"
+  },
+  "citation_id": "rsa"
+ },
+ {
+  "name": "Statutes of Alberta",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-ab",
+  "abbreviation": "SA",
+  "canlii": {
+   "jurisdiction": "ab",
+   "database": "aba",
+   "as_enacted_from": "1906"
+  },
+  "citation_id": "sa"
+ },
+ {
+  "name": "Alberta Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-ab",
+  "abbreviation": "Alta Reg",
+  "variations": [
+   "AR",
+   "alberta Reg"
+  ],
+  "canlii": {
+   "jurisdiction": "ab",
+   "database": "abr",
+   "year": "four"
+  },
+  "citation_id": "altareg"
+ },
+ {
+  "name": "Revised Statutes of Saskatchewan",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-sk",
+  "abbreviation": "RSS",
+  "canlii": {
+   "jurisdiction": "sk",
+   "database": "sks",
+   "historical_before": "1978"
+  },
+  "citation_id": "rss"
+ },
+ {
+  "name": "Statutes of Saskatchewan",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-sk",
+  "abbreviation": "SS",
+  "canlii": {
+   "jurisdiction": "sk",
+   "database": "ska",
+   "as_enacted_from": "1906"
+  },
+  "citation_id": "ss"
+ },
+ {
+  "name": "Revised Regulations of Saskatchewan",
+  "kind": "regulations",
+  "jurisdiction": "ca-sk",
+  "abbreviation": "RRS",
+  "examples": [
+   "RRS c A-18.1 Reg 1"
+  ],
+  "forms": [
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "sk",
+   "database": "skr"
+  },
+  "citation_id": "rrs"
+ },
+ {
+  "name": "Saskatchewan Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-sk",
+  "abbreviation": "Sask Reg",
+  "canlii": {
+   "jurisdiction": "sk",
+   "database": "skr"
+  },
+  "variations": [
+   "saskatchewan Reg"
+  ],
+  "citation_id": "saskreg"
+ },
+ {
+  "name": "Revised Statutes of Manitoba",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-mb",
+  "abbreviation": "RSM",
+  "variations": [
+   "LRM"
+  ],
+  "french": [
+   "LRM"
+  ],
+  "canlii": {
+   "jurisdiction": "mb",
+   "database": "mbs",
+   "historical_before": "1990"
+  },
+  "name_fr": "Lois révisées du Manitoba",
+  "citation_id": "rsm"
+ },
+ {
+  "name": "Continuing Consolidation of the Statutes of Manitoba",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-mb",
+  "abbreviation": "CCSM",
+  "variations": [
+   "CPLM"
+  ],
+  "examples": [
+   "CCSM c C80"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "french": [
+   "CPLM"
+  ],
+  "canlii": {
+   "jurisdiction": "mb",
+   "database": "mbs"
+  },
+  "name_fr": "Codification permanente des lois du Manitoba",
+  "citation_id": "ccsm"
+ },
+ {
+  "name": "Statutes of Manitoba",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-mb",
+  "abbreviation": "SM",
+  "variations": [
+   "LM"
+  ],
+  "french": [
+   "LM"
+  ],
+  "canlii": {
+   "jurisdiction": "mb",
+   "database": "mba",
+   "as_enacted_from": "1987"
+  },
+  "name_fr": "Lois du Manitoba",
+  "citation_id": "sm"
+ },
+ {
+  "name": "Manitoba Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-mb",
+  "abbreviation": "Man Reg",
+  "variations": [
+   "Règl du Man",
+   "manitoba Reg"
+  ],
+  "canlii": {
+   "jurisdiction": "mb",
+   "database": "mbr"
+  },
+  "name_fr": "Règlements du Manitoba",
+  "citation_id": "manreg"
+ },
+ {
+  "name": "Revised Statutes of New Brunswick",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-nb",
+  "abbreviation": "RSNB",
+  "variations": [
+   "LRN-B"
+  ],
+  "french": [
+   "LRN-B"
+  ],
+  "canlii": {
+   "jurisdiction": "nb",
+   "database": "nbs",
+   "historical_before": "1974"
+  },
+  "name_fr": "Lois révisées du Nouveau-Brunswick",
+  "citation_id": "rsnb"
+ },
+ {
+  "name": "Statutes of New Brunswick",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-nb",
+  "abbreviation": "SNB",
+  "variations": [
+   "LN-B"
+  ],
+  "french": [
+   "LN-B"
+  ],
+  "canlii": {
+   "jurisdiction": "nb",
+   "database": "nba",
+   "as_enacted_from": "1904"
+  },
+  "name_fr": "Lois du Nouveau-Brunswick",
+  "citation_id": "snb"
+ },
+ {
+  "name": "New Brunswick Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-nb",
+  "abbreviation": "NB Reg",
+  "variations": [
+   "Règl du N-B",
+   "newbrunswick Reg"
+  ],
+  "canlii": {
+   "jurisdiction": "nb",
+   "database": "nbr"
+  },
+  "name_fr": "Règlements du Nouveau-Brunswick",
+  "citation_id": "nbreg"
+ },
+ {
+  "name": "Revised Statutes of Nova Scotia",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-ns",
+  "abbreviation": "RSNS",
+  "canlii": {
+   "jurisdiction": "ns",
+   "database": "nss"
+  },
+  "citation_id": "rsns"
+ },
+ {
+  "name": "Revised Statutes of Nova Scotia, Third Series (1864)",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-ns",
+  "abbreviation": "RS Third Series",
+  "examples": [
+   "RS Third Series c 1"
+  ],
+  "forms": [
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "ns",
+   "database": "nss"
+  },
+  "citation_id": "rsthirdseries"
+ },
+ {
+  "name": "Statutes of Nova Scotia",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-ns",
+  "abbreviation": "SNS",
+  "canlii": {
+   "jurisdiction": "ns",
+   "database": "nsa",
+   "as_enacted_from": "1995"
+  },
+  "citation_id": "sns"
+ },
+ {
+  "name": "Nova Scotia Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-ns",
+  "abbreviation": "NS Reg",
+  "canlii": {
+   "jurisdiction": "ns",
+   "database": "nsr"
+  },
+  "variations": [
+   "novascotia Reg"
+  ],
+  "citation_id": "nsreg"
+ },
+ {
+  "name": "Revised Statutes of Prince Edward Island",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-pe",
+  "abbreviation": "RSPEI",
+  "canlii": {
+   "jurisdiction": "pe",
+   "database": "pes"
+  },
+  "citation_id": "rspei"
+ },
+ {
+  "name": "Statutes of Prince Edward Island",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-pe",
+  "abbreviation": "SPEI",
+  "canlii": {
+   "jurisdiction": "pe",
+   "database": "pea",
+   "as_enacted_from": "2002"
+  },
+  "citation_id": "spei"
+ },
+ {
+  "name": "Prince Edward Island Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-pe",
+  "abbreviation": "PEI Reg",
+  "canlii": {
+   "jurisdiction": "pe",
+   "database": "per",
+   "year": "two"
+  },
+  "variations": [
+   "princeedwardisland Reg"
+  ],
+  "citation_id": "peireg"
+ },
+ {
+  "name": "Revised Statutes of Newfoundland and Labrador",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-nl",
+  "abbreviation": "RSNL",
+  "variations": [
+   "RSN"
+  ],
+  "canlii": {
+   "jurisdiction": "nl",
+   "database": "nls"
+  },
+  "citation_id": "rsnl"
+ },
+ {
+  "name": "Statutes of Newfoundland and Labrador",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-nl",
+  "abbreviation": "SNL",
+  "variations": [
+   "SN"
+  ],
+  "canlii": {
+   "jurisdiction": "nl",
+   "database": "nla",
+   "as_enacted_from": "1991",
+   "schedules": "regu"
+  },
+  "citation_id": "snl"
+ },
+ {
+  "name": "Newfoundland and Labrador Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-nl",
+  "abbreviation": "NLR",
+  "variations": [
+   "Nfld Reg",
+   "NL Reg",
+   "Newfoundland and Labrador Reg",
+   "Newfoundland and Labrador Regulation"
+  ],
+  "canlii": {
+   "jurisdiction": "nl",
+   "database": "nlr",
+   "year": "two"
+  },
+  "citation_id": "nlr"
+ },
+ {
+  "name": "Consolidated Newfoundland and Labrador Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-nl",
+  "abbreviation": "CNLR",
+  "canlii": {
+   "jurisdiction": "nl",
+   "database": "nlr",
+   "year": "two"
+  },
+  "citation_id": "cnlr"
+ },
+ {
+  "name": "Revised Statutes of Yukon",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "RSY",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "yks",
+   "historical_before": "2002"
+  },
+  "citation_id": "rsy"
+ },
+ {
+  "name": "Statutes of Yukon",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "SY",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "yka",
+   "as_enacted_from": "1987"
+  },
+  "citation_id": "sy"
+ },
+ {
+  "name": "Yukon Orders-in-Council",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YOIC",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yoic"
+ },
+ {
+  "name": "Yukon Commissioner's Orders",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YCO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yco"
+ },
+ {
+  "name": "Yukon orders CanLII files as YOCSST",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YOCSST",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yocsst"
+ },
+ {
+  "name": "Yukon orders CanLII files as YSFVO",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YSFVO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "ysfvo"
+ },
+ {
+  "name": "Yukon orders CanLII files as YDM",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YDM",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "ydm"
+ },
+ {
+  "name": "Yukon orders CanLII files as YFSO",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YFSO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yfso"
+ },
+ {
+  "name": "Yukon orders CanLII files as YSO",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YSO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yso"
+ },
+ {
+  "name": "Yukon orders CanLII files as YOC",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YOC",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "yoc"
+ },
+ {
+  "name": "Yukon Ministerial Orders",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YMO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "ymo"
+ },
+ {
+  "name": "Yukon Workers' Compensation Board Orders",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YWCBO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "ywcbo"
+ },
+ {
+  "name": "Yukon Workers' Compensation Health and Safety Board Orders",
+  "kind": "regulations",
+  "jurisdiction": "ca-yt",
+  "abbreviation": "YWCHSBO",
+  "canlii": {
+   "jurisdiction": "yk",
+   "database": "ykr",
+   "year": "written"
+  },
+  "citation_id": "ywchsbo"
+ },
+ {
+  "name": "Revised Statutes of the Northwest Territories",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-nt",
+  "abbreviation": "RSNWT",
+  "variations": [
+   "LRTN-O"
+  ],
+  "french": [
+   "LRTN-O"
+  ],
+  "canlii": {
+   "jurisdiction": "nt",
+   "database": "nts"
+  },
+  "name_fr": "Lois révisées des Territoires du Nord-Ouest",
+  "citation_id": "rsnwt"
+ },
+ {
+  "name": "Statutes of the Northwest Territories",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-nt",
+  "abbreviation": "SNWT",
+  "variations": [
+   "LTN-O"
+  ],
+  "french": [
+   "LTN-O"
+  ],
+  "canlii": {
+   "jurisdiction": "nt",
+   "database": "nta",
+   "as_enacted_from": "2004"
+  },
+  "name_fr": "Lois des Territoires du Nord-Ouest",
+  "citation_id": "snwt"
+ },
+ {
+  "name": "Northwest Territories Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-nt",
+  "abbreviation": "NWT Reg",
+  "canlii": {
+   "jurisdiction": "nt",
+   "database": "ntr"
+  },
+  "variations": [
+   "northwestterritories Reg"
+  ],
+  "citation_id": "nwtreg"
+ },
+ {
+  "name": "Federal regulations the Northwest Territories kept",
+  "kind": "regulations",
+  "jurisdiction": "ca-nt",
+  "abbreviation": "SOR (NT)",
+  "canlii": {
+   "jurisdiction": "nt",
+   "database": "ntr",
+   "series": "SOR"
+  },
+  "citation_id": "sornt"
+ },
+ {
+  "name": "Revised Regulations of the Northwest Territories",
+  "kind": "regulations",
+  "jurisdiction": "ca-nt",
+  "abbreviation": "RRNWT",
+  "examples": [
+   "RRNWT 1990, c E-27"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "nt",
+   "database": "ntr"
+  },
+  "citation_id": "rrnwt"
+ },
+ {
+  "name": "Revised Statutes of the Northwest Territories (Nunavut)",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "RSNWT (Nu)",
+  "variations": [
+   "LRTN-O (Nu)"
+  ],
+  "french": [
+   "LRTN-O (Nu)"
+  ],
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nus"
+  },
+  "name_fr": "Lois révisées des Territoires du Nord-Ouest (Nunavut)",
+  "citation_id": "rsnwtnu"
+ },
+ {
+  "name": "Statutes of the Northwest Territories (Nunavut)",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "SNWT (Nu)",
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nus"
+  },
+  "citation_id": "snwtnu"
+ },
+ {
+  "name": "Northwest Territories Regulations (Nunavut)",
+  "kind": "regulations",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "NWT Reg (Nu)",
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nur"
+  },
+  "citation_id": "nwtregnu"
+ },
+ {
+  "name": "Revised Regulations of the Northwest Territories (Nunavut)",
+  "kind": "regulations",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "RRNWT (Nu)",
+  "examples": [
+   "RRNWT (Nu) 1990, c E-27"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nur"
+  },
+  "citation_id": "rrnwtnu"
+ },
+ {
+  "name": "Statutes of Nunavut",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "SNu",
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nua",
+   "as_enacted_from": "1999"
+  },
+  "citation_id": "snu"
+ },
+ {
+  "name": "Consolidated Statutes of Nunavut",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "CSNu",
+  "examples": [
+   "CSNu c S-90"
+  ],
+  "forms": [
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nus"
+  },
+  "citation_id": "csnu"
+ },
+ {
+  "name": "Nunavut Regulations",
+  "kind": "regulations",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "Nu Reg",
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nur"
+  },
+  "variations": [
+   "nunavut Reg",
+   "Règl Nu"
+  ],
+  "citation_id": "nureg"
+ },
+ {
+  "name": "Consolidated Regulations of Nunavut",
+  "kind": "regulations",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "CR Nu",
+  "examples": [
+   "CR Nu R-012-2004"
+  ],
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nur"
+  },
+  "citation_id": "crnu"
+ },
+ {
+  "name": "Federal regulations Nunavut kept",
+  "kind": "regulations",
+  "jurisdiction": "ca-nu",
+  "abbreviation": "SOR (Nu)",
+  "canlii": {
+   "jurisdiction": "nu",
+   "database": "nur",
+   "series": "SOR"
+  },
+  "citation_id": "sornu"
+ },
+ {
+  "name": "Compilation of Quebec Laws and Regulations",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "CQLR",
+  "variations": [
+   "RLRQ"
+  ],
+  "examples": [
+   "CQLR c C-12",
+   "RLRQ c C-12"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "french": [
+   "CQLR",
+   "RLRQ"
+  ],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qcs"
+  },
+  "name_fr": "Recueil des lois et des règlements du Québec",
+  "citation_id": "cqlr"
+ },
+ {
+  "name": "Revised Statutes of Quebec",
+  "kind": "revised_statutes",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "RSQ",
+  "variations": [
+   "LRQ"
+  ],
+  "examples": [
+   "RSQ c C-12"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "french": [
+   "LRQ"
+  ],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qch"
+  },
+  "name_fr": "Lois refondues du Québec",
+  "citation_id": "rsq"
+ },
+ {
+  "name": "Statutes of Quebec",
+  "kind": "annual_statutes",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "SQ",
+  "variations": [
+   "LQ"
+  ],
+  "french": [
+   "LQ"
+  ],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qca",
+   "as_enacted_from": "1996"
+  },
+  "name_fr": "Lois du Québec",
+  "citation_id": "sq"
+ },
+ {
+  "name": "Revised Regulations of Quebec",
+  "kind": "regulations",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "RRQ",
+  "examples": [
+   "RRQ, c C-12, r 1"
+  ],
+  "forms": [
+   "statute",
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qcr"
+  },
+  "name_fr": "Règlements refondus du Québec",
+  "citation_id": "rrq"
+ },
+ {
+  "name": "Regulations of Quebec",
+  "kind": "regulations",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "RQ",
+  "examples": [
+   "RQ c C-12"
+  ],
+  "forms": [
+   "compiled"
+  ],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qcr"
+  },
+  "citation_id": "rq"
+ },
+ {
+  "name": "Gazette officielle du Québec",
+  "kind": "regulations",
+  "jurisdiction": "ca-qc",
+  "abbreviation": "GOQ",
+  "examples": [],
+  "canlii": {
+   "jurisdiction": "qc",
+   "database": "qcr"
+  },
+  "name_fr": "Gazette officielle du Québec",
+  "citation_id": "goq"
+ },
+ {
+  "name": "Statutory Instruments (United Kingdom)",
+  "kind": "regulations",
+  "jurisdiction": "uk",
+  "abbreviation": "SI",
+  "citation_id": "uksi"
+ },
+ {
+  "name": "Scottish Statutory Instruments",
+  "kind": "regulations",
+  "jurisdiction": "uk-sc",
+  "abbreviation": "SSI",
+  "citation_id": "ssi"
+ },
+ {
+  "name": "Statutory Rules of Northern Ireland",
+  "kind": "regulations",
+  "jurisdiction": "uk-ni",
+  "abbreviation": "SR",
+  "citation_id": "nisr"
+ },
+ {
+  "name": "District of Columbia Municipal Regulations",
+  "kind": "regulations",
+  "jurisdiction": "us-dc",
+  "abbreviation": "DCMR",
+  "variations": [
+   "D.C. Mun. Regs.",
+   "D.C. Code Mun. Regs."
+  ],
+  "evidence": "https://dcregs.dc.gov/",
+  "citation_id": "dcmr"
+ },
+ {
+  "name": "United States Code",
+  "kind": "code",
+  "jurisdiction": "us",
+  "abbreviation": "U.S.C.",
+  "variations": [
+   "USC",
+   "U. S. C.",
+   "U.S. Code",
+   "U.S.C.A.",
+   "U.S.C.S.",
+   "U.S.C.U.",
+   "United States Code"
+  ],
+  "examples": [
+   "42 U.S.C. § 1983",
+   "18 USC 1833(b)",
+   "19 USC § 2703a(e)(4)(B)(ii)"
+  ],
+  "upstream_key": "U.S.C.",
+  "citation_id": "usc"
+ },
+ {
+  "name": "United Nations Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "int",
+  "abbreviation": "UNTS",
+  "variations": [
+   "RTNU"
+  ],
+  "forms": [
+   "treaty"
+  ],
+  "examples": [
+   "1155 UNTS 331",
+   "1155 RTNU 331"
+  ],
+  "french": [
+   "RTNU"
+  ],
+  "name_fr": "Recueil des traités des Nations Unies",
+  "citation_id": "unts"
+ },
+ {
+  "name": "League of Nations Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "int",
+  "abbreviation": "LNTS",
+  "forms": [
+   "treaty"
+  ],
+  "examples": [
+   "108 LNTS 3"
+  ],
+  "citation_id": "lnts"
+ },
+ {
+  "name": "Canada Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "ca",
+  "abbreviation": "CTS",
+  "variations": [
+   "Can TS",
+   "RT Can"
+  ],
+  "forms": [
+   "treaty",
+   "treaty_year"
+  ],
+  "examples": [
+   "1990 CTS 3",
+   "Can TS 1990 No 3"
+  ],
+  "french": [
+   "RT Can"
+  ],
+  "name_fr": "Recueil des traités du Canada",
+  "citation_id": "cts"
+ },
+ {
+  "name": "United States Treaties and Other International Agreements",
+  "kind": "treaties",
+  "jurisdiction": "us",
+  "abbreviation": "UST",
+  "forms": [
+   "treaty"
+  ],
+  "examples": [
+   "21 UST 77"
+  ],
+  "citation_id": "ust"
+ },
+ {
+  "name": "United Kingdom Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "uk",
+  "abbreviation": "UKTS",
+  "forms": [
+   "treaty_year"
+  ],
+  "examples": [
+   "UKTS 1965 No 1"
+  ],
+  "citation_id": "ukts"
+ },
+ {
+  "name": "Australian Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "au",
+  "abbreviation": "ATS",
+  "forms": [
+   "treaty_year"
+  ],
+  "examples": [
+   "ATS 1990 No 2"
+  ],
+  "citation_id": "ats"
+ },
+ {
+  "name": "Treaties and Other International Acts Series",
+  "kind": "treaties",
+  "jurisdiction": "us",
+  "abbreviation": "TIAS",
+  "forms": [
+   "treaty_year"
+  ],
+  "examples": [
+   "TIAS 1970 No 6820"
+  ],
+  "citation_id": "tias"
+ },
+ {
+  "name": "New Zealand Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "nz",
+  "abbreviation": "NZTS",
+  "forms": [
+   "treaty_year"
+  ],
+  "examples": [
+   "NZTS 1990 No 5"
+  ],
+  "citation_id": "nzts"
+ },
+ {
+  "name": "European Treaty Series",
+  "kind": "treaties",
+  "jurisdiction": "int",
+  "abbreviation": "ETS",
+  "variations": [
+   "CETS",
+   "STE",
+   "STCE"
+  ],
+  "forms": [
+   "treaty_number"
+  ],
+  "examples": [
+   "ETS No 5",
+   "CETS No 210"
+  ],
+  "french": [
+   "STE",
+   "STCE"
+  ],
+  "name_fr": "Série des traités européens",
+  "citation_id": "ets"
+ },
+ {
+  "name": "South Dakota Codified Laws",
+  "kind": "code",
+  "jurisdiction": "us-sd",
+  "abbreviation": "SDCL",
+  "variations": [
+   "S.D.C.L.",
+   "S.D. Codified Laws"
+  ],
+  "examples": [
+   "SDCL § 15-2-15.2"
+  ],
+  "citation_id": "sdcl"
+ }
+]

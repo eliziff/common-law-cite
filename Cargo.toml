@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/*"]
-default-members = ["crates/legal-grammar", "crates/legal-citations"]
+default-members = ["crates/legal-grammar", "crates/common-law-cite"]
 resolver = "2"
 
 [workspace.package]
@@ -12,10 +12,10 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 legal-grammar = { path = "crates/legal-grammar", version = "0.1.0", default-features = false }
-legal-citations = { path = "crates/legal-citations", version = "0.1.0" }
+common-law-cite = { path = "crates/common-law-cite", version = "0.1.0" }
 legal-text = { path = "crates/legal-text", version = "0.1.0" }
-legal-citations-data = { path = "crates/legal-citations-data", version = "0.1.0" }
-legal-citations-model = { path = "crates/legal-citations-model", version = "0.1.0" }
+common-law-cite-data = { path = "crates/common-law-cite-data", version = "0.1.0" }
+common-law-cite-model = { path = "crates/common-law-cite-model", version = "0.1.0" }
 fancy-regex = "0.19"
 regex = "1.11"
 serde = { version = "1.0", features = ["derive"] }
@@ -31,7 +31,7 @@ opt-level = 3
 [profile.dev.build-override]
 opt-level = 3
 
-# The build script works out the grammar's literal screens and the US extractors; it runs optimized in release too.
+# The build script compiles the grammar and registry tables; it runs optimized in release too.
 [profile.release.build-override]
 opt-level = 3
 

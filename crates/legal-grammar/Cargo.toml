@@ -10,14 +10,14 @@ include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
 
 [dependencies]
 fancy-regex.workspace = true
-regex-syntax = "0.8"
 regex.workspace = true
 # The automata the regex crate builds on, for a grammar read on its forward automaton alone (StartGrammar,
 # MatchGrammar): the engines regex already asks of it.
 regex-automata = { version = "0.4", default-features = false, features = ["std", "syntax", "hybrid", "nfa-backtrack", "nfa-pikevm"] }
 
 [dev-dependencies]
-legal-citations-data.workspace = true
+common-law-cite-data.workspace = true
+regex-syntax = "0.8"
 serde.workspace = true
 serde_json.workspace = true
 

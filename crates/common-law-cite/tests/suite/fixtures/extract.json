@@ -1,0 +1,4736 @@
+[
+  {
+    "mode": "scoped",
+    "jur": "sg",
+    "samples": [
+      "PP v Tan [1975–1977] SLR 564.",
+      "The Earl of Shaflesbury's case (6 How St Tr 1269).",
+      "Regina v Paty (2 Ld Ray 1105).",
+      "See CCCS 500/7002/14.",
+      "PP v Lai Zhi Heng (MAC-903124-2015).",
+      "Rules of Court (2014 Rev Ed).",
+      "Reporting under MAS Notice 643A.",
+      "Regulations (Chapter 254, Rev Ed 1990)."
+    ],
+    "needles": [
+      "[1975–1977] SLR 564",
+      "6 How St Tr 1269",
+      "2 Ld Ray 1105",
+      "CCCS 500/7002/14",
+      "MAC-903124-2015",
+      "Rules of Court (2014 Rev Ed)",
+      "MAS Notice 643A",
+      "(Chapter 254, Rev Ed 1990)"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "za",
+    "samples": [
+      "2016 JOL 35608 (SCA); 2006 27 ILJ1234 (LC).",
+      "Janit v Motor Industry Fund, 1995 (4) SA293 (A); 1923 (EDL) 200; ELRC 990-21/22GP.",
+      "Banjul Charter, 21 I.L.M. 58 (1982).",
+      "Union Govt, 1914AD 221; Estate, 1920 (AD); LCC 12/2019.",
+      "Estate, 1920 (AD); LCC 12/2019; (CCT 29/ 10).",
+      "SCA Case No 267/98.",
+      "Cited 2 Rose 424."
+    ],
+    "needles": [
+      "2016 JOL 35608 (SCA)",
+      "1995 (4) SA293 (A)",
+      "1923 (EDL) 200",
+      "ELRC 990-21/22GP",
+      "21 I.L.M. 58",
+      "1914AD 221",
+      "1920 (AD)",
+      "LCC 12/2019",
+      "CCT 29/ 10",
+      "SCA Case No 267/98",
+      "2 Rose 424"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "carib",
+    "samples": [
+      "[2013] (2) CILR 262; SCCivApp & CAIS No. 122 of 2018.",
+      "GDAHCVAP2012/0019; SLUHCVAP2017/0036.",
+      "Corp v Jacobs ANUHCVAP2004/010.",
+      "See BB 2010 CA2.",
+      "Advisory Opinion, ITLOS Case No 31, 21 May 2024.",
+      "Franked Investment, Case C 362/12.",
+      "Campbell v The Queen [2016] CCJ 2, 3, 4, 5 (AJ).",
+      "Chowood Ld v Lyall [1930] 2 Ch at p.156.",
+      "Bruce Golding, SCCA motion No. 9/2000."
+    ],
+    "needles": [
+      "[2013] (2) CILR 262",
+      "SLUHCVAP2017/0036",
+      "ANUHCVAP2004/010",
+      "BB 2010 CA2",
+      "ITLOS Case No 31",
+      "Case C 362/12",
+      "[2016] CCJ 2",
+      "[1930] 2 Ch at p.156",
+      "SCCA motion No. 9/2000"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "bd",
+    "samples": [
+      "10 SCOB [2018] HCD 12.",
+      "Mohd. Salim, WP No 126 (UHC)."
+    ],
+    "needles": [
+      "10 SCOB [2018] HCD 12",
+      "WP No 126 (UHC)"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "ca",
+    "samples": [
+      "See AZ-50639485, 2010 EXP-1982, 2010 QCCAI 132.",
+      "X. c. Hôpital, CAI, n° 04 18 34, 20 février 2006.",
+      "Samson c. Talbot, B.E. 2003-295 (C.Q.).",
+      "Ordre de 2021 ONSC3897.",
+      "Le projet de loi no 59 a été présenté."
+    ],
+    "needles": [
+      "2010 EXP-1982",
+      "CAI, n° 04 18 34",
+      "B.E. 2003-295",
+      "2021 ONSC3897",
+      "projet de loi no 59"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "hk",
+    "samples": [
+      "Case LYE v. CWW, FCMC 14787/2002.",
+      "See CIR FACV 8 / 2018.",
+      "Pursuant to Regulation No.17.",
+      "Merchant Shipping Ordinance\n1953 (No. 14 of 1953)."
+    ],
+    "needles": [
+      "FCMC 14787/2002",
+      "FACV 8 / 2018",
+      "Regulation No.17",
+      "(No. 14 of 1953)"
+    ]
+  },
+  {
+    "text": "See Coulls v Bagot's Executor and Trustee Co Ltd (1967) 119 CLR 460 at 479 per Barwick CJ, 499-503 per Windeyer J; [1967] HCA 3. Also (1968) 118 CLR 271; [1968] HCA 34. Compare The People (Attorney General) v. Bell [1969] I.R. 24 and The People (AG) v. Bell [1969] 1 I.R. 24. Under the International Covenant on Civil and Political Rights 1966, Law No. 205 of 25 June 1993, Resolution 1989/32, and Code of Civil Procedure, 1908. See also No 22-cv-1461 (PKC) (SDNY, 22 June 2023).",
+    "parallel": [
+      [
+        "119 CLR 460",
+        "1967] HCA 3"
+      ],
+      [
+        "118 CLR 271",
+        "1968] HCA 34"
+      ]
+    ],
+    "clustered": [
+      [
+        "[1969] I.R. 24",
+        "[1969] 1 I.R. 24"
+      ]
+    ],
+    "needles": [
+      "International Covenant on Civil and Political Rights 1966",
+      "Law No. 205 of 25 June 1993",
+      "Resolution 1989/32",
+      "Code of Civil Procedure, 1908",
+      "22-cv-1461"
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Jane Doe, “NAFTA” (1994) 20 Canadian-United States Law Journal 45.",
+    "spans": [
+      "(1994) 20 Canadian-United States Law Journal 45"
+    ],
+    "authorities": [
+      [
+        "(1994) 20 Canadian-United States Law Journal 45",
+        "Journal"
+      ]
+    ]
+  },
+  {
+    "text": "2018 SCC 27; 2019 SCC 1",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "Johnson, supra note 243 at para 19 citing Lyons, supra note 243 at page 339.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "Groia v Law Society, 2018 SCC 27, [2018] 1 SCR 772 at paras 64–67.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "🦫 R v First, 2020 SCC 1 aff’d R v Second, 2021 SCC 2.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "Roe v Wade, 410 U.S. 113; claim under 42 U.S.C. § 1983.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "See e.g. R v Oakes, [1986] 1 SCR 103 at 138 (holding that the test applies); Ibid at 140; Jordan, supra note 4 [emphasis added].",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "Alice Woolley, “Lawyer Regulation; A Survey” (2017) 95:4 Can Bar Rev 893 at 900; see also Hogg, Constitutional Law (Toronto: Carswell, 2007) at 121.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "text": "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11; Criminal Code, RSC 1985, c C-46, s 718.",
+    "lossless": true,
+    "non_empty": true
+  },
+  {
+    "mode": "relaxed",
+    "text": "Lipsky, 1980; see (Lipsky, 1980) for details.",
+    "empty": true
+  },
+  {
+    "mode": "relaxed",
+    "text": "This happened from 1957 to 1967 in Canada.",
+    "empty": true
+  },
+  {
+    "mode": "relaxed",
+    "text": "He expects his JD 2026 degree soon.",
+    "empty": true
+  },
+  {
+    "mode": "relaxed",
+    "text": "The meeting took place in 2018 on the 4th floor.",
+    "empty": true
+  },
+  {
+    "mode": "relaxed",
+    "text": "ordinary prose (2020) 67 cases at 5.",
+    "empty": true
+  },
+  {
+    "text": "Alex Roe, “Epidemiology” (2020) 67(5) Zoonoses and Public Health, at 554-565.",
+    "empty": true
+  },
+  {
+    "text": "Hortense J. Spillers, “Mama’s Baby” (1987) 17:2 diacritics 65.",
+    "empty": true
+  },
+  {
+    "text": "Jeremy Waldron, “The Core of the Case against Judicial Review” (2006) 115:6 Yale law journal 1346 at 1357.",
+    "empty": true
+  },
+  {
+    "text": "Jane Roe, “Draft Paper” (2021) at 14.",
+    "empty": true
+  },
+  {
+    "text": "Joseph Raz, “The Authority of Law” (1979) at XXX.",
+    "empty": true
+  },
+  {
+    "mode": "jur_scoped",
+    "jur": "carib",
+    "text": "L.O.P. Investments Ltd v Demerara Bank [2009] CCJ 4 (AJ).\n\nTrinidad Cement Ltd v The Caribbean Community [2009] CCJ 4 (OJ).",
+    "keys_eq": [
+      "4:neutral:2009:ccj-aj:4",
+      "4:neutral:2009:ccj-oj:4"
+    ],
+    "auths_eq": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "mode": "jur_scoped",
+    "jur": "carib",
+    "text": "Some Case [2009] CCJ 4.",
+    "keys_eq": [
+      ""
+    ]
+  },
+  {
+    "mode": "jur_scoped",
+    "jur": "ie",
+    "text": "A.O. and D.L. [2003] 1 IR 1.",
+    "keys_eq": [
+      "4:reporter:mcgill-ir:ir:2003:1:1"
+    ]
+  },
+  {
+    "mode": "jur_scoped",
+    "jur": "hk",
+    "text": "(2004) 7 HKCFAR 1 and 7 HKCFAR 1 and [1999] 1 HKLRD 304.",
+    "keys_eq": [
+      "4:reporter:hkcfar-hk:hkcfar:7:1",
+      "4:reporter:hkcfar-hk:hkcfar:7:1",
+      "4:reporter:hklrd-hk:hklrd:1999:1:304"
+    ]
+  },
+  {
+    "mode": "jur_scoped",
+    "jur": "ng",
+    "text": "(1985) 1 NWLR (Pt. 3) 470 and (1985) 1 NWLR (Pt. 4) 470.",
+    "keys_eq": [
+      "4:reporter:nwlr-ng:nwlr:pt-3:470",
+      "4:reporter:nwlr-ng:nwlr:pt-4:470"
+    ],
+    "auths_eq": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "za",
+    "text": "penalties of R 97 988 700.18 and R 9 798 870.00; r3 applies.",
+    "empty": true
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "in",
+    "text": "respondent No.1 in C.A. No.12640 of 2025 and C.A. No. 123 of 2024.",
+    "no_reason": [
+      "ph_statute_grammar"
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "ie",
+    "text": "See Offences against the State Act 1939 and Offences against the State (Amendment) Act, 1972.",
+    "spans": [
+      "Offences against the State Act 1939"
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "nz",
+    "text": "Under the Injury Prevention, Rehabilitation and Compensation Act 2001, s. 149.",
+    "spans": [
+      "Injury Prevention, Rehabilitation and Compensation Act 2001"
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "in",
+    "text": "I.G. v. Prahalad Mani Tripathi, 2007 INSC 496 : (2007) 6 SCC 162.",
+    "len": 2,
+    "parallel": [
+      [
+        "2007 INSC 496",
+        "6 SCC 162"
+      ]
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "au",
+    "text": "at 378\n                       Nocton v Ashburton [1914] AC 932.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Nocton v Ashburton"
+      ]
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "in",
+    "text": "State v. Party, (2020) 7 SCC 617 : (2020) 2 SCC (L&S) 861.",
+    "len": 2,
+    "keys_eq": [
+      "4:reporter:scc-in:scc:2020:7:617",
+      "4:reporter:scc-ls-in:sccls:2020:2:861"
+    ],
+    "auths_eq": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "mode": "jur_safe",
+    "jur": "my",
+    "text": "Ramachandran & Ors v. PP [2004] 4 CLJ 551 CA; [2004] 4 MLJ 489; [2004] 2 MLRA 180; [2004] 6 AMR 189.",
+    "len": 4,
+    "auths_eq": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "mode": "jur_mod",
+    "jur": "au",
+    "text": "Under the Migration Act 1958 (\"the Act\"), s. 5 applies. See also the Evidence Act 1995. Under s. 49 of the Act, the Minister decides.",
+    "len": 3,
+    "ants": [
+      [
+        "s. 49 of the Act",
+        "Migration Act 1958"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), [2015] 1 S.C.R. 331 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "[2015] 1 S.C.R. 331"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), [2015] 1 SCR 331 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "[2015] 1 SCR 331"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), [2015] 1 R.C.S. 331 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "[2015] 1 R.C.S. 331"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), (1994) 117 DLR (4th) 577 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "(1994) 117 DLR (4th) 577"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), (2003), 227 DLR (4th) 282 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "(2003), 227 DLR (4th) 282"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See Carter v. Canada (Attorney General), (1895), 24 SCR 650 at para 7.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "span",
+        "(1895), 24 SCR 650"
+      ],
+      [
+        "#0",
+        "short",
+        "Carter v. Canada (Attorney General)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 January 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 February 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 March 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 April 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 May 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 June 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 July 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 August 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 September 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 October 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 November 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Vice, 21 December 2016.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "123 Mass 456",
+    "len": 1
+  },
+  {
+    "mode": "ext",
+    "text": "5 See United States v. Nosal, 676 F.3d 854 (9th Cir. 2012).",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "United States v. Nosal, 676 F.3d 854 (9th Cir. 2012)"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "signal",
+        "see"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See v. City of Seattle, 387 U.S. 541, 544 (1967).",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "See v. City of Seattle"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "signal",
+        "<none>"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Mendez–Barrera v. Holder, 602 F.3d 21 (1st Cir. 2010).",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Mendez–Barrera v. Holder"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Mendez–Barrera, 602 F.3d at 27 (emphases added).",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "Mendez–Barrera, 602 F.3d at 27"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See 40 Days for Life v. Dietrich, 2024 ONCA 599 at para 2.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "short",
+        "40 Days for Life v. Dietrich"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Quebec (Attorney General) v. Blaikie, [1979] 2 SCR 1016",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "Quebec (Attorney General) v. Blaikie, [1979] 2 SCR 1016"
+      ]
+    ],
+    "style_eq": [
+      [
+        "#0",
+        "Quebec (Attorney General) v. Blaikie"
+      ]
+    ],
+    "parties_eq": [
+      [
+        "#0",
+        "Quebec (Attorney General)",
+        "Blaikie"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "span",
+        "[1979] 2 SCR 1016"
+      ],
+      [
+        "#0",
+        "short",
+        "Quebec (Attorney General) v. Blaikie"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "X (1998) v. Smith, 2020 SCC 1",
+    "no_reason": [
+      "same_text_style"
+    ],
+    "style_none": [
+      "#0"
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jordan, 2016 SCC 27",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "format",
+        "Neutral"
+      ],
+      [
+        "#0",
+        "year",
+        "2016"
+      ],
+      [
+        "#0",
+        "series",
+        "SCC"
+      ],
+      [
+        "#0",
+        "num",
+        "27"
+      ],
+      [
+        "#0",
+        "court",
+        "scc"
+      ],
+      [
+        "#0",
+        "court_text",
+        "SCC"
+      ],
+      [
+        "#0",
+        "jur",
+        "ca"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Voir R c Jordan, 2016 CSC 27, au para 12.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "R c Jordan"
+      ]
+    ],
+    "parties_eq": [
+      [
+        "#0",
+        "R",
+        "Jordan"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "court",
+        "scc"
+      ],
+      [
+        "#0",
+        "lang",
+        "fr"
+      ],
+      [
+        "#0",
+        "signal",
+        "voir"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "12",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Commissioner of Competition v Superior Propane, 2020 Comp Trib 6 at para 3.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2020 Comp Trib 6"
+      ],
+      [
+        "#0",
+        "format",
+        "Neutral"
+      ],
+      [
+        "#0",
+        "series",
+        "Comp Trib"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Nav Canada, 2000 CIRB LD 213.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2000 CIRB LD 213"
+      ],
+      [
+        "#0",
+        "num",
+        "213"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Wu v Minister [2020] FCA 5; Canada v Wu, 2020 FCA 5.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "court",
+        "fca-au"
+      ],
+      [
+        "#0",
+        "jur",
+        "au"
+      ],
+      [
+        "#1",
+        "court",
+        "fca"
+      ],
+      [
+        "#1",
+        "jur",
+        "ca"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Montgomery v Lanarkshire Health Board [2015] UKSC 11 at [87]-[90].",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "87",
+            "90"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "prio",
+    "jurs": [
+      "ca"
+    ],
+    "text": "R v Jordan, [2016] 1 SCR 631 at paras 62-64.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "year",
+        "2016"
+      ],
+      [
+        "#0",
+        "vol",
+        "1"
+      ],
+      [
+        "#0",
+        "rep",
+        "SCR"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "SCR"
+      ],
+      [
+        "#0",
+        "page",
+        "631"
+      ],
+      [
+        "#0",
+        "court",
+        "scc"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "62",
+            "64"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Donoghue v Stevenson [1932] AC 562 at 580.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "vol",
+        "<none>"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "AC"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "580",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Mabo v Queensland (No 2) (1992) 175 CLR 1 at 42.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Mabo v Queensland (No 2)"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "jur",
+        "au"
+      ]
+    ]
+  },
+  {
+    "mode": "prio",
+    "jurs": [
+      "ca"
+    ],
+    "text": "[2016] 1 S.C.R. 631",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "page",
+        "631"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "SCR"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "[2016] 1 R.C.S. 631",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "page",
+        "631"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "SCR"
+      ]
+    ]
+  },
+  {
+    "mode": "prio",
+    "jurs": [
+      "ca"
+    ],
+    "text": "[2016] 1 SCR 631",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "page",
+        "631"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "SCR"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "[2016] 1 R.C.S. 631",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "lang",
+        "fr"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones (2001) 110 FCR 1.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "jur",
+        "au"
+      ]
+    ]
+  },
+  {
+    "mode": "prio",
+    "jurs": [
+      "ca"
+    ],
+    "text": "Doe v Canada, [2005] 1 FCR 123.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "jur",
+        "ca"
+      ]
+    ]
+  },
+  {
+    "mode": "prio",
+    "jurs": [
+      "uk"
+    ],
+    "text": "Re A, [2005] 1 FCR 123.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "jur",
+        "uk-ew"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Smith, 2004 CanLII 12345 (ON CA) at para 5.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "format",
+        "CanLii"
+      ],
+      [
+        "#0",
+        "year",
+        "2004"
+      ],
+      [
+        "#0",
+        "num",
+        "12345"
+      ],
+      [
+        "#0",
+        "court",
+        "onca"
+      ],
+      [
+        "#0",
+        "jur",
+        "ca-on"
+      ]
+    ],
+    "parens": [
+      [
+        "#0",
+        "Court",
+        ""
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Roe v. Wade, 410 U.S. 113, 153 (1973).",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "Roe v. Wade, 410 U.S. 113, 153 (1973)"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "format",
+        "Reporter"
+      ],
+      [
+        "#0",
+        "vol",
+        "410"
+      ],
+      [
+        "#0",
+        "rep_canon",
+        "U.S."
+      ],
+      [
+        "#0",
+        "page",
+        "113"
+      ],
+      [
+        "#0",
+        "year",
+        "1973"
+      ]
+    ],
+    "parens": [
+      [
+        "#0",
+        "Date",
+        ""
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "153",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Richard Posner, The Problems, 100 Harv. L. Rev. 1234, 1240 (1987).",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "style",
+        "Richard Posner, The Problems"
+      ],
+      [
+        "#0",
+        "auth",
+        "Journal"
+      ],
+      [
+        "#0",
+        "vol",
+        "100"
+      ],
+      [
+        "#0",
+        "page",
+        "1234"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "1240",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Alice Woolley, \"Lawyer Regulation in Canada\" (2017) 95:4 Can Bar Rev 893 at 900.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Journal"
+      ],
+      [
+        "#0",
+        "format",
+        "Publication"
+      ],
+      [
+        "#0",
+        "year",
+        "2017"
+      ],
+      [
+        "#0",
+        "vol",
+        "95"
+      ],
+      [
+        "#0",
+        "rep",
+        "Can Bar Rev"
+      ],
+      [
+        "#0",
+        "page",
+        "893"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "900",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Peter Hogg, Constitutional Law of Canada, 5th ed (Toronto: Carswell, 2007) at 121.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Book"
+      ],
+      [
+        "#0",
+        "edition",
+        "5th"
+      ],
+      [
+        "#0",
+        "place",
+        "Toronto"
+      ],
+      [
+        "#0",
+        "publisher",
+        "Carswell"
+      ],
+      [
+        "#0",
+        "year",
+        "2007"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "121",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Jane Doe, \"Killing\" in John Roe, ed, The Ethics of Killing (New York: Oxford University Press, 2015) 45 at 50.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "BookChapter"
+      ],
+      [
+        "#0",
+        "page",
+        "45"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "50",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, ss 7(2)-(4), 8 and 9.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "7(2)",
+            "7(4)"
+          ],
+          [
+            "Section",
+            "8",
+            ""
+          ],
+          [
+            "Section",
+            "9",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, cl 5.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Clause",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, section 5",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, sections 5 and 6",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "5",
+            ""
+          ],
+          [
+            "Section",
+            "6",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, sections 5, 6, and 7",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "5",
+            ""
+          ],
+          [
+            "Section",
+            "6",
+            ""
+          ],
+          [
+            "Section",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, subsection 3",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Subsection",
+            "3",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, subsections 3 and 4",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Subsection",
+            "3",
+            ""
+          ],
+          [
+            "Subsection",
+            "4",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103 at 553, 559.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "553",
+            ""
+          ],
+          [
+            "Page",
+            "559",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103 at 191-92.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "191",
+            "192"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103, page 5",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103, pages 5 and 6",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "5",
+            ""
+          ],
+          [
+            "Page",
+            "6",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103 at page 5",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Oakes, [1986] 1 SCR 103 at pages 5 & 6",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "5",
+            ""
+          ],
+          [
+            "Page",
+            "6",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Vavilov, 2019 SCC 65, paragraph 5",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Vavilov, 2019 SCC 65 at paragraph 5",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Vavilov, 2019 SCC 65, paragraphs 5 & 6",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ],
+          [
+            "Paragraph",
+            "6",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Jordan, supra note 4 at 12 n 4.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "12",
+            ""
+          ],
+          [
+            "Footnote",
+            "4",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2020 ONCA 1 at ¶ 12.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "12",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2020 ONCA 1, sch 2.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Schedule",
+            "2",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Id. at p. 5.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "5",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Smith, 2020 SCC 1 at xii.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "xii",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Code civil du Québec, RLRQ c CCQ-1991, à l'art 1457.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Article",
+            "1457",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R c Jordan, 2016 CSC 27, au par 12.",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "12",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "DOLA, SO 1990, c D.16, subsection 4(4).",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Subsection",
+            "4(4)",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Ibid, paragraphs 5 & 6",
+    "len": 1,
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ],
+          [
+            "Paragraph",
+            "6",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Government Organization Act, RSA 2000, c G-10, Sched 9, s 2(b).",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "sched",
+        "9"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "2(b)",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Groia v Law Society, 2018 SCC 27, [2018] 1 SCR 772 at paras 64–67.",
+    "len": 2,
+    "spans": [
+      "2018 SCC 27",
+      "[2018] 1 SCR 772"
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        []
+      ],
+      [
+        "#1",
+        [
+          [
+            "Paragraph",
+            "64",
+            "67"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jordan, 2016 SCC 27 [Jordan] (emphasis added).",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "R v Jordan, 2016 SCC 27 [Jordan]"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Id. § 222 (a)",
+    "len": 1,
+    "full_eq": [
+      [
+        "#0",
+        "Id. § 222 (a)"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Smith, 2015 SCC 34 (quoting the trial judge (at para 4)).",
+    "len": 1,
+    "parens": [
+      [
+        "#0",
+        "Explanatory",
+        "quoting the trial judge (at para 4)"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jones, 2017 SCC 60 (citing R v Oakes, [1986] 1 SCR 103).",
+    "len": 2,
+    "spans": [
+      "2017 SCC 60",
+      "[1986] 1 SCR 103"
+    ],
+    "lossless": true
+  },
+  {
+    "mode": "ext",
+    "text": "R v First, 2020 SCC 1 aff’d R v Second, 2021 SCC 2.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "affirmed",
+        "#1"
+      ]
+    ],
+    "style_eq": [
+      [
+        "#1",
+        "R v Second"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2018 ONSC 1, rev'd 2019 ONCA 5, aff'd 2020 SCC 3.",
+    "len": 3,
+    "hist": [
+      [
+        "#0",
+        "reversed",
+        "#1"
+      ],
+      [
+        "#1",
+        "affirmed",
+        "#2"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, leave to appeal to SCC refused, 2020 CanLII 1234 (SCC).",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "leave_refused",
+        "#1"
+      ]
+    ],
+    "fields": [
+      [
+        "#1",
+        "court",
+        "scc"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Tremblay c Roy, 2019 QCCA 5, autorisation d'appel à la CSC refusée, 2020 CanLII 99 (CSC).",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "leave_refused",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, leave to appeal granted 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "leave_granted",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, appeal dismissed 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "appeal_dismissed",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, var'd 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "varied",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, affirmed 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "affirmed",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, overruled by 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "overruled",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, rev’g 2020 SCC 3.",
+    "len": 2,
+    "hist": [
+      [
+        "#0",
+        "reversing",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v Jones, 2019 ONCA 5, leave to appeal to SCC refused.",
+    "len": 1,
+    "hist": [
+      [
+        "#0",
+        "leave_refused",
+        ""
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith v. Jones, 2020 ONCA 1",
+    "len": 1,
+    "parties_eq": [
+      [
+        "#0",
+        "Smith",
+        "Jones"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Smith vs. Jones, 2020 ONCA 1",
+    "len": 1,
+    "parties_eq": [
+      [
+        "#0",
+        "Smith",
+        "Jones"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Québec (Procureur général) c. Blaikie, [1979] 2 RCS 1016",
+    "len": 1,
+    "parties_eq": [
+      [
+        "#0",
+        "Québec (Procureur général)",
+        "Blaikie"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Criminal Code, RSC 1985, c C-46, s 718; Code criminel, LRC 1985, ch C-46, art 7.",
+    "len": 2,
+    "style_eq": [
+      [
+        "#0",
+        "Criminal Code"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Statute"
+      ],
+      [
+        "#0",
+        "format",
+        "StatuteVolume"
+      ],
+      [
+        "#0",
+        "series",
+        "RSC"
+      ],
+      [
+        "#0",
+        "year",
+        "1985"
+      ],
+      [
+        "#0",
+        "chap",
+        "C-46"
+      ],
+      [
+        "#1",
+        "chap",
+        "C-46"
+      ],
+      [
+        "#1",
+        "lang",
+        "fr"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "718",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#1",
+        [
+          [
+            "Article",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Charte des droits et libertés de la personne, RLRQ c C-12, art 10.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Statute"
+      ],
+      [
+        "#0",
+        "chap",
+        "C-12"
+      ],
+      [
+        "#0",
+        "lang",
+        "fr"
+      ],
+      [
+        "#0",
+        "jur",
+        "ca-qc"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "42 U.S.C. § 1983; 26 C.F.R. § 1.401(a)-1.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Statute"
+      ],
+      [
+        "#0",
+        "format",
+        "Code"
+      ],
+      [
+        "#0",
+        "vol",
+        "42"
+      ],
+      [
+        "#0",
+        "sec",
+        "1983"
+      ],
+      [
+        "#0",
+        "jur",
+        "us"
+      ],
+      [
+        "#1",
+        "auth",
+        "Regulation"
+      ],
+      [
+        "#1",
+        "span",
+        "26 C.F.R. § 1.401(a)-1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "42 U. S. C. § 1983;26 C.F.R. § 1.401(a)-1",
+    "len": 2,
+    "spans": [
+      "42 U. S. C. § 1983",
+      "26 C.F.R. § 1.401(a)-1"
+    ],
+    "fields": [
+      [
+        "#0",
+        "series",
+        "U. S. C."
+      ],
+      [
+        "#0",
+        "sec",
+        "1983"
+      ],
+      [
+        "#1",
+        "auth",
+        "Regulation"
+      ],
+      [
+        "#1",
+        "vol",
+        "26"
+      ],
+      [
+        "#1",
+        "sec",
+        "1.401(a)-1"
+      ]
+    ]
+  },
+  {
+    "mode": "only_jur",
+    "jur": "us",
+    "text": "Mass. Gen. Laws ch. 1, § 2",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Mass. Gen. Laws ch. 1, § 2"
+      ],
+      [
+        "#0",
+        "series",
+        "Mass. Gen. Laws"
+      ],
+      [
+        "#0",
+        "chap",
+        "1"
+      ],
+      [
+        "#0",
+        "sec",
+        "2"
+      ]
+    ]
+  },
+  {
+    "mode": "only_jur",
+    "jur": "ca",
+    "text": "Mass. Gen. Laws ch. 1, § 2",
+    "no_span_eq": [
+      "Mass. Gen. Laws ch. 1, § 2"
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Shipment BL 45. HCR 4.24. BOR 14.",
+    "empty": true
+  },
+  {
+    "mode": "res",
+    "text": "New Zealand. High Court Rule 4.24. HCR 4.27(g). DCR 4.24. HCR 4.24.",
+    "len": 4,
+    "pin_eq": [
+      [
+        "#1",
+        "4.27(g)"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Rule",
+            "4.27(g)",
+            ""
+          ]
+        ]
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#1",
+        "#0"
+      ],
+      [
+        "#2",
+        ""
+      ],
+      [
+        "#3",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Canadian Charter of Rights and Freedoms"
+      ]
+    ],
+    "full_eq": [
+      [
+        "#0",
+        "Canadian Charter of Rights and Freedoms, s 7, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Constitution"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "7",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Constitution Act, 1982, s 35.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Constitution"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "35",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Constitution Act, 1867 (UK), 30 & 31 Vict, c 3, s 91(24).",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Constitution Act, 1867 (UK)"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Constitution"
+      ],
+      [
+        "#0",
+        "span",
+        "30 & 31 Vict, c 3"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Section",
+            "91(24)",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Federal Court Rules 2011.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Federal Court Rules 2011"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        []
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Article 4 of the Constitution applies.\n\nArticle 2\n\n(2) In certain circumstances the court may decide.",
+    "len": 2,
+    "spans": [
+      "Article 4 of the Constitution",
+      "Article 2"
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Article",
+            "2",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221, art 8.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Treaty"
+      ],
+      [
+        "#0",
+        "vol",
+        "213"
+      ],
+      [
+        "#0",
+        "series",
+        "UNTS"
+      ],
+      [
+        "#0",
+        "page",
+        "221"
+      ],
+      [
+        "#0",
+        "short",
+        "Convention for the Protection of Human Rights and Fundamental Freedoms"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Article",
+            "8",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Agreement between Canada and France, Can TS 1976 No 47.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Treaty"
+      ],
+      [
+        "#0",
+        "num",
+        "47"
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Bill C-25, An Act to amend the National Defence Act, 1st Sess, 42nd Parl, 2016.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Bill"
+      ],
+      [
+        "#0",
+        "bill",
+        "C-25"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Labour Relations Act 66 of 1995 (LRA). Labour Relations Act 28 of 1956 (LRA). Section 8 of the LRA.",
+    "len": 3,
+    "ants_exact": [
+      [
+        "#2",
+        ""
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Act 66 of 1995",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Act 66 of 1995"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "European Convention on Human Rights (ECHR). Article 10 ECHR. The ECHR applies.",
+    "len": 3,
+    "full_eq": [
+      [
+        "#1",
+        "Article 10 ECHR"
+      ]
+    ],
+    "pin_eq": [
+      [
+        "#1",
+        "Article 10"
+      ]
+    ],
+    "style_eq": [
+      [
+        "#1",
+        "ECHR"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#1",
+        "#0"
+      ],
+      [
+        "#2",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "National Defence Act, R.S.C., 1985, c. N-5 (NDA). Section 21 of the NDA.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "explicit",
+        "NDA"
+      ],
+      [
+        "#0",
+        "court",
+        "<none>"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#1",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "The Public Water Act (PWA). The Public Works Act (PWA). Section 5 of the PWA.",
+    "len": 3,
+    "fields": [
+      [
+        "#2",
+        "form",
+        "Reference"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#2",
+        ""
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Section 58 of the Marine and Coastal Area (Takutai Moana) Act 2011 and Property (Relationships) Act 1976 and Recognition of Customary Marriages Act 120 of 1998.",
+    "len": 3,
+    "style_eq": [
+      [
+        "#2",
+        "Recognition of Customary Marriages Act"
+      ]
+    ],
+    "full_eq": [
+      [
+        "#2",
+        "Recognition of Customary Marriages Act 120 of 1998"
+      ]
+    ],
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Marine and Coastal Area (Takutai Moana) Act 2011"
+      ],
+      [
+        "#1",
+        "span",
+        "Property (Relationships) Act 1976"
+      ],
+      [
+        "#2",
+        "span",
+        "120 of 1998"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jordan, 2016 SCC 27. Ibid at para 7. Id. at 9. ibid. Ibid., s 49.2.",
+    "len": 5,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Full"
+      ],
+      [
+        "#1",
+        "form",
+        "Ibid"
+      ],
+      [
+        "#2",
+        "form",
+        "Ibid"
+      ],
+      [
+        "#3",
+        "form",
+        "Ibid"
+      ],
+      [
+        "#4",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Paragraph",
+            "7",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#2",
+        [
+          [
+            "Page",
+            "9",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#3",
+        []
+      ],
+      [
+        "#4",
+        [
+          [
+            "Section",
+            "49.2",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Jordan, supra note 4 at para 5; Jordan, above n 4, 353; Jordan (n 4) [12]; Jordan, précité, au para 12; Jordan, supra at paras 3-5; Jordan (n 4) 353.",
+    "len": 6,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Supra"
+      ],
+      [
+        "#0",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#0",
+        "note",
+        "4"
+      ],
+      [
+        "#1",
+        "form",
+        "Supra"
+      ],
+      [
+        "#1",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#1",
+        "note",
+        "4"
+      ],
+      [
+        "#2",
+        "form",
+        "Supra"
+      ],
+      [
+        "#2",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#2",
+        "note",
+        "4"
+      ],
+      [
+        "#3",
+        "form",
+        "Supra"
+      ],
+      [
+        "#3",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#3",
+        "note",
+        "<none>"
+      ],
+      [
+        "#3",
+        "lang",
+        "fr"
+      ],
+      [
+        "#4",
+        "form",
+        "Supra"
+      ],
+      [
+        "#4",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#4",
+        "note",
+        "<none>"
+      ],
+      [
+        "#5",
+        "form",
+        "Supra"
+      ],
+      [
+        "#5",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#5",
+        "note",
+        "4"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "5",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#2",
+        [
+          [
+            "Paragraph",
+            "12",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#4",
+        [
+          [
+            "Paragraph",
+            "3",
+            "5"
+          ]
+        ]
+      ],
+      [
+        "#5",
+        [
+          [
+            "Page",
+            "353",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Johnson, supra note 243 at para 19 citing Lyons, supra note 243 at page 339.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "short",
+        "Johnson"
+      ],
+      [
+        "#1",
+        "short",
+        "Lyons"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Page",
+            "339",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "See also Jordan, supra note 4.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "short",
+        "Jordan"
+      ],
+      [
+        "#0",
+        "signal",
+        "see also"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Roe v. Wade, 410 U.S. 113 (1973). Roe, 410 U.S. at 160. 123 F.3d at 456.",
+    "len": 3,
+    "fields": [
+      [
+        "#1",
+        "form",
+        "Short"
+      ],
+      [
+        "#1",
+        "span",
+        "410 U.S. at 160"
+      ],
+      [
+        "#1",
+        "vol",
+        "410"
+      ],
+      [
+        "#1",
+        "rep",
+        "U.S."
+      ],
+      [
+        "#1",
+        "page",
+        "160"
+      ],
+      [
+        "#1",
+        "short",
+        "Roe"
+      ],
+      [
+        "#2",
+        "form",
+        "Short"
+      ],
+      [
+        "#2",
+        "rep",
+        "F.3d"
+      ],
+      [
+        "#2",
+        "page",
+        "456"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Challenge to Jurisdiction, supra note 12.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Challenge to Jurisdiction"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Comment on Jurisdiction, supra note 12.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "Comment on Jurisdiction"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "West, ‘Rule of Law’, supra note 12.",
+    "len": 1,
+    "style_eq": [
+      [
+        "#0",
+        "West, ‘Rule of Law’"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Roe v. Wade, 410 U.S. 113 (1973). Roe at 240.",
+    "len": 2,
+    "fields": [
+      [
+        "#1",
+        "form",
+        "Reference"
+      ]
+    ],
+    "full_eq": [
+      [
+        "#1",
+        "Roe at 240"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Page",
+            "240",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Smith v Jones, No. 22-cv-1461. Brown v White, Case No. 22-cv-1136.",
+    "len": 2,
+    "spans": [
+      "No. 22-cv-1461",
+      "Case No. 22-cv-1136"
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jordan, 2016 SCC 27. The court in Jordan agreed with the Crown.",
+    "len": 1
+  },
+  {
+    "mode": "ext",
+    "text": "R v Jordan, 2016 SCC 27. R at para 3 is not a reference.",
+    "len": 1
+  },
+  {
+    "mode": "ext",
+    "text": "42 U.S.C. § 1983 applies. Under § 1985 the claim fails. Id. § 3.",
+    "len": 3,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Full"
+      ],
+      [
+        "#1",
+        "form",
+        "Unknown"
+      ],
+      [
+        "#1",
+        "sec",
+        "1985"
+      ],
+      [
+        "#2",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#2",
+        [
+          [
+            "Section",
+            "3",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "United States v. Spoone, 741 F.2d 680, 685 (4th Cir. 1984), cert. denied, 469 U.S. 1162 (1985). Id. at 686.",
+    "fields": [
+      [
+        "#2",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#2",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "State v. Alpha, 100 F.3d 10 (4th Cir. 1990), aff'd, 500 U.S. 20 (1991), vacated, 502 U.S. 30 (1992). Id. at 15.",
+    "fields": [
+      [
+        "#3",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#3",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "State v. Cook, 674 So.2d 957 (La. 1996) (citing State v. Smith, 500 So.2d 1 (La. 1986)). Id. at 959.",
+    "fields": [
+      [
+        "#2",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#2",
+        "#0"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Case A, 100 F.3d 1 (4th Cir. 1990). (See Case B, 200 F.3d 10 (2d Cir. 1999).) Id. at 12.",
+    "fields": [
+      [
+        "#2",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "#2",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "(Accessed: 17 October 2022).",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Appellants’ Case (24 May 2022) at para 5; Respondents’ Case (6 July 2022).",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Court of Appeal for Ontario\nNeutral citation\n2031 ONCA 45\nReport citation\n123 DLR (4th) 52\nSee also - Foster v Vale, 2029 ONCA 92\nDocket: A-42\nCitation: Ash v Bell, 2031 ONCA 45\nAppeal from: Ash v Bell, 2029 ONSC 77\n[1] We follow Green v Field, 2014 SCC 40.",
+    "len": 3,
+    "spans": [
+      "2029 ONCA 92",
+      "2029 ONSC 77",
+      "2014 SCC 40"
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Ash v Bell, 2021 SCC 45",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2021 SCC 45"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Ash v Bell, 2021 SCC 45\n\nThe court decided a procedural question.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2021 SCC 45"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "A case note\nAsh v Bell, 2021 SCC 45\n\nL. Étienne, Faculty of Law",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2021 SCC 45"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "TABLE OF AUTHORITIES\nAsh v Bell, 2021 SCC 45\n\nARGUMENT",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2021 SCC 45"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "IN THE HIGH COURT OF LINTON\n[1] Appeal from:\nCivil Appeal No. 333 of 2020\n[2] Our order concerns a procedural question.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Civil Appeal No. 333 of 2020"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "HIGH COURT OF AUSTRALIA\n\nElm v Pine [2022] HCA 17 3 March 2022\n\nORDER\n\nIbid.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Ibid"
+      ]
+    ],
+    "ibid_ant": ""
+  },
+  {
+    "mode": "ext",
+    "text": "The parties were ad idem.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "The rule is ne bis in\nidem.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "An argument idem per idem.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "As above, there is insufficient evidence.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "Ibid Limited sought leave.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "A hematoma in the supra orbital region.",
+    "empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "As above, page 4.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Ibid"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Idem, at p. 5.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Ibid"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Ibid.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "form",
+        "Ibid"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Makwanyane, 1995 (3) SA 391 (CC); S v M, 2007 (2) SACR 539 (CC); Grootboom, 2000 (11) BCLR 1169 (CC).",
+    "len": 3,
+    "fields": [
+      [
+        "#0",
+        "rep",
+        "SA"
+      ],
+      [
+        "#0",
+        "year",
+        "1995"
+      ],
+      [
+        "#0",
+        "vol",
+        "3"
+      ],
+      [
+        "#0",
+        "page",
+        "391"
+      ],
+      [
+        "#1",
+        "rep",
+        "SACR"
+      ],
+      [
+        "#2",
+        "rep",
+        "BCLR"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Companies Ordinance (Cap 622), s 12; Companies Act (Cap 50, 2006 Rev Ed), s 216.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Statute"
+      ],
+      [
+        "#0",
+        "series",
+        "Cap"
+      ],
+      [
+        "#0",
+        "chap",
+        "622"
+      ],
+      [
+        "#1",
+        "chap",
+        "50"
+      ],
+      [
+        "#1",
+        "year",
+        "2006"
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Donoghue v Stevenson, [1932] AC 562, 580; Mabo v Queensland (No 2), (1992) 175 CLR 1, 15 [32].",
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Page",
+            "580",
+            ""
+          ]
+        ]
+      ],
+      [
+        "#1",
+        [
+          [
+            "Page",
+            "15",
+            ""
+          ],
+          [
+            "Paragraph",
+            "32",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "Under the Fair Work Act 2009 (Cth), relief is available. Section 385 of the FWA governs unfair dismissal. See also Arbitration and Conciliation Act, 1996 (Hereinafter referred to as \"the Act\"). Section 34 of the said Act limits judicial intervention. See Malenki v. State, 2020 SCC 12 (cited as \"Malenki\"). In Malenki at para 4, the Court agreed.",
+    "ants_exact": [
+      [
+        "Section 385 of the FWA",
+        "Fair Work Act 2009"
+      ],
+      [
+        "Section 34 of the said Act",
+        "Arbitration and Conciliation Act"
+      ],
+      [
+        "Malenki",
+        "2020 SCC 12"
+      ]
+    ],
+    "fields": [
+      [
+        "Arbitration and Conciliation Act",
+        "explicit",
+        "the Act"
+      ],
+      [
+        "2020 SCC 12",
+        "explicit",
+        "Malenki"
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Compare Article 13 of the Federal Constitution with Article 13(1) of the Federal Constitution. See Land Titles Act, Cap 157, 1985 ed and Land Titles Act, Cap 157, 1994 ed.",
+    "auths_eq": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "mode": "only_jur",
+    "jur": "ng",
+    "text": "22 All States Trust Bank Ltd .v. Chyke Intl Ltd [2003] FWLR (Pt.141) 1903 C.A.\n\n23 section 36, CAMA, 2004",
+    "needles": [
+      "[2003] FWLR (Pt.141) 1903"
+    ]
+  },
+  {
+    "mode": "ext",
+    "text": "R v X [1995] 1 WLR 234A-",
+    "non_empty": true
+  },
+  {
+    "mode": "ext",
+    "text": "R v X [1995] 1 WLR 234 A-",
+    "non_empty": true
+  },
+  {
+    "mode": "scoped",
+    "jur": "uk",
+    "text": "12 58 of 1962.\n3 No 3 of 2000.\n1 61 of 1973 (hereinafter the 1973 Act).",
+    "empty": true
+  },
+  {
+    "mode": "scoped",
+    "jur": "au",
+    "text": "See (2002) 209 CLR 372 at 473-474 [287] and the authorities cited; [2002] HCA 16.",
+    "parallel": [
+      [
+        "#0",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "au",
+    "text": "Re McBain; Ex parte Australian Catholic Bishops Conference (2002) 209 CLR 372 at 473-474 [287] and the authorities cited; [2002] HCA 16.",
+    "parallel": [
+      [
+        "#0",
+        "#1"
+      ]
+    ]
+  },
+  {
+    "text": "Constitution of the Federal Republic of Nigeria 1999 CAP C23 LAWS OF THE FEDERATION OF NIGERIA 2004",
+    "authorities": [
+      [
+        "23",
+        "Statute"
+      ]
+    ]
+  },
+  {
+    "text": "Constitution, CAP.C23, LAWS OF THE FEDERATION OF NIGERIA, 2004",
+    "authorities": [
+      [
+        "23",
+        "Statute"
+      ]
+    ]
+  },
+  {
+    "text": "Judicature Act, cap.8 of the laws of Kenya",
+    "authorities": [
+      [
+        "8",
+        "Statute"
+      ]
+    ]
+  },
+  {
+    "text": "Sydney University Postgraduate Representative Association (SUPRA) & ors v Minister [2006] NSWADT 83. He responded to the SUPRA complaint.",
+    "no_reason": [
+      "reference_grammar"
+    ]
+  },
+  {
+    "text": "Smith v Jones, 2020 SCC 1. See Smith, supra note 4.",
+    "fields": [
+      [
+        "supra",
+        "form",
+        "Supra"
+      ]
+    ]
+  },
+  {
+    "text": "Elel Hotels v Union of India, AIR 1990 (SC) 1664.",
+    "authorities": [
+      [
+        "AIR 1990",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "Phantom Films v CBFC, AIR 2017 (NOC) 62 (BOM).",
+    "authorities": [
+      [
+        "AIR 2017",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "Smith v Jones, 52 DLR (2d) 481n.",
+    "authorities": [
+      [
+        "52 DLR",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "See SC/CHC/APPEAL/27/2018.",
+    "authorities": [
+      [
+        "SC/CHC/APPEAL/27/2018",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "Victor Pey Casado v Chile, ICSID (Case ARB/98/2) Award, 8 May 2008.",
+    "authorities": [
+      [
+        "ARB/98/2",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "Opinion in the Lusitania Cases, UNRIAA, vol VII, 32.",
+    "authorities": [
+      [
+        "UNRIAA",
+        "Case"
+      ]
+    ]
+  },
+  {
+    "text": "CEC (Designated Activities) Order, L.N. No. 103 of 2001.",
+    "authorities": [
+      [
+        "103",
+        "Regulation"
+      ]
+    ]
+  },
+  {
+    "text": "Order in Council, P.C. 2004-110.",
+    "authorities": [
+      [
+        "2004-110",
+        "Regulation"
+      ]
+    ]
+  },
+  {
+    "text": "40 C.F.R. pts. 1500, 1501.",
+    "authorities": [
+      [
+        "C.F.R.",
+        "Regulation"
+      ]
+    ]
+  },
+  {
+    "text": "Smith, \"Title\" (2020) 10 HRLR 1. https://doi.org/10.1093/hrlr/ngt016",
+    "no_reason": [
+      "online_grammar"
+    ]
+  },
+  {
+    "text": "Under regulation182 and paras 1–5 the notice was invalid.",
+    "no_reason": [
+      "bare_provision_reference"
+    ]
+  },
+  {
+    "text": "See Smith, Administrative Law (Oxford: OUP, 2020), available at https://example.org/admin-law.",
+    "no_reason": [
+      "online_grammar"
+    ]
+  },
+  {
+    "text": "See Leiden Journal of International Law (2022) and Asian Journal of Comparative Law (2024).",
+    "no_reason": [
+      "statute_grammar"
+    ]
+  },
+  {
+    "text": "15 SCOB [2021] AD 76\n\nAPPELLATE  DIVISION\n\nCIVIL APPEAL NO.78 OF 2024.\n\nParagraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. Paragraph body text discussing damages and evidence. \n  [2021] NSWIRComm 178\n\nDECISION.\n  [2021] NSWIRComm 178\n",
+    "no_span_contains": [
+      "15 SCOB [2021] AD 76",
+      "CIVIL APPEAL NO.78 OF 2024"
+    ]
+  },
+  {
+    "text": "15 SCOB [2021] HCD 1\n\nHIGH COURT DIVISION (SPECIAL ORIGINAL JURISDICTION)\n\nWrit Petition No. 6653 of 2012\n\nM. Asafuddowlah v Bangladesh",
+    "no_span_contains": [
+      "15 SCOB [2021] HCD 1",
+      "Writ Petition No. 6653 of 2012"
+    ]
+  },
+  {
+    "text": "Ibid s 30(2) (c).",
+    "fields": [
+      [
+        "#0",
+        "pin_text",
+        "s 30(2) (c)"
+      ]
+    ]
+  },
+  {
+    "text": "Ibid ss.7A, 13, 15, 16 and 46A.",
+    "fields": [
+      [
+        "#0",
+        "pin_text",
+        "ss.7A, 13, 15, 16 and 46A"
+      ]
+    ]
+  },
+  {
+    "text": "Ibid at 604 [36].",
+    "fields": [
+      [
+        "#0",
+        "pin_text",
+        "at 604 [36]"
+      ]
+    ]
+  },
+  {
+    "text": "Ibid at [12].",
+    "fields": [
+      [
+        "#0",
+        "pin_text",
+        "at [12]"
+      ]
+    ]
+  },
+  {
+    "text": "Ibid s. 170 (1), par. 1.",
+    "fields": [
+      [
+        "#0",
+        "pin_text",
+        "s. 170 (1), par. 1"
+      ]
+    ]
+  },
+  {
+    "text": "Ibid 110-11, 122.",
+    "len": 1,
+    "pin_spans": [
+      [
+        "#0",
+        [
+          "110-11",
+          "122"
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "Reed (n 4) 120-23.",
+    "len": 1,
+    "pin_spans": [
+      [
+        "#0",
+        [
+          "120-23"
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "Ibid.\n\n31 The next note.",
+    "len": 1,
+    "pin_spans": [
+      [
+        "#0",
+        []
+      ]
+    ]
+  },
+  {
+    "text": "R v Jordan, 2016 SCC 27 [Jordan]. Later, Jordan at para 12 held. Roe at 240.",
+    "ref_fulls": [
+      "Jordan at para 12"
+    ],
+    "fields": [
+      [
+        "Jordan",
+        "span",
+        "Jordan"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "Jordan",
+        [
+          [
+            "Paragraph",
+            "12",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "See, e.g., R v Oakes, [1986] 1 SCR 103 at 138; But see R v Sparrow, [1990] 1 SCR 1075; Cf R v Grant, 2009 SCC 32; Contra Smith v Jones, 2010 ONCA 1; E.g. R v Kokopenace, 2015 SCC 28; Comparer R c Grant, 2009 CSC 32; Voir aussi R c Mann, 2004 CSC 52.",
+    "fields": [
+      [
+        "#0",
+        "signal",
+        "see eg"
+      ],
+      [
+        "#1",
+        "signal",
+        "but see"
+      ],
+      [
+        "#2",
+        "signal",
+        "cf"
+      ],
+      [
+        "#3",
+        "signal",
+        "contra"
+      ],
+      [
+        "#4",
+        "signal",
+        "eg"
+      ],
+      [
+        "#5",
+        "signal",
+        "comparer"
+      ],
+      [
+        "#6",
+        "signal",
+        "voir aussi"
+      ]
+    ]
+  },
+  {
+    "text": "The court did not see R v Jordan, 2016 SCC 27 as binding.",
+    "fields": [
+      [
+        "#0",
+        "signal",
+        "<none>"
+      ]
+    ]
+  },
+  {
+    "mode": "mod_res",
+    "text": "The Foreshore and Seabed Act 2004 (the 2004 Act) defines the 2004 Act.",
+    "fields": [
+      [
+        "the 2004 Act",
+        "form",
+        "Reference"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "the 2004 Act",
+        "Foreshore and Seabed Act 2004"
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "Available at: http://www.achpr.org/communications/ (Accessed: 17 October 2022).",
+    "len": 1,
+    "authorities": [
+      [
+        "achpr.org",
+        "Webpage"
+      ]
+    ]
+  },
+  {
+    "text": "See discussion, infra. See also note 12 infra. Compare below n 9.",
+    "no_form": [
+      "Supra"
+    ]
+  },
+  {
+    "text": "Jordan (n 2 above) [5]. As above. For reasons as above, this differs. As above noted, this differs. Smith, note 12 above. Idem.",
+    "fields": [
+      [
+        "#0",
+        "note",
+        "2"
+      ]
+    ],
+    "form_spans": [
+      [
+        "Ibid",
+        [
+          "As above",
+          "Idem."
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "Court of Appeal\nNeutral citation: 2022 ONCA 97\nDocket: A-99\nBetween:\nAsh and Elm\n",
+    "empty": true
+  },
+  {
+    "mode": "empty_units",
+    "text": "Court of Appeal\nNeutral citation: 2022 ONCA 97\nDocket: A-99\nBetween:\nAsh and Elm\n",
+    "fields": [
+      [
+        "#0",
+        "span",
+        "2022 ONCA 97"
+      ]
+    ]
+  },
+  {
+    "text": "W.P.(C) No.7810 of 2020 W.P.(C) No.7825 of 2020\nW.P.(C) No.7990 of 2020 W.P.(C) No.7991 of 2020",
+    "len": 4
+  },
+  {
+    "text": "Volume 4 (2) 2022 https://doi.org/10.1234/own\n\nReferences\n\nGreen, J. “A New Direction.” Legal Review 12, no 2 (2021): 14–19. https://doi.org/10.1234/other.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Journal"
+      ],
+      [
+        "#0",
+        "style",
+        "Green, J. “A New Direction.”"
+      ],
+      [
+        "#0",
+        "span",
+        "Legal Review 12, no 2 (2021): 14–19"
+      ],
+      [
+        "#0",
+        "url",
+        "https://doi.org/10.1234/other"
+      ]
+    ]
+  },
+  {
+    "text": "See <https://dx.doi.org/10.1234/another>.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "https://dx.doi.org/10.1234/another"
+      ]
+    ]
+  },
+  {
+    "text": "See R. v. Jordan, 2016 SCC 27 at paras. 20, 23 and 25.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "full",
+        "R. v. Jordan, 2016 SCC 27 at paras. 20, 23 and 25"
+      ],
+      [
+        "#0",
+        "style",
+        "R. v. Jordan"
+      ],
+      [
+        "#0",
+        "span",
+        "2016 SCC 27"
+      ],
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#0",
+        "short",
+        "R. v. Jordan"
+      ],
+      [
+        "#0",
+        "signal",
+        "see"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#0",
+        [
+          [
+            "Paragraph",
+            "20",
+            ""
+          ],
+          [
+            "Paragraph",
+            "23",
+            ""
+          ],
+          [
+            "Paragraph",
+            "25",
+            ""
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "Hansman v Neufeld, 2023 SCC 14 [Hansman]. Then 2023 SCC 14 at para 9.",
+    "len": 2,
+    "fields": [
+      [
+        "#0",
+        "short",
+        "Hansman v Neufeld"
+      ],
+      [
+        "#0",
+        "explicit",
+        "Hansman"
+      ],
+      [
+        "#0",
+        "explicit_span",
+        "[Hansman]"
+      ],
+      [
+        "#0",
+        "full",
+        "Hansman v Neufeld, 2023 SCC 14 [Hansman]"
+      ],
+      [
+        "#1",
+        "span",
+        "2023 SCC 14"
+      ]
+    ],
+    "pin_seq": [
+      [
+        "#1",
+        [
+          [
+            "Paragraph",
+            "9",
+            ""
+          ]
+        ]
+      ]
+    ],
+    "lossless": true
+  },
+  {
+    "text": "1. In R v Oakes, [1986] 1 SCR 103 at 138, the Court set out the test.",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "R v Oakes"
+      ],
+      [
+        "#0",
+        "span",
+        "[1986] 1 SCR 103"
+      ]
+    ]
+  },
+  {
+    "text": "3. R v Jordan, 2016 SCC 27 at para 5.",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "R v Jordan"
+      ],
+      [
+        "#0",
+        "span",
+        "2016 SCC 27"
+      ]
+    ]
+  },
+  {
+    "text": "[14] Haaretz.com v Goldhar, 2018 SCC 28 at para 12.",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "Haaretz.com v Goldhar"
+      ],
+      [
+        "#0",
+        "span",
+        "2018 SCC 28"
+      ]
+    ]
+  },
+  {
+    "text": "(b) In Smith v Jones, 2020 ONCA 11, the court agreed.",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "Smith v Jones"
+      ],
+      [
+        "#0",
+        "span",
+        "2020 ONCA 11"
+      ]
+    ]
+  },
+  {
+    "text": "1985 Sawridge Trust v. Alberta, 2017 ABCA 400",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "1985 Sawridge Trust v. Alberta"
+      ],
+      [
+        "#0",
+        "span",
+        "2017 ABCA 400"
+      ]
+    ]
+  },
+  {
+    "text": "R (Miller) v Secretary of State [2019] UKSC 5",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "[2019] UKSC 5"
+      ],
+      [
+        "#0",
+        "court",
+        "uksc"
+      ]
+    ],
+    "field_contains": [
+      [
+        "#0",
+        "jur",
+        "uk"
+      ]
+    ]
+  },
+  {
+    "text": "Smith v Jones [2003] EWCA Civ 1",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "[2003] EWCA Civ 1"
+      ],
+      [
+        "#0",
+        "court",
+        "ewca-civ"
+      ]
+    ],
+    "field_contains": [
+      [
+        "#0",
+        "jur",
+        "uk"
+      ]
+    ]
+  },
+  {
+    "text": "Love v Commonwealth [2020] HCA 5",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "[2020] HCA 5"
+      ],
+      [
+        "#0",
+        "court",
+        "hca"
+      ]
+    ],
+    "field_contains": [
+      [
+        "#0",
+        "jur",
+        "au"
+      ]
+    ]
+  },
+  {
+    "text": "Ellis v R [2020] NZSC 5",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "span",
+        "[2020] NZSC 5"
+      ],
+      [
+        "#0",
+        "court",
+        "nzsc"
+      ]
+    ],
+    "field_contains": [
+      [
+        "#0",
+        "jur",
+        "nz"
+      ]
+    ]
+  },
+  {
+    "text": "Id. at 116 (internal quotation marks omitted).",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "full",
+        "Id. at 116"
+      ]
+    ],
+    "parens": [
+      [
+        "#0",
+        "Explanatory",
+        "internal quotation marks omitted"
+      ]
+    ]
+  },
+  {
+    "text": "Roe v. Wade, 410 U.S. 113, 153 (1973) (cleaned up) (emphasis added).",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "full",
+        "Roe v. Wade, 410 U.S. 113, 153 (1973)"
+      ]
+    ],
+    "paren_len": [
+      [
+        "#0",
+        3
+      ]
+    ]
+  },
+  {
+    "text": "R v Oakes, [1986] 1 SCR 103 (holding that the test applies); R v Smith, 2015 SCC 34 (Abella J dissenting); Rylands v Fletcher (1868), LR 3 HL 330 (HL).",
+    "parens": [
+      [
+        "#0",
+        "Explanatory",
+        "holding that the test applies"
+      ],
+      [
+        "#1",
+        "Explanatory",
+        ""
+      ],
+      [
+        "#2",
+        "Court",
+        ""
+      ]
+    ]
+  },
+  {
+    "text": "Re Moore, 2020 ONCA 1 at para 4; Reference re Secession of Quebec, [1998] 2 SCR 217; Renvoi relatif à la sécession du Québec, [1998] 2 RCS 217; Moore (Re), 2021 ONCA 2.",
+    "fields": [
+      [
+        "#0",
+        "style",
+        "Re Moore"
+      ],
+      [
+        "#0",
+        "short",
+        "Re Moore"
+      ],
+      [
+        "#1",
+        "style",
+        "Reference re Secession of Quebec"
+      ],
+      [
+        "#2",
+        "style",
+        "Renvoi relatif à la sécession du Québec"
+      ],
+      [
+        "#3",
+        "style",
+        "Moore (Re)"
+      ]
+    ]
+  },
+  {
+    "text": "2018 SCC 27; 2019 SCC 1",
+    "len": 2,
+    "lossless": true
+  },
+  {
+    "text": "Roe v Wade, 410 U.S. 113; claim under 42 U.S.C. § 1983.",
+    "fields": [
+      [
+        "#0",
+        "auth",
+        "Case"
+      ],
+      [
+        "#1",
+        "auth",
+        "Statute"
+      ]
+    ]
+  },
+  {
+    "text": "Groia v Law Society, 2018 SCC 27, [2018] 1 SCR 772 at paras 64–67.",
+    "len": 2
+  },
+  {
+    "mode": "res",
+    "text": "Brown v. Board, 347 U.S. 483 (1954). Later, 347 U.S. 483, 490.",
+    "auths_eq": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Alpha v. Beta, 100 F.3d 10 (1996). Gamma v. Delta, 100 F.3d 20 (1997). Plaintiff’s argument in 100 F.3d at 15.",
+    "non_empty": true
+  },
+  {
+    "mode": "only_jur",
+    "jur": "ph",
+    "text": "(See: Constitutional Court Decision No. 27/PUU-VII/2009 on Law No. 3 of 2009); (Suit No: FHC/L/CS/196/2020, Judgment Delivered 5 October 2023); Agreement on TRIPS, 1869 UNTS 299, 33 ILM 1197 (15 April 1994).",
+    "no_auth": [
+      "Book",
+      "GovernmentDocument"
+    ]
+  },
+  {
+    "mode": "scoped",
+    "jur": "ph",
+    "text": "People v. Pimentel, G.R. No. L-47915, January 7, 1987.",
+    "field_contains": [
+      [
+        "L-47915",
+        "span",
+        "G.R."
+      ]
+    ]
+  },
+  {
+    "text": "42 U.S.C. § 1983",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "sec",
+        "1983"
+      ]
+    ]
+  },
+  {
+    "text": "The Navy Act 1957 applies under s 139ZI(1) of the Act. Section 189A(13) of the Act also applies. Under section 15 (1) (a) of the Act.",
+    "fields": [
+      [
+        "#0",
+        "span",
+        "Navy Act 1957"
+      ],
+      [
+        "139ZI(1)",
+        "style",
+        "Act"
+      ],
+      [
+        "189A(13)",
+        "style",
+        "Act"
+      ],
+      [
+        "15 (1) (a)",
+        "style",
+        "Act"
+      ]
+    ],
+    "pin_spans": [
+      [
+        "139ZI(1)",
+        [
+          "139ZI(1)"
+        ]
+      ],
+      [
+        "189A(13)",
+        [
+          "189A(13)"
+        ]
+      ],
+      [
+        "15 (1) (a)",
+        [
+          "15 (1) (a)"
+        ]
+      ]
+    ]
+  },
+  {
+    "text": "Under the Immigration Act, 1976 (the “Act”), see s. 84 of the Act (now s. 83).",
+    "full_eq": [
+      [
+        "s. 84 of the Act",
+        "s. 84 of the Act"
+      ],
+      [
+        "s. 83",
+        "s. 83"
+      ]
+    ]
+  },
+  {
+    "text": "Convention for the Protection of Human Rights and Fundamental Freedoms, 4 November 1950, 213 UNTS 221, art 8.",
+    "len": 1,
+    "fields": [
+      [
+        "#0",
+        "series",
+        "UNTS"
+      ]
+    ]
+  },
+  {
+    "text": "Online Safety and Media Regulation (OSMR) Act",
+    "no_explicit_short": [
+      "OSMR"
+    ]
+  },
+  {
+    "text": "article 3 of the First Protocol to the European Convention on Human Rights (“A3P1”)",
+    "no_explicit_short": [
+      "A3P1"
+    ]
+  },
+  {
+    "text": "Reply on Points of Law [RPL]",
+    "no_explicit_short": [
+      "RPL"
+    ]
+  },
+  {
+    "mode": "res",
+    "text": "Under the Civil Liability Act 2018 (\"the 2018 Act\"), see the 2018 Act, s 1. Also Sadler v Filipiak [2011] EWCA Civ 1728 ('Sadler'), see Sadler, para 5. In Fanti v Boto [2008] ZACC 12 (hereafter the Fanti case), see Fanti case, para 3.",
+    "fields": [
+      [
+        "[2011] EWCA Civ 1728",
+        "style",
+        "Sadler v Filipiak"
+      ],
+      [
+        "the 2018 Act",
+        "form",
+        "Reference"
+      ],
+      [
+        "Sadler",
+        "form",
+        "Reference"
+      ],
+      [
+        "Fanti case",
+        "form",
+        "Reference"
+      ]
+    ],
+    "ants_exact": [
+      [
+        "the 2018 Act",
+        "Civil Liability Act 2018"
+      ],
+      [
+        "Sadler",
+        "[2011] EWCA Civ 1728"
+      ],
+      [
+        "Fanti case",
+        "[2008] ZACC 12"
+      ]
+    ]
+  },
+  {
+    "mode": "mod",
+    "text": "ORCiD: https://orcid.org/0000-0002-1710-3159. License: https://creativecommons.org/licenses/by/4.0/. Case: https://www.bailii.org/uk/cases/UKSC/2024/1.html.",
+    "len": 1,
+    "needles": [
+      "bailii.org"
+    ]
+  }
+]

@@ -1,7 +1,7 @@
 # The citation boundary
 
 **Citation grammar, court/reporter/series data, citation keys, resolution and
-citation formatting live only in legal-citations. Applications call the engine.**
+citation formatting live only in common-law-cite. Applications call the engine.**
 
 That covers:
 

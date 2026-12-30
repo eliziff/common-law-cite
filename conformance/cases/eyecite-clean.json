@@ -1,5 +1,5 @@
 {
- "format": "legal-citations-conformance:v1",
+ "format": "common-law-cite-conformance:v1",
  "source": "eyecite 2.7.8 (git b70a146), reporters-db 3.2.67, courts-db 0.10.27",
  "description": "eyecite clean_text() calls from tests/test_UtilsTest.py and test_AnnotateTest.py.",
  "generatedBy": "conformance/tools/port-eyecite.py",

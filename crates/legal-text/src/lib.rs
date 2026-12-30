@@ -230,6 +230,36 @@ pub fn utf16_prefix_ceil(value: &str, limit: usize) -> &str {
     value
 }
 
+/// Byte offset of [`utf16_prefix_ceil`].
+#[inline]
+pub fn utf16_byte_ceil(value: &str, limit: usize) -> usize { utf16_prefix_ceil(value, limit).len() }
+
+/// Prefix of at most `max_chars` Unicode scalar values.
+#[inline]
+pub fn char_prefix(s: &str, max_chars: usize) -> &str {
+    &s[..s.char_indices().nth(max_chars).map_or(s.len(), |(i, _)| i)]
+}
+
+/// A number as written without its leading zeros (`007` is `7`, `000` is `0`).
+#[inline]
+pub fn plain_number(digits: &str) -> &str {
+    let trimmed = digits.trim_start_matches('0');
+    if trimmed.is_empty() && !digits.is_empty() { "0" } else { trimmed }
+}
+
+/// Each line's `(byte_start, byte_end)`, excluding trailing `\r` / `\n`.
+#[inline]
+pub fn line_byte_ranges(text: &str) -> Vec<(usize, usize)> {
+    let mut lines = Vec::new();
+    let mut byte_start = 0usize;
+    for raw in text.split('\n') {
+        let line = raw.strip_suffix('\r').unwrap_or(raw);
+        lines.push((byte_start, byte_start + line.len()));
+        byte_start += raw.len() + usize::from(byte_start + raw.len() < text.len());
+    }
+    lines
+}
+
 /// Return at most the final `limit` Unicode scalars without indexing the prefix.
 #[inline]
 pub fn last_scalars(value: &str, limit: usize) -> &str {
@@ -353,7 +383,7 @@ mod tests {
              nb.byte_at_utf16(1), nb.byte_at_utf16(3), nb.byte_at_utf16(4)),
             (None, None, None, None, None, Some(1), Some(5), Some(1), Some(5), Some(6)));
         assert_eq!(
-            (nb.slice(1..2), nb.slice(2..1), nb.slice(0..4), nb.byte_at_utf16_floor(5), nb.byte_at_utf16_ceil(5)),
+            (nb.slice(1..2), nb.slice(std::ops::Range { start: 2, end: 1 }), nb.slice(0..4), nb.byte_at_utf16_floor(5), nb.byte_at_utf16_ceil(5)),
             (Some("\u{1f9ab}"), None, None, None, None));
         let crlf = "a\rb\r\nc\nd";
         let ct = ScalarText::new(crlf);

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Differential harness: pinned eyecite vs legal-citations over a text corpus.
+"""Differential harness: pinned eyecite vs common-law-cite over a text corpus.
 
-Runs eyecite's ``get_citations`` and legal-citations' ``extract`` over the same
+Runs eyecite's ``get_citations`` and common-law-cite' ``extract`` over the same
 plain text, pairs citations by span overlap, and reports per-citation
 disagreements:
 
-* ``missed``   eyecite found a citation legal-citations did not;
-* ``extra``    legal-citations found one eyecite did not (expected for
+* ``missed``   eyecite found a citation common-law-cite did not;
+* ``extra``    common-law-cite found one eyecite did not (expected for
                Canadian/Commonwealth material; counted, not a failure);
 * ``mismatch`` both found it but the mapped fields disagree (form, authority,
                spans, volume/reporter/page, year, court, parties, pinpoint).
 
-eyecite output is mapped onto the legal-citations model exactly as the ported
+eyecite output is mapped onto the common-law-cite model exactly as the ported
 conformance cases are (conformance/tools/port-eyecite.py) and compared with the
 conformance runner's matcher, so a disagreement here reads the same
 as a failing conformance case.
@@ -22,12 +22,12 @@ Corpus inputs (combine freely):
     --jsonl FILE            one {"id"?, "text"} object per line
     --conformance           the inputs of conformance/cases/eyecite-*.json
 
-Engines: the installed ``legal_citations`` Python package (default) or
-``--cli path/to/legal-citations`` (JSON Lines ``batch`` mode). eyecite must be
+Engines: the installed ``common_law_cite`` Python package (default) or
+``--cli path/to/common-law-cite`` (JSON Lines ``batch`` mode). eyecite must be
 importable (``pip install eyecite==<pin>``).
 
     python tools/eyecite-diff.py --conformance --report diff.json
-    python tools/eyecite-diff.py --corpus opinions/ --cli target/release/legal-citations
+    python tools/eyecite-diff.py --corpus opinions/ --cli target/release/common-law-cite
     python tools/eyecite-diff.py --conformance --baseline tools/eyecite-diff-baseline.json
 
 With ``--baseline`` the run fails (exit 1) when ``missed`` or ``mismatch``
@@ -93,9 +93,9 @@ def corpus(arguments) -> list[tuple[str, str, bool]]:
 
 class Binding:
     def __init__(self):
-        import legal_citations
+        import common_law_cite
 
-        self.module = legal_citations
+        self.module = common_law_cite
 
     def version(self) -> str:
         return self.module.version()["version"]
@@ -121,7 +121,7 @@ class Cli:
         for line in output.stdout.splitlines():
             response = json.loads(line)
             if "error" in response:
-                raise RuntimeError(f"legal-citations: {response['error']}")
+                raise RuntimeError(f"common-law-cite: {response['error']}")
             results[response["id"]] = response["result"]
         return results
 
@@ -154,7 +154,7 @@ def extent(expectation: dict, ours: bool, record: dict):
 
 
 def mismatch(expected, actual, path="$"):
-    """None when ``actual`` satisfies ``expected``, else the first mismatch: the conformance runner's matcher`n    (crates/legal-citations-cli/tests/conformance.rs), here because eyecite runs only in Python."""
+    """None when ``actual`` satisfies ``expected``, else the first mismatch: the conformance runner's matcher`n    (crates/common-law-cite-cli/tests/conformance.rs), here because eyecite runs only in Python."""
     if expected is None:
         return None if actual is None else f"{path}: expected absent, got {json.dumps(actual)}"
     if isinstance(expected, dict) and len(expected) == 1 and "$contains" in expected:
@@ -259,7 +259,7 @@ def main() -> int:
     parser.add_argument("--corpus", action="append", help="directory of .txt/.html files")
     parser.add_argument("--jsonl", action="append", help='JSON Lines file of {"id", "text"}')
     parser.add_argument("--conformance", action="store_true", help="use the eyecite-derived conformance inputs")
-    parser.add_argument("--cli", help="legal-citations binary (default: the Python binding)")
+    parser.add_argument("--cli", help="common-law-cite binary (default: the Python binding)")
     parser.add_argument("--report", type=Path, help="write the full JSON report here")
     parser.add_argument("--max-disagreements", type=int, default=2000)
     parser.add_argument("--baseline", type=Path, help="fail if missed/mismatch grew versus this summary")
@@ -298,7 +298,7 @@ def main() -> int:
         "eyecite": version("eyecite"),
         "reporters-db": version("reporters-db"),
         "courts-db": version("courts-db"),
-        "legal-citations": engine.version(),
+        "common-law-cite": engine.version(),
         "summary": summary,
         "disagreements": disagreements[: arguments.max_disagreements],
         "truncated": len(disagreements) > arguments.max_disagreements,
@@ -307,7 +307,7 @@ def main() -> int:
         arguments.report.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     print(
-        f"eyecite {report['eyecite']} vs legal-citations {report['legal-citations']}: "
+        f"eyecite {report['eyecite']} vs common-law-cite {report['common-law-cite']}: "
         f"{summary.get('documents', 0)} documents, eyecite {summary.get('eyecite', 0)} / ours {summary.get('ours', 0)} citations; "
         f"matched {summary.get('matched', 0)}, mismatch {summary.get('mismatch', 0)}, "
         f"missed {summary.get('missed', 0)}, extra {summary.get('extra', 0)}",

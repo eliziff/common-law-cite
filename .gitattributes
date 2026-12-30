@@ -1,2 +1,6 @@
 # Source checksums in upstream.lock describe these exact bytes on every platform.
-crates/legal-citations/registry/upstream/*-db/*.json -text
+crates/common-law-cite/registry/upstream/*-db/*.json -text
+# Benchmark text SHA-256 checksums in manifests/ and gold/ require canonical LF bytes.
+benchmarks/public/text/*.txt text eol=lf
+benchmarks/public/manifests/*.jsonl text eol=lf
+benchmarks/public/gold/**/*.jsonl text eol=lf

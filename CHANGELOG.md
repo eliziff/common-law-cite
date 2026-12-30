@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to the `legal-grammar`, `legal-citations` and
-`legal-citations-cli` crates, the `legal-citations` Python package and the
-`legal-citations` npm package, which are released together with one version.
+All notable changes to the `legal-grammar`, `common-law-cite` and
+`common-law-cite-cli` crates, the `common-law-cite` Python package and the
+`common-law-cite` npm package, which are released together with one version.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/). The JSON
 citation schema (`schemaVersion`) and identity keys (`keyVersion`) are
@@ -10,10 +10,52 @@ versioned separately and noted here when they change.
 
 ## [Unreleased]
 
-- The engine is three crates where it was one: `legal-citations-model` holds the citation types and the calls a crate
-  reading citations makes (legal-structure compiles against it alone), `legal-citations-data` the grammar and registry
-  as compiled, linked only by programs and tests (`use legal_citations_data as _;`), so a data edit recompiles no
-  engine crate; `legal-citations` defines the model's calls. Its output is unchanged.
+## [0.1.0] - 2026-12-30
+
+- Initial release of `common-law-cite` (`common-law-cite`, `common-law-cite-model`, `common-law-cite-data`,
+  `common-law-cite-cli`, `common-law-cite-py`, `common-law-cite-wasm`, `legal-grammar`, and `legal-text`) covering
+  23 common-law, mixed, and international jurisdictions with neutral default jurisdiction priority (`[]`).
+- Added `Options::eyecite_compat` (`eyeciteCompat` in JSON) and the `common_law_cite.eyecite` Python compatibility
+  module (`get_citations`, `resolve_citations`, `annotate_citations`, `clean_text`, `Resource`, `Metadata`, and
+  eyecite citation classes).
+- Added 639 language-neutral conformance cases (0 pending) verified identically across Rust, CLI, Python, and
+  WebAssembly/JS, plus a 4,485-document public benchmark (`benchmarks/public/`, 2,005 annotated across 23 jurisdictions:
+  83–88 per jurisdiction) with core-locator precision, citation-subtype recall, and `--dump-diagnostics` export in
+  `gold-packets score`.
+- Replaced regex-heavy extraction and linking with a SIMD-accelerated (AVX2 / scalar) token-level parser,
+  zero-allocation identity/clustering, and reusable `Scratch` buffers (`extract_into`), reaching **28.0 MB/s**
+  (`574 docs/s`) single-threaded and **97.6 MB/s** (`2,003 docs/s`; up to **130.5 MB/s** with `extract_into` scratch
+  reuse) on 8 threads across all 2,005 documents (`97.7 MB`), with zero single-jurisdiction scoping overhead.
+- Improved recall, precision, linking, and authority clustering across all 23 jurisdictions:
+  - Secondary sources & books: extracted OSCOLA/AGLC imprints, edition-backed treatises, Bluebook/Commonwealth
+    publisher-less books, APA/Harvard author-year books and chapters, institutional reports, academic theses/working
+    papers, international treaty/body symbols, and bare trailing book page pinpoints in `Safe` tier (`94.1%` full
+    journal recall, `77.7%` full book recall, `74.9%` cited secondary recall).
+  - Primary cases, legislation & precision: added leading-year and `Constitution of <Country>` statutes, canonical
+    multilateral treaties/charters, `Part XX.1`/`D3` and slash-list provision locators, expanded Commonwealth/ZA/PH/US/
+    SCOTUS/ECtHR dockets, pre-1999 Australian Federal Court neutrals, unparenthesized `<Court>, <Date>` unreported cases,
+    glued/hyphenated/Roman-volume/PLD/AIR/slash-page reporters, parallel ECLI separation, and single-blank-line PDF
+    wraps (`96.2%` full case recall with all 23 jurisdictions ≥ `90.6%`, `96.5%` formal legislation, `82.1%` all
+    legislation mentions, `94.5%` locatable-core usable precision / `99.0%` overlap; `97.7%` / `99.6%` on US docs).
+  - Resolution & footnotes: stopped unresolved references, front-matter citation lists (`Cases Cited:`, `Catchwords:`),
+    and container books from hijacking short-form links; added NFD diacritic folding, dotted court-tag matching,
+    bare-provision root affinity with abbreviation-aware sentence splits, note-gap guards, `Ibid n. N` / `, note N` /
+    `cited above` pointers, conjoined/same-sentence bare provisions, and Commonwealth year-volume short reporters
+    (`50,796` right links vs `527` wrong at `99.0%` accuracy with every jurisdiction ≥ `98.2%`, `99.4%` on US docs, and
+    `37.0%` unlinked overall / `23.7%` on US docs).
+  - Authority clustering & parallel grouping: switched clustering and parallel grouping to `key::in_doubt`, added US
+    CFR Part-level clustering, canonical US Federal Act ↔ `U.S.C.` bridges, canonical treaty UNTS/ILM clustering,
+    regnal-year → calendar-year statute bridging, title-conflict guards on yearless `Cap.` statute merges, multi-order
+    docket decision separation, and 20 additional Commonwealth reporters (`94.7%` clustering overall).
+- Expanded Commonwealth, South Asian, UK/Northern Ireland, Scottish, New Zealand, Pacific, African, and public-source
+  URL coverage (`legislation.govt.nz` Acts & secondary legislation, `govinfo.gov` Statutes at Large & Federal Register,
+  EUR-Lex ELI prefixed/legacy EU directives & regulations, `legislation.gov.uk` dotted `S.I.`/`S.S.I.`, Northern Ireland
+  Acts & bare UK `YYYY No N`, `bailii.org` zero-padded `UKAIT`/`ScotUT` & `ScotSAC`, `kenyalaw.org`, PeachJam hosts,
+  and `commonlii.org` Jamaica).
+- The engine is three crates where it was one: `common-law-cite-model` holds the citation types and the calls a crate
+  reading citations makes (legal-structure compiles against it alone), `common-law-cite-data` the grammar and registry
+  as compiled, linked only by programs and tests (`use common_law_cite_data as _;`), so a data edit recompiles no
+  engine crate; `common-law-cite` defines the model's calls. Its output is unchanged.
 - A journal citation may put a comma after its parenthesized year and a series ordinal after the journal's name
   (`(2036), 12 Alta L Rev (2d) 33`); an author list keeps the period of a closing "et al."; and a title's own question
   or exclamation mark before its publication ends no sentence, so its author and title stay with the imprint.
@@ -132,7 +174,7 @@ versioned separately and noted here when they change.
   than requiring a `link`; optional URLs enrich an association afterward.
   Registry records also retain inherited source names. JSON schema version 3
   marks this registry contract change; existing identity-key algorithms remain
-  version 3.
+  version 3. JSON schema version is now 5 (see `common_law_cite::api::SCHEMA_VERSION`).
 - URL-free authorities resolve through numbered notes, safe unique sources and
   supra/ibid chains. Source ambiguity and conflicting note numbers abstain.
 - McGill convention metadata labels Canadian publication, legislation and
@@ -156,7 +198,7 @@ versioned separately and noted here when they change.
 - Pinned U.S. extractor captures and edition candidates now travel through the
   shared pipeline, including source post-citation metadata and markup references.
   Code identities retain the source's additional hierarchy fields.
-- Pinpointer's CanLII legislation-index spelling rules are shared through
+- The Canadian legislation-index spelling rules are shared through
   `legislationLookup`; external TSV retrieval remains in the application.
 - All 26,546 direct ALR/A2AJ reporter-alias records are preserved with their
   evidence. Reviewed parallels supply a canonical authority key and URL;
@@ -171,27 +213,11 @@ versioned separately and noted here when they change.
   `interpretations`, and unresolved ties produce no identity. Keys, reporter
   ranking and URLs use the same selected reporter.
 
-## [0.1.0]
-
-### Added
-
-- Engine: citation finding, classification, metadata (pinpoints,
+- Core engine and bindings: citation finding, classification, metadata (pinpoints,
   parentheticals, history, parties, courts), parallel groups, resolution of
   short forms, `supra`/`above n`/`(n N)`, `ibid`/`Id.` and references, identity
-  keys v2, McGill formatting, public-source URLs, annotation and cleaning.
-- `api`: one JSON-in/JSON-out surface (`extract`, `key`, `keyForText`,
-  `format`, `url`, `annotate`, `clean`, `registry`, `classifyExcerpt`,
-  `hasCitation`, `version`) with byte/char/UTF-16 offsets. Citation schema
-  version 1 (`conformance/schema/citation.schema.json`).
-- Python package `legal_citations` (abi3 wheels, CPython ≥ 3.9) with the
-  eyecite-compatible `legal_citations.eyecite` facade.
-- npm package `legal-citations` (WebAssembly) for Node, Deno, browsers and MV3
-  extensions, with TypeScript types.
-- `legal-citations` CLI: `extract`, `key`, `format`, `url`, `annotate`,
-  `clean`, `registry`, `version`, `call` and JSON Lines `batch`.
-- Conformance suite shared by the Rust, Python and JS runners: eyecite's test
-  suite ported from real eyecite output plus Canadian/Commonwealth gold cases.
-- `tools/eyecite-diff.py` differential harness and weekly upstream sync.
+  keys, citation formatting, public-source URLs, annotation, cleaning, JSON API,
+  CLI (`batch` and single-call), Python (`abi3`) package, and WebAssembly/npm package.
 
-[Unreleased]: https://github.com/eliziff/legal-citations/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/eliziff/legal-citations/releases/tag/v0.1.0
+[Unreleased]: https://github.com/eliziff/common-law-cite/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/eliziff/common-law-cite/releases/tag/v0.1.0

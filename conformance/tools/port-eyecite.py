@@ -4,7 +4,7 @@
 Runs eyecite's tests (find, resolve, annotate, models, utils/clean) with the
 public entry points wrapped, records every input the tests feed eyecite and
 what *real* eyecite returns for it, and writes each as a conformance case
-mapped onto the legal-citations model (form x authority, fields, spans,
+mapped onto the common-law-cite model (form x authority, fields, spans,
 pinpoints, parentheticals, court, year, parties, antecedents).
 
 Every case is written with ``status: "pending"`` unless the existing case file
@@ -16,7 +16,7 @@ checkout you point at, so the tests and the library agree):
 
     python conformance/tools/port-eyecite.py --eyecite /path/to/eyecite
 
-Mapping (eyecite -> legal-citations), asserted per class:
+Mapping (eyecite -> common-law-cite), asserted per class:
 
     FullCaseCitation     form=full    authority=case     span, fullSpan, fields.volume/reporter/
                                                          reporterCanonical/page/year, court.id,
@@ -52,7 +52,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "conformance" / "cases"
-FORMAT = "legal-citations-conformance:v1"
+FORMAT = "common-law-cite-conformance:v1"
 
 
 def current_test() -> str:
@@ -98,7 +98,7 @@ def span_of(text: str, start: int, end: int) -> dict:
 
 
 def expectation(cite, text: str) -> dict:
-    """Partial legal-citations expectation for one eyecite citation."""
+    """Partial common-law-cite expectation for one eyecite citation."""
     kind = type(cite).__name__
     metadata = cite.metadata
     groups = cite.groups
@@ -557,7 +557,7 @@ def main() -> int:
     CASES.mkdir(parents=True, exist_ok=True)
     outputs = {
         "eyecite-find.json": (
-            "eyecite tests/test_FindTest.py: every text the find tests pass to get_citations(), with real eyecite output mapped to the legal-citations model.",
+            "eyecite tests/test_FindTest.py: every text the find tests pass to get_citations(), with real eyecite output mapped to the common-law-cite model.",
             extract_cases(recorder.extract["test_FindTest"], recorder.skipped),
         ),
         "eyecite-models.json": (
