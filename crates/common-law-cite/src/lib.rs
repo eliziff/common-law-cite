@@ -290,7 +290,7 @@ impl Linking {
             renumbered_notes, party_names, inferred_short_forms, ..Self::default()
         };
         match tier {
-            Tier::Safest => Self { locators: true, confirmed_drift: true, ..Self::default() },
+            Tier::Safest => Self { locators: true, confirmed_drift: false, ..Self::default() },
             Tier::Safe => Self { locators: true, ..Self::default() },
             Tier::Moderate => base(true, false, false),
             Tier::Aggressive => base(false, true, true),

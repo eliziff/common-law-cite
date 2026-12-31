@@ -642,9 +642,9 @@ fn apply_filters_and_finalize(text: &str, opts: &Options, scratch: &mut Scratch)
             drop_it = m.ambiguous || !match m.form {
                 Form::Supra | Form::Ibid => true, Form::Short => ant.is_some(), Form::Unknown => false,
                 Form::Full => matches!(m.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Code))
-                    || (m.authority.is_legislation() && matches!(c.diagnostic_reason, "title_year_statute_grammar" | "ca_statute_grammar" | "uk_statute_grammar" | "statute_grammar" | "court_rules_grammar" | "code_grammar" | "regnal_statute_grammar" | "commonwealth_subsidiary_grammar"))
+                    || (m.authority.is_legislation() && matches!(c.diagnostic_reason, "title_year_statute_grammar" | "ca_statute_grammar" | "uk_statute_grammar" | "statute_grammar" | "titled_statute_grammar" | "hk_instrument_grammar" | "treaty_grammar" | "numbered_statute_grammar" | "ph_statute_grammar" | "court_rules_grammar" | "code_grammar" | "regnal_statute_grammar" | "commonwealth_subsidiary_grammar"))
                     || matches!(c.diagnostic_reason, "article_grammar" | "journal_grammar"),
-                Form::Reference => matches!(c.diagnostic_reason, "pre_of_named_source" | "bare_act_reference" | "case_name_reference"),
+                Form::Reference => matches!(c.diagnostic_reason, "defined_short_form" | "pre_of_named_source" | "bare_act_reference" | "case_name_reference"),
             };
         }
         if drop_it { scratch.meta[i].dropped = true; }

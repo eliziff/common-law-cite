@@ -889,20 +889,20 @@ fn match_named_ibid_adj(ctx: &Ctx<'_>, raw: &str, c: &ParsedCite, ni: u32, env: 
 }
 
 fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '_>) -> Res {
-    let ((c, m), (my_order, my_nr)) = ((ctx.cites[ci], env.meta[ci]), env.vis(ci));
+    let ((c, m), (my_order, my_nr), safest) = ((ctx.cites[ci], env.meta[ci]), env.vis(ci), ctx.opts.resolution_tier == Tier::Safest);
     if let Some(raw) = c.style.map(|s| s.slice(ctx.text)).or_else(|| extract_pre_ref_clause_name(ctx.text, c.span.start as usize, false)) {
-        if let Some(hit) = lookup_by_name_strict(ctx, raw, my_order, my_nr, None, env) { return env.rs.with_part(hit, "ibid_named"); }
+        if !safest { if let Some(hit) = lookup_by_name_strict(ctx, raw, my_order, my_nr, None, env) { return env.rs.with_part(hit, "ibid_named"); } }
         if let Some(ni) = m.note_idx { if let Some((hit, tp)) = match_named_ibid_adj(ctx, raw, &c, ni, env) { return (hit, tp, "ibid_named_note"); } }
         return (None, None, "ibid_named_miss");
     }
-    if m.in_quote { return match ds.last_quote { Some((q, qr)) if ctx.quote_map.range_of(c.span.start) == Some(qr) => (Some(q), None, "ibid_quote_previous"), _ => (None, None, "ibid_quote_unresolved") }; }
+    if m.in_quote { return if safest { (None, None, "ibid_safest_skip") } else { match ds.last_quote { Some((q, qr)) if ctx.quote_map.range_of(c.span.start) == Some(qr) => (Some(q), None, "ibid_quote_previous"), _ => (None, None, "ibid_quote_unresolved") } }; }
     if let Some(ni) = m.note_idx {
-        let (u, skip_prose) = (ni as usize, ctx.opts.resolution_tier != Tier::Safest);
+        let (u, skip_prose) = (ni as usize, !safest);
         if let Some(pos) = env.rs.cite_own_part[ci].and_then(|mp| env.rs.note_parts[u].iter().position(|&p| p == mp)).filter(|&pos| pos > 0) {
             let (prev_pi, pp) = (env.rs.note_parts[u][pos - 1], ctx.parts[env.rs.note_parts[u][pos - 1] as usize]);
-            if !ctx.part_is_cited(env.meta, pp) && !(skip_prose && pp.is_prose_only) { return if !pp.is_reference_only && !pp.is_prose_only { (None, Some(prev_pi), "ibid_same_note") } else { (None, None, "ibid_uncited_prev_part") }; }
+            if !ctx.part_is_cited(env.meta, pp) && !(skip_prose && pp.is_prose_only) { return if safest { (None, None, "ibid_safest_skip") } else if !pp.is_reference_only && !pp.is_prose_only { (None, Some(prev_pi), "ibid_same_note") } else { (None, None, "ibid_uncited_prev_part") }; }
         }
-        if let Some(pt) = env.rs.last_auth_by_note[u] { return env.rs.target_res(pt, "ibid_same_note"); }
+        if let Some(pt) = env.rs.last_auth_by_note[u] { return if safest { (None, None, "ibid_safest_skip") } else { env.rs.target_res(pt, "ibid_same_note") }; }
         if env.rs.note_unique_auth[u] == Some(None) { return (None, None, "ibid_after_unresolved"); }
         let Some(prev_u32) = env.rs.prev_note_of[u] else { return (None, None, "ibid_ambiguous_note") };
         let pu = prev_u32 as usize;
@@ -935,7 +935,7 @@ fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '
         } else { lp.strip_prefix('[').and_then(|r| r.split_once(']')).is_some_and(|(num, tail)| { let nt = num.trim(); !nt.is_empty() && nt.len() <= 4 && nt.bytes().all(|b| b.is_ascii_digit()) && tail.trim().is_empty() }) };
         if orphan { return (None, None, "ibid_orphan_footnote_marker"); }
     }
-    if let (false, Some(prev)) = (ds.multi, ds.last_auth) {
+    if let (false, false, Some(prev)) = (safest, ds.multi, ds.last_auth) {
         let (max_same, max_blank) = match ctx.opts.resolution_tier { Tier::Safest | Tier::Safe => (650u32, 400u32), _ => (2_500u32, 1_000u32) };
         if c.span.start >= ds.last_end && c.span.start - ds.last_end <= max_same {
             let between = ctx.text.get(ds.last_end as usize..c.span.start as usize).unwrap_or("");
@@ -1009,7 +1009,9 @@ fn try_match_note_hit(ctx: &Ctx<'_>, ci: usize, q: &SupraQuery, st: &str, nu: us
                 if cn > 0 { if let Some((pi2, pc2)) = match_name_in_note_parts(ctx, q, &cp[..cn], env.meta, env.fold).filter(|&(pi2, _)| ctx.is_prior_ref(&c, &m, ctx.parts[pi2 as usize].span.start, nu, env.rs)) { return Some((pc2, Some(pi2), "supra_note_source_part")); } }
             }
         }
-        return Some(env.rs.with_part(hit, if is_drift { "supra_confirmed_drift" } else if via_exp && matches!(ctx.opts.resolution_tier, Tier::Moderate | Tier::Aggressive) { "note_short_form" } else if env.rs.note_non_ref_parts[nu] <= 1 { "note_number" } else { "note_and_name" }));
+        if !is_drift || ctx.opts.resolution_tier != Tier::Safest {
+            return Some(env.rs.with_part(hit, if is_drift { "supra_confirmed_drift" } else if via_exp && matches!(ctx.opts.resolution_tier, Tier::Moderate | Tier::Aggressive) { "note_short_form" } else if env.rs.note_non_ref_parts[nu] <= 1 { "note_number" } else { "note_and_name" }));
+        }
     }
     let clean = q.clean();
     let part_ok = !is_drift || (delta.abs() <= 3 && !(!clean.contains(' ') && matches_ascii_ci(clean, &["guidelines", "guideline", "report", "act", "rules", "rule", "decision", "order", "protocol", "comment", "paper", "review", "draft", "study", "note", "letter", "annex", "appendix", "manual", "handbook", "policy", "summary", "schedule"])));
@@ -1051,7 +1053,7 @@ fn resolve_supra_numbered(ctx: &Ctx<'_>, ci: usize, target_num: u32, confirmed_d
         let q_opt = prepare_supra_query(st, env.fold);
         if let Some(ref q) = q_opt { if let Some(res) = try_match_note_hit(ctx, ci, q, st, u, None, env) { return res; } }
         // R3(c): require `sm.note_idx == Some(tni)` AND `head_leg_noun_id(q.clean()).is_none()`.
-        if confirmed_drift.is_none() && env.rs.note_non_ref_parts[u] <= 1 && q_opt.as_ref().is_none_or(|q| head_leg_noun_id(q.clean()).is_none()) {
+        if ctx.opts.resolution_tier != Tier::Safest && confirmed_drift.is_none() && env.rs.note_non_ref_parts[u] <= 1 && q_opt.as_ref().is_none_or(|q| head_leg_noun_id(q.clean()).is_none()) {
             if let NoteTargetLookup::Target(NoteTarget::Auth(sh)) = unique_note_target(ctx, u, ctx.opts.resolution_tier != Tier::Safest, env.meta, env.rs) {
                 let (sc, sm) = (&ctx.cites[sh as usize], &env.meta[sh as usize]);
                 if sm.form == Form::Full && sm.authority == Authority::Case && ctx.note_style(env.meta, sh as usize).is_none() && ctx.explicit_short_of(env.meta, sh as usize).is_none() && sm.note_idx == Some(tni) && sc.span.start <= (ctx.notes[u].start as u32).saturating_add(16) && ctx.is_prior_ref(&c, &m, sc.span.start, u, env.rs) {
@@ -1060,7 +1062,7 @@ fn resolve_supra_numbered(ctx: &Ctx<'_>, ci: usize, target_num: u32, confirmed_d
             }
         }
         if let Some(ref q) = q_opt {
-            if !is_upper_ascii(q.clean(), 2, 3) && q.req_disambig.is_none() {
+            if ctx.opts.resolution_tier != Tier::Safest && !is_upper_ascii(q.clean(), 2, 3) && q.req_disambig.is_none() {
                 let ds = [confirmed_drift, Some(1), Some(-1)];
                 for (i, d) in ds.into_iter().enumerate() {
                     let Some(dv) = d.filter(|_| !ds[..i].contains(&d)) else { continue };
@@ -1394,7 +1396,7 @@ fn resolve_bare_provision(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>) -
     let (rres, rseen, rconf) = try_bare_prov_root_affinity(ctx, &c, my_pins, fk, env.meta, env.rs);
     if let Some(h) = rres { return (Some(h), None, "bare_provision_root_affinity"); }
     // 5. Note-local unique legislation (R11).
-    if m.note_idx.is_some() && !m.in_quote {
+    if ctx.opts.resolution_tier != Tier::Safest && m.note_idx.is_some() && !m.in_quote {
         if let Some(Some((ul, le))) = env.rs.cite_own_part[ci].and_then(|pi| env.rs.part_unique_leg[pi as usize]) {
             let gap = ctx.text.get(le as usize..start).unwrap_or("");
             if c.span.start >= le && c.span.start - le <= 240 && !ctx.is_amend_head(env.meta, ul) && ctx.compat(fk, env.meta, env.rs, ul) && !has_sentence_break(gap) && !gap_blocks_prov(gap, ctx.title(env.meta, ul as usize)) { return (Some(ul), None, "bare_locator_same_note"); }
@@ -1429,7 +1431,9 @@ fn try_bare_prov_fallback(ctx: &Ctx<'_>, c: &ParsedCite, prev_word: &str, fk: Op
             let (ht, gap, pag) = (ctx.title(meta, head as usize), ctx.text.get(le as usize..start).unwrap_or(""), ctx.text.get(window_start(ctx.text, le as usize, 40)..start).unwrap_or(""));
             let proto1 = is_proto1_title(ht, fk) && NormalizedPin::leading_u32(c.span.slice(ctx.text).split_whitespace().last().unwrap_or("")).is_some_and(|n| n > 6);
             let bill_acr = meta[head as usize].authority == Authority::Bill && fk == Some(PinpointKind::Section) && gap.split(|ch: char| !ch.is_ascii_alphabetic()).any(|w| (3..=8).contains(&w.len()) && w.bytes().filter(u8::is_ascii_uppercase).count() >= 2 && !contains_ascii_ci(ht, w.as_bytes()));
-            if (fk != Some(PinpointKind::Rule) || contains_any_ascii_ci(ht, &[b"rule", b"code"])) && !title_is_foreign_for_doc(ht, ctx.doc_jur(rs)) && !proto1 && !bill_acr && !gap_has_comparative_cue(pag) && !contains_any_ascii_ci(gap, &[b"repealing ", b"amending ", b"amended ", b"but also "]) && !gap_blocks_prov(gap, ht) { return (Some(head), None, "bare_provision_same_sent"); }
+            if (fk != Some(PinpointKind::Rule) || contains_any_ascii_ci(ht, &[b"rule", b"code"])) && !title_is_foreign_for_doc(ht, ctx.doc_jur(rs)) && !proto1 && !bill_acr && !gap_has_comparative_cue(pag) && !contains_any_ascii_ci(gap, &[b"repealing ", b"amending ", b"amended ", b"but also "]) && !gap_blocks_prov(gap, ht) {
+                return if ctx.opts.resolution_tier == Tier::Safest { (None, None, "bare_provision_safest_skip") } else { (Some(head), None, "bare_provision_same_sent") };
+            }
         }
         if !(prev_word.len() >= 3 && starts_upper(prev_word) && !is_generic_leg_pre_cap(prev_word, 0) && !matches_ascii_ci(prev_word, &["Rules"])) {
             if let Some((head, cid, le)) = UniquePicker::pick_unique(rs.dedup_leg_clusters.iter().copied().filter(|&(_, h, _, _)| ctx.cites[h as usize].full_span.end <= c.span.start && ctx.compat(fk, meta, rs, h)).map(|(le, h, cid, _)| (h, cid, le.min(c.span.start)))) {
