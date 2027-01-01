@@ -621,7 +621,7 @@ fn handle_full_citation(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>, ds:
 fn commit_resolved(ctx: &Ctx<'_>, ci: usize, res: Res, env: &mut Env<'_, '_, '_>, ds: &mut DocState) {
     let ((c, m), (mut ant_raw, tp_raw, reason)) = ((ctx.cites[ci], env.meta[ci]), res);
     if let (Form::Reference, Some(t)) = (m.form, ant_raw) {
-        if env.meta[t as usize].authority == Authority::Case && !ctx.history.is_empty() {
+        if env.meta[t as usize].authority == Authority::Case {
             let (pages, np) = collect_pin_pages(ctx.pins_of(ci));
             if np > 0 {
                 let fits_span = |tgt: u32, max_off: u32| -> bool {
@@ -638,11 +638,11 @@ fn commit_resolved(ctx: &Ctx<'_>, ci: usize, res: Res, env: &mut Env<'_, '_, '_>
                 };
                 if !fits_span(t, 50) {
                     let t_cid = env.meta[t as usize].cluster_id;
-                    let mut sib = t_cid.and_then(|tc| UniquePicker::pick_unique(ctx.history.iter().filter_map(|e| {
+                    let mut sib = (!ctx.history.is_empty()).then(|| t_cid.and_then(|tc| UniquePicker::pick_unique(ctx.history.iter().filter_map(|e| {
                         if (e.to as usize) >= env.meta.len() || (e.from as usize) >= env.meta.len() { return None; }
                         let o = if env.meta[e.to as usize].cluster_id == Some(tc) { e.from } else if env.meta[e.from as usize].cluster_id == Some(tc) { e.to } else { return None };
                         (!env.meta[o as usize].dropped && env.meta[o as usize].cluster_id != Some(tc) && env.meta[o as usize].authority == Authority::Case && fits_span(o, 30)).then_some(ctx.head(env.meta, o))
-                    })));
+                    })))).flatten();
                     if sib.is_none() {
                         let cn = normalize_ref_name(ctx.raw_name(ci));
                         if cn.len() >= 4 {
@@ -1406,8 +1406,8 @@ fn try_resolve_leg_alias(ctx: &Ctx<'_>, ci: usize, q: &AliasQuery<'_>, env: &mut
             || (ctx.opts.resolution_tier == Tier::Safest && is_exp && {
                 let alias_cid = meta[hit as usize].cluster_id;
                 let alias_last = rs.leg_history.iter().rev().find(|&&(le, _, cid, _)| le <= c.span.start && Some(cid) == alias_cid).map_or(0, |&(le, _, _, _)| le);
-                !ctx.same_para(alias_last, c.span.start)
-                    && rs.leg_history.iter().rev().take_while(|&&(le, _, _, _)| le > alias_last).any(|&(le, oh, ocid, oa)| le < c.span.start && Some(ocid) != alias_cid && oa == meta[hit as usize].authority && ctx.same_para(le, c.span.start) && !is_amendment_text(ctx.title(meta, oh as usize)))
+                (!ctx.same_para(alias_last, c.span.start) || c.span.start.saturating_sub(alias_last) > 3_000)
+                    && rs.leg_history.iter().rev().take_while(|&&(le, _, _, _)| le > alias_last).any(|&(le, oh, ocid, oa)| le < c.span.start && Some(ocid) != alias_cid && oa == meta[hit as usize].authority && ctx.same_para(le, c.span.start) && c.span.start.saturating_sub(le) <= 1_600 && !is_amendment_text(ctx.title(meta, oh as usize)))
             }));
         if (ql <= 2 && !is_exp && !allow_2) || gen_comp || contrasts(hit, meta) { return None; }
         Some((Some(hit), None, reason))
@@ -2241,6 +2241,8 @@ fn locator_fits_authority(ctx: &Ctx<'_>, ci: usize, m: &CiteMeta, target: u32, r
             let sec_g = !is_us && pin_raw.contains('§') && !pin_raw.contains('.') && !pin_raw.contains('(');
             if my_pins.iter().any(|p| PROV_KINDS.contains(&p.kind) && !(p.kind == PinpointKind::Section && sec_g)) { return false; }
             if np == 0 || (m.form == Form::Supra && ctx.cites[ci].style.is_some()) || !matches!(m.form, Form::Ibid | Form::Supra | Form::Reference) { return true; }
+            let named_ref_bare_at = m.form == Form::Reference && ctx.cites[ci].style.is_some()
+                && !contains_any_ascii_ci(pin_raw, &[b"page", b"p.", b"pp."]);
             let (mut any_rep, mut fits) = (false, false);
             let max_off = if is_us { 150 } else { 200 };
             ctx.for_each_member(target, meta, |mi| {
@@ -2248,7 +2250,7 @@ fn locator_fits_authority(ctx: &Ctx<'_>, ci: usize, m: &CiteMeta, target: u32, r
                 if let CiteKind::Case(CaseCite::Reporter { page, .. }) = ctx.cites[mi as usize].kind {
                     let ps = page.slice(ctx.text);
                     if ps.bytes().all(|b| matches!(b, b'_' | b'-')) { any_rep = true; return; }
-                    if !ps.contains('-') { if let Some(fpg) = NormalizedPin::leading_u32(ps) { any_rep = true; if pages_in_range(&pages[..np], fpg, true, max_off) { fits = true; } } }
+                    if !ps.contains('-') { if let Some(fpg) = NormalizedPin::leading_u32(ps) { any_rep = true; if pages_in_range(&pages[..np], fpg, !named_ref_bare_at, max_off) { fits = true; } } }
                 }
             });
             !any_rep || fits

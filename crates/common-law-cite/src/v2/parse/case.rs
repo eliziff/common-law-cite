@@ -448,7 +448,7 @@ fn emit_year_unrep_and_news(scan: &DocScan<'_>, out: &mut ParseOutput, yi: usize
         if np > 0 && toks[np - 1].kind == TokKind::Word && !toks[ds].has(tf::BLANK_LINE_BEFORE) {
             let ps = match toks[np - 1].slice(scan.text) {
                 "Times" | "Independent" if np >= 2 && tok_eq_any(scan, np - 2, &["The", "Irish", "Financial"]) => Some(np - 2),
-                "Times" => Some(np - 1),
+                "Times" if np < 2 || !scan.is_cap(np - 2) => Some(np - 1),
                 _ => None,
             };
             if let Some(ps) = ps {
@@ -707,6 +707,8 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
             let (rep_span, rep_txt) = (scan.tok_span(body_i, rep_end), scan.tok_span(body_i, rep_end).slice(scan.text));
             let rep_clean = rep_txt.trim_end_matches('.');
             let bad = (!bracketed && !prev_lparen && vol_span.is_none() && (rep_clean.len() == 1 || matches!(rep_clean, "Crimes" | "ALT" | "ALD" | "INIT")))
+                || rep_txt == "Hl"
+                || (vol_span.is_some() && matches!(rep_clean, "MLR" | "M.L.R") && options.jurisdiction_priority.first().map(String::as_str) != Some("bd") && !scan.text.contains("Bangladesh"))
                 || (matches!(rep_txt, "OJ" | "O.J." | "O.J") && tok_eq_any(scan, rep_end, &["L", "C"]))
                 || (!bracketed && !prev_lparen && vol_span.is_none() && matches!(rep_clean, "Ch" | "CH") && yi > 0 && toks[yi - 1].kind == TokKind::Word && voc.first_info(toks[yi - 1].slice(scan.text)).is_some_and(|f| f.flags & sflags::LEG_NOUN != 0))
                 || (toks[body_i].has(tf::BLANK_LINE_BEFORE) && rep_clean.len() < 2)
@@ -742,7 +744,12 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
                             let (eff_start, eff_vol_pre) = if prev_lparen && vol_span.is_none() && yi >= 2 && scan.is_num_le(yi - 2, 3) && no_nl(scan, yi - 2) && no_nl(scan, yi - 1) && PRE_VOL_REPS.contains(&rep_clean) { (toks[yi - 2].start as usize, Some(toks[yi - 2].span())) } else { (cite_start, vol_span) };
                             let (pe0, za_ct) = consume_za_court_paren(scan, rep_txt, pg_end_raw);
                             let pg_end = pe0 + usize::from(matches!(rep_txt, "CLJ" | "MLJ" | "AMR" | "MLJU") && tok_eq_any(scan, pe0, &["SC", "FC", "CA", "HC"]) && no_nl(scan, pe0));
-                            let kind = CiteKind::Case(rep_c(Some(y_span), if eff_vol_pre.is_none() && !bracketed && !prev_lparen { Some(y_span) } else { eff_vol_pre }, rep_span, div.or(za_ct), pg_span, bracketed));
+                            let is_roman_article = matches!(rep_clean, "MLJ" | "M.L.J" | "CLJ" | "C.L.J") && pg_span.slice(scan.text).bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c'));
+                            let kind = if is_roman_article {
+                                CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: Some(y_span), volume: eff_vol_pre, issue: None, journal: rep_span, page: Some(pg_span), bracketed })
+                            } else {
+                                CiteKind::Case(rep_c(Some(y_span), if eff_vol_pre.is_none() && !bracketed && !prev_lparen { Some(y_span) } else { eff_vol_pre }, rep_span, div.or(za_ct), pg_span, bracketed))
+                            };
                             emit_rep_or_at(scan, out, saw_at, AtPin { span_start: eff_start, span_end_tok: after_div, full_end_floor: pg_end, pin_cue_tok: after_div, pg_span, pg_end_raw, max_end_tok: usize::MAX, same_line_dash: true }, kind, y_num);
                             continue;
                         }
@@ -828,7 +835,7 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
                 push_case(out, ByteSpan::new(ss, toks[pe - 1].end()), rep_c(yr.0, Some(scan.tok_span(ni, after_vol)), scan.tok_span(after_vol, mbi + 1), None, pg_sp, false), yr.1, "nz_mlc_grammar"); continue;
             }
         }
-        if blank_after_vol && !(scan.is_cap(after_vol) && (toks[after_vol].len >= 3 || is_tight_dot(scan, after_vol + 1)) && voc.first_info(toks[after_vol].slice(scan.text)).is_some_and(|f| f.flags & sflags::REPORTER != 0)) { continue; }
+        if blank_after_vol && !((toks[after_vol].has(tf::ALL_UPPER) || is_tight_dot(scan, after_vol + 1)) && (toks[after_vol].len >= 3 || is_tight_dot(scan, after_vol + 1)) && voc.first_info(toks[after_vol].slice(scan.text)).is_some_and(|f| f.flags & sflags::REPORTER != 0)) { continue; }
         let aw = toks[after_vol].slice(scan.text);
         let glued_sa_rep = !toks[after_vol].has(tf::SPACE_BEFORE) && toks[after_vol].kind == TokKind::Word
             && (PRE_VOL_REPS[..SA_GLUED_COUNT].contains(&aw) || matches!(aw, "AIR" | "PLD" | "SCMR" | "TLRN")
@@ -843,6 +850,8 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
             || is_bad_bare_reporter(rep_str, false) || !reporter_sub_allowed(reg, rep_str, jm, options)
             || ((blank_after_vol || glued_prev_cap) && rep_clean.len() < 2) || (blank_after_vol && is_month(rep_clean))
             || (rep_str == "BL" && (ntok.has(tf::NEWLINE_BEFORE) || jm.has(JurMask::HK)))
+            || rep_str == "B s"
+            || (matches!(rep_clean, "MLR" | "M.L.R") && options.jurisdiction_priority.first().map(String::as_str) != Some("bd") && !scan.text.contains("Bangladesh"))
             || (matches!(rep_str, "C" | "T" | "F") && is_tight(scan, rep_end, TokKind::Dash) && is_num_rng(scan, rep_end + 1, 1, 9, true, false) && scan.is_kind(rep_end + 2, TokKind::Slash) && is_num_rng(scan, rep_end + 3, 2, 2, false, false))
             || (rep_clean.len() == 1 && (toks[after_vol].has(tf::NEWLINE_BEFORE) || (!rep_str.ends_with('.') && toks[after_vol].start as usize - ntok.end() >= 2)))
         { continue; }
@@ -859,11 +868,11 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
                     (div, cur) = (Some(d), next_c); continue;
                 }
             }
-            if div.is_none() && toks[cur].kind == TokKind::Word && voc.surface_flags(toks[cur].slice(scan.text)) & sflags::NEUTRAL_DIV != 0 { (div, cur) = (Some(toks[cur].span()), cur + 1); continue; }
+            if div.is_none() && toks[cur].kind == TokKind::Word && toks[cur].has(tf::STARTS_UPPER) && voc.surface_flags(toks[cur].slice(scan.text)) & sflags::NEUTRAL_DIV != 0 { (div, cur) = (Some(toks[cur].span()), cur + 1); continue; }
             if yr_span.is_none() && div.is_some() && toks[cur].has(tf::IS_YEAR) && skip_page_cue(scan, cur + 1).is_some_and(|pc| !pc.saw_no() && !scan.is_year(pc.next) && parse_page_or_num(scan, pc.next).is_some()) { (yr_span, yr_num) = tok_yr(scan, cur); cur += 1; continue; }
             break;
         }
-        if skip_to_journal { continue; }
+        if skip_to_journal || (rep_str == "COM" && yr_span.is_some()) { continue; }
         let try_vol_pageless = |out: &mut ParseOutput| {
             if yr_span.is_none() || scan.is_kind(cur, TokKind::Number) { return; }
             let (eb, us_slip) = (toks[cur - 1].end(), ntok.len <= 3 && div.is_none() && matches!(rep_str, "U.S." | "U. S." | "US" | "U.S"));
@@ -881,7 +890,12 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
         else {
             let (span_start, eff_yr, eff_yr_num) = if options.ocr_repairs && yr_span.is_none() { recover_ocr_vol_year(scan, ni) } else { (ntok.start as usize, yr_span, yr_num) };
             let pg_end_c = consume_trailing_court_suffix(scan, pg_end).unwrap_or(pg_end);
-            let kind = CiteKind::Case(rep_c(eff_yr, Some(vol_span), rep_span, div, pg_span, span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'['));
+            let is_roman_article = matches!(rep_clean, "MLJ" | "M.L.J" | "CLJ" | "C.L.J") && pg_span.slice(scan.text).bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c'));
+            let kind = if is_roman_article {
+                CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: eff_yr, volume: Some(vol_span), issue: None, journal: rep_span, page: Some(pg_span), bracketed: span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'[' })
+            } else {
+                CiteKind::Case(rep_c(eff_yr, Some(vol_span), rep_span, div, pg_span, span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'['))
+            };
             emit_rep_or_at(scan, out, saw_at, AtPin { span_start, span_end_tok: cur, full_end_floor: pg_end_c, pin_cue_tok: cur, pg_span, pg_end_raw: pg_end, max_end_tok: usize::MAX, same_line_dash: true }, kind, eff_yr_num);
         }
     }
@@ -905,10 +919,12 @@ fn is_vol_rep_fp(scan: &DocScan<'_>, ni: usize, rep: (&str, &str), cur: usize, p
         !p2.starts_with('0') && p2.as_bytes() > pg_span.slice(scan.text).as_bytes()
     });
     (rep_clean.len() == 1 && scan.is_kind(cur, TokKind::Comma) && is_tight(scan, pg_end, TokKind::Dash))
-        || (rep_str.len() == 1 && (toks[pg_i].kind != TokKind::Number || pg_end != pg_i + 1 || toks.get(pg_end).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Word)))
+        || (rep_str.len() == 1 && (cur < pg_i || scan.is_year(pg_i) || ntok.slice(scan.text).starts_with('0') || toks[pg_i].kind != TokKind::Number || pg_end != pg_i + 1 || toks.get(pg_end).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Word)))
+        || (rep_clean.len() == 1 && ((ni >= 1 && scan.is_word_any(ni - 1 - usize::from(ni >= 2 && toks[ni - 1].kind == TokKind::Dot), NO_KW))
+            || toks.get(pg_end).is_some_and(|t| t.kind == TokKind::Word && !t.has(tf::NEWLINE_BEFORE) && matches_ascii_ci(t.slice(scan.text), &["st", "nd", "rd", "th", "ave", "avenue", "blvd", "street", "road", "rd"]))))
         || tight_pin || (scan.is_year(pg_i) && scan.is_kind(pg_end, TokKind::Comma) && scan.is_word_any(pg_end + 1, &["c", "ch", "chap"]))
         || ((matches_ascii_ci(rep_clean, MONARCH_ABBREVS) || rep_clean == "Ric") && scan.is_word_any(scan.skip_comma(scan.skip_opt(pg_end, TokKind::RParen)), &["c", "ch", "chap", "cap", "st", "stat"]))
-        || (rep_clean == "LRC" && pg_span.slice(scan.text).rsplit_once('-').is_some_and(|(_, t)| is_year_bytes(t.as_bytes())))
+        || (rep_clean == "LRC" && (pg_span.slice(scan.text).starts_with("CP") || pg_span.slice(scan.text).starts_with("RP") || pg_span.slice(scan.text).rsplit_once('-').is_some_and(|(_, t)| is_year_bytes(t.as_bytes()))))
         || (rep_clean.len() == 1 && is_tight(scan, pg_end, TokKind::LParen) && scan.matching_close(pg_end).is_some_and(|cl| scan.is_word_ci(cl + 1, "of")))
         || (rep_str == "C" && ni >= 2 && toks[ni - 2].kind == TokKind::LParen && weq(scan, ni - 1, "V"))
         || (rep_str == "ECHR" && is_tight(scan, pg_end, TokKind::Slash))

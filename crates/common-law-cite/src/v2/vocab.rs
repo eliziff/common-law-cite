@@ -197,12 +197,12 @@ impl Vocab {
             (sflags::JOURNAL, &[
                 "SSRN", "JLSR", "CLJ", "OJLS", "Camb LJ", "L Q Rev", "Sup Ct L Rev", "FL Rev", "NZULR", "NZ L Rev", "Auck U L Rev", "Cant L Rev", "SACJ", "De Jure",
                 "Stell LR", "JMCL", "AJIL", "BYIL", "BYBIL", "MJIL", "JICJ", "HRLR", "EHRLR", "CMLRev", "CMLR", "ELRev", "YEL", "EPL", "Pub L", "Crim LR", "Conv",
-                "ILJ", "JBL", "Restitution LR", "Tort L Rev", "Torts LJ", "JCL", "J Eq", "NYU L Rev", "SAPL",
+                "ILJ", "JBL", "Restitution LR", "Tort L Rev", "Torts LJ", "JCL", "J Eq", "NYU L Rev", "SAPL", "CFLQ",
             ]),
             // Additional regional & historical reporters not yet in reporters-db.
             (sflags::REPORTER, &[
                 "Srisk LR", "DLD", "ComCases", "Comp LJ", "SCMR", "PCrLJ", "YLR", "PTD", "CLD", "PLC", "GBLR", "INIT", "PLJ", "LM", "PLJR", "ALLMR", "NSCQR", "APWH",
-                "EGLR", "EGCS", "Vic Rp", "NSW ConvR", "ConvR", "Dougl", "Ph", "CFLQ", "EHHR", "Irish Law Reports Monthly", "LR", "LRC", "CILR", "MLLR", "LTL", "ATPR",
+                "EGLR", "EGCS", "Vic Rp", "NSW ConvR", "ConvR", "Dougl", "Ph", "EHHR", "Irish Law Reports Monthly", "LR", "LRC", "CILR", "MLLR", "LTL", "ATPR",
                 "LGERA", "NTLR", "TasR", "QSR", "QdR", "EOC", "FLC", "Aust Torts Rep", "East Cr C", "CP Rep", "TPD", "WLD", "OPD", "EDL", "SWA", "TH", "EDC", "ZLR",
                 "BCLC", "BCC", "ATR", "NNLR", "QWN", "QLJ", "MJSC", "TRL", "EAC", "TLS", "AfCLR", "NSCLR", "All WLR", "FHCLR", "LLR", "ANLR", "CHN", "CLT", "BomCR",
                 "Ker LT", "Crl LJ", "Ad & E", "How St Tr", "Rose", "TLRN", "Jur", "Legge", "SpC", "VLD", "ECR-SC", "GLT", "LLJ", "LLN", "MhLJ", "BLJR", "ALT", "ELT",

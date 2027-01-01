@@ -1307,4 +1307,38 @@ mod tests {
         assert!(!spans.iter().any(|s| *s == "s 2011" || *s == "section 2" || *s == "section 4"), "possessive/internal bare provision leaked: {spans:?}");
         assert!(!v.cites().iter().any(|c| matches!(c.span.slice(&doc), "No. 1 of 2019" | "5 of 2016" | "Act 32")), "docket caption or post-paren bare Act leaked: {spans:?}");
     }
+
+    #[test]
+    fn core_cl_precision_and_transitive_cluster_guards() {
+        let mut scratch = Scratch::new();
+        let fp_doc = "CHAPTER 16: COSTS 29\n\nScope 29\n\nScale costs 29\n\n\
+            Send to 943 W. 6 th Ave., Anchorage. CASE NO. 05 C 3198 Plaintiff. \
+            See (see for discussion, Marks, 2022, Chap. 8). \
+            See EU Law. Text, cases, and materials, 2011, Ch. 11 'Human Rights', p. 396. \
+            Draft with 2012 No. 1 overall pick Carlos Correa. \
+            See Arbitral Award of ICC Court of Arbitration - Paris No. 7585 of 1992 and SCH Award No. 4366 of 15 June 1994. \
+            See DMRC v. DAMEPL, SCC Times, May 6, 2024; (2005) 24 CFLQ 105; (1988) 51 M.L.R 54; [1995] 2 M.L.J. xxix; \
+            12 LRC CP14-1999; 149 COM(2012) 130 final; 1 A 2013; 4 B s 5; 1984 Hl 19(15)(HH); \
+            2012, C.A.M. 09.08; AR72(E) (AC, 31 May 2004); REPORT ON THE GENDER EQUALITY ACT 10 (Feb. 23, 2011).";
+        let v_fp = extract_into(fp_doc, &Options { detection_tier: Tier::Safest, resolution_tier: Tier::Safest, ..Options::default() }, &mut scratch);
+        let core_cl: Vec<&str> = v_fp.cites().iter()
+            .filter(|c| (c.authority == Authority::Case || c.authority.is_legislation())
+                && matches!(c.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::StatuteVolume | Format::RegulationSeries | Format::Code)))
+            .map(|c| c.full_span.slice(fp_doc))
+            .collect();
+        assert!(core_cl.is_empty(), "expected zero CoreCL false positives, got: {core_cl:?}");
+
+        // Transitive clustering must not merge distinct C.A. and H.L. decisions of the same case,
+        // and pinpoint page proximity should resolve `Wilts United Dairies at p. 885` to the C.A. report (p. 884).
+        let wilts = "104 See Attorney-General v Wilts United Dairies (1922) 91 LJ KB 897 (38 TLR 781).\n\n\
+            105 Attorney-General v. Wilts United Dairies Limited (1921) 37 T.L.R. 884 (C.A.); \
+            (1922) 38 T.L.R. 781 (H.L.) (\"Wilts United Dairies\").\n\n\
+            106 Wilts United Dairies at p. 885.";
+        let v_w = extract_into(wilts, &Options { detection_tier: Tier::Safest, resolution_tier: Tier::Safest, ..Options::default() }, &mut scratch);
+        let ca = v_w.cites().iter().find(|c| c.span.slice(wilts) == "(1921) 37 T.L.R. 884").expect("CA");
+        let hl = v_w.cites().iter().find(|c| c.span.slice(wilts) == "(1922) 38 T.L.R. 781").expect("HL");
+        let rf = v_w.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(wilts).contains("885")).expect("ref");
+        assert_ne!(ca.cluster_id, hl.cluster_id, "distinct CA and HL decisions falsely merged");
+        assert_eq!(rf.antecedent, Some(ca.id), "at p. 885 should resolve to 37 T.L.R. 884 (CA), not 38 T.L.R. 781 (HL)");
+    }
 }

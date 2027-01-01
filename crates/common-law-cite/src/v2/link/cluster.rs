@@ -1595,7 +1595,7 @@ fn union_case_styles(v: ClusterView<'_>, fold_arena: &mut FoldArena, cs: &mut Cl
         let fk = fold_case_style_for_cluster(fold_arena, clean);
         let match_prev = cs.case_style_to_cites.get(&fk.hash).and_then(|list| list.iter().copied().find(|&prev| {
             let pu = prev as usize;
-            !parallel_groups_distinct(v, pu, i)
+            !cluster_groups_distinct(v, &mut cs.parent, pu, i)
                 || (!options.eyecite_compat && same_case_style_pin_or_court_suffix(text, &cites[pu], &meta[pu], c, &meta[i]))
                 || same_style_case_ocr_or_omitted_vol(text, &cites[pu], &meta[pu], c, &meta[i])
         }));
@@ -1909,7 +1909,9 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
         if matches!(rid, Some("f-supp" | "f-supp-2d" | "f-supp-3d" | "b-r" | "fed-cl")) { return Some((0, 1)); }
         if matches!(cid, Some("ukhl" | "uksc" | "ukpc")) || matches!(rid, Some("ac" | "hlcas" | "sc-hl-uk-sc")) { return Some((1, 2)); }
         if matches!(rid, Some("ch" | "qb" | "kb" | "fam" | "qbd" | "chd" | "sc-scot")) { return Some((1, 1)); }
-        let fs = c.full_span.slice(text).trim_end();
+        let fs_end = c.explicit_short.map_or(c.full_span.end as usize, |sd| (sd.start as usize).min(c.full_span.end as usize));
+        let fs = text.get(c.full_span.start as usize..fs_end).unwrap_or("")
+            .trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, '(' | '[' | '"' | '\'' | '\u{201C}' | '\u{2018}'));
         let paren = fs.strip_suffix(')').and_then(|r| r.rsplit_once('(')).map(|(_, i)| i.trim());
         paren.and_then(|p| UniquePicker::pick_unique(
             reg.surface_court_run(p)
@@ -1980,6 +1982,21 @@ fn parallel_groups_distinct(v: ClusterView<'_>, a: usize, b: usize) -> bool {
     };
     let (ra, rb) = (pg_range(a), pg_range(b));
     ra.clone().any(|ka| rb.clone().any(|kb| parallel_distinct(v, ka, kb, false)))
+}
+
+fn cluster_groups_distinct(v: ClusterView<'_>, parent: &mut [u32], a: usize, b: usize) -> bool {
+    if parallel_groups_distinct(v, a, b) { return true; }
+    let (ra, rb) = (uf_find(parent, a as u32), uf_find(parent, b as u32));
+    if ra == rb { return false; }
+    let n = v.cites.len();
+    for ka in 0..n {
+        if !is_active_full(&v.meta[ka]) || uf_find(parent, ka as u32) != ra { continue; }
+        for kb in 0..n {
+            if !is_active_full(&v.meta[kb]) || uf_find(parent, kb as u32) != rb { continue; }
+            if parallel_distinct(v, ka, kb, false) { return true; }
+        }
+    }
+    false
 }
 
 fn span_year_range_contains(span_text: &str, yr: i16) -> bool {
