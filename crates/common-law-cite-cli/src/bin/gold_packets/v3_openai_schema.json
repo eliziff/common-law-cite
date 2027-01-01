@@ -1,0 +1,69 @@
+{
+  "title": "Tagged citation gold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorities", "mentions"],
+  "properties": {
+    "authorities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "integer" },
+          "type": {
+            "type": "string",
+            "enum": ["case", "leg", "rec", "journal", "book", "sec"]
+          }
+        }
+      }
+    },
+    "mentions": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["auth", "role", "internal", "quoted", "line", "text"],
+            "properties": {
+              "auth": { "type": ["integer", "null"] },
+              "role": { "type": ["string", "null"], "enum": ["intro", "repeat", "toa", null] },
+              "internal": { "type": ["boolean", "null"] },
+              "quoted": { "type": ["boolean", "null"] },
+              "line": { "type": "integer" },
+              "text": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["auth", "role", "internal", "quoted", "forms"],
+            "properties": {
+              "auth": { "type": ["integer", "null"] },
+              "role": { "type": ["string", "null"], "enum": ["intro", "repeat", "toa", null] },
+              "internal": { "type": ["boolean", "null"] },
+              "quoted": { "type": ["boolean", "null"] },
+              "forms": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["line", "text"],
+                    "properties": {
+                      "line": { "type": "integer" },
+                      "text": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

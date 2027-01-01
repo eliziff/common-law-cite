@@ -1,12 +1,10 @@
-use super::responses::{capture, claude, new_run, save};
 use super::corpus::{load_doc, parse_csv_set, read_file_str, read_jsonl};
 use super::lines::{format_numbered_lines, numbered_lines, LineSpan};
-use super::place::{
-    merge_extra_mentions, place_mentions, FailedMention, ModelOutput, RawHist, RawMention,
-    EXTRACTION_SCHEMA,
-};
-use super::types::{span_str, CharText, DocGold, ManifestRow, Mention, MentionRole};
+use super::responses::{capture, claude, codex, new_run, save};
+use super::types::{AuthorityType, CharText, ManifestRow};
+use super::v3::{convert_v3, resolve_mention, V3Authority, V3Doc, V3Mention};
 use super::AnnotateArgs;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::env;
 use std::fs::{self, OpenOptions};
@@ -17,53 +15,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-pub(crate) const PROMPT_TEMPLATE: &str = "\
-You are creating ground truth for a dataset of source citations in legal texts. The ground truth is meant to (1) mark every source/citation, (2) mark every cross-reference to a source/citation, and (3) mark every pinpoint to a source/citation.
+const V3_PROMPT: &str = include_str!("v3_prompt.txt");
+const V3_SCHEMA: &str = include_str!("v3_schema.json");
+const V3_OPENAI_SCHEMA: &str = include_str!("v3_openai_schema.json");
 
-EVERY source counts. Mark every cited source as a citation. This is not just about cases and legislation, literally anything that is CITED must be marked, because this is training gold for a CITATION detector/crossreferencer. Now, your clanker self might be thinking \"oh this cites an affidavit.. oh this cites an informal interlocutory order in the same litigation... that's not a real source\" SHUT THE FUCK UP!!! I said EVERY CITATION.
+const REPAIR_TEMPLATE: &str = "\
+Fix ONLY the failed version3 citation mentions below for `{doc_id}` so removing inline tags yields an exact unique excerpt starting on `line`, every tag closes properly, and every `auth` / `history of=\"N\"` ID exists in `authorities`. Return `{\"authorities\": [...], \"mentions\": [...]}` containing the repaired mentions (and any newly referenced authorities; return `\"mentions\": []` if an item is invalid).
 
-Include EVERY repeat, short, or partial/dangling reference that points to a cited source—never skip one for lacking a full name on that line. Illustrative examples (not a closed list): bare `Id.` / `Ibid.` / `supra` / `op. cit.`, short source names (`Smith` referring to a cited decision, `the Act`, `the statute`, or `the Agreement` when citing provisions of a party's contract—but NOT a defined term used merely to refer to a party, person, or defined event in the litigation, since those are not sources), and bare or dangling locators tied to a prior authority (`§ 546(e)`, `s 12`, `art. 6`, `rule 4`, `para. 18`, `at [14]`).
-
-Do NOT mark the document's own header, caption, docket number, or running page title, and do NOT mark internal cross-references to the current document itself (e.g. `see Part II above`, `as noted at para 12 above`)—only sources cited by the document.
-
-Return every citation on the numbered lines below for `{doc_id}` in strict left-to-right reading order using the required JSON schema (`{\"mentions\": [...]}`). Split parallel, compound, and procedural-history citations into separate mention objects.
-
-Field guide:
-- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
-{local_rules}- `line`: 1-based line number from `N | ...` below where the citation starts (copy strings verbatim from the document lines).
-- `role`: `\"src\"` (full or parallel citation to a source; never use `\"src\"` for back-references like `Id.`, `Ibid.`, `supra`, or `(n 4)`), `\"ref\"` (cross-reference: `Id.`, `Ibid.`, `supra`, short reporter cite, bare name ref, or dangling pinpoint), or `\"toa\"` (entry inside a Table or List of Authorities).
-- `auth`: integer ID shared by every mention of the same source (`src`, `ref`, and `toa`). Give every identifiable source an integer ID even if cited once; use `null` ONLY if a reference cannot be tied to any source. Separate decisions in a procedural-history chain get distinct integer IDs.
-- `type`: emit ONCE on the first `src` object of each `auth` (`\"case\"` decisions, `\"leg\"` statutes/constitutions/regulations/rules/treaties/bills/practice directions, `\"sec\"` journals/books/reports/legislative debates & committee reports (e.g. `Cong. Rec.`, `S. Rep.`, Law Commission reports)/dictionaries/news/web, `\"rec\"` formal/evidentiary record citations—affidavits/exhibits/transcripts/pleadings/orders/expert reports, or contracts/deeds/wills/letters/diaries cited by date, exhibit tag, or specific clause/entry, NOT bare narrative mentions like `\"her Will\"` or `\"his diary\"`), otherwise `null`.
-- `name`: exact style of cause or source title as written (`\"R v Jordan\"`, `\"Criminal Code\"`, `\"Canadian Charter of Rights and Freedoms\"`, `\"Jordan\"`, `\"Affidavit of Jane Doe\"`, `\"Ex. D1\"`); exclude introductory articles from legislative names, including bare and abbreviated references. In `s. 4(1) of the Act`, mark `s. 4(1)` as the pinpoint and `Act` as the name. Keep articles that are part of a formal title, such as `An Act to amend …`. For authored articles or books, include the author before the title as written (e.g., `\"Orin S. Kerr, Cybercrime's Scope: ...\"`), or `null` if absent.
-- `cite`: exact citation body INCLUDING court/date parentheticals (`\"2016 SCC 27\"`, `\"[2016] 1 SCR 631\"`, `\"2004 CanLII 12345 (ON CA)\"`, `\"RSC 1985, c C-46\"`, `\"Id.\"`, `\"supra note 4\"`), or `null` if absent (leave `null` for statutes, treaties, record documents, or exhibit tags like `\"Ex. D1\"` cited by title/label alone without a reporter/volume code; also leave `null` for footnote callout markers (`[1]`, `(2)`, `11`), bare years or calendar dates (`1972`, `(2018)`, `14 October 1988`), bare court names without a report or docket number (`Spanish Supreme Court`, `SC(Vic)`), blank reporter placeholders (`— U.S. —`), and treaty adoption/amendment/location prose (`adopted on …`, `last amended in 1987`, `(Brussels, 1952)`). Keep a statute's enactment year and jurisdiction tags like `\"(Cth)\"`, `\"(NSW)\"`, `\"(UK)\"` inside `name`, not `cite`). Exclude judicial attribution from both the citation and the pinpoint. If it separates pinpoints, tag each separately. Exclude leading signals (`See`, `Cf.`) and prose explanatory parentheticals (`(holding that ...)`).
-- `pin`: exact pinpoint phrase directly attached to this citation (`\"at para 46\"`, `\"s 718\"`, `\"section 7\"`, `\"ss 7, 11(b)\"`, `\"§ 546(e)\"`), or `null`. Keep contiguous pinpoint lists in one `pin`; when a pinpoint sits before a court/date parenthetical, keep the full citation in `cite` and put the pinpoint in `pin`. If a pinpoint appears later after intervening prose or another citation, emit it as a separate `ref` mention with the same `auth` rather than attaching it here.
-- `short`: exact explicit short-form definition attached to this citation (`\"[Jordan]\"`, `\"(\\\"the Code\\\")\"`), or `null`.
-- `hist`: array of procedural-history links (`[{\"of\": 1, \"cue\": \"aff'd\"}]` on the history citation, or `[{\"of\": null, \"cue\": \"leave to appeal to SCC refused\"}]` on the principal row when a history tail has no citation of its own), or `[]`.
-- `quoted`: `true` ONLY when this citation appears inside text quoted from another source, otherwise `false`.
-
-Examples (inside `mentions`):
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":1,\"type\":\"case\",\"name\":\"R v Jordan\",\"cite\":\"2016 SCC 27\",\"pin\":\"at para 46\",\"short\":\"[Jordan]\",\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"[2016] 1 SCR 631\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":2,\"type\":\"case\",\"name\":null,\"cite\":\"2020 SCC 5\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":1,\"cue\":\"aff'd\"}],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":4,\"type\":\"leg\",\"name\":\"Criminal Code\",\"cite\":\"RSC 1985, c C-46\",\"pin\":\"s 718\",\"short\":\"(\\\"the Code\\\")\",\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":5,\"type\":\"leg\",\"name\":\"Canadian Charter of Rights and Freedoms\",\"cite\":null,\"pin\":\"section 7\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":true,\"role\":\"src\",\"auth\":6,\"type\":\"rec\",\"name\":\"Affidavit of Jane Doe\",\"cite\":null,\"pin\":\"at para 14\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":7,\"type\":\"case\",\"name\":null,\"cite\":\"2018 ONCA 12\",\"pin\":null,\"short\":null,\"hist\":[{\"of\":null,\"cue\":\"leave to appeal to SCC refused\"}],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"src\",\"auth\":8,\"type\":\"case\",\"name\":\"R v Morin\",\"cite\":\"[1992] 1 SCR 771\",\"pin\":null,\"short\":null,\"hist\":[],\"quoted\":true}`
-- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":null,\"pin\":\"at para 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":\"Jordan\",\"cite\":\"supra note 4\",\"pin\":\"at 12\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":1,\"type\":null,\"name\":null,\"cite\":\"Id.\",\"pin\":\"at 45\",\"short\":null,\"hist\":[],\"quoted\":false}`
-- `{\"line\":42,\"internal\":false,\"role\":\"ref\",\"auth\":4,\"type\":null,\"name\":null,\"cite\":null,\"pin\":\"§ 546(e)\",\"short\":null,\"hist\":[],\"quoted\":false}`
-
-DOCUMENT LINES (`{doc_id}`):
-{numbered_lines}";
-
-pub(crate) const REPAIR_TEMPLATE: &str = "\
-Fix ONLY the failed citation mentions below for `{doc_id}` so every field (`name`, `cite`, `pin`, `short`, `hist[].cue`) copies verbatim characters from the document lines below, `line` matches the numbered line where it appears, and `hist[].of` points to a valid `auth` ID. Return ONLY the repaired items in the `{\"mentions\": [...]}` JSON schema (or `{\"mentions\": []}` if a row is invalid/non-citation).
-
-- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
-{local_rules}
-ALREADY-ASSIGNED AUTHORITIES:
+{local_rules}EXISTING AUTHORITIES:
 {known_auths}
 
 FAILED ITEMS AND REASONS:
@@ -72,21 +31,33 @@ FAILED ITEMS AND REASONS:
 RELEVANT DOCUMENT LINES (`{doc_id}`):
 {local_lines}";
 
-pub(crate) const RECALL_AUDIT_TEMPLATE: &str = "\
-You are performing a recall audit on pass-1 citation ground truth for `{doc_id}`. Review the numbered document lines and the existing pass-1 mentions below. Find EVERY missing citation, missing cross-reference (`Id.`, `Ibid.`, `supra`, bare case-name ref, short source name, dangling pinpoint), missing parallel citation, or missing procedural-history citation.
+const RECALL_AUDIT_TEMPLATE: &str = "\
+You are performing a recall audit on pass-1 version3 citation ground truth for `{doc_id}`. Review the numbered document lines and the existing pass-1 mentions below. Find EVERY missing citation, cross-reference (`Id.`, `Ibid.`, `supra`, short name, dangling pinpoint), parallel citation, or procedural-history citation.
 
-Return ONLY newly missed mentions in the `{\"mentions\": [...]}` JSON schema, reusing existing `auth` IDs from pass 1 or allocating new integers `{next_auth}+` for new authorities. If pass 1 missed nothing, return `{\"mentions\": []}`.
+Return ONLY newly missed mentions in the version3 `{\"authorities\": [...], \"mentions\": [...]}` schema, reusing existing `auth` IDs from pass 1 or allocating new integers `{next_auth}+` in `authorities`. If pass 1 missed nothing, return `{\"authorities\": [], \"mentions\": []}`.
 
-- `internal`: `true` for references to the record or procedural history of the current litigation, including pleadings, affidavits, exhibits, contracts in dispute, and informal references to earlier orders or decisions. Formal citations are always `false`, even when citing an earlier decision in the same litigation. References to external authorities remain `false` even when abbreviated.
-{local_rules}
-PASS-1 MENTIONS:
+{local_rules}PASS-1 PACKET:
 {existing_json}
 
 DOCUMENT LINES (`{doc_id}`):
 {numbered_lines}";
 
-struct TempDirGuard(PathBuf);
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct V3Packet {
+    authorities: Vec<V3Authority>,
+    mentions: Vec<V3Mention>,
+}
 
+#[derive(Serialize)]
+struct FailedV3Mention {
+    mention: V3Mention,
+    reason: String,
+}
+
+#[derive(Deserialize)]
+struct DocIdOnly { doc: String }
+
+struct TempDirGuard(PathBuf);
 impl Drop for TempDirGuard { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
 fn next_temp_dir(prefix: &str) -> Result<TempDirGuard, String> {
@@ -97,18 +68,11 @@ fn next_temp_dir(prefix: &str) -> Result<TempDirGuard, String> {
     Ok(TempDirGuard(dir))
 }
 
-fn write_schema_temp(prefix: &str) -> Result<(TempDirGuard, PathBuf), String> {
+fn write_schema_temp(prefix: &str, schema: &str) -> Result<(TempDirGuard, PathBuf), String> {
     let guard = next_temp_dir(prefix)?;
     let schema_path = guard.0.join("schema.json");
-    fs::write(&schema_path, EXTRACTION_SCHEMA).map_err(|e| format!("write schema: {e}"))?;
+    fs::write(&schema_path, schema).map_err(|e| format!("write schema: {e}"))?;
     Ok((guard, schema_path))
-}
-
-fn find_codex_exe() -> PathBuf {
-    super::responses::npm_path(&[
-        "@openai", "codex", "node_modules", "@openai", "codex-win32-x64",
-        "vendor", "x86_64-pc-windows-msvc", "bin", "codex.exe",
-    ]).unwrap_or_else(|| PathBuf::from(if cfg!(windows) { "codex.exe" } else { "codex" }))
 }
 
 fn find_agy_exe() -> PathBuf {
@@ -117,7 +81,46 @@ fn find_agy_exe() -> PathBuf {
         .filter(|p| p.is_file()).unwrap_or_else(|| PathBuf::from(bin))
 }
 
-fn parse_agy_stream_result(stdout: &str) -> Result<(ModelOutput, String), String> {
+fn local_notes(jurisdiction: &str) -> &'static str {
+    match jurisdiction {
+        "carib" => "- For CCJ neutral citations (`[2009] CCJ 4 (AJ)`), keep `AJ`/`OJ` in `<division>`.\n",
+        "hk" => "- `HKCFAR` uses continuous volumes; `HKLRD` uses annual volumes. Preserve subsidiary suffixes such as `Cap 232A`.\n",
+        "ie" => "- `IR` uses annual volumes (keep year and volume, e.g. `[2012] 1 IR 281`).\n",
+        "in" => "- `AIR` restarts pagination by court (`AIR 2005 Ker. 115`: keep court in `<court>`). `SCC` uses annual volumes (`(1969) 2 SCC 262`: keep year).\n",
+        "ke" => "- `[2013] eKLR` has no assigned decision number; keep the printed case name with it.\n",
+        "ng" => "- `NWLR` assigns continuous part numbers (`(1985) 1 NWLR (Pt. 3) 470`): keep part in `<issue>`.\n",
+        "nz" => "- `NZLR` vols 1-5 require court; vols 6-34 use volume+page; 1916+ uses year (plus annual volume from 1973 except 1983).\n",
+        "ph" => "- For `G.R.` citations, keep docket number and promulgation date in `<cite>`. When followed by a `Phil.` or `SCRA` report, split the `G.R.` citation and the reporter citation into separate parallel entries in `forms`.\n",
+        "sg" => "- Preserve edition markers such as `SLR(R)` in `<series>`.\n",
+        _ => "",
+    }
+}
+
+fn doc_context(row: &ManifestRow) -> String {
+    let mut lines = Vec::new();
+    for (label, value) in [
+        ("jurisdiction", row.jurisdiction.as_str()),
+        ("genre", row.bucket.as_str()),
+        ("style", row.style.as_str()),
+        ("era", row.era.as_str()),
+        ("title", row.title.as_str()),
+        ("cite", row.cite.as_str()),
+    ] {
+        let value = value.trim();
+        if !value.is_empty() { lines.push(format!("- {label}: {value}")); }
+    }
+    if lines.is_empty() { String::new() } else { format!("DOCUMENT CONTEXT:\n{}\n\n", lines.join("\n")) }
+}
+
+fn render_prompt(row: &ManifestRow, numbered: &str) -> String {
+    let extra = local_notes(row.jurisdiction.as_str());
+    let tpl = V3_PROMPT.replace("{local_rules}", &format!("{{local_rules}}{extra}"));
+    super::prompt::instructions(&tpl, row)
+        .replace("{doc_context}", &doc_context(row))
+        .replace("{numbered_lines}", numbered)
+}
+
+fn parse_agy_stream_result(stdout: &str) -> Result<(V3Packet, String), String> {
     let res = stdout.lines().rev().find_map(|line| {
         let val: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
         (val["event"].as_str() == Some("result")).then(|| val["result"].clone())
@@ -137,45 +140,27 @@ fn parse_agy_stream_result(stdout: &str) -> Result<(ModelOutput, String), String
 }
 
 fn invoke_structured(
-    doc: &str, runner: &str, prompt: &str, model: Option<&str>, effort: Option<&str>, path: &Path,
-) -> Result<(ModelOutput, String), String> {
+    runner: &str, prompt: &str, model: Option<&str>, effort: Option<&str>, path: &Path,
+) -> Result<(V3Packet, String), String> {
     match runner {
         "claude" => {
             let (m, eff) = (model.unwrap_or("opus"), effort.unwrap_or("high"));
-            let parsed = claude(prompt, m, eff, EXTRACTION_SCHEMA, path, |raw| {
-                serde_json::from_str(raw).map_err(|e| format!("deserialize claude structured_output: {e}"))
+            let parsed = claude(prompt, m, eff, V3_SCHEMA, path, |raw| {
+                serde_json::from_str(raw).map_err(|e| format!("deserialize claude v3 output: {e}"))
             })?;
             Ok((parsed, format!("claude:{m}")))
         }
         "codex" => {
-            let (guard, schema_path) = write_schema_temp("gp_codex")?;
-            let mut cmd = Command::new(find_codex_exe());
-            // Keep repository instructions and earlier annotations out of the model's context.
-            cmd.current_dir(&guard.0)
-                .args(["exec", "--json", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
-                    "--color", "never", "-s", "read-only", "--output-schema"])
-                .arg(&schema_path).arg("-o").arg(path);
-            if let Some(m) = model { cmd.args(["-m", m]); }
-            if let Some(eff) = effort.filter(|s| !s.is_empty()) {
-                cmd.args(["-c", &format!("model_reasoning_effort=\"{eff}\"")]);
-            }
-            cmd.arg("-");
-            let stdout = capture(cmd, prompt, &path.with_extension("provider.jsonl"))?;
-            for line in stdout.split(|&b| b == b'\n') {
-                if let Ok(event) = serde_json::from_slice::<serde_json::Value>(line) {
-                    if event["type"] == "turn.completed" {
-                        eprintln!("[usage] {doc} model={} effort={} {}",
-                            model.unwrap_or("default"), effort.unwrap_or("default"), event["usage"]);
-                    }
-                }
-            }
-            let raw_json = fs::read_to_string(path).map_err(|e| format!("read codex output {}: {e}", path.display()))?;
-            let parsed = serde_json::from_str(&raw_json).map_err(|e| format!("parse codex schema output: {e}"))?;
-            Ok((parsed, model.map_or_else(|| "codex".to_owned(), |m| format!("codex:{m}"))))
+            let (_guard, schema_path) = write_schema_temp("gp_codex", V3_OPENAI_SCHEMA)?;
+            let (m, eff) = (model.unwrap_or("gpt-5.4"), effort.unwrap_or("high"));
+            let parsed = codex(prompt, m, eff, &schema_path, path, |raw| {
+                serde_json::from_str(raw).map_err(|e| format!("deserialize codex v3 output: {e}"))
+            })?;
+            Ok((parsed, format!("codex:{m}")))
         }
         "agy" => {
             let m = model.ok_or_else(|| "--runner agy requires --model <id>".to_owned())?;
-            let (_guard, schema_path) = write_schema_temp("gp_agy")?;
+            let (_guard, schema_path) = write_schema_temp("gp_agy", V3_SCHEMA)?;
             let mut cmd = Command::new(find_agy_exe());
             cmd.args(["--model", m, "--input-format", "stream-json", "--output-format", "stream-json",
                 "--disable-slash-commands", "--json-schema"]).arg(&schema_path);
@@ -191,71 +176,55 @@ fn invoke_structured(
     }
 }
 
-fn mention_line(m: &Mention, lines: &[LineSpan]) -> usize {
-    let (start, _) = m.primary_envelope();
-    let idx = lines.partition_point(|l| l.end <= start);
-    lines.get(idx).or_else(|| lines.last()).map_or(1, |l| l.num)
+fn mention_first_line(m: &V3Mention) -> usize {
+    m.line
+        .or_else(|| m.forms.as_ref().and_then(|f| f.first()).and_then(|p| p.first()).map(|e| e.line))
+        .unwrap_or(1)
 }
 
-fn collapse_ws(s: &str) -> String { s.split_whitespace().collect::<Vec<_>>().join(" ") }
-
-fn docgold_to_raw_mentions(gold: &DocGold, doc: &CharText) -> Vec<RawMention> {
-    let lines = numbered_lines(doc);
-    let mut emitted_types: HashSet<usize> = HashSet::new();
-    let norm = |s: &Option<super::types::TextSpan>| s.as_ref().map(|sp| collapse_ws(&sp.text));
-    gold.mentions.iter().map(|m| {
-        let auth_type = (m.role == MentionRole::Src)
-            .then_some(m.auth).flatten()
-            .filter(|a| emitted_types.insert(*a))
-            .and_then(|a| gold.authorities.get(&a).copied());
-        RawMention {
-            internal: m.internal, line: mention_line(m, &lines), role: m.role, auth: m.auth, auth_type,
-            name: norm(&m.name), cite: norm(&m.cite), pin: norm(&m.pin), short: norm(&m.short),
-            hist: m.hist.iter().map(|h| RawHist { of: h.of, cue: collapse_ws(&h.cue.text) }).collect(),
-            quoted: m.quoted,
+fn partition_mentions(
+    mentions: Vec<V3Mention>,
+    auths: &BTreeMap<usize, AuthorityType>,
+    doc: &CharText,
+    lines: &[LineSpan],
+) -> (Vec<V3Mention>, Vec<FailedV3Mention>) {
+    let (mut ok, mut failed) = (Vec::new(), Vec::new());
+    for m in mentions {
+        if let Some(id) = m.auth.filter(|id| !auths.contains_key(id)) {
+            failed.push(FailedV3Mention { mention: m, reason: format!("unknown authority {id}") });
+            continue;
         }
-    }).collect()
-}
-
-fn summarize_known_auths(gold: &DocGold) -> (usize, String) {
-    let mut by_auth: BTreeMap<usize, String> = BTreeMap::new();
-    let mut max_auth = 0usize;
-    for m in &gold.mentions {
-        let Some(a) = m.auth else { continue };
-        max_auth = max_auth.max(a);
-        by_auth.entry(a).or_insert_with(|| {
-            let (name, cite) = (span_str(&m.name), span_str(&m.cite));
-            let desc = match (name.is_empty(), cite.is_empty()) {
-                (false, false) => format!("{name}, {cite}"),
-                (false, true) => name.to_owned(),
-                (true, false) => cite.to_owned(),
-                (true, true) => span_str(&m.pin).to_owned(),
-            };
-            gold.authorities.get(&a).map_or(desc.clone(), |ty| format!("[{}] {desc}", ty.as_str()))
-        });
+        match resolve_mention(&m, auths, doc, lines) {
+            Ok(resolved) => {
+                if let Some(bad) = resolved.iter().flat_map(|r| &r.hist).filter_map(|h| h.of).find(|id| !auths.contains_key(id)) {
+                    failed.push(FailedV3Mention { mention: m, reason: format!("history of={bad} references missing authority") });
+                } else {
+                    ok.push(m);
+                }
+            }
+            Err(reason) => failed.push(FailedV3Mention { mention: m, reason }),
+        }
     }
-    let summary = if by_auth.is_empty() { "(none)".to_owned() } else {
-        by_auth.into_iter().map(|(id, desc)| format!("{id}: {desc}")).collect::<Vec<_>>().join("\n")
-    };
-    (max_auth + 1, summary)
+    (ok, failed)
 }
 
-fn build_local_lines_context(doc: &CharText, failed: &[FailedMention]) -> String {
-    let lines = numbered_lines(doc);
+fn build_local_lines_context(doc: &CharText, lines: &[LineSpan], failed: &[FailedV3Mention]) -> String {
     let max_ln = lines.len();
     let want: BTreeSet<usize> = failed.iter()
-        .flat_map(|f| f.raw.line.saturating_sub(2).max(1)..=(f.raw.line + 2).min(max_ln))
+        .flat_map(|f| {
+            let ln = mention_first_line(&f.mention);
+            ln.saturating_sub(2).max(1)..=(ln + 2).min(max_ln)
+        })
         .collect();
-    let by_num: BTreeMap<usize, LineSpan> = lines.into_iter().map(|l| (l.num, l)).collect();
     want.into_iter()
-        .filter_map(|ln| { let ls = by_num.get(&ln)?; doc.slice(ls.start, ls.end).map(|s| format!("{ln} | {s}")) })
+        .filter_map(|ln| { let ls = lines.get(ln - 1)?; doc.slice(ls.start, ls.end).map(|s| format!("{ln} | {s}")) })
         .collect::<Vec<_>>().join("\n")
 }
 
 #[derive(Default)]
 struct DocRunStats { repaired: usize, audit_added: usize, secs: f64 }
 
-fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(DocGold, DocRunStats), String> {
+fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(V3Doc, DocRunStats), String> {
     let started = Instant::now();
     let loaded = load_doc(&row.corpus_path, row.units_file.as_deref(), args.corpus_root.as_deref(), &args.manifest)?;
     if row.id.is_empty() || row.id.contains(['/', '\\', ':']) {
@@ -268,7 +237,7 @@ fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(D
         let expected = read_file_str(&source)?;
         if expected.trim() != loaded.sha256 { return Err(format!("{}: replay source hash differs", row.id)); }
     }
-    let invoke = |stage: &str, prompt: &str| -> Result<(ModelOutput, String), String> {
+    let invoke = |stage: &str, prompt: &str| -> Result<(V3Packet, String), String> {
         let path = dir.join(format!("{}.{stage}.json", row.id));
         if args.replay_dir.is_some() {
             let data = fs::read(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
@@ -276,55 +245,79 @@ fn annotate_one(row: &ManifestRow, args: &AnnotateArgs, dir: &Path) -> Result<(D
             return Ok((output, "replay".into()));
         }
         save(&path.with_extension("prompt.txt"), prompt.as_bytes())?;
-        invoke_structured(&row.id, &args.runner, prompt, args.model.as_deref(), args.effort.as_deref(), &path)
+        invoke_structured(&args.runner, prompt, args.model.as_deref(), args.effort.as_deref(), &path)
     };
-    let numbered = format_numbered_lines(&loaded.text);
-    let pass1_prompt = super::prompt::instructions(PROMPT_TEMPLATE, row).replace("{numbered_lines}", &numbered);
-    let (pass1_out, model_tag) = invoke("pass1", &pass1_prompt)?;
-    let initial = place_mentions(&row.id, &loaded.sha256, Some(model_tag), &loaded.text, &pass1_out.mentions);
-    let (mut gold, mut pending_failed, mut stats) = (initial.gold, initial.failed, DocRunStats::default());
 
-    // Surgical repair: keep all valid mentions, fix ONLY the failed items.
+    let numbered = format_numbered_lines(&loaded.text);
+    let lines = numbered_lines(&loaded.text);
+    let pass1_prompt = render_prompt(row, &numbered);
+    let (pass1_out, model_tag) = invoke("pass1", &pass1_prompt)?;
+
+    let mut auths: BTreeMap<usize, AuthorityType> = BTreeMap::new();
+    for a in pass1_out.authorities { auths.entry(a.id).or_insert(a.kind); }
+    let (mut valid, mut pending_failed) = partition_mentions(pass1_out.mentions, &auths, &loaded.text, &lines);
+    let mut stats = DocRunStats::default();
+
     for round in 1..=args.max_retries {
         if pending_failed.is_empty() { break; }
-        let (_, known_auths) = summarize_known_auths(&gold);
+        let known_auths = serde_json::to_string(
+            &auths.iter().map(|(&id, &kind)| V3Authority { id, kind }).collect::<Vec<_>>()
+        ).unwrap_or_default();
         let failed_items = serde_json::to_string_pretty(&pending_failed).unwrap_or_default();
-        let local_lines = build_local_lines_context(&loaded.text, &pending_failed);
+        let local_lines = build_local_lines_context(&loaded.text, &lines, &pending_failed);
         let repair_prompt = super::prompt::instructions(REPAIR_TEMPLATE, row)
-            .replace("{known_auths}", &known_auths).replace("{failed_items}", &failed_items)
+            .replace("{known_auths}", &known_auths)
+            .replace("{failed_items}", &failed_items)
             .replace("{local_lines}", &local_lines);
         let (repair_out, _) = invoke(&format!("repair{round}"), &repair_prompt)?;
-        let (merged, added, still_failed) = merge_extra_mentions(&gold, &loaded.text, &repair_out.mentions);
-        gold = merged;
-        stats.repaired += added;
+        for a in repair_out.authorities { auths.entry(a.id).or_insert(a.kind); }
+        let (added, still_failed) = partition_mentions(repair_out.mentions, &auths, &loaded.text, &lines);
+        stats.repaired += added.len();
+        valid.extend(added);
         pending_failed = still_failed;
     }
 
     if args.audit_recall {
-        let (next_auth, _) = summarize_known_auths(&gold);
-        let existing_raw = ModelOutput { mentions: docgold_to_raw_mentions(&gold, &loaded.text) };
-        let existing_json = serde_json::to_string(&existing_raw).unwrap_or_default();
+        let next_auth = auths.keys().next_back().copied().unwrap_or(0) + 1;
+        let existing_pkt = V3Packet {
+            authorities: auths.iter().map(|(&id, &kind)| V3Authority { id, kind }).collect(),
+            mentions: valid.clone(),
+        };
+        let existing_json = serde_json::to_string(&existing_pkt).unwrap_or_default();
         let audit_prompt = super::prompt::instructions(RECALL_AUDIT_TEMPLATE, row)
-            .replace("{next_auth}", &next_auth.to_string()).replace("{existing_json}", &existing_json)
+            .replace("{next_auth}", &next_auth.to_string())
+            .replace("{existing_json}", &existing_json)
             .replace("{numbered_lines}", &numbered);
         let (audit_out, _) = invoke("audit", &audit_prompt)?;
-        let (merged, added, failed) = merge_extra_mentions(&gold, &loaded.text, &audit_out.mentions);
+        for a in audit_out.authorities { auths.entry(a.id).or_insert(a.kind); }
+        let (added, failed) = partition_mentions(audit_out.mentions, &auths, &loaded.text, &lines);
+        stats.audit_added = added.len();
+        valid.extend(added);
         pending_failed.extend(failed);
-        gold = merged;
-        stats.audit_added = added;
     }
 
-    // The resumable output is also the completion index. Never mark partial work complete.
+    valid.sort_by_key(mention_first_line);
+    let v3_doc = V3Doc {
+        doc: row.id.clone(),
+        sha256: loaded.sha256.clone(),
+        model: Some(model_tag),
+        authorities: auths.into_iter().map(|(id, kind)| V3Authority { id, kind }).collect(),
+        mentions: valid,
+    };
+
     if !pending_failed.is_empty() {
         if args.replay_dir.is_none() {
-            let partial = serde_json::to_string(&gold).map_err(|e| e.to_string())?;
+            let partial = serde_json::to_string(&v3_doc).map_err(|e| e.to_string())?;
             save(&dir.join(format!("{}.partial.json", row.id)), partial.as_bytes())?;
         }
-        return Err(format!("{}: {} unplaced mentions, first failure: {}",
+        return Err(format!("{}: {} invalid mentions, first failure: {}",
             row.id, pending_failed.len(), pending_failed[0].reason));
     }
+
+    let checked = convert_v3(v3_doc.clone(), &loaded.text, &loaded.sha256)?;
+    checked.check_source(&loaded.text, &loaded.sha256)?;
     stats.secs = started.elapsed().as_secs_f64();
-    Ok((gold, stats))
+    Ok((v3_doc, stats))
 }
 
 pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
@@ -333,7 +326,7 @@ pub(super) fn run(args: AnnotateArgs) -> Result<bool, String> {
 
     let mut completed: HashSet<String> = HashSet::new();
     for path in args.existing.iter().chain(std::iter::once(&args.out)).filter(|p| p.is_file()) {
-        for r in read_jsonl::<DocGold>(path)? { completed.insert(r.doc); }
+        for r in read_jsonl::<DocIdOnly>(path)? { completed.insert(r.doc); }
     }
 
     let todo: Vec<ManifestRow> = manifest.into_iter()
@@ -412,11 +405,11 @@ mod tests {
     }
 
     #[test]
-    fn archives_are_write_once_and_replay_requires_the_recorded_source_and_responses() {
+    fn archives_are_write_once_and_replay_validates_v3_packets() {
         let tmp = next_temp_dir("gp_test").unwrap();
         let dir = new_run(&tmp.0).unwrap();
         let src = tmp.0.join("case.txt");
-        fs::write(&src, "Jordan").unwrap();
+        fs::write(&src, "See Jordan, 2016 SCC 27.").unwrap();
         let row: ManifestRow = serde_json::from_value(serde_json::json!({
             "id":"case", "corpus_path":src
         })).unwrap();
@@ -426,14 +419,15 @@ mod tests {
             runner: "offline".into(), model: None, effort: None, workers: 1,
             max_retries: 0, audit_recall: false,
         };
-        let sha = super::super::corpus::sha256_hex(b"Jordan");
+        let sha = super::super::corpus::sha256_hex(b"See Jordan, 2016 SCC 27.");
         save(&dir.join("case.sha256"), sha.as_bytes()).unwrap();
         assert!(annotate_one(&row, &args, &dir).err().unwrap().contains("case.pass1.json"));
         let response = dir.join("case.pass1.json");
-        save(&response, br#"{"mentions":[{"line":1,"role":"ref","internal":false,"name":"Jordan"}]}"#).unwrap();
+        save(&response, br#"{"authorities":[{"id":1,"type":"case"}],"mentions":[{"auth":1,"role":"intro","line":1,"text":"See <name>Jordan</name>, <cite><date>2016</date> <court>SCC</court> <number>27</number></cite>."}]}"#).unwrap();
         assert!(save(&response, b"").is_err());
-        let (gold, _) = annotate_one(&row, &args, &dir).unwrap();
-        assert_eq!(gold.mentions[0].name.as_ref().unwrap().text, "Jordan");
+        let (v3_doc, _) = annotate_one(&row, &args, &dir).unwrap();
+        assert_eq!(v3_doc.authorities.len(), 1);
+        assert_eq!(v3_doc.mentions.len(), 1);
         fs::write(src, "Different source").unwrap();
         assert!(annotate_one(&row, &args, &dir).err().unwrap().contains("hash differs"));
     }
