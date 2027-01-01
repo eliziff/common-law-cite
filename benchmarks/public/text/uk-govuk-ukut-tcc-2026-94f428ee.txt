@@ -1,0 +1,493 @@
+OFFICIAL
+
+Neutral Citation: [2026] UKUT 00503 (TCC)
+
+Case Number: UT/2025/000033
+
+UPPER TRIBUNAL (Tax and Chancery Chamber)
+
+52 Melville Street, Edinburgh
+
+National insurance contributions – secondary Class 1 contributions – host employer provision – meaning of “made available” – appeal dismissed
+
+Heard on: 6 and 7 July 2026 Written submissions: 5 October 2026 Judgment date: 14 December 2026
+
+Before
+
+LORD YOUNG JUDGE ANDREW SCOTT
+
+Between
+
+ODFJELL TECHNOLOGY (UK) LIMITED
+
+Appellant and
+
+THE COMMISSIONERS FOR HIS MAJESTY’S REVENUE AND CUSTOMS Respondents
+
+Representation: For the Appellant:
+
+Mr Hitchmough KC and Ms Poots KC instructed by Ashurst Perkins Coie LLP
+
+For the Respondents: Mr Tolley KC and Mr Reid, instructed by the Office of the Advocate General, HMRC Division
+
+DECISION
+
+Introduction
+
+[1] This case concerns a decision of the First-tier Tribunal (“the FTT”), released on 9 January 2025 ([2025] UKFTT 28 (TC)), about a scheme intended to avoid a liability of the appellant (“Odfjell”) to secondary Class 1 national insurance contributions (“secondary Class 1 NICs”).
+
+[2] Odfjell’s appeal is against HMRC’s decision of 1 October 2021 in which they found Odfjell liable to pay secondary Class 1 NICs in the amount of £16,764,743 in respect of the period from 6 April 2003 to 5 April 2014.
+
+[3] The appellant was a member of the Odfjell Drilling Group, offering services in the oil and gas industry and operating in, among other places, Norway, the United Kingdom and Singapore. The appeal is concerned with whether Odfjell is liable to pay secondary Class 1 NICs in respect of employees (“the offshore employees”) of a different company within the group. The employees in question worked on the UK continental shelf on offshore platforms operated by third-party oil companies (“the operators”).
+
+[4] Odfjell entered into contracts with the operators to provide drilling and maintenance services on the platforms (“the operator contracts”). These services were provided to Talisman Energy (UK) Limited and to BP Exploration Operating Company Limited. Odfjell entered into a series of service contracts with other companies within the group (“the offshore employers”) who in turn entered into individual contracts of employment with the offshore employees. Odfjell also entered into consultancy agreements with the offshore employers to provide human resources and payroll services to them. Odfjell discharged its own contractual obligation to supply services to the operators by ensuring that the offshore employees performed drilling and maintenance services on the platforms in accordance with the terms of the series of services contracts.
+
+[5] The offshore employees engaged to work offshore to provide the services under the BP and Talisman Contracts were employed sequentially by other companies within the Odfjell Group, namely DeepSea Management Singapore PTE, Deep Sea Management FZE and Odfjell Drilling Deep Sea Management DMCC.
+
+[6] The FTT held that Odfjell was at all material times a host employer for the purposes of paragraph 9 of Schedule 3 to the Social Security (Categorisation of Earners) Regulations 1978 (SI 1978/1689) (“the 1978 regulations”). The FTT held that the provision imposed a limited requirement of exercise of control by the host employer over the offshore employees. The FTT found that detailed work requirements, policies and procedures existed for the offshore employees, which framed every task undertaken offshore. These constituted a sufficient framework of day-to-day control for the requirements of the host employer provision to be met. Accordingly, the FTT dismissed the appeal.
+
+[7] Odfjell appeals against that decision with the permission of the FTT and the Upper Tribunal.
+
+[8] The same, or substantially similar, issue has also arisen in three separate cases progressing through the tribunal system. The first case to be heard in the Upper Tribunal was Bilfinger Salamis UK Limited v HMRC [2026] UKUT 143 (TCC) (“Bilfinger UT”). Permission to appeal in that case was granted by the Inner House of the Court of Session on 18 September 2026. In Aramark Limited v HMRC [2026] UKUT 00348 (TCC) (“Aramark UT”), the Upper Tribunal considered the decision in Bilfinger UT and, as the tribunal was not “convinced” or “satisfied” that Bilfinger UT was wrongly decided or “manifestly wrong”, they followed the reasoning of Bilfinger UT with the result that the appeal was dismissed. As that decision was given after the hearing in the case before us had concluded, we asked the parties to make written submissions on its relevance (if any) to the determination of this appeal.
+
+[9] A third case was heard in the Upper Tribunal in October 2026 concerning the same issue (an appeal from the FTT’s decision in Wood Group Engineering (North Sea) Limited v HMRC [2025] UKFTT 1607 (TC)) but, at the time of finalising this judgment, the Upper Tribunal had not released its decision in that case.
+
+[10] For the reasons that follow, we have, like the differently constituted tribunal in Aramark UT, arrived at the same conclusion that, for reasons of judicial comity, we should follow the decision in Bilfinger UT. Counsel for the appellant in this case made submissions that, even if we were to arrive at that conclusion, the appeal should be allowed because the legislation cannot apply where there are multiple host employers. We deal with those submissions below but, for the reasons stated there, we are unable to accept those submissions.
+
+Relevant law
+
+[11] The relevant law was summarised in Bilfinger UT at [14] to [24] and there was no dispute between the parties that the summary contained there was an accurate statement of the relevant law. For convenience we set out below here the text of those paragraphs (adapted, so far as necessary, to this appeal).
+
+[12] The system for national insurance contributions is contained in Part 1 of the Social Security (Contributions and Benefits) Act 1992 (“the 1992 Act”). Among other things, it provides, in the case of employed earners, for liabilities to pay Class 1 contributions, which consist of primary and secondary contributions.
+
+[13] Secondary Class 1 NICs are, under s.7(1)(a) of the 1992 Act, the liability of the secondary contributor, which, in the case of an earner employed under a contract of service, means the employer.
+
+[14] Under section 6(1) of the 1992 Act, secondary Class 1 NICs are paid in respect of the earnings of an employed earner. The expression “earnings” is defined by s.3(1) of the 1992 Act to include “any remuneration or profit derived from employment”. An “employed earner” is defined by s.2(1)(a) of the 1992 Act as “a person who is gainfully employed in Great Britain either under a contract of service, or in an office (including elective office) with earnings”. Individuals working on the Continental Shelf are, as a result of regulation 114 of the Social Security (Contributions) Regulations 2001 (“the 2001 regulations”), treated as gainfully employed in Great Britain.
+
+[15] Section 1(6) of the 1992 Act imposes a territorial limitation on the liability to pay secondary Class 1 NICs: the putative secondary contributor must fulfil “prescribed conditions as to residence or presence in Great Britain”. At the relevant time, regulation 145 of the 2001 regulations set out those conditions as residence or presence, or having a place of business, in Great Britain when the secondary Class 1 NICs became payable.
+
+[16] The above tests for identifying the secondary contributor are supplemented by other provisions. In particular, s. 7(2) of the 1992 Act provides that:
+
+“(2) In relation to employed earners who—
+
+(a) are paid earnings in a tax week by more than one person in respect of different employments; or
+
+(b) work under the general control or management of a person other than their immediate employer, and in relation to any other case for which it appears to the Secretary of State that such provision is needed, regulations may provide that the prescribed person is to be treated as the secondary contributor in respect of earnings paid to or for the benefit of an earner.”
+
+[17] The 1978 regulations were originally made under the predecessor to s.7(2) of the 1992 Act. Regulation 5 of the 1978 regulations made provision for the person specified in column (B) of Sch. 3 to the 1978 regulations to be the secondary contributor in relation to an employed earner in an employment described in column (A) of that Schedule.
+
+[18] In the period relevant to this appeal, para. 9 of Sch. 3 to the 1978 regulations specified in column (A) the following category of employment:
+
+“Employment by a foreign employer where—
+
+(a) in pursuance of that employment the personal service of the person employed is made available to a host employer; and
+
+(b) the personal service is rendered for the purposes of the business of that host employer; and
+
+(c) that personal service for the host employer begins on or after 6th April 1994.
+
+Where the employment is as a mariner, this paragraph only applies where the duties of the employment are performed wholly or mainly in category A, B, C or D waters.”
+
+[19] If an individual’s employment fell within this provision, column (B) specifies that the secondary contributor was “the host employer to whom the personal service of the person employed is made available”.
+
+[20] For the purposes of para. 9 of Sch. 3 to the 1978 regulations:
+
+(1) the expression “foreign employer” was defined (see regulation 1 of the 1978 regulations) to mean a person who would be the secondary contributor but for the fact that the person did not meet the prescribed conditions as to residence or presence; and
+
+(2) the expression “host employer” was defined by that regulation to mean a person having a place of business in Great Britain.
+
+[21] Para. 9 of Sch. 3 was inserted into the 1978 regulations by regulation 4 of the Social Security (Categorisation of Earners) (Amendment) Regulations 1994 (“the amending 1994 regulations”).
+
+[22] The Explanatory Note (“EN”) to the amending 1994 regulations said this about the insertion made by regulation 4:
+
+“Regulation 4 amends Schedule 3 to the principal Regulations [ie, the 1978 regulations – see regulation 1(2)] by extending the description of employments in respect of which persons are treated as secondary Class 1 contributors to workers seconded, on or after 6th April 1994, by foreign employers to employers in Great Britain.”
+
+[23] In the remainder of this decision a reference to the host employer provision is a reference to para. 9 of Sch. 3 to the 1978 regulations. In some authorities referred to below, the host employer provision is referred to as “the HEP”.
+
+The FTT’s decision
+
+[24] The FTT considered the host employer provision should be interpreted in substantially the same way as had been set out by the FTT in the separate decision in Aramark Limited v HMRC [2024] UKFTT 832 (TC). It summarised the reasoning in that case at [20] (and in what follows the paragraphs referred to are the paragraphs in the FTT’s decision in Aramark):
+
+“(1) The HEP was not to be construed as an anti-avoidance provision per se but was likely to catch many arrangements intended to avoid a charge to 2ary C1 NICs because the HEP was intended to impose liability “where a party (the host) stands in the shoes of an employer in terms of the substantive day-today control of a worker and where that worker is working in the host’s business but contractually employed by a foreign employer” (paragraph [61]); i.e. the host utilises “the personal service of workers (employed by a foreign employer) as if they were their own employees as this, in our view, is the critical feature of a secondment (in whatever shape or size)” (paragraph [64]).
+
+(2) A line is appropriately to be drawn distinguishing “a secondment type of relationship between worker and host employer… and a commercial subcontractor” (paragraph [65]).
+
+(3) The statutory choice to use “personal service” was intended to “carry the meaning conventionally used in employment law” (paragraph [67]) which does not, itself, “incorporate any requirement as to control” which is a “discrete and distinct” component of the employment law test of employment” (paragraph [68]).
+
+(4) The HEP requires the host to have “control as to the day-to-day granular activities to be undertaken by the worker such that the host can realistically be considered to represent or stand in the shoes of the employer vis a vis the worker’s performance of their own work and skills” as a consequence of the requirement in paragraph 9(b) to Schedule 3 that the personal service be “rendered for the purposes of” the host employer’s business rather than in the limb 9(a) requirement that the personal service be “made available” (paragraphs [72]-[76]).
+
+(5) As there is no mechanism for apportionment, in order for the HEP to apply the “whole of the worker’s personal service must be made available and rendered to the host” (paragraph [79]).”
+
+[25] The concept of control in an employment contract was considered by the Supreme Court in HMRC v Professional Game Match Officials Ltd [2024] UKSC 29. Its decision was released after the decision of the FTT in Aramark. In the light of the Supreme Court’s decision, the FTT considered that:
+
+(1) in the context of the host employer provision, there is a narrower focus on the sufficiency of control necessary for it to be concluded that there is a secondment-like relationship between the employee and the host, rather than the employee being provided as part of a subcontracted service provided by the foreign employer to the host (see [41]); and
+
+(2) the Supreme Court’s decision in PGMOL encourages a broad view of the sources of control: there may be direct control through a supervisor, such as in the case of a secondment of junior staff by a professional services firm to a client; and where the skills of the worker are largely autonomous, control may be through a requirement to work within a more general framework of policies and procedures (see [42]).
+
+[26] Applying its approach to the level of control required by the host employer provision to the facts, the FTT held as follows:
+
+“199. …On the facts as we have found them, we consider that the Offshore Employees were legally contracted to provide personal service to the Offshore Employers. Pursuant to those contracts the Offshore Employees and in accordance with the Services Agreements… were directed to work to deliver the Appellant’s obligations under the Operator Contracts. In doing so it was the Appellant that told each Offshore Employee through the rostering process when and where they would work.
+
+200. In addition, however, we also consider that despite the apparent autonomy exercised by the STP [the most senior Offshore Employee on each Platform] the Appellant did direct how the personal service of the Offshore Employees was to be performed. This was through the detailed requirements of the DDIs [Operator’s daily drilling instructions] contractually applied through the Appellant, and the various policies and procedures… which framed every task undertaken on the Platforms. There is no question in our mind that these factors constitute a sufficient framework for day-to-day control sufficient to conclude that the terms of the HEP are met.
+
+201. On the facts we do not consider that there was any framework of control or actual direction provided by the Operator to the Offshore Employees. Any apparent direction by way of verbal interactions between the STP and WSL/OIM [the Operator’s senior offshore personnel] needed to be confirmed in writing and such instruction was to the Appellant, who had directed the STP to follow such instructions as part of the contract.”
+
+[27] It is also relevant to note that Odfjell had argued that the host employer provision could not apply in situations where two host employers met the conditions of the host employer provision. Given its conclusions on control, the FTT considered that this issue did not arise but it did note at [48] that:
+
+“Certainly we see that there would be considerable difficulty in the operation of the provision if on the facts there were two hosts as the HEP appears to be an all or nothing provision.”
+
+The decision in Bilfinger UT
+
+[28] The Upper Tribunal in Bilfinger UT agreed with HMRC that the host employer provision did not require that direction or control over the employees of any kind be exercised by the host. The key part of its reasoning is contained in the following paragraphs, which, as they are central to the determination of this appeal, we set out in full:
+
+“[64] It is at this stage that we consider it pertinent to remind ourselves of the warning given in Cozens about the dangers of a court in seeking to define everyday words:
+
+“No doubt the Court could act as a dictionary. It could direct the tribunal to take some word or phrase other than the word in the statute and consider whether that word or phrase applied to or covered the facts proved. But we have been warned time and again not to substitute other words for the words of a statute. And there is very good reason for that. Few words have exact synonyms. The overtones are almost always different.
+
+Or the Court could frame a definition. But then again the tribunal would be left with words to consider.”
+
+[65] It seems to us that we were being invited to do just that by the appellant.
+
+In our view, and to adapt the conclusion of Lord Reid in Cozens, the Secretary of State in making the amending 1994 regulations inserting para. 9 into Sch. 3 to the 1978 Regulations has given no indication that the words “made available” are to be given any unusual meaning: “made available” means made available and nothing else.
+
+[66] Understood in their ordinary, everyday meaning, those words do not, despite the submissions made by Mr Simpson, carry any connotation of “direction” in the manner submitted by him. Mr Simpson submitted that, if something is made available to someone to use, that “necessarily involves that that someone has power to decide how to use it (and indeed whether to use it at all)”. However, that seems to us to be nothing more than an assertion of the intended result of the appeal rather than an exposition of the ordinary meaning of the expression “made available”. As Mr Tolley noted in his oral submissions, it is perfectly normal English usage to talk of making something available to a person subject to particular terms or conditions. Nor can the requirement for some kind of direction be gleaned from the use of “rendered” in para 9 of Sch. 3 to the 1978 Regulations. The mere fact that the personal service is “made available” is not enough: the service also has actually to be “rendered” for the purposes of the business of the person to whom the personal service is being made available. That seems to us to be the self-evident purpose of that part of the host employer provision.
+
+[67] Mr Simpson also submitted that the host employer provision is “aimed at situations that approximate” a contract of employment. This was said to broadly correspond “to the (somewhat amorphous) idea of ‘secondment’.” We consider that at least some cases commonly regarded as constituting secondments will be covered by the host employer provision. We would not, however, be prepared to say more than that. Substituting proxies for the language used by the law-maker, particularly “amorphous” ones like “secondment”, is not the judicial task before us. The statutory question is not to be re-formulated into a question as to whether a case is one of secondment, whatever that expression might mean. That is even more the case in relation to the notion of “secondment-like-arrangements”, a word chosen by the FTT at [207] of its decision to describe the purpose of the host employer provision.
+
+As the House of Lords wisely noted in Cozens, embarking on an exercise like this would mean that “the tribunal would be left with words to consider”: but they would be our words and not the words deliberately chosen by the law-maker.
+
+[68] Nor do we think that it helps at all to say (as Mr Simpson submitted) that the host employer provision was aimed at situations that “approximate” a contract of employment. There is nothing in the context or, more importantly, the language of the provision that bears that out. The intention, as we have noted above, of the 1978 Regulations was simply to describe particular cases and then provide who was to be the secondary contributor in relation to those cases: nothing more and nothing less. In any event, the notion of an arrangement “approximating” to a contract of employment simply begs the question as to the level of approximation required. Again, that would be to substitute a different test from the one actually used by the Secretary of State in the amending 1994 regulations.
+
+[69] We consider that the real issue troubling the FTT in leading it to its conclusion that “some” level of direction was required was the notion that there must be some fact distinguishing cases to which the host employer provision applies from those involving contracts for services (referred to by the FTT (see [207] of its decision) and the appellant as “ordinary subcontracting”). Mr Simpson submitted that such arrangements were not intended to be caught by the host employer provision as “otherwise, the application of the provision would be extended far beyond its proper scope”.
+
+[70] We are unable to accept that is the case. Indeed, we consider that this represents an inverse of the true position: the proper scope or intention of the host employer provision is to be inferred from the everyday language used in the provision.
+
+[71] What we suspect has caused the confusion in this case are the unusual arrangements devised by the appellant to meet Marathon’s desire to avoid bearing the economic cost of the secondary Class 1 contributions. As the FTT found, the scheme adopted was intended for no other purpose than to avoid a liability to secondary Class 1 NICs. For Marathon and the appellant, the world would, as a matter of substantive reality, continue as it did before the scheme was put into effect. The scheme adopted was not an ordinary secondment. Nor can it reasonably be regarded as an ordinary case of subcontracting. In this connection, it needs to be recalled that the host employer provision was engaged only if the “personal service” of the person (in the employment law sense of the obligation of the employee to work “by one’s own hands” and not “by another”) was made available to another and that service was then
+
+“rendered for the purposes of the business” of that other. Both elements need to be satisfied.
+
+[72] As we do not consider that some level of direction is intended to lie with the host employer in the host employer provision, it is not necessary to address
+
+Mr Simpson’s further submissions about what that level might be. However, we would not want our decision to be read as suggesting that matters such as the direction that the host employer has in relation to any person will be irrelevant to the statutory question. In any given set of facts, such matters might indicate that the host employer provision is engaged. But that is, in our view, as far as it goes.”
+
+Grounds of appeal and submissions by parties
+
+[29] The grounds of appeal were prepared by Odfjell before the decision in Bilfinger UT was released. Although this appeal is not an appeal against Bilfinger UT (which, as we note above, will now be considered further by the Inner House of the Court of Session), Odfjell had, of course, to confront the reasoning adopted in Bilfinger UT.
+
+[30] It advanced a number of different grounds as to why it considered that Bilfinger UT was incorrectly decided and why this Tribunal should not follow it. In addition, it submitted that, if contrary to that primary submission, we followed Bilfinger UT, the appeal should be allowed on the basis that, on the facts as found by the FTT, there were two or more host employers, and: (1) the host employer provision could not apply in such an eventuality; or (2) if it could, Odfjell’s clients (the operators) were the host employer. We refer to that in the remainder of this judgment as “the multiple hosts argument”.
+
+[31] In summary, Odfjell submitted that Bilfinger UT was wrong for the following reasons.
+
+[32] The appellant did not take issue with the principles of statutory interpretation set out in Bilfinger UT. But, noting that the Upper Tribunal “relied heavily” on Brutus v Cozens [1973] AC 854, the appellant submitted that:
+
+(1) the use of an ordinary word or phrase in a statute is not the end of the exercise in construction: ordinary words can have a range of meanings, and the interpretation of those words is dependent on context and purpose (referring, in oral submissions, to the way in which the Supreme Court approached the meaning of “influence”, “significant” influence and “affairs of the LLP” in HMRC v BlueCrest Capital Management (UK) LLP [2026] UKSC 18 at [80] to [96]); and
+
+(2) guidance can be given as to the meaning of an ordinary word without offending the warning about the Court acting as a dictionary (citing the two different decisions of the Court of Appeal in Altrad Services Ltd v HMRC [2024] EWCA Civ 720 and in HMRC v Marlborough DP Ltd [2025] EWCA Civ 796 at [73]).
+
+[33] In addition to the principles set out in Bilfinger UT, the appellant also relied on the observation of Lord Hodge in Project Blue v HMRC [2018] UKSC 30 at [31] that:
+
+“it is without question a legitimate method of purposive construction that one should seek to avoid absurd or unlikely results.”
+
+[34] The appellant also took issue with what was said in Bilfinger UT about the relevance of the purpose of the contractual arrangements being the avoidance of secondary Class 1 NICs, noting that:
+
+(1) the host employer provision was not itself an anti-avoidance provision and should not be construed as such; and
+
+(2) the elimination of liability for secondary Class 1 NICs was for the benefit of the operators rather than Odfjell.
+
+[35] The appellant submitted that, although the words “made available” and “rendered” might be ordinary words, the error made by the UT was that it had failed to consider the context in which those words had been used, together with the overall purpose of the host employer provision. By failing to do so, the UT’s approach to the construction of the host employer provision had produced “absurd” or “unlikely” results.
+
+[36] So far as the context was concerned, the appellant submitted that:
+
+(1) the context included the technical concept of “personal service”: an individual was under an obligation to provide their own work and skill; in order to make that available to a host, the host must be able to make use of the individual’s work and skill; and that in turn required the host to have some level of control or direction over that individual; and
+
+(2) the fact that paragraph 2 of Schedule 3 to the 1978 regulations expressly referred to “supervision, direction or control” whereas the host employer provision did not was of little relevance: the tests set out in the various paragraphs of the 1978 regulations were not inter-linked; and paragraph 2 of Schedule 3 to the 1978 regulations was included in the original 1978 regulations whereas the host employer provision was added later by amendment in 1994: these were not provisions drafted by the same person at the same time; and, accordingly, the UT was wrong to consider that the wider context found in Schedule 3 cast any real light on the interpretation of the host employer provision.
+
+[37] So far as purpose was concerned, the appellant submitted that:
+
+(1) the EN to the 1978 regulations provided a “useful” explanation of the purpose of the host employer provision, namely, that the host employer provision would apply to seconded workers; and
+
+(2) the apparent distinction drawn by the UT between a description of the effect of a provision and the mischief at which it was aimed was not a valid one: where an Explanatory Note summarised the intended effect of a new provision, that was expressly stating its purpose.
+
+[38] But the appellant did not submit that the EN provided an “exhaustive” definition of the cases intended to fall within the host employer provision, recognising that secondments come in all shapes and sizes. However, the appellant went on to observe in its skeleton argument at
+
+[44] that:
+
+“on an ordinary understanding of ‘secondment’, the common feature is that the host uses the personal service of the worker as if they were the host’s employee, while the worker remains employed by the seconding employer. That ordinary understanding does assist in interpreting the [host employer provision].”
+
+[39] So far as absurdity is concerned, the appellant submitted that the UT’s approach to the host employer provision produced absurd or unlikely results, noting that, on the UT’s interpretation in Bilfinger UT, the host employer provision would appear to apply wherever a foreign business directed its employees to carry out work for the benefit of a UK third party.
+
+[40] It gave an example where a US company sent engineers to the UK for a short period to carry out inspections on planes owned by a UK company: the engineers would owe an obligation of personal service to the US company but their work in the UK would benefit the UK company. The appellant submitted that, on the UT’s interpretation, it was “not clear” why the host employer provision would not apply to the UK company.
+
+[41] The multiple hosts argument was derived from the language of the host employer provision, which requires the conditions to be fulfilled in relation to “a” host employer (with limbs (b) and (c) referring back to “that” host employer): accordingly, the legislation did not envisage multiple entities fulfilling the conditions. This was reinforced by the fact that there was no apportionment or other mechanism for identifying which of the multiple entities should be treated as the secondary contributor liable to pay the secondary Class 1 NICs.
+
+[42] The appellant submitted that, if it is assumed that Odfjell met the conditions in the host employer provision, it was also necessary to consider the position of the operators. In circumstances where the offshore employees viewed themselves as working for the operator and as assimilated into the operator’s system or team, it followed that the personal service of those individuals must have been “made available” to the operators and “rendered” for the purposes of its business.
+
+[43] As the host employer provision was an “all or nothing” provision, the fact that, in applying Bilfinger UT’s interpretation of that provision to the facts, there were two host employers meant that the host employer provision did not apply to either Odfjell or the operator.
+
+[44] On the assumption that we did not follow Bilfinger UT, Odfjell relied on the following grounds of appeal (having abandoned ground 5 in its original grounds of appeal):
+
+(1) the FTT erred in failing to consider the ‘scope’ for control (ground 1);
+
+(2) the FTT erred in its treatment of the contractual framework of control (grounds 2 and 6);
+
+(3) the FTT erred in its treatment of operator control (grounds 3 and 7); and
+
+(4) certain of the FTT’s findings were open to challenge on an Edwards v Bairstow basis, namely, in relation to the findings concerning: (a) L4 TOPs; (b) the employment contracts; and (c) rostering – referred to in the remainder of this judgment as “classic Edwards v Bairstow errors”.
+
+The decision of the Upper Tribunal in Aramark
+
+[45] As we mentioned above, the Upper Tribunal has also considered the legal meaning of the host employer provision in Aramark UT. The UT in that case had first to address whether it should follow Bilfinger UT as a matter of judicial comity.
+
+[46] Having set out the relevant case law at [31] to [34], their conclusions were contained in the following paragraphs:
+
+“35. The authorities differ in their description of the standard that should be adopted when departing from a previous decision. In RB [Secretary of State for Justice v RB [2010] UKUT 454 (AAC)] the standard was described as “convinced” or “satisfied”, whereas in British Gas [British Gas Trading Ltd v Lock and another [2016] ICR 503] the standard was expressed as the decision in question being “manifestly wrong”. In Gilchrist [Gilchrist v HMRC [2014] UKUT 0169 (TCC)] the Upper Tribunal decided that there was no difference between “convinced” or “satisfied”, and we consider that “manifestly wrong” (as used in British Gas) captures the same concept.
+
+36. Aramark relies on the statement of the Upper Tribunal at [41] of RB that the Upper Tribunal “may in a proper case feel less inhibited in revisiting issues decided even at High Court level, if there is good reason to do so”. It submitted that in a specialist jurisdiction such as this, where the function is to give guidance on the appropriate interpretation of legislation that affects more than one party, the Upper Tribunal may feel it is important to take a more generous approach when considering whether to follow a previous decision.
+
+37. We are not persuaded that in RB the Upper Tribunal was holding that it enjoys greater latitude to depart from other Upper Tribunal decisions. Rather, the Tribunal was addressing circumstances in which it might depart from a previous decision of the High Court. The Tribunal concluded, in the light of statements of Lady Hale in AH (Sudan) [AH (Sudan) v Secretary of State [2007] UKHL 49] and other cases as to the specialist expertise of the Upper Tribunal, that the Upper Tribunal might have more latitude in departing from previous decisions of the High Court in areas where it could bring that specialist expertise to bear. Those circumstances do not apply in a case such as this, where the previous decision is one made by the same chamber of the Upper Tribunal, which has the same relevant specialist expertise.
+
+38. We also note that “comity” does not just mean courtesy. There is an established hierarchy by which judgments of lower courts and tribunals can be determined to be wrong by higher courts and tribunals. It would not be right for this Tribunal to hear what is in effect an appeal against Bilfinger. Only the Inner House of the Court of Session can reverse Bilfinger. We will, therefore, apply with rigour the requirement that we be “convinced” or “satisfied” that the Upper Tribunal’s decision in Bilfinger is wrong. To reach that threshold, Aramark must do more than make the kind of submissions that might be made on appeal to the Inner House of the Court of Session.”
+
+[47] We agree with those paragraphs and will adopt the same approach to our consideration of Bilfinger UT. It is only if we are “convinced” or “satisfied” that the decision was wrong that we will not follow it.
+
+[48] The tribunal in Aramark UT subjected the decision in Bilfinger UT to a detailed analysis at
+
+[40] to [79], reaching the conclusion at [80] that they were not convinced or satisfied that Bilfinger UT was wrongly decided.
+
+[49] A number of submissions were made in Aramark UT as to why Bilfinger UT was wrong that differed from those put forward in this appeal. We do not consider those submissions. However, there was a substantial similarity to four of the submissions considered by the UT in Aramark UT.
+
+[50] First, the UT in Aramark UT considered the natural meaning of the words “made available”, dealing with the submission that, if someone does not have power to control what an employee does on a day-to-day basis, they cannot be said, as a matter of ordinary English, to have had the personal service of that employee made available to them ([41]). The appellant in that case gave an example of someone who employs a cook and offers the services of that cook to a friend. The offer could take the form of instructing the cook to go to the friend’s house and cook whatever the friend requests. Alternatively, the employer could provide the cook with a recipe and ingredients and specify the meal to be provided. It was submitted that it was only in the former case that the personal service of the cook would be made available to the friend: that was because it was only in that case that the friend had day-to-day control over the cook.
+
+[51] Having noted at [44] that it was appropriate to treat the process of reasoning by analogy with caution “as it is possible to produce many analogies some of which involve the phrase “made available” or “rendered” carrying with it a connotation of control and some of which do not”, the UT in Aramark UT was “far from” convinced or satisfied that, as a matter of ordinary English, the concept of making available the personal service of an individual necessarily carries with it a concept of control. In relation to the example given by the appellant, it said this:
+
+“For our part, we see no great difficulty with a conclusion that, in [the appellant’s] example, the personal service of the cook is being “made available”, even if he or she cooks a pre-determined meal.”
+
+[52] Second, the UT in Aramark UT considered the interpretative relevance of the EN to the 1978 regulations and its reference to workers being “seconded”. The UT stated at [57] that it was not convinced or satisfied that Bilfinger UT was wrong to say that “secondment” was not a term of art and that the EN was intended to give a short non-technical explanation of the legislation rather than an exhaustive explanation of its scope. The UT in Aramark UT went on to note that:
+
+“the issue before us is not whether the arrangements put in place by Aramark constitute a “secondment” within the meaning of the Explanatory Note but whether the language used in the legislation applies to the arrangements.”
+
+[53] Third, the UT in Aramark UT considered whether there was any significance in the fact that paragraph 2 of Sch.3 to the 1978 regulations expressly referred to control (in contrast to the language used in the host employer provision in paragraph 9 of that Schedule). Again, the UT in Aramark UT was “far from” satisfied or convinced that Bilfinger UT was wrong, noting at [72] that:
+
+“It is, in our judgment, significant that paragraph 2 was originally enacted in the Social Security (Categorisation of Earners) Regulations 1974 (SI 1974/1244), 20 years before the enactment of the host employer provision. If the drafter of the 1994 Regulations had wanted to qualify paragraph 9 by reference to control, there was a formula in paragraph 2 that could have been used. The failure to use that formula leads us to conclude that the Upper Tribunal in Bilfinger was not obviously wrong to conclude that the concept of “made available” in paragraph 9 does not import any requirement for control. We also consider that there is real force in HMRC’s analysis that paragraph 9 is concerned with employment contracts that necessarily have two features: personal service and control. However, only the “personal service” element is called out by paragraph 9, leading to an inference that there was a deliberate decision not to refer to the “control” element.”
+
+[54] Fourth, the UT in Aramark UT considered the submission put forward by the appellant that the legal meaning given to the host employer provision in Bilfinger UT would produce obviously wrong results (see [73]) by capturing “far too much” (see [74]).
+
+[55] That was for two principal reasons: (1) it would logically apply to “ordinary commercial subcontracting arrangements”; and (2) the reasoning could logically have applied to make the operators liable to secondary Class 1 NICs as well.
+
+[56] The appellant gave at [75] what was described as the “paradigm” example of ordinary commercial subcontracting where, in the context of the construction of a building, the main contractor subcontracted particular aspects of the construction (for example, electrical work) to a specialist subcontractor: the main contractor might instruct an electrician employed by the electrical subcontractor where to place an electrical socket. The appellant questioned why, on Bilfinger UT’s view of the host employer provision, this would not amount to the personal service of the electrician being “made available” to the main contractor.
+
+[57] It is, in our view, worth setting out in full the conclusions of the UT at [76] to [79] in Aramark UT in relation to these submissions:
+
+“76. One difficulty with this argument is that it involves a false comparison. Aramark did not enter into an ordinary commercial subcontracting arrangement. It entered into an unusual arrangement under which, despite having signed contracts with Operators which required it to have access to individuals to perform those contracts, Aramark deliberately ensured that it had no contractual relationship with the necessary individuals. On the FTT’s finding at FTT [161(3)], this arrangement was implemented with the sole objective of eliminating what would otherwise have been a secondary Class 1 NIC liability. In saying this, we should not be taken as expressing any moral judgment or evaluation. If Aramark’s planning succeeds, it is entitled as a matter of law to the resulting saving in its NIC liability. However, we do not accept that an analysis of the theoretical tax treatment of a generic and hypothetical “ordinary commercial subcontracting arrangement”, which Aramark did not implement, has much to say about the correct analysis of the unusual arrangement which it did implement. We agree with the Upper Tribunal’s conclusion to similar effect at Bilfinger [71].
+
+77. That said, if HMRC’s interpretation of the host employer provision means that it is incapable of being applied in any rational way to ordinary commercial subcontracting arrangements, we acknowledge that this would be a pointer against that interpretation. In our judgment, the application of the host employer provision will be acutely sensitive to the precise factual circumstances. However, there are at least two conceptual ways in which such subcontracting arrangements would not be caught by the host employer provision:
+
+(1) In a straightforward case the requirement of paragraph 9(a) of Schedule 3 might not be met. Absent the unusual features that are present in this case, the electrician in the example set out in paragraph [75]  might well be providing his or her personal service to the subcontractor rather than the main contractor.
+
+(2) Similarly, or alternatively, the requirement of paragraph 9(b) of Schedule 3 might not be met. The electrician installing the socket might say with some justification that, while doing so in accordance with the main contractor’s instructions, his or her services are rendered for the purposes of the subcontractor’s business rather than for the purposes of the business of the main contractor. By contrast, in the unusual circumstances of this case, the FTT found that OSI was a “contractual shell” making it correspondingly difficult for OSI to establish that its employees were acting for the purposes of OSI’s business.
+
+78. We do not need to reach a definitive conclusion on how the host employer provision will apply in hypothetical circumstances in order to determine this appeal. However, we consider that the provision can be interpreted in a perfectly rational way so that it does not apply to ordinary commercial subcontracting arrangements. We are not satisfied or convinced that the Upper Tribunal’s conclusion to that effect was wrong.
+
+79. We appreciate that there may be difficult cases at the margin, but that is not unusual in relation to tax legislation. However, in our judgment the possibility of such difficult cases does not provide any sufficiently strong reason to depart from Bilfinger.”
+
+Discussion Context
+
+[58] The appellant was, in our view, right to say that the necessary context for interpreting the host employer provision included the fact that it involved the technical and legal concept of “the personal service” of an individual. We agree with the appellant that it was the case that, for the purposes of the host employer provision, an employee had to be under an obligation to provide their own work and skill to their employer and that, in order to make that available to a host employer, the host employer must be able to make use of the individual’s work and skill.
+
+[59] However, the second part of that formulation is, in our view, little more than a statement of what is commonly meant by being “made available”, using words that are, in truth, synonymous with that expression. Accordingly, we find this of no real value as an explanation of what the context is for the purpose of interpreting the host employer provision.
+
+[60] The appellant then went on to submit, in explaining the necessary context, that it then followed that the making available of the employee’s own work and skill required the host employer to have some level of control or direction over that individual. We are unable to follow the reasoning in so far as this is said to be relevant to the context of the provision. Rather, it seems to us to be a submission about the ordinary meaning of making the personal service of an individual available to someone else and the extent to which day-to-day control was a precondition for that test to be met. For that reason, we deal with it below in our discussion of the ordinary meaning of the expression “made available” at [80-97].
+
+[61] The appellant also submitted that the fact that paragraph 2 of Schedule 3 to the 1978 regulations expressly referred to “supervision, direction or control” whereas the host employer provision did not was of little relevance to an understanding of the context, noting that the host employer provision was added later by a different drafter.
+
+[62] This latter point is, in our view, without merit: as HMRC rightly noted, an amended statute should be considered as a whole in its amended form (GDF Suez Teesside Ltd v HMRC [2018] EWCA Civ 2075 at [87]). Indeed, it seems to us that this is a point against the appellant rather than for it. Choosing a different form of words in the legislation can reasonably be said to have been a deliberate choice by the Secretary of State when making the amending 1994 regulations: as a later law-maker (in this case, the Secretary of State) must be taken to be aware of the different formulation already adopted in the 1978 regulations, it would be reasonable to expect that the law-maker would have adopted the same language if the intention was the same. Simply put, if the law-maker wanted a test of control or direction, it could have set one out as it had done in para. 2 of Sch.3 to the 1978 regulations.
+
+[63] In addition, we consider it relevant to note that the concept of control is a central part of the common law test for determining whether a contract is a contract of service: it was common ground that the host employer provision in referring to personal service was intending to refer to that concept so far as it formed part of the tests set out in Ready Mixed Concrete (South East) Ltd v Minister of Pensions and National Insurance [1968] 2 QB 497. It was also common ground that a precondition for the application of the host employer provision was that there was a foreign employer who did have control over the employee (otherwise the foreign employer would not meet the contract of service test as set out in Ready Mixed Concrete). As HMRC noted, the right of control inherent in a contract of service runs between the employee and the foreign employer: that is one of the things that makes the foreign employer the employer and is, moreover, something the host employer provision explicitly presupposes.
+
+[64] The appellant’s submission seemed to assume that the existence of control in the employer gave rise to a contextual indication in the host employer provision that a control requirement must also be implicit in the host employer. But, as HMRC submitted, the control inherent in the foreign employer says nothing about whether the host employer must also have control of the employee for the purposes of the host employer provision.
+
+[65] In those circumstances, and notwithstanding the existence of control for the foreign employer, if it had been intended that control also needed to be present in the host employer, it seems to us most unlikely that the law-maker would not only have failed to refer to control but also have failed to articulate the level of control that was required of a person to be the host employer.
+
+[66] The true position, in our view, is that advanced by HMRC: the host employer provision is concerned with whether the obligation of personal service inherent in the employment relationship between the foreign employer and the employee has been made available to the host employer and then provided (as a matter of fact and not simply as a matter of contractual possibility) for the purposes of the host employer’s business. That is an enquiry about what has been done with the obligation of personal service. It is not an enquiry that is concerned with whether the host employer has either fully or partly replicated the control which the host employer provision assumes the foreign employer to have over the individual concerned.
+
+[67] We also note that our conclusions here are to the same effect as those stated by the UT in Aramark UT in the passage we have quoted at [57] above.
+
+Purpose of the host employer provision and the relevance of the Explanatory Note
+
+[68] In considering the proper approach to discerning the purpose of the host employer provision, the appellant considered it of relevance to note what was said by Lord Nicholls of Birkenhead, giving the joint opinion of the appellate committee of the House of Lords, in Barclays Mercantile Business Finance Ltd v Mawson [2005] 1 AC 684 at [32] that the essence of the correct approach to statutory interpretation was:
+
+“to give the statutory provision a purposive construction in order to determine the nature of the transaction to which it was intended to apply and then to decide whether the actual transaction (which might involve considering the overall effect of a number of elements intended to operate together) answered to the statutory description.”
+
+[69] The appellant submitted that the host employer provision should not apply to what was variously described as “classic” or “normal” or “commercial” subcontracting. By contrast, it should apply to “secondments” a common feature of which was the assumption of day-to-day control of the activities of the seconded employees.
+
+[70] The reason why the appellant took this approach was because of what was said by the EN to the amending 1994 regulations: the EN referred to workers “seconded” by foreign employers to employers in Great Britain. As the EN had summarised the intended effect of the provision, that amounted, in the submission advanced by the appellant, to an express statement of its purpose, namely what the host employer provision was intended to achieve.
+
+[71] It is, in our view, clear, as a matter of law, that the purpose of the host employer provision is principally to be found in the words actually adopted by the law-maker.
+
+[72] In the Supreme Court decision in BlueCrest, the court set out two preliminary observations at [66] and [67] as to the approach to be taken to the construction of the disputed words in that case the second of which quoted what Lord Nicholls said in Spath Holme (which was also cited by Lord Hodge in R(O) v Secretary of State for the Home Department [2022] UKSC 3 at [29]):
+
+“Citizens, with the assistance of their advisers, are intended to be able to understand parliamentary enactments, so that they can regulate their conduct accordingly. They should be able to rely upon what they read in an Act of Parliament”.
+
+[73] To do otherwise would, in our view, be a significant departure from an essential requirement of the rule of law. It was for that reason that Lord Hodge in R(O) at [30] was at pains to say that, while relevant to the interpretative exercise, external aids to interpretation such as an EN do not “displace the meaning conveyed by the words of a statute that, after consideration of that context, are clear and unambiguous and which do not produce absurdity”. We pause here to note that the qualification in relation to absurdity is of critical importance in this case and is a matter which we deal with at [101-102] below.
+
+[74] As submitted by HMRC, we also think it relevant to note that further support for this – if we may say so – obviously right approach is to be found in the Supreme Court decision in HMRC v HFFX LLP [2026] UKSC 17 where it was noted at [86] and [87] as follows:
+
+“86. [...] The purpose of the statutory regime is to be determined primarily by reference to the language used by Parliament, read in context. […]
+
+87. Mr Baldry submits that the court should apply section 850 in a way which reflects what he says is the commercial reality of the case […]. However, Mr Baldry’s appeal to the general object and purpose of section 850 is pitched at a level which is too general and abstract, and is untethered from the language used by Parliament to impose the tax charge. The meaning of a provision is to be derived from the words used, according to their ordinary and natural meaning as read in context.”
+
+[75] What the appellant is seeking to do here is similar, in our view, to the submissions put forward by HMRC in that case: it consists of an appeal at too general and abstract a level at what is said to be the purpose of the host employer provision, “untethered” from the language actually adopted in that provision.
+
+[76] In our view, the EN to the amending 1994 regulations is a helpful explanation of the effect of the provision expressed in language that can be readily understood by the persons to whom it was directed (namely, taxpayers and their advisers); but it is no more than that. That is, of course, the very purpose of the EN for an SI. It was not – unlike ENs for Acts of Parliament or White Papers or consultation papers – setting out any context. Rather, it was the briefest of statements expressed in deliberately non-technical language.
+
+[77] It would, in our view, undermine legal certainty and the rule of law if this simple explanation was taken instead to be the legal test or a determinative statement of the purpose of the host employer provision. Nor could it be: even on the case advanced by the appellant, it was accepted that the EN did not provide an exhaustive definition of the cases intended to fall within the host employer provision.
+
+[78] We also consider it relevant to note that, as was accepted by the appellant, “secondment” is an amorphous concept with an uncertain meaning. Secondments come in all shapes and sizes. The concept has not, to the knowledge of either party, ever been used in UK legislation before, and, accordingly, there is no judicial authority as to its meaning. However, the effect of the appellant’s submission here was that the correct approach was nonetheless to invite the courts to consider the ordinary meaning of “secondment”: doing so would, so it was said, assist in interpreting the host employer provision.
+
+[79] In our view, that is to invert the true order of things: the EN would become the primary source for the legal meaning of the host employer provision with the actual text used by the law-maker relegated to a secondary role (or, it might reasonably be said, no role at all). By reference to the wording of the EN, it is said by the appellant that the host employer provision is concerned mostly (but not wholly) with secondments. The search is then to identify what are said to be the essential features of that amorphous concept and finally (so it would appear, if the appellant is correct) the question to ask is whether those features are present in this case. That would, in substance, be an exercise in construing the host employer provision as if it had referred in terms to the secondment of employees. That is, plainly, not an exercise in construing the words actually adopted by the law-maker in the host employer provision.
+
+The correct approach to the interpretation of the ordinary words “made available”
+
+[80] It follows from this that we must instead consider the ordinary meaning of the words actually adopted by the law-maker. Before doing so, it is important to remind ourselves again as to the proper approach to be undertaken to this task. Bilfinger UT referred to the well-known comments in Brutus v Cozens. The appellant in this case sought to rely on the Supreme Court decision in BlueCrest, a decision which was released after Bilfinger UT.
+
+[81] We think it relevant to set out here some of the key passages in the Supreme Court’s decision in BlueCrest about the proper approach to this task, namely:
+
+“69. These are all ordinary English words (viz significant, influence, affairs) that are not defined and are not terms of legal art. They are capable of bearing different meanings depending on the context in which the words are used. Where in a provision of a statute an ordinary English word is used, it is generally neither necessary nor wise for a court to attempt to define it by substituting or paraphrasing the word (see for example Seramco Ltd Superannuation Fund Trustees v Income Tax Comr [1977] AC 287, 298 per Lord Diplock).
+
+[…]
+
+80. As we have said, these [‘influence’ and ‘significant’ influence’] are ordinary words and it is wrong and unnecessary to seek to define them by using other, non-statutory words which have a slightly different shade of meaning or emphasis and that are then treated as a substitute for the statutory words. The meaning of an ordinary word is better identified by considering how it is ordinarily used in its everyday sense. Here, one would ordinarily say that a person has influence where they have the power or ability to affect something else.
+
+81. The legislation uses influence as the relevant threshold and not, for example, control or the ability to direct or dictate. […]
+
+[…]
+
+84.  the necessary qualifying influence must also be exerted “over the affairs of the partnership”. Again, these are ordinary words, and any gloss is to be avoided.”
+
+[82] It seems to us to be plain from those paragraphs that, where legislation uses an ordinary English word, it is “generally neither necessary nor wise for a court to attempt to define it by substituting or paraphrasing the word” ([69]), “it is wrong and unnecessary to seek to define them by using other, non-statutory words which have a slightly different shade of meaning or emphasis and that are then treated as a substitute for the statutory words” ([80]) and “any gloss is to be avoided” ([84]).
+
+[83] By contrast, “the meaning of an ordinary word is better identified by considering how it is ordinarily used in its everyday sense” ([80]).
+
+[84] One of the appellant’s criticisms of Bilfinger UT was that the UT in that case did not choose between the allegedly different meanings of the expression “made available” as that expression is commonly used. In the case of BlueCrest, it was acknowledged by the Supreme Court at [69] that the disputed words in the case were “capable of bearing different meanings depending on the context in which the words are used”.
+
+[85] Is the same true of the words “made available” in the host employer provision?
+
+[86] It is, in our view, of relevance that at no point were the allegedly different meanings of “made available” identified by the appellant. The most that either party did was to come up with a different form of words to convey the expression’s only meaning, eg “put at the disposal of” as per HMRC’s submissions in Bilfinger UT or, as noted above in our discussion of the context for the host employer provision, “make use of” as per the appellant’s submissions in this case.
+
+[87] As we have set out above, a large number of case law authorities at the highest level make it clear that it is wrong to come up with synonyms for the words actually chosen by the law-maker and then seek to determine the meaning of the synonyms (rather than the expression actually used); and it is equally wrong to seek to interpret a different concept from the one used in the legislation. That is, in our view, why in BlueCrest, the Supreme Court observed at [81] that the focus should be on the meaning of the word “influence” (the word actually used in the relevant legislative text) as the relevant threshold and not on other and different thresholds such as control or the ability to direct or dictate.
+
+[88] We accept that the ordinary meaning of an expression is not the end of the story where two or more ordinary meanings are within the scope of the provision. But that is not this case. And by not addressing this it cannot be said that Bilfinger UT was in error.
+
+[89] This submission by the appellant was wrapped up with the notion that a so-called protean expression such as “made available” required the court to say something about its meaning. The appellant referred to Marlborough and Altrad in support.
+
+[90] The latter case does not assist the appellant: the passages relied on were simply an example of the court equating the language of the current statute to different language used in an earlier one. And the former case (Marlborough) was concerned, as was the Court of Appeal’s decision in London Luton referred to in that case, with whether an expression (“in connection with”) should be given a wide or a broad meaning. The Court of Appeal in London Luton had, in particular, to deal with the taxpayer’s case that “in connection with” should always, or nearly always, have a wide meaning. That was rejected by the Court of Appeal in London Luton by its adoption of a close analysis of the provisions of the statute, read in the light of the wider context, which, in the Court of Appeal’s judgment, pointed in the opposite direction. The passage in Marlborough relied on does not actually say anything that was not said in Bilfinger UT: it simply says that “in connection with” was a protean expression. We find it difficult to see how that has any bearing on how to interpret the host employer provision.
+
+[91] Whether “made available” should be read widely or narrowly is something that can only be determined by the context and purpose of the legislation. There is certainly nothing in the context of the 1978 regulations suggesting a narrow reading. As HMRC pointed out, we can be sure that the essential point of the host employer provision was to extend the cases in which secondary Class 1 NICs would be chargeable. That itself does not mean that the expression should be given a wide meaning, and nor did HMRC suggest otherwise. The principal point made by HMRC in this context was that it could reasonably be inferred that, whether a wide or narrow meaning is adopted, it would be surprising (and they did not put it higher than that) that, as per the conclusions of the Supreme Court in Hurstwood Properties (A) Ltd v Rossendale Borough Council [2022] AC 690, arrangements with the sole purpose of avoiding the very charge to NICs imposed by the host employer provision should be successful in their objective.
+
+[92] Next, the appellant submitted that it was an inevitable feature of the expression “made available” that it imported the requirement of day-to-day control. Although not put in these terms, this was an invitation to us to identify “the meaning of an ordinary word […] by considering how it is ordinarily used in its everyday sense” (see [80] in BlueCrest).
+
+[93] In oral submissions the appellant gave the simple example of person A lending or making available their car to person B. Person B would, so it was submitted, have day-to-day control of the car in those circumstances.
+
+[94] No doubt, it is the case that examples could be given where B would have day-to-day control of a car “made available” by A to B. But, as noted in Bilfinger UT, the expression “made available” is commonly used in circumstances where whatever is made available is made available subject to conditions, whether that is a thing or a service provided by an individual. There is no reason, in principle, why those conditions could not be extensive or impact on day-to-day control.
+
+[95] So, in the car example given by the appellant in this case, A could say to B, here is my car available for use by you today but: (a) you must drive no faster than a specified speed; (b) you must not drive on the motorway; (c) you must not take passengers; and (d) you must not enter a particular area (a congestion charge zone or residents-only area). Taken together, those conditions might well represent a significant interference with the way in which B could use the car or, in practice, exercise day-to-day control over it. But there is no difficulty in saying that, as a matter of ordinary usage of the expression, the car has been made available by A to B, albeit subject to a number of conditions.
+
+[96] Any number of further examples could be given to illustrate the point. For instance, it is an everyday occurrence for an employer to make a laptop computer or mobile phone available for use by its employees subject to conditions as to its use such as adhering to policies as to the websites that may be accessed or the use of social media. The fact that this might limit the way in which the employee uses the laptop or mobile phone to a significant extent does not mean that, as a matter of ordinary English used in an everyday sense, the electronic device has not been made available to the employee.
+
+[97] Conscious of the warning given by the UT in Aramark UT about the danger of reasoning by analogy, we do think it relevant here to record our full agreement with what the UT in Aramark said at [44] about the example of the personal cook relied on by the appellant in that case. The fact that a cook employed by one person is offered to another but is required to cook a pre-determined meal does not mean, as a matter of ordinary English, that the cook has not been “made available” to that other person.
+
+Failure by Bilfinger UT to give guidance as to the meaning of “made available”
+
+[98] The appellant criticised Bilfinger UT for failing to give guidance about the meaning of the host employer provision (comparing it unfavourably in that respect to the approach taken by the Supreme Court in BlueCrest). This is, in our view, not a fair criticism.
+
+[99] First, Bilfinger UT plainly did give guidance. The effect of the decision was that it not only set out the legal meaning of the host employer provision, but it also confirmed that it applied to the arrangements entered into by the appellant in that case. Somewhat ironically, the appellant’s submission might have been that this was too much guidance as, without more, it would be likely to suggest (but not necessarily determine) that the same or similar arrangements would also not succeed in other cases. Moreover, Bilfinger UT did make observations on the significance of control (holding that it was a factor that may be relevant) and on subcontracting.
+
+[100] Second, and as HMRC submitted, it is not an inherent role of this tribunal always to set out an extensive exposition of the legal test, explaining how it applies to different factual cases. That was particularly the case in Bilfinger UT itself where, as the UT explained in its judgment, there were three other cases listed for hearing before the Upper Tribunal (including this one) each of which was said to have different facts. Straying beyond the case in front of it would not have been helpful. Self-evidently, there might be cases where the Upper Tribunal should give more extensive guidance (as it has done in cases involving reasonable excuse or late appeals), but this was not, in our view, such a case. We consider that by not doing so Bilfinger UT cannot be fairly criticised.
+
+Absurdity
+
+[101] Finally, the appellant claimed that the Bilfinger UT interpretation of the host employer provision produced absurd results. This submission rested on the points made about subcontracting. Counsel for the appellant accepted in the hearing that the Odfjell arrangements were entered into with the sole objective of avoiding secondary Class 1 NICs. The FTT had made a finding in fact at [197(3)] to that effect. It followed that the arrangements in this case had no separate commercial purpose. They could not be described as commercial or classic or ordinary. They were none of those things.
+
+[102] That the effect of the host employer provision was such that arrangements that uncommercial, atypical and unusual did not succeed in their desired tax-avoidance objective cannot, on any reasonable view, be said to be an absurd result. It is, in our view, the other way round. A court should be slow to read a provision in a way that places little or no reliance on the text to be construed (which, in our view, would be the effect of the appellant’s submissions here as they involve reading in a requirement for direction or control not to be found in the actual text of the provision) so that a tax avoidance scheme works. We note that the UT in Aramark UT reached the same conclusion (see [76]).
+
+[103] It was said in oral submissions at the hearing that the scheme adopted by Odfjell was the standard way of operating in the North Sea oil and gas sector and that this should be taken to inform its commerciality. Whether or not that was so would be, in our view, a factual conclusion reached on a consideration of evidence. But, in any event, we consider the submission to be a surprising one and it is not one that we can accept.
+
+[104] Counsel for the appellant also placed weight on what was said by Lord Hodge in Project Blue at [34] (to the effect that tax avoidance arrangements sometimes work); but that does not, in our view, advance matters to any significant degree. No doubt it is true that tax avoidance arrangements can succeed in their objectives (see, for example, the decision of the Court of Appeal released after the hearing in this case in Elborne & Others v HMRC [2026] EWCA Civ 894) but we cannot see the relevance of that to this case.
+
+[105] As to “ordinary” subcontracting, we accept the submissions made by HMRC about that issue. Subcontracting comes in all shapes and sizes: the factual possibilities are many and varied.
+
+[106] As we have found above, the question to be addressed is whether the host employer provision applies to the facts as found. For that to be the case, the paragraph (a) limb of the host employer provision has first to be satisfied, namely it is the obligation of an individual to provide their personal service to the employer that needs to be made available to the host employer. It is if, and only if, that happens that we then need to consider whether the personal service is “rendered” (or “provided”, which, in context of the host employer provision, is a synonym) for the purposes of the host employer’s business.
+
+[107] In our view, the appellant wrongly elided those two analytically separate components (expressed – tellingly – as two separate paragraphs of the host employer provision) into one where the focus was instead on whether the individuals in question provided services that could be said to be for the benefit of the contractors or clients. If that was the test (and there is, in our view, no basis for it in the language actually used in the host employer provision), it would mean that the services provided by the individuals would accrue for the benefit of many businesses, either directly or indirectly. This is to pose a problem that does not arise on our interpretation of the host employer provision.
+
+[108] It is for this reason that we also respectfully agree with the observations made about subcontracting by the UT in Aramark UT at [77] and [78]. For the host employer provision to apply, both paragraphs (a) and (b) have to be met. It seems to us likely to be the case that, in many “ordinary” subcontracting cases, it will simply not be the case that an individual is providing the personal service owed by them under an employment contract to the main contractor rather than to the subcontractor who employed them. The purported difficulty in this case arises only because of the unusual steps adopted by the appellant in structuring the arrangements as they did. It was by design that there was no contract between the offshore employer and the operators. It was by design that the services were provided instead in pursuance of a contract entered into by the appellant and the operators. The mere fact that the operators received a benefit from the contractual arrangements that were put into effect is not, in our view, of relevance to the operation of the host employer provision.
+
+[109] We consider that, for all of the reasons stated above, none of the submissions made by the appellant have “convinced” or “satisfied” us that Bilfinger UT was wrong.
+
+The multiple hosts argument
+
+[110] That does not, however, mean that the appeal must be dismissed.
+
+[111] The appellant submitted that, even if (as we have found) Bilfinger UT was correctly decided, the result of the application of the law to the facts of this case was that there were potentially two host employers, Odfjell or the operators. The appellant made two submissions either of which was sufficient to result in the outcome that Odfjell was not liable for the secondary Class 1 NICs.
+
+[112] The first submission was to the effect that, in the circumstances of this case where there were two possible host employers, the host employer provision could not apply at all. In making this submission, the appellant began its analysis by resting on a literal reading of the host employer provision, which was, as is the case in most legislation, a provision expressed in the singular. It was then submitted that, reading the provision in an ordinary (albeit literal) way, there could, therefore, only ever be one host.
+
+[113] This submission was bolstered by the fact that, if (contrary to that normal reading) there could in fact be two or more host employers within the contemplation of the host employer provision, in the absence of any apportionment rule or any other express rule for determining which of the multiple host employers were liable or the extent of the liability of each putative host employer, the proper legal conclusion was that the host employer provision could not apply.
+
+[114] Moreover, relying on the well-known principle stated by the House of Lords in Vestey v IRC [1980] STC 10, it would, in the absence of clear wording permitting this outcome, be wrong in principle for HMRC to be able to choose in an unrestricted way (subject only to the application of public law principles) on which host employer a liability to secondary Class 1 NICs should be affixed.
+
+[115] Consequently, the host employer provision was, in the case of multiple host employers, not capable of applying.
+
+[116] The second submission was that, if the host employer provision could apply in the case of multiple host employers, it was necessary to identify the host employer who had the greater direction or control over the activities of the individuals performing the relevant services. If that test was applied, it was clear, so submitted Odfjell, that the operators were the host employers and not Odfjell.
+
+[117] We are unable to accept either of those submissions.
+
+[118] As explained above, the host employer provision is focused first of all on the obligation of an employee to provide the personal service owed under a contract of employment to which the employee is a party. As a matter of employment law, it would be a very rare case for there to be more than one employer for the same work (see Fire Brigades Union v Embery [2023] IRLR 520 where, at [79], it was held this was “not an unusual or exceptional case in which Mr Embery could have been employed by the appellant as well as by LFB”).
+
+[119] It would, as HMRC submitted, be a surprising outcome if, against that employment law background (which was central to the operation of the host employer provision), the proper reading of the provision led to the possibility of two or more host employers.
+
+[120] The existence of more than one host employer is, in our view, likely to be possible only where an employee owed separately identifiable sets of duties (duties A and duties B) to a single employer and the obligation to perform the A duties was then made available to one host employer and the obligation to perform the B duties was made available to another. If that happened (which seems to us to be a rare case very much at the margins of the likely application of the host employer provision), we cannot, despite what was said by the FTT in this case, see why the secondary Class 1 NICs could not then be apportioned between the two host employers by reference to the separate performance of those separate duties. In an unusual case such as that, the singular wording adopted in the host employer provision can be read, without difficulty, as including the plural and an apportionment would fall to be made without, we anticipate, real practical difficulty – at least in most cases. There is nothing in the context to suggest that the singular should not include the plural, which would be required to displace the normal application of the rule in s. 6 of the Interpretation Act 1978 (where, unless the contrary intention appears, words expressed in the singular in legislation include the plural).
+
+[121] The focus in the host employer provision is on the making available of the obligation of an employee to provide the personal service under a contract to another. It may be the case – indeed, it will very often be the case – that once the service is provided (or, in the terms of para.
+
+(b) of the host employer provision, “rendered”), the provision of that service will indirectly enure for the benefit of the client and other persons, conceivably many other persons.
+
+[122] But that is, in our view and as we note above, a matter of irrelevance to the operation of the host employer provision. The host employer provision begins and ends in a case such as that with the person to whom the personal service is immediately or directly provided. That is, in our view, the natural and much the most obvious way of reading the provision as a whole. It cannot, in our view, be read as extending to the multiple indirect benefits to other businesses.
+
+[123] We also note that, on the appellant’s case, any ‘tie-breaker’ would turn on a close analysis of the level of direction or control of the various parties, including the operators. And that would mean looking at day-to-day control (even though the premise here is that Bilfinger UT was correctly decided). That seems to us to be most unlikely to be right: it would be a circuitous route for arriving at the conclusion that the application of the host employer provision would often be determined by asking questions about day-to-day direction or control.
+
+[124] The issue simply does not arise if the host employer provision is understood as set out in Bilfinger UT and as further explained above. The circumstances in which there could be two or more host employers for the purposes of the host employer provision are, in our view, very limited and, if they do arise, we see no real difficulty in applying the host employer provision to them.
+
+[125] In our view, in the circumstances of this case, there is clearly only one host employer in contemplation, namely the appellant. The obligation to provide personal service is made available to the appellant without which it could not perform the contractual obligations it (and no-one else) had assumed to the operators. The analysis – for the reasons explained above – stops there in a case such as the one before us.
+
+[126] Accordingly, as we consider that we should follow Bilfinger UT and as we see no merit in the multiple hosts submissions made by Odfjell, we can adopt the conclusions of Bilfinger UT set out in the following paragraphs:
+
+“77. The simple questions for the FTT were whether, as a matter of ordinary language, and in a real and practical sense, the effect of the scheme “made available” the personal services of the employees to the appellant and whether those services were then “rendered” for the purposes of the appellant’s business. In answering those questions, the FTT was required to regard the scheme as a whole and as it was intended to operate. That was all that the FTT was required to do.
+
+78. Accordingly, the FTT was wrong to hold that some degree of direction must necessarily lie with the host employer if the host employer provision was to apply, and, to that extent only, we consider that the FTT erred in law.”
+
+Application of the correct legal test to facts of Odfjell
+
+[127] As we have found an error of law in the FTT’s decision, we may (but need not) set aside its decision: see s.12(2)(a) of the Tribunals, Courts and Enforcement Act 2007. Even if the FTT has made an error of law, it is open to us to find that it reached the right result in any event: see, for example, the case of BTS Specialised Equipment Ltd & Oths v HMRC [2017] UKUT 159 at [67] and [68].
+
+[128] In Degorce v HMRC [2018] 4 WLR 79, the Court of Appeal (in a judgment given by Henderson LJ with which Thirlwall LJ and Longmore LJ agreed) held that the Upper Tribunal should decide whether to set aside a decision of the FTT by reference to the materiality of the error of law: the key issue is whether the error of law “might (not would) have made a difference” to the outcome. Henderson LJ explained the reasoning for this at [95].
+
+[129] We start by considering the FTT’s decision on the basis that there are no ‘classic’ Edwards v Bairstow errors in the facts as found by the FTT. We do not consider that there is any realistic possibility that the FTT in this case might have reached a different conclusion if it had directed itself to the law as we have found it to be. As was the case in Bilfinger UT, the FTT was, in substance, applying a higher standard in this case.
+
+[130] Does it make any difference if, acting in favour of the appellant, we proceed on the assumption that all of the ‘classic’ Edwards v Bairstow errors should be corrected as contended for by the appellant?
+
+[131] If we proceed on that assumption, we consider that the outcome is nonetheless the same. None of the alleged factual errors are, in our view, material to the proper disposition of this case. As a matter of ordinary language, and in a real and practical sense, the effect of the scheme adopted by Odfjell “made available” the personal services of the employees of the foreign employer to the appellant and those services were then “rendered” for the purposes of the appellant’s business.
+
+[132] The result is, in our opinion, that a simply worded statutory provision can be applied with no real difficulty to the case before us to arrive at a conclusion that arrangements that were both uncommercial and unusual and that were entered into for the sole purpose of avoiding a secondary Class 1 NICs obligation did not achieve that objective. The relative simplicity of both the law and the facts has, in our view, been obscured by reference to detailed submissions and a focus on what are, to a very large extent, the wrong questions that cannot be located in the statutory language of the host employer provision.
+
+[133] That is enough to dispose of the appeal.
+
+[134] Accordingly, we do not think it is appropriate to determine whether there were, in fact, any Edwards v Bairstow errors made by the FTT. We recognise that detailed submissions were made in relation to these errors by the appellant but, as we consider that none of them can be considered to be relevant to the application of the law as we have found it to be, we do not consider it profitable to say more about them in this decision.
+
+Disposition
+
+[135] For the reasons given above, the appeal is dismissed.
+
+LORD YOUNG JUDGE ANDREW SCOTT
+
+RELEASE DATE: 14 December 2026

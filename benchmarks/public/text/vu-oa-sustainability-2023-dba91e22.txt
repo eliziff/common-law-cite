@@ -1,0 +1,717 @@
+Citation: Dhali, M.; Hassan, S.;
+
+Subramaniam, U. Comparative Analysis of Oil and Gas Legal Frameworks in Bangladesh and Nigeria: A Pathway towards Achieving Sustainable Energy through Policy. Sustainability 2023, 15, 15228. https://doi.org/10.3390/su152115228
+
+Academic Editor: Marzena Smol
+
+Received: 20 August 2023 Revised: 18 October 2023 Accepted: 20 October 2023 Published: 24 October 2023
+
+Copyright: © 2023 by the authors. Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).
+
+sustainability
+
+Article
+
+Comparative Analysis of Oil and Gas Legal Frameworks in Bangladesh and Nigeria: A Pathway towards Achieving Sustainable Energy through Policy
+
+Mohsin Dhali 1, , Shaﬁqul Hassan  and Umashankar Subramaniam  attainment of the SDGs has been recognized widely [6–9]. Nigeria is a leading oil and gas producer in Africa, holding the continent’s largest proven gas reserves and ranking ninth globally. As a key Organization of the Petroleum Exporting Countries (OPEC) member, its economy heavily depends on its oil sector, which boasts around 37 billion barrels of reserves. While Nigeria is a dominant player in Africa’s oil and gas sector, Bangladesh is an emerging force in South Asia, focusing more on natural gas than oil. With proven gas reserves estimated at over  trillion cubic feet, Bangladesh relies heavily on its natural gas industry to fuel its developing economy.
+
+In the context of achieving energy sustainability, analyzing two economically divergent nations with varying levels of national resource endowments, i.e., Bangladesh and Nigeria, allows for a critical assessment of policy success and stakeholder engagement in a diverse context. Bangladesh, constrained by its limited resources, and Nigeria, endowed with substantial oil and gas reserves, each bring to the table distinctive approaches and strategies shaped by their individual historical and geopolitical landscapes. A thorough investigation of their current legal frameworks and policies can illuminate the efﬁcacy of their respective strategies, while also identifying best practices and pinpointing areas where stakeholder engagement can be enhanced or is already proving successful. The choice of Bangladesh and Nigeria for such a study is motivated by the potential for deep insights into how different economic and geopolitical backgrounds inﬂuence the crafting and implementation of legal frameworks governing the energy sector. Therefore, the focus of this comparative study is twofold: to assess the current legal instruments’ ability to facilitate sustainable energy practices and to highlight any deﬁciencies or inconsistencies that may need redress. This research will serve as a comprehensive resource for policymakers, regulators, and academicians, offering valuable insights for the better planning, execution, and amendment of existing regulatory frameworks aligned with SDG 7. Further, the study will serve to create a pathway for informed policy reforms, pinpointing opportunities for bilateral collaboration and knowledge transfer, aiming to expedite the realization of SDG 7 through a cooperative, mutually beneﬁcial approach.
+
+1.1. Literature Review
+
+To guarantee enduring social and economic wellbeing, energy will persist as a key player across several domains, whether it be in propelling growth, spearheading climate mitigation initiatives, or promoting sustainable development. This is because energy is intricately intertwined with all the other  SDGs, and its signiﬁcance, particularly in driving economic progress, has been ﬁrmly established [10–12]. Due to the growing importance of energy in promoting economic development, it has been incorporated into the production function and serves as a fundamental factor in explaining the sources of economic growth [13–15].
+
+Numerous studies highlight the energy sector’s negative externalities [16–18], prompting a shift towards sustainable development (SD) [19] and making the term “sustainable energy development” (SED) increasingly prevalent in academic writings [19–27]. As mentioned earlier, SDG 7 targets providing everyone with access to affordable, dependable, sustainable, and contemporary energy by 2030. In order to achieve SDG 7, it is imperative to increase the use of alternative, including renewable, energy sources in the energy mix [28–30], enhance the energy efﬁciency [31,], and reduce greenhouse gas emissions and air pollutants [33–35].
+
+The transition from traditional fossil fuel-based energy systems to clean and renewable energy sources is a complex task that requires international cooperation and the involvement of various stakeholders [36,]. To address this challenge, countries like Taiwan and Japan have implemented electricity sector reforms and used legal tools to promote fair competition and stable electricity supply, aligning with the principles of energy justice and the SDGs [38]. Several studies have delved into the utilization of solar and wind energy [39–43]. Similarly, a substantial corpus of literature addresses biomass consumption, as evidenced from the work of several authors [44–46]. Biogas usage has been the subject of investigations by researchers and found to be a viable alternative to traditional energy [44,,]. Moreover, innovative methodologies in harnessing renewable energy through hydropower have been showcased in several studies [49–51].
+
+As global dialogues on global warming and climate change intensify, energy efﬁciency is increasingly recognized as a pivotal element of sustainable development, prompting governments worldwide to incorporate it into their strategic planning [52–54]. Energy efﬁciency also plays a vital role in enhancing energy security and improving business competitiveness and the wellbeing of citizens [55,]. Over time, as political and economic priorities have shifted, governments have emphasized different justiﬁcations for continuing to develop policies on energy efﬁciency. These justiﬁcations include enhancing energy security, improving affordability, boosting business competitiveness, and reducing greenhouse gas emissions as mandated by SDG 7 [55]. The International Energy Agency, in its report, identiﬁed multifaceted beneﬁts of energy efﬁciency, from reducing dependency on primary energy uses to the price, amount, and cost of energy imports [57,]. Developing countries like Bangladesh and Nigeria heavily rely on importing gas and oil to meet local demand. Therefore, they need an adequate policy framework to achieve sustainability goals and balance the supply and demand equation to achieve the desired economic growth while improving energy security, enhancing competitiveness, and advancing environmental sustainability.
+
+Measurement frameworks for energy access should consider both energy supply conditions and the status of household energy poverty to effectively target policies and accelerate the provision of affordable and reliable energy services [38]. In Africa, strategic energy planning is crucial to achieving universal electricity access and meeting future energy needs. Increasing the penetration of renewable energy sources can create jobs, increase cost efﬁciency, and contribute to a less carbon-intensive power system [59]. There is a prevailing discussion among scientists concerning energy poverty and the transition to low-carbon energy. This debate suggests that climate change mitigation policies applied in the energy sector and associated areas may not necessarily promote economic growth, social development, or alleviate energy poverty [60–63]. As a result, some argue that climate initiatives lack a systematic approach and that the expenses associated with these actions are disproportionately high compared to the ability to shoulder such costs [64–66]. Lazarou et al. and Kang et al. (2020) advocate for a mix of optimal technology portfolios and ﬁnancial and political incentives to spur technological innovation [67,]. However, Kalina contended that our future’s trajectory hinges not merely on technology but necessitates a comprehensive approach, calling for cohesive multi-disciplinary and interdisciplinary actions [69]. Early climate mitigation investments are vital for middle-income countries, facing numerous challenges, as highlighted by other authors [62,]. Emphasizing innovation and economic diversiﬁcation, some authors consider them as essential for advancing climate mitigation and promoting renewables in energy markets [71,]. Sovacool et al. [73] and Heffron and McCauley [74] contended that well-deﬁned energy justice principles are crucial for empowering policymakers and planners to design equitable systems that safeguard the most at-risk individuals both presently and in the years ahead.
+
+National governments are employing diverse policy tools to bolster clean energy technologies, facilitating the shift away from fossil fuels to support energy sustainability in Bangladesh and Nigeria. The majority of the literature focuses on either developed countries or an entire continent rather than analyzing speciﬁc countries like Bangladesh and Nigeria. Some of the literature gives attention to these speciﬁc countries but they lack the analytical effectiveness of the present regulatory framework in relation to rectifying system inefﬁciencies, market failures, and innovation bottlenecks hindering the spread of clean energy technologies to achieve SDG 7.
+
+1.2. Context and Background
+
+SDG 7, which focuses on eliminating energy poverty, sets two pivotal targets: guaranteeing universal electricity access and providing everyone with clean cooking technologies and fuels by the year 2030. From 2000 to 2016, the population lacking electricity access decreased from 1.7 billion to approximately 1 billion. Currently, about a billion people are without electricity access, limiting their developmental potential. Despite progress in certain SDG 7 indicators, 40% of global households, or 3 billion individuals, still rely on traditional cooking methods daily. Given current trends and policies, it is estimated that, by 2030, 670 million will remain without electricity, and approximately 2.3 billion will lack clean cooking facilities [4].
+
+SDG 7, which focuses on eliminating energy poverty, sets two pivotal targets: guar-
+
+To meet the Paris Agreement’s aim of limiting temperature rises to 1.5 ◦C, the energy sector, responsible for two thirds of global GHG emissions, must rapidly transition from fossil fuels to zero-carbon sources by mid-century. To limit global warming to 1.5 ◦C, societies must transform energy consumption and production, aiming for net-zero energy sector emissions by 2050, a 6% decrease in energy use from 2020 levels, and a jump from 16% to 77% in renewable energy use by 2050 [75]. Therefore, electricity generation will need to be tripled by 2050 from 2020 levels, with renewables accounting for 91%, up from 28% in 2020, to achieve 1.5 ◦C, as portrayed in Figure 1.
+
+1.2. Context and Background anteeing universal electricity access and providing everyone with clean cooking technologies and fuels by the year 2030. From 2000 to 2016, the population lacking electricity access decreased from 1.7 billion to approximately 1 billion. Currently, about a billion people are without electricity access, limiting their developmental potential. Despite progress in certain SDG 7 indicators, 40% of global households, or 3 billion individuals, still rely on traditional cooking methods daily. Given current trends and policies, it is estimated that, by 2030, 670 million will remain without electricity, and approximately 2. billion will lack clean cooking facilities [4].
+
+To meet the Paris Agreement’s aim of limiting temperature rises to 1.5 °C, the energy sector, responsible for two thirds of global GHG emissions, must rapidly transition from fossil fuels to zero-carbon sources by mid-century. To limit global warming to 1.5 °C, societies must transform energy consumption and production, aiming for net-zero energy sector emissions by 2050, a 6% decrease in energy use from 2020 levels, and a jump from 16% to 77% in renewable energy use by 2050 [75]. Therefore, electricity generation will need to be tripled by 2050 from 2020 levels, with renewables accounting for 91%, up from 28% in 2020, to achieve 1.5 °C, as portrayed in Figure 1.
+
+Figure 1. In the 1.5 °C scenario, power generation must increase more than threefold by 2050. Source [75]. Note: PWh = petawatt hours.
+
+While renewable energy sources are growing in power generation, their incorporation in end-use sectors like buildings, industries, and transportation remains limited. In 2015, the percentage of renewables in the total ﬁnal consumption (TFEC) saw a slight increase to 17.5%, a rise from 16.7% in 2010 [76]. In 2015, around 22.8% of global electricity production came from renewable sources, while fossil fuels and nuclear accounted for the remaining portion.
+
+The present energy eﬃciency improvement rate, at 2.2% annually, falls short of the 2.7% yearly target required globally [4]. Energy eﬃciency is gaining prominence in countries’ sustainable development strategies, with a rising number of nations adopting related targets and policies. Of the 189 countries with Indented Nationally Determined Contributions (INDCs), 147 mentioned renewable energy and 167 cited energy eﬃciency. By 2016, 137 countries had energy eﬃciency policies, and 149 set targets, with 48 and 56 countries, respectively, introducing or updating these in 2015–2016 [77]. Today, 31.5% of global energy use is mandated by eﬃciency policies, a 17% rise since 2005 [78]. Further, in October 2016, a signiﬁcant amendment to the Montreal Protocol aimed to reduce hydroﬂuorocarbons, harmful gases used in cooling systems. Philanthropic funds allocated USD 53 million to expedite developing countries’ transition to energy-eﬃcient, eco-friendly cooling, amplifying the climate beneﬁts.
+
+Figure 1. In the 1.5 ◦C scenario, power generation must increase more than threefold by 2050.
+
+Source [75]. Note: PWh = petawatt hours.
+
+While renewable energy sources are growing in power generation, their incorporation in end-use sectors like buildings, industries, and transportation remains limited. In 2015, the percentage of renewables in the total ﬁnal consumption (TFEC) saw a slight increase to 17.5%, a rise from 16.7% in 2010 [76]. In 2015, around 22.8% of global electricity production came from renewable sources, while fossil fuels and nuclear accounted for the remaining portion.
+
+The present energy efﬁciency improvement rate, at 2.2% annually, falls short of the 2.7% yearly target required globally [4]. Energy efﬁciency is gaining prominence in countries’ sustainable development strategies, with a rising number of nations adopting related targets and policies. Of the 189 countries with Indented Nationally Determined Contributions (INDCs), 147 mentioned renewable energy and 167 cited energy efﬁciency. By 2016, 137 countries had energy efﬁciency policies, and 149 set targets, with 48 and 56 countries, respectively, introducing or updating these in 2015–2016 [77]. Today, 31.5% of global energy use is mandated by efﬁciency policies, a 17% rise since 2005 [78]. Further, in October 2016, a signiﬁcant amendment to the Montreal Protocol aimed to reduce hydroﬂuorocarbons, harmful gases used in cooling systems. Philanthropic funds allocated USD 53 million to expedite developing countries’ transition to energy-efﬁcient, eco-friendly cooling, amplifying the climate beneﬁts.
+
+1.2.1. The Present Energy Landscape in Nigeria
+
+Nigeria is widely recognized for being among the nations with abundant oil and gas reserves. Speciﬁcally, Nigeria has a reputation as a signiﬁcant producer of natural gas, boasting the highest amount of proven gas reserves on the African continent and ranking ninth globally. Nigeria, being an essential player in Africa’s oil production, greatly relies on its oil sector for its economy. It is part of OPEC and is considered one of the largest oil producers in Africa, with a reserve of around 37 billion barrels of oil as per OPEC data. Studies showed that the Nigerian economy is heavily dependent on the oil and gas industry, as around 5.8% of Nigeria’s real GDP in 2019 was contributed by the oil and gas industry, which also generated 95% of the country’s foreign exchange income and 80% of its budget revenue [79,80].
+
+Nigeria is widely recognized for being among the nations with abundant oil and gas
+
+As of 2022, Nigeria boasts immense natural gas deposits with proven gas reserves of 208.62 trillion cubic feet (“tcf”)—a 1.01% increase from the previous year, alongside unproven gas reserves of 600 tcf, comprising both associated and non-associated gas, notwithstanding non-associated gas holding more of Nigeria’s gas reserves, associated gas accounts for 69.55% of the country’s total production [81]. Despite this, Nigeria is still underutilizing its abundant gas reserves. The country’s oil reserves are 36.972 billion barrels, meaning the gas reserves are 900 times higher than its oil reserves [82]. It will take nearly 50 and 75 years to fully exploit the country’s proven petroleum reserves [83]. Figure 2 shows Nigeria’s total energy supply by source.
+
+1.2.1. The Present Energy Landscape in Nigeria reserves. Speciﬁcally, Nigeria has a reputation as a signiﬁcant producer of natural gas, boasting the highest amount of proven gas reserves on the African continent and ranking ninth globally. Nigeria, being an essential player in Africa’s oil production, greatly relies on its oil sector for its economy. It is part of OPEC and is considered one of the largest oil producers in Africa, with a reserve of around 37 billion barrels of oil as per OPEC data. Studies showed that the Nigerian economy is heavily dependent on the oil and gas industry, as around 5.8% of Nigeria’s real GDP in 2019 was contributed by the oil and gas industry, which also generated 95% of the country’s foreign exchange income and 80% of its budget revenue [79,].
+
+As of 2022, Nigeria boasts immense natural gas deposits with proven gas reserves of 208.62 trillion cubic feet (“tcf”)—a 1.01% increase from the previous year, alongside unproven gas reserves of 600 tcf, comprising both associated and non-associated gas, notwithstanding non-associated gas holding more of Nigeria’s gas reserves, associated gas accounts for 69.55% of the country’s total production [81]. Despite this, Nigeria is still underutilizing its abundant gas reserves. The country’s oil reserves are 36.972 billion barrels, meaning the gas reserves are 900 times higher than its oil reserves [82]. It will take nearly 50 and 75 years to fully exploit the country’s proven petroleum reserves [83]. Figure 2 shows Nigeria’s total energy supply by source.
+
+Figure 2. Total energy supply (TES) of Nigeria from 1990 to 2020. Source [84].
+
+Although Nigeria has abundant petroleum and natural resources to meet the demand of the country, the country is still facing an acute energy crisis. The International Energy Agency states that around 140 million Nigerians, or 71% of the population, lack access to energy [4]. Only 45% of Nigeria’s population is connected to the energy grid, with the majority residing in urban areas. In Nigeria, 55.4% of the population has access to electricity, while only 15% can access clean fuel [76]. Over 80% of energy consumption comes from petroleum, leading to environmental concerns and resource depletion. Research from the Nigerian Power Sector recovery program shows that 80 percent of Nigerian business enterprises face electriﬁcation challenges resulting in USD 25 billion in annual economic losses [85]. Fundamentally, the utilization of fossil fuel as a source of energy generation has not yielded favorable results over time in Nigeria, leading to severe repercussions on the advancement and prosperity of economies as about 55 percent of the total population is still lacking access to electricity in Nigeria and this number would be less than 30 in some rural areas [86]. However, transitioning to low-carbon energy is
+
+Figure 2. Total energy supply (TES) of Nigeria from 1990 to 2020. Source [84].
+
+Although Nigeria has abundant petroleum and natural resources to meet the demand of the country, the country is still facing an acute energy crisis. The International Energy Agency states that around 140 million Nigerians, or 71% of the population, lack access to energy [4]. Only 45% of Nigeria’s population is connected to the energy grid, with the majority residing in urban areas. In Nigeria, 55.4% of the population has access to electricity, while only 15% can access clean fuel [76]. Over 80% of energy consumption comes from petroleum, leading to environmental concerns and resource depletion. Research from the Nigerian Power Sector recovery program shows that 80 percent of Nigerian business enterprises face electriﬁcation challenges resulting in USD 25 billion in annual economic losses [85]. Fundamentally, the utilization of fossil fuel as a source of energy generation has not yielded favorable results over time in Nigeria, leading to severe repercussions on the advancement and prosperity of economies as about 55 percent of the total population is still lacking access to electricity in Nigeria and this number would be less than 30 in some rural areas [86]. However, transitioning to low-carbon energy is challenged by poor management, funding constraints, misconceptions about costs, limited public awareness, ineffective strategies, lack of expertise, and a weak regulatory framework [87]. The 2021 Global Status Report on renewables indicates that Nigeria’s renewable power capacity is under 2 gigawatts, and, excluding hydropower, it stands at approximately 0.01 gigawatts per person. Numerous factors, including political, technical, socio-cultural, ﬁnancial, economic, market related, geographical, and ecological issues, hinder the adoption of renewable energy technologies. The absence of supportive policies, regulations, and clear legal procedures curtails RET development. Clear policies and regulatory measures, such as standards and codes, are crucial to attract investors and mitigate technological and regulatory risks [88].
+
+framework [87]. The 2021 Global Status Report on renewables indicates that Nigeria’s re-
+
+1.2.2. The Present Energy Landscape in Bangladesh
+
+Bangladesh has been improving in all spheres of human endeavor, including the oil and gas sector, because the sector is considered an important sector for the economy and national development [89]. The signiﬁcance of the petroleum sector cannot be underestimated, as it is crucial for achieving the country’s aspirations of becoming the 24th-largest economy by 2030 and a developed nation by 2041. The effectiveness and efﬁciency of the oil and gas sector are critical for the successful attainment of these national development goals [90,91]. The sector is expected to enhance the country’s energy security and self-sufﬁciency signiﬁcantly, contribute to its economic growth and development [51], and ensure affordable energy for all citizens. Therefore, the government’s focus on developing and improving the oil and gas sector is crucial to its broader national development agenda.
+
+Interestingly, oil speciﬁcally accounts for 16%, while natural gas accounts for 41%, equivalent to 54.60 million tons of oil—currently, the demand for petroleum products in the country is 73 million metric tons [92]. According to the data available from 2016, Bangladesh has proven oil reserves of approximately 28 million barrels, which ranks the country at the 82nd position globally. These oil reserves account for only 0.0% of the world’s total oil reserves, which stood at more than 1.5 trillion barrels during the same period. Therefore, Bangladesh heavily relies on oil imports to sustain its current consumption levels. Furthermore, the total oil reserves in Bangladesh are insufﬁcient even to meet the country’s annual oil consumption, estimated at 41,245,000 barrels in 2016 [93]. Consequently, Bangladesh’s energy security is highly dependent on imported oil, which poses signiﬁcant economic and geopolitical risks for the country [93]. Figure 3 postulates the total energy supply by source of Bangladesh.
+
+challenged by poor management, funding constraints, misconceptions about costs, limited public awareness, ineﬀective strategies, lack of expertise, and a weak regulatory newable power capacity is under 2 gigawatts, and, excluding hydropower, it stands at approximately 0.01 gigawatts per person. Numerous factors, including political, technical, socio-cultural, ﬁnancial, economic, market related, geographical, and ecological issues, hinder the adoption of renewable energy technologies. The absence of supportive policies, regulations, and clear legal procedures curtails RET development. Clear policies and regulatory measures, such as standards and codes, are crucial to attract investors and mitigate technological and regulatory risks [88].
+
+1.2.2. The Present Energy Landscape in Bangladesh Bangladesh has been improving in all spheres of human endeavor, including the oil and gas sector, because the sector is considered an important sector for the economy and national development [89]. The signiﬁcance of the petroleum sector cannot be underestimated, as it is crucial for achieving the country’s aspirations of becoming the 24th-largest economy by 2030 and a developed nation by 2041. The eﬀectiveness and eﬃciency of the oil and gas sector are critical for the successful attainment of these national development goals [90,]. The sector is expected to enhance the country’s energy security and self-suﬃciency signiﬁcantly, contribute to its economic growth and development [51], and ensure aﬀordable energy for all citizens. Therefore, the government’s focus on developing and improving the oil and gas sector is crucial to its broader national development agenda.
+
+Interestingly, oil speciﬁcally accounts for 16%, while natural gas accounts for 41%, equivalent to 54.60 million tons of oil—currently, the demand for petroleum products in the country is 73 million metric tons [92]. According to the data available from 2016, Bangladesh has proven oil reserves of approximately 28 million barrels, which ranks the country at the 82nd position globally. These oil reserves account for only 0.0% of the world’s total oil reserves, which stood at more than 1.5 trillion barrels during the same period. Therefore, Bangladesh heavily relies on oil imports to sustain its current consumption levels. Furthermore, the total oil reserves in Bangladesh are insuﬃcient even to meet the country’s annual oil consumption, estimated at 41,245,000 barrels in 2016 [93]. Consequently, Bangladesh’s energy security is highly dependent on imported oil, which poses signiﬁcant economic and geopolitical risks for the country [93]. Figure 3 postulates the total energy supply by source of Bangladesh.
+
+Figure 3. Total energy supply (TES) of Bangladesh from 1990 to 2020. Source [84].
+
+Figure 3. Total energy supply (TES) of Bangladesh from 1990 to 2020. Source [84].
+
+The government is implementing measures to introduce land-based liqueﬁed natural gas (LNG) facilities to enhance efﬁciency in Bangladesh’s oil and gas sector. To achieve this goal, the government has awarded long-term contracts to different prominent LNG traders and suppliers for the execution of this project. Implementing this project is a signiﬁcant step towards the country’s energy security and self-sufﬁciency.
+
+The government is implementing measures to introduce land-based liqueﬁed natural
+
+The country is said to have a production capacity of 4105 barrels per day [93]. Unfortunately, the government is still depending on reﬁned petroleum imported from overseas. Literature contends that, in 2021, 8% of the country’s demand for fuel was fulﬁlled from domestic sources, and the remaining 92% was imported [92]. According to the Statistics made available by Hydrocarbon Unit, Energy and Mineral Resources Division, it is reported that Bangladesh imports almost 1.3 million metric tons (MT) of crude oil and approximately 6.7 million metric tons (MT) of reﬁned petroleum products per year.
+
+In Bangladesh, like Nigeria, electricity production is heavily dependent on natural gas, oil, and coal—resources that are ﬁnite [94]. However, Bangladesh boasts over 90%electricity accessibility for its population, outpacing Nigeria considerably in this aspect. Figure 4 shows the present electricity access of both countries.
+
+gas (LNG) facilities to enhance eﬃciency in Bangladesh’s oil and gas sector. To achieve this goal, the government has awarded long-term contracts to diﬀerent prominent LNG traders and suppliers for the execution of this project. Implementing this project is a signiﬁcant step towards the country’s energy security and self-suﬃciency.
+
+The country is said to have a production capacity of 4105 barrels per day [93]. Unfortunately, the government is still depending on reﬁned petroleum imported from overseas. Literature contends that, in 2021, 8% of the country’s demand for fuel was fulﬁlled from domestic sources, and the remaining 92% was imported [92]. According to the Statistics made available by Hydrocarbon Unit, Energy and Mineral Resources Division, it is reported that Bangladesh imports almost 1.3 million metric tons (MT) of crude oil and approximately 6.7 million metric tons (MT) of reﬁned petroleum products per year.
+
+In Bangladesh, like Nigeria, electricity production is heavily dependent on natural gas, oil, and coal—resources that are ﬁnite [94]. However, Bangladesh boasts over 90%electricity accessibility for its population, outpacing Nigeria considerably in this aspect. Figure 4 shows the present electricity access of both countries.
+
+Figure 4. Access to electricity (% of population) of Bangladesh and Nigeria. Source [4].
+
+Both nations are among the 20 countries accounting for 80% of the world’s gap in access to clean cooking [76]. As of 2020, a mere 25% of the Bangladeshi population had access to clean cooking, a stark contrast to the over 90% that had electricity access [4]. In both Nigeria and Bangladesh, the urban population has greater access to clean cooking fuel compared to those in rural areas [76]. Figure 5 shows the access to clean fuels and technologies for cooking among urban populations over the period.
+
+Figure 4. Access to electricity (% of population) of Bangladesh and Nigeria. Source [4].
+
+Both nations are among the 20 countries accounting for 80% of the world’s gap in access to clean cooking [76]. As of 2020, a mere 25% of the Bangladeshi population had access to clean cooking, a stark contrast to the over 90% that had electricity access [4]. In both Nigeria and Bangladesh, the urban population has greater access to clean cooking fuel compared to those in rural areas [76]. Figure 5 shows the access to clean fuels and technologies for cooking among urban populations over the period.
+
+Consequently, the predominant cause of energy poverty in Bangladesh and Nigeria stems from the lack of access to clean cooking fuels and technologies. It is projected that the world’s total fossil fuels will be completely depleted within a few decades [95]. Additionally, these resources are becoming rapidly scarcer and more expensive. To guarantee energy security, many countries are increasingly turning to renewable energy sources to meet their electricity needs. From a geographical standpoint, Bangladesh holds a favorable position for expanding renewable energy production. Its geographic location provides several advantages conducive to thriving in sustainable renewable energy generation. However, In Bangladesh, renewable energy (RE) contributes a mere 3.24% to the national electricity production, whereas Nigeria’s renewable power capacity stands at less than 2 gigawatts [96]. Figure 6 shows the percentage of renewable energy consumption of both countries.
+
+Figure 5. Access to clean fuels and technologies for cooking, urban (% of urban population) of Bangladesh and Nigeria. Source [4].
+
+Consequently, the predominant cause of energy poverty in Bangladesh and Nigeria stems from the lack of access to clean cooking fuels and technologies. It is projected that the world’s total fossil fuels will be completely depleted within a few decades [95]. Additionally, these resources are becoming rapidly scarcer and more expensive. To guarantee energy security, many countries are increasingly turning to renewable energy sources to meet their electricity needs. From a geographical standpoint, Bangladesh holds a favorable position for expanding renewable energy production. Its geographic location provides several advantages conducive to thriving in sustainable renewable energy generation. However, In Bangladesh, renewable energy (RE) contributes a mere 3.24% to the national electricity production, whereas Nigeria’s renewable power capacity stands at less than  gigawatts [96]. Figure 6 shows the percentage of renewable energy consumption of both countries.
+
+Figure 6. Renewable energy consumption (% of total ﬁnal energy consumption) of Bangladesh and Nigeria. Source [4].
+
+Figure 5. Access to clean fuels and technologies for cooking, urban (% of urban population) of Bangladesh and Nigeria. Source [4].
+
+Figure 5. Access to clean fuels and technologies for cooking, urban (% of urban population) of Bangladesh and Nigeria. Source [4].
+
+Consequently, the predominant cause of energy poverty in Bangladesh and Nigeria stems from the lack of access to clean cooking fuels and technologies. It is projected that the world’s total fossil fuels will be completely depleted within a few decades [95]. Additionally, these resources are becoming rapidly scarcer and more expensive. To guarantee energy security, many countries are increasingly turning to renewable energy sources to meet their electricity needs. From a geographical standpoint, Bangladesh holds a favorable position for expanding renewable energy production. Its geographic location provides several advantages conducive to thriving in sustainable renewable energy generation. However, In Bangladesh, renewable energy (RE) contributes a mere 3.24% to the national electricity production, whereas Nigeria’s renewable power capacity stands at less than  gigawatts [96]. Figure 6 shows the percentage of renewable energy consumption of both countries.
+
+Figure 6. Renewable energy consumption (% of total ﬁnal energy consumption) of Bangladesh and Nigeria. Source [4].
+
+Figure 6. Renewable energy consumption (% of total ﬁnal energy consumption) of Bangladesh and Nigeria. Source [4].
+
+Both Bangladesh and Nigeria are far behind achieving sustainable energy despite government efforts to sustainably align energy supply with the goals of SDG 7 through various policies and technologies. Further, both countries are increasingly gravitating towards sustainable energy sources such as solar, wind, bio-energy, hydropower, geothermal, and marine energy. This shift is motivated by the ﬁnite reserves of petroleum-based fuels and their detrimental environmental impacts. However, not only do existing and forthcoming policies in Bangladesh and Nigeria fall short of aligning with SDG 7, but the pace toward achieving certain milestones has also decelerated. One of the prime reasons for such deceleration is that existing policy and regulatory frameworks remain predominantly centered around fossil fuels, providing inadequate public funding to support the energy transition. Across all sectors and regions, a consistent factor is the establishment of appropriate framework conditions. It is imperative that public institutions collaborate effectively and efﬁciently with the broader society to realize sustainable development goals. Strengthened policy initiatives are crucial for integrating renewables, advancing electriﬁcation, and driving decarbonization, ensuring alignment with the goals of Net Zero Emissions by 2050 and the 1.5 ◦C climate targets.
+
+2. Materials and Methods
+
+The study adopts a doctrinal legal research approach, underscored by conceptual legal analysis. Such a methodology is rooted in the meticulous examination of both primary and secondary legal sources. The primary source includes the Constitution, statutes, by laws, regulations, judicial precedents, and treaties. Primary sources in this study are, in respect of Nigeria, the Constitution of Nigeria, the Petroleum Industry Act (PIA) 2021, Nigerian Upstream Petroleum Host Communities Development Regulation 2022, Conversion and Renewal (Licenses and Leases) Regulation 2022, Petroleum Royalty Regulations 2022, Domestic Gas Delivery Obligation Regulations 2022, and associated policies. Conversely, those regarding Bangladesh are the Constitution of Bangladesh, Bangladesh Petroleum Act 1974, The Gas Act 2010, Natural Gas Safety Rules 1991, Gas Cylinder Rules from 1991, Gas Pressure Vessel Rules from 1995, and the Liqueﬁed Petroleum Gas (LPG) Rules 2004, Bangladesh Oil, Gas, and Mineral Corporation Act 2022, National Energy Policy (NEP) 2004, Income Tax Ordinance 1984, and Indigenous Natural Oil/Gas Exploration Policy. Apart from that, a few international conventions and treaties were also consulted such as the New York Convention 1992 and UNCITRAL Model Law on International Commercial Arbitration 1985 and with amendments as adopted in 2006. In addition, the secondary sources encompass journal articles, law reviews, and reports from international organizations such as the International Energy Agency (IEA), the World Bank, International Renewable Energy Agency (IREA), World Health Organization (WHO), United Nations Statistics Division (UNSD), and Renewable Energy Policy Network for the 21st Century (Ren21). Reports from international organizations are important to evaluate and assess the present energy scenario of both countries. This method aimed to ensure the reliability of the ﬁndings concerning Bangladesh and Nigeria’s oil and gas legal framework. The study also incorporated theories as a theoretical framework to guide the research.
+
+For the literature review, we evaluated studies that focus on the legal and policy framework relating to energy sustainability, its determinants concerning SDG 7, and its implications for other related objectives in Bangladesh and Nigeria. The studies selected were in English, with no restriction on the publication year or setting. As mentioned, for secondary sources we incorporated recent reports, selected gray literature, systematic reviews, case studies, cross-sectional analyses, policy reviews, and pertinent experimental studies. For the research, databases such as Scopus, Web of Science, PubMed, ScienceDirect, DOAJ, JSTOR, and Google Scholar were explored for peer-reviewed articles. Google search was employed for gray literature and to cross-reference papers under consideration. The papers and abstracts obtained through various search methods were then assessed for inclusion. Key search terms encompassed: energy sustainability, oil and gas, Bangladesh, Nigeria, legal and policy framework, renewable energy, energy efﬁciency, renewable energy technologies, socio-technical determinants, SDG 7, energy policy, and developing nations. While there is a vast body of literature on the subject, this review speciﬁcally hones in on studies pertinent to energy sustainability in alignment with SDG 7 in Bangladesh and Nigeria and the socio-technical determinants inﬂuencing the realization of SDG 7 and its associated goals.
+
+A comparative legal analysis of the legal frameworks of the petroleum industry was conducted to assess the current regulatory structures of Bangladesh and Nigeria and promote innovative and sustainable technologies in energy and the environment in alignment with sustainability goals. This approach in legal research is consistent with the ﬁeld of law and can be easily veriﬁed. Another rationale for utilizing this method was establishing the research ﬁndings’ trustworthiness. Further, comparative law is often hailed as the “analytical cornerstone of legal science” due to its meticulous approach in contrasting and analyzing legal systems or their components to discern similarities and discrepancies [97]. Such comparative study can be conducted in two levels: the macro and micro levels [98]. At the macro level, comparative law seeks to enhance the universal understanding and manifestations of law by studying patterns and contrasts [97]. Conversely, at the micro level, the objective of comparative law is to facilitate the foreignlaw research, promote law reform, and deepen comprehension of diverse legal systems. The current study employed both comparative macro and micro analyses. Comparative macro analysis helps in fostering legal reform and comprehending how alternative legal systems dovetail directly with the potential of forging new and adapting existing legal frameworks of Bangladesh and Nigeria. While micro comparative analysis would enable us to understand legal and policy frameworks in relation to the petroleum industry of both countries and their implications for facilitating the achievement of SDG 7 together with legal cultures, legal cultures refer to a “framework of intangibles within which interpretive communities operate and which have normative force for these communities. . . It occupies a middle ground between which is common to all human being (if, indeed, there be such commonality) and which is unique to each individual [99].”
+
+This type of research is crucial as many developing countries, including Nigeria and Bangladesh, lack the necessary capital and resources for oil and gas exploration and extraction. Therefore, involving investors in carrying out these activities on their behalf is vital, as suggested in the literature. Efﬁcient and effective legal frameworks for oil and gas exploration in these two countries are essential to prevent potential conﬂicts between the government and investors. The choice of Bangladesh and Nigeria emerges from a recognized literature gap. Notably, while substantial research exists on developed countries like the United States and the United Kingdom, there remains a paucity of in-depth analysis concerning these two nations. The intention is to shed light on how their respective legal frameworks can propel them towards economic development, environmental sustainability, and greater employment prospects. Moreover, this research aims to gauge the readiness of their legal structures in achieving the benchmarks set by SDG 7. Furthermore, most studies on legal frameworks, particularly comparative studies, have been conducted in advanced countries such as the United States and the United Kingdom [100–106]. Therefore, there is a need to bridge this gap by explicitly examining the legal frameworks and provisions within Nigeria and Bangladesh’s oil and gas industries to bring about economic efﬁciency and employment opportunities for both nations. Moreover, based on the current authors’ knowledge, there has been limited research on the necessity of a paradigm shift in the legal regime and policies concerning Bangladesh and Nigeria’s existing oil and gas legal framework and its contribution to achieving SDG 7. The present study could foster cross-border knowledge exchange and contribute to the objectives of SGD 7, promoting innovative and sustainable technologies and a better environment. Consequently, the comparative analysis aimed to provide an overview of the policies and institutional structures required to enhance energy efﬁciency through the utilization of low-carbon energy and to draw insights from international best practices in developing sustainable energy policies. The subsequent subheading presents the overall results and discussion of the study.
+
+3. Results
+
+This part analyses various policy documents relating to legal frameworks for oil and gas operations and activities in Nigeria and Bangladesh.
+
+3.1. Legal Frameworks of Oil and Gas in Nigeria
+
+Numerous regulations control the extraction and distribution of oil and gas in Nigeria. The fundamental legislations include the 1999 Nigerian Constitution (as amended) and the Petroleum Act. The latter entrust the Federal Government of Nigeria with possessing and supervising all petroleum resources found across the nation, regardless of their location— on land, under territorial waters, within the continental shelf, or its exclusive economic zone [107,].
+
+The Petroleum Industry Act (PIA) 2021 is one of Nigeria’s prime legislations regulating the petroleum industry. The purpose of enacting the Petroleum Industry Act is to establish a legal and regulatory framework for the Nigerian petroleum industry and to develop host communities and other relevant matters in the upstream, midstream, and downstream sectors. The said legislation harmonized all the legislations related to the petroleum industry and signiﬁcantly overhauled the sector, particularly the functions performed by regulatory entities, to eliminate unnecessary duplication [108–110]. The Nigerian Petroleum Industry has undergone a signiﬁcant transformation by enacting the Petroleum Industry Act (PIA), which has effectively repealed or amended all previously existing laws governing the sector. As a result, the PIA has emerged as the principal legislation that now controls the operations and activities of the Nigerian Petroleum Industry [83,111,]. The Petroleum Industry Act (PIA) has clariﬁed Nigeria’s petroleum industry’s ﬁscal and regulatory environment. This has led to a new wave of Foreign Direct Investment (FDI) in the industry, hoping that other industry-related issues, such as infrastructure deﬁcits and security (including crude oil theft), will be addressed [113]. However, it is essential to note that the impact of the new energy transition on new investments in fossil fuels is still uncertain.
+
+The Nigerian Minister of Petroleum (MoP) continues to exercise general supervision over the affairs and operations of the Nigerian petroleum industry under the pre-existing Petroleum Act (PA). However, Nigeria’s petroleum industry governance and institutional structure fundamentally differ from the pre-existing structure. Under the Petroleum Act (PA), the governance and administration of the Nigerian petroleum industry rest with the Nigerian Minister of Petroleum (MoP). However, the Minister had traditionally delegated certain functions to the Department of Petroleum Resources (DPR) or its predecessor agencies over the years. The DPR is a government agency within the Ministry of Petroleum, which makes it entirely dependent on and subject to the complete control of the MoP [109]. Figure 7 shows the concerned regulatory authorities responsible for regulating the petroleum industry.
+
+Sustainability 2023, 15, x FOR PEER REVIEW 12 of 31
+
+Figure 7. Regulatory authority of Nigerian petroleum industry.
+
+The PIA is arranged into ﬁve distinct Chapters (Governance and Institution, Administration, Host Communities Development, Petroleum Industry Fiscal Framework, and Miscellaneous Provisions), comprising 319 Sections and seven Schedules. Figure 8 outlines the governance framework of the Nigerian petroleum industry. The ﬁrst Chapter of the statute pertains to the governance and institution of the petroleum industry. It underscores that the Government of the Federation of Nigeria assumes the ownership and control of petroleum within Nigerian terrestrial and aquatic borders. The Petroleum Industry is spearheaded by the Minister of Petroleum Resources, endowed with the power conferred by Section 3(1)  of the PIA to formulate, oversee, and administer government policies in the petroleum domain, among other functions.
+
+Figure 7. Regulatory authority of Nigerian petroleum industry.
+
+The PIA is arranged into ﬁve distinct Chapters (Governance and Institution, Administration, Host Communities Development, Petroleum Industry Fiscal Framework, and Miscellaneous Provisions), comprising 319 Sections and seven Schedules. Figure 8 outlines the governance framework of the Nigerian petroleum industry. The ﬁrst Chapter of the statute pertains to the governance and institution of the petroleum industry. It underscores that the Government of the Federation of Nigeria assumes the ownership and control of petroleum within Nigerian terrestrial and aquatic borders. The Petroleum Industry is spearheaded by the Minister of Petroleum Resources, endowed with the power conferred by Section 3(1) of the PIA to formulate, oversee, and administer government policies in the petroleum domain, among other functions.
+
+Figure 7. Regulatory authority of Nigerian petroleum industry.
+
+The PIA is arranged into ﬁve distinct Chapters (Governance and Institution, Administration, Host Communities Development, Petroleum Industry Fiscal Framework, and Miscellaneous Provisions), comprising 319 Sections and seven Schedules. Figure 8 outlines the governance framework of the Nigerian petroleum industry. The ﬁrst Chapter of the statute pertains to the governance and institution of the petroleum industry. It underscores that the Government of the Federation of Nigeria assumes the ownership and control of petroleum within Nigerian terrestrial and aquatic borders. The Petroleum Industry is spearheaded by the Minister of Petroleum Resources, endowed with the power conferred by Section 3(1)  of the PIA to formulate, oversee, and administer government policies in the petroleum domain, among other functions.
+
+Figure 8. Governance framework of Nigerian petroleum industry.
+
+The Nigerian Upstream Petroleum Regulatory Commission (the Commission) and the Nigerian Midstream and Downstream Petroleum Authority (the Authority) are
+
+Figure 8. Governance framework of Nigerian petroleum industry.
+
+The Nigerian Upstream Petroleum Regulatory Commission (the Commission) and the Nigerian Midstream and Downstream Petroleum Authority (the Authority) are regulatory bodies established by the PIA in the petroleum industry. The Commission, a body corporate with perpetual succession as provided in Section 4 of the Act, is responsible for supervising and regulating upstream petroleum activities, including technical and commercial regulations, and enforcing compliance with relevant laws and regulations. Conversely, the Authority, in accordance with Section 29(3) of the Act, is tasked with overseeing the technical and commercial regulation of midstream and downstream petroleum operations [114].
+
+Furthermore, Section 53 of the legislation established the Nigerian National Petroleum Company Limited (NNPC Limited). Its primary function is to serve as a representative of the Nigerian National Petroleum Corporation (NNPC), responsible for supervising the management of NNPC’s assets, interests, and obligations during their phasing out period [109]. Section 65 of the Petroleum Industry Act establishes incorporated joint companies, including NNPC Limited. NNPC Limited must operate commercially and maintain proﬁtability without relying on government funding, as stipulated in their memorandum and articles of association. Additionally, the company is obliged to distribute proﬁts to its shareholders and retain 20% of its earnings for reinvestment, aligning with Section 53(7) of the Companies and Allied Matters Act, which applies to all incorporated entities.
+
+Chapter 2 of the PIA aims to manage and improve the exploration and extraction of petroleum resources in Nigeria to beneﬁt its people while promoting efﬁcient growth of the industry. Section 67 of the Act stipulates the guidelines for managing and administering petroleum resources in a manner that upholds principles of sustainable development, transparency, and good governance within Nigeria.
+
+As per Section 68 of the Act, data and analyses related to upstream petroleum activities are the property of the Government and overseen by the Nigerian Upstream Petroleum Regulatory Commission, which is in line with International best practices. All the data related to upstream rest with the Commission per the National Data Repository Regulations, 2020 [114]. If petroleum is discovered in a frontier basin, the Minister, per the Commis sioner’s recommendation, has the authority to designate some or all of the basin as a general onshore area. Consequently, following the reclassiﬁcation, the ﬁscal terms that apply to onshore operations will be used for new licenses and leases within the basin. However, this rule does not apply to existing licenses and leases at the moment of reclassiﬁcation [83].
+
+Only companies legally established under the Companies and Allied Matters Act and situated in Nigeria are qualiﬁed to obtain a lease or license. Section 70 of the Act modiﬁes the names of current permits and leases pertaining to upstream petroleum operations and substitutes them with new ones, for instance, petroleum exploration licenses, petroleum prospecting licenses, and petroleum mining leases. The licensing round guidelines provide investors with the base terms essential for making investment and ﬁnancial decisions. These terms include the acreage, term, details of guarantees to be provided, minimum work obligations, relinquishment, abandonment, dispute resolution, regulatory obligations, and ﬁscal terms of the license/lease ahead of any grant of such license. In accordance with Section 111, the Nigerian Midstream and Downstream Petroleum Authority is vested with the authority to approve, renew, modify, or extend individual licenses or permits.
+
+Nevertheless, concerning the establishment of reﬁneries, the Ministry shall only issue licenses based upon the advice furnished by the Authority. The Authority is bound by the Act to create regulations and guidelines regarding issuing and extending licenses for midstream and downstream activities involving petroleum. The issuance of petroleum licenses/leases marks a crucial milestone for Nigeria in its quest for a diversiﬁed economy anchored on crude oil and gas. Although the impact of this endeavor may not be readily discernible, its ramiﬁcations are expected to manifest progressively in the foreseeable future.
+
+Furthermore, another important provision introduced by the PIA is the Petroleum Host Community Development (PHCD). The communities hosting petroleum-related activities play a vital role in guaranteeing the triumph of the petroleum industry. Therefore, compared to other communities, they are entitled to a favored position in obtaining direct social and economic advantages from these operations within their respective localities [115]. Section 234 of the PIA stipulates the promotion of sustainable prosperity among host communities, furnishing them directly with social and economic beneﬁts from petroleum operations and establishing a framework for supporting their development. Section 235 of the Act also permits the establishment of host communities development trusts (HCDT), which the settler must form to beneﬁt its responsible host communities within a speciﬁed timeframe. Sections 240 and 244 of the Act delineate the sources and allocation of the host communities’ development trust, which is to be fairly distributed by the Board of Trustees among the host communities, employing a matrix provided by the settler [116]. It is crucial for the government and regulatory bodies to pay close attention to the deployment of HCDTs in the Niger Delta and other oil-producing regions, as their successful implementation is essential in ensuring peace and optimizing oil production output. The increase in oil production volumes, mainly when oil prices are rising, can help increase government revenue, allowing for the funding of vital infrastructure projects and minimizing the requirement for additional borrowing [117].
+
+The PIA has introduced a new ﬁscal framework for the existing petroleum industry, for instance,
+
+• The separation of upstream, midstream, and downstream assets into distinct companies for taxation purposes.
+
+• A reduction in income tax and royalty rates can be observed, contingent on the level of production achieved.
+
+• There is a restriction on the deductibility of expenses for tax purposes, which limits the amount to a maximum of 35% of gross revenues that can be claimed.
+
+• Interest, litigation, arbitration, and bad debt expenses are not eligible for tax deductions.
+
+PIA has also incorporated a royalty system based on pricing for crude oil collection and condensates from all contracted regions. The royalty will come into effect when the price per barrel surpasses USD 50 and will be deposited into the Nigerian Sovereign Wealth Fund. Further, PIA has implemented a dual-level ﬁscal system for companies engaged in upstream petroleum activities, speciﬁcally Hydrocarbon Tax (HT) and Companies’ Income Tax (CIT). HT generally applies to proﬁts accrued from the crude oil, ﬁeld condensates, and liquid NGLs produced from associated gas (AG) as long as the underlying ﬁelds are situated in onshore or shallow water acreages. Notably, proﬁts generated from the frontier and deep offshore acreages are exempted from HT. In contrast, CIT is levied on all proﬁts, irrespective of whether they are under the purview of HT or not. Additionally, midstream and downstream operations’ proﬁts solely attract CIT while being exempt from HT [118].
+
+The Constitution of the Federal Republic of Nigeria, 1999 is an essential basis for the operation, ownership, and control of oil, gas, and other vital mineral resources. Article 44(3) of the Constitution of the Federal Republic of Nigeria, 1999 (as amended), postulates that oil and gas ownership, control, and management are exclusively for the federal government’s authority. This position in the constitutional basis of the country strongly posits that the government has the right to oil and gas on behalf of the entire citizens of the country for the advantages and overall development under the provision of the legal framework. Nonetheless, the current scenario of lack of good governance and corruption affects the extent by which the country has been able to judiciously use the revenue from oil and gas for the beneﬁt of the citizens and overall development of the country [87,117,] when compared with what is obtainable elsewhere like Abu Dhabi, Saudi Arabia, United Arab Emirate, etc.
+
+Apart from the Constitution and PIA, other legislations directly impact, govern, and regulate the oil and gas industry. For example, the Petroleum Proﬁt Tax Act outlines the framework for obtaining revenue from companies involved in these sectors through royalties, taxes, and signature bounces. The Federal Inland Revenue Service (FIRS) Establishment Act of 2007 empowers FIRS to gather payments in various forms, including but not limited to taxes, royalties, rents, penalties for gas ﬂaring, and depot fees. This Act allows FIRS to collect license fees such as oil mining and prospecting, signature bonuses, and other charges. The Education Tax Act imposes 2 percent assessable proﬁts on oil and gas companies for developing the Nigerian education sector. The Niger Delta Development Commission (Establishment) Act obligates oil and gas companies to pay 3 percent of their annual budget to foster the advancement of the Niger Delta region where oil and gas are exploited.
+
+The National Oil Spill Detection and Response Agency (Establishment) Act establishes the National Oil Spill Detection and Response Agency (NOSDRA) responsible for coordinating and implementing the National Oil Spill Contingency Plan. The Environmental Impact Assessment (EIA) Act outlines the framework for evaluating the potential impact of oil and gas exploration on the environment. The Nigerian Extractive Industries Transparency Initiative Act 2007 ensures transparency and accountability in reporting and disclosing revenue due to or paid to the Federal Government by the exiting oil and gas companies. The Nigerian Oil and Gas Industry Content Development Act 2010 provides the framework to stimulate the participation of Nigerian nationals in the oil and gas sector by delineating the essential conditions for utilizing local resources in the industry [79].
+
+Apart from this legislation, the Commission and the authority are regularly issuing various regulations and guidelines, i.e., Nigerian Upstream Petroleum Host Communities Development Regulation 2022, Conversion and Renewal (Licenses and Leases) Regulation 2022, Petroleum Royalty Regulations 2022, Domestic Gas Delivery Obligation Regulations 2022, to amplify the PIA spell out details relating to implementation. Nigeria has adopted close to 20 policies to promote energy sustainability. Notable among them are the Nationally Determined Contribution (NDC) to the Paris Agreement 2021, the Nigerian Economic Sustainability Plan 2021, Nigeria’s National Action Plan to Reduce Short-lived Climate Pollutants 2019, the Flare Gas (Prevention of Waste and Pollution) Regulation 2018, the National Gas Policy 2017, and the National Petroleum Policy 2017, among others [76]. However, It is worth noting that the implementation of these policies has not been particularly signiﬁcant.
+
+The PIA has believed to have a signiﬁcant impact on the Nigerian petroleum industry by establishing a framework that is more conducive to the sustainable growth of this sector. But there is still doubt that the nascent legislation would promote the objectives of SDG  because the present PIA has made no mention of energy sustainability or renewable energy, or energy technologies. Although Nigeria is one of the petroleum countries in Africa, it is still struggling to meet its country’s demand by providing affordable, reliable, sustainable, and modern energy for all citizens. Therefore, it is paramount for the government to give equal attention to renewable and sustainable energy and the petroleum industry that empowers people to have affordable energy access and buy low-cost energy technologies as mandated by SDG 7.
+
+3.2. Legal Frameworks of Oil and Gas in Bangladesh
+
+Bangladesh has established a regulatory framework to govern the exploration and production of oil and gas. The framework includes provisions for technical expertise and strategic planning for exploration, which is essential given the limited knowledge and capital available to extract these resources. The regulatory framework ensures that exploration and production activities are conducted safely and sustainably while promoting sector investment. However, the lack of technical knowledge and ﬁnancial resources poses a signiﬁcant challenge to developing and extracting oil and gas in Bangladesh [90]. The legal framework governing oil and gas exploration and production in Bangladesh allows for partnerships between the government and international oil companies, particularly in offshore areas, to facilitate sufﬁcient exploration and production. As per the ﬁnancial year of 2018–2019, the legal provisions require local production companies to contribute 39.12%towards the total oil and gas production. However, the remaining 60.88% is designated for international oil companies (IOCs). Notably, Chevron, an IOC, has a signiﬁcant role in producing over 60% of the country’s natural gas and 80% of its condensates. These ﬁgures highlight the substantial contribution of IOCs towards the overall oil and gas production in Bangladesh [120].
+
+Primarily, the legal framework of the petroleum industry is laid down by the Constitution of Bangladesh. Article 143 of the Constitution stipulates that all minerals underlying any land or ocean within the territory of Bangladesh shall vest in the State. Therefore, all petroleum resources explored and produced by national or international companies will belong to the country [121]. The ﬁrst noteworthy legislation concerning the discovery of oil and gas is the Bangladesh Petroleum Act 1974 (BPA 1974). According to this Act, the government holds exclusive authority over the exploration, exploitation, and production of oil, gas, and petroleum within the country’s territorial jurisdiction or economic zone. Petroleum is deﬁned under the Act as any natural hydrocarbon or a mixture of hydrocarbons in a gaseous, liquid, or solid state containing one or more hydrogen sulﬁde, nitrogen, helium, and carbon dioxide.
+
+The BPA (1974) permits the government to enter into contracts or agreements for petroleum exploration with local or foreign investors. In other words, no individual or entity can undertake petroleum exploration and production activities without a contractual agreement or license approval, typically established through a production sharing contract (PSC), the governing mechanism allowing operators to conduct exploration and production activities in Bangladesh. The Onshore Model PSC 2019 and Offshore Model PSC 2019, which have received government approval, serve as sound references for potential investors. Although certain aspects of the PSCs, such as proﬁt-sharing arrangements, will require negotiations with the government, the majority of the terms and conditions outlined in the models, as mentioned earlier, will remain consistent in any corresponding PSCs agreed upon with the selected operator [122]. The BPA (1974) highlights the duties and obligations of contractual parties involved in oil and gas exploration activities, and violations of the provisions contained in the Act may result in penalties. It is important to note that Petrobangla, representing the government’s interests, typically engages in discussions with various international oil companies (IOCs) regarding production-sharing contracts (PSCs).
+
+Therefore, compliance with the BPA (1974) provisions is of utmost importance for all parties involved in oil and gas exploration activities in Bangladesh.
+
+In line with the legislative framework of the energy sector in Bangladesh, the Petroleum Act (2016) is another notable legislation that regulates the importation, transportation, storage, production, reﬁning, processing, marketing, and distribution of petroleum. The Act emphasizes the need for obtaining a license before engaging in any investment or business activities in the oil and gas sector, particularly importation, transportation, and distribution. Any violation of the provisions contained in the Act is punishable by the government. To effectively enforce the Petroleum Act (2016), the Ministry of Power, Energy and Mineral Resources (MPEMR) introduced the Petroleum Rules (2018), which outline comprehensive guidelines for the application procedures and requirements for obtaining licenses as stipulated in the Petroleum Act (2016). The guidelines cover various methods for the importation of petroleum, as well as approval procedures for the establishment of reﬁneries and petrochemical plants [116].
+
+In 2019, the Ministry of Power, Energy, and Mineral Resources (MPEMR) in Bangladesh launched the Indigenous Natural Oil/Gas Exploration Policy to address the country’s over-dependence on imported oil and gas. The policy also aims to integrate modern technological facilities for exploration purposes. As highlighted in the policy, state-owned oil and gas companies should be made more efﬁcient and effective. Bangladesh Petroleum Exploration Company Limited (BAPEX), Bangladesh Gas Fields Company Limited (BGFCL), and Sylhet Gas Fields Limited (SGFL) are some of the indigenous oil companies tasked with implementing standard procedures for oil and gas operations [123].
+
+The Gas Act (2010) explicitly regulates the transmission, distribution, marketing, supply, and storage of natural gas and liquid hydrocarbons within Bangladesh’s territorial jurisdiction and economic zones. The primary objective of the Act is to ensure the proper utilization and regulation of different mineral substances. It is important to note that the Gas Act (2010) does not cover the exploration and production of natural gas and other resources, as the Petroleum Act comprehensively governs these aspects. Additional legislation relevant to Bangladesh’s gas sector comprises the Natural Gas Safety Rules 1991, Gas Cylinder Rules from 1991, Gas Pressure Vessel Rules from 1995, and the Liqueﬁed Petroleum Gas (LPG) Rules 2004.
+
+Apart from that, the government recently re-enacted the Bangladesh Oil, Gas, and Mineral Corporation Act 2022, replacing the Bangladesh Oil, Gas, and Mineral Corporation Ordinance 1985. The corporation will be called Petrobangla and the responsible authority to carry out the purposes of the Act. Petrobangla will be incorporated as a legal body capable of maintaining perpetual succession, possessing a common seal, and with authority to acquire, own, and sell movable and immovable property. It will also be able to initiate legal proceedings and defend itself under its registered name. Petrobangla plays a signiﬁcant role as Bangladesh’s main regulatory body for upstream oil and gas. Petrobangla operates under the authority of the Ministry of Power, Energy and Mineral Resources (MPEMR) and performs various functions, including researching oil, gas, and mineral resources, as well as exploration and development. It is also responsible for representing the government in production-sharing contracts (PSC) with local or foreign oil companies. Additionally, Petrobangla is mandated to conduct geological and geophysical surveys on the exploration and development of oil, gas, and mineral resources [124].
+
+The energy transmission system is a critical component of the economic development of Bangladesh’s oil and gas sector. To this end, the government introduced the National Energy Policy (NEP) in 2004, which seeks to facilitate adequate exploration, distribution, and production using various energy sources to meet the growing domestic energy demands and promote rapid development. The NEP (2004) encourages foreign and local investors to participate in the country’s petroleum exploration [123]. Furthermore, the legal framework governing the sector highlights the importance of production-sharing contracts (PSCs) in offshore areas. It provides exemptions for duties on machinery, equipment, and consumables used in petroleum operations during exploration, development, and production. Tax under the PSCs terms is also exempted. The Speedy Supply of Power and Energy (Speciﬁcally Provision) Act 2010 was enacted to ensure uninterrupted power supply and energy and to facilitate increased production, transmission, transportation, and marketing of power and energy in the sector [92].
+
+The New York Convention of 1992 holds signiﬁcant importance in international arbitration, and Bangladesh is among the signatories to the Convention. In order to demonstrate its commitment, the country formulated the Arbitration Act of 2001, which incorporates two crucial elements—The New York Convention and the UNCITRAL Model Law on International Commercial Arbitration. Bangladesh’s commitment to the Convention and International Arbitration is demonstrated by its ratiﬁcation for the purpose of Paciﬁc Settlement of International Disputes. The country is also considering the Convention on the Settlement of Investment Disputes between States and Nationals of other States. To promote efﬁciency in the oil and gas sector, experts have advised the government to sign the Singapore Convention on Mediation as it will encourage foreign direct investment and foster amicable approaches for the reconciliation of commercial disputes between the State and the investor.
+
+In 1984, the Income Tax Ordinance was introduced in Bangladesh, enabling the government to enter into treaties with other countries to avoid double taxation. As a result, Bangladesh has signed several treaties relating to double taxation avoidance with many countries, including China, Japan, the United Arab Emirates, the United Kingdom, the United States, Saudi Arabia, Singapore, and others.
+
+4. Discussion
+
+Oil and gas supplies have a crucial role in the energy market; the petroleum and gas industry’s technology, including intelligent boiling systems, smart oil and gas ﬁelds, and automated maritime platforms, has evolved rapidly for years. The oil and gas sector is increasingly progressing towards intellectualization, digitization, and automation in the management mode. This model has low performance, high cost, long-term, and high-risk characteristics [125]. Over the course of its tumultuous history, the oil and gas industry has undergone signiﬁcant transformations driven by factors such as technological advancements, globalization, and changing demographics. In recent years, the industry has faced numerous challenges, including a sharp downturn in the aftermath of the global economic and ﬁnancial crisis, a collapse in demand caused by the COVID-19 pandemic, and increased supply volatility and prices following the Russian Federation’s aggression against Ukraine. Similarly, it is important to mention that variations in energy policy, socioeconomic development, socio-political condition, and environmental consideration would undoubtedly inﬂuence the exploration, extraction, and consumption of natural resources in Bangladesh and Nigeria.
+
+It is apparent from the discussion before that Nigeria’s and Bangladesh’s economies heavily depend on oil and gas. The majority of Bangladesh’s primary energy demand is derived from its limited natural gas reserves [126]. Around two thirds, or approximately 65%, of the overall electricity production relies on natural gas, as cited in sources [127,]. The Statistical Review of World Energy predicts that Bangladesh’s remaining natural gas reserves, estimated at 7.25 trillion cubic feet (Tcf), will be depleted within the next ten years [129]. Similarly, petroleum accounts for over 78% of total energy consumption [130].
+
+Further, the majority of electricity generation in Nigeria comes from gas and hydro, which have proven insufﬁcient to meet the required demand of the country. Around 77% of Nigeria’s electricity is produced from natural gas [131]. Therefore, it is apparent that both countries’ primary energy consumption relies heavily on petroleum. Utilizing a diversiﬁcation strategy for ensuring energy security takes into consideration a greater quantity of appropriate primary energy sources. Broadening the energy spectrum by integrating diverse, sustainable, low-carbon alternatives stimulates economic advancement and safeguards the environment [132].
+
+Therefore, both countries must develop a conducive energy policy framework to excel in their economy while protecting natural resources. The pursuit and ability to manage energy resources have played a vital role in geopolitical affairs and global wars and conﬂicts and remain signiﬁcant to this day. In addition, the worldwide oil and gas industry shares common features to the extent that signiﬁcant operators, sub-contractors, and others within the value chain operate with similar equipment and similar exploration, drilling, and production procedures that are subject to similar industrial standards and documentation created by a network of expert actors and an international scientiﬁc and technical community [100,]. Consequently, Bangladesh and Nigeria have consistently strived to protect and utilize their natural resources for economic beneﬁts while fulﬁlling the present energy demand.
+
+The legal basis for oil and gas exploration, development, and production of both Bangladesh and Nigeria is established in the Constitution. The constitution of both countries explicitly speciﬁed that the republic owns and manages petroleum resources, and the government, on behalf of the people, will manage the said resources. Although the Constitution provides many provisions relating to natural resources, the Constitution does not give a detailed governance mechanism for operating the industry. Domestic laws and regulations contain the details of the administrative, governance, and ﬁscal structure for operating the petroleum industry. The legal and regulatory framework governing the petroleum industry is primarily deﬁned by domestic laws and regulations, which hold a central position in this context.
+
+Any policy related to economic, political, and societal goals will bring community goods [134]. Nigeria has recently passed the Petroleum Industry Act (PIA) 2021 in considering the policy objective. The PIA is believed to be the exemplary model for effective natural resource management by outlining the distinct and well-deﬁned roles of the different subsectors within the industry. Additionally, the Act emphasizes the need for a proﬁt-driven national petroleum company, transparent and accountable administration of the country’s petroleum resources, the socioeconomic upliftment of host communities, environmental restoration, and a favorable business environment for the successful operation of oil and gas activities in Nigeria [79,83,112,114,]. The assertion of the gold standard of the present PIA is not entirely unrealistic or baseless because the Act is nearly 20 years of effort to reform the Nigerian Petroleum industry to create a more conducive environment for the industry. On the other hand, unlike Nigeria, Bangladesh has several legislations that regulate the petroleum industry. However, the Bangladesh Petroleum Act 1974 and Petroleum Act 2016 are the prime legislation regulating the petroleum sector.
+
+It is apparent from the above discussion that the PIA 2021 of Nigeria is more comprehensive compared to Bangladesh’s legislation relating to the petroleum industry. The PIA 2021 of Nigeria addresses signiﬁcant steps toward reform of the NNPC governance structure to make it more effective in managing upstream, midstream, and downstream operations. The PIA is made two separate institutions upstream, midstream, and downstream, the Nigerian Upstream Petroleum Regulatory Commission (the Commission) and the Nigerian Midstream and Downstream Petroleum Authority (the Authority) [117]. On the other hand, Petrobangla is the only authority in Bangladesh responsible for managing the upstream, midstream, and downstream operations. In addition, the provisions relating to ﬁscal infrastructure, environmental management, and development of host communities in the PIA of Nigeria are more comprehensive and progressive than the present regulatory framework of Bangladesh. For example, BPA 1974 does not adequately address the environmental issues in exploration. The said Act merely mentions that the person engaged in any petroleum operation shall consider the adverse impact on ecology and the environment. Furthermore, it is noteworthy that the Act does not establish any explicit liability for environmental harm resulting from the negligent actions of mining companies.
+
+It is important to understand that the exploration, development, and production of oil and gas have the potential to generate adverse socioeconomic and cultural effects, which may include alterations to land-use patterns, violations of human rights, and harm to cultural heritage and biodiversity [136,]. Indigenous communities residing in remote areas with distinct lifestyles and values are particularly vulnerable to the impacts of petroleum exploration compared to other communities. The operations may result in the displacement of local inhabitants from their traditional lands, the destruction of their cultural foundation, and environmental pollution of their habitat. While some of these negative consequences are inevitable outcomes of the mining process, others may be attributed to unsustainable practices and negligence of operating companies towards the local communities [138]. Therefore, it is crucial to address environmental and social issues. However, Bangladesh’s Environmental Conservation Act 1995 provides provisions for the environmental impact assessment of all mining projects, but it fails to address the social impact.
+
+In contrast to the Nigerian legal framework, the Bangladeshi legal system has yet to effectively address host communities’ development in the context of natural resource development. The involvement of the local community in the exploration and production of gas and oil are crucial. As such action can signiﬁcantly affect local people’s traditional way of life, it is essential to incorporate them into the project development and implementation to avoid any adverse impacts and mitigate public outrage towards the project. Therefore, ensuring public participation in such development projects can effectively address the concerns of the local communities and facilitate a sustainable and inclusive approach to petroleum exploration [116,]. Consequently, it is no surprise that the PIA of Nigeria has emphasized the local community’s participation through several provisions. Apart from the petroleum law, other laws and regulations are in operation that facilitate petroleum operations both in Nigeria and Bangladesh. Petroleum law and other related laws and regulations should be coherent with each other and with international laws, norms, and customary rules prevailing in the country for the smooth operation of the petroleum industry.
+
+The question is whether Bangladesh and Nigeria’s present oil and gas legal framework is conducive to attaining SDG 7. An integrated and well-articulated policy framework is imperative to achieve energy transition and sustainable development [128,139–142]. The current regulatory frameworks of Bangladesh and Nigeria for sustainable clean energy are inadequate, lacking the necessary strength. Additionally, there is limited coordination among governments, regulatory agencies, and industry stakeholders when establishing and enforcing sustainability standards. This gap extends beyond industrial emissions and encompasses areas such as green public procurement.
+
+Furthermore, insufﬁcient infrastructure, ﬁnancing, knowledge, and information pertaining to clean energy in industrial activities hinder research, development, and deployment in these areas. As the global average temperature has already surpassed 1.2 degrees Celsius above pre-industrial levels, the urgency to transition to sustainable energy systems becomes paramount [143]. Failing to make this transition poses severe risks to both human wellbeing and economies, with consequences that may persist for decades. It is imperative that we accelerate the pace of implementation signiﬁcantly, aiming to build a resilient and sustainable world.
+
+Currently, global attempts to combat climate change may heavily rely on the usage of resources and the release of emissions from industrialized and urbanized nations located far from the leading edge of energy consumption and have less strict environmental policies [144,]. Encouraging efﬁcient resource usage and developing environmentally friendly products are crucial in addressing concerns related to the environment and limited resources. The countries need to devise an innovative policy and prioritize their policy strategies. Developing countries like Bangladesh and Nigeria must utilize advanced technology to improve energy efﬁciency and accelerate the transition [118,146,]. As a party to the Paris Agreement, Bangladesh and Nigeria must reduce their greenhouse gas emissions to limit the global temperature increase. The global impact of the Paris Agreement on oil reﬁneries is substantial, as it plays a crucial role in reducing CO2 emissions through the implementation of stricter policies and emission caps. Since oil reﬁneries make a signiﬁcant contribution to CO2 emissions, it is imperative for all oil-exporting nations to adhere to these regulations. To align with the Kyoto Protocol and the Paris Agreement, Bangladesh and Nigeria must proactively adopt environmental policies to mitigate the environmental impact of their oil sector activities and implement effective emission control strategies to foster a more environmentally friendly oil industry [148].
+
+Although Bangladesh and Nigeria do not have sufﬁcient capacities like developed nations to combat many challenges brought by climate change, both countries could contribute to such causes by reducing their dependency on fossil fuels to minimize the emission of harmful greenhouse gases, which signiﬁcantly contribute to global warming and climate change. It would not be easy to reduce the usage of fossil fuels in Nigeria and Bangladesh, considering the heavy use and economic dependency on such fossil fuels. Figures 9 and 10 give a glimpse of both countries’ energy consumption by sector.
+
+Sustainability 2023, 15, x FOR PEER REVIEW 21 of 31
+
+Figure 9. Electricity consumption by sector, Bangladesh. Source [84].
+
+Figure 10. Electricity consumption by sector, Nigeria. Source [84].
+
+According to the Sustainable Development Report 2020, Bangladesh is making moderate progress in achieving SDG 7 but insuﬃciently attaining the goal. However, Nigeria’s progress in the same area appears to stagnate or increase at less than 50% of the required rate [149]. Furthermore, it is noteworthy that Bangladesh has demonstrated remarkable progress in implementing the SDG. In the SDG Index and Dashboards Report, Bangladesh ranked 101 out of 163 countries, reﬂecting its commitment and advancements towards the SDGs. Conversely, Nigeria ranked 146, indicating the need for more signiﬁcant eﬀorts and improvements in the country’s SDGs implementation [149]. Although Bangladesh has made considerable progress in implementing SDG 7 compared to Nigeria, both countries still need to take substantial initiatives to realize the SDG 7 goal. Table 1 shows a compar-Figure 9. Electricity consumption by sector, Bangladesh. Source [84].
+
+Sustainability 2023, 15, x FOR PEER REVIEW 21 of 31
+
+Figure 9. Electricity consumption by sector, Bangladesh. Source [84].
+
+Figure 10. Electricity consumption by sector, Nigeria. Source [84].
+
+According to the Sustainable Development Report 2020, Bangladesh is making moderate progress in achieving SDG 7 but insuﬃciently attaining the goal. However, Nigeria’s progress in the same area appears to stagnate or increase at less than 50% of the required rate [149]. Furthermore, it is noteworthy that Bangladesh has demonstrated remarkable progress in implementing the SDG. In the SDG Index and Dashboards Report, Bangladesh ranked 101 out of 163 countries, reﬂecting its commitment and advancements towards the SDGs. Conversely, Nigeria ranked 146, indicating the need for more signiﬁcant eﬀorts and improvements in the country’s SDGs implementation [149]. Although Bangladesh has made considerable progress in implementing SDG 7 compared to Nigeria, both countries still need to take substantial initiatives to realize the SDG 7 goal. Table 1 shows a compar-Figure 10. Electricity consumption by sector, Nigeria. Source [84].
+
+According to the Sustainable Development Report 2020, Bangladesh is making moderate progress in achieving SDG 7 but insufﬁciently attaining the goal. However, Nigeria’s progress in the same area appears to stagnate or increase at less than 50% of the required rate [149]. Furthermore, it is noteworthy that Bangladesh has demonstrated remarkable progress in implementing the SDG. In the SDG Index and Dashboards Report, Bangladesh ranked 101 out of 163 countries, reﬂecting its commitment and advancements towards the SDGs. Conversely, Nigeria ranked 146, indicating the need for more signiﬁcant efforts and improvements in the country’s SDGs implementation [149]. Although Bangladesh has made considerable progress in implementing SDG 7 compared to Nigeria, both countries still need to take substantial initiatives to realize the SDG 7 goal. Table 1 shows a comparative overview of both countries’ socioeconomic situation and the present energy regulatory landscape.
+
+Table 1. Overview of socioeconomic and energy sustainability situation in Bangladesh and Nigeria.
+
+Indicator Bangladesh Nigeria Population (2021)
+
+170.2 million
+
+215.9 million GDP (2021) USD 1.1 Trillion USD 1.2 Trillion GDP per capita (2021) USD 6494 USD 5408 Human Development Index (2019)
+
+0.632 (medium)
+
+0.534 (low)
+
+Ease of Doing Business Rank (2020) Corruption Perceptions Index (2020) SDG Index Ranking
+
+SDG 7 Indicator
+
+Population with Electricity
+
+Population with access to clean fuels and technology for cooking CO2 emissions from fuel combustion per total electricity output
+
+Renewable energy share in total ﬁnal energy consumption
+
+Energy Mix
+
+Energy Policy
+
+Grid Access
+
+Regulatory Authority
+
+168 131
+
+Table 1. Cont.
+
+Indicator Bangladesh Nigeria
+
+Legislation
+
+Bangladesh Petroleum Act
+
+1974, The Gas Act 2010, Natural Gas Safety Rules 1991, Gas Cylinder Rules from 1991,
+
+Gas Pressure Vessel Rules from 1995, and the Liqueﬁed Petroleum Gas (LPG) Rules
+
+2004, Bangladesh Oil, Gas, and Mineral Corporation Act 2022, National Energy Policy (NEP) 2004 are some of major legislations
+
+The Petroleum Industry Act
+
+(PIA) 2021, Nigerian Upstream Petroleum Host Communities Development Regulation 2022, Conversion and Renewal (Licenses and Leases) Regulation 2022,
+
+Petroleum Royalty Regulations 2022, Domestic
+
+Gas Delivery Obligation Regulations 2022 are some of the key legislations
+
+Challenges
+
+Energy security, grid reliability, and dependence on fossil fuels are key challenges
+
+Power sector corruption, inadequate infrastructure, and energy theft are major hurdles
+
+The policymakers must understand that sustainability revolves around delivering clean and efﬁcient energy services while minimizing environmental harm. It encompasses utilizing and advancing renewable energy resources and raising concerns about their availability, distribution, and appropriateness [150–152]. Furthermore, the challenges of expanding energy access to all individuals, including those residing in remote areas, remain unattainable given the existing socioeconomic and settlement conditions. Off-grid energy solutions are unable to provide a viable and cost-effective resolution to this issue. Therefore, to accomplish sustainable development goals, it is imperative to understand the connection between energy access and socioeconomic justice, which is marked by households’ economic and social autonomy. Improving access to a modern and sustainable energy supply system is an indispensable component of sustainable development agendas rather than an optional one [9,42].
+
+While raising consumer-level awareness and promoting behavior changes can help mitigate the impacts of certain issues under favorable conditions, this approach should be supported by concrete policies and regulations from the industry, commerce, and government. Such initiatives are necessary to eliminate structural, economic, and social impediments that hinder the advancement and promotion of more accessible alternatives. Thus, a comprehensive approach involving multiple stakeholders and addressing underlying factors is crucial for achieving sustainable solutions [153]. Although Nigeria and Bangladesh have made signiﬁcant progress in the energy transition, the countries still lag behind the global averages in terms of improvement in energy and greenhouse gas emissions. As developing countries with limited resources, making an outright energy transition and achieving energy efﬁciency is daunting. It is crucial to adopt energy management strategies considering all possible demand- and supply-side options when making energy supply–demand policies and investment decisions. These strategies should align with global sustainability objectives, as they are essential for achieving a sustainable energy future.
+
+Establishing a foundation for sustainable energy that aligns with environmental sustainability can be achieved by integrating energy efﬁciency and renewable penetration. This can be facilitated by implementing effective policies and programs. Countries worldwide are moving towards sustainable energy sources such as solar power, wind power, bio-energy, hydropower, geothermal, and ocean energy to guarantee energy security due to the ﬁnite reserve of fossil fuels and their negative environmental impact [154]. A fundamental aspect of any sustainable energy strategy revolves around envisioning improvements in providing and utilizing energy, intending to contribute to sustainable development. Both Nigeria and Bangladesh have the depletion of conventional energy resources, signiﬁcantly impacting their economic growth and development. Although Nigeria recently enacted PIA to accelerate its petroleum industry, the legislation fails to address energy transition and diversiﬁcation adequately. Similarly, Bangladesh has also failed to capitalize on energy transition despite its recent energy crisis. Therefore, it is apparent that both countries still have to develop, amend, and integrate efﬁcient policies into the present regulatory framework to accelerate the achievement of SDG 7.
+
+5. Summary and Conclusions
+
+Both Bangladesh and Nigeria, despite their distinct trajectories, are intricately tied in their shared challenge of achieving energy sustainability within the labyrinthine petroleum industry. They have enshrined regulatory frameworks, a reﬂection of their commitment to fostering investor conﬁdence, thereby driving investments in their respective petroleum sectors. However, both nations’ oil and gas sectors have been stymied by challenges like low investment, high funding costs, operational uncertainties, and transparency deﬁcits. Despite these hindrances, both have established decent energy infrastructures, albeit with a signiﬁcant reliance on fossil fuels. Their shared challenge now is achieving energy efﬁciency and a progressive energy transition amidst their dwindling natural reserves.
+
+While Nigeria’s Petroleum Industry Act (PIA) seeks to overhaul its oil and gas sector, emphasizing ﬁscal regimes in light of potential FDI losses due to uncertainties, Bangladesh boasts a robust energy policy framework. Conversely, in Bangladesh, even with an abundance of energy policies established, the government seems to be lagging in realizing its targeted outcomes, particularly in align with SDG 7. It is worth noting that while Nigeria and Bangladesh have adopted 20 and 10 energy-related policies, respectively, there is a discernible lack of sincere and substantial efforts to put these policies into action.
+
+In addition, both nations grapple with the practical implementation of energy efﬁciency and transition, even as their natural reserves deplete. Their shared commitment to the Paris Agreement underlines the urgency of diversifying energy sources to align with 2030 climate change mitigation goals. The increasing global urgency surrounding renewables, epitomized by solar and wind energy, beckons these nations to transition from being mere observers to active participants in this global renewable energy surge. Such a shift is not just environmental but deeply economic, with clear linkages between energy consumption patterns, emission levels, and overall economic health. Furthermore, comprehending the nexus between energy consumption, emissions, and economic growth is paramount. Policy frameworks should foster a balance between state interests as resource proprietor/regulator and the interests of the petroleum ﬁrms. A nation’s policy stance, particularly in resource exploitation, arises from intricate interplays of factors like mineral potential, geopolitical positioning, political stability, and infrastructure levels. Merely leaning on policymakers’ intuition without understanding this complexity can be detrimental.
+
+Both Bangladesh and Nigeria’s current regulatory structures for sustainable clean energy remain deﬁcient, with a palpable absence of cohesive coordination among governments, regulatory bodies, and industry stakeholders. This coordination gap spans beyond just emissions, inﬁltrating realms such as green public procurement. Notably, while obstacles like infrastructural inadequacies, funding deﬁcits, and knowledge gaps impede clean energy research and deployment, Bangladesh has manifested signiﬁcant progress in the SDG sphere, ranking 104th out of 163 countries in the SDG Index and Dashboards Report 2022. In contrast, Nigeria’s 139th rank underscores its need for intensiﬁed SDG efforts.
+
+Despite the potential beneﬁts of enhancing consumer awareness and inﬂuencing behavioral shifts, these efforts must be buttressed by robust policies and regulations from industry, commerce, and governmental entities. This is vital to navigate and dismantle the structural, economic, and societal barriers that curtail the proliferation of viable alternatives. Thus, a holistic strategy, encompassing diverse stakeholders and addressing root causes, becomes indispensable for actualizing sustainable outcomes. While Nigeria and Bangladesh have charted noticeable trajectories in energy transition, they still trail behind global benchmarks concerning energy advancements and reductions in greenhouse gas emissions.
+
+Given their status as resource-constrained developing nations, a complete energy overhaul and the quest for energy efﬁciency present formidable challenges. Consequently, it is imperative to craft energy management blueprints that evaluate all conceivable demand and supply facets when formulating energy policies and investment choices. Aligning these strategies with global sustainability targets is pivotal in navigating towards a sustainable energy horizon.
+
+While the progress of both countries is noteworthy, their energy strategies highlight signiﬁcant shortcomings. The challenges, although manifold—spanning from infrastructural constraints to knowledge disparities—are not insurmountable. Central to their sustainable energy vision should be a cohesive and coordinated effort among governments, industry stakeholders, and regulatory bodies. Such synergies can drive not just policy formulation but its efﬁcient implementation. In conclusion, the attainment of objectives like fuel diversiﬁcation, energy efﬁciency and renewable enhancement, and reduced carbon emissions necessitates a holistic policy approach to achieve SDG 7. While the government’s commitment of both countries to broadening the spectrum of energy sources and the various initiatives they have undertaken are commendable, there remain opportunities for reﬁnement. As such, we have presented several suggestions and recommendations in the subsequent section.
+
+1. Establish more structured dialogues and partnerships between governments, industry stakeholders, and regulatory bodies to drive cohesive energy policies and practices.
+
+2. There’s an urgent need to review, amend, and incorporate policies that address the current energy challenges, especially focusing on energy transitions and efﬁciency.
+
+3. Future research must encompass diverse energy sources and use comprehensive statistical methods to ensure a more accurate representation of the energy scenario in both countries.
+
+4. Launch awareness campaigns, emphasizing the economic and environmental beneﬁts of renewable energies, to drive a shift in consumption patterns at the grassroots level.
+
+5. Prioritize investment in renewable energy sectors, especially in solar and wind energy, given their global growth trajectory and relevance.
+
+6. Beyond energy, delve into realms like green public procurement, underscoring a comprehensive approach to sustainability.
+
+7. Facilitate knowledge exchange with nations leading in renewable energy, leveraging their expertise and best practices.
+
+8. With depleting natural reserves, prioritize strategies that enhance energy efﬁciency, especially within industrial sectors.
+
+9. Address legislative gaps in the petroleum industry to ensure it aligns with both national and global sustainability targets.
+
+While this study offers fresh perspectives on the petroleum industry management in both nations, there are limitations. The absence of statistical methods, inconsistencies in data sources, and a singular focus on the oil and gas sectors may slightly skew the broader energy scenario representation.
+
+To encapsulate, this research serves as a foundational exploration into the regulatory dynamics of the petroleum industries in Bangladesh and Nigeria, holding broader implications for other emerging Asian and African economies. Further nuanced studies with exhaustive statistical analyses can provide a richer understanding of energy paradigms in these countries.
+
+Author Contributions: Conceptualization, M.D. and S.H.; methodology, M.D.; validation, U.S., S.H. and M.D.; formal analysis, M.D.; investigation, U.S.; resources, S.H.; data curation, M.D.; writing— original draft preparation, M.D.; writing—review and editing, S.H. and U.S.; supervision, U.S.; funding acquisition, S.H. All authors have read and agreed to the published version of the manuscript.
+
+Funding: This research was funded by Governance and Policy Design Research Lab (GPDRL), College of law, Prince Sultan University, Riyadh, Saudi Arabia.
+
+Institutional Review Board Statement: Not applicable.
+
+Informed Consent Statement: Not applicable.
+
+Data Availability Statement: Secondary data were used through the availability of theoretical and empirical literature. Hence, there are no speciﬁc details or links to the data used in this research.
+
+Acknowledgments: The authors would like to acknowledge the support of Prince Sultan University, Saudi Arabia, for providing an enabling environment for academic excellence and research progress. The authors would like to acknowledge the support of Prince Sultan University for paying the Article Processing Charges (APC) of this publication.
+
+Conﬂicts of Interest: The authors declare that there are no conﬂict of interest in this research. There are no personal circumstances or interests that may be perceived as inappropriately inﬂuencing the representation or interpretation of reported research results. All the materials and resources were gathered by each of the authors. Similarly, the data collection, analyses, interpretation of data, and the ﬁnal draft of the manuscript were not inﬂuenced, and the authors collectively made the decision to publish the results of this study without any obstacles.
+
+References
+
+* Correspondence: mdhali@psu.edu.sa; Tel.: +966-548201780 Abstract: The demand for energy remains a cornerstone of modern civilization, with the oil and gas industry critically meeting the global population’s daily requirements. As energy continues to drive economic growth, propel climate change mitigation, and underpin sustainable development, its management requires astute legal frameworks. This research delves into the legal structures of Nigeria and Bangladesh’s oil and gas sectors, aiming to discern their alignment and contributions towards achieving Sustainable Development Goal (SDG) 7. Adopting a library-based doctrinal legal research approach, this paper intertwines conceptual legal insights with comparative analysis. Our ﬁndings underscore that, while both Bangladesh and Nigeria have undertaken commendable strides towards SDG 7, the current pace and scope remain inadequate for realizing holistic energy sustainability. It becomes imperative, therefore, for their regulatory landscapes to evolve, integrating policy reforms resonant with the SDGs. This paper emphasizes the indispensable role of robust legislative frameworks in nurturing and fortifying a nation’s sustainable energy infrastructure. Keywords: oil and gas; energy; Bangladesh; Nigeria; sustainability; SDG 7; policy framework and petroleum
+
+1. Introduction Oil and gas remain pivotal in global energy markets, signiﬁcantly affecting economic growth and human development. However, they are also fraught with geopolitical complexities [1], as seen in the escalating tensions between Europe and Russia [2]. While investment in these sectors burgeons, reaching an unprecedented USD 2.4 trillion in 2022 [3], the critical issue of sustainability looms large. The Sustainable Development Goals (SDGs) Index evaluated the current standing and advancement of 193 UN member states, ranking Finland, Sweden, and Denmark, as the top performers. Although there has been incremental improvement in various indicators, the current rate of advancement is insufﬁcient to meet any of the 2030 targets [4]. As in past years, the pace of progress is notably uneven across regions, with certain areas making substantial strides while others either stall or regress. It is important to note that, in international policy, global growth has prompted numerous countries to alter their consumption behaviors, which in turn affects their energy consumption and mixes. While this is a step forward, not all developing nations, for instance Bangladesh and Nigeria, have succeeded in matching high growth rates with substantial renewable energy rates. Despite this, several of these nations have pivoted their industrial frameworks to adopt more sustainable, environmentally friendly models. A case in point is China’s transition to a circular economy, which serves as an instructive example in this context [5]. The primary aim of this study is to conduct a comparative analysis of the legal frameworks governing the oil and gas sectors in Bangladesh and Nigeria, with a focus on their effectiveness in achieving SDG 7. The vital importance of energy in facilitating the 26 (out of 100) 25 (out of 100) 101 146 Major challenges remain and Major challenges remain and moderately improving moderately improving Challenges remain and on Major challenges remain and track or maintaining SDG stagnating or increasing at less achievement than 50% of required rate Major challenges remain and Major challenges remain and stagnating or increasing at less stagnating or increasing at less than 50% of required rate than 50% of required rate Challenges remain and on Major challenges remain and stagnating or increasing at less track or maintaining SDG than 50% of required rate Major challenges remain and Major challenges remain and stagnating or increasing at less score decreasing than 50% of required rate Primarily dependent on Heavily reliant on oil and gas natural gas and coal reserves National Energy Policy in Various policies and place aiming to ensure a initiatives promoting energy diversiﬁed energy mix and diversiﬁcation and efﬁciency enhance energy efﬁciency Efforts to expand electricity Signiﬁcant challenges in access to rural areas. providing consistent and Challenges persist in widespread electricity access, achieving universal access particularly in rural areas The Bangladesh Energy The Nigerian Electricity Regulatory Commission Regulatory Commission (BERC) regulates the energy (NERC) oversees the sector and electricity sector and Bangladesh Petroleum Department of Petroleum Exploration and Production Resources regulate petroleum Company Limited (Bapex) sector oversees petroleum sector 1. Amuda, Y.J.; Hassan, S.; Subramaniam, U. Comparative Review of Energy, Crude Oil, and Natural Gas for Exchange Markets in Nigeria, India and Bangladesh. Energies 2023, 16, 3151. [CrossRef]
+
+2 IMF. The Scramble for Energy; IMF: Washington, DC, USA, 2022.
+
+3 IEA. World Energy Investment 2022; IEA: Paris, France, 2022.
+
+4 IEA. Tracking SDG7: The Energy Progress Report 2023; IEA: Paris, France, 2023.
+
+5 Agovino, M.; Cerciello, M.; Gatto, A. Policy Efﬁciency in the Field of Food Sustainability. The Adjusted Food Agriculture and Nutrition Index. J. Environ. Manag. 2018, 218, 220–233. [CrossRef] [PubMed]
+
+6 Pan, X.; Shao, T.; Zheng, X.; Zhang, Y.; Ma, X.; Zhang, Q. Energy and Sustainable Development Nexus: A Review. Energy Strategy Rev. 2023, 47, 101078. [CrossRef]
+
+7 Santika, W.G.; Anisuzzaman, M.; Bahri, P.A.; Shaﬁullah, G.M.; Rupf, G.V.; Urmee, T. From Goals to Joules: A Quantitative Approach of Interlinkages between Energy and the Sustainable Development Goals. Energy Res. Soc. Sci. 2019, 50, 201–214. [CrossRef]
+
+8 McCollum, D.L.; Echeverri, L.G.; Busch, S.; Pachauri, S.; Parkinson, S.; Rogelj, J.; Krey, V.; Minx, J.C.; Nilsson, M.; Stevance, A.S.; et al. Connecting the Sustainable Development Goals by Their Energy InterLinkages. Environ. Res. Lett. 2018, 13, 033006. [CrossRef]
+
+9 Fuso Nerini, F.; Tomei, J.; To, L.S.; Bisaga, I.; Parikh, P.; Black, M.; Borrion, A.; Spataru, C.; Castán Broto, V.; Anandarajah, G.; et al. Mapping Synergies and Trade-Offs between Energy and the Sustainable Development Goals. Nat. Energy 2017, 3, 10–15. [CrossRef]
+
+10 Caglar, A.E.; Zafar, M.W.; Bekun, F.V.; Mert, M. Determinants of CO2 Emissions in the BRICS Economies: The Role of Partnerships Investment in Energy and Economic Complexity. Sustain. Energy Technol. Assess. 2022, 51, 101907. [CrossRef]
+
+11 Gyimah, J.; Yao, X.; Tachega, M.A.; Sam Hayford, I.; Opoku-Mensah, E. Renewable Energy Consumption and Economic Growth: New Evidence from Ghana. Energy 2022, 248, 123559. [CrossRef]
+
+12 Apergis, N.; Payne, J.E. Energy Consumption and Economic Growth: Evidence from the Commonwealth of Independent States. Energy Econ. 2009, 31, 641–647. [CrossRef]
+
+13 Oryani, B.; Koo, Y.; Rezania, S.; Shaﬁee, A. Investigating the Asymmetric Impact of Energy Consumption on Reshaping Future Energy Policy and Economic Growth in Iran Using Extended Cobb-Douglas Production Function. Energy 2021, 216, 119187. [CrossRef]
+
+14 Yuan, C.; Liu, S.; Wu, J. Research on Energy-Saving Effect of Technological Progress Based on Cobb–Douglas Production Function. Energy Policy 2009, 37, 2842–2846. [CrossRef]
+
+15 Fatai Adedoyin, F.; Agboola, P.O.; Ozturk, I.; Bekun, F.V.; Agboola, M.O. Environmental Consequences of Economic Complexities in the EU amidst a Booming Tourism Industry: Accounting for the Role of Brexit and Other Crisis Events. J. Clean. Prod. 2021, 305, 127117. [CrossRef]
+
+16 Costa, C.R.D.S.; Ferreira, P.; Roberto De Sousa Costa, C.; Ferreira, P. A Review on the Internalization of Externalities in Electricity Generation Expansion Planning. Energies 2023, 16, 1840. [CrossRef]
+
+17 Hacopian Dolatabadi, S.; Latify, M.A.; Karshenas, H.; Shariﬁ, A. Achieving Economic Efﬁciency in the Electricity Markets through Internalizing Negative Externalities. IET Gener. Transm. Distrib. 2023, 17, 2401–2418. [CrossRef]
+
+18 Bielecki, A.; Ernst, S.; Skrodzka, W.; Wojnicki, I. The Externalities of Energy Production in the Context of Development of Clean Energy Generation. Environ. Sci. Pollut. Res. 2020, 27, 11506–11530. [CrossRef]
+
+19 Tutak, M.; Brodny, J.; Siwiec, D.; Ulewicz, R.; Bindzár, P. Studying the Level of Sustainable Energy Development of the European Union Countries and Their Similarity Based on the Economic and Demographic Potential. Energies 2020, 13, 6643. [CrossRef]
+
+20 Chen, J.; Kong, Y.; Yin, S.; Xia, J. A Comparative Method for Assessment of Sustainable Energy Development across Regions: An Analysis of 30 Provinces in China. Energies 2022, 15, 5761. [CrossRef]
+
+21 de Jong, E.; Vijge, M.J. From Millennium to Sustainable Development Goals: Evolving Discourses and Their Reﬂection in Policy Coherence for Development. Earth Syst. Gov. 2021, 7, 100087. [CrossRef]
+
+22 Gunnarsdottir, I.; Davidsdottir, B.; Worrell, E.; Sigurgeirsdottir, S. Sustainable Energy Development: History of the Concept and Emerging Themes. Renew. Sustain. Energy Rev. 2021, 141, 110770. [CrossRef]
+
+23 Gunnarsdottir, I.; Davidsdottir, B.; Worrell, E.; Sigurgeirsdottir, S. Review of Indicators for Sustainable Energy Development. Renew. Sustain. Energy Rev. 2020, 133, 110294. [CrossRef]
+
+24 Mandelli, S.; Barbieri, J.; Mattarolo, L.; Colombo, E. Sustainable Energy in Africa: A Comprehensive Data and Policies Review. Renew. Sustain. Energy Rev. 2014, 37, 656–686. [CrossRef]
+
+25 Shortall, R.; Davidsdottir, B. How to Measure National Energy Sustainability Performance: An Icelandic Case-Study. Energy Sustain. Dev. 2017, 39, 29–47. [CrossRef]
+
+26 Pereira, A.O.; Soares, J.B.; de Oliveira, R.G.; de Queiroz, R.P. Energy in Brazil: Toward Sustainable Development? Energy Policy 2008, 36, 73–83. [CrossRef]
+
+27 Madurai Elavarasan, R.; Pugazhendhi, R.; Irfan, M.; Mihet-Popa, L.; Campana, P.E.; Khan, I.A. A Novel Sustainable Development Goal 7 Composite Index as the Paradigm for Energy Sustainability Assessment: A Case Study from Europe. Appl. Energy 2022, 307, 118173. [CrossRef]
+
+28 Das, N.K.; Chakrabartty, J.; Dey, M.; Gupta, A.K.S.; Matin, M.A. Present Energy Scenario and Future Energy Mix of Bangladesh. Energy Strategy Rev. 2020, 32, 100576. [CrossRef]
+
+29 Elavarasan, R.M.; Selvamanohar, L.; Raju, K.; Vijayaraghavan, R.R.; Subburaj, R.; Nurunnabi, M.; Khan, I.A.; Afridhis, S.; Hariharan, A.; Pugazhendhi, R.; et al. A Holistic Review of the Present and Future Drivers of the Renewable Energy Mix in Maharashtra, State of India. Sustainability 2020, 12, 6596. [CrossRef]
+
+30 Marks-Bielska, R.; Bielski, S.; Pik, K.; Kurowska, K. The Importance of Renewable Energy Sources in Poland’s Energy Mix. Energies 2020, 13, 4624. [CrossRef]
+
+31 Bukarica, V.; Tomšić, Ž. Energy Efﬁciency Policy Evaluation by Moving from Techno-Economic towards Whole Society Perspective on Energy Efﬁciency Market. Renew. Sustain. Energy Rev. 2017, 70, 968–975. [CrossRef]
+
+32 Bertoldi, P.; Mosconi, R. Do Energy Efﬁciency Policies Save Energy? A New Approach Based on Energy Policy Indicators (in the EU Member States). Energy Policy 2020, 139, 111320. [CrossRef]
+
+33 Hao, H.; Cheng, X.; Liu, Z.; Zhao, F. Electric Vehicles for Greenhouse Gas Reduction in China: A Cost-Effectiveness Analysis. Transp. Res. D Transp. Environ. 2017, 56, 68–84. [CrossRef]
+
+34 Wu, Y.; Zhang, L. Can the Development of Electric Vehicles Reduce the Emission of Air Pollutants and Greenhouse Gases in Developing Countries? Transp. Res. D Transp. Environ. 2017, 51, 129–145. [CrossRef]
+
+35 Levinson, R.; Akbari, H. Potential Beneﬁts of Cool Roofs on Commercial Buildings: Conserving Energy, Saving Money, and Reducing Emission of Greenhouse Gases and Air Pollutants. Energy Efﬁc. 2010, 3, 53–109. [CrossRef]
+
+36 Opoku, E.E.O.; Kufuor, N.K.; Manu, S.A. Gender, Electricity Access, Renewable Energy Consumption and Energy Efﬁciency. Technol. Forecast. Soc. Change 2021, 173, 121121. [CrossRef]
+
+37 Aratskiy, I.D. The Concept of Access to Sustainable Energy Sources in the Doctrine of International Law. Actual. Probl. Russ. Law. 2022, 17, 169–182. [CrossRef]
+
+38 Lin, M.X.; Liou, H.M.; Chou, K.T. National Energy Transition Framework toward SDG7 with Legal Reforms and Policy Bundles: The Case of Taiwan and Its Comparison with Japan. Energies 2020, 13, 1387. [CrossRef]
+
+39 Elkadeem, M.R.; Younes, A.; Mazzeo, D.; Jurasz, J.; Elia Campana, P.; Sharshir, S.W.; Alaam, M.A. Geospatial-Assisted Multi-Criterion Analysis of Solar and Wind Power Geographical-Technical-Economic Potential Assessment. Appl. Energy 2022, 322, 119532. [CrossRef]
+
+40 Wang, G.; Chao, Y.; Chen, Z. Promoting Developments of Hydrogen Powered Vehicle and Solar PV Hydrogen Production in China: A Study Based on Evolutionary Game Theory Method. Energy 2021, 237, 121649. [CrossRef]
+
+41 Tamoor, M.; Abu Bakar Tahir, M.; Zaka, M.A.; Iqtidar, E. Photovoltaic Distributed Generation Integrated Electrical Distribution System for Development of Sustainable Energy Using Reliability Assessment Indices and Levelized Cost of Electricity. Env. Prog. Sustain. Energy 2022, 41, e13815. [CrossRef]
+
+42 Armin Razmjoo, A.; Sumper, A.; Davarpanah, A. Energy Sustainability Analysis Based on SDGs for Developing Countries. Energy Sources Part. A Recovery Util. Environ. Eff. 2020, 42, 1041–1056. [CrossRef]
+
+43 Knez, S.; Šimić, G.; Milovanović, A.; Starikova, S.; Županiˇc, F.Ž. Prices of Conventional and Renewable Energy as Determinants of Sustainable and Secure Energy Development: Regression Model Analysis. Energy Sustain. Soc. 2022, 12, 6. [CrossRef]
+
+44 Feng, Y.; Jiang, J.; Xu, Y.; Wang, S.; An, W.; Chai, Q.; Prova, U.H.; Wang, C.; Huang, G. Biomass Derived Diverse Carbon Nanostructure for Electrocatalysis, Energy Conversion and Storage. Carbon 2023, 211, 118105. [CrossRef]
+
+45 Wu, Y.; Ghalkhani, M.; Ashrafzadeh Afshar, E.; Karimi, F.; Xia, C.; Van Le, Q.; Vasseghian, Y. Recent Progress in Biomass-Derived Nanoelectrocatalysts for the Sustainable Energy Development. Fuel 2022, 323, 124349. [CrossRef]
+
+46 Majchrzak, M.; Szczypa, P.; Adamowicz, K. Supply of Wood Biomass in Poland in Terms of Extraordinary Threat and Energy Transition. Energies 2022, 15, 5381. [CrossRef]
+
+47 Chowdhury, H.; Chowdhury, T.; Shariﬁ, A.; Corkish, R.; Sait, S.M. Role of Biogas in Achieving Sustainable Development Goals in Rohingya Refugee Camps in Bangladesh. Sustainability 2022, 14, 11842. [CrossRef]
+
+48 Hu, J.; Zhao, L.; Luo, J.; Gong, H.; Zhu, N. A Sustainable Reuse Strategy of Converting Waste Activated Sludge into Biochar for Contaminants Removal from Water: Modiﬁcations, Applications and Perspectives. J. Hazard. Mater. 2022, 438, 129437. [CrossRef] [PubMed]
+
+49 Saber, H.; Mazaheri, H.; Ranjbar, H.; Moeini-Aghtaie, M.; Lehtonen, M. Utilization of In-Pipe Hydropower Renewable Energy Technology and Energy Storage Systems in Mountainous Distribution Networks. Renew. Energy 2021, 172, 789–801. [CrossRef]
+
+50 Shamout, M.D.; Khamkar, K.A.; Lal, A.; Danaiah, P.; Mukasheva, A.; Kaushik, N. Hydropower Technology as a Renewable Energy Source of Power Generation and Its Effect on Environment Sustainability. In Proceedings of the International Interdisciplinary Humanitarian Conference for Sustainability IIHC, Bengaluru, India, 18–19 November 2022; pp. 1017–1020. [CrossRef]
+
+51 Hanif, M.A.; Nadeem, F.; Tariq, R.; Rashid, U. Hydropower Energy Generating Systems. Renew. Altern. Energy Resour. 2022, 325–357. [CrossRef]
+
+52 Adom, P.K.; Agradi, M.; Vezzulli, A. Energy Efﬁciency-Economic Growth Nexus: What Is the Role of Income Inequality? J. Clean. Prod. 2021, 310, 127382. [CrossRef]
+
+53 He, J.; Yang, Y.; Liao, Z.; Xu, A.; Fang, K. Linking SDG 7 to Assess the Renewable Energy Footprint of Nations by 2030. Appl. Energy 2022, 317, 119167. [CrossRef]
+
+54 Murshed, M.; Khan, S.; Rahman, A.K.M.A. Roadmap for Achieving Energy Sustainability in Sub-Saharan Africa: The Mediating Role of Energy Use Efﬁciency. Energy Rep. 2022, 8, 4535–4552. [CrossRef]
+
+55 Mallaburn, P.; Eyre, N. Lessons from Energy Efﬁciency Policy and Programmesin the UK from 1973 to 2013. Energy Efﬁc. 2014, 7, 2341. [CrossRef]
+
+56 Fawcett, T.; Killip, G. Re-Thinking Energy Efﬁciency in European Policy: Practitioners’ Use of ‘Multiple Beneﬁts’ Arguments. J. Clean. Prod. 2019, 210, 1171–1179. [CrossRef]
+
+57 IEA. Multiple Beneﬁts of Energy Efﬁciency; IEA: Paris, France, 2019.
+
+58 IEA. Capturing the Multiple Beneﬁts of Energy Efﬁciency; IEA: Paris, France, 2014.
+
+59 Pachauri, S.; Rao, N.D. Advancing Energy Poverty Measurement for SDG7. Prog. Energy 2020, 2, 043001. [CrossRef]
+
+60 Larson, D.F.; Dinar, A.; Blankespoor, B. Aligning Climate Change Mitigation and Agricultural Policies in Eastern Europe and Central Asia. World Sci. Ref. Asia World Econ. 2015, 69–151. [CrossRef]
+
+61 Bowen, A.; Campiglio, E.; Tavoni, M. A Macroeconomic Perspective on Climate Change Mitigation: Meeting The Financing Challenge. Clim. Chang. Econ. 2014, 5, 1440005. [CrossRef]
+
+62 Colenbrander, S.; Gouldson, A.; Sudmant, A.H.; Papargyropoulou, E.; Chau, L.W.; Ho, C.S. Exploring the Economic Case for Early Investment in Climate Change Mitigation in Middle-Income Countries: A Case Study of Johor Bahru, Malaysia. Clim. Dev. 2016, 8, 351–364. [CrossRef]
+
+63 Streimikiene, D.; Kyriakopoulos, G.L.; Lekavicius, V.; Siksnelyte-Butkiene, I. Energy Poverty and Low Carbon Just Energy Transition: Comparative Study in Lithuania and Greece. Social. Indic. Res. 2021, 158, 319–371. [CrossRef]
+
+64 Döhlen Wedin, A. Understanding Feasibility of Climate Change Goals and Actions. Ethics Policy Environ. 2023. [CrossRef]
+
+65 Cerasoli, S.; Porporato, A. Optimal Resource Allocation for Carbon Mitigation. Sustainability 2023, 15, 10291. [CrossRef]
+
+66 Jewell, J.; Cherp, A. On the Political Feasibility of Climate Change Mitigation Pathways: Is It Too Late to Keep Warming below 1.5 ◦C? Wiley Interdiscip. Rev. Clim. Change 2020, 11, e621. [CrossRef]
+
+67 Kang, J.N.; Wei, Y.M.; Liu, L.C.; Han, R.; Yu, B.Y.; Wang, J.W. Energy Systems for Climate Change Mitigation: A Systematic Review. Appl. Energy 2020, 263, 114602. [CrossRef]
+
+68 Lazarou, S.; Vita, V.; Diamantaki, M.; Karanikolou-Karra, D.; Fragoyiannis, G.; Makridis, S.; Ekonomou, L. A Simulated Roadmap of Hydrogen Technology Contribution to Climate Change Mitigation Based on Representative Concentration Pathways Considerations. Energy Sci. Eng. 2018, 6, 116–125. [CrossRef]
+
+69 Kalina, J. The Quest for Game Changers—Review of New Trends and Innovations in the Design of Large-Scale Energy Systems. Energy 2023, 277, 127750. [CrossRef]
+
+70 Tewary, T.; Jain, V.; Gopalakrishnan, B.N.; Anand, A. Climate Mitigation Investments: An Economic and Policy Outlook. FIIB Bus. Rev. 2022. [CrossRef]
+
+71 Zhang, L.; Wang, L.; Peng, L.; Luo, K. Measuring the Response of Clean Energy Stock Price Volatility to Extreme Shocks. Renew. Energy 2023, 206, 1289–1300. [CrossRef]
+
+72 Fuss, S.; Szolgayová, J.; Khabarov, N.; Obersteiner, M. Renewables and Climate Change Mitigation: Irreversible Energy Investment under Uncertainty and Portfolio Effects. Energy Policy 2012, 40, 59–68. [CrossRef]
+
+73 Sovacool, B.K.; Burke, M.; Baker, L.; Kotikalapudi, C.K.; Wlokas, H. New Frontiers and Conceptual Frameworks for Energy Justice. Energy Policy 2017, 105, 677–691. [CrossRef]
+
+74 Heffron, R.J.; McCauley, D. The Concept of Energy Justice across the Disciplines. Energy Policy 2017, 105, 658–667. [CrossRef]
+
+75 IRENA. World Energy Transitions Outlook 2023: 1.5 ◦C Pathway; IRENA: Abu Dhabi, United Arab Emirates, 2023.
+
+76 IEA; The Word Bank. Global Tracking Framework; The Word Bank: Washington, DC, USA, 2018.
+
+77 Ren21. Renewables 2017 Global Status Report; Ren21: Paris, France, 2017.
+
+78 IEA. Energy Efﬁciency 2017; IEA: Paris, France, 2017.
+
+79 Nwuke, K. Nigeria’s Petroleum Industry Act: Addressing Old Problems, Creating New Ones. Available online: https://www.brookings.edu/blog/africa-in-focus/2021/11/24/nigerias-petroleum-industry-act-addressing-old-problems-creating-new-ones/(accessed on 3 May 2023).
+
+80 Aliyu, A.S.; Dada, J.O.; Adam, I.K. Current Status and Future Prospects of Renewable Energy in Nigeria. Renew. Sustain. Energy Rev. 2015, 48, 336–346. [CrossRef]
+
+81 Kema, C.; Udnosak, J.; Alao, A.; Odor, J. Oil & Gas Laws and Regulations Nigeria. 2023. Available online: https://iclg.com/practice-areas/oil-and-gas-laws-and-regulations/nigeria (accessed on 30 April 2023).
+
+82 Olujobi, O.J.; Yebisi, T.E.; Patrick, O.P.; Ariremako, A.I. The Legal Framework for Combating Gas Flaring in Nigeria’s Oil and Gas Industry: Can It Promote Sustainable Energy Security? Sustainability 2022, 14, 7626. [CrossRef]
+
+83 Deloitte. Petroleum Industry Act: Nigeria’s New Oil and Gas Regulatory Framework; Deloitte: Lagos, Nigeria, 2021.
+
+84 IEA. World Energy Statistics and Balances; IEA: Paris, France, 2023.
+
+85 ImpactDive Nigeria’s Journey Towards Sustainability: How Businesses Can Adopt Energy Efﬁcient Solutions. Available online: https://medium.com/@impactdive/nigerias-journey-towards-sustainability-how-businesses-can-adopt-energy-efﬁc ient-solutions-24f2b10a8550 (accessed on 3 May 2023).
+
+86 Faseemo, D. Beneﬁts of Renewable Energy Adoption in Nigeria Endless. Available online: https://guardian.ng/interview/beneﬁts-of-renewal-energy-adoption-in-nigeria-endless/ (accessed on 3 May 2023).
+
+87 Olujobi, O.J.; Okorie, U.E.; Olarinde, E.S.; Aina-Pelemo, A.D. Legal Responses to Energy Security and Sustainability in Nigeria’s Power Sector amidst Fossil Fuel Disruptions and Low Carbon Energy Transition. Heliyon 2023, 9, e17912. [CrossRef] [PubMed]
+
+88 Erdogan, S.; Okumus, I.; Guzel, A.E. Revisiting the Environmental Kuznets Curve Hypothesis in OECD Countries: The Role of Renewable, Non-Renewable Energy, and Oil Prices. Environ. Sci. Pollut. Res. 2020, 27, 23655–23663. [CrossRef] [PubMed]
+
+89 Lin, B.; Raza, M.Y. Analysis of Energy Security Indicators and CO2 Emissions. A Case from a Developing Economy. Energy 2020, 200, 117575. [CrossRef]
+
+90 Hasan, A.S.M.M.; Tuhin, R.A.; Ullah, M.; Sakib, T.H.; Thollander, P.; Trianni, A. A Comprehensive Investigation of Energy Management Practices within Energy Intensive Industries in Bangladesh. Energy 2021, 232, 120932. [CrossRef]
+
+91 Hasan, A.S.M.M.; Hoq, M.T.; Thollander, P. Energy Management Practices in Bangladesh’s Iron and Steel Industries. Energy Strategy Rev. 2018, 22, 230–236. [CrossRef]
+
+92 BPC. Annual Report 2021–2022; BPC: Dhaka, Bangladesh, 2022.
+
+93 Worldometer Bangladesh Oil Reserves, Production and Consumption Statistics. Available online: https://www.worldometers.info/oil/bangladesh-oil/ (accessed on 26 April 2023).
+
+94 Islam, A.; Chan, E.S.; Tauﬁq-Yap, Y.H.; Mondal, M.A.H.; Moniruzzaman, M.; Mridha, M. Energy Security in Bangladesh Perspective—An Assessment and Implication. Renew. Sustain. Energy Rev. 2014, 32, 154–171. [CrossRef]
+
+95 Omer, A.M. Energy Use and Environmental Impacts: A General Review. Adv. Energy Res. 2014, 17, 1–38. [CrossRef]
+
+96 Ren21. Renewable 2021 Global Status Report; Ren21: Paris, France, 2021.
+
+97 Orucu, E. Developing Comparative Law. In Comparative Law: A Handbook; Orucu, E., Nelken, D., Eds.; Bloomsbury Publishing: London, UK, 2007; pp. 43–66.
+
+98 Danneman, G. Comparative Law: Study of Similarities or Differences? In The Oxford Handbook of Comparative Law; Reimann, M., Zimmermann, R., Eds.; Oxford University Press: Oxford, UK, 2006; ISBN 9780191743559.
+
+99 Legrand, P. European Legal Systems Are Not Converging. Int. Comp. Law. Q. 1996, 45, 52–81. [CrossRef]
+
+100. Acheampong, T.; Akumperigya, R. Offshore Risk Regulation: A Comparative Analysis of Regulatory Framework in Ghana, the United Kingdom and Norway. Energy Policy 2018, 113, 701–710. [CrossRef]
+
+101. Hunter, T. The Role of Regulatory Frameworks and State Regulation in Optimising the Extraction of Petroleum Resources: A Study of Australia and Norway. Extr. Ind. Soc. 2014, 1, 48–58. [CrossRef]
+
+102. Morozov, A.; Calvao, T.A. Russia and Brazil: Learning Each Other’s Experience in Attracting Foreign Investment to Energy Sector. Oil Gas. Energy Law. 2011, 9. Available online: https://www.ogel.org/article.asp?key=3108 (accessed on 27 April 2023).
+
+103. Colorado, O.F.C.; da Silva, E.S. Law and Arbitration of Oil and Gas Disputes in Brazil and Mexico. Oil Gas. Energy Law. 2011, 9. Available online: https://www.ogel.org/article.asp?key=3115 (accessed on 27 April 2023).
+
+104. Talus, K. Long-Term Energy Contracts and the Regulatory Changes: Case Law from Court of Justice of the European Union and the Supreme Court of United States. Oil Gas. Energy Law. 2011, 9. Available online: https://www.ogel.org/article.asp?key=3114 (accessed on 27 April 2023).
+
+105. Talus, K.; Nunes, M.A. Regulation of Oil Imports in the United States and the European Union. Oil Gas. Energy Law. 2011, 9. Available online: https://www.ogel.org/article.asp?key=3106 (accessed on 27 April 2023).
+
+106. Pinto, G. Upstream Oil and Gas Legal Frameworks: Brazil and the United States Compared. West. VA Law. Rev. 2013, 115. Available online: https://researchrepository.wvu.edu/wvlr/vol115/iss3/7 (accessed on 29 April 2023).
+
+107. Adenipo, O. Oil and Gas—Enforcement of Environmental Laws as A Means to Effective, Safe and Proper Exploration in Nigeria. Available online: https://medium.com/@oluwadamilareadenipo/oil-and-gas-enforcement-of-environmental-laws-as-a-me ans-to-effective-safe-and-proper-exploration-f5ffb1130f94 (accessed on 30 April 2023).
+
+108. Resolution Law Firm Overview of Oil And Gas Regulations in Nigeria. Available online: https://www.mondaq.com/nigeria/oil-gas{-}{-}electricity/1004162/overview-of-oil-and-gas-regulations-in-nigeria-? (accessed on 29 April 2023).
+
+109. Resolution Law Firm Nigeria: Overview of the New Petroleum Industry Act. 2021. Available online: https://www.mondaq.com/nigeria/oil-gas{-}{-}electricity/1113104/overview-of-the-new-petroleum-industry-act-2021#:~:text=The%20Petroleum%20I ndustry%20Act%20was,sectors%20of%20the%20petroleum%20industry (accessed on 5 April 2023).
+
+110. Afuye, L.; Abdulai, D. Petroleum Industry Act, 2021: The Road To Compliance for Upstream Companies. Available online: https://www.mondaq.com/nigeria/oil-gas{-}{-}electricity/1191336/petroleum-industry-act-2021-the-road-to-complia nce-for-upstream-companies (accessed on 17 April 2023).
+
+111. Olalere, P.O. Providing Legislative Clarity on the Processes And Procedures of Assignment or Transfer of Licences and Permits over Petroleum Assets under the Petroleum Industry Act. 2021. Available online: https://www.mondaq.com/nigeria/oil-gas{-}{-}electricity/1304832/providing-legislative-clarity-on-the-processes-and-procedures-of-assignment-or-transfer-of-licences -and-permits-over-petroleum-assets-under-the-petroleum-industry-act-2021 (accessed on 30 April 2023).
+
+112. Nwankwo, R. The Petroleum Industry Act 2021. Available online: https://www.mondaq.com/nigeria/renewables/1299326/the-petroleum-industry-act-2021-kmo-legal-newsletter{-}{-}november-2021 (accessed on 30 April 2023).
+
+113. KPMG Nigerian Oil and Gas Industry Update. Available online: https://kpmg.com/ng/en/home/insights/2021/03/nigerian-oil-and-gas-industry-update.html (accessed on 6 April 2023).
+
+114. Deloitte. Petroleum Industry Act, 2021: Administrative Framework; Deloitte: Lagos, Nigeria, 2022.
+
+115. Deloitte. The Petroleum Industry Act (PIA)-Host Communities Development; Deloitte: Legos, Nigeria, 2022.
+
+116. Akpan, M.J.D. Petroleum Industry Act In Nigeria: An Analysis of the Impact of the Novel Host Communities Development Trusts Provision. Glob. J. Politics Law. Res. 2021, 9, 30–46.
+
+117. Borha, D.O.E.; Olujobi, O.J. An Examination of the Petroleum Industry Act 2021: Prospects, Challenges, and the Way Forward. F1000Research 2023, 12, 551. [CrossRef]
+
+118. Obaje, N.G.; Adamu, A.K.; Bomai, A.; Zanna, M.; Adeoye, J.; Yusuf, I.; Dauda, R.; Musa, F.; Adamu, S.; Adamu, L.M. The Nigerian Petroleum Industry Act, Frontier Basins Exploration and the Global Energy Transition. Energy Earth Sci. 2022, 5, p1. [CrossRef]
+
+119. Ojukwu-Ogba, N.; Osode, P. Reversing the ‘Resource Curse’ Phenomenon in Nigeria: An Assessment of the Nigeria Extractive Industries Transparency Initiative Act after a Decade. Afr. J. Leg. Stud. 2017, 10, 141–162. [CrossRef]
+
+120. Walker, E.M. Chevron: A 25-Year Journey towards Energy Sustainability in Bangladesh. The Business Standard, 30 January 2023.
+
+121. Islam, M. Constitutional Law of Bangladesh; Mullick Brothers: Dhaka, Bangladesh, 2002; ISBN 978-984-32-0126-3.
+
+122. Al Faruque, A. Bangladesh: Legal Framework on Mineral Exploration. In Encyclopedia of Mineral and Energy Policy; Günter, T., Majumder, T., Cameron, P., Eds.; Springer: Berlin/Heidelberg, Germany, 2018; pp. 1–6, ISBN 978-3-642-40871-7.
+
+123. Sourav, R.I. The Dilemma of the Energy Law and Policy Triangle in Recent Energy Laws and Policies in Bangladesh. Hydro Nepal J. Water Energy Environ. 2018, 22, 10–15. [CrossRef]
+
+124. Siddiky, C.I.A. Is the Lack of Exploration by Petrobangla Hurting Bangladesh? An Analysis. J. World Energy Law. Bus. 2021, 14, 407–411. [CrossRef]
+
+125. Yin, C. International Law Regulation of Offshore Oil and Gas Exploitation. Env. Impact Assess. Rev. 2021, 88, 106551. [CrossRef]
+
+126. Rusu, E.; Manuel Riquelme-Santos, J.; Muhibbullah, M.; Taif Sadat, Q.; Subramaniam, U. A Study Exploring Opportunities to Utilize Wind Charge in Bangladesh. Energies 2022, 15, 6997. [CrossRef]
+
+127. Islam, M.S.; Al-Amin, A.Q.; Sarkar, M.S.K. Energy Crisis in Bangladesh: Challenges, Progress, and Prospects for Alternative Energy Resources. Util. Policy 2021, 71, 101221. [CrossRef]
+
+128. Hossain, M.F.; Hossain, S.; Uddin, M.J. Renewable Energy: Prospects and Trends in Bangladesh. Renew. Sustain. Energy Rev. 2017, 70, 44–49. [CrossRef]
+
+129. Abdulrazak, L.F.; Islam, A.; Hossain, M.B. Towards Energy Sustainability: Bangladesh Perspectives. Energy Strategy Rev. 2021, 38, 100738. [CrossRef]
+
+130. Oyedepo, S.O. Energy and Sustainable Development in Nigeria: The Way Forward. Energy Sustain. Soc. 2012, 2, 15. [CrossRef]
+
+131. Statista Nigeria: Power Production Share by Source 2020. Available online: https://www.statista.com/statistics/1237541/nigeria-distribution-of-electricity-production-by-source/ (accessed on 21 May 2023).
+
+132. Gazheli, A.; van den Bergh, J. Real Options Analysis of Investment in Solar vs. Wind Energy: Diversiﬁcation Strategies under Uncertain Prices and Costs. Renew. Sustain. Energy Rev. 2018, 82, 2693–2704. [CrossRef]
+
+133. Lindøe, P.H.; Engen, O.A. Offshore Safety Regimes—A Contested Terrain. In The Regulation of Continental Shelf Development; Nordquist, M.H., Moore, J.N., Chircop, A., Long, R., Eds.; Brill|Nijhoff: Leiden, The Netherlands, 2013; Volume 17, pp. 195–212.
+
+134. Dworkin, R. Taking Rights Seriously; Harvard University Press: Cambridge, UK, 2013.
+
+135. PWC. The Petroleum Industry Act: Redeﬁning the Nigerian Oil and Gas Landscape; PWC: Abuja, Nigeria, 2021.
+
+136. Yang, L.; Li, X.; Sun, M.; Sun, C. Hybrid Policy-Based Reinforcement Learning of Adaptive Energy Management for the Energy Transmission-Constrained Island Group. IEEE Trans. Ind. Inf. 2023, 19, 10751–10762. [CrossRef]
+
+137. Yu, Z.; Zia-ul-haq, H.M.; Irshad, A.U.R.; Tanveer, M.; Jameel, K.; Janjua, L.R. Nexuses between Crude Oil Imports, Renewable Energy, Transport Services, and Technological Innovation: A Fresh Insight from Germany. J. Pet. Explor. Prod. Technol. 2022, 12, 2887–2897. [CrossRef]
+
+138. Ayotunde, L. Oil Production and Host Community Relations in Nigeria: The Limits of the Utilitarian Approach. J. Sustain. Dev. Law Policy 2018, 9, 125. [CrossRef]
+
+139. Chen, P.; Wu, Y.; Meng, J.; He, P.; Li, D.; Coffman, D.M.; Liang, X.; Guan, D. The Heterogeneous Role of Energy Policies in the Energy Transition of Asia–Paciﬁc Emerging Economies. Nat. Energy 2022, 7, 588–596. [CrossRef]
+
+140. Shan, Y.; Ou, J.; Wang, D.; Zeng, Z.; Zhang, S.; Guan, D.; Hubacek, K. Impacts of COVID-19 and Fiscal Stimuli on Global Emissions and the Paris Agreement. Nat. Clim. Chang. 2020, 11, 200–206. [CrossRef]
+
+141. Yang, L.; Wang, Y.; Wang, R.; Klemeš, J.J.; de Almeida, C.M.V.B.; Jin, M.; Zheng, X.; Qiao, Y. Environmental-Social-Economic Footprints of Consumption and Trade in the Asia-Paciﬁc Region. Nat. Commun. 2020, 11, 4490. [CrossRef] [PubMed]
+
+142. Bin Amin, S.; Chang, Y.; Khan, F.; Taghizadeh-Hesary, F. Energy Security and Sustainable Energy Policy in Bangladesh: From the Lens of 4As Framework. Energy Policy 2022, 161, 112719. [CrossRef]
+
+143. Millan, L. Global Temperatures Already 1.2 ◦C Above Pre-Industrial Levels. Available online: https://www.bloomberg.com/news/articles/2020-12-02/global-temperatures-already-1-2-c-above-pre-industrial-levels#xj4y7vzkg (accessed on 18 May 2023).
+
+144. Berrang-Ford, L.; Biesbroek, R.; Ford, J.D.; Lesnikowski, A.; Tanabe, A.; Wang, F.M.; Chen, C.; Hsu, A.; Hellmann, J.J.; Pringle, P.; et al. Tracking Global Climate Change Adaptation among Governments. Nat. Clim. Chang. 2019, 9, 440–449. [CrossRef]
+
+145. Marotzke, J.; Semmann, D.; Milinski, M. The Economic Interaction between Climate Change Mitigation, Climate Migration and Poverty. Nat. Clim. Chang. 2020, 10, 518–525. [CrossRef]
+
+146. Mohazzem Hossain, S.; Biswas, S.; Raihan Uddin, M. Sustainable Energy Transition in Bangladesh: Challenges and Pathways for the Future. Eng. Rep. 2023, e12752. [CrossRef]
+
+147. Karim, M.E.; Karim, R.; Islam, M.T.; Muhammad-Sukki, F.; Bani, N.A.; Muhtazaruddin, M.N. Renewable Energy for Sustainable Growth and Development: An Evaluation of Law and Policy of Bangladesh. Sustainability 2019, 11, 5774. [CrossRef]
+
+148. Mahmood, H.; Asadov, A.; Tanveer, M.; Furqan, M.; Yu, Z. Impact of Oil Price, Economic Growth and Urbanization on CO2 Emissions in GCC Countries: Asymmetry Analysis. Sustainability 2022, 14, 4562. [CrossRef]
+
+149. Sachs, J.; Kroll, C.; Lafortune, G.; Fuller, G.; Woelm, F. Sustainable Development Report 2022; Cambridge University Press: Cambridge, UK, 2022; ISBN 9781009210058.
+
+150. Olujobi, O.J. Recouping Proceeds of Corruption: Is There Any Need to Reverse Extant Trends by Enacting Civil Forfeiture Legal Regime in Nigeria? J. Money Laund. Control 2021, 24, 806–833. [CrossRef]
+
+151. Olujobi, O.J. The Legal Sustainability of Energy Substitution in Nigeria’s Electric Power Sector: Renewable Energy as Alternative. Prot. Control Mod. Power Syst. 2020, 5, 32. [CrossRef]
+
+152. Ahmed, F.; Al Amin, A.Q.; Hasanuzzaman, M.; Saidur, R. Alternative Energy Resources in Bangladesh and Future Prospect. Renew. Sustain. Energy Rev. 2013, 25, 698–707. [CrossRef]
+
+153. Semenza, J.C.; Hall, D.E.; Wilson, D.J.; Bontempo, B.D.; Sailor, D.J.; George, L.A. Public Perception of Climate Change: Voluntary Mitigation and Barriers to Behavior Change. Am. J. Prev. Med. 2008, 35, 479–487. [CrossRef] [PubMed]
+
+154. Herbert, G.M.J.; In, J.C.; Devarenjan, J.; Shekhar, G.G. Global Renewable Energy Indicators for Sustainable Development. Int. J. Future Revolut. Comput. Sci. Commun. Eng. 2017, 3, 166–172. Disclaimer/Publisher’s Note: The statements, opinions and data contained in all publications are solely those of the individual author(s) and contributor(s) and not of MDPI and/or the editor(s). MDPI and/or the editor(s) disclaim responsibility for any injury to people or property resulting from any ideas, methods, instructions or products referred to in the content.

@@ -1,0 +1,519 @@
+BULK SURVEILLANCE IN THE DIGITAL AGE:RETHINKING THE HUMAN RIGHTS LAW APPROACH TO BULK MONITORING OF COMMUNICATIONS DATA
+
+Daragh Murray and Pete Fussey
+
+The digital age has brought new possibilities and potency to state surveillance activities. Of signiﬁcance has been the advent of bulk communications data monitoring, which involves the large-scale collection, retention and subsequent analysis of communications data. The scale and invasiveness of these techniques generate key questions regarding their‘necessity’ from a human rights law perspective and they are the subject of ongoing human rights-based litigation. This article examines bulk communications data surveillance through the lens of human rights law, undertaking critical examination of both the potential utility of bulk communications surveillance and – drawing on social science analysis – the potential human rights-related harm. It argues that utility and harm calculations can conceal the complex nature of contemporary digital surveillance practices, rendering current approaches to the ‘necessity’ test problematic. The article argues that (i) the distinction between content and communications data be removed; (ii) analysis of surveillance-related harm must extend beyond privacy implications and incorporate society-wide effects; and (iii) a more nuanced approach to bulk communications data be developed. Suggestions are provided as to how the ‘necessity’ of bulk surveillance measures may be evaluated, with an emphasis on understanding the type of activity that may qualify as ‘serious crime’.
+
+Keywords: communications data, bulk surveillance, human rights, Snowden, chilling effect
+
+1. INTRODUCTION
+
+The digital age has sparked a fundamental transformation in state surveillance, both in terms of how surveillance is conducted and the types of insight it is intended to facilitate. This transformation is exempliﬁed by the use of bulk communications data techniques, which involve the large-scale collection, retention and subsequent analysis of communications data. These techniques have now become an integral feature of state surveillance. For instance, United Kingdom (UK) intelligence and security services report that the use of bulk communications data is ‘essential’, and is a key tool in fulﬁlling their obligation to protect human rights. Others, however, have highlighted the potential for serious human rights concerns, particularly with regard to rights such
+
+Israel Law Review 52(1) 2019, pp 31–60. © Cambridge University Press, 2019. This is an Open Access article, distributed under the terms of the Creative Commons Attribution licence (http://creativecommons.org/licenses/by/4.0/), which permits unrestricted re-use, distribution, and reproduction in any medium, provided the original work is properly cited. doi:10.1017/S0021223718000304 as the right to privacy, the right to freedom of expression, the right to freedom of assembly and association, and the prohibition of discrimination. While improved intelligence capabilities can unquestionably facilitate the fulﬁlment of state obligations with regard to the protection of life and public order, interference with the aforementioned rights has the potential to undermine both individual rights and the effective functioning of participatory democracy.
+
+This article examines bulk communications data surveillance through the lens of human rights law, drawing on social science perspectives to further analyse potential harm and impacts. In doing so, the article recognises limitations in comprehensively addressing all of the component parts of this issue. By nature, and as discussed below, exhaustive analysis of this highly dynamic area is problematic. Indeed, it is precisely these limitations that challenge the applicability of current human rights law tests. In response, the article highlights several core issues to draw out the inherent complexities, and to discuss how bulk communications data surveillance can be understood, approached and addressed, going forward. The article argues that the human rights law approach to bulk communications surveillance should be reﬁned, and proposes key considerations that should be taken into account. The focus is on bulk surveillance practices as they relate to domestic populations. Exclusively externally focused surveillance raises relevant issues, but poses distinct questions, particularly in relation to the impact of any ‘chilling effect’. This type of activity is not discussed in this article.
+
+Although this is an issue of global interest, the UK Investigatory Powers Act 2016, and the case law of the European Court of Human Rights (ECtHR) and the Court of Justice of the European Union (CJEU) are used here for illustrative purposes. The Investigatory Powers Act establishes a legal basis for advanced modern surveillance techniques, and so provides an appropriate framework to address the issues under discussion. Equally, the process surrounding the adoption of this Act resulted in the production of a number of reports analysing bulk techniques, as well as comments by intelligence and security agencies. These provide signiﬁcant insights. Mass surveillance techniques have also been actively litigated before European courts in recent years, and a number of high-proﬁle cases are currently pending. As such, these courts have dealt with the issue at a greater frequency, and in greater detail, than other human rights bodies. To date, the issue of bulk surveillance has not been comprehensively addressed from a human rights law perspective, and no speciﬁc guidance exists at the international level. This article intends to contribute to emerging understandings of how to approach this issue.
+
+Human rights law typically applies a three-part test to assess the legitimacy of surveillance measures. First, does a legal basis exist under domestic law, and is this legal basis of sufﬁcient quality to protect against arbitrary interference with the rights of individuals? Second, does surveillance pursue a legitimate aim? Third, is the surveillance necessary in a democratic society – that is, does it answer a pressing social need and is it proportionate to the legitimate aim pursued? Evaluating the legal basis, and the quality of this legal basis, is dependent on the speciﬁc legal framework applicable in a given jurisdiction, while the uses of surveillance measures by intelligence and security services typically satisfy the legitimate aim test on the basis of protecting national security or public order. As such, and to examine the speciﬁc human rights issues raised by the bulk collection of communications data at a more universal level, this article will focus on the third part of the human rights law test: evaluating the necessity in a democratic society of bulk communications surveillance. This requires an examination of both the potential utility, and the potential human rights-related harm, of this practice. To facilitate an understanding of the core issues, this article is organised over four areas of discussion. Section 2 begins by discussing the nature of communications data, and brieﬂy highlighting some relevant human rights law issues. Sections 3 and 4 then engage in an initial discussion of how bulk communications data techniques may be seen through existing formulations of utility and harm.
+
+Section 3 advances the argument that effective assessment of utility is increasingly challenged in its ability to capture the complexity of contemporary digital surveillance practices. In particular, this is because access to speciﬁc information demonstrating utility is circumscribed – often legitimately – by national security concerns, while there is also a more general sense of opacity concerning the instrumentality and impact of digitally generated data. This means that an accurate utility assessment is difﬁcult to achieve. Nonetheless, the beneﬁts associated with bulk practices should not be dismissed summarily. Section 4 examines the other side of the equation, drawing on social science analysis of surveillance to indicate the types of direct and indirect harm linked to bulk monitoring. However, as with utility, this section argues that although factors indicating harm do exist, the precise identiﬁcation of, for example, a chilling effect is difﬁcult to achieve. Ultimately, the challenges associated with examinations of utility and harm raise pressing questions regarding the appropriateness of the human rights law test, as currently applied, and highlight the need for further transparency in relation to claimed utility, and for further consideration of – and research into – the broader types of human rights harm, including at the societal level.
+
+In an effort to resolve this issue, Section 5 argues that any analysis regarding the ‘necessity’ of bulk communications data surveillance should take into account: (i) the extent of information revealed by communications data; (ii) the extent to which harm associated with retained communications data affects a broad range of rights; (iii) the ease with which communications data can be subject to analysis; and (iv) the utility of bulk communications data to law enforcement and intelligence agencies. On the basis of these factors it is proposed, ﬁrst, that communications data be regarded as equivalent to content data and, second, that human rights law should adopt a more nuanced approach to the issue of ‘mass surveillance’. In order to take advantage of the utility associated with bulk communications data surveillance techniques, while mitigating the full range of associated types of harm, a clearer and stricter understanding of the types of activity to which bulk techniques may be applied is required. This section provides guidance on how the ‘necessity’ test can be applied in the context of bulk surveillance, and addresses how current broadly conceived notions of ‘serious crime’ can be revised.
+
+2. UNDERSTANDING COMMUNICATIONS DATA? The term ‘communications data’ (or ‘metadata’) refers to all of the information associated with a communication, apart from the actual substance of the communication. A frequently used example suggests that communications data consists of the information on the outside of an envelope, while content data relates to the information contained within the actual letter. However, this analogy does not reﬂect the true nature or extent of communications data in the current era, or the fact that it can be just as invasive as content data. The widespread integration of technology into everyday life, coupled with increasing digitisation, means that individuals produce signiﬁcant amounts of communications data in the course of a normal day. This information can reveal extensive insights, such as a near comprehensive record of an individual’s movements, with whom he or she communicates, how frequently and for how long. Communications data is not restricted to conventional communications such as phone calls, emails, or messaging, but also includes communication between computers and internet browsing histories.
+
+Communications data is deemed particularly useful for the intelligence and security services when combined and aggregated to produce a near comprehensive record of an individual’s communications and internet-based activity. Such data is used to ﬁnd patterns in, or characteristics of, communications that may indicate involvement in a threat to national security or the commission of a crime, or to construct a more generalised ‘intelligence picture’ of a particular subject. In particular, communications data can be used to uncover the composition of a network, potential hierarchies within that network, and a series of related yet non-obvious relationships. This information can also be used to develop revealing individual proﬁles.
+
+Advances in the collection, storage, collation and analysis of communications data have transformed the extent of detail that can be exposed. As noted by the Advocate General of the CJEU, the use of such data makes it possible to ‘create both a faithful and exhaustive map of a large portion of a person’s conduct strictly forming part of his private life, or even a complete and accurate picture of his personal identity’. The Special Rapporteur on Freedom of Opinion and Expression similarly noted:
+
+When accessed and analysed, even seemingly innocuous transactional records about communications can collectively create a proﬁle of an individual’s private life, including medical conditions, political and religious viewpoints and/or afﬁliation, interactions and interests, disclosing as much detail as, or even greater detail than would be discernible from the content of communications alone. By combining information about relationships, location, identity and activity, States are able to track the movement of individuals and their activities across a range of different areas, from where they travel to where they study, what they read or whom they interact with.
+
+For intelligence agencies, the beneﬁt of communications data over content-based information may be demonstrated by the following (simpliﬁed) example. If a state agent wishes to identify all those individuals who attended a particular protest march, or all those who oppose government policy in relation to a speciﬁc issue, they may attempt to do so using content-based information, but this would require considerable resources. However, a cursory search of retained communications data will immediately reveal all those who were at the location of the protest march during the identiﬁed time frame, and all those who contacted a particular opposition group (by phone, message, email, or by visiting a website), and will also instantly provide further information such as how frequently this contact occurred. Those individuals who fall into all of the speciﬁed categories may then be quickly, indeed almost instantaneously, identiﬁed. In addition to revealing information about an individual’s political opinion or participation, communications data can also be combined, analysed and used to infer other highly sensitive personal information, such as an individual’s health status, position in a social network, political afﬁliation, ﬁnancial situation or sexual orientation.
+
+Bulk communications data surveillance refers to the large-scale collection and retention of communications data – as opposed to the targeted collection of such data – and is today employed by both intelligence and law enforcement agencies. For instance, the UK Investigatory Powers Act allows the Secretary of State to require domestic telecommunications operators to retain communications data for a period of up to 12 months. The retention of communications data may be requested in relation to a broad range of objectives, which include ‘the interests of national security’, ‘for the purpose of preventing or detecting crime or of preventing disorder’, and ‘for the purpose of assessing or collecting any tax, duty, levy or other imposition, contribution or charge payable to a government department’. As telecommunications operators are the principal providers of internet access, the Act allows for collection of information relating to virtually every individual within the jurisdiction.
+
+The retention of bulk communications data, in itself, constitutes an interference with the right to private life and the right to freedom of expression. In order to determine whether this interference is legitimate or results in a violation of human rights law the three-part test developed by the European Court of Human Rights must be applied.
+
+3. BULK COMMUNICATIONS DATA SURVEILLANCE AND CLAIMED UTILITY Evaluating the utility of bulk communications data surveillance is a complex task, and two key difﬁculties must be highlighted. First, information relating to state surveillance activity remains necessarily restricted, and this factor is heightened in the national security context, despite increased transparency and scrutiny in recent years. Second, it is somewhat difﬁcult to identify the speciﬁc contribution of bulk communications data surveillance to particular operations. In this regard, and in one of the few authoritative public sources available on these activities, the UK Independent Reviewer of Terrorism Legislation noted:
+
+Cause and effect in this area are not always straightforward: indeed it will only rarely be possible to attribute a successful outcome solely to the exercise of a particular power. In almost every scenario to which I have been introduced, both in the course of this Review and in several years of reviewing counter-terrorism operations … [a] mosaic of different information sources is classically involved in identifying a target or threat.
+
+While acknowledging these complexities, the current human rights law approach nonetheless necessitates that efforts be made to identify the particular beneﬁt of this surveillance practice: this examination of utility is essential in determining whether the techniques are ‘necessary’. To analyse these issues effectively, we acknowledge a key distinction between the related themes of ‘use’ and ‘utility’. ‘Utility’ in this sense constitutes a more value-laden assessment of the worth of these distinct and potential ‘uses’. As such, the following four areas of discussion ﬁrst explore attributions of use as expressed by those who operate and oversee these techniques. Here, reports by the UK intelligence and security services, the UK Independent Reviewer of Terrorism Legislation, and others indicate that the use and utility of bulk data communications surveillance relates to, inter alia, (i) mapping of activity and network composition; (ii) pattern identiﬁcation; (iii) resource efﬁciencies; and (iv) the ability to ‘look into the past’. While implicit in these discussions, the ﬁfth area of discussion engages in more detailed analysis of utility and the claims made for the operational value of these measures.
+
+3.1. MAPPING OF ACTIVITY AND NETWORK COMPOSITION
+
+The collection and retention of bulk communications data allows intelligence and security services to create a map of all – or nearly all – communications activity. This map may be used to determine the composition of a particular organisation or network, identify previously unknown persons of interest, develop partial intelligence leads, link anonymous proﬁles to real world identities, or note changes in communications activity that may be suspicious.
+
+For example, if certain members of a criminal organisation are known, examining a map of communications activity will indicate all those users with whom the suspect individuals communicated, and the relationship between them. This can be used to identify the membership of a particular network or group. Importantly, this process may ﬂag individuals previously unknown to the security services. Further analysis of these individuals’ communications can then be used to infer whether they themselves are suspect. For example:
+
+The security and intelligence agencies’ analysis of bulk data uncovered a previously unknown individual in 2014, in contact with a Daesh-afﬁliated [ISIS] extremist in Syria, who was suspected of involvement in attack planning against the West. As this individual was based overseas, it is very unlikely that any other intelligence capabilities would have discovered him.
+
+This form of analysis may also be initiated on the basis of sparse information, as the ability to place even limited information within a near comprehensive communications data set may well indicate other avenues of investigation. In this regard, intelligence leads
+
+… might indicate that a British extremist who travelled to join Daesh in Syria in late 2014, whose full name is not yet known, is trying to make contact with a group of known extremists back in a particular region in the UK. The intelligence might indicate that the group potentially has access to ﬁrearms, and may be planning an attack.
+
+In such cases, the analysis of data obtained in bulk is frequently the only means of identifying those involved. Further analysis may also indicate key individuals within a network. For instance, communications patterns may identify a hierarchy among the members, or interlocutors through which a high percentage of communications pass. The ability to examine individual users in the context of all communications activity also facilitates the identiﬁcation of ‘anonymous’ users. Individuals may use speciﬁc software or practices to hide their identity. However, by placing the communications activity of an anonymous user within the entire pool of communications activity, patterns or overlaps may be identiﬁed.
+
+3.2. PATTERN IDENTIFICATION
+
+Bulk communications data can be analysed to identify suspicious patterns of behaviour. Unlike mapping-related activity, which depends on previously identiﬁed information, this form of analysis is more proactive, and is used to generate new intelligence and to reveal (or ‘surface’) individuals and devices considered to be worthy of further investigation. For instance, it can be used to ﬂag speciﬁc users engaged in ‘suspicious’ patterns of communications activity, such as visiting speciﬁc websites, communicating with certain persons, using particular forms of communication, searching for particular terms online, following accounts, or ‘liking’ posts on social media sites. These individuals may then be prioritised for further investigation. In relation to social media, for example, the UK security and intelligence services state that they: use bulk communications data and bulk personal datasets to gain vital insights into the plans of those plotting against the UK, and to understand the connections between individuals. These capabilities frequently provide one of the only sources of information at the early stages of an investigation.
+
+This pattern analysis may also be used to search for suspect means of communication and applied to cybercrime as well as counter-terrorism operations. In this regard, it is reported:
+
+In 2010, an intelligence operation identiﬁed a plot which came right from the top of al-Qaida: to send out waves of operatives to Europe to act as sleeper cells and prepare waves of attacks. The intelligence speciﬁed unique and distinctive communications methods that would be used by these operatives. GCHQ, in partnership with many other countries, was able to identify operatives by querying bulk data collection for these distinctive patterns. This international effort led, over a period of months, to the arrest of operatives in several European countries at various stages of attack preparation – including one group literally en route to conducting a murderous attack.
+
+3.3. RESOURCE EFFICIENCIES
+
+Analysis of retained communications data may facilitate more efﬁcient resource utilisation by reducing the number of personnel required to conduct physical surveillance, or by discounting potential avenues of investigation. For instance, if UK security services identify a suspected member of the Islamic State, but that individual does not communicate with anyone within the UK, he or she may accordingly be discounted as a threat to the United Kingdom (and perhaps passed on to other intelligence services), thereby freeing up resources to focus on UK-speciﬁc threats. This ability to discount potential avenues of investigation can also accelerate investigative processes, thereby ‘enabl[ing] the security and intelligence agencies to narrow down likely targets much more quickly, so that they can focus limited investigative resources where it is really needed’. The intelligence and security services state that access to retained communications data facilitates this process, as it removes the need to make individual requests, or a series of such requests:
+
+By using bulk communications data, links can be established that would be impossible or signiﬁcantly slower (potentially taking many days) to discover through a series of individual requests to communications service providers. This can sometimes be the difference between identifying and disrupting a plot, and an attack taking place.
+
+3.4. RETAINED COMMUNICATIONS DATA:THE ABILITY TO ‘LOOK INTO THE PAST’
+
+All of these methods of interrogating retained communications data beneﬁt from the ability to look into the past, and several speciﬁc beneﬁts may be highlighted. First, in the event of a crime, retained data allows the security services to ‘rewind’ events, facilitating the identiﬁcation of suspects and a better understanding of what happened. For instance, if a body is found in waste ground and murder is suspected, analysis of retained data may indicate the presence of individuals at the location where the body was found and enable investigation of their prior activity. Second, retained data allows analysts to ‘look back’ and immediately identify a suspect’spreexisting network. It is argued that this ability is particularly important in the context of foreign intelligence activities. Third, pattern identiﬁcation is heavily dependent on accessing retained data. Fourth, access to retained data facilitates speedier investigations, as the data is immediately available in full, and access is not dependent upon targeted requests. For example, the UK intelligence and security services report:
+
+Following a failed terrorist attack in London in 2007, the security and intelligence agencies were able to conﬁrm that the perpetrators were the same as a group who had carried out another attack shortly afterwards. This was achieved in a matter of hours through the analysis of bulk communications data, and was vital in understanding the scale of the threat posed in a fast-moving post-incident investigation, because of the ability to identify connections at speed; it would not have been possible to do this at speed by relying on requests for targeted communications data.
+
+Additionally, it is important to note that a wide range of other agencies claim utility in the retention and analysis of bulk communications data. Indeed, in the United Kingdom, the same legislation that legitimates the use of this data by the intelligence and security services – the 2016 Investigatory Powers Act – has enabled other agencies, not focused on security, to access and retain access to such information.
+
+3.5. EXAMINING THE UTILITY OF BULK COMMUNICATIONS DATA SURVEILLANCE
+
+In terms of the utility of bulk communications data surveillance in practice, recent releases of information and statistics by the UK intelligence and security services report that bulk communications data has:
+
+•‘ played a signiﬁcant part in every major counter terrorism investigation of the last decade, including in each of the seven terrorist attack plots disrupted since November 2014’;
+
+•‘ been essential to identifying 95% of the cyber-attacks on people and businesses in the UK discovered by the security and intelligence agencies over the last six months’ [to 2016];
+
+•‘ been used to identify serious criminals seeking to evade detection online, and who cannot be pursued by conventional means, supporting the disruption of over 50 paedophiles in the UK in the last three years’;
+
+• been used ‘in 95 per cent of serious and organised crime prosecution cases handled by the Crown Prosecution Service Organised Crime Division and has been used in every major Security Service counter-terrorism investigation over the last decade’;
+
+• played a signiﬁcant role in terrorism prosecution: ‘The CPS reviewed a snapshot of recent prosecutions for terrorist offences and concluded that in 26 recent cases, of which 17 have concluded with a conviction, 23 could not have been pursued without communications data and in 11 cases the conviction depended on that data’.
+
+Despite these broad claims of utility, it is difﬁcult to examine the speciﬁc role and degree of inﬂuence played by bulk communications data surveillance, given the limited publicly available information. From a human rights law perspective, the issue is not whether bulk communications data surveillance is useful, but rather whether it is ‘strictly necessary in a democratic society’, including whether it is ‘strictly necessary … for the obtaining of vital intelligence in an individual operation’. Although this test was applied to content and not communications data, it suggests that should the European Court of Human Rights speciﬁcally address bulk communications data surveillance, it may examine whether these techniques constitute a ‘vital’ part of an operation.
+
+The case studies released by the UK intelligence and security services raise a number of questions regarding the useful/vital nature of bulk techniques. For example, the ‘Operational Case for
+
+Bulk Powers’ presents a case study relating to a terrorist attack being planned in Northern Ireland, where it was suspected that the terrorists ‘had already obtained explosives for the attack and were escalating their activity’. In this instance, it was reported:
+
+Bulk communications data provided the breakthrough. Through interrogation of the data, the security and intelligence agencies found previously unknown members of the network and were able to increase their coverage of the expanded group. As a result they became aware of a sudden further increase in activity from analysis of the group’s communications activity. This led to police action and the recovery of an improvised explosive device.
+
+This example gives rise to questions regarding the ‘vital’ role played by retained communications data. If a number of the suspected terrorists were known, this indicates that targeted surveillance could have been initiated. This would facilitate the mapping of the network (by monitoring those with whom the known individuals communicate), and the monitoring of the groups’ communication patterns (facilitating, for instance, identiﬁcation of hierarchies), without the need to resort to retained bulk communications data. Similarly, the ‘preventing a kidnap’ case study relates to a plot by known terrorists to stage a kidnapping. As the terrorists were known, surveillance could feasibly have been initiated with regard to their devices.
+
+A similar analysis may be applied to the drug smuggling ring example provided by the UK police and the Crown Prosecution Service. While it may be faster to identify ‘the bigger players who have taken care to remain in the background’ using retained communications data, the same result could be achieved by the initiation of surveillance targeting identiﬁed ‘minor players’. The ‘vital’ role played by retained communications data in these operations is difﬁcult to demonstrate.
+
+Ultimately, the case studies presented by the UK intelligence and security services demonstrate the important role played by retained bulk communications data. They do not, however, unequivocally demonstrate that these measures were strictly necessary, or vital to all of the operations in question. Two points may be made. First, in some of the case studies it is not clear that the same outcome could not have been achieved by initiating targeted surveillance of speciﬁc individuals, devices, etc. Second, in other cases the beneﬁt appears to be speed and efﬁciency.
+
+Accordingly, it is possible that a court may not regard bulk communications data techniques as vital and would therefore ﬁnd them to be incompatible with international human rights law. Such a conclusion, however, risks simplifying a more complex reality. It is difﬁcult to draw a bright line distinction between those intelligence techniques that are merely useful and those that are vital. An approach that fails to take into account these difﬁculties risks ignoring factors such as the beneﬁt of developing an overall intelligence picture. As highlighted by the UK Independent Reviewer of Counter-Terrorism Legislation, ‘[c]ause and effect in this area are not always straightforward: … A mosaic of different information sources is classically involved in identifying a target or threat, developing an understanding of the situation or taking the decision to launch disruptive action’.
+
+In particular, the embeddedness of these practices within intelligence work renders it difﬁcult to conduct a post-operation review to identify which speciﬁc components of the operation contributed to a successful outcome. An operation will necessarily draw on myriad available techniques, and it is extremely difﬁcult to know which will be effective in advance. In this context, serious consideration must be given to the experience of the intelligence and security services and their claims that bulk communications data techniques are ‘essential’.
+
+4. EXAMINING THE POTENTIAL HARM CAUSED BY BULK COMMUNICATIONS
+
+DATA SURVEILLANCE
+
+This section draws on social science research and empirical evidence to examine the potential harm associated with bulk collection of communications data, and seeks to progress beyond the well-worn frame of privacy costs. Any survey of surveillance harm is necessarily selective. The purpose here is not to supply a comprehensive inventory of potential impacts resulting from surveillance. Instead, it seeks to focus the discussion on a number of potential impacts resulting from the rapid spread of bulk communications data collection. Claims and counterclaims are common in this contested ﬁeld of debate. In order to establish clarity, social science research and empirical evidence are drawn upon to stake a number of core areas in which potential types of harm from surveillance have been identiﬁed. Principal among these are (i) chilling effects, and (ii) shifting modes of suspicion, with the latter subdivided into issues of labelling and mental health. In doing so, a series of arguments are developed which gravitate towards two prominent polarities used to assess the permissibility and impact of surveillance practices.
+
+Similar to the debates regarding the utility of surveillance, harm arising from surveillance is a highly complex and contested issue. Analysis of these debates further challenges the adequacy of utility-harm oppositions to understand the beneﬁts and impacts of surveillance practices in the digital age.
+
+4.1. CHILLING EFFECTS
+
+In the context of surveillance, a chilling effect is said to arise when individuals refrain from engaging in certain forms of activity because of the perceived consequences if that activity is observed. Any chilling effect immediately brings into play rights such as freedom of expression, freedom of association and freedom of assembly, as it will impact upon the ability of individuals to freely access information, to develop their understanding of speciﬁc issues, to engage in communication – or meet – with particular individuals or organisations, and so on. When these rights considerations are addressed at a societal level, it is apparent that a chilling effect can impact upon the effective functioning of a participatory democracy. In short, democracy is dependent upon an informed citizenry, capable of engaging with a diverse range of ideas, and of challenging the status quo. This is the essence of the ‘free marketplace of ideas’. It is the possibility that individuals refrain from engaging in activity perceived to be contentious that risks undermining democracy.
+
+Potential chilling effects brought about by surveillance have long been an area of debate and scholarly interest. The origins of such inquiries are unclear but extend at least to the Watergate-era and the analysis by Gregory White and Phillip Zimbardo of what they describe as the psychological breaching of the First Amendment. Participants in a small study were asked about their views on the legal status of marijuana consumption. These views became attenuated in signiﬁcant ways depending on their likely exposure to law enforcement agencies for ‘training purposes’. For those authors, ‘surveillance engenders both anxiety and inhibition’, stimulating inhibitions and encouraging those threatened with state surveillance to ‘act in ways to deindividuate themselves by increasing their anonymity and guarding their behaviour so that they don’tseem“out of line”’. While this study is fairly small, simplistic and ‘pre-digital’– and thus restricted in its application vis-à-vis understanding more complex unseen and opaque contemporary forms of surveillance – potential chilling effects have remained a prominent area of debate, and are a key focus of human rights law analysis. These ideas have gained importance since Edward Snowden’s revelations in 2013. Indeed, given how the right to freedom of expression applies to more than what is merely said, but also covers a range of communications and interactions, a number of recent studies have been quick to link bulk surveillance activities to wide-ranging chilling effects on freedom of expression and association across society.
+
+However, despite such potential impacts of a surveillance-induced chilling effect on individual rights and the functioning of democracy, robust empirically grounded studies of this phenomenon are rare. An exception to these is a survey by the Pew Research Center. In a survey of 475 adults, the research identiﬁed how 34 per cent of those aware of surveillance programmes run by the National Security Agency (NSA) had taken one or more measures to conceal their online information, while 25 per cent stated that they had modiﬁed how they used technological platforms. Elsewhere, a survey of 520 US authors by PEN America found that many writers were worried about state surveillance and, as a result, engaged in signiﬁcant levels of self-censorship. According to this survey, large numbers of writers ‘reported avoiding writing or speaking about particular subjects that they thought could make them a target of surveillance’, with 28 per cent of participants having reduced or avoided social media contact and 24 per cent consciously having avoided discussing particular topics via telephone or email. Signiﬁcantly, 16 per cent of participants stated that they had avoided writing or talking about speciﬁc topics in respect of which they would feel they were under scrutiny.
+
+Despite the prominence of this theme, and the apparent – albeit limited – empirical support for its existence, identifying chilling effects is far from straightforward and existing studies are afﬂicted with a range of shortcomings. First is the issue of generalisability. The aforementioned studies have relied on very small sample sizes and (largely) highly speciﬁc contexts. These studies cannot claim a more general societal impact and, indeed, the generalisability of studies on chilling effects are inﬂuenced by issues of ‘ecological validity’, where ﬁndings from low stakes scenarios in social psychologists’ laboratories face difﬁculties of replication in the more high stakes and messy social world.
+
+Second, problems exist in capturing how intentions are mobilised. For example, successfully identifying a chilling effect rests on measuring a non-event (such as failure to engage in some form of activity). Also important are problems over accurately measuring distinctions between one’s intention to express something and the actual likelihood of articulating such thoughts.
+
+Third, surveillance practices operate in a complex social and cultural milieu, making it difﬁcult to isolate surveillance as the sole driver for mediating speciﬁc intentions and types of behaviour. Such circumstances make it challenging to identify the precise driver of any chilling effect, whether it be, for example, fear of a hostile reception from a disagreeing audience, fear of a punitive sanction from more remote and invisible state agencies, or something else. Relatedly, chilling effects may be mediated by a range of subjective, social, psychological and ideological beliefs – such as belief in the legitimacy of state surveillance, levels of fear, perceived likelihood of terrorist attack, demographic location, and so on – which makes additionally complex more generalised conclusions that a censored opinion is related solely to state surveillance.
+
+While encountering similar limitations of sample size and potential for generalisation, one recent study does provide a more nuanced and detailed analysis of this latter issue of socio-cultural location. Although small (the sample involved 225 self-selecting participants, and was therefore not controlled for non-response bias), key ﬁndings reveal the highly focused impacts of chilling effects and their mediation via a range of subjective and social perceptions. Among the results are suggestions that it is an individual’s perceived dissonance with majority opinion, rather than exposure to information about online surveillance, that most heavily inﬂuences the likelihood of someone expressing an opinion online. Thus, it is possible to extend this analysis to identify two major, yet related, implications for the consideration of surveillance chill. First, as numerous other empirical studies have pointed out, chilling effects are not generalisable, precisely because they are not felt evenly across social groups. Second, and as a corollary, it is important to recognise that it is the groups holding the fewest resources and social capital required to challenge authority that are most heavily impacted upon by chilling effects. This has particular relevance for any human rights law analysis as it directly relates to the ability to challenge the status quo and thus to the effective functioning of participatory democracy. It directly brings into play rights such as the rights to freedom of expression and to freedom of assembly.
+
+Overall, such insights provide a corrective to crude statements that a linear path exists between state surveillance and a generalised chilling of expression. Available evidence challenges the notion that chilling effects hold a uniform and very general coarse-grained impact across the societal range. Instead, a range of variables assert themselves onto the process, attenuating their intensity, form and prevalence.
+
+Concerns over the ambiguity and reach of chilling effects have found expression in the courts and served to weight arguments against acknowledging surveillance harm. Perhaps most well-known among these occurred just a few months before Snowden’s revelations, during the 2013 US Supreme Court defence by then NSA chief, James Clapper, against the challenge by Amnesty International USA to surveillance authorised under the US Foreign Intelligence Surveillance Act of 1978 (FISA). Here, and citing the 1972 Laird v Tatum case that ‘[a]llegations of a subjective “chill” are not an adequate substitute for a claim of speciﬁc present objective harm or a threat of speciﬁc future harm’, the Court stated repeatedly that claims for chilling effects were ‘speculative’.
+
+Nevertheless, one of the most robust analyses of chilling effects focuses on internet usage and, coincidentally, covers the period in which the US Supreme Court ruled on the speculative nature of surveillance chill claims. The study focused on access to 48 Wikipedia articles, selected on the basis of alignment with the keywords used by the US Department of Homeland Security to track and monitor social media. It sought to examine variations in related web trafﬁc for the months immediately preceding and following the Snowden revelations in June 2013. Quantifying such activity through advanced statistical modelling techniques, the authors were able to demonstrate a ‘large, sudden, and statistically signiﬁcant drop in the total view counts’ for these articles, an ‘immediate drop-off of over 30% of overall views’. This translated into a reduction of 995,085 views and is suggestive of a substantial chilling effect on online searches.
+
+Taken together, available evidence suggests that chilling effects can neither be assumed in their totality nor summarily rejected out of hand as unproblematic. Yet, empirical evidence suggests that chilling effects hold complex and variegated forms and assert diverse impacts most acutely felt outside the ‘mainstream’–that is, an underlying element in why individuals modify (or ‘chill’) their behaviour is to bring their activity in line with perceived majority sentiment. This last point is pertinent to the current discussion, given the implications for individual development and democratic participation.
+
+4.2. RECONFIGURED SUSPICION AND SURVEILLANCE COLLATERAL
+
+Often expressed through a familiar trinity of justiﬁcations – that no harm is inﬂicted, individuals are unaware of being observed, and only the smallest fragments of metadata are recorded – digital data collection and analysis are regularly assigned benign labels. Yet it is also possible to argue that the warehousing of data associated with millions of people, almost all of whom are law-abiding and engaged in normal daily life, exerts a profound impact on how suspicion is rendered and administered. Bulk monitoring elevates millions into the realm of the potentially suspicious in a narrowed ﬁeld of enquiry. In such circumstances, suspicion does not precede data collection – surveillance is not initiated on the basis of ‘reasonable suspicion’. Rather, it is generated by analysis of the data itself. As discussed below, such practices raise important questions over the role of probable cause and reasonable suspicion alongside issues of due process and the presumption of innocence.
+
+These questions are not exclusive to the bulk monitoring of digital communications and exist in parallel with debates that accompany other technological forms of security, such as the use of automatic licence plate recognition, thermal imaging, digital facial recognition surveillance, and surveillance drones. Yet the scope and scale of bulk collection extends far beyond the reach of these other practices, signifying a transformation in the way in which suspicion is characterised.
+
+Of key concern here is the range of activities that may be described as bulk monitoring. While Snowden’s exposure of the Government Communications Headquarters’ (GCHQ) TEMPORA programme offers a picture of indiscriminate and comprehensive data warehousing, this should not be regarded as an exemplar for all forms of bulk monitoring. Common to surveillance more generally, there are gradations of intensity, with highest concentrations centred on particular populations, typically those at the margins of society. For example, NSA chain analysis is performed by analysing associations across degrees of separation, or ‘hops’ in the intelligence vernacular. While the net is wide, a ﬁltering and triaging process is at play, which necessarily focuses bulk collection activities in highly speciﬁc ways. Attention congregates most intensively at particular nodes, communities and networks, elevating speciﬁc populations into the realm of the potentially suspicious. Inevitable among these are cohabitees of identity, culture, ethnicity and territory, as well as any activist and advocacy groups that support these populations: a process we may deﬁne as ‘surveillance collateral’. Overall, any boundary between bulk collection and targeted surveillance becomes blurred in signiﬁcant ways. This will bring into play a number of human rights considerations relating, for example, to dignity, non-discrimination and equality.
+
+4.2.1. LABELLING
+
+Surveillance collateral may intersect with forms of chilling to assert further potential for harm. For more than half a century sociologists of deviance have developed a series of inﬂuential theories identifying the complex individual responses to being labelled as an object of suspicion. Like chilling effects, the feeling that one falls into a suspect group is also sufﬁcient to exert an inﬂuence. The processes by which this occurs are complex and controversial. They include individuals who internalise the label of suspicion and increasingly act outside the law, and the ways in which ascriptions of suspicion act as a ‘master status’, deﬁning individuals as suspects above all other potential attributes. Other, more focused, surveillance-related research argues that a series of deeper transactions occur once someone feels he or she is subject to suspicion. Given the asymmetry of power relations among surveyor-surveyed interactions, this includes the communication of clear messages regarding eligibility for social inclusion and citizenship. This will bring into play a number of human rights considerations relating, for example, to dignity, non-discrimination and equality.
+
+4.2.2. MENTAL HEALTH
+
+Such transactions of suspicion hold further material effects on the observed. For example, recent studies have evidenced deleterious mental health impacts among those living in communities subjected to increased police scrutiny. Moreover, these impacts are not evenly distributed among all inhabitants of targeted neighbourhoods. In one study in New York City, which drew on micro-level health data of over 8,000 cases, researchers found that within areas of high police surveillance activity, it is minorities living in areas of high ethno-racial diversity who are likely to experience the most signiﬁcant impacts on their mental health. Other related research identiﬁes the gender-related impact of such activities, with men likely to experience markedly higher degrees of psychological distress. While these ﬁndings focus largely on visible policing strategies in urban areas and the implications of the extended reach of formal corrections and criminal justice into the civil domain, they hold wider resonance. For example, in the national security context, research into the UK’s anti-radicalisation ‘PREVENT’ agenda has consistently identiﬁed how those subjected to scrutiny regularly view state agencies similarly in terms of coercive potential. By extension, further corollary effects of heightened suspicion and surveillance may impact on the ability of non-coercive public agencies, such as social work and community-based organisations, to operate effectively in these same communities. These effects raise clear concerns regarding perceived ability to engage in democratic processes.
+
+4.3. SUMMARY
+
+Overall, this discussion has focused on the potential for multiple indirect and less visible types of harm brought by bulk collection and analysis of communications data. In addition to prominent arguments over potential chilling effects is the potential for transformations of established constructions and applications of suspicion in itself. Most obvious, perhaps, are questions regarding thresholds for reasonableness or probable cause along with the potential circumvention of the presumption of innocence. Such circumstances give rise to questions of whether simply engaging in certain forms of activity or communication, or a tenuous indirect association with someone worthy of suspicion, becomes sufﬁcient to become an object of suspicion. Importantly, as discussed above, such consequences are focused heavily on marginalised communities, affecting opposition to the status quo. Labels of suspicion may assert further corollary effects, which may condition the availability of life chances and the sustainability of mental health. These factors demonstrate that signiﬁcant further research into the impact of a chilling effect is required and that consideration of harm must be broadened beyond an exclusive, or near exclusive, privacy focus. Quite simply, an exclusive reliance on privacy is incapable of addressing the totality of the rights implications.
+
+5. RE-EXAMINING THE HUMAN RIGHTS LAW APPROACH TO BULK COMMUNICATIONS DATA SURVEILLANCE
+
+The above discussion demonstrates the complexities involved in assessing potential utilities and harm associated with bulk communications data techniques. Given the signiﬁcant human rights issues involved – relating not only to the protection of individuals’ rights, but also to the effective functioning of democracy itself – this is of serious concern. In particular, this uncertainty and ambiguity make effective assessment of the necessity of bulk communications data surveillance difﬁcult to achieve. In light of the risks posed by ineffective regulation, and mindful of the need to ensure the full spectrum of human rights protection, a new, more nuanced, approach is clearly required.
+
+In determining how human rights law could more effectively respond to bulk communications monitoring, four factors should be taken into account: (i) the extent of information that can be revealed by communications data; (ii) the extent to which harm associated with the retention of communications data affects other rights; (iii) the ease of analysing communications data; and (iv) the operational utility of bulk collection. Each of these factors are addressed in turn as they provide the basis for the subsequent recommendations.
+
+5.1. THE EXTENT OF INFORMATION REVEALED BY COMMUNICATIONS DATA
+
+As noted above, communications data is not benign. It can be used to reveal highly sensitive personal information, including sensitive health conditions, psychological wellbeing, sexual orientation, relationship status, political afﬁliation and activist histories. As the former general counsel for the NSA stated, communications data can ‘absolutely tell you everything about some-body’s life’.
+
+5.2. THE BROAD IMPACT OF BULK COMMUNICATIONS DATA RETENTION ON HUMAN RIGHTS
+
+To date, courts and human rights bodies have focused primarily on the impact of surveillance in the context of the right to privacy. However, a number of other rights may be affected, and the effect on these rights may be particularly severe in the context of bulk communications data surveillance. Relevant rights include, for example, the rights to freedom of expression, association and assembly, and respect for human dignity. Importantly, although it has not addressed the issue in detail, the CJEU has acknowledged that retention of communications data may affect the willingness of individuals to engage the right to freedom of expression.
+
+Notwithstanding the difﬁculties associated with demonstrating the chilling effect, particular attention must be paid to identifying and understanding its impacts, given the potentially serious consequences for both individuals and society. For example, if individuals are discouraged from engaging in their right to freedom of expression, this risks impairing the fundamental objectives that underpin the right. The right to freedom of expression is regarded as essential for, inter alia, individuals’ development and the effective functioning of a pluralist democracy. If individuals are deterred from engaging in expression, or if this expression is restricted, then they cannot fully develop their identity or fully participate in the democratic process. When individuals are concerned that a state may react to certain types of expression, it is more likely that this concern will arise in relation to non-mainstream opinions, such as political expression – that is, expression that may be regarded as opposing the state, the government, or elements of government policy. If this political expression is restricted, then the ability to oppose government policies will be undermined. Existing research indicates that those most vulnerable to a chilling effect are opposition movements, minority groups, and those with fewest resources to challenge the status quo. The effect is such that it may reproduce marginalisation and impact upon, or undermine, the basis of a pluralistic democracy – that is, the ability to debate and oppose government policies. This risks a further corollary – erosion of the right to freedom of expression. This line of reasoning may be extended easily to the rights to freedom of association and assembly.
+
+5.3. THE ABILITY TO ANALYSE COMMUNICATIONS DATA
+
+Rights interferences caused by the bulk retention of communications data are signiﬁcantly compounded by the ease with which this data can be analysed. The ability of state agents to analyse communications data both removes barriers for conducting comprehensive surveillance, and signiﬁcantly increases the risk – real or perceived – to speciﬁc individuals. In a traditional physical surveillance context the resources required of the state to subject all those potentially of interest are simply too great. As noted in Carpenter v United States:
+
+Prior to the digital age, law enforcement might have pursued a suspect for a brief stretch, but doing so ‘for any extended period of time was difﬁcult and costly and therefore rarely undertaken’ [citing Alito J in US v Jones, 565 US 400, 429]. For that reason, ‘society’s expectation has been that law enforcement agents and others would not – and indeed, in the main, simply could not – secretly monitor and catalogue every single movement of an individual’s car for a very long period’ [ibid 430].
+
+Bulk communications data surveillance extends the possibilities for monitoring beyond the movements of a car, to the movements of an individual and, indeed, an identiﬁcation of the individual’s entire pattern of life. The possibility that individuals or groups may be subject to surveillance is therefore dramatically increased if the state can routinely monitor not just one instance of engagement with this political group, but all engagement, and if this information – and any other relevant data – can be accessed instantaneously with little or no resource implications.
+
+It is this ability to monitor and to analyse that makes communications data so useful for intelligence agencies. Indeed, the UK Intelligence and Security Committee noted that ‘the primary value to GCHQ of bulk interception was not in reading the actual content of communications, but in the information associated with those communications’. This transforms the nature of surveillance. It is no longer the case that the state can subject certain individuals to surveillance and gain relatively limited insights into their activity. Communications data surveillance makes it possible to monitor virtually all activities of all individuals, to discover and evaluate their relationship with others, and to gain profound insights into their lives.
+
+5.4. THE UTILITY OF BULK COMMUNICATIONS DATA COLLECTION
+
+The previous subsections focused on the potential human rights harm associated with bulk communications data collection. In developing appropriate human rights responses, it is of no less importance to highlight that the activities of the intelligence and security services do contribute to the fulﬁlment of states’ human rights law obligations. In particular, states are subject to a positive obligation to protect rights, such as the individual’s right to life and right to property, from threats posed by terrorists or other criminal organisations. Indeed, the failure of states to ‘take measures within the scope of their powers which, judged reasonably, might have been expected to avoid’ an identiﬁed risk will result in a violation of their human rights obligation. This obligation may apply not only in relation to speciﬁc threats against identiﬁed individuals, ‘but also in cases raising the obligation to afford general protection to society’. In this regard, and as discussed brieﬂy above in Section 2, bulk communications data collection can play a signiﬁcant role in contributing to the fulﬁlment of a state’s human rights obligations. Lack of knowledge with regard to the techniques used, and the ways in which they are used, make this component difﬁcult to engage with from outside. However, utility of bulk communications data techniques should not be lightly dismissed.
+
+That said, in order to ensure effective oversight and regulation, and to maintain public conﬁdence in the state and its security apparatus, it is essential that transparency be prioritised. The professed utility of bulk measures should be more clearly demonstrated, and their necessity – or strict necessity – more clearly addressed. Public disclosure of certain activities may legitimately be restricted on the basis of national security considerations, but transparency should be the rule and secrecy the exception.
+
+5.5. RETHINKING HUMAN RIGHTS LAW CONSIDERATIONS IN THE DIGITAL AGE
+
+This article identiﬁes how bulk communications data surveillance can both contribute to the protection of human rights and result in harm to such rights. Widespread interference with these rights may have implications both at the individual level, affecting individuals’ ability to freely develop their identity and opinion, and at the societal level. The societal effect is such that these interferences may fundamentally alter the balance between the state and its citizens, potentially impairing the effective functioning of a pluralistic, participatory democracy. At the same time, the protection of individuals’ rights, and in particular the right to life, is clearly and appropriately a key concern of the state. Efforts to effectively address this potential conﬂict are compounded by the fact that a precise analysis of utility and harm, and an identiﬁcation of the speciﬁc role played by bulk communications data techniques in a given operation, is exceptionally difﬁcult. In determining how best to move forward, two factors should be considered. First, the current distinction between content and communications data in terms of the level of rights protection should be removed. Second, a more nuanced approach to the regulation of bulk communications data surveillance should be developed.
+
+5.5.1. REMOVING THE (NOW ARTIFICIAL)DISTINCTION BETWEEN CONTENT AND COMMUNICATIONS DATA
+
+To date, courts have drawn a distinction between content and communications data, granting content a higher degree of protection. For instance, in Maximillian Schrems v Data Protection Commissioner the CJEU held that ‘legislation permitting the public authorities to have access on a generalised basis to the content of electronic communications must be regarded as compromising the essence of the fundamental right to respect for private life’. This may be contrasted with the ﬁnding in Digital Rights Ireland in which it was held that the retention of communications data ‘is not such as to adversely affect the essence of these rights given that … the directive does not permit the acquisition of knowledge of the content of the electronic communications as such’. This distinction was also made by the UK High Court: ‘interception of content is more intrusive than access to communications data’.
+
+However, the distinction between the content of communications and communications data is no longer viable. As discussed above, the insights revealed by communications data, and the ease with which this data may be subject to analysis, indicate that it is wholly appropriate that communications data and the content of communications be granted an equivalent level of protection. Not only are analyses of metadata as intrusive as the examination of content, but the partition between metadata and content is in itself a spurious distinction. Much of the latter can be discerned from the former and their delineation can be achieved only through highly subjective means. Simply put, there is no meaningful distinction between the sensitivity of information revealed by content and that of communications data. There is increasing recognition as regards the validity of this conclusion. For instance, the Advocate General of the CJEU has stated that ‘the risks associated with access to communications data (or ‘metadata’) may be as great or even greater than those arising from access to the content of communications’. Similarly, and persuasively in this context, statements from various intelligence agencies indicate a prioritisation of communications data over content data. At the national level, this may require modiﬁcation of the existing legal framework in order, for example, to harmonise the rules applicable to the acquisition, retention and management of content data (that is, through lawful interception) and communications data.
+
+Removing the distinction between communications data and content data in terms of the level of human rights protection is a ﬁrst step towards a more realistic appraisal of surveillance practices. There are indications that the European human rights system is moving in this direction. In Szabo and Vissy, for instance, the European Court of Human Rights stated that the protections established in the Court’s case law – which currently focus on content interception –‘need to be enhanced’ in order to address bulk communications data techniques. More recently, in Big Brother Watch and Others, the Court stated that it was ‘not persuaded that the acquisition of related communications data is necessarily less intrusive than the acquisition of content’. At the domestic level, the US Supreme Court has also moved in this direction, holding in Carpenter that access to communications data – at least in the context of modern surveillance – required a warrant, thereby treating it as equivalent to content interception.
+
+This re-classiﬁcation of communications data may raise certain challenges to bulk communications data surveillance regimes, and may require a departure from existing case law. In Maximillian Schrems v Data Protection Commissioner the CJEU held that ‘legislation permitting the public authorities to have access on a generalised basis to the content of electronic communications must be regarded as compromising the essence of the fundamental right to respect for private life’ and, as such, is unequivocally impermissible. In Digital Rights Ireland, a communications data-related case, the Court reached a different conclusion:
+
+[E]ven though the retention of data required by Directive 2006/24 constitutes a particularly serious interference with those rights, it is not such as to adversely affect the essence of those rights given that … the directive does not permit the acquisition of knowledge of the content of the electronic communications as such.
+
+This ﬁnding is in keeping with the existing, but inappropriate, distinction between content and communications data. Going forward, this position should be reconsidered. Any legislation permitting access on ‘a generalised basis’ to communications data must also be regarded as interfering with the essence of the right to privacy, and thus as unequivocally impermissible, in line with Maximillian Schrems. This is entirely appropriate if content and communications data are to be granted the same level of protection vis-à-vis the right to privacy. The question arises, therefore, as to what this means for bulk communications data surveillance regimes. Key in this regard is the Court’s prohibition of access on a ‘generalised basis’, that is:
+
+[W]ithout any differentiation, limitation or exception being made in the light of the objective pursued and without an objective criterion being laid down by which to determine the limits of the access of the public authorities to the data, and of its subsequent use, for purposes which are speciﬁc, strictly restricted and capable of justifying the interference which both access to that data and its use entail.
+
+This does not indicate that all bulk communications surveillance is unlawful. Rather, the legality of any bulk communications data surveillance regime will depend not only on satisfying the necessity test, but also on ensuring appropriate limitations vis-à-vis collection, access, use, sharing, detention, and so on. In Big Brother Watch and Others the CJEU made signiﬁcant steps forward in relation to safeguards, although these were applied exclusively in the content of externally focused surveillance activities. These appear to constitute an appropriate starting point, and so attention will now turn to how ‘necessity’ is evaluated.
+
+5.5.2. DEVELOPING A MORE NUANCED APPROACH TO BULK COMMUNICATIONS DATA TECHNIQUES:
+
+UNDERSTANDING WHAT CONSTITUTES ‘SERIOUS CRIME’
+
+As noted, the opacity associated with effectively measuring both the utility and harm of bulk powers renders a straightforward application of the current human rights law test problematic. To overcome these difﬁculties, it is suggested that a more nuanced approach is required, so that the weakness of this dichotomy and the complexity and dynamism of the operating environment can be fully taken into account. As it currently stands, there is insufﬁcient information in the public domain to take a position as to whether particular bulk powers satisfy the relevant human rights law test and can therefore be lawfully deployed. However, these are live issues – both in terms of legislative developments and judicial proceedings – and so it is essential that the human rights law test be clearly set out.
+
+In developing any approach, recourse must be had to existing case law. The required standard was set forth most clearly by the European Court of Human Rights in Szabo and Vissy:
+
+A measure of secret surveillance can be found as being in compliance with the Convention only if it is strictly necessary, as a general consideration, for the [sic] safeguarding the democratic institutions and, moreover, if it is strictly necessary, as a particular consideration, for the obtaining of vital intelligence in an individual operation.
+
+Two core requirements emerge from this ruling. First, the use of bulk techniques must be restricted to circumstances that are strictly necessary to safeguard the democratic institutions. This indicates that powers may be used only in relation to certain categories of serious crime, although this requirement should perhaps be more appropriately read as safeguarding the components essential for a democratic society. Second, if such powers are appropriate as a general consideration, then the strict necessity test further requires that at an operational level powers must be ‘vital’ to an individual operation. These requirements will be discussed in turn.
+
+In relation to the ﬁrst component, it is appropriate that the use of bulk powers be restricted to only the most signiﬁcant threats. As discussed above, although the harm associated with bulk surveillance is difﬁcult to quantify, it is of a nature to undermine the effective functioning of a democratic society. It stands to reason, therefore, that only threats that themselves threaten a democratic society could justify such measures. However, uncertainty exists as to what crimes may be deﬁned as ‘serious’ for these purposes. For instance, the CJEU has referred to threats to national security and activities that will affect the monetary stability of the state, while the UK Investigatory Powers Act deﬁnes serious crime as that which will result in a three-year or longer custodial sentence. This is a signiﬁcant difference and clarity is required.
+
+Clearly, deﬁning the speciﬁc crimes to which bulk communications data techniques may be applied is an important step. Such a decision should be based upon determining those crimes that constitute a genuine threat to democratic institutions, for which extensive powers are warranted. It should not be based on a general understanding of what constitutes ‘serious’ crime. Although it is difﬁcult to deﬁne ‘serious’ in the abstract, the human rights law test and the invasiveness of the measures in question point to a high threshold. At issue, therefore, is crime that is deﬁned as actively threatening the functioning of a democratic society – for instance, through attacks on or interference with democratic institutions and processes – and crime that affects the functioning of society itself, for instance through large-scale interference with the ability to live a normal life. In this regard, serious threats to national infrastructure (such as dams, power plants, or the national grid), serious threats posed by organised terrorism (such as that previously posed by the Provisional IRA) or foreign espionage may satisfy the threshold. Other activities that threaten national security should also be addressed. However, caution is required in this regard, as national security is a broad concept and one that has been abused in the past. Rather than being regarded as a catch-all category justifying bulk powers, only those speciﬁc national security threats rising to the threshold elaborated above should be considered. This raises difﬁcult questions. For instance, should the threat posed by lone-wolf attackers be distinguished from the threat posed by more organised terrorist groups?
+
+Equally, the human rights law threshold means that other crimes, although ‘serious’ in terms of their gravity and impact on affected individuals, will not satisfy the required threshold. For instance, murder is unquestionably a serious crime that will result in a signiﬁcant custodial sentence. However, it is not of a nature to threaten the functioning of a democratic society. To reiterate, this does not suggest that those crimes that fall below the initial strict necessity threshold are not grave, or do not warrant full and effective investigation. Indeed, in a large number of instances international human rights law requires that effective investigations be undertaken, and requires that the state be held to account should it fail to do so. Rather, it is a clear acknowledgement that bulk powers are particularly invasive and pose risks of harm that may undermine or impair the functioning of a democratic society. Only threats to a democratic society itself can justify such measures.
+
+The second component requires that measures be ‘vital’ to a speciﬁc operation. In the context of bulk powers this is a potentially difﬁcult test to apply as a ‘mosaic’ of different approaches are used in the development of intelligence or investigative proﬁles. Care should therefore be taken to develop an appropriately nuanced approach. It may be impossible to make a bright line distinction as to whether bulk techniques are useful or vital in speciﬁc operations. However, utility exists across a spectrum, and the nature of the role that bulk powers play may be evaluated in light of the existence of alternative techniques. Essentially, this requires determining whether other (non-bulk) techniques exist, and distinguishing between those situations in which bulk powers are useful and those situations in which they are ‘vital’, in that the operation cannot proceed without bulk powers. For example, traditional or targeted techniques are arguably sufﬁcient for murder investigations, or efforts to uncover hierarchies within domestic terrorist, drug or organised crime groups. In these cases, although bulk techniques may be useful, proven alternative techniques exist and may be deployed. Of course, important questions do arise in relation to efﬁciencies generated by bulk surveillance, particularly in relation to time and costs. However, the relevance of these factors must be considered in light of the invasiveness of the techniques and it does not seem appropriate that they should be decisive for those crimes falling below the ‘serious crime’ threshold.
+
+Bulk techniques may play a far more signiﬁcant role in other operations. For instance, bulk techniques may be essential in relation to certain cyber security threats, or threats from foreign-based terrorist organisations. This has been acknowledged by the European Court of Human Rights. In Centrum för Rättvisa v Sweden, the Court accepted that the operation of a bulk interception regime ‘in order to identify hitherto unknown threats to national security is one which continues to fall within States’ margin of appreciation’. Big Brother Watch, on the other hand, addressed externally focused threats and accepted, in principle, the appropriateness of bulk measures in this context. In such circumstances it is for the state to demonstrate the necessity for such powers, and to detail why traditional alternatives are inadequate. In doing so, state agencies could develop a methodology for ascertaining the degree of indispensability of bulk powers in any given application. The existence, operation and credibility of this methodology could be a key focal point for oversight agencies.
+
+Given the potential for harm, resource or efﬁciency savings cannot provide justiﬁcation in and of themselves. It should be recalled that in situations where bulk powers cannot be justiﬁed, targeted surveillance measures may be initiated. As such, the beneﬁts of, for example, communications data analysis are not necessarily denied to security agencies. The requirement is that such surveillance be initiated on the basis of reasonable suspicion.
+
+6. CONCLUSION
+
+This article has argued for the importance of deﬁning the speciﬁc offences to which bulk communications data techniques may be applied. Such determinations should focus on activities that constitute a genuine threat to democratic institutions, for which extensive surveillance powers are warranted. This approach recognises the utility of bulk communications data techniques, but avoids the pitfalls associated with attempting to determine the role played by such techniques in speciﬁc operations. While deliberations over acceptable thresholds for risk, and of resourcing for policing and security agencies, will no doubt continue, clarity in this regard will also provide guidance to the intelligence and security services, and help to protect against overreach. Importantly, this approach does not create an artiﬁcial distinction between intelligence and policing activities, but instead focuses on the actual crimes or activities being prevented. Other beneﬁts include greater operational clarity than that which exists through the current understanding of the strict necessity test, which focuses on utility in speciﬁc operations. A clear onus must be placed on the intelligence and security agencies to demonstrate the strict necessity requiring the use of such exceptional and far-reaching measures.
+
+However, human rights concerns do not end with a clearer understanding of what ‘serious crime’ means in this context. Access to bulk communications data and oversight must be addressed. Both of these components are essential, not only with respect to preventing abuse, but also to ensuring public conﬁdence. In particular, if access to bulk communications data is tightly circumscribed and accompanied by effective oversight, then the harm associated with surveillance and the chilling effect may be reduced. Active surveillance will be – and will be known to be – the exception and not the rule. Human rights case law establishes a number of relevant requirements in relation to both access and oversight. These will not be discussed in detail here. Instead a few foundational elements may be highlighted.
+
+The authority to conduct bulk communications data surveillance must be limited to those situations where it is ‘strictly necessary in a democratic society’, and should therefore be permissible only in relation to serious crime, as deﬁned in the above discussion. It is equally essential that access to the product of any bulk communications data programme be correspondingly restricted. In most – if not all – situations, the request to initiate bulk surveillance must be linked to a deﬁned operation, and access restricted to that same operation. This will ensure that information collected is ring-fenced, and is not re-purposed. This would not only mitigate a range of potential types of surveillance harm, but may also bring ancillary beneﬁts with regard to conformity with good practice within data protection and data management regimes. Failure to restrict access appropriately undermines or negates the requirements imposed on the initial collection, potentially resulting in an extension of exceptional powers to non-exceptional incidents.
+
+Oversight measures provide a key means of both preventing abuse and ensuring public conﬁdence in the use of bulk powers. Accountability and the role of the courts are clearly important issues. However, it is equally essential that independent oversight bodies examine the day-to-day practice of those agencies involved in the use of bulk techniques, and issue publicly available reports. They should not only ensure that procedures are followed, but should also examine how information is stored, who has access to it, how data is processed, deleted, and so on.
+
+Future research into effective access and oversight regimes could build on these insights and thus add additional weight to the ‘downstream’ elements of bulk data handling that exist beyond the point of collection, yet exert additional potential for harm.
+
+* Pete Fussey is a Professor in the Department of Sociology at the University of Essex. Dr Daragh Murray is a Senior Lecturer in the School of Law at the University of Essex. This work was supported by the Economic Social and Research Council, grant number ES/M010236/1. The authors would like to thank the anonymous peer reviewers for their helpful comments. The authors are available for contact at pfussey@essex.ac.uk and d.murray@essex.ac.uk, respectively.
+
+1 Also referred to as ‘metadata’: for further discussion see Section 2 below.
+
+2 See, eg, the Investigatory Powers Act 2016 (UK), Parts 4, 6 and 7.
+
+3 Government of the United Kingdom, ‘Operational Case for Bulk Powers’, 2016, para 1.7.
+
+4 In the digital age, individuals produce a signiﬁcant quantity of communications data. This can be used to make revealing inferences about speciﬁc individuals, providing insights into, inter alia, their health, sexual orientation and political afﬁliations: see further below Sections 2 and 5.1.
+
+5 See, in this regard, ECtHR, Szabo and Vissy v Hungary, App no 37138/14, 12 January 2016, para 57; Council of Europe Commissioner for Human Rights, ‘Democratic and Effective Oversight of National Security Services’, May 2015, 19–27.
+
+6 See, in this regard, Asaf Lubin, ‘“We Only Spy on Foreigners”: The Myth of a Universal Right to Privacy and the Practice of Foreign Mass Surveillance’ (2018) 18 Chicago Journal of International Law 502; Ashley Deeks, ‘An International Legal Framework for Surveillance’ (2015) 55 Virginia Journal of International Law 291.
+
+7 This article does not intend to analyse the Investigatory Powers Act or its compliance with the requirements of human rights law. Rather, it is presented as an example of modern domestic legislation that regulates advanced surveillance practices. For further information on the Act itself, see Simon McKay, Blackstone’s Guide to the Investigatory Powers Act 2016 (Oxford University Press 2017).
+
+8 Other European surveillance regimes are discussed in European Union Fundamental Rights Agency, ‘Surveillance by Intelligence Services: Fundamental Rights, Safeguards and Remedies in the EU’, Vol I: Member States’ Legal Frameworks (2017).
+
+9 See ECtHR, S and Marper v United Kingdom, App nos 30562/04 and 30566/04, 4 December 2008, para 101.
+
+10 This is broadly similar to the test established in relation to the International Convention on Civil and Political Rights (ICCPR) ((entered into force 23 March 1976) 999 UNTS 171) and the American Convention on Human Rights (Pact of San José, Costa Rica (entered into force 18 July 1978) 1144 UNTS 123). In these treaties reference is made to necessity and proportionality, but not always to the test of necessity ‘in a democratic society’. See, for instance, the discussion of necessity in UN Human Rights Committee, General Comment No 34, Article 19: Freedoms of Opinion and Expression (12 September 2011), UN Doc CCPR/C/GC/34.
+
+11 See, eg, ECtHR, Weber and Saravia v Germany, App no 54934/00, 29 June 2006, paras 103–104.
+
+12 ie, how ‘useful’ bulk surveillance techniques are, in light of the legitimate aims pursued.
+
+13 The UK High Court classiﬁed communications data into three broad categories: subscriber data, service data, and trafﬁc data: see Davis and Others v Secretary of State for the Home Department [2015] EWHC 2092, [13].
+
+14 For instance, normal use of a smartphone will indicate the user’s location history, the identity of everyone with whom he or she communicates (over email, phone or messaging), the time and duration of this communication, and the user’s internet search history.
+
+15 See, eg, Investigatory Powers Act (n 2) s 61; UN Human Rights Council, Report of the Special Rapporteur on the Promotion and Protection of the Right to Freedom of Opinion and Expression – Frank La Rue (17 April 2013), UN Doc A/HRC/23/40, para 15.
+
+16 The utility of bulk communications surveillance is discussed in greater detail in Section 3 below.
+
+17 David Anderson, Independent Reviewer of Terrorism Legislation, ‘A Question of Trust: Report of the Investigatory Powers Review’, June 2015, 129.
+
+18 For example, computational science research has consistently demonstrated how only a few partial scraps of data can be merged to reveal a comprehensive picture of someone’s identity. This includes the sufﬁciency of only four spatio-temporal points to identify 95% of both an individual’s identity and their unique travel patterns: see Yves-Alexandre de Montjoye and others, ‘Unique in the Crowd: The Privacy Bounds of Human Mobility’ (2013) 3 Nature Scientiﬁc Reports 1.
+
+19 Joined Cases C-203/15 and C-698/15 Tele2 Sverige AB v Post-och telestyrelsen and Secretary of State for the Home Department v Watson and Others, Opinion of Advocate General Saugmandsgaard Øe, 19 July 2016, ECLI:EU:C:2016:572, [253] (Tele2 Sverige AB, AG Opinion).
+
+20 Report of the Special Rapporteur (n 15) para 42.
+
+21 This is partially because of the complexity associated with understanding and accurately analysing speech, and the difﬁculty in effectively automating this practice.
+
+22 Tele2 Sverige AB, AG Opinion (n 19) [257]–[259].
+
+23 See, generally, Viktor Mayer-Schönberger and Kenneth Cukier, Big Data: A Revolution that Will Transform How We Live, Work, and Think (John Murray 2013).
+
+24 ie, the collection of communications data relating to a speciﬁc individual, initiated on the basis of a reasonable suspicion that that individual is engaged in criminal activity.
+
+25 See, inter alia, David Lyon, Surveillance after Snowden (Polity Press 2015).
+
+26 Investigatory Powers Act (n 2) s 87. If this retained data is accessed by the intelligence and security services and therefore becomes ‘operationally relevant’, it is possible that it may be retained by these agencies for signiﬁcant periods of time, and also potentially reassembled into new forms in the future, thus ensuring a more enduring legacy. This may be a loophole in existing legislation, such as the UK Investigatory Powers Act, which has the effect of facilitating the retention of communications data for signiﬁcantly longer than envisaged in the legislation.
+
+27 Investigatory Powers Act (n 2) s 61(7)(a), (b) and (f), respectively.
+
+28 See ECtHR, Barbulescu v Romania, App no 61496/08, Judgment, 12 January 2016, para 36.
+
+29 The ECtHR examined the right to private life and freedom of expression together in Telegraaf Media Nederland Landelijke Media BV and Others v The Netherlands, App no 39315/06, 22 November 2012, para 88. The CJEU similarly discussed both privacy and expression in Joined Cases C-203/15 and C-698/15 Tele2 Sverige AB v Post-och telestyrelsen and Secretary of State for the Home Department v Watson and Others, Judgment, 21 December 2016, ECLI:EU:C:2016:970, [92], [93]. For further discussion on the content of the right to freedom of expression, see UN Human Rights Committee (n 10).
+
+30 A similar test is applied when evaluating compliance with the ICCPR (n 10): UN Human Rights Committee (n 10) para 22.
+
+31 See, eg, Operational Case for Bulk Powers (n 3); Anderson (n 17); David Anderson, Independent Reviewer of Terrorism Legislation, ‘Report of the Bulk Powers Review’, August 2016; Privacy and Civil Liberties Oversight Board, ‘Report on the Telephone Records Program Conducted under Section 215 of the USA Patriot Act and on the Operations of the Foreign Intelligence Surveillance Court’, 23 January 2014.
+
+32 Anderson (2016), ibid para 4.12.
+
+33 Operational Case for Bulk Powers (n 3) para 1.7.
+
+34 Anderson (n 17) para 9.28.
+
+35 Operational Case for Bulk Powers (n 3) para 5.6.
+
+36 ibid 28.
+
+37 ibid para 5.2.
+
+38 ibid paras 5.2–5.3.
+
+39 ibid para 3.13.
+
+40 For instance, a speciﬁc individual, or a suspect’s device.
+
+41 Operational Case for Bulk Powers (n 3) para 3.17.
+
+42 Anderson (n 17) 337.
+
+43 See, eg, Carpenter v United States, 585 US _ (2018), 12.
+
+44 In the US context, see Privacy and Civil Liberties Oversight Board (n 31) 146.
+
+45 Operational Case for Bulk Powers (n 3) para 9.6.
+
+46 ibid para 9.5.
+
+47 National Research Council of the National Academies, Bulk Collection of Signals Intelligence: Technical Options (National Academy of Sciences 2015) 57.
+
+48 ie, through smartphone location data.
+
+49 National Research Council of the National Academies (n 47) 52.
+
+50 This is particularly useful in the cyber defence context.
+
+51 Operational Case for Bulk Powers (n 3) para 9.18.
+
+52 For example, the UK police and Crown Prosecution Service are reported to have highlighted three beneﬁts of retained data (Anderson (n 17) para 9.45): (a) Conspirators become more guarded in their use of communications as the moment of a crime approaches. Older data may therefore be the best evidence against them. (b) It may be relatively easy to arrest the minor players in a drugs importation or smuggling ring. But by going through their historic communications data, it may become possible to trace the bigger players who have taken care to remain in the background. (c) A time lapse between the incident and the identiﬁcation of a suspect will mean that old data is needed.
+
+53 For further examples highlighting the utility of retained data provided by the French government, see Tele2 Sverige AB, AG Opinion (n 19) [183].
+
+54 Operational Case for Bulk Powers (n 3) paras 1.8 and 4.5.
+
+55 ibid para 1.8.
+
+56 ibid.
+
+57 Government of the United Kingdom, ‘Operational Case for the Use of Communications Data by Public Authorities’ (undated) 5.
+
+58 Anderson (n 17) para 9.22.
+
+59 Szabo and Vissy v Hungary (n 5) para 73.
+
+60 ‘Case Study: Protecting Northern Ireland’ in Operational Case for Bulk Powers (n 3) 39.
+
+61 ibid.
+
+62 ‘Case Study: Preventing A Kidnap’ in Operational Case for Bulk Powers (n 3) 40.
+
+63 Anderson (n 17) para 9.45.
+
+64 ibid.
+
+65 Of course, evidence of a vital role may be present but restricted on national security grounds.
+
+66 Anderson (n 31) para 4.12.
+
+67 For wide ranging reviews of such impacts see Pete Fussey, ‘Beyond Liberty, Beyond Security: The Politics of Public Surveillance’ (2008) 3 British Politics 120; David Lyon, Surveillance Society: Monitoring Everyday Life (Open University Press 2001); John Gilliom and Torin Monahan, SuperVision: An Introduction to the Surveillance Society (University of Chicago Press 2013).
+
+68 This may include, for instance, accessing particular information, communicating with particular individuals or organisations, and attending certain events.
+
+69 See Human Rights Committee, Aduayom and Others v Togo, Communication Nos 422/1990, 423/1990 and 424/1990, UN Doc CCPR/C/51/D/422/1990, 423/1990, 424/1990 (30 June 1994), art 7.4; Abrams v United States, 250 US 616 (1919), dissenting opinion of Justice Oliver Wendell Holmes.
+
+70 Gregory L White and Phillip G Zimbardo, ‘The Chilling Effects of Surveillance: Deindividuation and Reactance’, Stanford University Technical Report prepared for the Ofﬁce of Naval Research, May 1975, http://www.dtic.mil/get-tr-doc/pdf?AD=ADA013230.
+
+71 ibid 14.
+
+72 ibid 5.
+
+73 See Martin Scheinin, ‘Report of the Special Rapporteur on the Promotion and Protection of Human Rights and Fundamental Freedoms while Countering Terrorism (28 December 2009), UN Doc A/HRCD/13/37, para 33; Joined Cases C-293/12 and C-594/12 Digital Rights Ireland v Minister for Communications and Others, Judgment, 8 April 2014, ECLI:EU:C:2014:238, [28]; Tele2 Sverige AB, judgment (n 29) [92]. Also, although a chilling effect is not directly discussed, see Szabo and Vissy v Hungary (n 5) para 68.
+
+74 See, generally, Glenn Greenwald, No Place to Hide: Edward Snowden, the NSA, and the U.S. Surveillance State (Hamish Hamilton 2014); Ian Brown ‘Social Media Surveillance’ in Robin Mansell and others (eds), The International Encyclopedia of Digital Communication and Society (Wiley 2015) 1.
+
+75 Pew Research Center, ‘Americans’ Privacy Strategies Post-Snowden’, 16 March 2015, http://www.pewinternet.org/2015/03/16/Americans-Privacy-Strategies-Post-Snowden.
+
+76 PEN America, ‘Chilling Effects: NSA Surveillance Drives U.S. Writers to Self-Censor’, 12 November 2013, https://pen.org/sites/default/ﬁles/2014-08-01_Full%20Report_Chilling%20Effects%20w%20Color%20cover-UPDATED.pdf.
+
+77 ibid 6.
+
+78 Elizabeth Stoycheff, ‘Under Surveillance: Examining Facebook’s Spiral of Silence Effects in the Wake of NSA Internet Monitoring’ (2016) 93 Journalism and Mass Communication Quarterly 296.
+
+79 See generally, inter alia, Dawinder S Sidhu, ‘The Chilling Effect of Government Surveillance Programs on the Use of the Internet by Muslim-Americans’ (2007) 7 University of Maryland Law Journal of Race, Religion, Gender and Class 375; Amory Starr and others, ‘The Impacts of State Surveillance on Political Assembly and Association: A Socio-Legal Analysis’ (2008) 31(3) Qualitative Sociology 251; William Bloss, ‘Escalating US Police Surveillance after 9/11: An Examination of Causes and Effects’ (2007) 4(3) Surveillance and Society 208.
+
+80 Clapper v Amnesty International USA, 568 US 398 (2013) III(B). This case focused on s 702 of FISA. A 2008 amendment allowed the Attorney General and the Director of National Intelligence (Clapper, in this instance) to collect intelligence on individuals reasonably believed to be outside the US. Several US-located civil society groups argued that because they may be in contact with individuals subject to these surveillance measures, they might themselves become objects of scrutiny, with their communications and other interactions monitored. Among other arguments, the plaintiffs argued that such surveillance activities exerted a chilling effect on their First Amendment rights.
+
+81 Jon Penney, ‘Chilling Effects: Online Surveillance and Wikipedia Use’ (2016) 31 Berkeley Technology Law Journal 117. This study offers empirical evidence of chilling effects on online searches relating to Wikipedia articles following Edward Snowden’s revelations of June 2013 and the publicity that followed. The study identiﬁes a reduction of 995,085 (over 30%) visits to Wikipedia sites that could be deemed subject to government surveillance (such as those discussing terrorism, suicide attack and Al-Qaeda, among others).
+
+82 ibid 147.
+
+83 inter alia, Clapper v Amnesty International USA (n 80) III(B).
+
+84 Samuel Nunn, ‘Seeking Tools for the War on Terror: A Critical Assessment of Emerging Technologies in Law Enforcement’ (2003) 26 Policing: An International Journal of Police Strategies and Management 454.
+
+85 ibid.
+
+86 Pete Fussey, ‘Protecting Britain’s Crowded Spaces from Terrorist Attacks: Key Criminological Reﬂections’ in Andrew Silke (ed), Psychology, Terrorism and Counter-Terrorism (Routledge 2010) 164.
+
+87 Tyler Wall and Torin Monahan, ‘Surveillance and Violence from Afar: The Politics of Drones and Liminal Security-scapes’ (2011) 15 Theoretical Criminology 239.
+
+88 TEMPORA was a secret GCHQ initiative that inﬁltrated over 200 ﬁbre optic cables carrying internet trafﬁc. This allowed detailed access to both the content and metadata of enormous quantities of global internet information.
+
+89 See, further, Robert K Merton, ‘Social Structure and Anomie’ (1938) 3 American Sociological Review 672; Edwin M Lemert, Social Pathology: A Systematic Approach to the Theory of Sociopathic Behavior (McGraw-Hill 1951).
+
+90 See, further, Howard S Becker, Outsiders: Studies in the Sociology of Deviance (Free Press 1963).
+
+91 See, further, Clive Norris and Gary Armstrong, The Maximum Surveillance Society (Berg 1999).
+
+92 Abigail A Sewell and Kevin A Jefferson, ‘Collateral Damage: The Health Effects of Invasive Police Encounters in New York City’ (2016) 93 Journal of Urban Health: Bulletin of the New York Academy of Medicine 42.
+
+93 Abigail A Sewell, Kevin A Jefferson and Hedwig Lee, ‘Living under Surveillance: Gender, Psychological Distress, and Stop-Question-and-Frisk Policing in New York City’ (2015) 156 Social Science & Medicine 1.
+
+94 For authoritative critique on the eroding boundaries between the corrections estate and heavily policed urban spaces see, inter alia, Loic Wacquant, ‘The New “Peculiar Institution”: On the Prison as Surrogate Ghetto’ (2000) 4 Theoretical Criminology 377.
+
+95 Basia Spalek, ‘Community Policing, Trust and Muslim Communities in relation to “New Terrorism”’ (2010) 38 Politics and Policy 789.
+
+96 Szabo and Vissy v Hungary (n 5) para 73.
+
+97 ie, ensuring both the protection of the right to life, and the right to freedom of expression or the right to privacy.
+
+98 Jonathan Mayer, Patrick Mutchler and John C Mitchell, ‘Evaluating the Privacy Properties of Telephone Metadata’, (2016) 113(20) PNAS 5536, 5540; doi 10.1073/pnas.1508081113.
+
+99 Tele2 Sverige AB, AG Opinion (n 19) [257].
+
+100 ibid [258].
+
+101 Ian Sample, ‘Even Basic Phone Logs Can Reveal Deeply Personal Information, Researchers Find’, The Guardian, 16 May 2016, https://www.theguardian.com/science/2016/may/16/even-basic-phone-logs-can-reveal-deeply-personal-information-researchers-ﬁnd.
+
+102 Tele2 Sverige AB, judgment (n 29) [101]. See also Digital Rights Ireland (n 73) [28].
+
+103 See, further, Sidhu (n 79).
+
+104 This is particularly true in relation to the signiﬁcantly reduced resource implications associated with digital surveillance, compared with other techniques.
+
+105 Carpenter v United States (n 43) 12.
+
+106 ibid 13.
+
+107 Intelligence and Security Committee of Parliament (UK), ‘Privacy and Security: A Modern and Transparent Legal Framework’, HC 1075, 12 March 2015, para 80.
+
+108 ECtHR, Tagayeva and Others v Russia, Judgment, App nos 26562/07, 49380/08, 21294/11, 37096/11, 14755/08, 49339/08 and 51313/08, Judgment, 13 April 2017, para 482.
+
+109 ibid.
+
+110 Case C-362/14 Maximillian Schrems v Data Protection Commissioner, Judgment, 6 October 2015, ECLI:EU: C:2015:650, [94].
+
+111 Digital Rights Ireland (n 73) [39].
+
+112 Davis and Others v Secretary of State for the Home Department (n 13).
+
+113 See Marko Milanovic, ‘Human Rights Treaties and Foreign Surveillance: Privacy in the Digital Age’ (2015) 56 Harvard International Law Journal 81, 141.
+
+114 Tele2 Sverige AB, AG Opinion (n 19) [259].
+
+115 See Intelligence and Security Committee of Parliament (UK) (n 107) para 80.
+
+116 Szabo and Vissy v Hungary (n 5) para 70.
+
+117 ECtHR, Big Brother Watch and Others v United Kingdom, App nos 58170/13, 62322/14 and 24960/15, 13 September 2018, para 356.
+
+118 Carpenter v United States (n 43).
+
+119 Maximillian Schrems v Data Protection Commissioner (n 110) [94].
+
+120 Digital Rights Ireland (n 73) [93].
+
+121 Maximillian Schrems v Data Protection Commissioner (n 110) [93].
+
+122 Big Brother Watch and Others v United Kingdom (n 117) paras 328–47.
+
+123 Szabo and Vissy v Hungary (n 5) para 73.
+
+124 Tele2 Sverige AB, judgment (n 29) [102].
+
+125 See Joined Cases C-465/00, C-138/01 and C-139/01 Rechnungshof v Osterreichischer Rundfunk and Others, Judgment, 20 May 2003, ECLI:EU:C:2003:294, [71].
+
+126 Investigatory Powers Act 2016 (n 2) s 263.
+
+127 It is noted that the CJEU effectively invalidated elements of the UK Investigatory Powers Act where access to retained communications data was for purposes deemed to fall short of ‘serious crime’. The UK government must now present changes, and put amendments to the legislation before Parliament: Tele2 Sverige AB, judgment (n 29) [125]; Consultation Outcome: Investigatory Powers Act 2016, GOV.UK, 30 November 2017, https://www.gov.uk/government/consultations/investigatory-powers-act-2016.
+
+128 ECtHR, Centrum för Rättvisa v Sweden, App no 35252/08, 19 June 2018, para 112.
+
+129 Big Brother Watch and Others v United Kingdom (n 117) para 314.
+
+130 Szabo and Vissy v Hungary (n 5) para 77; ECtHR, Zakharov v Russia, App no 47173/06, 4 December 2015, para 233.
+
+131 This was discussed in Big Brother Watch and Others (n 117): see conclusions reached at para 387.
+
+132 The role of the Investigatory Powers Commission in this regard is interesting, and although it is too early to reach a conclusion, this body may provide insight into how effective oversight in a national security context may be conducted.

@@ -170,7 +170,8 @@ def admit_document(jur: str, meta: dict, text: str, max_per_court_year: int | No
 
 def status() -> None:
     tot = 0
-    for mf in sorted((PUB_DIR / "manifests").glob("*.jsonl")):
+    mfs = sorted((PUB_DIR / "manifests").glob("*.jsonl"))
+    for mf in mfs:
         rows = [json.loads(l) for l in mf.read_text(encoding="utf-8").splitlines() if l.strip()]
         j_rows = [r for r in rows if (r.get("bucket") or "").lower() in J_BUCKETS]
         j = len(j_rows)
@@ -186,7 +187,7 @@ def status() -> None:
             f"| need J={MAX_J-j:3d}, NJ={MAX_NJ-nj:2d} "
             f"| courts={courts:2d} yrs={years:2d} subj={subjs:2d} levels=[{lvl_str}]"
         )
-    print(f"TOTAL: {tot} / 4096")
+    print(f"TOTAL: {tot} / {len(mfs) * (MAX_J + MAX_NJ)}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,477 @@
+SPECIAL ISSUE ARTICLE
+
+Secession referenda and the perception of judicial objectivity in Britain, Italy and Spain
+
+Vito Breda
+
+Abstract This article analyses how courts can preserve legitimacy and institutional stability when called upon to intervene in consultative referenda on secession. Its central claim is that visible impartiality is a precondition for the democratic credibility of potential subsequent deliberative settlements. Put differently, constitutional negotiation in multinational systems depends upon an institutional setting that is clearly objective and in which the rule of law is applied free from any reasonable perception of bias. The article critically examines three recent judgements from the Italian and Spanish Constitutional Courts and the UK Supreme Court, arguing that in each case, publicly available documents raise significant questions as to whether the panel composition met the international standard concerning the appearance of judicial impartiality. The first section conceptualises judicial objectivity as a pragmatic activity with normative implications. The second section examines the current jurisprudence to demonstrate that the standard for recusal is the appearance of bias. The third part applies this standard to the selected cases.
+
+Keywords: deliberative democracy; judicial objectivity; nationalism; secession; substate nationalism
+
+Introduction: Resilience, objectivity and conviction
+
+Judicial review of consultative secession referenda is a form of existential constitutional contestation and a test of the conditions for the democratic credibility of any subsequent deliberative settlement. In one of his less theoretical essays, titled Objectivity and Truth: You’d Better Believe It, Ronald Dworkin argues that pragmatism, among other considerations, is the fundamental reason why ‘we’ trust in judicial objectivity. According to Dworkin, there is no external Archimedean point from which moral or judicial ideas can be neutrally judged.1 Dworkin locates its authority in the practical resilience of ‘conviction’. If, after sustained reflection, a belief withstands every reasonable challenge and no superior alternative appears, he argued, we are entitled to rely on it.2 In other words, the of the Creative Commons Attribution licence (http://creativecommons.org/licenses/by/4.0), which permits unrestricted re-use, distribution and reproduction, provided the original article is properly cited.
+
+1R Dworkin, ‘Objectivity and Truth: You’d Better Believe It’ (1996) 25(2) Philosophy & Public Affairs 117–18, 128.
+
+2‘In the beginning, and in the end, is the conviction,’ Dworkin, ‘Objectivity and Truth’ 118.
+
+Global Constitutionalism (2026), 1–21 doi:10.1017/S2045381726100422 point of judicial objectivity is not that conviction makes a claim True with a capital ‘T’ but that its resilience against reasonable doubt renders further scepticism unwarranted.
+
+In a multinational system, a reasonable doubt about the court’s legitimacy may act as the harbinger of a deeper constitutional rupture, placing negotiation under strain and unsettling the institutional balance among regional identity groups, the central state and the rule of law. In a short period of time, three cases assessed the legitimacy of consultative referenda on secession in Italy,3 Spain,4 and the UK.5 These judgements were selected because they represent apex judicial reasoning across three separate constitutional systems spanning civil and common law traditions.6 They are existential for the future of the state’s territorial integrity, and they might indeed be a political proxy for secession. However, they are not part of violent conflict, which denies the legitimacy of state institutions a priori. Instead, these cases are examples of the processes that ensure referenda meet the standards of reasonable deliberation, political negotiation and the protection of human dignity. They are thus distinguished from post-conflict precedents such as Kosovo and Bougainville, where the legitimacy of the process was driven, among other factors, by the inability of Serbia and Papua New Guinea to guarantee peace and protect rights.8 Handed down within a relatively short period, these three cases offer a concentrated snapshot of how supreme courts understand judicial objectivity when faced with structural changes related to secessionist claims. Crucially, all three courts operated under the additional scrutiny of international norms: the European Court of Human Rights’ appearance-of-bias doctrine and, for Spain and Italy, the Court of Justice of the European Union’s requirements for judicial independence.9 This dual filter exposes the strengths and structural limits of domestic adjudication in managing secessionist pressures.
+
+Scholars have argued that constitutional courts are ill-suited to the task because their interpretive frameworks often embed a foundational commitment to state unity, at times shading into constitutional casuistry when the normative basis of that premise is left insufficiently explained.10 Tom Ginsburg and Mila Versteeg reviewed 200 constitutions,
+
+3Sentenza n.118/2015 (Constitutional Court 24 June 2015).
+
+4Sentencia 90/2017 (Spanish Constitutional Court 5 July 2017).
+
+5Reference by the Lord Advocate of Devolution Issues Under Paragraph 34 of Schedule 6 to the Scotland Act 1998 [2022] UKSC 31, 2023 SCLR 88.
+
+6L Walker-Nolan, ‘The Inadequacy of Unilateral Secession Referendums in Modern Democracies’ (2023) 34(2) King’s Law Journal 285–300.
+
+8A Kartsonaki and A Pavković,‘Declarations of Independence after the Cold War: Abandoning Grievance and Avoiding Rupture’ (2021) 27(4) Nations and Nationalism (Oxford) 1269; J Wallis, ‘The Role of “uncivil” Society in Transitional Justice: Evidence from Bougainville and Timor-Leste’ (2019) 31(2) Global Change, Peace & Security 175; M Qvortrup, ‘Referendums, Democracy and Separatism’ (2020) (10) Review of Nationalities 3; Q Matt, I Want to Break Free: A Practical Guide to Making a New Country (Manchester: Manchester University Press, 2022) 64.
+
+9Morice v France [GC], no 29369/10, 23 April 2015, para 78; Piersack v Belgium, no 8692/79, 1 October 1982, para 30(b); De Cubber v Belgium, no 9186/80, 26 October 1984, para 26; Langborger v Sweden,no 11179/84, 22 June 1989, para 32; Case C-506/04, Wilson v Ordre des avocats du barreau de Luxembourg, EU: C:2006:587, para 53; Joined Cases C-585/18, C-624/18 and C-625/18, A.K. v Krajowa Rada Sądownictwa and CP and DO v Sąd Najwyższy, EU:C:2019:982, para 123; Case C-64/16, Associação Sindical dos Juízes Portugueses v Tribunal de Contas, EU:C:2018:117, paras 29, 32; Case C-791/19, Commission v Poland (Disciplinary regime for judges), EU:C:2021:596, para 237.
+
+10T Ginsburg and M Versteeg, ‘From Catalonia to California: Secession in Constitutional Law’ (2018) 70(4) Alabama Law Review 942.
+
+and only five allowed a secessionist referendum.11 However, there is a grey area surrounding the consultative referenda. In advanced deliberative democracy, which relies on individual and mass commitment to the practice of deliberation, any debate over future political negotiations should, in theory, be good for an open deliberative democracy.12 However, that is an idealistic assumption.13
+
+There are good reasons for a constitutional court to protect institutional stability, safeguard democracy, foster a culture of human rights and uphold the rule of law.14 Erin Delaney and Gabrielle Appleby explain that courts also need to be accepted by ‘the society they serve’.15 That multidimensional activity includes, among a plurality of activities, preventing any ethnic group from tilting the balance between an open political arena and the protection of rights and liberties.16 This difficulty arises when substantial segments of a region perceive the court as advancing a nationalist ideology. These regional perceptions, or convictions à la Dworkin, of central state nationalist bias are also exploited by neighbours with imperialist aims. Led sometimes by demagogues, these neighbours employ such perceptions as a pretext for invasion or, bizarrely, as grounds for an offer to be bought.17
+
+There is little, sceptics might argue, that courts in the pursuit of objectivity can do to restrain demagogues. In this essay, the assumption that nationalism has the potential to divide us is treated as a historically settled question.18 The issue explored here is, instead, what final appellate courts should do in addressing what Ginsburg and Versteeg call the grey area surrounding consultative referenda on secession.19 Courts must balance two claims. On the one hand, they must protect the constitutional system as a shared project for the entire political community. On the other hand, they must take seriously a clearly expressed majority claim by a substate community to decide its constitutional future. I argue that when courts decide legal questions arising from the tension between these two claims, they must not only reason objectively but also appear objective, using universally accepted standards for the communities whose constitutional future is at
+
+11Ginsburg and Versteeg, ‘From Catalonia to California’ 942; Qvortrup, ‘Referendums, Democracy and Separatism’ 11.
+
+12R Levy,‘Right to a Referendum, or Duty to Deliberate? Rethinking Normative Entitlements to Secession’ (2025) 13 Politics and Governance 14; J Habermas, Between Facts and Norms: Contributions to a Discourse Theory of Law and Democracy, trans. W Rehg (Cambridge, MA: The MIT Press, 1998) 304.
+
+13Sentenza n 118/2015; Sentencia 90/2017; Reference by the Lord Advocate [2022] UKSC 31.
+
+14G Appleby and EF Delaney, ‘Judicial Legitimacy and Federal Judicial Design: Managing Integrity and Autochthony’ (2023) 132(8) Yale Law Journal 2437.
+
+15Appleby and Delaney, ‘Judicial Legitimacy and Federal Judicial Design: Managing Integrity and Autochthony’ 2437.
+
+16JC Heinkel, ‘Killing Others: A Natural History of Ethnic Violence’ (2020) 26(1) Nationalism and Ethnic Politics 101.
+
+17M Wynnyckyj et al., Ukraine’s Maidan, Russia’s War: A Chronicle and Analysis of the Revolution of Dignity(Verlag, 2019) 10; JG Oliva,‘Choosing Your Leviathan Denmark Greenland the USA and the Right to Self Determination’ (2026) Global Constitutionalism.
+
+18M Mann, The Dark Side of Democracy: Explaining Ethnic Cleansing (Cambridge: CUP, 2004) 3; J Habermas, ‘The European Nation State. Its Achievements and Its Limitations. On the Past and Future of Sovereignty and Citizenship’ (1996) 9(2) Ratio Juris 132; E Hobsbawm, Nations and Nationalism Since 1780: Programme, Myth, Reality (Cambridge: CUP, 1992); R Arneson, ‘Against Patriotism and National Partiality’ in M Sardoc (ed), Handbook of Patriotism (Cham: Springer, 2020).
+
+19Ginsburg and Versteeg, ‘From Catalonia to California’ 942; G Evans, The Responsibility to Protect: Ending Mass Atrocity Crimes Once and For All (1st ed., Brookings Institution Press, 2009) 38.
+
+stake. The comparative evidence evaluated in this essay suggests that three courts, in three different cases, failed to meet international standards of judicial objectivity.20 They are the Italian Constitutional Court’s Decision n.118 of 2015 regarding the Venetian secession,21 the Spanish Constitutional Court’s decision, Sentencia n.90/2017 of 2017,22 concerning Catalonia and the Reference by the Lord Advocate, which discussed a bill preparing a consultative referendum in Scotland.23 In all these instances, a review of the court cases shows evidence that at least one judge had a personal or relational connection to the outcome of a consultative referendum on secession. For example, two Scottish judges in the Reference by the Lord Advocate simultaneously decided on Scotland’s future constitutional status and the fiscal status of their current or future financial assets in Scotland and in the rest of the UK.
+
+A few preliminary issues need to be dealt with before I articulate my claim. First, the essay does not seek to prove an actual judicial bias. This is, indeed, not a report of an investigative activity. The essay asks whether, in these three disputes over consultative secession referenda, publicly available information could lead a fair-minded observer to conclude that established international and national norms concerning the appearance of objective adjudication were not met. This principle is expressed in the trope: ‘justice must not only be done but must also be seen to be done’.24 This standard, originating in R v Sussex Justices, ex parte McCarthy, was subsequently adopted by the European Court of Human Rights (ECtHR) and Court of Justice of the European Union (CJEU).25
+
+Second, the article does not argue that courts should refuse to consider the admissibility of consultative referendums simply because questions of state dissolution are political or because courts, as part of the national state apparatus, may be affected by ideological nationalist or unitary bias.26 The claim is more precise. Courts have a legitimate role in assessing the legality of such initiatives and promoting a statewide communal project, but these two roles become constitutionally fulfilled only if the court can satisfy the standard of apparent objectivity. Modern democracy rests on the interplay between the rule of law and popular decision-making, a bond that James Tully identifies as the defining feature of modern indirect democracy. He explains that ‘[a] political association is legitimate if and only if it is equally constitutional and democratic’.27
+
+20A Higgins and I Levy,‘What the Fair Minded Observer Really Thinks About Judicial Impartiality’(2021) 84(4) The Modern Law Review 822;Porter v Magill [2002] 2 AC 357 (CA); J Hughes and DP Bryden,‘Refining the Reasonable Apprehension of Bias Test: Providing Judges Better Tools for Addressing Judicial Disqualification’ (2013) 36(1) Dalhousie Law Journal (Halifax, Canada) 175; V Breda, ‘The Grammar of Bias: Judicial Impartiality in European Legal Systems’ (2017) 30(2) International Journal for the Semiotics of Law – Revue Internationale de Sémiotique Juridique252;Without Fear or Favour: Judicial Impartiality and the Law on Bias (ALRC, 2021) 91; Johnson v Johnson [2000] HCA 48, para 53.
+
+21Sentenza n 118/2015.
+
+22Sentencia 90/2017 (Spanish Constitutional Court 5 July 2017).
+
+23Reference by the Lord Advocate [2022] UKSC 31, 2023.
+
+24Sentenza n.118/2015; Sentencia 90/2017; Reference by the Lord Advocate [2022] UKSC 31, 2023.
+
+25Morice v France, para 78; Piersack v Belgium, para 30(b); De Cubber v Belgium, para 26; Langborger v Sweden, para 32; Wilson, para 53; A.K., para 123; Associação Sindical dos Juízes Portugueses, paras 29, 32; Commission v Poland, para 237.
+
+26R Bellamy, Political Constitutionalism: A Republican Defence of the Constitutionality of Democracy (Cambridge: CUP, 2007) 235.
+
+27J Tully, ‘The Unfreedom of the Moderns in Comparison to Their Ideals of Constitutional Democracy’ (2002) 65(2) Modern Law Review 206.
+
+Courts occupy a pivotal position in this regard by sustaining the link between indirect democratic practices and a modern liberal constitutional system that prioritises liberal values and human dignity. They operate under the understanding that democratic activities occur within legal and deliberative boundaries, in which the force of the better argument should prevail. Jürgen Habermas’sanalysisishelpfulhere,distinguishing statutory policy, concerned with facts, from public deliberation, concerned with norms and assigning courts the task of guarding deliberative freedom while enforcing outcomes.28 Accordingly, a regional government that initiates a consultative referendum on secession does not override the normative values embedded in the rule of law and the role that the court must have in assessing the legitimacy of these political initiatives. Richard Bellamy, in assessing the justifiability of political questions, argued that overtly political questions should lie beyond judicial review.29 Bellamy explained that courts have a poor record of protecting regional minorities and often appear beholden to a foundational commitment to state unity, which entrenches social divisions. He concluded that ‘[a]rrangements that institutionalise community divisions […] entrench the positions of elites, thereby removing their incentives to either better serve the public interest or accommodate others’.30 There is merit in Bellamy’s scepticism, but in this article, it is assumed that courts can, and indeed must, question the legitimacy of consultative referenda over secession.31 One of constitutionalism’s central achievements lies in its capacity to mediate the relationship between the individual and the political community. This essay proceeds from the axiomatic premise that, at present, there is no practical, viable alternative to constitutionalism that can protect this mediation process and, at the same time, ensure respect for human dignity.
+
+Third, this essay will not engage with the extensive literature on regional self-determination and constituent power, as it remains orthogonal to the present inquiry. The question of where absolute sovereignty lies and how it connects to secession or federalism belongs to a longstanding and well-rehearsed debate.32 Pau Bossacoma Busquets provides a clear articulation of the dilemmas of accommodating multiple claims of sovereignty.33 For a review of the relationship between constitutional law and constituent power, Nick Aroney, George Duke and Stephen Tierney have produced one of the most authoritative recent accounts.34 Regarding the practical challenge of bootstrapping
+
+28Habermas, Between Facts and Norms, 304.
+
+29Bellamy, Political Constitutionalism, 147, 250.
+
+30Bellamy, Political Constitutionalism, 235.
+
+31The literature of regionalism, violence, and constitutional crises is vast: R Alonso, ‘Why Do Terrorists Stop? Analyzing Why ETA Members Abandon or Continue with Terrorism’ (2011) 34(9) Studies in Conflict & Terrorism 696–716; Breda, Constitutional Crises and Regionalism; D Chappell, ‘The Kanak Awakening of 1969–1976: Radicalizing Anti-Colonialism in New Caledonia’ (2003) (117) Journal de La Société Des Océanistes 187–202; G Grote, The South Tyrol Question, 1866–2010: From National Rage to Regional State (Peter Lang, 2012).
+
+32P Petkar, ‘Cracking a Nut with a Sledgehammer: The Lord Advocate’s Reference on a Second Scottish Independence Referendum in Constitutional Context’ (2024) 75(2) Northern Ireland Legal Quarterly 382, 2.
+
+33PB Busquets, ‘Sovereignty in Multinational Democracies’ (2026) Global Constitutionalism, Special issue on deliberation and contestation in multinational democracies. TBC.
+
+34N Aroney et al., ‘A Theory of Plural Constituent Power for Federal Systems’ (2024) Global Constitutionalism, 19 January, 1–21.
+
+legitimacy outside formalised deliberation, a concise summary can be found in Ron Levy’s article titled Right to a Referendum, or Duty to Deliberate? Rethinking Normative Entitlements to Secession.35
+
+Fourth, for clarity, the phrase ‘judicial review of consultative/secession referenda’ is abbreviated to CRiS, and the ‘fair-minded, informed external observer’ standard is referred to as the IEO test. Fifth, consultative secession referenda in Spain and Italy could deprive residents, including members of the judiciary, of EU citizenship, which might affect a large section of the judiciary. A full doctrinal and empirical exploration of that consequence would exceed the article’s permitted length and divert attention from its central focus: the role of the perception of objectivity in a CRiS.
+
+Courts and secession referenda
+
+In disputes over consultative secession referenda, judicial objectivity carries wider constitutional significance because the court intervenes in a live moment of constitutional contestation. The stakes of such disputes should elevate, rather than dilute, the standard expected of an institution whose primary function is to uphold the rule of law.36
+
+Recent scholarship on multinational constitutionalism engages the role of courts and the question of whether identity-based claims can be accommodated within a constitutional system. Héctor López Bofill’s article is particularly useful on this point because it shows how constitutional design and judicial doctrines favouring territorial integrity can reduce the room for negotiated outcomes.37 The same pattern may appear in systems in which ideology and wider political strategy shape the terms on which distinct national communities seek recognition, accommodation or constitutional change. Pau Bossacoma’sessay suggests that there is still theoretical room for improvement,38 and Brown, Swan and Anderson show that centralised and hierarchical state responses may intensify the distance between central institutions and regional political aspirations rather than help build a democratic settlement that strengthens a multinational constitutional system.39
+
+A recurring theme in comparative public law is that relations between central and regional institutions are normally constitutionally unsettled. They are shaped through an ongoing multilayered interaction in which political negotiation, constitutional design and judicial intervention each play a role. Francesco Palermo and Karl Kössler explain, in one of the leading comparative works on federalism, that constitutional design and political negotiation are closely intertwined with adjudication.40 This dynamic is most visible when one side refuses further engagement and disputes over autonomy, referendum
+
+35Levy, ‘Right to a Referendum, or Duty to Deliberate? Rethinking Normative Entitlements to Secession’.
+
+36J Coleman and B Leiter, ‘Determinacy, Objectivity, and Authority’ (1993) University of Pennsylvania Law Review 596; Dworkin, ‘Objectivity and Truth’ 117–18, 128.
+
+37HL Bofill, ‘The Secessionist Impasse in Multinational Liberal Democracies: Catalonia, Scotland, Quebec and the Basque Country. Constitutional and International Legal Barriers’ (2026) Global Constitutionalism, Special issue on deliberation and contestation in multinational democracies. TBC.
+
+38Pao Bossacoma Busquets, ‘Secession from and Secession within the European Union: Toward a Holistic Theory of Secession’, International Journal of Constitutional Law 22, no 1 (2024): 114.
+
+39CB Swan and P Anderson,‘Indyref2 and the UK State: From Muscular Unionism to Managed Dialogue?’ (2026)Global Constitutionalism, Special issue on deliberation and contestation in multinational democracies. TBC.
+
+40F Palermo and K Kössler, Comparative Federalism: Constitutional Arrangements and Case Law, Hart Studies in Comparative Public Law (Oxford: Hart Publishing, 2017) 19, 365.
+
+design or constitutional status are reframed as legal questions for courts or other constitutional actors. In that setting, the legitimacy of adjudication depends not only on legal authority but also on the expectation that courts will be, and will appear to be, objective and impartial.41
+
+However, there is relatively little clarity regarding the precise kinds of processes that deliver a convincing, àlaDworkin, objective decision.42 Themostpersuasiveaccountis offeredbyJulesColemanandBrianLeiter,who associate judicial reasoning with the idea of modest objectivity. Theyframethisasanepistemicmethodthatdismissesa commitment to strong forms of justification due to the interpretive indeterminacy inherent in working with legal texts.43 Courts assess the persuasiveness of legal arguments and evidence using robust reasoning standards and reach consensus around the epistemic method that guides textual interpretation;44 however, there is no unified theoretical account of how these are integrated into judicial practice.45 Instead, judges have national practices that partially overlap across national and international jurisdictions.46
+
+Most liberal democracies, both within and beyond the group of signatories to the European Convention on Human Rights, apply the IEO test as the standard for assessing judicial impartiality.47 Whether through domestic constitutional law or alignment with Article 6 jurisprudence, the principle that ‘justice must be seen to be done’ measured by the IEO has become a foundational element of judicial legitimacy across these systems.48 Therefore, judges must remain vigilant regarding the public perception of their monetary interests and extrajudicial activities, as both institutional legitimacy and public trust in judicial decisions rely on this perception. For example, Lord Hoffmann ought to have recognised that the implications of his position on the board of Amnesty International Ltd would be perceived as overlapping with the allegations discussed against the former dictator of Chile, Mr Pinochet.49 Similarly, in Hoekstra and Others v HM Advocate, Lord McCluskey’s extrajudicial comments, published in a newspaper, should have triggered
+
+41J Lluch, ‘Divergent Approaches to the Accommodation of SubState Demoi in Canada and the US’ (2026)Global Constitutionalism, Special issue on deliberation and contestation in multinational democracies. TBC.
+
+42G Postema,A Treatise of Legal Philosophy and General Jurisprudence: Volume 11: Legal Philosophy in the Twentieth Century: The Common Law World (Dordrecht: Springer Netherlands, 2011) 256; Dworkin, ‘Objectivity and Truth’ 137; N MacCormick, ‘Reasonableness and Objectivity’ (1998) 74 Notre Dame Law Review 1578–80.
+
+43Coleman and Leiter, ‘Determinacy, Objectivity, and Authority’ 612.
+
+44Dworkin, ‘Objectivity and Truth’ 89.
+
+45Coleman and Leiter, ‘Determinacy, Objectivity, and Authority’ 623–25; Dworkin, ‘Objectivity and Truth’ 91.
+
+46For a review of these practices, see V Breda and L Rodack (eds), Diverse Narratives of Legal Objectivity: An Interdisciplinary Perspective, Dia-Logos (vol 19, Peter Lang, 2016) 252; V Breda,The Objectivity of Judicial Decisions: A Comparative Analysis of Nine Jurisdictions (Peter Lang, 2016).
+
+47Convention for the Protection of Human Rights and Fundamental Freedoms, opened for signature 4 November 1950, ETS No. 5, entered into force 3 September 1953.
+
+48R v Sussex Justices, ex parte McCarthy [1924] 1 KB 256, 259; Morice v France [GC], no 29369/10, 23 April 2015, para 78; Piersack v Belgium, no 8692/79, 1 October 1982, para 30(b); De Cubber v Belgium, no 9186/80, 26 October 1984, para 26; Langborger v Sweden, no 11179/84, 22 June 1989, para 32.
+
+49Abadee, ‘Lessons from the Pinochet Case for the Bias Rule of Procedural Fairness in Its Application to Australian Judges’ 20; R v Bow Street Metropolitan Stipendiary Magistrate, ex parte Pinochet Ugarte (No 2) [2000] 1 AC 119.
+
+immediate self-recusal.50 In civil law systems, the IEO test is codified, but its practical impact on judicial practices remains similar to common law practices. In France, for instance, Article L. 111–6 of the Code de l’organisation judiciaire sets the general duty of recusal where legitimate doubt exists, while Articles 341 et seq. of the Code de procédure civile implement this in civil cases.51 The Italian Codice di procedura civile (Article 51) and German Gerichtsverfassungsgesetz (§ 41) codify analogous requirements.52
+
+Outside the self-recusal process, there are two categories of disqualifying relationships that judges should be aware of. The first concerns a factual connection between the judge and the subject matter of the case. This is a personal connection with the legal matter. In the French legal system, for instance, a judge can be alleged to be biased if they are a creditor, debtor, presumptive heir or beneficiary of one of the parties. The second category pertains to a relational connection with the case. Again, the Code de l’organisation judiciaire provides a precise definition of this situation: disqualification applies when there is a well-known relationship of friendship (or enmity) between the judge and one of the parties.53
+
+The combination of the self-recusal procedure and alleged bias by the party indicates that judges are expected to have, in the majority of instances, the cognitive capacity to recognise potential biases directly or as part of peer assessments.54 If the issue is raised during proceedings and the judge considers it insubstantial, the concerned party may request an incidental assessment of the alleged bias. Where the problem is discovered after judgement, the party may seek a review. Regardless of whether the connection is personal or relational, or whether the question is raised before or after the trial, both scenarios are assessed according to the perspective of an IEO. If the evaluation occurs prior to the trial, the judge may be dismissed. If it occurs post-trial, the substantive issue is reviewed again by a different panel of judges.
+
+In this setting, visible impartiality is one of the institutional conditions for trusting in the lawful management of all legal matters, including referenda that might divide a polity.55 A review of judicial bias in the constitutional review of the CRiS should be in line with other ancillary reviews of bias. The difference lies in the practical consequences because secession has an extremely wide range of implications. For instance, a judge may hold a tangible stake in the resolution of the dispute, such as a direct financial interest or ownership of property in a seceding region. Alternatively, following secession, the judge might no longer meet the citizenship requirements to practise in the country.56 In Italy, for instance, access to the judiciary requires Italian citizenship, and the process is governed by the concorso in magistratura, which is regulated under the Testo unico delle
+
+50Hoekstra v HM Advocate (No 2) 2000 JC 391, 399; R v Bow Street Metropolitan Stipendiary Magistrate, ex parte Pinochet Ugarte (No 2) [2000] 1 AC 119.
+
+51Code de l’organisation judiciaire, art L111–6; Code de procédure civile, art 341.
+
+52Codice di procedura civile, art 51; Gerichtsverfassungsgesetz, § 41.
+
+53Code de l’organisation judiciaire, art L111–6(8).
+
+54Dworkin, ‘Objectivity and Truth’ 119.
+
+55S Tierney, ‘Legal Issues Surrounding the Referendum on Independence for Scotland’ (2013) 9(3) European Constitutional Law Review 390; K Baker and T Oppermann, ‘The Bougainville Referendum: Lessons for the Future’ (n.d.) Department of Pacific Affairs in Brief Series: 2020/16 2.
+
+56‘Ministero della Giustizia, Magistrato ordinario: come si diventa?’; Testo unico delle disposizioni concernenti lo statuto degli impiegati civili dello Stato, DPR n 3/1957, art 3; Spanish Constitution 1978, arts 23(2), 159(2); Consolidated Version of the Treaty on European Union, OJ C 202/13 (2016), art 9; Consolidated Version of the Treaty on the Functioning of the European Union, OJ C 326/47 (2012), art 20(1).
+
+disposizioni concernenti lo statuto degli impiegati civili dello Stato.57 In Spain, judges are required to be Spaniards, and the Constitutional Tribunal likewise confines membership to Spanish citizens.58 In the case of Scottish independence, for example, the Scottish government has declared its intent to repatriate judicial competences, which makes the future role of Scottish justices sitting in London personally connected to the case.59 In practical terms, judges such as Lord Reed and Lord Hodge, in the Reference to the Lord Advocate, also weighed a cascade of personal life choices, including where to reside and whether to remain in a court that may no longer engage with Scottish legal disputes.60
+
+The second category of alleged bias is known as relational bias (or association bias), which occurs when a judge maintains a personal connection with the individuals involved in the case. Assessing this risk involves two steps: first, the judge’s relationship with the party must be close enough to raise doubts about impartiality; second, the party’s interests must be directly engaged in the outcome of the dispute.61 The connection and its relevance need not be proven as a matter of fact. It is sufficient that a fair-minded and informed observer perceives elements as potentially detrimental to the judge’s objectivity.62 In secession cases, it is sensible to assume that judges involved in reviewing a CRiS will know junior colleagues whose careers, and whose future citizenship status, may be dependent on the state’s secession negotiations. That might be someone whose job prospects would be curtailed in a successor state (e.g. via citizenship-based disqualification like in Italy and Spain).63 It is even more probable that a judge will have familial or commercial ties to entities that stand to benefit or lose from the economic consequences of secession. For instance, in the context of the Veneto independence referendum, publicly available information shows that Judge Marta Cartabia’s husband, Giovanni Maria Grava, serves as managing director of Tutela Legale S.p.A., an insurance company whose services are distributed across Italy, including by multiple brokers across the Veneto region.64 As secession does not guarantee automatic admission to the EU, the ‘service’ included in the insurance products offered by Mr Grava’s Milan-based company might cease to be legally available in an independent Veneto.65
+
+I will return to some of these examples later in the text, but there is already enough to show that selecting who should decide litigation over a CRiS must be a particularly careful exercise. This is not because judges sitting on a national court are incapable of deciding
+
+57Testo unico delle disposizioni concernenti lo statuto degli impiegati civili dello Stato, DPR n3/1957, art 3.
+
+58Spanish Constitution (1978), art. 23(2), 159(2).
+
+59Government of Scotland (ed), Scotland’s Future: Your Guide to an Independent Scotland (Scottish Government, 2013) 504.
+
+60Government of Scotland, Scotland’s Future, 505; Taxation of Chargeable Gains Act 1992; Finance Act 2015.
+
+61‘Without Fear or Favour: The ALRC’s Report on Judicial Impartiality’ Australian Public Law 93–94.
+
+62Matthew Groves, ‘Public Statements by Judges and the Bias Rule’ (2014) 40 Monash University Law Review 115, 116–17.
+
+63Ministero della Giustizia, ‘Magistrato ordinario: come si diventa?’; Testo unico delle disposizioni concernenti lo statuto degli impiegati civili dello Stato, art. 3. Spanish Constitution, art. 23(2), 159(2).
+
+64GM Grava, ‘LinkedIn Profile: Giovanni Maria Grava’ (n.d.) LinkedIn; Redazione Tuttointermediari, ‘Tutela Legale Spa: sede secondaria a Peschiera del Garda (VR)’ Tuttointermediari.it, 6 February 2024; Redazione Tuttointermediari,‘Tutela Legale Spa: da Trento a Verona’, Tuttointermediari.it, 5 February 2024.
+
+65Tierney,‘Legal Issues Surrounding the Referendum on Independence for Scotland’390; D Kochenov and M van den Brink, ‘Secessions from EU Member States: The Imperative of Union’s Neutrality’ (2016) 1(1) European Papers 67–92, 67.
+
+such cases, as they plainly are competent to do so, but because the constitutional review of a CRiS carries unusually far-reaching effects. If that concern is not taken seriously, it brings a broader erosion of the court’s perceived legitimacy by a large group of individuals whose identity is often associated with the history of discrimination and, in turn, of the constitutional system’s long-term capacity to sustain a multinational deliberative constitutional system. The comparative analysis that follows shows how this standard operates when constitutional conflict reaches a structurally transformative level and when adjudication shapes the credibility of any future constitutional settlement.
+
+The jurisprudence of bias: A pragmatic solution to a normative issue
+
+The current judicial practice, as developed by the ECtHR, the CJEU and domestic courts, requires judges to be perceived as impartial and objective. In the previous pages, I explained that judicial objectivity is fundamentally rooted in pragmatic judicial practices. In this section, I will review the European jurisprudence that establishes the standard for an objective court and then proceed to analyse whether the panel compositions in the three CRiS cases appear to meet this test.66
+
+Article 6(1) of the ECHR provides that ‘everyone is entitled to a fair and public hearing within a reasonable time by an independent and impartial tribunal established by law’. The ECtHR has drawn from this text a well-settled orthodoxy that judges must not only be impartial but also appear to be so.67 In Piersack v Belgium, the court held that a tribunal might be perceived as biased even in the absence of proof of actual unfairness, and in De Cubber v Belgium, it affirmed that apparent bias alone could render a decision invalid. Their articulation of the IEO leaves little space for doubts: ‘[E]ven appearances may be important; in the words of the English maxim quoted in, for example, the Delcourt […] “justice must not only be done: it must also be seen to be done”’.68 In Hauschildt v Denmark, the court clarified that the IEO test focuses on public perception rather than proven prejudice.69 In other words, public perception alone would render a judge unsuitable to decide a case.70 In Langborger v Sweden, the ECtHR provides further confirmation that the ideal external observer should be informed of all relevant circumstances that might support or refute the allegation of bias.71 This review can go on, but there is enough in the analysis to support its claim: the ECtHR’s interpretation of Article 6 is that judges must appear to be objective.72 The criteria that fulfil the requirement are also applied directly to Spanish and Italian courts.73
+
+Until 1998, the UK developed its IEO test without authoritative reliance on ECtHR jurisprudence. Following the enactment of the Human Rights Act 1998, which incorporated a selected number of convention rights into domestic law, British courts began to
+
+66Olowofoyeku, ‘Bias and the Informed Observer: A Call for a Return to Gough’.
+
+67European Convention on Human Rights, art 6(1).
+
+68[A]ny judge in respect of whom there is a legitimate reason to fear a lack of impartiality must withdraw. What is at stake is the confidence which the courts must inspire in the public in a democratic society. De Cubber v Belgium, no. 9186/80, 26 October 1984, para 26.
+
+69Hauschildt v Denmark, App no. 10486/83 (ECtHR 24 May 1989), para 48.
+
+70Hauschildt v Denmark, para 48.
+
+71Langborger v. Sweden, para 32.
+
+72R v Gough [1993] AC 646.
+
+73Consolidated Version of the Treaty on European Union, art. 19 (2).
+
+draw expressly on the authority of the ECtHR, and they have since treated that line of reasoning as authoritative when applying the IEO standard.74
+
+Earlier Scottish cases, such as Bradford v McLeod and Hoekstra v HM Advocate, had already adopted an appearance-based approach.75 The leading case, however, is Porter v Magill. Lord Hope cleared the debate over the role of the IEO in a lucid narrative. ‘I would however delete from it the reference to “a real danger” […] The question is whether the fair-minded and informed observer, having considered the facts, would conclude that there was a real possibility that the tribunal was biased’.76 Lord Hope deprecated references to ‘a real danger’ and affirmed, with his traditional acuity, that the true question is whether a fair-minded and informed observer would perceive a real possibility of bias.
+
+Northern Irish case law also adopts the fair-minded and informed observer standard set out in Porter v Magill but with a distinctive contextual difference. For a period of time, the region’s public institutions, including courts, have been perceived as captured by a sectarian group. Northern Ireland is a post-conflict society that endured roughly three decades of violence, also known as the Troubles.77 During the Troubles, state institutions, including the judiciary, were perceived as dominated by unionists, and several judges were assassinated by paramilitary groups. This legacy of sectarian division means that public sensitivity to potential bias remains acute. Courts have therefore been explicit in their application of the IEO standard.78 In Re O’Connor’s and Broderick’s Application for Judicial Review, which considered alleged bias on a police disciplinary panel, the Queen’s Bench Division highlighted the distinction between perception and proof of prejudice, stating in a clear narrative: ‘Apparent bias does not depend upon proof of prejudice but is concerned with perception’.79 Again, I can continue to provide evidence on how the IEO test is woven into the fabric of the British, Italian and Spanish legal systems, but there is sufficient clarity on the issue to suggest that the appearance of bias is a default standard adopted within these jurisdictions.
+
+A Scot, a Venetian and a Catalan Enter a Courtroom
+
+The Ultra Vires Scottish Government Referendum Bill
+
+This section analyses the details of the Reference by the Lord Advocate, the Sentencia 90/2017 and the Sentenza 118/2015.80 The previous section explained that judicial objectivity is assessed through personal and relational factors from the perspective of the IEO. European and UK doctrine converge on the idea that what matters is not a judge’s actual ability to reach a fair decision but whether a fair-minded and informed external observer would think there is a possibility of bias.
+
+74Human Rights Act 1998 c 32; A Kavanagh, ‘What’s So Weak about “Weak-Form Review”? The Case of the UK Human Rights Act 1998’ (2015) 13(4) International Journal of Constitutional Law 1008–39.
+
+75Bradford v McLeod 1986 SLT 244, 247; Hoekstra v HM Advocate (No 2) 2000 JC 391, 399.
+
+76Porter v Magill [2002] 2 AC 357, 494.
+
+77D Morrow, Sectarianism-A Review (Belfast: Ulster University, 2019) 4; G Stevenson, Parallel Paths: The Development of Nationalism in Ireland and Quebec (McGill-Queen’s University Press, 2006) ch. 4.
+
+78BO’Leary, ‘Debating Consociational Politics: Normative and Explanatory Arguments’ in SJR Noel (ed), From Power Sharing to Democracy: Post-Conflict Institutions in Ethnically Divided Societies (McGill-Queen’s Press - MQUP, 2005) 181.
+
+79Re O’Connor’s and Broderick’s Application for Judicial Review [2005] NIQB 40, para 123(a).
+
+80Reference by the Lord Advocate [2022] UKSC 31, 2023; Sentencia 90/2017; Sentenza n.118/2015.
+
+The three cases differ significantly in context and legal history. In the UK Supreme Court, the issue was not whether a referendum was possible in principle but whether a devolved institution had the legal competence to introduce legislation whose practical effect was to prepare for such a referendum. Sentenza 118/2015, in contrast, formed part of a broader clarification of what the 2001 constitutional reform, often presented as having strengthened regional autonomy and federalising tendencies, actually entailed in relation to the principle of the unity of the Republic.81 The Spanish case was different again. It was inserted into a longer process of escalating institutional confrontation between Catalan institutions and the central state, a process that had been developing at least since the Spanish Constitutional Court’s partial invalidation of the Catalan Statute of Autonomy.82
+
+These differences have two consequences for the present analysis. First, a close textual comparison of the three judgements has limited explanatory value because the constitutional settings, legal questions and political contexts were substantially different. Second, and more importantly for the argument advanced here, those differences bring the objectivity question into sharper focus. The central issue is not whether the courts reached the same doctrinal conclusion – or even whether their legal reasoning followed comparable paths. The question is whether the composition of each panel could withstand scrutiny under the international standard of judicial impartiality that all three legal systems endorse. Put simply, the question is whether each court satisfied the IEO standard.
+
+In the Reference by the Lord Advocate, the Scottish justices determined their professional futures and those of all Scottish judges in two fundamental respects.83 First, they ruled on matters affecting the jurisdiction of the Supreme Court, which had multiple implications for their current legal status as justices and their future professional lives.84 Second, as a corollary of the first, secession is likely to have a putative financial impact on judges’ assets and pensions.85
+
+The Reference by the Lord Advocate clarified a grey area of the UK legal system by confirming that the Scottish Parliament lacks competence to debate a bill that would have prepared for a CRiS. The constitution of the UK of Great Britain and Northern Ireland86 is flexible, uncodified and plurinational; it contains no explicit separation of political powers because they are understood to be fused in the absolute legislative sovereignty of the King in Parliament.87 The Scottish Parliament has the power (ex-Section 2 (a) Schedule 5) to hold referenda and consultations and to call for citizen assemblies.88 While holding advisory referenda on secession is not a matter that is directly reserved to the UK
+
+81Constitution of the Italian Republic (1948), art. 5; Constitutional Law n.3 20.10 (2001).
+
+82A Quiroga and F Molina, ‘National Deadlock. Hot Nationalism, Dual Identities and Catalan Independence (2008–2019)’ (2020) 4(1) Genealogy 15.
+
+83Reference by the Lord Advocate [2022] UKSC 31.
+
+84Government of Scotland, Scotland’s Future, 271, 497, 505.
+
+85Taxation of Chargeable Gains Act 1992, ss 275, 1A(3), 1C, schs B1 and C1.
+
+86Union with England Act 1707 c.7, § 1.
+
+87AV Dicey, Introduction to the Study of the Law of the Constitution (Indianapolis: Liberty/Classics, 1982) 38; A Le Sueur et al, Public Law: Text, Cases, and Materials (Oxford University Press, 2016) 17, 52; V Bogdanor, The New British Constitution (Oxford: Hart, 2009) 10, 12, 14; M Qvortrup, Government by Referendum (Manchester: Manchester University Press, 2020) 39.
+
+88Scotland Act 1998c 46, sch 5, para 1(b);Scotland Act 2016c 11, s 3(4); J Morison,‘Citizen Participation: A Critical Look at the Democratic Adequacy of Government Consultations’ (2017) 37(3) Oxford Journal of Legal Studies 367.
+
+Parliament in Schedule 5 of the Scotland Act 1998,89 the ordinary meaning of Paragraph 34 of Schedule 6 1(f) empowered the Supreme Court to argue that the question posed in Section 2 (2) of the Scottish government’s bill (that is, ‘Should Scotland be an independent country?’) had the potential to alter the UK’s governance system and impinged on the prerogatives of the UK Parliament.90 The Supreme Court stated that this is a situation even if neither the bill nor the referendum related to it has any legal repercussions. The reason for intervening in the Scottish Parliament activity is explained in a plain narrative: ‘That legislative framework is put in place because the result of a lawfully held referendum is a matter of importance in the political realm, even if it has no immediate legal consequences’.91 Thus, even without an express statutory ban, the reference mechanism empowers the court to prevent a devolved deliberative exercise that undermines the meaning and purpose of the act, thereby preserving the constitutional order. This conclusion is a good example of the type of balanced exercises the court should do, as mentioned earlier, and it is technically sound.92 As Ginsburg and Versteeg’s analysis would have predicted, the UK Supreme Court has assumed the role of guardian of constitutional stability.93 Brown Swan and Anderson show that the UK Supreme Court’s intervention formed part of a broader pattern through which central institutions managed and constrained the prospect of a second referendum, ultimately reinforcing Westminster’s authority over the constitutional question posed by the Scottish government.94
+
+I will return to this point later, but it is already clear that the court’s assertion that the referendum’s effects were not merely putative, but carried real practical implications, is also one of the reasons why the assessment of judicial objectivity of the panel falls short of the IEO test. In relation to the contention advanced in this article (that is, CRiS has multiple implications and that extreme care must therefore be taken in selecting the judicial panel that assesses its legality), two issues arise concerning the objectivity of the panel that decided the Reference by the Lord Advocate. Both concern the Scottish justices. First, two Scottish justices participated in resolving a question that affected the ongoing role of their tenure and the future role of Scottish judges at the UK Supreme Court. A longstanding convention requires at least two Scottish judges to be in the UK’s final appellate court. Neil Walker notes that since the late 1920s, there has been ‘no significant period of time […] when there have been fewer than two Scottish judges in the House of Lords’.95 Although the Acts of Union 1707 maintained the separation between the English (and Welsh) and Scottish legal systems, final appealable civil matters moved to London, where Scottish judges sustained the Scottish civil law presence.96 The practice began with
+
+89Scotland Act 1998 c 46. His Majesty’s Advocate, ‘Lord Advocate’s Written Case: Whether the Question for a Referendum on Scottish Independence Contained in the Proposed Referendum Bill Relates to Reserved Matters’ submission in Reference by the Lord Advocate [2022] UKSC 31, 30.
+
+90Reference by the Lord Advocate [2022] UKSC 31, paras 42, 74–77, 92.
+
+91Reference by the Lord Advocate [2022] UKSC 31, para 81; His Majesty’s Advocate, ‘Lord Advocate’s Written Case’ 37.
+
+92M Qvortrup,Referendums and Ethnic Conflict(Philadelphia: University of Pennsylvania Press, 2014) 75.
+
+93Ginsburg and Versteeg, ‘From Catalonia to California’.
+
+94B Swan and Anderson, ‘Indyref2 and the UK State: From Muscular Unionism to Managed Dialogue?’
+
+95[My emphasis] N Walker et al., Final Appellate Jurisdiction in the Scottish Legal System (Scottish Government, 2010) 30.
+
+96Appellate Jurisdiction Act 1876,s6;Union with England Act 1707, art XIX.
+
+the Appellate Jurisdiction Act 1876, whose creation of Lords of Appeal in Ordinary saw one of the first two appointees drawn from the Scottish Bar.97
+
+Scottish independence was not discussed in the case, but that could be one of the second-order consequences of the bill under review. Another of the second-order consequences of the case is the future redundancy of Scottish justices. The point is delicate: secession would not necessarily have brought the immediate removal of the current Scottish justices from the Supreme Court (who also decided on the case), but it would have materially altered the institutional rationale for their continuing role.98 For instance, if an independent Scottish Parliament were to restore final legal authority to Scotland’s own courts in a way comparable to the UK’s reassertion of legal autonomy after Brexit, the institutional rationale for retaining Scottish judges in the Supreme Court would be substantially reduced.99 It is reasonable to assume that after a settling period in which legacy issues might still be pending, there would be no more Scottish cases for Scottish law experts to decide in London.100 The Irish secession in 1922 is an analogous example here.101 Irish law lords of the era, such as Lord Atkinson and Lord Carson, continued to serve as Lords of Appeal in Ordinary until their respective retirements in 1928 and 1929, but the establishment of the Irish Free State ultimately led to the cessation of Irish representation in the House of Lords.102 Based on this precedent, it should be assumed that in the Reference by the Lord Advocate, Lord Reed and Lord Hodge ruled on a matter that could be seen as affecting their future judicial roles, a circumstance that squarely engages the standard of perceived bias set by the IEO test.103
+
+Furthermore, in determining the Reference by the Lord Advocate, it is logical to suggest that the justices may also have been making determinations about their financial interests.104 The publicly available materials of the UK Supreme Court do not include any justice-specific register of property, land or shareholdings because the court does not publish a register of interests for any justice. The published expenses tables do, however, record recurring official travel claims by Lords Reed and Hodge across several quarters. Those claims are mainly for flights, rail travel, taxis and car hire, with occasional subsistence or hotel-related items, while the available tables contain no entries for rent, mortgage interest, council tax or other standing London housing costs.105 Again, this is a
+
+97Walker et al., Final Appellate Jurisdiction in the Scottish Legal System, 24; Appellate Jurisdiction Act 1876,§6.
+
+98Government of Scotland, Scotland’s Future, 505.
+
+99K Morgan and RW Jones, ‘Brexit and the Death of Devolution’ (2023) 94(4) The Political Quarterly 625–33.
+
+100Walker et al., Final Appellate Jurisdiction in the Scottish Legal System, 30; UK Supreme Court, Note: Justices’ and CEO’s Expenses: 2019–20 (UK Supreme Court, 2020).
+
+101R Keane, ‘(B) Ireland’ in L Blom-Cooper et al. (eds), The Judicial House of Lords 1876–2009 (Oxford University Press, 2009) 297.
+
+102Irish Free State (Consequential Provisions) Act 1922,s6.
+
+103UK Supreme Court, Note: Justices’ and CEO’s Expenses: 2019–20.
+
+104Taxation of Chargeable Gains Act; Finance Act.
+
+105UK Supreme Court, Justices’ and CEO Expense Claims, October–December 2023 (Q3 2023–24) (2024); UK Supreme Court, Justices’ and CEO Expense Claims, January–March 2024 (Q4 2023–24) (2024); UK Supreme Court, Justices’ and CEO Expense Claims, October–December 2022 (Q3 2022–23) (2023); UK Supreme Court, Justices’ and CEO Expense Claims, July–September 2023 (Q2 2023–24) (2023); UK Supreme Court, Justices’ and CEO Expense Claims, January–March 2023 (Q4 2022–23) (2023); UK Supreme Court, Justices’ and CEO Expense Claims, April–June 2023 (Q1 2023–24) (2023); UK Supreme Court, Justices’ and CEO Expense Claims, July–September 2022 (Q2 2022–23) (2022); UK Supreme Court, Justices’ and CEO speculative narrative. In the event of Scottish independence and assuming Scottish justices might wish to move to London, their Scottish homes would become foreignsitus assets under Section 275 of the Taxation of Chargeable Gains Act 1992, and any gain on a later sale would be returned as a foreign chargeable gain while they remain UK residents.106 Conversely, if they hold on to their residence in Scotland and later dispose of a putative London property (this is again a speculative second-order consequence of the result of the CRiS), the UK non-resident capital gains tax would apply to that sale under Sections 1A(3) and 1C and Schedules B1 and C1 of the same act, provisions introduced by Section 37 and Schedule 7 of the Finance Act 2015.107
+
+The analysis could be further extended by considering judges’ pensions. The Scottish government’s official plan for independence is in a 2013 white paper titled Scotland’s Future.108 The document makes clear that in the event of independence, responsibility for paying the UK State Pension to anyone living in Scotland would pass to the Scottish government, while entitlements already accrued in Scotland would become part of a new Scottish State Pension, and rights earned elsewhere in the UK would remain with the UK government’s prerogatives.109 However, there is no clear guidance on whether such a transfer would be permissible in circumstances like those examined here, where the parties might have, it is reasonable to infer, accumulated substantial capital in London or Hong Kong.110
+
+This point is delicate. This information is taken from publicly available sources, and no evidence suggests that either judge was consciously biased; however, the factual background is such that an independent and informed observer could perceive a significant career and financial interest in the outcome of the case. Read together, the Scottish government’s independence proposals, the data from the judges’ weekly expenses for travel between Scotland and London, and the second-order potential effect of independence on their present or future Scottish and London properties create a substantive personal interest. Thus, a fair-minded and informed observer applying the objective standard articulated in Porter v Magill could conclude that there was a real possibility that those substantive personal interests might be perceived as influencing the judicial determination of the case.111
+
+The unconstitutional referendum in Veneto
+
+Sentenza n. 118/2015, in comparison to the UK case, shows different types of potential bias. It focuses on the relational dimension of the IEO standard, showing how constitutional adjudication in autonomy disputes may be shaped by a hostile publicly visible history of connections that sit close to the subject matter. In Sentenza n. 118/2015, the
+
+Expense Claims, January–March 2022 (Q4 2021–22) (2022); UK Supreme Court, Justices’ and CEO Expense Claims, April–June 2022 (Q1 2022–23) (2022); UK Supreme Court, Justices’ and CEO Expense Claims, April – December 2021 (Q1–Q3 2021–22, Combined Table) (2022).
+
+106Taxation of Chargeable Gains Act.
+
+107Taxation of Chargeable Gains Act; Finance Act.
+
+108Government of Scotland, Scotland’s Future.
+
+109Government of Scotland, Scotland’s Future, 421.
+
+110J Chan, ‘A Reputation Tarnished: Reflections on the Resignation of Overseas Judges from Hong Kong’s Court of Final Appeal’ (2022) 23(2) Legal Dialogue; Hong Kong Court of Final Appeal, ‘The Right Honourable the Lord REED of Allermuir’.
+
+111Porter v Magill [2002] 2 AC 357; Piersack v Belgium, no. 8692/79, 1 October 1982.
+
+Constitutional Court examined Veneto Regional Law n. 16 of 19 June 2014, which authorised a consultative referendum on whether the region should become an independent and sovereign Republic, and declared it unconstitutional.112 As discussed throughout this essay, the Italian decision is technically well reasoned. The panel consisted of 12 judges, and this section focuses on the involvement of Justice Amato. The decision is collegial, and there is no indication that any judge, including Amato, contributed to a particular part of the text. This does not affect the present analysis. The IEO test does not assess the reasoning behind the decision or the contribution of any individual judge to it. It asks whether a fair-minded and informed observer looking at the public record would perceive a real possibility of bias in a judge who sat on the panel.
+
+Italy has a rigid constitution and an asymmetric system of territorial governance.113 However, the constitution largely overlooks the country’s socioeconomic diversity.114 The Italian state was formed through uneven processes of political consolidation marked by episodes of regional resistance.115 The constitution establishes an asymmetric territorial model dividing the state into twenty regions, grants special autonomy to five (out of the twenty) and formally recognises twelve minority languages. Secessionist claims have been voiced in German- and French-speaking areas, and a strong sense of distinct identity persists in Sicily and Sardinia.116 Veneto, situated in Northeastern Italy and home to roughly five million residents, ranks among the wealthiest regions in Europe, and for the past two decades, it has been politically controlled by the Lega Nord.117 In scholarly literature, support for Lega Nord, a regionalist political party with a troubling history in relation to human rights protection, is often linked to a polity with low public trust in central state institutions.118 David Haljian refers to these types of political interaction as supporting constitutional disorder, a situation in which the rule of law is formally present but substantively hollowed out by social factors.119 These are also, he explains, situations where the demand for secession thrives.120
+
+In Sentenza n. 118/2015, the Constitutional Court examined the most recent attempt by the Veneto Regional Council to hold a consultative referendum on secession and concluded that such a referendum would be incompatible with, among other provisions, Article 5 of the Constitution.121 The court reviewed two statutes: Veneto Regional Laws n.15 and n.16 of 2014.122 Law n.15 prepared the ground for five consultative referenda.123 The court declared four of them unconstitutional. It upheld only the proposal inviting
+
+112Sentenza n.118/2015; Regional Law n.15 19.06.2014; Regional Law n.16 19.06.2014.
+
+113Constitution of the Italian Republic, arts 5, 138.
+
+114Provisions for the Protection of Historical Linguistic Minorities [Norme in materia di tutela delle minoranze linguistiche storiche], Gazzetta Ufficiale della Repubblica Italiana (1999).
+
+115Constitution of the Italian Republic, art. 7.
+
+116Grote, The South Tyrol Question, 1866–2010, 93; D Petrosino, ‘Italy: Old and New Territorial Claims’ (2020) 6(1) Studies on National Movements 5, 1.
+
+117European Commission, ‘Regional GDP per Capita Ranged from 33% to 274% of the EU Average in 2023’ Eurostat News, 11 February 2025.
+
+118F Di Bonaventura, ‘Italy and Lega Nord: Stories of Communities, National (Dis)Integration and Spaces of (Restricted) Citizenship’ (2016) 7(13) Società Mutamento Politica: Rivista Italiana Di Sociologia 289–307.
+
+119D Haljan, Constitutionalising Secession (Oxford: Hart Publishing, 2014) 13.
+
+120Haljan, Constitutionalising Secession, 13.
+
+121Constitution of the Italian Republic. 122Regional Law n.15 19.06.2014, art. 2; Regional Law n.16 19.06.2014, art. 1 (1). 123Regional Law n.15 19.06.2014, art. 2 (2–5).
+
+Veneto’s electorate to mandate negotiations with the national government, under Article 116(3), for an extension of the region’s legislative competences.124
+
+In Sentenza n. 118/2015, however, one of the judges had a public, longstanding, unamicable relationship with the leadership of Lega Nord, a circumstance that would ordinarily engage the test of IEO.125 Justice Amato, a constitutional scholar and senior member of the former Italian Socialist Party, served twice as prime minister (1992–93; 2000–1).126 The adversarial relationship between the Socialist Party and Lega Nord predated Sentenza n. 118/2015, most notably during the 1993 referendum, which sought to replace proportional representation with a majoritarian voting system.127 That referendum, which was supported by the Lega, contributed to the collapse of the Amato government.128 In media commentary, the Lega Nord leader likened collaboration with Amato to ‘smoke in the eyes’.129 Later, during Amato’s second term as prime minister in 2000, the insults escalated, with Lega Nord’s leader mocking him as ‘the little man’,a pointed and derogatory reference to his Sicilian origins.130 A year later, Amato, as Italian prime minister, lost the general election and his office again to a coalition led by Lega Nord and Forza Italia.131
+
+This unamicable relationship of the 1990s would probably be sufficient to fail the IEO test; however, the antagonism continued for the next two decades. In April 2010, the president of the Republic appointed Judge Amato as chair of the Committee of Guarantors for the 150th Anniversary of the Unification of Italy.132 This statutory organisation was established to oversee and monitor the initiatives commemorating the 150th anniversary of Italy’s unification, celebrated in 2011. Under Amato’s chairmanship, the committee recommended that the Italian Parliament adopt Law-Decree n. 5 of 22 February 2011, which designated 17 March 2011 as a national holiday to commemorate unification. In this role, Amato criticised the leader of the Lega Nord again and dismissed the substate nationalist movement’s theatrical expressions of identity as both ‘pitiful and misguided’.133
+
+The irony of supporting nationalist narratives that divide in the name of unity is not missed here, but this is a trivial point. Judge Amato’s public record shows, beyond doubt, a commitment to social liberal principles. The above review shows, however, how the IEO standard remains constitutionally salient when relational proximity becomes publicly visible. Put differently, Amato’s decision not to recuse himself from
+
+124Sentenza n.118/2015, para 8.4; Regional Law n.15, 19 June 2014, art 2.
+
+125L Nord, Cronistoria della Lega Nord dalle origini ad oggi – Quinta Parte: 2000 (Segreteria Organizzativa Federale, 2000) 29; G Amato, ‘Senza futuro è difficile avere un passato. Intervista a cura di Alberto De Bernardi’ (2011) Storicamente January, 7.
+
+126M Shugart,‘“Extreme” Electoral Systems and the Appeal of the Mixed-Member Alternative’in M Shugart and M Wattenberg (eds), Mixed-Member Electoral Systems: The Best of Both Worlds? (OUP, 2003) 46.
+
+127Shugart, ‘“Extreme” Electoral Systems and the Appeal of the Mixed-Member Alternative’ 46.
+
+128R Katz, ‘Reforming the Italian Electoral Law, 1993’ in M Shugart and M Wattenberg (eds), Mixed-Member Electoral Systems (OUP, 2003) 102.
+
+129F Rondolino, ‘Amato Abandoned by All: “The End of the Party-State Regime Inherited from Fascism”’ (1993) La Stampa.
+
+130Lega Nord, Cronistoria della Lega Nord dalle origini ad oggi – Quinta Parte: 2000, 19 April, 29.
+
+131Ministero dell’Interno, ‘Risultati Elezioni Politiche 2001’ n.d.
+
+132Legge 23 novembre 2012, n. 222: Istituzione della ‘Giornata dell’Unità nazionale, della Costituzione, dell’inno e della bandiera’ (2012) 274 Gazzetta Ufficiale della Repubblica Italiana 1, art. 3.
+
+133Amato, ‘Senza futuro è difficile avere un passato. Intervista a cura di Alberto De Bernardi’.
+
+Sentenza n. 118/2015 appears to embody what Richard Arneson calls the moral logic of patriotic partiality.134 He had twice lost public office following electoral contests involving coalitions that included the party in Sentenza n. 118/2015. Based on the available evidence, Justice Amato was a public official with a long political career shaped by a contingent but durable conflict with a party connected to the legal dispute. The relevance of this political history is not political but constitutional. It matters only because the appearance-of-biasstandardisassessedthroughthepublicrecordofthe individual judge, so a durable and visible antagonism between a sitting judge and political actors associated with the legislation under review engages the IEO test regardless of the collegial form of the decision. On that historical record, a fair-minded and informed observer could conclude that his visible alignment with central state positions on questions of national cohesion, combined with overt public hostility, gave rise to a real possibility of apparent bias.135
+
+The Catalan referendum and professional historical connections
+
+The judicial saga surrounding the Catalan referendum brings clearly into view the broad constitutional effects of CRiSs once territorial conflict has entered a phase of acute institutional confrontation.136 In this case, the Spanish Constitutional Court reaffirmed that national sovereignty rests with the Spanish people as a whole and that any consultation affecting the integrity of the state must follow the formal constitutional amendment procedure.137 It further held that Article 149(1)(32) of the constitution assigns exclusive authority over referendums to the central state, so the Catalan Parliament lacks the competence to legislate for, organise or fund such a vote.138 A wider cluster of decisions is associated with the Catalan referendum; Héctor López Bofill’s comparative analysis of Catalonia, Scotland, Quebec and the Basque Country situates those decisions within the broader legal and institutional barriers confronting secessionist movements.139 This essay, however, focuses on Sentencia n. 90/2017 because, within the limits of this comparative analysis, it provides the clearest setting in which to examine whether the composition of the panel satisfies the IEO test.
+
+Similar to the Italian case, the court’s decision is delivered collegially, and there is no indication in the text that any individual judge played a special role in it. As with the Veneto decision, this does not bear on the present analysis because the IEO test looks to the public record of the individual judge rather than to the reasoning of the collegial decision. The doctrinal foundations for the court’s position had been laid several years earlier. In Sentencia n.103/2008, the Constitutional Court had already clarified that renaming a vote a ‘popular consultation’ could not hide its nature as a referendum, a
+
+134Arneson, ‘Against Patriotism and National Partiality’.
+
+135Katz, ‘Reforming the Italian Electoral Law, 1993’ 102; Ministero dell’Interno, ‘Risultati Elezioni Politiche 2001’.
+
+136Sentencia 90/2017; Gisela Hernández and Carlos Closa, ‘The Challenge of Catalan Secessionism to the European Model of the Rule of Law’ (2022) 14(2–3) Hague Journal on the Rule of Law 284.
+
+137Resolución: AUTO 6/2025 ATC, 15 January 2025,
+
+138Sentencia 90/2017, 63324.
+
+139HL Bofill, ‘Hubris, Constitutionalism, and “the Indissoluble Unity of the Spanish Nation”: The Repression of Catalan Secessionist Referenda in Spanish Constitutional Law I-CON: Debate!’ (2019) 17(3) International Journal of Constitutional Law 943–69.
+
+field reserved for the state.140 In February 2015, the court annulled the consultation law and decree in Sentencia n.31/2015 and Sentencia n.32/2015.141 Furthermore, in Sentencia n.138/2015, it declared the regional statutes associated with the secession endeavour unconstitutional.142 The Catalan authorities nevertheless pressed on, prompting, among other consequences, the proceedings that led to Sentencia n. 90/2017, which struck down the Fortieth Additional Provision of Catalonia’s Budget Law 4/2017 that, among other elements, allocated money to the referendum initiative.143
+
+As López Bofill explains, the Catalonia secession legal saga and Sentencia n. 90/2017 are not part of an isolated incident.144 Spain’s post-1978 decentralisation has been far from peaceful, and multiple elements make the relationship between central and regional administration tense.145 The Constitutional Court reaffirmed that national sovereignty rests with the Spanish people as a whole and that any consultation affecting the integrity of the state must follow the formal constitutional amendment.146 When the referendum proceeded, the Spanish government invoked Article 155 of the constitution to dismiss the Catalan administration, impose direct rule and criminally prosecute its leaders.147 Ley Orgánica n. 1/2024 confirms that the 2014 and 2017 Catalan referendum litigation formed part of a longer constitutional conflict whose legal consequences persisted well beyond 2017, especially in the criminal sphere. That later development is relevant here only as a subsequent context, not as part of the material considered in our putative IEO test.148
+
+Historically, the current constitutional text is the result of a negotiating process between the new democratic political parties and the departing military junta, which was concerned with the possibility of regional secession.149 The result of the mediation contributed to a system of territorial governance with multiple inconsistencies.150 That indeterminacy explains, among other factors, why the Constitutional Court issued successive rulings on the same CRiS, whereas in the UK and Italy, CRiS legal and constitutional indeterminacies were resolved by a single definitive judgement.151
+
+140Ley 10/2014, de 26 de Septiembre, de Consultas Populares No Referendarias y Otras Formas de Participación Ciudadana, Pub. L. No. DOGC núm. 6715, Diari Oficial de la Generalitat de Catalunya (2014); Sentencia 103/2008, No. 103/2008 (Spanish Constitutional Court 11 September 2008).
+
+141Sentencia 138/2015, No. 138/2015 (Spanish Constitutional Court 11 June 2015); Sentencia 31/2015, No. 31/2015 (Spanish Constitutional Court 25 February 2015); Sentencia 32/2015, No. 31/2015 (Spanish Constitutional Court 25 February 2015); Sentencia 103/2008.
+
+142Sentencia 138/2015, 56313.
+
+143Sentencia 90/2017, 63324; López Bofill, ‘The Secessionist Impasse in Multinational Liberal Democracies’; STC 42/2014, legal ground 3; Sentencia 90/2017, 63317.
+
+144L Bofill, ‘The Secessionist Impasse in Multinational Liberal Democracies: Catalonia, Scotland, Quebec and the Basque Country. Constitutional and International Legal Barriers’.
+
+145Ley de confirmación y modificación de los Fueros de las Provincias Vascongadas y Navarra (1839), art 1; S Balfour and A Quiroga, The Reinvention of Spain: Nation and Identity since Democracy (OUP, 2007) 59.
+
+146Sentencia 90/2017, 63317.
+
+147Bofill, ‘Hubris, Constitutionalism, and “the Indissoluble Unity of the Spanish Nation”’ 966.
+
+148MER Trías, ‘Curriculum Vitae of María Encarnación Roca Trías’ Constitutional Court of Spain; JAX Ríos, ‘Curriculum Vitae of Juan Antonio Xiol Ríos’ Constitutional Court of Spain.
+
+149H Graham, War and Its Shadow: Spain’s Civil War in Europe’s Long Twentieth Century (Brighton: Sussex Academic Press, 2012) 17, 120, 223.
+
+150EE Fossas,‘El Control de Constitucionalitat Dels Estatuts d’autonomia’(2011) (43)Revista Catalana de Dret Públic 21–51; EE Fossas, ‘El principio dispositivo en el Estado autonómico’ (2008) (71–72) Revista de Derecho Político 151.
+
+151Reference by the Lord Advocate [2022] UKSC 31.
+
+It is within this social and constitutional context that this article assesses the composition of the panel in Sentencia n. 90/2017 and asks whether, had the decision been open to review, it would have satisfied the IEO test. The enquiry does not proceed, as in the Reference to the Lord Advocate, by reference to future personal or fiscal consequences drawn from precedent or government white papers.152 None of that material is available here, nor does the argument rest on the judges’ expertise in regional law as such. Instead, it turns on publicly visible professional links relevant to the appearance of objective adjudication.
+
+Judge María Encarnación Roca Trías was, from 1968, Chair of Civil Law at the University of Barcelona. Her service on the Generalitat’s Legal Advisory Commission,153 between 1983 and 2005,154 further integrated her into the institutional fabric of the region’s autonomous administration by the president of the Generalitat. These facts do not establish actual bias, but they form part of the objective circumstances that a fair-minded and informed external observer could consider when assessing the composition of the panel.155
+
+At the time, historical or institutional involvement was not treated as a serious ground of concern. The Spanish Constitutional Court had developed a recusation doctrine that required parties to show objectively justified doubts supported by concrete and verifiable facts. In practice, this approach narrowed the scope of appearance-based objections and set a stricter threshold than the broader IEO standard applied in this article.156
+
+The narrowing of the IEO test was revisited in 2025 by the Constitutional Court.157 The court then accepted that prior institutional involvement could, in some circumstances, affect the appearance of objectivity strongly enough to justify recusal. That decision has limited direct relevance here because it postdates Sentencia n. 90/2017 and the other decisions examined in this article. Its value is different. This shows that the court later adopted a less restrictive approach to objections based on apparent bias. This shift suggests that had a more careful analysis of appearance-based standards been applied earlier, the composition of the panel in Sentencia n. 90/2017 might have attracted closer scrutiny.
+
+Conclusion: Constitutional contestation, the Penumbra of doubt and visible impartiality
+
+In a multinational democracy, the binding force of legal norms is closely connected to the belief that citizens participate in a shared constitutional project. This project includes the protection of human dignity through a system of substantive rights and democratic values. The debates among political parties, the operation of public administration and citizens’ participation in public debate each contribute to sustaining a belief that the constitutional framework, which we all inherited from the Enlightenment, has limited alternatives.
+
+152Government of Scotland, Scotland’s Future, 421.
+
+153Universidad de Barcelona, ‘La catedrática Encarnació Roca, nueva vicepresidenta del Tribunal Constitucional’ March 2017.
+
+154Catalonian Parliament, ‘Legal Advisory Commission’; Enric Argullol i Murgadas et al., La Comissió Jurídica Assessora de la Generalitat de Catalunya. 75 anys d’història (Barcelona; Generalitat de Catalunya. Comissió Jurídica Assessora, 2011) 162, Catalunya.
+
+155TJ Miley, ‘Against the Thesis of the “Civic Nation”: The Case of Catalonia in Contemporary Spain’ (2007) 13(1) Nationalism and Ethnic Politics 36.
+
+156Sentencia 162/1999, 27 September 1999, para 10; LD del Rincón, ‘La recusación de los magistrados del Tribunal Constitucional: comentario al ATC 26/2007, de 5 de febrero’(2008) 82Revista Española de Derecho Constitucional 352.
+
+157AAuto 6/2025, 15 January 2025, para 5.
+
+At the outset of this essay, I referred to Dworkin’s article Objectivity and Truth: You’d Better Believe it. In the article, he explained that exploring the nature of objectivity and truth requires us to analyse how legal narratives are constructed. The objectivity of judges is not secured by any external metaphysical guarantee but by the capacity of a community’s shared interpretive commitments to withstand rigorous sceptical scrutiny. Delaney and Appleby bring this insight to bear on debates concerning the internal legal foundations of judicial authority and the external social perception of courts in federal systems. In relation to judicial objectivity, resilience is evaluated through the IEO test. This epistemic standard underlies modern requirements of judicial objectivity across the UK, the CJEU and the ECtHR jurisdictions.
+
+This study limned three apex court decisions drawn from jurisdictions with distinct constitutional traditions and historical contexts and argued that in each case, the IEO standard was not fully satisfied. The review of these cases relies exclusively on openly available documentary sources, including official judgements, published expense claims, parliamentary records and submitted biographical disclosures, in line with judicial-conduct rules in Italy, Spain and the UK. The Reference by the Lord Advocate shows the role of the court in which a route to renewed negotiation has been closed at the threshold of legal competence. The precedents from the Irish Free State, alongside statutory provisions on pensions and tax residence, created circumstances in which an observer might perceive that the Scottish justices’financial and residential interests could be affected by the outcome. The Italian case shows how relational proximity may become constitutionally salient in autonomy disputes in which the public visibility of personal connections shapes the appearance of impartiality. In Spain, instead, the recorded institutional relationship between a justice and regional institutions affects the perception of objectivity.
+
+Indeed, judges do not operate in a vacuum, and the presumption of impartiality can be challenged when their personal or professional interests appear to intersect with the issues before them. It is also reasonable to infer a range of relational biases intricately linked to CRiS cases, as it is evident that secession affects large segments of the population. However, the idea of a contextual judge cannot be extended to bring a penumbra of doubt to the institution. If the court is reasonably and visibly perceived as structurally partial, judicial intervention may settle the immediate dispute while simultaneously weakening the trust necessary for subsequent constitutional engagement. From that perspective, the three cases examined in this article were missed opportunities to refine the justices’ role in multinational systems under conditions of a potential acute constitutional contestation.
+
+Competing interests. The author declares no conflict of interest. For transparency, the author notes that he previously lived and worked in Scotland for the Scottish Parliament and serves as a research adviser to the Centro Studi sulle Istituzioni Livio Paladin, University of Padua. The author has no political affiliation with any political party, campaign organisation, court, government or public institution discussed in the article. The Centro Studi sulle Istituzioni Livio Paladin had no role in the research, writing or submission of this article.
+
+Cite this article: Breda V. 2026. Secession referenda and the perception of judicial objectivity in Britain, Italy and Spain. Global Constitutionalism 1–21, doi:10.1017/S2045381726100422
+
+7V Breda, Constitutional Crises and Regionalism (Cheltenham: Edward Elgar, 2023) 223–25.

@@ -1,0 +1,537 @@
+ARTIFICIAL INTELLIGENCE AND THE LIMITS OF LEGAL PERSONALITY
+
+SIMON CHESTERMAN
+
+Abstract As artiﬁcial intelligence (AI) systems become more sophisticated and play a larger role in society, arguments that they should have some form of legal personality gain credence. The arguments are typically framed in instrumental terms, with comparisons to juridical persons such as corporations. Implicit in those arguments, or explicit in their illustrations and examples, is the idea that as AI systems approach the point of indistinguishability from humans they should be entitled to a status comparable to natural persons. This article contends that although most legal systems could create a novel category of legal persons, such arguments are insuﬃcient to show that they should.
+
+Keywords: public international law, artiﬁcial intelligence, legal personality, natural person, juridical person, corporation, corporate veil, copyright, patent.
+
+In 2021 the Bank of England will complete its transition from paper to polymer with the release of a new 50 pound note. A public selection process saw almost quarter of a million nominations for the face of the new note; the ﬁnal decision, announced in July 2019, was that Alan Turing would be featured. Turing was a hero for his codebreaking during the Second World War. He also helped establish the discipline of computer science, laying the foundations for what we now call artiﬁcial intelligence (AI). Perhaps his best-known contribution, however, is the eponymous test for when true ‘intelligence’ has actually been achieved.
+
+Turing modelled it on a parlour game popular in 1950. A man and a woman sit in a separate room and provide written answers to questions; the other participants have to guess who provided which answer. Turing posited that a similar ‘imitation game’ couldbeplayedwithacomputer.Whenamachine
+
+© The Author(s) 2020. Published by Cambridge University Press for the British Institute of International and Comparative Law. This is an Open Access article, distributed under the terms of the Creative Commons Attribution licence (http://creativecommons.org/licenses/by/4.0/), which permits unrestricted re-use, distribution, and reproduction in any medium, provided the original work is properly cited. could fool people into believing that it was human, we might properly say that it was intelligent.
+
+[ICLQ vol 69, October 2020 pp 819–844] doi:10.1017/S0020589320000366
+
+Early successes along these lines came in the 1960s with programs like Eliza. Users were told that Eliza was a psychotherapist who communicated through words typed into a computer. In fact, ‘she’ was an algorithm using a simple list-processing language. If the user typed in a recognised phrase, it would be reframed as a question. So after entering ‘I’m depressed,’ Eliza might reply ‘Whydoyousaythatyouaredepressed?’ If it didn’t recognise the phrase, the program would oﬀer something generic, like ‘Can you elaborate on that?’ Even when they were told how it worked, some users insisted that Eliza had ‘understood’ them.
+
+Parlour games aside, why should it matter if a computer is ‘intelligent’? For several decades, the Turing Test was associated more with the question of whether AI itself was possible, rather than the legal status of such an entity. Yet it is commonly invoked in discussions of legal personality for AI, from Lawrence Solum’s seminal 1992 article onwards. Though no longer regarded as a serious measure of modern AI in a technical sense, the Turing Test’s longevity as a trope points to a tension in debates over personality that is often overlooked.
+
+As AI systems become more sophisticated and play a larger role in society, there are at least two discrete reasons why they might be recognised as persons before the law. The ﬁrst is so that there is someone to blame when things go wrong. This is presented as the answer to potential accountability gaps created by their speed, autonomy, and opacity. A second reason for recognising personality, however, is to ensure that there is someone to reward when things go right. A growing body of literature examines ownership of intellectual property created by AI systems, for example.
+
+The tension in these discussions is whether personhood is granted for instrumental or inherent reasons. Arguments are typically framed in instrumental terms, with comparisons to the most common artiﬁcial legal person: the corporation. Yet implicit in many of those arguments, or explicit in their illustrations and examples, is the idea that as AI systems approach the point of indistinguishability from humans—that is, when they pass Turing’s Test—they should be entitled to a status comparable to natural persons.
+
+Until recently, such arguments were all speculative. Then in 2017 Saudi Arabia granted ‘citizenship’ to the humanoid robot Sophia andanonline system with the persona of a seven-year-old boy was granted ‘residency’ in Tokyo. These were gimmicks—Sophia, for example, is essentially a chatbot with a face. In the same year, however, the European Parliament adopted a resolution calling on its Commission to consider creating ‘a speciﬁc legal status for robots in the long run, so that at least the most sophisticated autonomous robots could be established as having the status of electronic persons responsible for making good any damage they may cause, and possibly applying electronic personality to cases where robots make autonomous decisions or otherwise interact with third parties independently.’
+
+This article begins with the most immediate challenge, which is whether some form of juridical personality would ﬁll a responsibility gap or be otherwise advantageous to the legal system. Based on the history of corporations and other artiﬁcial legal persons, it does not seem in doubt that most legal systems could grant AI systems a form of personality; the more interesting questions are whether they should and what content that personality might have.
+
+The second section then turns to the analogy with natural persons. It might seem self-evident that a machine could never be a natural person. Yet for centuries slaves and women were not recognised as full persons either. If one takes the Turing Test to its logical, Blade Runner, conclusion, it is possible that AI systems truly indistinguishable from humans might one day claim the same status. Although arguments about ‘rights for robots’ are presently conﬁned to the fringes of the discourse, this possibility is implicit in many of the arguments in favour of AI systems owning the intellectual property that they create.
+
+Taken seriously, moreover, the idea that AI systems could equal humans suggests a third reason for contemplating personality. For once equality is achieved, there is no reason to assume that AI advances would stop there. Though general AI remains science ﬁction for the present, it invites consideration whether legal status could shape or constrain behaviour if or when humanity is surpassed. Should it ever come to that, of course, the question might not be whether we recognise the rights of a general AI, but whether it recognises ours.
+
+I. JURIDICAL PERSONALITY: A BODY TO KICK?
+
+Legal personality is fundamental to any system of laws. The question of who can act, who can be the subject of rights and duties, is a precursor to almost every other issue. Yet close examination of these foundations reveals surprising uncertainty and disagreement. Despite this, as John Dewey observed in 1926, ‘courts and legislators do their work without such agreement, sometimes without any conception or theory at all’ regarding the nature of personality. Indeed, he went on, recourse to theory has ‘more than once operated to hinder rather than facilitate the adjudication of a special question of right or obligation’.
+
+In practice, the vast majority of legal systems recognise two forms of legal person: natural and juridical. Natural persons are recognised because of the simple fact of being human. Juridical persons, by contrast, are nonhuman entities that are granted certain rights and duties by law. Corporations and other forms of business associations are the most common examples, but many other forms are possible.
+
+Religious, governmental, and intergovernmental entities may also act as legal persons at the national and international level.
+
+It is telling that these are all aggregations of human actors, though there are examples of truly nonhuman entities being granted personhood. In addition to the examples mentioned in the introduction, these include temples in India, a river in New Zealand, and the entire ecosystem of Ecuador. There seems little question that a State could attribute some kind of personality to new entities like AI systems; if that happens, recognition would likely be accorded by other States also.
+
+A. Theories of Juridical Personality
+
+Scholars and law reform bodies have already suggested attributing AI systems with some form of legal personality to help address liability questions, such as an automated driving system entity in the case of driverless cars whose behaviour may not be under the control of their ‘driver’ or predictable by their manufacturer or owner. A few writers have gone further, arguing that procedures need to be put in place to try robot criminals, with provision for ‘punishment’ through reprogramming or, in extreme cases, destruction.
+
+These arguments suggest an instrumental approach to personality, but scholarly explanations of the most common form of juridical person—the corporation—show disparate justiﬁcations for its status as a separate legal person that may help answer the question of whether that status should be extended to AI systems also.
+
+The aggregate theory, sometimes referred to as the contractarian or symbolist theory, holds that a corporation is a device created by law to allow natural persons who organise themselves as a group to reﬂect that organisation in their legal relations with other parties. Group members could establish individual contractual relations with those other parties limiting liability and so on, but the corporate form enables them to do so collectively at a lower cost. The theory has been criticised and is, in any case, the least applicable to AI systems.
+
+The ﬁction and concession theories of corporate personality have separate origins but amount to the same thing: corporations have personality because a legal system chooses to give it to them. As the US Supreme Court observed in 1819, a corporation ‘is an artiﬁcial being, invisible, intangible, and existing only in contemplation of law’. Personality is granted to achieve policy ends, such as encouraging entrepreneurship, or to contribute to the coherence and stability of the legal system, such as through the perpetuity of certain entities. The purposive aspect used to be more evident when personality was explicitly granted through a charter or legislation; in the course of the twentieth century this became a mere formality. These positivist accounts most closely align with legislative and judicial practice in recognising personality, and could encompass its extension to AI systems.
+
+The realist theory, by contrast, holds that corporations are neither ﬁctions nor mere symbols but objectively real entities that pre-exist conferral of personality by a legal system. Though they may have members, they act independently and their actions may not be attributable to those members. At its most extreme, it is argued that corporations are not only legal but also moral persons. This theory tends to be favoured more by theorists and sociologists than legislators and judges, but echoes the tension highlighted in the introduction: that legal personality is not merely bestowed but deserved. In practice, however, actual recognition as a person before the law remains in the gift of the State.
+
+The end result is, perhaps, that Dewey was correct a century ago: ‘“person” signiﬁes what law makes it signify’. Though the question of personality is a binary, however—recognised or not—the content of that status is a spectrum. Setting aside for the moment the idea that an AI system might deserve recognition as a person, a State’s decision to grant it should be guided by the rights and duties that would be recognised also.
+
+B. The Content of Legal Personality
+
+Legal personality brings with it rights and obligations, but these need not be the same for all persons within a legal system. Even among natural persons, the struggle for equal rights of women, ethnic or religious minorities, and other disadvantaged groups reﬂects this truth.
+
+It is possible, for example, to grant only rights without obligations. This has tended to be the approach in giving personhood to nature—both in theory, when it was ﬁrst advocated in 1972, and in practice, such as in the Constitution of Ecuador. One could argue that such ‘personality’ is merely an artiﬁce to avoid problems of standing: enabling human individuals to act on behalf of a nonhuman rights holder, rather than requiring them to establish standing in their own capacity. In any case, it seems inapposite to the reasons for considering personality of AI systems.
+
+On the other hand, AI legal personality could come only with obligations. That might seem superﬁcially attractive, but insofar as those obligations are intended to address accountability gaps there would be some obvious problems. Civil liability typically leads to an award of damages, for example, which can only be paid if the wrongdoer is capable of owning property. One could imagine scenarios in which those payments were made from a central fund, though this would be more akin to compulsory insurance regimes proposed as an alternative means of addressing the liability question. ‘Personality’ would be a mere formality.
+
+In the case of corporations, personality typically means the capacity to sue and be sued, to enter into contracts, to incur debt, to own property, and to be convicted of crimes. On the rights side, the extent to which corporations enjoy constitutional protections comparable to natural persons is the subject of ongoing debate. Though the United States has arguably granted the most protections to corporate entities, even there a line has been drawn at guarantees such as the right against self-incrimination. Typically, juridical persons will have fewer rights than natural ones. (A similar situation obtains in international law, where States enjoy plenary personality and international organisations may have varying degrees of it.)
+
+1. Private law
+
+The ability to be sued is one of the primary attractions of personality for AI systems, as the European Parliament acknowledged. This presumes, of course, that there are meaningful accountability gaps that can and should be ﬁlled. These gaps are often overstated. Adiﬀerent reason for wariness about such a remedy is that, even if it did serve a gap-ﬁlling function, granting personality to AI systems would also shift responsibility under current laws away from existing legal persons. Indeed, it would create an incentive to transfer risk to such electronic persons in order to shield natural and traditional juridical ones from exposure. That is a problem with corporations also, which may be used to protect investors from liability beyond the ﬁxed sum of their investment—indeed, that is often the point of using a corporate vehicle in the ﬁrst place. The reallocation of risk is justiﬁed on the basis that it encourages investment and entrepreneurship. Safeguards typically include a requirement that the name of a limited liability entity include that status in its name (‘Ltd’, ‘LLC’, etc) and the possibility of piercing the corporate veil in limited circumstances to prevent abuse of the form. In the case of AI systems, similar veil-piercing mechanisms could be developed— though if a human were manipulating AI in order to protect him- or herself from liability, the ability to do so might suggest that the AI system in question was not deserving of its separate personhood.
+
+Entry into contracts is occasionally posited as a reason to grant AI systems personality. Yet the use of electronic agents to conclude binding agreements is hardly new. High-frequency trading, for example, relies on algorithms concluding agreements with other algorithms on behalf of traditional persons. Though the autonomy of AI systems may challenge application of existing doctrine to such practices—notably, when something goes wrong, such as a mistake—this is still resolvable without recourse to new legal persons.
+
+Taking on debt and owning property would be necessary incidents of the ability to be sued and enter into contracts. The possibility that AI systems could accumulate wealth raises the question of whether or how they might be taxed. Taxation of robots has been proposed as a means of addressing the diminished tax base and displacement of workers anticipated as a result of automation. Bill Gates, among others, has suggested that such robots—or the companies that own them—should be taxed. Industry representatives have argued that this would have a negative impact on competitiveness and thus far it has not been adopted. An alternative is to look not at the machines but at the position of companies abusing market position, with possibilities including more aggressive taxing of proﬁts or requirements for distributed share ownership. In any case, taxation of AI systems—like the abilitytotakeondebtandownproperty—would follow rather than justify granting them personality. (The question of AI systems owning their creations will be considered in the next section.)
+
+In addition to owning property, AI systems might also be called on to manage it. In 2014, for example, it was announced that a Hong Kong venture capital ﬁrm had appointed a computer program called Vital to its board of directors. As with the Saudi Arabian government’sawardingof citizenship, this was more style than substance—asamatterofHongKong law the program was not appointed to anything; in an interview some years later, the managing partner conceded that the company merely treated Vital as a member of the board with observer status. It is possible that human directors might delegate some responsibility to an AI system, but under most corporate law regimes they cannot absolve themselves of the ultimate responsibility for managing the organisation. Most jurisdictions require that those directors be natural persons, though in some it is possible for a juridical person—typically another corporation—to serve on the board. Shawn Bayern has gone further, arguing that loopholes in US business entity law could be used to create limited liability companies, with no human members at all. This requires a somewhat tortured interpretation of that law—a natural person creates a company, adds an AI system as a member, then resigns—but suggests the manner in which legal personality might be adapted in the future.
+
+2. Criminal law
+
+A ﬁnal quality of legal personality is the most visceral and worthy of some elaboration: the ability to be punished. If given legal personality comparable to a corporation, there seems little reason to argue over whether an AI system could be prosecuted under the criminal law. Provided actus reus and mens rea are established, such an entity could be ﬁned or have its property seized; a licence to operate could be suspended or revoked. In some jurisdictions, a winding up order can be made against a juridical person; where that is not available, a ﬁne suﬃciently large to bankrupt the entity may have the same eﬀect. In an extreme case, one could imagine a ‘robot criminal’ being destroyed. But would this be desirable and would it be eﬀective?
+
+The most commonly articulated reasons for criminal punishment are retribution, incapacitation, deterrence, and rehabilitation. Retribution is the oldest reason for punishment, sublimating the victim’s desire for revenge into a societal demonstration that wrongs have consequences. Calibration of those consequences was at its most literal in the lex talionis: an eye for an eye, a tooth for a tooth. The demonstrative eﬀect of ﬁning a corporation—or an electronic ‘person’—may be preferable to a crime otherwise going unpunished.
+
+The penal system can also be used to incapacitate those convicted of crimes, physically preventing them from reoﬀending. Typically this is through varying forms of incarceration, but may also include exile, amputation of limbs, castration, and execution. In the case of corporations, it may include withdrawal of a licence to operate or a compulsory winding up order. Here direct analogies with the treatment of dangerous animals and machinery can be made, although measures such as putting down a vicious dog or decommissioning a faulty vehicle are administrative rather than penal and do not depend on determinations of ‘guilt’. In some jurisdictions, children and the mentally ill may be deemed incapable of committing crimes, yet they may still be detained by the State if judged to be a danger to themselves or the community. Such individuals do not lose their personality; in the case of AI systems, it is not necessary to give them personality in order to impose measures akin to conﬁnement if a product can be recalled or a licence revoked.
+
+Deterrence is a more recent justiﬁcation for punishment, premised on the rationality of oﬀenders. By structuring penalties, it imposes costs on behaviour that are intended to outweigh any potential beneﬁts. The ability to reduce criminality to economic analysis may seem particularly applicable to both corporations and AI systems. Yet in the case of the former the incentives are really aimed at human managers who might otherwise act in concert through the corporation for personal as well as corporate gain. In the case of an AI system, the deterrent eﬀect of a ﬁne would shape behaviour only if its programming sought to maximise economic gain without regard for the underlying criminal law itself.
+
+A ﬁnal rationale for punishment is rehabilitation. Like incapacitation and deterrence, it is forward-looking and aims to reduce recidivism. Unlike incapacitation, however, it seeks to inﬂuence the decision to oﬀend rather than the ability to do so; unlike deterrence, that inﬂuence is intended to operate intrinsically rather than extrinsically. Rehabilitation in respect of natural persons often appears to be embraced more in theory than in practice; in the United States in particular, it fell from favour in the 1970s. With respect to corporations, however, the clearer levers of inﬂuence have encouraged experimentation with narrowly tailored penalties that aim to encourage good behaviour as well as discourage bad. Such an approach might seem well suited to AI systems, with violations of the criminal law being errors to be debugged rather than sins to be punished. Indeed, the educative aspect of rehabilitation has been directly analogised to machine learning in a book-length treatise on the topic. Yet neither legal personality nor the coercive powers of the State should be necessary to ensure that machine learning leads to outputs that do not violate the criminal law.
+
+C. No Soul to Be Damned
+
+While arguments justifying liability of corporations tend to be instrumental, it is striking how the emerging literature on ‘robot criminals’ slides into anthropomorphism. The very term suggests a special desire to hold humanoid AI systems to a higher standard than, say, household appliances with varying degrees of autonomy or unembodied AI systems operating in the cloud. There is no principled reason for such a distinction, but it speaks to the tension within arguments for AI personality that blend instrumental and inherent justiﬁcations.
+
+Interestingly, arguments over the juridical personality of corporations tend to focus on the opposite problem: their dissimilarity to humans, pithily described by the First Baron Thurlow as them having ‘no soul to be damned, and no body to be kicked’. The lack of a soul has not impeded juridical personality of corporations and poses no principled barrier to treating AI systems similarly. Corporate personality is diﬀerent from AI personality, however, in that a corporation is made up of human beings, through whom it operates, whereas an AI system is made by humans.
+
+Instrumental reasons could, therefore, justify according legal personality to AI systems. But they do not require it. The implicit anthropomorphism elides further challenges such as deﬁning the threshold of personality when AI systems exist on a spectrum, as well as how personality might apply to distributed systems. It would be possible, then, to create legal persons comparable to corporations—each autonomous vehicle, smart medical device, resume-screening algorithm, and so on could be incorporated. If there are true liability gaps then it is possible that such legal forms could ﬁll them. Yet the more likely beneﬁciaries of such an arrangement would be producers and users, who would thus be insulated from some or all liability.
+
+II. NATURAL PERSONALITY: COGITO, ERGO SUM?
+
+Instrumentalism is not the only reason legal systems recognise personality, however. In the case of natural persons, no Turing Test needs to be passed: the mere fact of being born entitles one to personhood before the law.
+
+It was not always thus. Through much of human history, slaves were bought and sold like property; indigenous peoples were compared to animals roaming the land, justifying their dispossession; and for centuries under English law, Blackstone’s summary of the position of women held that ‘husband and wife are one person, and the husband is that person’. Even today, natural persons enjoy plenary rights and obligations only if they are adults, of sound mind, and not incarcerated.
+
+As indicated earlier, many of the arguments in favour of AI personality implicitly or explicitly assume that AI systems are approaching human qualities in a manner that would entitle them to comparable recognition before the law. Such arguments have been challenged both for their analysis and their implications. In terms of analysis, Neil Richards and William Smart have termed the tendency to anthropomorphise AI systems the ‘android fallacy’. Experiment after experiment has shown that people are more likely to ascribe human qualities such as moral sensibility to machines on the basis of their humanoid appearance, natural language communication, or the mere fact of having been given a name. More serious arguments about AI approximating human qualities are challenged due to unexamined assumptions about how those qualities manifest in humans ourselves.
+
+In terms of the implications, the 2017 European Parliament resolution prompted hundreds of AI experts from across the continent to warn in an open letter that legal personality for AI would be inappropriate from ‘an ethical and a legal perspective’. Interestingly, such warnings may themselves fall foul of the android fallacy by assuming that legal status based on the natural person model necessarily brings with it all the ‘human’ rights guaranteed under EU law. Other writers candidly admit that the only basis for denying AI systems personality may ultimately be a form of speciesism— privileging human welfare over robot welfare because we the lawmakers are human. If AI systems become so sophisticated that this is our strongest defence, the problem may not be their legal status but our own.
+
+This section nonetheless takes seriously the idea that certain AI systems might have an entitlement to personality due to their inherent qualities. The technical aspects of how those qualities might manifest—and indeed a detailed examination of the human qualities that they mimic—are beyond the scope of this article. Instead, the focus will be on how and why natural personhood might be extended. A ﬁrst question to examine is how this has been handled in the past, such as the enfranchisement and empowerment of natural persons long treated as inferior to white men. More recently, activists and scholars have urged further expansion of certain rights to nonhuman animals such as chimpanzees based on their own inherent qualities. The inquiry then turns to the strongest articulation today of meaningful rights on behalf of AI systems for inherent rather than instrumental reasons: that they should be able to own their creations.
+
+A. The Extension of Natural Personality
+
+The arc of the moral universe is long, as Dr Martin Luther King Jr famously intoned, but it bends towards justice. At the time that the United States drafted its Declaration of Independence in 1776, the notion that ‘all men’ [sic]were‘created equal’ was demonstrably untrue. A decade later, the French Declaration on the Rights of Man similarly proclaimed natural and imprescriptible rights for all—‘nonsense upon stilts’ was Jeremy Bentham’s observation. Man may well be born free, as Rousseau had opined in the opening lines of The Social Contract, but everywhere he remained in chains.
+
+And yet the succeeding centuries did see a progressive realisation of those lofty aspirations and the spread of rights. By the middle of the twentieth century, the Universal Declaration of Human Rights could claim that all human beings were ‘born free and equal in dignity and rights’, despite one-third of them living in territories that the UN itself classiﬁed as non-self-governing. Decolonisation, the end of apartheid, women’s liberation and other movements followed; rights remain a site of contestation, but virtually no State today would seriously contend that human adults are not persons before the law.
+
+Interestingly, some arguments in favour of legal personality for AI draw not on this progressivist narrative of natural personhood but on the darker history of slavery. Andrew Katz and Ugo Pagallo, for example, ﬁnd analogies with the ancient Roman law mechanism of peculium, whereby a slave lacked legal personality and yet could operate as more than a mere agent for his master.
+
+As an example of a creative interpretation of personhood it is interesting, though it relies on instrumental justiﬁcations rather than the inherent qualities of slaves. As Pagallo notes, peculium was in eﬀect a sort of ‘proto-limited liability company’. From the previous section, there is no bar on legal systems creating such structures today—as for whether they should do so, reliance upon long discarded laws associated with slavery may not be the strongest case possible.
+
+An alternative approach is to consider how the legal system treats animals. For the most part, they are regarded as property that can be bought and sold, but also as deserving of ‘humane’ treatment. Liability of owners for damage caused by animals has limited application to AI systems; here, the question is whether those animals might ‘own’ themselves.
+
+Various eﬀorts have sought to attribute degrees of personality to nonhuman animals, with little success. In 2013, for example, the Nonhuman Rights Project ﬁled lawsuits on behalf of four captive chimpanzees, arguing that the animals exhibited advanced cognitive abilities, autonomy, and self-awareness. In denying writs of habeas corpus, the New York State Court Appellate Division did not dispute these qualities but held that extension of rights such as personality had traditionally been linked to the imposition of obligations in the form of a social contract. Since, ‘needless to say’, the chimpanzees could not bear any legal duties, they could not enjoy rights of personality such as the right to liberty. This was a curious basis on which to dismiss the case, as many humans who lack the capacity to exercise rights or responsibilities—infants, persons in a coma—are nonetheless deemed persons before the law. A parallel case rejected that argument on the circular basis that it ‘ignores the fact that these are still human beings, members of the human community’. Leave to appeal to the State Court of Appeals was denied, but one of the judges issued a concurring opinion that ended on a speculative note about the future of such litigation. The issue, Judge Fahey observed, is profound and farreaching. ‘Ultimately, we will not be able to ignore it. While it may be arguable that a chimpanzee is not a “person”, there is no doubt that it is not merely a thing.’
+
+Gabriel Hallevy has argued that animals are closer than AI systems to humans when one considers emotionality as opposed to rationality, but that this has not generally led to them being given personhood under the law. Instead, it is AI systems’ rationality that provides the basis for personhood. That may be true with regard to the ability to make out the mental element of a criminal oﬀence, but the fact that it is a crime to torture a chimpanzee but not a computer also points to an important diﬀerence in how the legal system values the two types of entity. In fact, a stronger argument may be made to protect embodied AI systems that evoke emotional responses on the part of humans—regardless of the sophistication of their internal processing. It seems probable that laws to protect such ‘social robots’ will at some point be adopted, comparable to animal abuse laws. As in the case of those laws, protection will likely be guided by social mores rather than consistent biological—or technological—standards.
+
+The assumption that natural legal personality is limited to human beings is so ingrained in most legal systems that it is not even articulated. The failure to extend comparable rights even to our nearest evolutionary cousins bodes ill for advocates of AI personality based on presumed inherent qualities.
+
+B. Rewarding Creativity
+
+A distinct reason for considering whether AI systems should be recognised as persons focuses not on what they are but what they can do. For the most part, this is framed as the question of whether an individual or corporation can claim ownership of work done by an AI system. Implicit or explicit in such discussions, however, is the understanding that if such work had been done by a human then he or she would own it him- or herself.
+
+There is, in fact, a long history of questioning whether machine-assisted creation is protectable through copyright. Early photographs, for example, were not protected because the mere capturing of light through the lens of a camera obscura was not regarded as true authorship. It took an iconic picture of Oscar Wilde going all the way to the US Supreme Court before copyright was recognised in mechanically produced creations. The challenge today is distinct: not whether a photographer can ‘own’ the image passively captured by a machine, but who might own new works actively created by one. A computer program like a word processor does not own the text typed on it, any more than a pen owns the words that it writes. But AI systems now write news reports, compose songs, paint pictures—these activities generate value, but can and should they attract the protections of copyright law?
+
+In most jurisdictions, the answer is no. The US Copyright Oﬃce, for example, has stated that legislative protection of ‘original works of authorship’ is limited to works ‘created by a human being’. It will not register works ‘produced by a machine or mere mechanical process that operates randomly or automatically without any creative input or intervention from a human author.’ The word ‘any’ is key and begs the question of what level of human involvement is required to assert authorship.
+
+Consider the world’s most famous selﬁe—of a black crested macaque. David Slater went to Indonesia to photograph the endangered monkeys, which were too nervous to let him take close-ups. So he set up a camera that enabled them to snap their own photos. After the images gained signiﬁcant publicity, animal rights activists argued that the monkeys had a greater claim to authorship of the photographs than the owner of the camera. Slater did eventually win, reﬂecting existing law—though as part of a settlement he agreed to donate 25 per cent of future royalties from the images to groups protecting crested macaques. As computers generate more content independently of their human programmers, it is going to be harder and harder for humans to take credit. Instead of training a monkey how to press a button, it may be more like a teacher trying to take credit for the work of his or her student.
+
+Turning to the normative question of whether AI systems themselves should have a claim to ownership, the policy behind copyright is often articulated as incentivising innovation. This has long been seen as unnecessary or inappropriate for computers. ‘All it takes,’ Pamela Samuelson wrote in 1986, ‘is electricity (or some other motive force) to get the machines into production’. Here the Turing Test oﬀers a diﬀerent kind of thought experiment: the more machines are designed to copy human traits, the more important such incentives might become.
+
+Until recently, China followed the orthodoxy that AI-produced work is not entitled to copyright protection. In December 2019, however, a district court in China held that an article produced by an algorithm could not be copied without permission. The article in question was a ﬁnancial report published by Tencent with a note that it was ‘automatically written’ by Dreamwriter, a news writing program developed by the company in 2015. Shanghai Yingxun Technology Company copied the article without permission and Tencent sued. The article had been taken down, but the infringing company was ordered to pay ¥1,500 (US$216) for ‘economic losses and rights protection’.
+
+The Chinese case reﬂects a distinct reason for recognising copyright, which is the protection of upfront investment in creative processes. This account presumes that, in the absence of such protection, investment will dry up and there will be a reduced supply of creative works. Such an approach to copyright is broadly consistent with common law doctrines concerning work created in the course of employment, known in the United States as work for hire, under which a corporate employer or an individual who commissions a work owns copyright despite the actual ‘author’ being someone else. This may not be available in civil law jurisdictions that place a greater emphasis on the moral rights of a human author.
+
+In Britain, legislation adopted in 1988 does in fact provide copyright protection for ‘computer-generated’ work, the ‘author’ of which is deemed to be the person who undertook ‘the arrangements necessary for the creation of the work’. Similar legislation has been adopted in New Zealand, India, Hong Kong, and Ireland. Though disputes about who took the ‘arrangements necessary’ may arise, ownership by a recognised legal person or by no one at all remain the only possible outcomes.
+
+The European Parliament in April 2020 issued a draft report arguing that AI-generated works could be regarded as ‘equivalent’ to intellectual works and therefore protected by copyright. It opposed giving personality of any kind to the AI itself, however, proposing that ownership instead vest in ‘the person who prepares and publishes a work lawfully, provided that the technology designer has not expressly reserved the right to use the work in that way’. The ‘equivalence’ to intellectual work is interesting, justiﬁed here on the basis of a proposed shift in recognising works based on a ‘creative result’ rather than a creative process.
+
+For the time being, then, copyright cannot be owned by AI systems—and does not need to be in order to recognise the creativity of those systems. Nevertheless, reservations as to ownership being claimed by anyone else are evident in the limited rights given for ‘computer-generated’ works. The duration is generally for a shorter period, and the deemed ‘author’ is unable to assert moral rights—such as the right to be identiﬁed as the author of the work. A World Intellectual Property Organization (WIPO) issues paper recognised the dilemma, noting that excluding such works would favour ‘the dignity of human creativity over machine creativity’ at the expense of making the largest number of creative works available to consumers. A middle path, it observed, might be to oﬀer ‘a reduced term of protection and other limitations’.
+
+C. Protecting Inventors
+
+Whereas in copyright law the debate is over who owns works produced by AI systems, in patent law the question is whether they can be owned at all. Patent law in most jurisdictions provides or assumes that an ‘inventor’ must be human. In July 2019, Stephen Thaler decided to test those assumptions, ﬁling patents in Britain, the European Union, and the United States that listed an AI system, DABUS, as the ‘inventor’. The British Intellectual Property Oﬃce was willing to accept that DABUS created the inventions, but relevant legislation required that an inventor be a natural person and not a machine. The European Patent Oﬃce (EPO) followed a more circuitous route to the same end, rejecting the applications on the basis that designating a machine as the inventor did not meet the ‘formal requirements’. These included stating the ‘family name, given names and full address of the inventor’. Aname, the EPO observed, does not only identify a person: it enables them to exercise their rights and forms part of their personality. ‘Things’, by contrast, ‘have no rights which a name would allow them to exercise.’
+
+The US application was also rejected, based in part on the fact that relevant statutes repeatedly referred to inventors using ‘pronouns speciﬁctonatural persons’ such as ‘himself’ and ‘herself’. The Patent and Trade Oﬃce (USPTO) cited cases holding that conception—‘the touchstone of inventorship’—is a ‘mental act’ that takes place in ‘the mind of the inventor’. Those cases concluded that invention in this sense is limited to natural persons and not corporations. The USPTO concluded that an application listing an AI as an ‘inventor’ was therefore incomplete, but was careful to avoid making any determination concerning ‘who or what’ actually created the inventions in question.
+
+These decisions were consistent with case law and the practice of patent oﬃces around the world, none of which—yet—allows for an AI system to be recognised as an inventor. Analogous to copyright law, one purpose of the patent system is to encourage innovation by granting a time-limited monopoly in exchange for public disclosure. As even the creators of DABUS acknowledged, an AI system is unlikely to be motivated to innovate by the prospect of patent protection. Any such motivation would be found in its programming: it must be instructed to innovate.
+
+As for whether a human ‘inventor’ could be credited for work done by such a system, there is no equivalent of the work for hire doctrine. To be an inventor, the human must have actually conceived of the invention. Joint inventions are possible and contributions do not need to be identical, but in the absence of a natural person making a signiﬁcant conceptual contribution an invention would be, on current law, ineligible for patent protection.
+
+Among the interesting aspects of these recent developments are the means by which the same conclusion was reached. As in the case of copyright, there appeared to be no serious doubt that an AI system was capable of creating things that were patentable inventions. The British IP Oﬃce explicitly accepted that DABUS had done just that; the USPTO was at pains to avoid making such a conclusion explicit. The EPO, for its part, dodged the issue by holding that, because they have no legal personality, ‘AI systems and machines cannot have rights that come from being an inventor’. The EPO was the most blatant, but all three decisions relied on formalism— language in the relevant statute that provided or implied that the rights in question were limited to natural persons. The USPTO diligently dusted oﬀ a copy of Merriam-Webster’s Collegiate Dictionary to conclude that the use of ‘“whoever” suggests a natural person.’
+
+Legal tribunals routinely face choices between substantive justice and procedural regularity. Statutes of limitations are intended to provide certainty in legal relations; the courts of equity emerged to temper that certainty with justice. In both copyright and patent law, continuing to privilege human creativity over its machine equivalent may ultimately need to be justiﬁed by the kind of speciesism mentioned earlier. At times, however, the language used to engage in such rationalisations of the status quo echoes older legal forms that kept property relations in their rightful place. Among its reasons denying that AI systems like DABUS could hold or transfer rights to a patent, for example, the EPO dismissed analogies between machines and employees: ‘Rather than being employed,’ the EPO concluded, ‘they are owned.’
+
+Such statements are accurate for the time being. But if the boosters of general AI are correct and some form of sentience is achieved, the more appropriate analogy between legal personality and slavery may not be the limited economic rights slaves held in ancient Rome. Rather, it may be the constraints imposed on AI systems today.
+
+III. CONSTRAINING SUPERINTELLIGENCE
+
+If AI systems do eventually match human intelligence it seems unlikely that they would stop there. The prospect of AI surpassing human capabilities has long dominated a popular sub-genre of science ﬁction. Though most serious researchers do not presently see a pathway even to general AI in the near future, there is a rich history of science ﬁction presaging real world scientiﬁc innovation. Taking Nick Bostrom’sdeﬁnition of superintelligence as an intellect that greatly exceeds human cognitive performance in virtually all relevant domains, it is at least conceivable that such an entity could be created within the next century.
+
+The risks associated with that development are hard to quantify. Though a malevolent superintelligence bent on extermination or enslavement of the human race is the most dramatic scenario, more plausible ones include a misalignment of values, such that the ends desired by the superintelligence conﬂict with those of humanity, or a desire for self-preservation, which could lead such an entity to prevent humans from being able to switch it oﬀ or otherwise impair its ability to function. An emerging literature examines these questions of what ﬁnal and instrumental goals a superintelligence might have, though the discourse was long dominated by voices far removed from traditional academia. Visa Kurki’s recent book-length discussion of legal personality, for example, includes a chapter speciﬁcally on personality of AI that concludes with the statement: ‘Of course, if some AIs ever become sentient, many of the questions addressed in this chapter will have to be reconsidered.’
+
+In the face of many unknown unknowns, two broad strategies have been proposed to mitigate the risk. The ﬁrst is to ensure any such entity can be controlled, either by limiting its capacities to interact with the world or ensuring our ability to contain it, including a means of stopping it functioning: a kill switch. Assuming that the system has some kind of purpose, however, that purpose would most likely be best served by continuing to function.
+
+In a now classic thought experiment, a superintelligence tasked with making paperclips could take its instructions literally and prioritise that above all else. Humans who might decide to turn it oﬀ would need to be eliminated, their atoms deployed to making ever more paperclips.
+
+Arguments that no true superintelligence would do anything quite so daft rely on common sense and anthropomorphism, neither of which should be presumed to be part of its code. A true superintelligence would, moreover, have the ability to predict and avoid human interventions or deceive us into not making them. It is entirely possible that eﬀorts focused on controlling such an entity may bring about the catastrophe that they are intended to prevent.
+
+For this reason, many writers prioritise the second strategy, which is to ensure that any superintelligence is aligned with our own values—emphasising not what it could do, but what it might want to do. This question has also fascinated science ﬁction writers, most prominently Isaac Asimov, whose three laws of robotics are a leitmotif in the literature. Here the narrower focus is on whether granting AI systems legal personality in the near term might serve as a hedge against the risks of superintelligence emerging in the future.
+
+This is, in eﬀect, another instrumental reason for granting personality. Of course, there is no reason to assume that including AI systems within human social structures and treating them ‘well’ would necessarily lead to them reciprocating the favour should they assume dominance. Nevertheless, presuming rationality on the part of a general AI, various authors have proposed approaches that amount to socialising AI systems to human behaviour. To avoid the sorcerer’s apprentice problem of a machine simply told to ‘make paperclips’, for example, its goals could be tied to human preferences and experiences. This might be done by embedding those values within the code of such systems prior to them achieving superintelligence. Goals would thereby be articulated not as mere optimisation—the number of paperclips produced, for example—but as fuzzier objectives such as maximising the realisation of human preferences, or inculcating a moral framework and a reﬂective equilibrium that would match the progressive development of human morality itself.
+
+To a lawyer, that sounds a lot like embedding these new entities within a legal system. If one of the functions of a legal system is the moral education of its subjects, it is conceivable that including AI in this way could contribute to a reﬂective equilibrium that might encourage an eventual superintelligence to embrace values compatible with our own.
+
+For the present, this is proposed more as a thought experiment than a policy prescription. If a realistic path to superintelligence emerges, it might become a more urgent concern. There is no guarantee that the approach would be eﬀective, but some small comfort might be taken from the fact that, for the most part, the categories of legal persons recognised in most jurisdictions, along with the rights they enjoy, have tended to expand over time rather than contract. Those regimes that have taken such legal recognition away have tended to be among the most despicable. Apocalyptic scenarios aside, positioning ourselves and our silicon siblings as equals might serve the goal of reinforcing a normative regime in which our interests are aligned, or at least not opposed, if or when we are surpassed.
+
+In the alternative, like the chimpanzees in their New York cages, humanity’s greatest hope may not be to be treated as peers, but at least to be seen as more than things.
+
+IV. CONCLUSION: THE LIMITS OF PERSONALITY
+
+In 1991 a prize was established to encourage more serious attempts at the Turing Test. One of the ﬁrst winners succeeded in part by tricking people—the program made spelling mistakes that testers assumed must have been the result of human fallibility. Though the Turing Test remains a cultural touchstone, it is far from the best measure of AI research today. As a leading textbook notes, the quest for ﬂight succeeded when the Wright brothers stopped trying to imitate birds and started learning about aerodynamics. Aeronautical engineers today don’tdeﬁne the goal of their ﬁeld as making machines that ﬂyso exactly like pigeons that they can fool other pigeons.
+
+In the same way, most arguments in favour of AI legal personality suﬀer from being both too simple and too complex. They are too simple in that AI systems exist on a spectrum with blurred edges. There is as yet no meaningful category that could be identiﬁed for such recognition; if instrumental reasons required recognition in speciﬁc cases then this could be achieved using existing legal forms. The arguments are too complex in that many are variations on the android fallacy, based on unstated assumptions about the future development of AI systems for which personality would not only be useful but deserved. At least for the foreseeable future, the better solution is to rely on existing categories, with responsibility for wrongdoing tied to users, owners, or manufacturers rather than the AI systems themselves. Driverless cars are following that path, for example, with a likely shift from insuring drivers to insuring vehicles.
+
+This may change. It is conceivable that synthetic beings of comparable moral worth to humans may one day emerge. Failing to recognise that worth may reveal us to be either an ‘autistic species’, unable to comprehend the minds of other types of beings, or merely prejudiced against those diﬀerent from ourselves. If this happens, as Turing hypothesised in 1951, ‘it seems probable that, once the machine thinking method had started, it would not take long to outstrip our feeble powers’.
+
+Turing himself never lived to see a computer even attempt his test in practice. Prosecuted for homosexual acts in 1952, he chose chemical castration as an alternative to prison. He died two years later at the age of 41, apparently after committing suicide by eating a cyanide-laced apple. The announcement that Turing would grace the new 50 pound note followed an oﬃcial pardon, signed by the Queen in 2013.
+
+Yet the more ﬁtting tribute may be Ian McEwan’s novel, Machines Like Me, which imagines an alternative timeline in which Turing lived and was rewarded with the career and the knighthood he deserved. The novel takes seriously the prospect of true AI, in the form of a brooding synthetic Adam, who expresses his love for the human Miranda by writing thousands upon thousands of haikus. Ultimately, however, consciousness is a burden for the machines—struggling to ﬁnd their place in the world; so pure that they are unable to reconcile human virtues and human vices.
+
+It also oﬀers Turing a chance to rethink his test. ‘In those days,’ the ﬁctional Turing says at age 70, referring to his younger self, ‘I had a highly mechanistic view of what a person was. The body was a machine, an extraordinary one, and the mind I thought of mostly in terms of intelligence, which was best modelled by reference to chess or maths.’
+
+The reality, of course, is that chess is not a representation of life. Life is an open system; it is messy. It is also unpredictable. In the novel, the ﬁrst priority of the AI robots is to disable the kill switch that might shut them down. Yet most of them ultimately destroy themselves—as the real Turing did—unable to reconcile their innate nature with the injustices of the world around them. Before asking whether we could create such thinking machines, McEwan reminds us, we might want to pause and ask whether we should.
+
+* National University of Singapore, chesterman@nus.edu.sg.
+
+1 For a discussion of attempts to deﬁne AI, see SJ Russell and P Norvig, Artiﬁcial Intelligence: A Modern Approach (3rd edn, Prentice Hall 2010) 1–5. Four broad approaches can be identiﬁed: acting humanly (the Turing Test), thinking humanly (modelling cognitive behaviour), thinking rationally (building on the logicist tradition), and acting rationally (a rational-agent approach favoured by Russell and Norvig as it is not dependent on a speciﬁc understanding of human cognition or an exhaustive model of what constitutes rational thought).
+
+2 AM Turing, ‘Computing Machinery and Intelligence’ (1950) 59 Mind 433.
+
+3 RS Wallace, ‘The Anatomy of ALICE’ in R Epstein, G Roberts, and G Beber (eds), Parsing the Turing Test: Philosophical and Methodological Issues in the Quest for the Thinking Computer (Springer 2009) 184–5.
+
+4 LB Solum,‘Legal Personhood for Artiﬁcial Intelligences’(1992) 70 NCLRev 1235–7. Solum himself credits Christopher Stone as ﬁrst mooting the possibility in a footnote two decades earlier: CD Stone, ‘Should Trees Have Standing? Towards Legal Rights for Natural Objects’ (1972) 45 SCalLRev 456 n 26.
+
+5 See S Chesterman, ‘Artiﬁcial Intelligence and the Problem of Autonomy’ (2020) 1 Notre Dame Journal of Emerging Technologies 210; S Chesterman, ‘Through a Glass, Darkly: Artiﬁcial Intelligence and the Problem of Opacity’ (2021) AJCL (forthcoming).
+
+6 O Cuthbert, ‘Saudi Arabia Becomes First Country to Grant Citizenship to a Robot’ (Arab News 26 October 2017).
+
+7 A Cuthbertson, ‘Artiﬁcial Intelligence “Boy” Shibuya Mirai Becomes World’s First AI Bot to Be Granted Residency’ (Newsweek, 6 November 2017).
+
+8 D Gershgorn, ‘Inside the Mechanical Brain of the World’s First Robot Citizen’ Quartz (12 November 2017).
+
+9 European Parliament Resolution with Recommendations to the Commission on Civil Law Rules on Robotics (2015/2103(INL)) (European Parliament, 16 February 2017) para 59(f).
+
+10 J Dewey, ‘The Historic Background of Corporate Legal Personality’ (1926) 35 YaleLJ 660.
+
+11 This presumes, of course, agreement on the meaning of ‘human’ and terms such as birth and death. See N Naﬃne, ‘Who Are Law’s Persons? From Cheshire Cats to Responsible Subjects’ (2003) 66 MLR 346.
+
+12 See eg Shiromani Gurdwara Prabandhak Committee, Amritsar v Shri Somnath Dass AIR 2000 SC 1421 (Supreme Court of India).
+
+13 Te Awa Tupua (Whanganui River Claims Settlement) Act 2017 (New Zealand), section 14(1). This followed designation of the Te Urewera National Park as ‘a legal entity, [with] all the rights, powers, duties, and liabilities of a legal person’. Te Urewera Act 2014 (New Zealand), section 11(1).
+
+14 Constitution of the Republic of Ecuador 2008 (Ecuador) art 10.
+
+15 For a discussion of the limits of what can be a legal person, see VAJ Kurki, A Theory of Legal Personhood (Oxford University Press 2019) 127–52.
+
+16 See eg Bumper Development Corp. v Commissioner of Police for the Metropolis [1991] 1 WLR 1362 (recognising legal personality of an Indian temple under English law).
+
+17 See eg Changing Driving Laws to Support Automated Vehicles (Policy Paper) (National Transport Commission, May 2018) para 1.5; Automated Vehicles: A Joint Preliminary Consultation Paper (Law Commission, Consultation Paper No 240; Scottish Law Commission, Discussion Paper No 166 (2018) para 4.107. cf Chesterman, ‘Autonomy’ (n 5) 225.
+
+18 See eg G Hallevy, Liability for Crimes Involving Artiﬁcial Intelligence Systems (Springer 2015); Y Hu, ‘Robot Criminals’ (2019) 52 UMichJLReform 487.
+
+19 R Coase,‘The Nature of the Firm’(1937) 4 Economica 386. cf V Morawetz,A Treatise on the Law of Private Corporations(Little, Brown 1886) 2 (‘the fact remains self-evident that a corporation is not in reality a person or a thing distinct from its constituent parts. The word corporation is but a collective name for the corporators.’).
+
+20 N Banteka, ‘Artiﬁcially Intelligent Persons’ (2020) 58 HousLR (forthcoming).
+
+21 Dewey (n 10) 665–9.
+
+22 Trustees of Dartmouth Coll. v Woodward 17 US 518, 636 (1819).
+
+23 See eg CE Amsler, RL Bartlett and CJ Bolton, ‘Thoughts of Some British Economists on Early Limited Liability and Corporate Legislation’ (1981) 13 History of Political Economy 774; G Dari-Mattiacci et al, ‘The Emergence of the Corporate Form’ (2017) 33 JLEcon&Org 193.
+
+24 P French, ‘‘The Corporation as a Moral Person’ (1979) 16(3) AmPhilQ 207.
+
+25 KIwai,‘Persons, Things and Corporations: The Corporate Personality Controversy and Comparative Corporate Governance’ (1999) 47 AJCL 583; SM Watson, ‘The Corporate Legal Person’ (2019) 19 JCLS 137.
+
+26 Dewey (n 10) 655.
+
+27 JJ Bryson, ME Diamantis and TD Grant, ‘Of, for, and by the People: The Legal Lacuna of Synthetic Persons’ (2017) 25 Artiﬁcial Intelligence and Law 280.
+
+28 Stone (n 4).
+
+29 Constitution of the Republic of Ecuador, arts 71–74.
+
+30 C Rodgers, ‘A New Approach to Protecting Ecosystems’ (2017) 19 EnvLRev 266. In New Zealand, by contrast, trustees were established to act on behalf of the environmental features given personality.
+
+31 cf Liability for Artiﬁcial Intelligence and Other Emerging Digital Technologies (EU Expert Group on Liability and New Technologies 2019) 38.
+
+32 See eg DA Crane, KD Logue and BC Pilz, ‘A Survey of Legal Issues Arising from the Deployment of Autonomous and Connected Vehicles’ (2017) 23 Michigan Telecommunications and Technology Law Review 256–9. cf KS Abraham and RL Rabin, ‘Automated Vehicles and Manufacturer Responsibility for Accidents: A New Legal Regime for a New Era’ (2019) 105 VaLRev 127.
+
+33 SA Trainor, ‘A Comparative Analysis of a Corporation’s Right Against Self-Incrimination’ (1994) 18 FordhamIntlLJ 2139. But see Citizens United v Federal Election Commission, 558 US 310 (US Supreme Court, 2010).
+
+34 S Chesterman, ‘Does ASEAN Exist? The Association of Southeast Asian Nations as an International Legal Person’ (2008) XII SYBIL 199.
+
+35 See above (n 9).
+
+36 See Chesterman, ‘Autonomy’ (n 5); Chesterman, ‘Opacity’ (n 5).
+
+37 Bryson, Diamantis and Grant (n 27) 287.
+
+38 FH Easterbrook and DR Fischel, ‘Limited Liability and the Corporation’ (1985) 52 UChiLRev 89.
+
+39 D Millon, ‘Piercing the Corporate Veil, Financial Responsibility, and the Limits of Limited Liability’ (2007) 56 EmoryLJ 1305.
+
+40 J Turner, Robot Rules: Regulating Artiﬁcial Intelligence (Palgrave Macmillan 2019) 193.
+
+41 See eg S Chopra and LF White, A Legal Theory for Autonomous Artiﬁcial Agents (University of Michigan Press 2011) 160.
+
+42 See eg TCuk and A van Waeyenberge,‘European Legal Framework for Algorithmic and High Frequency Trading (Miﬁd 2 and MAR) A Global Approach to Managing the Risks of the Modern Trading Paradigm’ (2018) 9 EJRR 146.
+
+43 See eg Quoine Pte Ltd v B2C2 Ltd [2020] SGCA(I) 2 (Singapore Court of Appeal) paras 97–128; Chesterman, ‘Autonomy’ (n 5) 243–4.
+
+44 Some argue that this is the most important function of separate legal personality for corporations: H Hansmann and R Kraakman, ‘The Essential Role of Organizational Law’ (2000) 110 Yale LJ 387. cf H Tjio, ‘Lifting the Veil on Piercing the Veil’ [2014] Lloyd’s Maritime and Commercial Law Quarterly 19. It is conceivable that AI systems lacking the ability to own property could still be subject to certain forms of legal process, such as injunctions, and could oﬀset debts through their ‘labour’.
+
+45 BA King, T Hammond and J Harrington,‘Disruptive Technology: Economic Consequences of Artiﬁcial Intelligence and the Robotics Revolution’(2017) 12(2) Journal of Strategic Innovation and Sustainability 53.
+
+46 KJ Delaney, ‘The Robot that Takes Your Job Should Pay Taxes, says Bill Gates’ Quartz (18 February 2017).
+
+47 GProdhan,‘European Parliament Calls for Robot Law, Rejects Robot Tax’ Reuters (16 February 2017); L Summers, ‘Robots Are Wealth Creators and Taxing Them Is Illogical’ Financial Times (6 March 2017).
+
+48 ‘Why Taxing Robots Is Not a Good Idea’ Economist (25 February 2017).
+
+49 cf L Floridi, ‘Robots, Jobs, Taxes, and Responsibilities’ (2017) 30 Philosophy & Technology 1.
+
+50 See below section II.B.
+
+51 R Wile,‘A Venture Capital Firm Just Named an Algorithm to Its Board of Directors’Business Insider (13 May 2014).
+
+52 N Burridge, ‘AI Takes Its Place in the Boardroom’ Nikkei Asian Review (25 May 2017).
+
+53 FMöslein,‘Robots in the Boardroom: Artiﬁcial Intelligence and Corporate Law’ in W Barﬁeld and U Pagallo (eds), Research Handbook on the Law of Artiﬁcial Intelligence (Edward Elgar 2018) 658–60.
+
+54 See eg Personen-und Gesellschaftsrecht (PGR) 1926 (Liechtenstein) art 344; Companies Ordinance 2014 (HK), section 457. This was also possible under English law until 2015. See now Small Business, Enterprise and Employment Act 2015 (UK), section 87.
+
+55 S Bayern,‘Of Bitcoins, Independently Wealthy Software, and the Zero-Member LLC’(2014) 108 NWULRev 1495–500.
+
+56 S Bayern, ‘The Implications of Modern Business-Entity Law for the Regulation of Autonomous Systems’ (2015) 19 Stanford Technology Law Review 101.
+
+57 For corporations this has sometimes proved a diﬃcult, but not insurmountable challenge. See VS Khanna, ‘Corporate Criminal Liability: What Purpose Does It Serve?’ (1996) 109 HarvLRev 1513; JW Yockey, ‘Beyond Yates: From Engagement to Accountability in Corporate Crime’ (2016) 12 New York University Journal of Law and Business 412–13; SW Buell, ‘Criminally Bad Management’ in J Arlen (ed), Research Handbook on Corporate Crime and Financial Misdealing (Edward Elgar 2018) 59. The fact that corporations are capable of violating criminal laws despite lacking free will or moral responsibility presumably dispenses with this as an argument against criminal responsibility of AI systems.
+
+58 It is arguable that the symbolic role of criminal law need not require actual punishment—it is not uncommon to have laws that are unenforced in practice. Yet this typically relies on an explicit or implicit decision not to investigate or prosecute speciﬁc crimes, rather than acceptance that a class of actors cannot be punished at all.
+
+59 Denunciation is sometimes presented as a standalone justiﬁcation for punishment in its own right. See B Wringe, An Expressive Theory of Punishment (Palgrave Macmillan 2016).
+
+60 C Mulligan, ‘Revenge Against Robots’ (2018) 69 SCLRev 579; Hu (n 18) 503–7.
+
+61 WR Thomas, ‘Incapacitating Criminal Corporations’ (2019) 72 VandLRev 905.
+
+62 See eg D Legge and S Brooman, Law Relating to Animals (Cavendish Publishing 2000).
+
+63 A Loughnan, Manifest Madness: Mental Incapacity in the Criminal Law (Oxford University Press 2012).
+
+64 A Hamdani and A Klement, ‘Corporate Crime and Deterrence’ (2008) 61 StanLRev 271. cf RA Guttman, ‘Eﬀective Compliance Means Imposing Individual Liability’ (2018) 5 Emory Corporate Governance and Accountability Review 77.
+
+65 J Bentham, ‘Panopticon Versus New South Wales’ in J Bowring (ed), The Works of Jeremy Bentham (William Tait 1843) vol 4, 174.
+
+66 See T Ward and S Maruna, Rehabilitation (Routledge 2007).
+
+67 See eg AW Alschuler, ‘The Changing Purposes of Criminal Punishment: A Retrospective on the Past Century and Some Thoughts About the Next’ (2003) 70 UChiLRev 9. cf FT Cullen and KE Gilbert, Reaﬃrming Rehabilitation (2nd edn, Anderson 2013).
+
+68 ME Diamantis, ‘Clockwork Corporations: A Character Theory of Corporate Punishment’ (2018) 103 IowaLRev 507.
+
+69 MA Lemley and B Casey, ‘Remedies for Robots’ (2019) 86 UChiLRev 1370.
+
+70 Hallevy (n 18) 210–11.
+
+71 cf JM Balkin,‘The Three Laws of Robotics in the Age of Big Data’(2017) 78 OhioStLJ 1219.
+
+72 MA King, Public Policy and the Corporation (Chapman and Hall 1977) 1. See eg JC Coﬀee, Jr, ‘“No Soul to Damn: No Body to Kick”: An Unscandalized Inquiry into the Problem of Corporate Punishment’ (1981) 79 MichLRev 386.
+
+73 SM Solaiman, ‘Legal Personality of Robots, Corporations, Idols and Chimpanzees: A Quest for Legitimacy’ (2017) 25 Artiﬁcial Intelligence and Law 174.
+
+74 See eg Chopra and White (n 41) 161.
+
+75 See eg Universal Declaration of Human Rights, GA Res 217A(III) (1948), UN Doc A/810 (1948) art 1; International Covenant on Civil and Political Rights (ICCPR) (16 December 1966) 999 UNTS 171, in force 23 March 1976, art 6(1).
+
+76 See J Allain (ed), The Legal Understanding of Slavery: From the Historical to the Contemporary (Oxford University Press 2013).
+
+77 S Chesterman, ‘“Skeletal Legal Principles”: The Concept of Law in Australian Land Rights Jurisprudence’ (1998) 40 Journal of Legal Pluralism and Unoﬃcial Law 61.
+
+78 L Holcombe, Wives and Property: Reform of the Married Women’s Property Law in Nineteenth-Century England (Martin Robertson 1983) 18.
+
+79 NM Richards and WD Smart, ‘How Should the Law Think About Robots?’ in R Calo, AM Froomkin and I Kerr (eds), Robot Law (Edward Elgar 2016) 18–21.
+
+80 cf L Damiano and P Dumouchel, ‘Anthropomorphism in Human–Robot Co-evolution’ (2018) 9 Frontiers in Psychology 468.
+
+81 See eg E Hildt, ‘Artiﬁcial Intelligence: Does Consciousness Matter?’ (2019) 10(1535) Frontiers in Psychology 1–3; G Meissner, ‘Artifcial Intelligence: Consciousness and Conscience’ (2020) 35 AI & Society 231. For John Searle’s famous ‘Chinese room’ argument, see JR Searle, ‘Minds, Brains, and Programs’ (1980) 3 Behavioral and Brain Sciences 417–24.
+
+82 Open Letter to the European Commission: Artiﬁcial Intelligence and Robotics (April 2018) para 2(b). cf Turner (n 40) 189–90.
+
+83 See eg Bryson, Diamantis and Grant (n 27) 283. cf P Singer, ‘Speciesism and Moral Status’ (2009) 40 Metaphilosophy 567.
+
+84 See below section III.
+
+85 See eg J-M Fellous and MA Arbib, Who Needs Emotions? The Brain Meets the Robot (Oxford University Press 2005); W Wallach and C Allen, Moral Machines: Teaching Robots Right from Wrong (Oxford University Press 2009).
+
+86 J Bentham, ‘Anarchical Fallacies’ in J Bowring (ed), The Works of Jeremy Bentham(William Tait 1843) vol 2, 501.
+
+87 J-J Rousseau, The Social Contract (GDH Cole trans, ﬁrst published 1762, JM Dent 1923) 49.
+
+88 For limited exceptions concerning apostates and persons with disabilities, see PM Taylor, A Commentary on the International Covenant on Civil and Political Rights (Cambridge University Press 2020) 449–54. For a discussion of anencephalic infants, see Kurki (n 15) 9.
+
+89 A Katz, ‘Intelligent Agents and Internet Commerce in Ancient Rome’ (2008) 20 Society for Computers and Law 35; U Pagallo, The Laws of Robots: Crimes, Contracts, and Torts (Springer 2013) 103–6. See also H Ashraﬁan, ‘Artiﬁcial Intelligence and Robot Responsibilities: Innovating Beyond Rights’ (2015) 21 Science and Engineering Ethics 325; S Nasarre-Aznar, ‘Ownership at Stake (Once Again): Housing, Digital Contents, Animals, and Robots’ (2018) 10 Journal of Property, Planning, and Environmental Law 78; E Fosch-Villaronga, Robots, Healthcare, and the Law: Regulating Automation in Personal Care (Routledge 2019) 152. In 2017, a digital bank called Peculium was established in France—presumably for investors who never studied Latin.
+
+90 Pagallo (n 89) 104.
+
+91 M Chinen, Law and Autonomous Machines: The Co-Evolution of Legal Responsibility and Technology (Edward Elgar 2019) 19.
+
+92 See eg VAJ Kurki and T Pietrzykowski (eds), Legal Personhood: Animals, Artiﬁcial Intelligence and the Unborn (Springer 2017); S Stucki, ‘Towards a Theory of Legal Animal Rights: Simple and Fundamental Rights’ (2020) OJLS (forthcoming).
+
+93 cf K Sykes, ‘Human Drama, Animal Trials: What the Medieval Animal Trials Can Teach Us About Justice for Animals’ (2011) 17 Animal Law 273.
+
+94 In the case of an animal known to belong to a ‘dangerous species’, its keeper is presumed to know that it has a tendency to cause harm and will be held liable for damage that it causes without the need to prove fault on the keeper’s part. For other animals, it must be shown that the keeper knew the speciﬁc animal was dangerous. These common law rules on animals are now covered by legislation: Animals Act 1971 (UK). The English courts have shied away from a general doctrine of strict liability for ‘ultra-hazardous activities’. See C Witting, Street on Torts (15th edn, Oxford University Press 2018) 453.
+
+95 People ex rel Nonhuman Rights Project, Inc v Lavery, 998 NYS 2d 248 (App Div, 2014).
+
+96 RS Abate, Climate Change and the Voiceless: Protecting Future Generations, Wildlife, and Natural Resources (Cambridge University Press 2019) 10–12; Kurki (n 15) 6–10 (distinguishing between passive and active legal personhood).
+
+97 Nonhuman Rights Project, Inc ex rel Tommy v Lavery, 54 NYS 3d 392, 396 (App Div, 2017).
+
+98 Nonhuman Rights Project, Inc ex rel Tommy v Lavery, 100 NE 3d 846, 848 (NY, 2018).
+
+99 Hallevy (n 18) 28.
+
+100 K Darling, ‘Extending Legal Protection to Social Robots: The Eﬀects of Anthropomorphism, Empathy, and Violent Behavior Towards Robotic Objects’ in R Calo, AM Froomkin and I Kerr (eds), Robot Law (Edward Elgar 2016) 226–9. cf R Calo, ‘Robotics and the Lessons of Cyberlaw’ (2015) 103 CLR 532.
+
+101 Kurki (n 15) 8.
+
+102 cf ibid 176–8 (discussing whether AI could be ‘ultimately valuable’ and thus entitled to personhood).
+
+103 J Grimmelmann, ‘There’s No Such Thing as a Computer-Authored Work — and It’s a Good Thing, Too’ (2016) 39 Columbia Journal of Law & the Arts 403.
+
+104 M de Cock Buning,‘Artiﬁcial Intelligence and the Creative Industry: New Challenges for the EU Paradigm for Art and Technology by Autonomous Creation’ in W Barﬁeld and U Pagallo (eds), Research Handbook on the Law of Artiﬁcial Intelligence (Edward Elgar 2018) 524.
+
+105 Burrow-Giles Lithographic Co v Sarony, 111 US 53 (1884). Arguments continued, however, with Germany withholding full copyright of photographs until 1965. A Nordemann, ‘Germany’ in Y Gendreau, A Nordemann and R Oesch (eds), Copyright and Photographs. An International Survey (Kluwer 1999) 135.
+
+106 17 USC §102(a).
+
+107 Compendium of US Copyright Oﬃce Practices (3rd edn, US Copyright Oﬃce 2019) section 313.2 (emphasis added).
+
+108 See DJ Gervais, ‘The Machine as Author’ (2020) 105 IowaLRev (forthcoming) (proposing a test of ‘originality causation’).
+
+109 C Cheesman, ‘Photographer Goes Ape over Monkey Selﬁe: Who Owns the Copyright?’ Amateur Photographer (7 August 2014).
+
+110 Naruto v Slater, 888 F 3d 418 (9th Cir, 2018). The Court held that Naruto lacked standing to sue under the US Copyright Act and had no claim to the photographs Slater had published.
+
+111 M Haag, ‘Who Owns a Monkey Selﬁe? Settlement Should Leave Him Smiling’ New York Times (11 September 2017).
+
+112 PSamuelson,‘Allocating Ownership Rights in Computer-Generated Works’ (1986) 47 UPittLRev 1199.
+
+113 Beijing Feilin Law Firm v Baidu Corporation (No. 239) (25 April 2019) (Beijing Internet Court); Chen Ming, ‘Beijing Internet Court Denies Copyright to Works Created Solely by Artiﬁcial Intelligence’ (2019) 14 Journal of Intellectual Property Law & Practice 593.
+
+114 深圳市腾讯计算机系统有限公司 [Shenzhen Tencent Computer System Co Ltd] v 上海盈 讯科技有限公司 [Shanghai Yingxun Technology Co Ltd] (24 December 2019) (Shenzhen Nanshan District People’s Court); Zhang Yangfei, ‘Court Rules AI-Written Article Has Copyright’ China Daily (9 January 2020).
+
+115 K Raustiala and CJ Sprigman, ‘The Second Digital Disruption: Streaming and the Dawn of Data-Driven Creativity’ (2019) 94 NYULRev 1603–4.
+
+116 cf Asia Paciﬁc Publishing Pte Ltd v Pioneers & Leaders (Publishers) Pte Ltd [2011] 4 SLR 381, 398–402 (Singapore Court of Appeal) (distinguishing between authorship and ownership).
+
+117 DLim,‘AI & IP: Innovation & Creativity in an Age of Accelerated Change’ (2018) 52 AkronLRev 843–6.
+
+118 Copyright, Designs and Patents Act 1988 (UK), section 9(3). ‘Computer-generated’ is deﬁned in section 178 as meaning that the work was ‘generated by computer in circumstances such that there is no human author of the work’.
+
+119 Copyright Act 1994 (NZ), section 5(2)(a).
+
+120 Copyright Amendment Act 1994 (India), section 2.
+
+121 Copyright Ordinance 1997 (HK), section 11(3).
+
+122 Copyright and Related Rights Act 2000 (Ireland), section 21(f).
+
+123 See eg Nova Productions v Mazooma Games [2007] EWCA Civ 219; A Brown et al, Contemporary Intellectual Property: Law and Policy (5th edn, Oxford University Press 2019) 100–1.
+
+124 S Séjourné, Draft Report on Intellectual Property Rights for the Development of Artiﬁcial Intelligence Technologies (European Parliament, Committee on Legal Aﬀairs, 2020/2015(INI), 24 April 2020) paras 9–10.
+
+125 ibid, Explanatory Statement.
+
+126 Copyright, Designs and Patents Act, section 12(7) (protection for such works is limited to 50 years, rather than 70 years after the death of the author), section 79 (exception to moral rights).
+
+127 Revised Issues Paper on Intellectual Property Policy and Artiﬁcial Intelligence (World Intellectual Property Organisation, WIPO/IP/AI/2/GE/20/1 REV, 21 May 2020) para 23. See also M du Sautoy, The Creativity Code: Art and Innovation in the Age of AI (Harvard University Press 2019) 102; R Abbott, The Reasonable Robot: Artiﬁcial Intelligence and the Law (Cambridge University Press 2020) 71–91.
+
+128 The patents were for a ‘food container’ and ‘devices and methods for attracting enhanced attention’. DABUS is an acronym for Device for the Autonomous Bootstrapping of Uniﬁed Sentience.
+
+129 Patents Act 1977 (UK), sections 7, 13. See Whether the Requirements of Section 7 and 13 Concerning the Naming of Inventor and the Right to Apply for a Patent Have Been Satisﬁed in Respect of GB1816909.4 and GB1818161.0 (BL O/741/19) (4 December 2019) (UK Intellectual Property Oﬃce) paras 14–20. The tribunal went on to observe that Thaler could not have acquired ownership from DABUS ‘as the inventor cannot itself hold property’ (para 23).
+
+130 European Patent Convention, done at Munich, 5 October 1973, in force 7 October 1977, art 81, rule 19(1).
+
+131 Grounds for the EPO Decision on Application EP 18 275 163 (27 January 2020) (European Patent Oﬃce) para 22.
+
+132 In re Application No.: 16/524,350 (Decision on Petition) (22 April 2020) (US Patent and Trademark Oﬃce).
+
+133 Whether the Requirements of Section 7 and 13 Concerning the Naming of Inventor and the Right to Apply for a Patent Have Been Satisﬁed in Respect of GB1816909.4 and GB1818161.0 (n 129) para 28.
+
+134 Manual of Patent Examining Procedure (MPEP) (9th edn, US Patent and Trademark Oﬃce 2017) section 2137.01.
+
+135 JA Cubert and RGA Bone, ‘The Law of Intellectual Property Created by Artiﬁcial Intelligence’ in W Barﬁeld and U Pagallo (eds), Research Handbook on the Law of Artiﬁcial Intelligence (Edward Elgar 2018) 418. There is a tenuous argument that scope for interpretation may lie in the fact that ‘inventor’ is deﬁned in US law as the person who ‘invents or discovers’ the subject matter of the invention. 35 USC section 101 (emphasis added). See eg R Abbott, ‘I Think, Therefore I Invent: Creative Computers and the Future of Patent Law’ (2016) 57 BCLRev 1098; WM Schuster, ‘Artiﬁcial Intelligence and Patent Ownership’ (2018) 75 Wash&LeeLRev 1977; K Hartung, ‘Dear USPTO: Patents for Inventions by AI Must Be Allowed’ IP Watchdog (21 May 2020).
+
+136 Whether the Requirements of Section 7 and 13 Concerning the Naming of Inventor and the Right to Apply for a Patent Have Been Satisﬁed in Respect of GB1816909.4 and GB1818161.0 (n 129) para 15.
+
+137 Grounds for the EPO Decision on Application EP 18 275 163 (n 131) para 27.
+
+138 In re Application No.: 16/524,350 (n 132) 4.
+
+139 See above (n 83).
+
+140 Grounds for the EPO Decision on Application EP 18 275 163 (n 131) para 31.
+
+141 See eg H Harrison, War with the Robots (Grafton 1962); PK Dick, Do Androids Dream of Electric Sheep? (Doubleday 1968); AC Clarke, 2001: A Space Odyssey (Hutchinson 1968).
+
+142 P Jordanet al, ‘Exploring the Referral and Usage of Science Fiction in HCI Literature’ (2018) arXiv 1803.08395v2.
+
+143 N Bostrom, Superintelligence: Paths, Dangers, Strategies (Oxford University Press 2014) 22. Early speculation on superintelligence is typically traced to IJ Good, ‘Speculations Concerning the First Ultraintelligent Machine’ in FL Alt and M Rubinoﬀ (eds), Advances in Computers (Academic 1965) vol 6, 31. Turing himself raised the possibility in a talk in 1951, later published as AM Turing, ‘Intelligent Machinery, A Heretical Theory’ (1996) 4 Philosophia Mathematica 259–60; he in turn credited a yet earlier source — Samuel Butler’s 1872 novel Erewhon.
+
+144 See eg O Etzioni, ‘No, the Experts Don’t Think Superintelligent AI is a Threat to Humanity’ MIT Technology Review (20 September 2016). He cites a survey of 80 fellows of the American Association for Artiﬁcial Intelligence (AAAI) on their views of when they thought superintelligence (as deﬁned by Bostrom) would be achieved. None said in the next 10 years, 7.5 per cent said in 10–25 years; 67.5 per cent said in more than 25 years; 25 per cent said it would never be achieved.
+
+145 P Bradley, ‘Risk Management Standards and the Active Management of Malicious Intent in Artiﬁcial Superintelligence’ (2019) 35 AI & Society 319; A Turchin and D Denkenberger, ‘Classiﬁcation of Global Catastrophic Risks Connected with Artiﬁcial Intelligence’ (2020) 35 AI & Society 147.
+
+146 See eg O Häggström, ‘Challenges to the Omohundro–Bostrom Framework for AI Motivations’ (2019) 21 Foresight 153.
+
+147 See DJ Chalmers, ‘The Singularity: A Philosophical Analysis’ (2010) 17(9–10) Journal of Consciousness Studies 7.
+
+148 Kurki (n 15) 189.
+
+149 See generally Bostrom (n 143) 127–44.
+
+150 N Bostrom,‘Ethical Issues in Advanced Artiﬁcial Intelligence’in I Smit and GE Lasker (eds), Cognitive, Emotive and Ethical Aspects of Decision Making in Humans and in Artiﬁcial Intelligence (2003) vol 2, 12.
+
+151 J Danaher, ‘Why AI Doomsayers Are Like Sceptical Theists and Why It Matters’ (2015) 25 Mind and Machines 231.
+
+152 W Totschnig, ‘The Problem of Superintelligence: Political, not Technological’ (2019) 34 AI & Society 907.
+
+153 I Asimov, ‘Runaround’ Astounding Science Fiction (March 1942).
+
+154 Turner (n 40) 164.
+
+155 R Kurzweil, The Singularity Is Near: When Humans Transcend Biology (Viking 2005) 424 (‘Our primary strategy in this area should be to optimise the likelihood that future nonbiological intelligence will reﬂect our values of liberty, tolerance, and respect for knowledge and diversity. The best way to accomplish this is to foster those values in our society today and going forward.’); N Soares and B Fallenstein, ‘Agent Foundations for Aligning Machine Intelligence with Human Interests: A Technical Research Agenda’ in V Callaghan et al. (eds), The Technological Singularity: Managing the Journey (Springer 2017) 117–20.
+
+156 SJ Russell, Human Compatible: Artiﬁcial Intelligence and the Problem of Control (Viking 2019). cf Bostrom’s suggestion that the goal for a superintelligence might be expressed as ‘achieve that which we would have wished the AI to achieve if we had thought about the matter long and hard’. Bostrom (n 143) 141.
+
+157 E Yudkowsky, ‘Complex Value Systems in Friendly AI’ in J Schmidhuber, KR Thórisson and M Looks (eds), Artiﬁcial General Intelligence (Springer 2011) 388.
+
+158 cf S Omohundro,‘Autonomous Technology and the Greater Human Good’(2014) 26 Journal of Experimental & Theoretical Artiﬁcial Intelligence 308.
+
+159 In the event that that path lies through augmentation of humans rather than purely artiﬁcial entities, those humans are likely to remain subjects of the law.
+
+160 cf S Livingston and M Risse, ‘The Future Impact of Artiﬁcial Intelligence on Humans and Human Rights’ (2019) 33 Ethics and International Aﬀairs 141.
+
+161 ‘Artiﬁcial Stupidity’ The Economist (1 August 1992).
+
+162 Russell and Norvig (n 1) 3.
+
+163 Chesterman, ‘Autonomy’ (n 5) 220.
+
+164 Chopra and White (n 41) 191.
+
+165 AM Turing, ‘Intelligent Machinery, a Heretical Theory’ (lecture given to the ‘51 Society’ at Manchester) (Turing Digital Archive, AMT/B/4, 1951) 6.
+
+166 See generally D Turing, Prof Alan Turing Decoded: A Biography (History Press 2015).
+
+167 I McEwan, Machines Like Me (Vintage 2019) 300.

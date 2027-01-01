@@ -1,0 +1,651 @@
+Neutral Citation Number: [2026] UKUT 477 (AAC)
+
+IN THE UPPER TRIBUNAL ADMINISTRATIVE APPEALS CHAMBER
+
+Between:
+
+Adam Davies
+
+Appellant and
+
+The Information Commissioner
+
+First Respondent and
+
+Transport for London
+
+Second Respondent
+
+Before: Upper Tribunal Judge Brewer
+
+Decided following an oral hearing
+
+Representation: Appellant: Adam Davies (Litigant in Person) First Respondent: Eric Metcalfe (instructed by The Information Commissioner) Second Respondent:
+
+John Bethall (instructed by Transport for London)
+
+On appeal from: Tribunal: First-tier Tribunal (General Regulatory Chamber) NCN: [2024] UKFTT 001017 (GRC) Tribunal Case No:
+
+EA-2023/0490
+
+Tribunal: Judge Hughes, Tribunal Member A. Chafer and Tribunal Member A Gasston Date: 4 December 2024
+
+SUMMARY OF DECISION
+
+Mitigation of Burden under Part 2 of the EIR: Where a public authority relies solely on single extremely burdensome request when refusing a request under reg 12(4)(b) of the Environmental Information Regulations 2004 (EIR), the extent to which that burden could have been mitigated through the mechanisms in Part 2 of the EIR is a relevant consideration in determining whether the request is manifestly unreasonable.
+
+Two-Stage Analytical Structure of Regulation 12: Regulation 12 establishes a two-stage framework: first, determining whether an exception is engaged; and second, assessing whether the public interest requires disclosure in all the circumstances. The presumption in favour of disclosure under regulation 12(2) informs both stages of this analysis.
+
+Evidential Standard for Assessing Burden (Regulation 12(4)(b)): Applying the underlying rationale in Randall v Information Commissioner and MHRA (EA/2007/0004), Commissioner of Police for the Metropolis v Information Commissioner and Mackenzie [2014] UKUT 479 (AAC), and Reuben Kirkham v Information Commissioner [2018] UKUT 126 (AAC), an authority relying on burden under regulation 12(4)(b) must provide a sensible, realistic estimate of time and cost tailored to the specific circumstances of the case and supported by cogent, persuasive evidence. Tribunals must approach such estimates with appropriate scepticism, though the Commissioner’s guidance serves as an aid rather than a rigid checklist for the form that evidence must take.
+
+Significance of Prior Publication and Consultation: The Directive’s twin objectives guaranteeing access on request and ensuring progressive proactive dissemination are complementary, not alternative. Under Article 3(4)(a) (Regulation 6 EIR), existing publication only relieves an authority from providing information in a specific requested format where it is already publicly available and easily accessible (a binary, fact-sensitive test). Under Regulation 12(4)(b), the critical question is not the sheer volume of already-published material or the existence of a consultation process, but whether the specific information sought would add value to public understanding, scrutiny, or debate by allowing the underlying material to be examined or tested.
+
+Procedural Fairness and the FtT’s Inquisitorial Function: While the First-tier Tribunal (FtT) is entitled to consider of its own motion whether an appellant's conduct bears upon the value of a request and manifest unreasonableness, its inquisitorial function carries a duty of procedural fairness. Relying on unpleaded points regarding the Appellant's purpose or conduct without first identifying them and affording the Appellant a fair opportunity to respond constitutes a material error of law.
+
+Please note the Summary of Decision is included for the convenience of readers. It does not form part of the decision. The Decision and Reasons of the judge follow.
+
+DECISION
+
+As the decision of the First-tier Tribunal involved the making of an error of law, it is SET ASIDE under section 12(2)(a) and (b)(i) of the Tribunals, Courts and Enforcement Act 2007 and the case is REMITTED to the First-tier Tribunal for rehearing by a fresh tribunal.
+
+DIRECTIONS
+
+A. The case is remitted to the First-tier Tribunal to consider afresh at an oral hearing.
+
+B. The new Tribunal should not involve the Judge or panel members previously involved in considering this appeal on 9 October 2024.
+
+C. The Tribunal hearing the remitted appeal is not bound in any way by the decision of the previous First-tier Tribunal.
+
+These Directions may be supplemented by later directions by a tribunal judge, registrar or case worker, in the General Regulatory Chamber of the First-tier Tribunal.
+
+REASONS FOR DECISION
+
+Introduction
+
+1. The Appellant, Mr Davies, is a Professor of Strategy and Entrepreneurship and Chief Executive Officer of Nature MRV Ltd. In June and July 2023, he made requests under the Environmental Information Regulations 2004 (SI 2004 No. 3391) ("the EIR") seeking environmental information relating to the proposed expansion of the Ultra Low Emission Zone ("ULEZ") across Greater London. Transport for London ("TfL") refused the requests on the ground that they were manifestly unreasonable within the meaning of regulation 12(4)(b) EIR. The refusal was upheld by the Information Commissioner.
+
+2. The First-tier Tribunal ("FtT") dismissed the Appellant's appeal. It concluded that: (a) compliance with the requests would impose a manifestly unreasonable burden on TfL's resources; (b) the requests were of limited value in light of the volume of information already available concerning the ULEZ expansion; and (c) aspects of the provenance, composition and purpose of the requests supported the conclusion that they were directed more towards opposition to the ULEZ expansion than increasing public understanding of environmental issues.
+
+3. The appeal raises several important issues concerning the application of regulation 12(4)(b) EIR. It requires consideration of the concept of a "manifestly unreasonable" request within the framework established by the Aarhus Convention, Directive 2003/4/EC and the EIR; the extent to which the legislative scheme requires consideration of mechanisms designed to alleviate the burden of compliance whilst preserving access to environmental information; the evidential basis required to support a burden-based refusal; the relevance of publication and consultation to the assessment of value and public interest; and the relationship between the FtT's inquisitorial function and its obligation to act fairly when determining issues not advanced by the parties.
+
+4. Against that background, the principal issues raised by the appeal are: (a) whether, where a request is said to be manifestly unreasonable because of the burden of compliance, a public authority must have regard to the mechanisms contained elsewhere in the EIR for alleviating that burden whilst preserving access to environmental information; (b) what evidential foundation is required before a request may properly be refused on burden grounds, and the relevance in that context of the Commissioner's published guidance; (c) the significance of prior publication, consultation and other publicly available material when assessing the value of requested environmental information and the public interest in its disclosure; and (d) whether, in the exercise of its inquisitorial jurisdiction, the FtT was entitled to rely upon adverse findings concerning the Appellant's motive and purpose which formed no part of the refusal decision, were rejected by the Commissioner, and were not raised with the Appellant at the hearing.
+
+5. For the Appellant, who appeared in person, Mr Davies submitted that the FtT erred in concluding that the requests were manifestly unreasonable. He contended that there was an insufficient evidential basis for TfL's estimate of the burden of compliance, that the Tribunal failed properly to take account of the legislative scheme established by the EIR for facilitating access to environmental information, and that it approached the public interest and value of the requests on an erroneous basis.
+
+6. Mr Davies further submitted that the FtT materially underestimated the value of the requests by relying on consultation materials, other publicly available information and related litigation without determining whether the information sought was itself publicly available and easily accessible. He also challenged the Tribunal's findings concerning his motives and purpose, contending that they were unsupported by the evidence and reached in a procedurally unfair manner.
+
+7. For the Commissioner, Mr Metcalfe submitted that the FtT was entitled to conclude that the requests were manifestly unreasonable within the meaning of regulation 12(4)(b). He contended that the Tribunal had before it sufficient evidence of the burden which compliance would impose on TfL and that neither regulation 8 EIR, the Freedom of Information Act (“FOIA”) costs regime nor the Commissioner's published guidance altered the legal test to be applied. He further submitted that the FtT was entitled to conclude that the value of the requests and the public interest in disclosure were reduced by the substantial body of information already available concerning the ULEZ expansion and that no procedural unfairness arose.
+
+8. Mr Bethell adopted much of Mr Metcalfe's submissions. He further submitted that the Tribunal was not required to adopt the three-tiered structured approach suggested in Vesco v Information Commissioner [2019] UKUT 247 (AAC); [2020] PTSR 179. He contended that the requests formed part of a broader attempt to oppose the ULEZ expansion through litigation and other means, that this was relevant both to their value and to the assessment of manifest unreasonableness, and that the FtT was entitled to have regard to the substantial quantity of information already available concerning the expansion. He further submitted that any procedural unfairness was immaterial to the outcome.
+
+Factual background
+
+9. In March 2022, the Mayor of London announced proposals to expand the Ultra Low Emission Zone ("ULEZ") from its existing boundary within the North and South Circular Roads to cover almost the whole of Greater London. The proposal was the subject of a substantial public consultation and attracted significant public and political debate. Following the consultation, the Mayor confirmed the Greater London Low Emission Zone Charging (Variation and Transitional Provisions) Order 2022. The expanded ULEZ came into force on 29 August 2023.
+
+10. The proposed expansion was also the subject of litigation. In R (Hillingdon and Others) v Mayor of London [2023] EWHC 1972 (Admin), a number of London boroughs challenged, amongst other matters, the Mayor's power to expand the scheme, the lawfulness of the consultation process and aspects of the associated scrappage scheme. Following a hearing on 4 and 5 July 2023, Swift J dismissed the claim on 28 July 2023. Separately, further litigation concerning the expansion was pursued in R(Chris White) v Mayor of London [2023] EWHC 1972 (Admin).
+
+11. Against that background, the Appellant, Mr Davies, made two requests for environmental information under the EIR on 28 June 2023 and 7 July 2023. Mr Davies’s company specialises in the measurement, analysis and verification of environmental, climate and biodiversity claims. He stated that, drawing on his professional and academic expertise, he had become concerned that public claims made by the Mayor and TfL in support of the ULEZ expansion were not adequately supported by the underlying scientific evidence. He considered that greater transparency was required concerning the data, modelling, assumptions and analysis relied upon to justify the scheme.
+
+12. The first request was made before the hearing in Hillingdon. The second, and substantially broader request, was made on 7 July 2023, after the hearing had concluded but before judgment had been handed down. The requests ultimately comprised 178 questions or question parts. Mr Davies explained that many of the questions had been gathered from individuals concerned about the proposed expansion and combined into a single request to avoid numerous overlapping requests being submitted to TfL. He further explained that he wished to obtain information capable of testing the evidential basis of claims made in support of the expansion and, if disclosed, intended to provide that information to those involved in ongoing legal challenges to the scheme.
+
+13. By a decision dated 26 July 2023, TfL refused both requests under regulation 12(4)(b) EIR on the grounds that they were manifestly unreasonable because of the burden of compliance. TfL accepted that disclosure would promote transparency and accountability in relation to the ULEZ expansion but concluded that the resources required to answer the requests outweighed the public interest in disclosure. Following an internal review, TfL maintained that position on 7 August 2023. Importantly, however, TfL expressly disclaimed any suggestion that its reliance upon regulation 12(4)(b) reflected a conclusion about Mr Davies' motives, stating that its decision did "not reflect a conclusion that it has been your intention to deliberately place an undue burden on our resources".
+
+14. During the Commissioner's investigation, TfL expanded upon its reasons. It estimated that the requests comprised 178 questions and submitted that responding to them would require, at a minimum, approximately 30 hours of staff time. It further contended that substantial information concerning the ULEZ expansion was already available through consultation materials, published reports, earlier disclosures and information on its website. TfL also suggested that the requests lacked serious purpose or value and appeared designed to disrupt its functions through the burden created by responding to them.
+
+15. By a decision notice dated 18 October 2023, the Information Commissioner upheld TfL's reliance on regulation 12(4)(b). The Commissioner accepted that the requests sought information concerning a matter of significant public importance and that seeking information said to support public claims made about the ULEZ expansion was, on its face, a legitimate exercise. He did not accept TfL's contention that the requests lacked serious purpose or value, were of interest only to Mr Davies, or had been made solely to disrupt TfL's activities. Nevertheless, he concluded that compliance would impose a disproportionate burden on TfL's resources and that the exception was engaged.
+
+16. In carrying out the public interest balancing exercise, the Commissioner attached weight to the burden of compliance, the judgment in Hillingdon, the consultation process and the substantial quantity of information concerning the ULEZ expansion already available in the public domain. He concluded that, notwithstanding the public importance of the subject matter, the public interest favoured maintaining the exception rather than requiring disclosure.
+
+Relevant legislation
+
+The Aarhus Convention
+
+17. The Convention on Access to Information, Public Participation in Decision-Making and Access to Justice in Environmental Matters 1998 ("the Aarhus Convention") is an international treaty designed to promote access to environmental information, public participation in environmental decision-making and access to justice in environmental matters. The European Union and its Member States became parties to the Convention. Directive 2003/4/EC was adopted principally to give effect to the Convention's environmental information obligations within EU law, and the Environmental Information Regulations 2004 ("the EIR") implement the Directive in domestic law. The Convention therefore forms part of the legislative context against which both the Directive and the EIR fall to be interpreted.
+
+18. The preamble to the Convention includes the following:
+
+“Recognizing also that every person has the right to live in an environment adequate to his or her health and well-being, and the duty, both individually and in association with others, to protect and improve the environment for the benefit of present and future generations,
+
+Considering that, to be able to assert this right and observe this duty, citizens must have access to information, be entitled to participate in decision-making and have access to justice in environmental matters, and acknowledging in this regard that citizens may need assistance in order to exercise their rights,
+
+Recognizing that, in the field of the environment, improved access to information and public participation in decision-making enhance the quality and the implementation of decisions, contribute to public awareness of environmental issues, give the public the opportunity to express its concerns and enable public authorities to take due account of such concerns,
+
+Aiming thereby to further the accountability of and transparency in decision-making and to strengthen public support for decisions on the environment,
+
+Recognizing the desirability of transparency in all branches of government and inviting legislative bodies to implement the principles of this Convention in their proceedings,
+
+Recognizing further the importance of the respective roles that individual citizens, non-governmental organizations and the private sector can play in environmental protection,
+
+Desiring to promote environmental education to further the understanding of the environment and sustainable development and to encourage widespread public awareness of, and participation in, decisions affecting the environment and sustainable development,
+
+Acknowledging that public authorities hold environmental information in the public interest.”
+
+19. Article 1 of the Convention provided as follows:
+
+“OBJECTIVE
+
+In order to contribute to the protection of the right of every person of present and future generations to live in an environment adequate to his or her health and well-being, each Party shall guarantee the rights of access to information, public participation in decision-making, and access to justice in environmental matters in accordance with the provisions of this Convention.”
+
+20. Article 3(2) of the Convention provided as follows:
+
+“2. Each Party shall endeavour to ensure that officials and authorities assist and provide guidance to the public in seeking access to information, in facilitating participation in decision-making and in seeking access to justice in environmental matters.”
+
+21. Article 4, as material to this appeal, provided as follows:
+
+“ACCESS TO ENVIRONMENTAL INFORMATION
+
+1. Each Party shall ensure that, subject to the following paragraphs of this article, public authorities, in response to a request for environmental information, make such information available to the public, within the framework of national legislation, including, where requested and subject to subparagraph (b) below, copies of the actual documentation containing or comprising such information:
+
+(a) Without an interest having to be stated;
+
+(b) In the form requested unless:
+
+(i) It is reasonable for the public authority to make it available in another form, in which case reasons shall be given for making it available in that form; or
+
+(ii) The information is already publicly available in another form.
+
+3. A request for environmental information may be refused if:
+
+(b) The request is manifestly unreasonable or formulated in too general a manner;
+
+The aforementioned grounds for refusal shall be interpreted in a restrictive way, taking into account the public interest served by disclosure and taking into account whether the information requested relates to emissions into the environment.
+
+8. Each Party may allow its public authorities to make a charge for supplying information, but such charge shall not exceed a reasonable amount. Public authorities intending to make such a charge for supplying information shall make available to applicants a schedule of charges which may be levied, indicating the circumstances in which they may be levied or waived and when the supply of information is conditional on the advance payment of such a charge.”
+
+Directive 2003/4/EC
+
+22. The recitals included the following:
+
+“(1) Increased public access to environmental information and the dissemination of such information contribute to a greater awareness of environmental matters, a free exchange of views, more effective participation by the public in environmental decision-making and, eventually, to a better environment.
+
+(5) On 25 June 1998 the European Community signed the UN/ECE Convention on Access to Information, Public Participation in Decision-Making and Access to Justice in Environmental Matters (‘the Aarhus Convention’). Provisions of Community law must be consistent with that Convention with a view to its conclusion by the European Community.
+
+(14) Public authorities should make environmental information available in the form or format requested by an applicant unless it is already publicly available in another form or format or it is reasonable to make it available in another form or format. In addition, public authorities should be required to make all reasonable efforts to maintain the environmental information held by or for them in forms or formats that are readily reproducible and accessible by electronic means.
+
+(16) The right to information means that the disclosure of information should be the general rule and that public authorities should be permitted to refuse a request for environmental information in specific and clearly defined cases. Grounds for refusal should be interpreted in a restrictive way, whereby the public interest served by disclosure should be weighed against the interest served by the refusal. The reasons for a refusal should be provided to the applicant within the time limit laid down in this Directive.
+
+(17) Public authorities should make environmental information available in part where it is possible to separate out any information falling within the scope of the exceptions from the rest of the information requested.
+
+(18) Public authorities should be able to make a charge for supplying environmental information but such a charge should be reasonable. This implies that, as a general rule, charges may not exceed actual costs of producing the material in question. Instances where advance payment will be required should be limited. In particular cases, where public authorities make available environmental information on a commercial basis, and where this is necessary in order to guarantee the continuation of collecting and publishing such information, a market-based charge is considered to be reasonable; an advance payment may be required. A schedule of charges should be published and made available to applicants together with information on the circumstances in which a charge may be levied or waived.”
+
+23. Article 1 of the Directive provides as follows:
+
+“Objectives The objectives of this Directive are:
+
+(a) to guarantee the right of access to environmental information held by or for public authorities and to set out the basic terms and conditions of, and practical arrangements for, its exercise; and 14.2.2003 EN Official Journal of the European Union L 41/27
+
+(b) to ensure that, as a matter of course, environmental information is progressively made available and disseminated to the public in order to achieve the widest possible systematic availability and dissemination to the public of environmental information. To this end the use, in particular, of computer telecommunication and/or electronic technology, where available, shall be promoted.”
+
+24. Article 3 of the Directive, so far as material to the issues in this appeal, provides as follows:
+
+“Access to environmental information upon request
+
+1. Member States shall ensure that public authorities are required, in accordance with the provisions of this Directive, to make available environmental information held by or for them to any applicant at his request and without his having to state an interest.
+
+4. Where an applicant requests a public authority to make environmental information available in a specific form or format (including in the form of copies), the public authority shall make it so available unless:
+
+(a) it is already publicly available in another form or format, in particular under Article 7, which is easily accessible by applicants; or
+
+(b) it is reasonable for the public authority to make it available in another form or format, in which case reasons shall be given for making it available in that form or format.
+
+5. For the purposes of this Article, Member States shall ensure that:
+
+(a) officials are required to support the public in seeking access to information;
+
+Member States shall ensure that public authorities inform the public adequately of the rights they enjoy as a result of this Directive and to an appropriate extent provide information, guidance and advice to this end.”
+
+25. Article 4 of the Directive, as relevant in this appeal, provides as follows:
+
+“Exceptions
+
+1. Member States may provide for a request for environmental information to be refused if:
+
+(b) the request is manifestly unreasonable;
+
+The grounds for refusal mentioned in paragraphs 1 and 2 shall be interpreted in a restrictive way, taking into account for the particular case the public interest served by disclosure. In every particular case, the public interest served by disclosure shall be weighed against the interest served by the refusal. Member States may not, by virtue of paragraph 2(a), (d), (f), (g) and (h), provide for a request to be refused where the request relates to information on emissions into the environment.”
+
+26. Article 5(2) and (3) of the Directive provides as follows:
+
+“Charges
+
+2. Public authorities may make a charge for supplying any environmental information but such charge shall not exceed a reasonable amount.
+
+3. Where charges are made, public authorities shall publish and make available to applicants a schedule of such charges as well as information on the circumstances in which a charge may be levied or waived.”
+
+27. Article 6 of the Directive provides as follows:
+
+“Article 6 Access to justice
+
+1. Member States shall ensure that any applicant who considers that his request for information has been ignored, wrongfully refused (whether in full or in part), inadequately answered or otherwise not dealt with in accordance with the provisions of Articles 3, 4 or 5, has access to a procedure in which the acts or omissions of the public authority concerned can be reconsidered by that or another public authority or reviewed administratively by an independent and impartial body established by law. Any such procedure shall be expeditious and either free of charge or inexpensive.
+
+2. In addition to the review procedure referred to in paragraph 1, Member States shall ensure that an applicant has access to a review procedure before a court of law or another independent and impartial body established by law, in which the acts or omissions of the public authority concerned can be reviewed and whose decisions may become final. Member States may furthermore provide that third parties incriminated by the disclosure of information may also have access to legal recourse. 3. Final decisions under paragraph 2 shall be binding on the public authority holding the information. Reasons shall be stated in writing, at least where access to information is refused under this Article.”
+
+28. Article 7(1) of the Directive provides as follows:
+
+“Dissemination of environmental information
+
+1. Member States shall take the necessary measures to ensure that public authorities organise the environmental information which is relevant to their functions and which is held by or for them, with a view to its active and systematic dissemination to the public, in particular by means of computer telecommunication and/or electronic technology, where available.
+
+The information made available by means of computer telecommunication and/or electronic technology need not include information collected before the entry into force of this Directive unless it is already available in electronic form.
+
+Member States shall ensure that environmental information progressively becomes available in electronic databases which are easily accessible to the public through public telecommunication networks.”
+
+The EIR
+
+29. Regulation 5(1) provides as follows:
+
+“Duty to make available environmental information on request
+
+5.—(1) Subject to paragraph (3) and in accordance with paragraphs (2), (4), (5) and (6) and the remaining provisions of this Part and Part 3 of these Regulations, a public authority that holds environmental information shall make it available on request.”
+
+30. Regulation 6 provides as follows:
+
+“Form and format of information
+
+6.—(1) Where an applicant requests that the information be made available in a particular form or format, a public authority shall make it so available, unless—
+
+(a)it is reasonable for it to make the information available in another form or format; or (b)the information is already publicly available and easily accessible to the applicant in another form or format.
+
+(2) If the information is not made available in the form or format requested, the public authority shall—
+
+(a)explain the reason for its decision as soon as possible and no later than 20 working days after the date of receipt of the request for the information; (b)provide the explanation in writing if the applicant so requests; and (c)inform the applicant of the provisions of regulation 11 and of the enforcement and appeal provisions of the Act applied by regulation 18.”
+
+31. Regulation 7(1) of the Regulations provides as follows:
+
+“Extension of time
+
+7.—(1) Where a request is made under regulation 5, the public authority may extend the period of 20 working days referred to in the provisions in paragraph (2) to 40 working days if it reasonably believes that the complexity and volume of the information requested means that it is impracticable either to comply with the request within the earlier period or to make a decision to refuse to do so.”
+
+32. Regulation 8 of the Regulations, as material to this appeal, provides as follows:
+
+“Charging
+
+8.—(1) Subject to paragraphs (2) to (8), where a public authority makes environmental information available in accordance with regulation 5(1) the authority may charge the applicant for making the information available.
+
+(2) A public authority shall not make any charge for allowing an applicant— (a)to access any public registers or lists of environmental information held by the public authority; or (b)to examine the information requested at the place which the public authority makes available for that examination.
+
+(3) A charge under paragraph (1) shall not exceed an amount which the public authority is satisfied is a reasonable amount.”
+
+33. Regulation 9 of the Regulations provides as follows:
+
+“Advice and assistance
+
+9.—(1) A public authority shall provide advice and assistance, so far as it would be reasonable to expect the authority to do so, to applicants and prospective applicants.
+
+(2) Where a public authority decides that an applicant has formulated a request in too general a manner, it shall—
+
+(a)ask the applicant as soon as possible and in any event no later than 20 working days after the date of receipt of the request, to provide more particulars in relation to the request; and (b)assist the applicant in providing those particulars.
+
+(3) Where a code of practice has been made under regulation 16, and to the extent that a public authority conforms to that code in relation to the provision of advice and assistance in a particular case, it shall be taken to have complied with paragraph (1) in relation to that case.
+
+(4) Where paragraph (2) applies, in respect of the provisions in paragraph (5), the date on which the further particulars are received by the public authority shall be treated as the date after which the period of 20 working days referred to in those provisions shall be calculated.
+
+(5) The provisions referred to in paragraph (4) are— (a)regulation 5(2);
+
+(b)regulation 6(2)(a); and (c)regulation 14(2).”
+
+34. Regulation 12 of the Regulations, as material to this appeal, provides as follows:
+
+“Exceptions to the duty to disclose environmental information
+
+12.—(1) Subject to paragraphs (2), (3) and (9), a public authority may refuse to disclose environmental information requested if—
+
+(a)an exception to disclosure applies under paragraphs (4) or (5); and (b) in all the circumstances of the case, the public interest in maintaining the exception outweighs the public interest in disclosing the information.
+
+(2) A public authority shall apply a presumption in favour of disclosure.
+
+(4) For the purposes of paragraph (1)(a), a public authority may refuse to disclose information to the extent that— (b)the request for information is manifestly unreasonable;
+
+(11) Nothing in these Regulations shall authorise a refusal to make available any environmental information contained in or otherwise held with other information which is withheld by virtue of these Regulations unless it is not reasonably capable of being separated from the other information for the purpose of making available that information.”
+
+35. Regulation 14 of the Regulations, as material to this appeal, provides as follows:
+
+“Refusal to disclose information
+
+14.—(1) If a request for environmental information is refused by a public authority under regulations 12(1) or 13(1), the refusal shall be made in writing and comply with the following provisions of this regulation.
+
+(3) The refusal shall specify the reasons not to disclose the information requested, including—
+
+(a)any exception relied on under regulations 12(4), 12(5) or 13; and (b)the matters the public authority considered in reaching its decision with respect to the public interest under regulation 12(1)(b) or, where these apply, regulation 13(1)(b) or (5A).”
+
+36. Regulation 16(1) and (5) of the Regulations provides as follows:
+
+“Issue of a code of practice and functions of the Commission
+
+16.—(1) The Secretary of State may issue, and may from time to time revise, a code of practice providing guidance to public authorities as to the practice which it would, in the Secretary of State’s opinion, be desirable for them to follow in connection with the discharge of their functions under these Regulations.
+
+(5) The general functions of the Commission under section 47 of the Act and the power of the Commission to give a practice recommendation under section 48 of the Act shall apply for the purposes of these Regulations as they apply for the purposes of the Act but with the modifications specified in paragraph (6).”
+
+37. Regulation 18(1) of the Regulations provides as follows:
+
+“Enforcement and appeal provisions
+
+18.—(1) The enforcement and appeals provisions of the Act shall apply for the purposes of these Regulations as they apply for the purposes of the Act but with the modifications specified in this regulation.”
+
+Principles of Interpretation
+
+38. The requests in issue were made in June and July 2023. TfL's refusal decision was issued on 26 July 2023 and the Commissioner's decision notice on 18 October 2023. The legality of those decisions falls to be determined by reference to the law applicable at that time.
+
+39. The EIR implement Directive 2003/4/EC, which in turn gives effect within EU law to obligations arising under the Aarhus Convention. At the material time, the EIR formed part of retained EU law preserved by section 2 of the European Union (Withdrawal) Act 2018. By virtue of section 22(5) of the Retained EU Law (Revocation and Reform) Act 2023, the changes introduced by that Act to the status of retained EU law do not apply in relation to the events giving rise to this appeal.
+
+40. It follows that the meaning and effect of the EIR fall to be determined in accordance with the principles applicable to the interpretation of EU-derived legislation. The Regulations must therefore be construed, so far as their language permits, consistently with the objectives and scheme of the Directive which they were enacted to implement.
+
+41. The Directive must in turn be interpreted in its legislative context, including the objectives and requirements of the Aarhus Convention. As the recitals to both instruments make clear, the legislative scheme is directed towards promoting transparency, public participation in environmental decision-making, accountability and informed public scrutiny by securing practical and effective rights of access to environmental information.
+
+42. The legislative scheme also recognises that those rights are not absolute. Both the Convention and the Directive permit requests for environmental information to be refused in specified circumstances, including where a request is "manifestly unreasonable". Equally, however, the Convention and the Directive require exceptions to rights of access to be interpreted restrictively and proceed on the basis that disclosure is the general rule.
+
+43. Against that background, the principal question arising on this appeal is how regulation 12(4)(b) falls to be interpreted and applied within the wider legislative scheme established by the Convention, the Directive and the EIR.
+
+The First-tier Tribunal’s reasoning
+
+44. The appeal was determined following an oral hearing on 9 October 2024 at which the Appellant appeared in person. The Information Commissioner was not represented and relied on written submissions. Transport for London ("TfL") was not to be a party to the appeal proceedings. The FtT dismissed the appeal and upheld the Commissioner's conclusion that the requests were manifestly unreasonable within the meaning of regulation 12(4)(b).
+
+45. The FtT accepted, following the Court of Appeal judgment in Craven v Information Commissioner and Department of Energy and Climate Change, that a request may be manifestly unreasonable solely because of the burden of compliance. It accepted TfL's evidence that answering the requests would require substantial work in identifying, locating, collating and reviewing information held across different specialist functions within the organisation. It described TfL's estimate of the burden of compliance as "very conservative" and considered that the Appellant had identified no evidential basis upon which the Commissioner's assessment of burden could be rejected.
+
+46. The FtT further considered that the value of the requests was limited. It attached weight to the substantial volume of information already available concerning the ULEZ expansion through TfL publications, consultation materials, previous disclosures, government publications and scientific literature. It considered that much of this material had been drawn to the Appellant's attention and that he had shown a reluctance to engage with it. The FtT regarded this as relevant both to the value of the requests and to the public interest in disclosure.
+
+47. The FtT also attached significance to the way the requests had been compiled. It accepted the Appellant's evidence that the requests had been assembled from questions gathered through online groups concerned with opposition to the ULEZ expansion. It observed that some questions were rhetorical, argumentative, sought advice rather than information, or appeared to express annoyance rather than seek environmental information. The FtT considered that the Appellant had not critically reviewed those questions before incorporating them into the requests.
+
+48. Against that background, the principal issues raised by the appeal are: (a) whether regulation 12(4)(b) requires a public authority, before concluding that a request is manifestly unreasonable on burden grounds, to consider the burden-alleviation mechanisms available elsewhere in the EIR; (b) the proper role of the presumption in favour of disclosure in regulation 12(2) and whether regulation 12 is correctly understood as establishing a two-stage or three-stage analytical framework; (c) what evidential foundation is required before a request may properly be refused as manifestly unreasonable because of the burden of compliance; (d) the significance of prior publication, consultation and other publicly available material when assessing the value of requested environmental information and the public interest in its disclosure; and (e) whether the FtT was entitled to rely upon adverse findings concerning the Appellant's motive and purpose which had not been advanced by the parties in the proceedings before it.
+
+49. In its assessment of the public interest, the FtT accepted that the ULEZ expansion was a matter of considerable public importance. It nevertheless concluded that the public interest in scrutiny of the scheme had been substantially met through the public consultation process, the judgment in R (Hillingdon and Others) v Mayor of London, information disclosed in response to other requests, and the extensive body of material already available in the public domain. It therefore considered that the additional value of disclosure would be slight and that the public interest favoured maintaining the exception.
+
+Issue 1:  Must an authority consider the burden-alleviation mechanisms in the EIR before concluding that a request is manifestly unreasonable?
+
+50. The proper approach to regulation 12(4)(b) must be derived from the Directive and the EIR read as a coherent legislative scheme. As a matter of ordinary statutory construction, a provision is not interpreted in isolation. Its meaning is informed by the purpose of the legislation and by its place within the statutory framework. That principle carries force here, because the EIR implement the Aarhus Directive and must be interpreted consistently with the objectives which the Directive is intended to achieve.
+
+51. Those objectives are clear from the Directive and the Aarhus Convention. Access to environmental information promotes transparency, accountability, informed public scrutiny and effective participation in environmental decision-making. The scheme is designed to facilitate access, not to inhibit it. Disclosure is the general rule and refusal the exception. Recital 16 and the final subparagraph of article 4(2) therefore require the grounds for refusal to be interpreted restrictively, considering the public interest served by disclosure. That requirement reflects the legislative choice that access should be promoted wherever reasonably possible and restricted only in clearly defined circumstances.
+
+52. The structure of the EIR reflects that choice. Part 2, headed "Access to environmental information held by public authorities", contains the duty of disclosure. Regulation 5(1) provides that, subject to paragraph (3) and in accordance with paragraphs (2), (4), (5) and (6) and the remaining provisions of Part 2 and Part 3, a public authority that holds environmental information shall make it available on request. The duty, the provisions of Part 2 governing how it is to be discharged, and the exceptions in Part 3 are therefore intended to operate together as a single scheme.
+
+53. It follows that regulation 12(4)(b) does not give rise to a freestanding inquiry. The question it poses is whether the duty of disclosure is displaced because the request is manifestly unreasonable. Regulation 5(1) requires the duty to be discharged in accordance with the remaining provisions of Part 2 as well as Part 3. That question cannot therefore be answered without regard to how Part 2 enables the duty to be fulfilled.
+
+54. Regulations 6 to 9 form part of those means. Each enables the burden of compliance to be managed whilst preserving access to environmental information:
+
+• Regulation 6 relieves the authority of the obligation to provide information in the form requested where it is already publicly available and easily accessible in another form.
+
+• Regulation 7 permits the period for compliance to be extended where the complexity and volume of the information requested make compliance within the ordinary period impracticable.
+
+• Regulation 8 permits a reasonable charge.
+
+• Regulation 9 requires advice and assistance, including where a request is formulated in too general a manner.
+
+55. It follows that, where an authority contends that a request is manifestly unreasonable because of the burden of compliance, the evaluation is not confined to the scale of that burden viewed in isolation. It also requires consideration of whether, and to what extent, the burden could be alleviated through the mechanisms which Part 2 makes available whilst preserving access to environmental information.
+
+56. That interpretation is consistent with the structure of the legislative scheme. The Directive and the EIR recognise that requests for environmental information may impose burdens because of their volume, complexity or cost. They also provide a range of mechanisms through which those burdens may be managed whilst preserving, so far as possible, access to environmental information. Regulation 12(4)(b) falls to be applied against that background. To assess manifest unreasonableness without regard to those mechanisms would risk divorcing the exception from the duty which it qualifies. The relevant question is therefore whether, having regard to the means available under the scheme to alleviate the burden of compliance, the burden nonetheless remains sufficiently onerous to render the request manifestly unreasonable.
+
+57. I therefore reject the Respondents' submission that regulations 6 to 9 have no material bearing on the application of regulation 12(4)(b). Where burden alone is relied upon, the extent to which that burden could have been mitigated through the mechanisms provided by Part 2, and the extent to which those mechanisms were in fact utilised, are considerations capable of bearing upon whether the request was manifestly unreasonable.
+
+Regulation 8
+
+58. The Commissioner nevertheless submitted that regulation 8 was immaterial to the assessment under regulation 12(4)(b) because TfL had not published a schedule of charges pursuant to regulation 8(8) and could not therefore have levied a charge in response to the requests.
+
+59. I do not accept that submission.
+
+60. The Aarhus Convention, the Directive and the EIR recognise that requests for environmental information may impose burdens on public authorities. They do not, however, treat such burdens as immediate grounds for refusal. Instead, they provide mechanisms by which the burden of compliance may be mitigated whilst preserving access to environmental information. Regulation 8 is one of those mechanisms.
+
+61. Article 4(8) of the Aarhus Convention and Article 5(2) of the Directive permit public authorities to make a reasonable charge for supplying environmental information. Such charges may include costs attributable to staff time spent locating, retrieving and preparing information for disclosure. The legislative scheme therefore contemplates that at least some of the resource implications of disclosure may be addressed through reasonable charging arrangements.
+
+62. The Commissioner's submission proceeds on the basis that, because TfL had not published a schedule of charges pursuant to regulation 8(8), it could not lawfully have exercised the charging power conferred by regulation 8(1). Assuming that to be correct, it does not follow that regulation 8 falls out of account when considering whether the requests were manifestly unreasonable.
+
+63. The inability to charge was not inherent in the statutory scheme. Parliament conferred a discretion to charge. On the Commissioner's case, TfL was unable to exercise that discretion because it had not put in place the arrangements necessary to do so. In substance, TfL had chosen not to place itself in a position to rely on a statutory mechanism designed to alleviate at least part of the burden associated with responding to requests for environmental information.
+
+64. The consequence of the Commissioner's submission is that TfL may rely upon the full burden of compliance whilst disregarding a burden-mitigating mechanism which Parliament made available because TfL had chosen not to put itself in a position to exercise it. The effect is to strengthen reliance on the exception in regulation 12(4)(b) by reference to the authority's own decision not to avail itself of that mechanism.
+
+65. That submission sits uneasily with the structure and objectives of the legislative scheme. The Directive and the EIR are intended to facilitate access to environmental information. Disclosure is the general rule and refusal the exception. Accordingly, regulation 12(4)(b) must be interpreted restrictively. Where an authority relies upon the burden of compliance as the basis for engaging that exception, the evaluation is necessarily concerned with whether the burden remained sufficiently severe to justify refusal once account has been taken of the means available under the scheme to alleviate it. Regulation 8 forms part of those means. It is therefore difficult to reconcile with the statutory scheme an approach which permits a public authority to contend that a burden-mitigating mechanism is irrelevant because it chose not to put itself in a position to exercise the discretion which Parliament provided.
+
+66. Accordingly, I do not accept that regulation 8 was irrelevant to the assessment required under regulation 12(4)(b). The charging regime formed part of the statutory context within which the alleged burden fell to be evaluated. On the Commissioner's case, TfL was unable to exercise the charging discretion because it had not published the information required by regulation 8(8). That circumstance could not, consistently with the objectives of the Aarhus regime and the requirement that exceptions be interpreted restrictively, be treated as supporting reliance on regulation 12(4)(b). The point is not that TfL was obliged to charge, nor that a charge would necessarily have altered the outcome. It is that Parliament provided a mechanism capable of mitigating at least some of the burden of compliance. Where burden alone is relied upon to justify refusal, it is material that the authority had not put itself in a position to utilise that mechanism and did not explain why its use could not have reduced the burden relied upon.
+
+67. For those reasons, I conclude that where burden is relied upon as the basis for regulation 12(4)(b), the authority must consider the extent to which the mechanisms provided elsewhere in the EIR can alleviate that burden whilst preserving access to environmental information. Application to the FtT's reasoning
+
+68. The FtT did not approach the issue on that basis. Its reasoning focused on the scale of the burden said to arise from compliance with the requests. It did not consider whether, or to what extent, that burden could have been mitigated through the mechanisms provided elsewhere in the EIR whilst preserving access to environmental information.
+
+69. In particular, the FtT did not consider whether any of the information sought was already publicly available and easily accessible within the meaning of regulation 6, whether the burden could have been reduced through the charging regime contemplated by regulation 8, or whether the provision of advice and assistance under regulation 9 might have enabled the requests to be refined so as to reduce the burden of compliance whilst preserving access to environmental information.
+
+70. Where burden was the sole basis upon which regulation 12(4)(b) was said to be engaged, those considerations formed part of the statutory context within which the question of manifest unreasonableness fell to be assessed. The FtT's analysis proceeded based on the burden said to arise from the requests as made. It did not address whether that burden could be reduced through the operation of the mechanisms provided elsewhere in the EIR. In those circumstances, the FtT materially erred in law in its approach to regulation 12(4)(b).
+
+Issue 2:  The Role of Regulation 12(2) in the Regulation 12 analysis
+
+71. The parties also differed as to the proper analytical structure of regulation 12. The Appellant relied upon the three-stage approach described in Vesco v Information Commissioner [2019] UKUT 247 (AAC); [2020] PTSR 179. TfL submitted that regulation 12 establishes a two-stage scheme and that the presumption in favour of disclosure forms part of, rather than follows, the balancing exercise required by regulation 12(1)(b). The Commissioner did not advance a separate analysis of regulation 12(2) but relied principally upon the reasoning in Craven and Dransfield and submitted that Vesco did not materially assist the Appellant's case. For the reasons which follow, I broadly accept TfL's submission, although the operation of regulation 12(2) requires some further consideration.
+
+72. The starting point is the legislative scheme itself. The preamble to the Aarhus Convention proceeds on the basis that individuals are both beneficiaries of environmental rights and participants in environmental protection. Access to environmental information is recognised as a necessary precondition to the effective exercise of those rights and responsibilities. The Convention further proceeds on the basis that public access to environmental information promotes transparency, accountability, informed public scrutiny and effective participation in environmental decision-making. Significantly, it also recognises that environmental information held by public authorities is held in the public interest. Public authorities are not merely repositories of such information. Rather, they act as custodians of information held for the benefit of the public, of which each individual requester forms part.
+
+73. Those principles are reflected in the Directive and the EIR. The right of access is conferred upon any applicant without the need to demonstrate a particular interest in the information requested. Disclosure is treated as the general rule and refusal as the exception. The legislative scheme therefore proceeds on the basis that disclosure of environmental information ordinarily serves the public interest.
+
+74. It follows that disclosure of environmental information to an individual is not merely a matter of private concern between the requester and the authority. The public interest served by disclosure does not depend solely upon the number of people immediately affected by the information or upon whether the subject matter is already of wider public concern. Disclosure itself advances the objectives of transparency, accountability, scrutiny and participation which underpin the legislative scheme. Information supplied to an individual may facilitate scrutiny of environmental decision-making, enable participation in environmental matters and contribute to a wider understanding of environmental issues.
+
+75. Therefore, the public interest served by disclosure is inherent in the operation of the legislative scheme itself. The weight to be attached to that interest will vary according to the circumstances of the particular case. The fact that a request is motivated by personal, local or private concerns may affect the weight to be attributed to disclosure. It does not negate, of itself, the presumption that there is public value which the legislative scheme attaches to the disclosure of environmental information.
+
+76. Consistently with that approach, article 4 of the Directive requires the grounds of refusal to be interpreted restrictively, taking into account the public interest served by disclosure and weighing that interest against the interest served by refusal.  Regulation 12(1) permits a public authority to refuse disclosure only "[s]ubject to paragraph (2)". Paragraph (2) requires the public authority to apply a presumption in favour of disclosure. The presumption is therefore not confined to a particular stage of the regulation 12 analysis. It is a principle governing the exercise of the refusal power conferred by regulation 12.
+
+77. Regulation 12 is sequential and establishes two distinct inquiries. Under regulation 12(1)(a), the decision-maker must determine whether an exception applies. Where reliance is placed upon regulation 12(4)(b), the question is whether the request is manifestly unreasonable. Regulation 12(1)(b) proceeds on the assumption that an exception has been established and requires the decision-maker to determine whether, in all the circumstances of the case, the public interest in maintaining the exception outweighs the public interest in disclosure.  Regulation 12(1), on plain reading of the provision, does not limit regulation 12(2) to the regulation 12(1)(b) enquiry.  Properly understood regulation 12(2) applies to both inquiries, consistent with article 4 of the Directive.
+
+78. The role of regulation 12(2) is correspondingly different at each stage.
+
+79. Regulation 12(1)(a), read with regulation 12(2), requires the presumption in favour of disclosure to be applied when deciding whether an exception is engaged. As Arden LJ explained in Dransfield; Craven, whether a request is "manifestly unreasonable" calls for an objective evaluative judgement. Read in context, the question is whether there is no reasonable foundation for thinking that the information sought would be of value to the requester, to a section of the public or to the public generally. The presumption shapes that question in two ways. First, value is not measured only by the requester's own interest. It includes the public interests that the scheme attaches to disclosure: transparency, accountability, informed public scrutiny and effective participation in environmental decision-making. Secondly, because the scheme assumes that disclosure ordinarily serves those interests, the value side of the assessment is never empty. An authority relying on regulation 12(4)(b) must therefore show that the request is manifestly unreasonable against that background.
+
+80. Further, value is not confined to the interests of the requester. The Aarhus Convention, the Directive and the EIR proceed on the basis that environmental information held by public authorities is held in the public interest.  Matters affecting the life of the community, and questions about which the public has a legitimate interest in being informed, may therefore bear directly upon the objective evaluation of the value and purpose of the request, and upon the burden imposed on the public authority in meeting it. The greater the public interest served by disclosure, the more substantial the burden that may reasonably be justified. Accordingly, the presumption in favour of disclosure in regulation 12(2) may inform the assessment of whether the exception in regulation 12(4)(b) is engaged.
+
+81. Regulation 12(2) also performs an important role once an exception has been established. At that stage, the decision-maker must weigh the competing public interests and determine in all the circumstances of the case whether the exception continues to outweigh the public interest in disclosure. The statutory presumption in favour of disclosure is one of the matters informing that balance. It weighs continuously on the side of disclosure throughout the exercise and reflects the legislative choice that access to environmental information is the norm and non-disclosure the exception. Where the competing public interests are otherwise evenly balanced, the presumption points towards disclosure.
+
+82. For those reasons, I do not adopt the approach in Vesco to the extent that it could be taken to treat regulation 12(2) as a freestanding third stage of the analysis following consideration of whether an exception applies and whether maintaining it is in the public interest. The presumption is not a freestanding consideration. It reflects a fundamental feature of the legislative scheme, namely that environmental information is held by public authorities in the public interest and that disclosure is the default position. Regulation 12(2) gives statutory effect to that principle.  Properly construed, regulation 12 establishes a two-stage analytical structure. The first concerns the application of an exception. The second concerns whether, notwithstanding the engagement of that exception, the public interest requires disclosure in all the circumstances.  The presumption in favour of disclosure is a principle which informs both stages of that analysis.
+
+The FtT's conclusions on public interest
+
+83. For the reasons given under issues 3 to 5 below, I am satisfied that the FtT erred in law in its assessment of regulation 12(2). This conclusion follows from the material errors identified below regarding the FtT’s findings on regulations 12(1)(a), read with 12(4)(b), and regulation 12(1)(b).
+
+Issue 3:  What evidential foundation is required before a request may properly be refused on burden grounds?
+
+The legal framework
+
+84. Judge Wikeley's reasoning in Craven at [25] is important. The reason an extremely burdensome request may be refused under regulation 12(4)(b) is that the EIR contain no equivalent of section 12 FOIA (costs of compliance exemption). Regulation 12(4)(b) is therefore the only provision which permits a refusal on the ground of protecting public resources when a public authority is faced with a single extremely burdensome request. Under FOIA, both sections 12 and 14 perform that function, as explained in Craven.
+
+85. As held by the Upper Tribunal in Craven, the existence of the section 12 costs regime does not fetter the operation of section 14 of FOIA. Judge Wikeley rejected the submission that section 12 constituted a complete code for dealing with burdensome requests. As he observed, Parliament's choice to prescribe a detailed statutory framework for refusals under section 12 did not trespass on the broader concept of vexatiousness under section 14. Accordingly, a request may be refused under section 14 because of the burden it imposes even though section 12 contains a separate and more structured regime dealing with compliance costs.  That is the point established by Craven and upheld by the Court of Appeal.
+
+86. Craven does not, however, answer the question which arises in this appeal. The Court of Appeal decided that the costs of compliance may be taken into account under section 14(1) of FOIA and regulation 12(4)(b) of the EIR. It was not concerned with whether the evidence provided by the public authority was sufficient to establish the existence and extent of the burden relied on. That is the question here.
+
+87. Arden LJ's reasoning nevertheless bears directly on that question. At [72] she addressed the Upper Tribunal's statement that the purpose of section 14 was "to protect the resources (in the broadest sense of that word) of the authority from being squandered on disproportionate use of FOIA". She qualified that aim "as one only to be realised if the high standard set by vexatiousness is satisfied” and described this as one respect in which the public interest and the individual rights conferred by FOIA have been "carefully calibrated". As the Court concluded the two tests have, to all intents and purposes, the same meaning. The same qualification therefore applies to regulation 12(4)(b).
+
+88. It follows that a bald assertion of the burden of cost of compliance cannot justify refusal under either provision. If protecting an authority's resources is a legitimate aim only once the high standard has been met, the authority must show that it has been met. That cannot be done by assertion. It requires evidence of the burden which enables the decision-maker to judge whether the threshold is reached and, under the EIR, to weigh that burden against the benefits of disclosure. To accept a bare assertion would undo the calibration which Arden LJ identified.
+
+89. The Commissioner's guidance on regulation 12(4)(b) is relevant to this appeal in two distinct respects. First, it is guidance which the Commissioner, as regulator, publishes for public authorities to follow when dealing with requests for environmental information. It is therefore material to the Commissioner's own assessment of whether an authority has lawfully relied on the exception, and it is that assessment which is the subject of this appeal. Secondly, the guidance may assist the Tribunal in deciding what the Regulations require. That is a question which the Tribunal must determine for itself. The two respects must be kept separate.
+
+90. The first arises from the statutory framework. Regulation 16 provides for the Secretary of State to issue a Code of Practice. It also applies to the EIR the Commissioner's functions under sections 47 and 48 of FOIA: promoting good practice and issuing practice recommendations. Paragraph 7 of the foreword to the Code directs public authorities to the Commissioner's guidance. Paragraph 11 of the foreword provides that authorities are expected to follow the Code unless there are good reasons, capable of being justified to the Commissioner, for not doing so. Paragraph 12 confirms that promoting good practice includes promoting compliance with the Code.  This is recorded in the Code itself at paragraph 1. The Commissioner’s published guidance is therefore not commentary from an outside source. It is the regulator's own statement of the standards it expects public authorities to meet, and the statutory Code directs authorities to it.
+
+91. That does not give the guidance the force of law. It does mean that, when the Commissioner decides whether an authority has lawfully refused a request, the guidance it has published on that very question is a relevant consideration. Good administration requires a regulator to deal consistently with the bodies it regulates and with the public. Where the Commissioner accepts a claim of excessive burden without addressing whether the authority's evidence meets the standard the Commissioner has set, and without explaining why that standard need not be met, the decision falls short of that requirement.
+
+92. The Tribunal's role is different. Under section 58 of FOIA, as applied by regulation 18 of the EIR, the Tribunal must decide whether the decision notice is in accordance with the law and may review the findings of fact on which it was based. The Tribunal is not bound by the guidance. Whether the guidance correctly reflects the requirements of regulation 12(4)(b) is a question of law for the Tribunal. To the extent that it does, the Tribunal applies it because it gives effect to the Regulations, not because the Commissioner has published it. It is in that second respect that the substance of the guidance must be examined.
+
+93. The starting point is the purpose of the scheme as outlined at length above. That is why the threshold of manifest unreasonableness is a demanding one. It is also why the seriousness of the burden of compliance cannot be judged in isolation from the value that disclosure would serve.
+
+94. The guidance on regulation 12(4)(b) reflects that approach. It identifies the following considerations as relevant to whether the burden of compliance renders a request manifestly unreasonable: the nature of the request; the wider value of making the information public; the importance of the issue to which it relates and the extent to which disclosure would shed light on it; the size and resources of the authority; the extent to which compliance would interfere with its other functions; and the context in which the request is made. Those considerations are consistent with the scheme of the EIR.
+
+95. The guidance also recognises that the section 12 costs regime does not apply under the EIR, and that requests for environmental information may justify a greater commitment of resources than requests under FOIA. It nonetheless treats that regime as a useful reference point.  The guidance also directs the reader to the section 14 guidance, which refers to the section 12 guidance. The authorities cited in the guidance on section 12, notably Randall v Information Commissioner and Medicines and Healthcare Products Regulatory Agency (EA/2007/0004, 30 October 2007) at [12], which was cited with approval in Commissioner of Police for the Metropolis v Information Commissioner and Mackenzie [2014] UKUT 479 (AAC) at [33], establish that an authority which relies on burden as a ground of refusal must provide an estimate of the public authority’s time and cost, which is sensible, realistic and supported by cogent evidence.  A sensible and realistic estimate is one that is based on the specific circumstances of the case. As the Upper Tribunal said in Reuben Kirkham v Information Commissioner [2018] UKUT 126 (AAC) at [34]:
+
+“… the Information Commissioner and the tribunals should take a sceptical approach and require the public authority to provide persuasive evidence of how they undertook the estimate, with follow-up questions if necessary.”
+
+96. The Commissioner’s guidance does not prescribe the form that cogent evidence must take, and it is not a checklist. It indicates the kind of material that will ordinarily be relevant: the search strategy adopted; any searches or sampling exercises undertaken; the staff or departments consulted and the search terms used; how the information is held and why particular locations or record systems require examination; the volume of material potentially within scope; and the time required for each stage of compliance. Where the estimate depends on reviewing material, redacting it or considering exceptions, the authority should explain why that work is necessary and how the time attributed to it has been calculated.
+
+97. I observe that the burden of compliance depends on matters largely within the authority's own knowledge: how the information is held, the resources available to it and the work that compliance would entail. Neither the requester nor the Commissioner can test a claim of burden unless the authority discloses that material. The evidence must therefore be sufficient to enable the requester, the Commissioner, and ultimately the Tribunal, to scrutinise the claim. Only then can the decision-maker distinguish an evidenced assessment from an unsupported assertion, and decide whether the burden is real, substantial and serious enough to meet the threshold.
+
+98. The Commissioner submits that, because the EIR contain no equivalent to section 12 of FOIA, neither the Commissioner's guidance on sections 12 and 14 nor the associated case law has any direct bearing on regulation 12(4)(b). I accept that the schemes differ and that section 12 has no application under the EIR. As Craven establishes, its limits do not constrain regulation 12(4)(b). But that is not the question in this appeal. The question is what evidence an authority must provide when it refuses a request for environmental information solely on grounds of burden. On that question, the reasoning of the section 12 authorities remains instructive. Their relevance lies not in any statutory limit but in identifying what is needed for a claim of burden to be properly tested. The Commissioner's own guidance on regulation 12(4)(b) proceeds on the same basis.
+
+99. Nor does the absence of a costs ceiling point to a less demanding evidential standard. As Arden LJ observed in Dransfield, the protection of public resources must be understood within a legislative scheme which balances rights of access against the demands placed on public authorities. Under the EIR, that balance is struck within a framework in which disclosure serves the public interests identified above. Where no prescribed threshold exists, whether a burden is manifestly unreasonable is an evaluative judgement rather than an arithmetical one. That judgement can only be as sound as the evidence on which it rests. Without cogent evidence, neither the Commissioner nor the Tribunal can properly decide whether the burden is sufficient to justify withholding information that would otherwise serve those interests.
+
+The FtT's treatment of TfL's evidence
+
+100. TfL's evidence on burden was contained principally in its response to the Commissioner's investigation. TfL explained that the request comprised 178 questions and stated:
+
+"We have also published a vast amount of information on this matter, through the publication of FOI/EIR responses and a wide range of documentation including reports, consultation materials, studies and guidance.  Some of the information would likely be answered by this published material had the requester taken the time to consume any of it."
+
+101. TfL continued:
+
+"Taking this context into account, we consider the 178 individual questions submitted by Mr Davies to be excessive, disproportionate and an unjustified level of burden on small, specialised teams within TfL.
+
+By way of an example, if we applied a conservative estimate of 10 minutes to address each point submitted in both of Mr Davies requests, this would equate to nearly 30 hours of staff time and resource.  Again, this is based on a very conservative estimate, but we believe that many of Mr Davies questions will take much longer as we would need to establish for each question if the information/data is held by TfL, where it is held in the organisation and by whom even before we could begin the process of identifying the data, extracting, collating and verifying before any disclosure could be made.  The information requested, whilst focused on the ULEZ scheme, is information that will be held across multiple areas of the organisation as it covers consultation matters, scrappage scheme, policy implementation, charging and enforcement, air quality, justifications for the introduction of the scheme and more, all of which is held across different specialist functions of the organisation.
+
+This would in turn impose a significant and unjustified burden on staff resource at short notice, diverting specialist individuals away from their core roles within the organisation of maintaining a busy network.  We believe that to respond to this volume of questions is not a justifiable use of staff resources in the current financial climate as well as the burden of immediately diverting the limited staff resource we currently have away from their core roles which will impact on vital operational work that these colleagues undertake."
+
+102. The Tribunal accepted that evidence. It concluded that:
+
+"TfL provided a convincing explanation of the difficulty of identifying where the information (if held) would be, the disruption of involving specialists in different areas of the organisation and the impact it would cause."
+
+103. It further held that:
+
+"TfL's conservative estimate of the costs was properly characterised by the Commissioner as very conservative."
+
+104. In my judgement, the Tribunal's reasoning discloses a material error of law, and the error is two-fold. First, the Tribunal accepted TfL's estimate without the evidence needed to scrutinise it. Secondly, it relied on the Appellant's failure to rebut that estimate, which in substance placed on him a burden that belonged to TfL.
+
+Error of law: acceptance of an unsubstantiated estimate
+
+105. The Tribunal accepted TfL's estimate as a sufficient basis for concluding that the requests imposed a manifestly unreasonable burden. In substance, however, the estimate was no more than a broad assertion that ten minutes per question was a conservative assessment, together with a general description of the work said to be involved. There was no evidence of how the estimate had been calculated or tested.
+
+106. Nor was there evidence on many of the matters which the Commissioner's guidance identifies as relevant to establishing the extent of a burden. There was no evidence of TfL's record-management systems or of how the relevant information was held. There was no evidence of any search strategy, of whether any searches had in fact been undertaken, or of whether the estimate was informed by sampling. There was no evidence of which departments or staff had been consulted, of the volume of material potentially within scope, or of how many staff the work would require. There was no evidence of how the figure of ten minutes per question had been derived. Nor was there evidence of whether groups of questions could be answered together, or whether responsive information had already been identified or assembled, for example in connection with the consultation. Finally, there was no evidence before either the Commissioner or the Tribunal of TfL's size and resources, and no cogent evidence of the extent to which compliance would interfere with its other functions.
+
+107. Those omissions were of particular significance in this case. The Appellant's position was that a number of the questions were directed to factual claims made publicly by the Mayor in support of the ULEZ expansion. To the extent that those claims were presented as publicly made statements of fact by a public figure, it was material to consider whether they would likely have been underpinned by evidential support, that was potentially relevant to where responsive information might be found. It was also relevant to whether such material had already been assembled for policy development, consultation, litigation or public communications. TfL’s assertion of burden did not address this.
+
+108. TfL submitted that the burden was apparent from the scale and content of the requests, and that the Tribunal could assess it by reading them. I do not accept that submission. Regulation 12(4)(b) is concerned with the burden on the particular authority. In the absence of any prescribed costs threshold, that assessment depends on evidence of how the authority holds and manages its information, the systems that must be searched, the staff who must be involved and the resources the work requires. A request which would impose a manifestly unreasonable burden on one authority may be readily manageable for another. The scale and content of a request may inform the assessment. They cannot, without more, establish either the extent of the burden or whether it meets the threshold of manifest unreasonableness.
+
+109. As Judge Jacobs observed in Kirkham, the Commissioner and the Tribunal should approach estimates with scepticism and require persuasive evidence of how they have been reached. The question was not whether TfL's estimate might ultimately prove correct. It was whether there was cogent evidence sufficient to enable the estimate, and the assumptions underlying it, to be scrutinised and evaluated in the light of TfL's resources.
+
+The Tribunal did not address that question. It described the estimate as "very conservative" without examining the evidential basis for that description.
+
+Error of law: reversal of the burden
+
+110. The Tribunal then attached weight to the fact that the Appellant "did not give any evidence to indicate that the Commissioner was wrong to conclude that answering the requests would cause a significant burden". That approach mistook the question. The question was not whether the Appellant had shown the estimate to be excessive. It was whether TfL had adduced evidence sufficient to establish that compliance would impose a burden of such extent and gravity as to make the requests manifestly unreasonable.
+
+111. The error is the more serious because the material needed to evaluate the estimate lay solely within TfL's possession and control. The Appellant could not investigate TfL's record-management systems, staffing arrangements, departmental responsibilities, search capabilities or information architecture. Nor could he investigate the steps said to be needed to identify, retrieve and collate the information requested. Those were matters for TfL to explain and substantiate. Against that context, his inability to challenge the estimate could not properly be held against him.
+
+112. The Aarhus Convention and the Directive proceed on the basis that access to environmental information promotes public participation, accountability and informed scrutiny of public authorities. If an authority may establish that exception by an estimate incapable of meaningful scrutiny, and the requester's failure to rebut the estimate is then treated as confirming it, the estimate is in substance accepted unless the requester proves it wrong. That inverts the structure of the Regulations, under which it is for the authority to justify refusal. It cannot be reconciled with the presumption in favour of disclosure in regulation 12(2), or with the objectives which the EIR are intended to secure.
+
+Materiality
+
+113. Both errors were material. Without evidence of TfL's resources, how the information was held and the process by which the estimate was reached, the Tribunal had no adequate basis for concluding that the burden was of sufficient extent and weight to meet the demanding threshold of manifest unreasonableness. By relying on the Appellant's failure to rebut the estimate, the Tribunal treated that gap in the evidence as a point against the requester when it should have counted against the authority.
+
+Issue 4:  What significance can be attached to prior publication, consultation and other publicly available material?
+
+The FtT’s reasoning
+
+114. Arden LJ held in Dransfield; Craven that vexatiousness and manifestly unreasonable primarily involve making a request which has no reasonable foundation. The Tribunal's assessment that while the ULEZ expansion was a matter of significant public interest, the likely benefit of disclosure of the information concerning it was "very slight".  This conclusion proceeded on three related bases.
+
+115. First, the Tribunal found that information sought by the requests had already been published or directly signposted by TfL. It found that the Appellant had shown a reluctance to engage with that material, and that he was under a "concomitant obligation" to make use of it.
+
+116. Secondly, the Tribunal considered that the value of the requests, and the public interest in disclosure, were diminished by the volume of information already available about the ULEZ expansion more generally. It endorsed the Commissioner's reliance, at [34]-[37] and [39], on the following matters:
+
+• the High Court's judgment in R (Hillingdon) v Mayor of London;
+
+• the public consultation undertaken by TfL;
+
+• information disclosed in response to other requests;
+
+• research already in the public domain;
+
+• information expected to be published in future.
+
+117. Thirdly, the Tribunal attached weight to the nature of the requests. It observed that some questions, which were drawn from a website associated with opposition to the expansion, were rhetorical or argumentative in tone. Others appeared to express annoyance rather than seek information.  The Tribunal also referred to what it regarded as irritation, suspicion and aggression towards the Mayor, the mocking of TfL staff, and allegations of bad faith. Taken together, those features led it to conclude that the requests were directed less towards increasing public understanding and more towards supporting opposition to the expansion.  The Tribunal concluded that any resulting compilation of information was unlikely to be widely consulted or to make a significant contribution to public understanding.
+
+Error of law: information said to be already publicly available
+
+118. TfL first referred to the requests being answered by published material in its correspondence with the Commissioner during the investigation. That assertion was qualified and formed no part of its reasons for refusing the requests, or for maintaining the refusal on internal review (see [98]-[99] above).
+
+119. Before this Tribunal, the Commissioner submitted that the FtT did not err in attaching weight, when assessing the value of the requests, to the fact that TfL had signposted the Appellant to publicly available material which might contain some of the information sought or go some way towards answering the requests.  The submission proceeded, in part, on the basis that regulation 6(1)(b) relieved TfL of any obligation to provide information that was already publicly available and easily accessible to the Appellant in another form or format.
+
+120. This provision is derived from article 3(4)(a) of the Directive, which expressly refers to the article 7 duty to disseminate and provides that where an applicant requests environmental information in a specific form or format, the authority shall make it so available unless:
+
+"(a) it is already publicly available in another form or format, in particular under Article 7, which is easily accessible by applicants; or (b) it is reasonable for the public authority to make it available in another form or format, in which case reasons shall be given for making it available in that form or format."
+
+121. Article 3(4)(a) is implemented by regulation 6(1)(b), and article 3(4)(b) by regulation 6(1)(a).
+
+122. The Directive specifically addresses circumstances in which requested information is already publicly available. Article 3(4)(a), reflected domestically in regulation 6, does not relieve a public authority of the duty to make environmental information available on request. Rather, it relieves the authority of the obligation to provide the information in the particular form or format requested where the information is already publicly available in another form or format and is easily accessible to the applicant.
+
+123. Article 3(4)(a) therefore demonstrates that the Directive specifically addresses overlap between information sought on request and information already available to the public. Where such overlap exists, the consequence is narrowly defined. It concerns only the form or format in which the information must be provided and arises only where the information sought is itself publicly available and easily accessible.
+
+124. Regulation 6 mirrors the conditions for relying on overlap. The information must be "already" publicly available, meaning it has been made available to the public and that information is “easily accessible” to the requester.  Whether that is so is a binary, fact-sensitive question. The provision applies to the information requested. Material that is merely relevant to the subject of a request does not engage it. An authority that does not provide information in the form requested must give its reasons within 20 working days and tell the applicant about the right to reconsideration and appeal (regulation 6(2)). The EIR therefore require overlap to be identified, reasoned and open to challenge.
+
+125. The difficulty for the Commissioner is that this was not TfL's position as put to the Commissioner. TfL did not contend that the requested information was already publicly available and easily accessible to the Appellant in another form or format. Nor did it identify any request, or any part of a request, for which that was said to be so. At its highest, TfL's position was that it had published a "vast amount of information" concerning the ULEZ expansion and that some of the Appellant's questions would likely be answered by material in the public domain if he engaged with it. Its language was expressly qualified. It stated that "some of the information would likely be answered" and that published material would "go some way" towards addressing some requests. Although hyperlinks were provided, neither the decision notice, the evidence nor the FtT's reasons identify any examination of that material or any assessment of whether it in fact contained the information requested.
+
+126. The possibility that published material might contain some of the information sought, or might assist in answering some of the requests, was not sufficient. The FtT attached material weight to the possibility of overlap between the requested information and information already in the public domain without identifying the extent of that overlap by reference to the evidence. The FtT did not identify what information sought by the Appellant was said to be publicly available, whether it was easily accessible to him, or which requests, or parts of requests, were affected. Nevertheless, those matters formed part of the FtT's assessment of the value of the requests and the public interest in disclosure. In those circumstances, there was no sufficient evidential basis, and inadequate reasons were given, for concluding that the existence of published material materially reduced the value of the requested information to the Appellant.
+
+127. That conclusion is also difficult to reconcile with TfL's own statement on burden, which the FtT accepted. TfL's case was that substantial work would be required merely to establish whether relevant information was held and, if so, where and by whom. Only then could any process of identification, extraction, collation and verification begin. The information was said to be dispersed across multiple specialist functions. On that case, TfL could not readily identify the information responsive to the requests. It is therefore unclear on what basis it could also be concluded that the same information requested had already been published and was easily accessible to the Appellant. The FtT did not address that tension in the evidence.
+
+128. The Appellant's evidence reinforced the need for a more careful analysis. He explained in oral evidence that he had consulted TfL's published material but considered that it largely contained conclusions or assertions rather than the underlying data and information on which those conclusions were based. He further explained that, where TfL asserted that information was already available, neither he nor TfL had identified where the specific information requested was said to be published. When taken to the material relied upon by TfL, he explained why he considered that it did not answer the requests he had made. Whether those views were ultimately correct is not the point. The point is that they highlighted the need for an evidential assessment of the alleged overlap. No such assessment was undertaken.
+
+129. In those circumstances, the FtT failed to explain why the Appellant's alleged failure to search through a "vast amount of information" reduced the value of the requests. Further, save where regulation 6 applies, the EIR impose no obligation on an applicant to locate for himself information which an authority considers may already be available elsewhere. More fundamentally, there was no adequate evidential basis for concluding that the information requested was already available in a form which materially reduced the value of the requests or the public interest in disclosure.
+
+130. That error was material. A number of the requests sought the evidential basis for public statements made by the Mayor and TfL concerning the ULEZ expansion. While published reports, consultation documents and other public-facing material may have contained the conclusions reached, the requests sought the underlying information said to support them. Whether that underlying information was already publicly available, and if so to what extent, was therefore central to the FtT's assessment of the value of the requests. The FtT identified no sufficient evidential basis for its conclusion on that issue. Its reasoning was accordingly flawed and its assessment under regulation 12(4)(b) was materially affected by that error.
+
+Error of law: wider publication and public consultation
+
+131. The Tribunal's reliance on the volume of information already available about the ULEZ expansion gives rise to a distinct difficulty. In substance, its reasoning was that TfL's extensive publication concerning the scheme, the public consultation process and the existence of substantial public debate reduced the value of the present requests and the public interest in disclosure.
+
+132. That approach does not adequately reflect the structure of the legislative scheme. The Directive pursues two related objectives. The first is to guarantee a right of access to environmental information held by public authorities. The second is to ensure that environmental information is progressively disseminated to the public. Those objectives are complementary rather than alternative. The fact that information has been published by a public authority does not, without more, answer the separate question whether further information requested by an applicant would contribute to public understanding, scrutiny or accountability.
+
+133. The consultation process illustrates the point. A consultation is an exercise directed towards participation in decision-making. The authority determines the proposal under consideration, the information to be provided, the evidence to be presented, the questions to be asked and the way responses are analysed and reported. By contrast, a request under the EIR reverses that position. It allows the applicant to determine the subject of inquiry and to seek information which the authority has not chosen to publish, has not considered relevant, or has elected to present only in summary form. The value of the right of access lies, in part, in that independence from the authority's own presentation of the issue.
+
+134. It follows that the existence of a consultation process does not, without more, diminish the value of a request seeking to understand, examine or test the material lying behind it. Consultation documents typically present conclusions, assessments, modelling, forecasts and other evaluative judgments. Members of the public may legitimately wish to examine the data, assumptions, analysis or methodology upon which those conclusions were based. They may also wish to examine information concerning the conduct and outcome of the consultation itself. Publication of conclusions may therefore increase rather than diminish the value of obtaining underlying information capable of testing them.
+
+135. The significance of Hillingdon is similarly limited. The conclusion that the consultation process was lawful established that consultees were provided with sufficient information to enable intelligent consideration and response. It did not establish that all information relevant to understanding, scrutinising or testing the ULEZ expansion had been disclosed, nor that the material underlying the consultation documents had itself entered the public domain.
+
+136. The relevant question for the purposes of regulation 12(4)(b) was therefore not the volume of material already published, but what contribution the information sought by the requests could make to public understanding, scrutiny or debate. That required an examination of the information sought and its relationship to the material already available. It required consideration of whether the requests sought information underlying published conclusions, information concerning the conduct or outcome of the consultation process, or information capable of testing claims, assumptions, modelling or forecasts advanced by TfL and the Mayor.
+
+137. The Tribunal undertook no such analysis. It did not identify what the requested information would enable members of the public to examine, verify, understand or test. Nor did it consider whether the requests sought information going behind, beyond or after the consultation exercise. Instead, it moved from the existence of publication, consultation and public debate to the conclusion that the value of disclosure was slight.
+
+138. That omission was material. Several of the requests sought what the Appellant described as the evidential basis for public statements made by the Mayor and TfL in support of the expansion. Whether that information was already publicly available, whether it extended beyond the material contained in consultation documents and published reports, and whether it could contribute to public scrutiny of the scheme were central questions in assessing value. The Tribunal did not address them.
+
+139. The same difficulty arises in relation to previous disclosures and research said to exist in the public domain. The Tribunal had no evidence of their content, scope or extent. In the absence of such evidence, it was not open to conclude that they materially reduced either the value of the information sought or the public interest in disclosure.
+
+140. In those circumstances, the Tribunal's reasoning treated publication, consultation and public debate as substantially answering the question of value. They were not determinative of that question. At most, they formed part of the context in which the value of the requested information itself fell to be assessed. By failing to analyse that information and its relationship to the material already available, the Tribunal materially erred in its assessment of the value of the requests and the public interest in disclosure.
+
+Issue 5: Was the FtT entitled to rely upon adverse findings concerning motive and purpose which had not been advanced at the appeal by the parties?
+
+The FtT's reasoning concerning the nature of the requests
+
+141. The Tribunal's third basis for discounting the value of the requests was their nature. It found that some of the questions were rhetorical, argumentative or expressions of annoyance rather than requests for information. Taken with the tone of the Appellant's correspondence, it concluded that the requests were directed less to increasing public understanding than to supporting opposition to the ULEZ expansion. That reasoning combines two distinct matters: the framing of particular questions, and the requester's tone and motive. They raise different considerations and are addressed separately.
+
+Regulation 9 and the obligation to provide advice and assistance
+
+142. Where some questions in a request do not seek recorded information, or are framed in argumentative terms, that does not of itself deprive the request as a whole of value. The authority's task is to identify the parts of the request which do seek environmental information and to deal with them.
+
+143. The Directive does not leave applicants to frame their requests unaided. Where a request is formulated in too general a manner, article 3(3) requires the authority to ask the applicant to specify it "and [to] assist the applicant in doing so". More generally, article 3(5)(a) requires that "officials are required to support the public in seeking access to information". The same article requires authorities to provide "information, guidance and advice" so that the public can exercise its rights. Regulation 9 gives effect to those obligations. It requires advice and assistance so far as it would be reasonable to expect the authority to provide it (regulation 9(1)). Where a request is formulated in too general a manner, it requires the authority to ask for particulars and to assist the applicant in providing them (regulation 9(2)). Conformity with the Code of Practice is treated as compliance with regulation 9(1) (regulation 9(3)). Paragraph 20 of the Code explains that, where a request involves a very large volume of information, the authority should consider indicating what information could be provided within the applicant's cost ceiling.
+
+144. TfL did not take that step. Its refusal said only that it would reconsider the requests if the Appellant narrowed their scope. It did not identify which questions it regarded as falling outside the right of access, or which it considered could be answered from published material. Nor did it say which could be answered without disproportionate burden, or how the requests might be refined to make compliance manageable. That was not support in seeking access in any meaningful sense. The Appellant was left to guess how to narrow requests which, on TfL's own case, concerned information so dispersed across the organisation that TfL itself could not readily identify where it was held.
+
+145. The Tribunal did not take that failure into account. It treated the framing of some questions as diminishing the value of the requests as a whole. It then concluded that the requests were manifestly unreasonable, without asking whether the difficulties it identified could have been resolved had TfL provided the assistance which the scheme requires. That approach runs against the grain of the Directive. The scheme places on the authority, not the applicant, the obligation to support access and to help shape a request into one which can be answered. Treating defects which that assistance was designed to cure as reducing the value of the requests penalises the Appellant for TfL's omission. As my analysis above explains, advice and assistance is one of the mechanisms by which the scheme expects the burden of a request to be alleviated. Without considering whether a request refined with proper assistance would continue to have imposed a manifestly unreasonable burden, the Tribunal could not properly conclude that the exception was engaged.
+
+Tone, motive and the duty to act fairly
+
+146. The Tribunal's reliance on the Appellant's tone and motive must be seen against the way the case had been put. TfL's refusal and internal review relied solely on the resources required to respond to the requests. After those decisions, the Appellant asked TfL directly whether either suggested that his motive diminished the value of his requests. TfL confirmed that it did not. The suggestion that his purpose was to disrupt TfL's activities first arose after the refusal, in TfL's letter to the Commissioner during the investigation. The Commissioner rejected it in the decision notice.
+
+147. Neither TfL nor the Commissioner was represented at the hearing. The Tribunal told the Appellant that it had to decide for itself whether the requests were manifestly unreasonable. As the Respondents accept in their further written submissions, the FtT did not, however, raise with the Appellant the possibility that his tone suggested a level of irritation, suspicion and aggression towards the Mayor, of mocking of TfL staff and accusations of bad faith, which lent support to the conclusion that his requests were manifestly unreasonable. Nor did it put to him the proposition on which it ultimately relied: that he was more concerned with supporting a campaign of opposition to the ULEZ expansion than with obtaining information that would increase public understanding.
+
+148. The Tribunal's jurisdiction is inquisitorial. It is not confined to the points taken by the parties, and an exception may be relied on for the first time in proceedings before it: DEFRA v Information Commissioner (Birkett) [2011] EWCA Civ 1606. That jurisdiction must, however, be exercised fairly. Rule 2(2)(c) of the Tribunal Procedure (First-tier Tribunal) (General Regulatory Chamber) Rules 2009 requires the Tribunal to deal with cases fairly and justly, including by ensuring, so far as practicable, that parties are able to participate fully in the proceedings. The common law requires the same.
+
+149. Those requirements are reinforced by the structure of the legislative scheme itself. Article 6 of Directive 2003/4/EC requires an applicant whose request has been refused to have access to administrative and judicial consideration of the acts or omissions of the public authority. Regulation 14(3) correspondingly requires a refusal notice to identify both the exception relied upon and the matters taken into account in reaching the decision. Those provisions are directed towards ensuring that an applicant can understand and challenge the basis upon which access to environmental information has been refused. A right of appeal is of little practical value unless the applicant knows the substance of the case he is required to answer. The same principle applies, with at least equal force, where a tribunal proposes to uphold a refusal on a basis not advanced by the Commissioner. Fairness requires that the point be identified and that the applicant be given a proper opportunity to address it.
+
+150. That requirement was of particular importance in the present case. The issue before the FtT was not simply whether the requests were manifestly unreasonable, but whether they were manifestly unreasonable for the reasons advanced by TfL and upheld by the Commissioner. Where the FtT proposed to rely upon matters which neither formed part of the refusal, nor were accepted by the Commissioner, nor were pursued before it by any party, fairness required that those matters be identified and put to the Appellant before adverse findings were made.
+
+151. First, TfL had expressly disclaimed reliance on motive in the internal review decision when directly asked, stating in that context that the refusal did “not reflect a conclusion that it has been your intention to deliberately place an undue burden on our resources”.
+
+152. Secondly, TfL subsequently informed the Commissioner that:
+
+“[h]owever we maintain that this request lacks serious purpose or value simply by virtue of its extreme length which appears designed only to cause significant distraction to our resources rather than a genuine pursuit of information”.
+
+153. Notably, TfL did not contend that the Appellant's irritation, suspicion and aggression towards the Mayor, his mocking of TfL staff, or his accusations of bad faith supported the conclusion that the requests were manifestly unreasonable. Nor did it contend that he was more concerned with supporting opposition to the ULEZ expansion than with obtaining information capable of increasing public understanding.
+
+154. Thirdly, the Commissioner considered and rejected TfL's contention that the Appellant intended to cause a significant distraction to TfL's resources.
+
+155. Fourthly, TfL was not a party to the appeal before the FtT and the Commissioner was not represented at the hearing. The issue of motive was therefore not advanced by either Respondent in the proceedings before the Tribunal.
+
+156. Drawing those matters together, the Appellant was entitled to prepare and present his appeal by reference to the case advanced against him. TfL initially disclaimed reliance on motive. When it later relied upon motive, it did so only in connection with the length of the requests. The Commissioner rejected that argument, and neither Respondent pursued it before the FtT. Motive was therefore not an issue in the appeal as presented to the Tribunal.
+
+157. The FtT was nevertheless entitled, in the exercise of its inquisitorial function, to consider of its own motion whether the Appellant's conduct bore upon the value of the requests and the question of manifest unreasonableness. That function, however, carried a corresponding obligation. Before relying upon a point not pursued by the parties, the FtT was required to identify it and give the Appellant a fair opportunity to respond. In the present case, that required the FtT to put to him two matters: first, that his irritation, suspicion and aggression towards the Mayor, his mocking of TfL staff and his accusations of bad faith might support the conclusion that the requests were manifestly unreasonable; and secondly, the basis upon which it considered that he was more concerned to support opposition to the ULEZ expansion than to obtain information capable of increasing public understanding. The Appellant was present at the hearing, and those matters could readily have been raised with him. They were not.
+
+158. Since those matters formed a material part of the FtT's assessment of the value and purpose of the requests, it could not fairly rely upon them without first giving the Appellant an opportunity to address them. The FtT's reliance upon those findings was therefore procedurally unfair and constituted a material error of law.
+
+Conclusion on Issue 5
+
+159. The FtT was entitled, consistently with its inquisitorial function, to consider points not advanced by the parties. However, before relying upon adverse findings concerning the Appellant's motive and purpose, fairness required that those matters be identified and put to him. Since that did not occur, the FtT's reliance upon those findings was procedurally unfair and constituted a material error of law.
+
+Approved for issue
+
+Judge Michelle Brewer 1 December 2026
