@@ -490,7 +490,9 @@ pub(crate) fn attach_one_tail(
     }
     let parens_end = parens_arena.len();
     for part in parens_arena[parens_start as usize..parens_end].iter().rev() {
-        if part.span.end as usize != end_byte || part.kind != ParK::Explanatory || !crate::text::is_explanation(part.content.slice(scan.text)) { break; }
+        let ptxt = part.content.slice(scan.text);
+        let is_quoted_expl = ptxt.trim_start().starts_with(['"', '\'', '\u{2018}', '\u{201c}']);
+        if part.span.end as usize != end_byte || part.kind != ParK::Explanatory || (!is_quoted_expl && !crate::text::is_explanation(ptxt)) { break; }
         end_byte = cite.span.end as usize + scan.text[cite.span.end as usize..part.span.start as usize].trim_end_matches(|c: char| c.is_whitespace() || c == ',').len();
     }
     cite.full_span.end = end_byte as u32; cite.pins_start = pins_start;

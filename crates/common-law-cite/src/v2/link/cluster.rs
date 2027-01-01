@@ -1020,11 +1020,13 @@ fn union_key_neutral_code(v: ClusterView<'_>, i: usize, ks: &str, cs: &mut Clust
             };
             dec_id(prev as usize).zip(dec_id(i)).is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
         };
-        let journal_style_conflict = meta[i].authority == Authority::Journal && {
-            let s1 = cites[prev as usize].style.or(meta[prev as usize].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
-            let s2 = cites[i].style.or(meta[i].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
-            s1.zip(s2).is_some_and(|(a, b)| a.len() >= 8 && b.len() >= 8 && !fold_eq(a, b) && !shared_content_words_ge2(a, b))
-        };
+        let journal_style_conflict = (meta[i].authority == Authority::Journal
+            || (meta[i].authority == Authority::Case && matches!(cites[i].kind, CiteKind::Case(CaseCite::Reporter { year: Some(yr), page, .. }) if start_page(page.slice(text)) == yr.slice(text))))
+            && {
+                let s1 = cites[prev as usize].style.or(meta[prev as usize].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
+                let s2 = cites[i].style.or(meta[i].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
+                s1.zip(s2).is_some_and(|(a, b)| a.len() >= 8 && b.len() >= 8 && !fold_eq(a, b) && !shared_content_words_ge2(a, b))
+            };
         if !swapped_cap && !omnibus_un && !journal_style_conflict && !arb_stage_conflict(text, &cites[prev as usize], &meta[prev as usize], &cites[i], &meta[i]) { cs.union(prev, i as u32); }
     }
     if let Some([yr_s, ct_id, num_s]) = (meta[i].format == Some(Format::Neutral)).then(|| split_key::<3>(ks, "4:neutral:")).flatten().filter(|[_, c, _]| !c.starts_with("ccj")) {
@@ -1166,7 +1168,7 @@ fn union_case_rep_dockets(v: ClusterView<'_>, i: usize, fold_arena: &mut FoldAre
     let (text, cites, meta) = (v.text, v.cites, v.meta);
     if let CiteKind::Case(CaseCite::Reporter { year, volume, reporter, page, bracketed, .. }) = cites[i].kind {
         let pg_s = page.slice(text);
-        if pg_s.bytes().all(|b| matches!(b, b'_' | b'-')) { return; }
+        if pg_s.bytes().all(|b| matches!(b, b'_' | b'-')) || year.is_some_and(|y| start_page(pg_s) == y.slice(text)) { return; }
         let (rh, vh, ph) = (fold_word_hash(reporter.slice(text)), volume.or(year).map_or(0, |v| fold_word_hash(v.slice(text))), fold_word_hash(pg_s));
         if let Some(prev) = map_or_insert(&mut cs.rep_tuple_to_cite, rh.wrapping_mul(MIX_A) ^ vh.wrapping_mul(MIX_B) ^ ph, i as u32) {
             let yr_ok = meta[prev as usize].year_num.zip(meta[i].year_num).is_none_or(|(y1, y2)| if volume.is_some() { y1.abs_diff(y2) <= 1 } else { y1 == y2 });
