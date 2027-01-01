@@ -15,20 +15,28 @@ use crate::v2::parse::{may_match_cs_surface, parse_year_i32, JurMask, ParseOutpu
 use crate::v2::vocab::{is_month, sflags, vocab};
 use crate::Options;
 
-const ALL_SERIES_PREFIXES: &[&str] = &[
+const PH_UNIQ_PREFIXES: &[&str] = &[
     "republic act", "republic acts", "commonwealth act", "commonwealth acts", "presidential decree", "presidential decrees", "batas pambansa", "batasang pambansa", "rep. act", "rep act",
+];
+const EXEC_SERIES_PREFIXES: &[&str] = &[
     "executive order", "executive orders", "exec. order", "administrative order", "administrative orders", "department order", "department orders", "memorandum circular", "memorandum circulars",
     "bsp circular", "public act", "public acts", "private act", "private acts", "local act", "local acts", "central bank circular", "dole labor advisory",
-    "general order", "general orders", "standing order", "standing orders", "board resolution", "board resolutions", "ilo recommendation",
 ];
-const PH_UNIQ_PREFIXES: &[&str] = ALL_SERIES_PREFIXES.split_at(10).0;
-const ALL_NUM_NOUNS: &[&str] = &[
-    "circular", "resolutions", "res", "memorandum", "advisory", "notification", "notice", "direction", "resolution", "recommendation", "decision", "edict",
+const ORDER_BOARD_PREFIXES: &[&str] = &[
+    "general order", "general orders", "standing order", "standing orders", "board resolution", "board resolutions",
+];
+#[inline] fn is_ph_series_prefix(pfx: &str) -> bool { matches_ascii_ci(pfx, PH_UNIQ_PREFIXES) || matches_ascii_ci(pfx, EXEC_SERIES_PREFIXES) }
+#[inline] fn is_dated_series_prefix(pfx: &str) -> bool { is_ph_series_prefix(pfx) || matches_ascii_ci(pfx, ORDER_BOARD_PREFIXES) }
+#[inline] fn is_any_series_prefix(pfx: &str) -> bool { is_dated_series_prefix(pfx) || pfx.eq_ignore_ascii_case("ilo recommendation") }
+
+const EXTRA_NUM_NOUNS: &[&str] = &[
+    "circular", "resolutions", "res", "memorandum", "advisory", "notification", "notice", "direction", "resolution", "recommendation", "decision",
+];
+const CORE_ENACT_NOUNS: &[&str] = &[
     "act", "acts", "order", "decree", "law", "laws", "proclamation", "ordinance", "regulation", "regulations", "enactment", "protocol",
-    "directive", "rule", "rules", "convention", "covenant", "treaty",
 ];
-const EXTRA_NUM_NOUNS: &[&str] = ALL_NUM_NOUNS.split_at(11).0;
-const LEG_NUM_NOUNS: &[&str] = ALL_NUM_NOUNS.split_at(24).0;
+const EXTRA_ENACT_NOUNS: &[&str] = &["directive", "rule", "rules", "convention", "covenant", "treaty"];
+#[inline] fn is_leg_num_noun(w: &str) -> bool { matches_ascii_ci(w, EXTRA_NUM_NOUNS) || w.eq_ignore_ascii_case("edict") || matches_ascii_ci(w, CORE_ENACT_NOUNS) }
 const PROCLAM_EDICT: &[&str] = &["proclamation", "decree", "edict"];
 const JUR_FALLBACK: &[&str] = &["Scotland", "Wales", "Northern Ireland", "Ireland", "England", "UK", "Cth", "NZ", "SA", "WA", "NSW", "Vic", "Qld", "Tas", "ACT", "NT", "Can", "Alta", "Sask", "Man", "Ont", "BC", "Que", "NS", "NB", "Nfld", "PEI", "New Zealand", "Australia", "Canada", "Singapore", "Malaysia", "India", "Hong Kong", "South Africa", "United Kingdom", "Imp", "Austl", "Aust", "PNG", "Fiji"];
 const SERIES_KW: &[&str] = &["series", "s"];
@@ -47,6 +55,7 @@ const COUNTRY_POSSESSIVES: &[&str] = &[
 const WALK_STOP_NOUNS: &[&str] = &[
     "Section", "Sections", "Article", "Part", "Division", "Div", "Pt", "Schedule", "Sched", "Rule", "Clause", "Item", "Paragraph", "Para", "Paras", "Order", "Regulation", "Chapter", "Matter", "Academy", "School", "Faculty", "University", "Institute", "Tribunal",
     "Conference", "Study", "Union", "Community", "Journal", "Review", "College", "Center", "Centre", "Society", "Association", "Foundation", "Department", "Ministry", "Committee", "Claimant", "Defendant", "Appellant", "Respondent", "Petitioner", "Applicant",
+    "Analysis", "Critique", "Overview", "Appraisal", "Evaluation", "Impact", "Role", "Effect", "Effects", "Scope", "Comparison", "Introduction", "History", "Evolution", "Examination", "Discussion",
 ];
 const GENERIC_YEARLESS_TITLES: &[&str] = &[
     "The Act", "This Act", "That Act", "An Act", "Said Act", "Such Act", "New Act", "Old Act", "Public Act", "Private Act", "Local Act", "Federal Act", "State Act", "Foreign Act", "Criminal Act", "Unlawful Act", "Wrongful Act", "Illegal Act", "Prior Act", "Original Act",
@@ -76,7 +85,7 @@ pub(crate) fn leg_authority(noun: &str) -> Authority {
     else if matches_ascii_ci(noun, &["bill"]) { Authority::Bill } else { Authority::Statute }
 }
 
-#[inline(always)] fn is_enact_noun(w: &str) -> bool { !w.eq_ignore_ascii_case("edict") && matches_ascii_ci(w, ALL_NUM_NOUNS.split_at(8).1) }
+#[inline(always)] fn is_enact_noun(w: &str) -> bool { matches_ascii_ci(w, &["resolution", "recommendation", "decision"]) || matches_ascii_ci(w, CORE_ENACT_NOUNS) || matches_ascii_ci(w, EXTRA_ENACT_NOUNS) }
 #[inline(always)] fn is_us_code_ser(s: &str, with_cfr: bool) -> bool { s.contains("U.S.C") || matches_ascii_ci(s, &["USC", "USCA", "USCS"]) || (with_cfr && (s.contains("C.F.R") || s.eq_ignore_ascii_case("CFR"))) }
 #[inline(always)] fn is_leg_noun(scan: &DocScan<'_>, i: usize) -> bool { scan.tokens.get(i).is_some_and(|t| t.kind == TokKind::Word && vocab().first_info(t.slice(scan.text)).is_some_and(|f| f.flags & sflags::LEG_NOUN != 0)) }
 #[inline]
@@ -208,13 +217,13 @@ fn is_walk_title_stop(w: &str) -> bool {
         b'e' => matches_ascii_ci(w, &["each", "eight", "either", "every", "except"]),
         b'f' => matches_ascii_ci(w, &["file", "five", "following", "for", "former", "four", "from"]),
         b'h' => matches_ascii_ci(w, &["her", "his", "however"]),
-        b'i' => matches_ascii_ci(w, &["if", "implementation", "in", "including", "item", "its"]),
+        b'i' => matches_ascii_ci(w, &["ibid", "id", "if", "implementation", "in", "including", "infra", "item", "its"]),
         b'm' => matches_ascii_ci(w, &["many", "my"]),
         b'n' => matches_ascii_ci(w, &["neither", "nine", "no", "nor", "notwithstanding"]),
         b'o' => matches_ascii_ci(w, &["of", "on", "or", "other", "our"]),
         b'p' => matches_ascii_ci(w, &["para", "paragraph", "paras", "part", "parts", "preamble", "present", "prior", "provided", "pt", "pursuant"]),
         b'r' => matches_ascii_ci(w, &["regarding", "regulation", "regulations", "respecting", "rule", "rules"]),
-        b's' => matches_ascii_ci(w, &["said", "schedule", "schedules", "section", "sections", "see", "seven", "several", "since", "six", "some", "subsection", "such"]),
+        b's' => matches_ascii_ci(w, &["said", "schedule", "schedules", "section", "sections", "see", "seven", "several", "since", "six", "some", "subsection", "such", "supra"]),
         b't' => matches_ascii_ci(w, &["ten", "that", "the", "their", "therefore", "these", "this", "those", "three", "thus", "to", "two"]),
         b'u' => matches_ascii_ci(w, &["under", "unless", "until", "using"]),
         b'v' => matches_ascii_ci(w, &["various", "violation", "voir"]),
@@ -235,13 +244,17 @@ fn walk_title_back(scan: &DocScan<'_>, noun_idx: usize) -> usize {
             TokKind::Word => {
                 if !prev.has(tf::SPACE_BEFORE) && cur >= 2 && toks[cur - 2].kind == TokKind::Number { break; }
                 let w = prev.slice(scan.text);
+                let hyphen_pfx = toks[cur].kind == TokKind::Dash && !toks[cur].has(tf::SPACE_BEFORE);
                 if prev.has(tf::STARTS_UPPER) {
-                    if is_walk_title_stop(w) {
+                    if is_walk_title_stop(w) && !hyphen_pfx {
                         let ok = prev.has(tf::ALL_UPPER) && cur < noun_idx && cur >= 2 && matches_ascii_ci(w, &["of", "the", "and", "for", "on", "in", "to", "at", "by", "with", "from"])
-                            && toks[cur - 2].kind == TokKind::Word && toks[cur - 2].has(tf::ALL_UPPER) && !matches_ascii_ci(toks[cur - 2].slice(scan.text), &["section", "sections", "article", "articles", "part", "schedule", "rule", "order", "in", "of", "the", "under", "pursuant", "matter", "no", "nos"]);
+                            && toks[cur - 2].kind == TokKind::Word && toks[cur - 2].has(tf::ALL_UPPER) && !crate::v2::parse::cur::is_english_aux(toks[cur - 2].slice(scan.text)) && !matches_ascii_ci(toks[cur - 2].slice(scan.text), &[
+                                "section", "sections", "article", "articles", "part", "schedule", "rule", "order", "in", "of", "the", "under", "pursuant", "matter", "no", "nos",
+                                "how", "why", "what", "when", "where", "not", "whether",
+                            ]);
                         if !ok { break; }
-                    } else if (WALK_LEAD_PREPS.contains(&w) && (cur < 2 || !toks[cur - 2].has(tf::STARTS_UPPER)))
-                        || (start < noun_idx && cur < start && WALK_BOUNDARY_NOUNS.contains(&w))
+                    } else if !hyphen_pfx && ((WALK_LEAD_PREPS.contains(&w) && (cur < 2 || !toks[cur - 2].has(tf::STARTS_UPPER)))
+                        || (start < noun_idx && cur < start && WALK_BOUNDARY_NOUNS.contains(&w)))
                     { break; }
                     else { start = cur - 1; }
                 } else if matches!(w, "of" | "in" | "for" | "from" | "on") && cur < noun_idx {
@@ -249,7 +262,7 @@ fn walk_title_back(scan: &DocScan<'_>, noun_idx: usize) -> usize {
                         let bw = bp.slice(scan.text);
                         bp.kind == TokKind::Word && bp.has(tf::STARTS_UPPER) && bp.len >= 2 && !(!bp.has(tf::SPACE_BEFORE) && cur >= 3 && toks[cur - 3].kind == TokKind::Number) && !is_roman_numeral(bw) && !matches_ascii_ci(bw, WALK_STOP_NOUNS)
                     }) { break; }
-                } else if w == "the" { if !(cur >= 2 && scan.is_word_any(cur - 2, &["of", "for", "on", "to", "and", "in", "against", "concerning"])) { break; } }
+                } else if w == "the" { if !(cur >= 2 && scan.is_word_any(cur - 2, &["of", "for", "on", "to", "in", "against", "concerning"])) { break; } }
                 else if !(in_word_list("title_connectors", w) || matches!(w, "and" | "de" | "la" | "du" | "des" | "et" | "sur")) { break; }
                 cur -= 1; words += 1;
             }
@@ -613,7 +626,7 @@ fn parse_year_anchored_legislation(scan: &DocScan<'_>, jm: JurMask, out: &mut Pa
         if is_same_line(scan, yi + 1) && scan.is_word_any(yi + 1, REV_KW) { if let Some((ep, _)) = eat_rev_ed(scan, yi) { push_leg(out, scan.tok_span(yi, ep), LegCite::Cap { chapter: y_sp, year: Some(y_sp), authority: Authority::Statute }, y_num, "cap_statute_grammar"); continue; } }
         if jm.has(JurMask::NZ) && scan.is_word_any(yi + 1, NO_KW) {
             let p = scan.skip_dot(yi + 2);
-            let is_bad = toks.get(p + 1).is_some_and(|nx| nx.kind == TokKind::Word && !nx.has(tf::NEWLINE_BEFORE) && (matches!(nx.slice(scan.text), "JR" | "P" | "S" | "SP" | "CA" | "COS" | "SS" | "MCA") || matches_ascii_ci(nx.slice(scan.text), &["overall", "pick", "seed", "draft", "hit", "song", "album", "ranked", "choice"]))) || (yi >= 2 && toks[yi - 1].kind == TokKind::Colon && scan.is_word_ci(yi - 2, "no"));
+            let is_bad = toks.get(p + 1).is_some_and(|nx| nx.kind == TokKind::Word && !nx.has(tf::NEWLINE_BEFORE) && matches!(nx.slice(scan.text), "JR" | "P" | "S" | "SP" | "CA" | "COS" | "SS" | "MCA")) || (yi >= 2 && toks[yi - 1].kind == TokKind::Colon && scan.is_word_ci(yi - 2, "no"));
             if !is_bad && scan.is_num_le(p, 4) && !scan.is_year(p) { push_leg(out, scan.tok_span(yi, p + 1), num_c(toks[p].span(), Some(y_sp), Authority::Statute), y_num, "numbered_statute_grammar"); continue; }
         }
         if yi > 0 && is_leg_noun(scan, yi - 1) { continue; }
@@ -637,9 +650,9 @@ fn parse_cap_anchored_legislation(scan: &DocScan<'_>, options: &Options, jm: Jur
     const LEG_WANT_CAP: u32 = sflags::LEG_CAP_TRIG | sflags::LEG_NOUN | sflags::SERIES | sflags::SUBSIDIARY | sflags::TREATY_SERIES;
     let (voc, toks, prio_root) = (vocab(), &scan.tokens, options.jurisdiction_priority.first().map(|j| j.split('-').next().unwrap_or(j)));
     let (mut hk_scope, mut nz_scope, mut ph_scope, mut seen_scoped_mask, mut skip_until) = (None, None, None, 0u8, 0usize);
-    let mut has_hk = || *hk_scope.get_or_insert_with(|| scan.text.contains("Hong Kong") || scan.text.contains("Basic Law") || scan.text.contains("Bill of Rights"));
-    let mut has_nz = || *nz_scope.get_or_insert_with(|| scan.text.contains("New Zealand") || scan.text.contains("High Court Rule") || scan.text.contains("District Court Rule"));
-    let mut has_ph = || *ph_scope.get_or_insert_with(|| prio_root == Some("ph") || ["Philippines", "Republic Act", "Batas Pambansa", "Presidential Decree", "SCRA", "G.R. No."].iter().any(|k| scan.text.contains(k)));
+    let mut has_hk = || *hk_scope.get_or_insert_with(|| prio_root == Some("hk") || scan.text.contains("Hong Kong") || scan.text.contains("HKSAR") || scan.text.contains("HKBOR"));
+    let mut has_nz = || *nz_scope.get_or_insert_with(|| prio_root == Some("nz") || scan.text.contains("New Zealand") || scan.text.contains("NZHC") || scan.text.contains("NZCA") || scan.text.contains("NZSC"));
+    let mut has_ph = || *ph_scope.get_or_insert_with(|| prio_root == Some("ph") || ["Philippines", "Batas Pambansa", "SCRA", "G.R. No."].iter().any(|k| scan.text.contains(k)));
     crate::v2::parse::ensure_cap_tags(scan, out);
     for (cap_i, &ci_u32) in scan.cap_tokens.iter().enumerate() {
         let ci = ci_u32 as usize;
@@ -671,7 +684,7 @@ fn parse_cap_anchored_legislation(scan: &DocScan<'_>, options: &Options, jm: Jur
         if cflags & sflags::SUBSIDIARY != 0 || is_dotted_initial {
             if let Some((ser_end, _)) = voc.match_surface(scan, ci, sflags::SUBSIDIARY) {
                 let ser_txt = scan.tok_span(ci, ser_end).slice(scan.text);
-                let skip_sub = (matches_ascii_ci(ser_txt, &["AR", "A.R.", "A.R"]) && (scan.is_kind(ser_end, TokKind::Dot) || scan.is_word_any(ser_end, NO_KW)))
+                let skip_sub = (matches_ascii_ci(ser_txt.trim_end_matches('.'), &["AR", "A.R"]) && (scan.is_kind(ser_end, TokKind::Dot) || scan.is_word_any(ser_end, NO_KW)))
                     || (ci >= 2 && toks[ci - 1].kind == TokKind::Comma && scan.is_word_any(ci - 2, &["repealed", "revoked", "abrog\u{00e9}", "abroge"]))
                     || (ci >= 1 && scan.is_word_any(ci - 1, &["repealed", "revoked", "abrog\u{00e9}", "abroge"]))
                     || (ser_txt.eq_ignore_ascii_case("TR") && !scan.is_kind(ser_end, TokKind::Slash))
@@ -812,7 +825,7 @@ fn parse_cap_triggers(scan: &DocScan<'_>, ctx: &mut TrigCtx<'_>, ci: usize, cw: 
         "Charte" if jm.has(JurMask::CA) && scan.is_word_ci(ci + 1, "canadienne") => { let p = scan_to_pred(scan, ci + 2, ci + 10, |k| !matches!(toks[k].slice(scan.text), "des" | "droits" | "et" | "libert\u{00e9}s" | "libertes")); (p >= ci + 5).then(|| { push_leg(out, scan.tok_span(ci, p), LegCite::Constitution { year: None }, None, "ca_charter_grammar"); p }) }
         "Regulation" | "Directive" | "Decision" | "Council" | "Commission" | "Common" => parse_eu_leg(scan, ci).map(|(e, full_e, series, number, y_num, authority)| { push_styled(out, scan.tok_span(ci, e), scan.tok_span(ci, full_e), None, CiteKind::Leg(LegCite::Eu { series, number, authority }), y_num, "foreign_statute_grammar"); e }),
         "Laws" => {
-            if scan.is_word_ci(ci + 1, "of") && !(ci > 0 && scan.is_word_any(ci - 1, &["revised", "the"])) && !out.cites.last().is_some_and(|prev| matches!(prev.kind, CiteKind::Leg(LegCite::Cap { .. })) && (prev.span.end as usize) <= (ctok.start as usize) && (ctok.start as usize) - (prev.span.end as usize) <= 36) {
+            if scan.is_word_ci(ci + 1, "of") && !(ci > 0 && scan.is_word_any(ci - 1, &["revised", "the"])) && !out.cites.iter().any(|prev| matches!(prev.kind, CiteKind::Leg(LegCite::Cap { .. })) && (prev.span.end as usize) <= (ctok.start as usize) && (ctok.start as usize) - (prev.span.end as usize) <= 36) {
                 if let Some((yp, (y_sp, y_num))) = extend_of_on_title(scan, ci + 1).map(|e| scan.skip_comma(e)).and_then(|yp| scan.tok_year(yp).map(|yr| (yp, yr))) { push_leg(out, scan.tok_span(ci, yp + 1), LegCite::Titled { year: Some(y_sp), jur_paren: None, authority: Authority::Statute }, y_num, "commonwealth_subsidiary_grammar"); return Some(yp + 1); }
             }
             try_us_state_code(scan, jm, out, ci)
@@ -841,11 +854,12 @@ fn parse_cap_triggers(scan: &DocScan<'_>, ctx: &mut TrigCtx<'_>, ci: usize, cw: 
         "Bill" | "Bills" => {
             let bp_opt = scan.skip_label_dot(ci + 1, NO_KW);
             let (has_bill_no, bp, chamber_pre) = (bp_opt.is_some(), bp_opt.unwrap_or(ci + 1), ci > 0 && scan.is_word_any(ci - 1, &["senate", "house", "assembly", "private", "public"]));
-            let followed_yr_list = toks.get(bp + 1).is_some_and(|nx| nx.kind == Comma || (nx.kind == LParen && scan.is_year(bp + 2)));
+            let followed_yr_list = toks.get(bp + 1).is_some_and(|nx| (nx.kind == Comma && walk_title_back(scan, ci) == ci) || (nx.kind == LParen && scan.is_year(bp + 2)));
             let alnum_bill = has_bill_no && is_upper_range(scan, bp, 1, 2) && is_tight_num_le(scan, bp + 1, 5);
             if alnum_bill || (!(!has_bill_no && cw == "Bill" && !chamber_pre && !followed_yr_list && scan.is_year(bp) && walk_title_back(scan, ci) < ci) && scan.is_num_le(bp, 5) && is_same_line(scan, bp) && (has_bill_no || !scan.is_year(bp) || followed_yr_list)) {
                 let bill_end = bp + 1 + usize::from(alnum_bill);
-                let (mut e, y_sp, y_num) = eat_opt_paren_year(scan, bill_end);
+                let (mut e, mut y_sp, mut y_num) = eat_opt_paren_year(scan, bill_end);
+                if y_sp.is_none() && !alnum_bill { if let Some((ys, yn)) = scan.tok_year(bp) { y_sp = Some(ys); y_num = yn; } }
                 push_bill(out, scan.tok_span(ci - usize::from(chamber_pre), e), scan.tok_span(bp, bill_end), (y_sp, y_num), "ca_statute_grammar");
                 if cw == "Bills" || (has_bill_no && scan.is_word_ci(ci + 1, "nos")) { e = emit_plural_siblings(scan, out, e, SiblingSpec { y_sp, y_num, auth: Authority::Bill, reason: "ca_statute_grammar", slash_mode: false, bill_mode: true }); }
                 return Some(e);
@@ -965,7 +979,9 @@ fn parse_ph_order_at(scan: &DocScan<'_>, ci: usize, cw: &str, out: &mut ParseOut
 }
 
 fn parse_leg_noun_at(scan: &DocScan<'_>, jm: JurMask, ci: usize, cw: &str, is_extra: bool, out: &mut ParseOutput) -> Option<usize> {
-    let (toks, auth) = (&scan.tokens, if is_extra { Authority::Regulation } else { leg_authority(cw) });
+    let toks = &scan.tokens;
+    if ci > 0 && !toks[ci].has(tf::SPACE_BEFORE) && toks[ci - 1].kind == TokKind::Dash && !(ci >= 2 && matches_ascii_ci(toks[ci - 2].slice(scan.text), &["by", "bye"]) && matches_ascii_ci(cw, &["law", "laws"])) { return None; }
+    let auth = if is_extra { Authority::Regulation } else { leg_authority(cw) };
     let (mut p, mut medial_jur) = (scan.skip_comma(ci + 1), None);
     if scan.is_word_any(p, &["of", "for", "on", "governing", "concerning"]) {
         let (mut mp, max_mp) = (p + 1, p + if is_extra { 6 } else { 14 });
@@ -1013,7 +1029,11 @@ fn parse_leg_noun_at(scan: &DocScan<'_>, jm: JurMask, ci: usize, cw: &str, is_ex
         if ts < ci { let ve = vp + 1 + usize::from(is_tight_dot(scan, vp + 1) && is_tight_num_le(scan, vp + 2, 16)) * 2; let (ve2, y_sp, y_num) = eat_opt_paren_year(scan, ve); push_styled(out, scan.tok_span(ci + 1, ve2), scan.tok_span(ts, ve2), Some(scan.tok_span(ts, ci + 1)), CiteKind::Leg(num_c(scan.tok_span(vp, ve), y_sp, auth)), y_num, "numbered_statute_grammar"); return Some(ve2); }
     }
     let yp = p + usize::from(scan.is_word_ci(p, "of"));
-    let yr_hit = if scan.is_year(yp) { Some((yp, yp + if is_tight(scan, yp + 1, TokKind::Dash) && scan.is_year(yp + 2) && !toks[yp + 2].has(tf::SPACE_BEFORE) { 3 } else { 1 })) } else { eat_paren_year(scan, yp).map(|(e, _, _)| (yp + 1, e)) };
+    let yr_hit = if scan.is_year(yp) {
+        let has_range = (is_tight(scan, yp + 1, TokKind::Dash) && scan.is_year(yp + 2) && !toks[yp + 2].has(tf::SPACE_BEFORE))
+            || (cw.eq_ignore_ascii_case("acts") && is_same_line(scan, yp + 1) && scan.is_word_ci(yp + 1, "to") && is_same_line(scan, yp + 2) && scan.is_year(yp + 2));
+        Some((yp, yp + if has_range { 3 } else { 1 }))
+    } else { eat_paren_year(scan, yp).map(|(e, _, _)| (yp + 1, e)) };
     if let Some((yt_idx, end_raw)) = yr_hit { if let Some(e) = parse_title_year_leg(scan, (ci, cw, auth), medial_jur, (yt_idx, end_raw), out) { return Some(e); } }
     if let Some(ext_end) = scan.is_word_any(ci + 1, &["of", "on", "for"]).then(|| extend_of_on_title(scan, ci + 1)).flatten() {
         let mut yp2 = scan.skip_comma(ext_end);
@@ -1054,11 +1074,11 @@ fn parse_numbered_leg_tail(scan: &DocScan<'_>, head: (usize, &str, Authority), n
     if !followed_by_dated_noun && (has_of || has_no || (has_slash && matches_ascii_ci(cw, &["decree", "law", "laws", "directive", "regulation", "order", "act", "resolution", "decision"]))) && scan.is_year(eff_yp_tok) {
         let ((y_span, y_num), ts) = (scan.tok_year(eff_yp_tok)?, walk_title_back(scan, ci));
         let pfx = &scan.text[toks[ts].start as usize..ctok.end()];
-        let is_ser_pfx = ts < ci && matches_ascii_ci(pfx, ALL_SERIES_PREFIXES.split_at(34).0);
+        let is_ser_pfx = ts < ci && is_dated_series_prefix(pfx);
         emit_numbered_leg(scan, out, (ts, ci, eff_yp_end), (num_span, (Some(y_span), y_num), auth), (false, !has_series_of && !has_dated && !is_ser_pfx, "numbered_statute_grammar"));
         return Some(eff_yp_end);
     }
-    let ok_num = (has_no && matches_ascii_ci(cw, LEG_NUM_NOUNS)) || is_ph_bare_act || is_bare_act_n
+    let ok_num = (has_no && is_leg_num_noun(cw)) || is_ph_bare_act || is_bare_act_n
         || (!has_no && matches_ascii_ci(cw, PROCLAM_EDICT) && toks[np].kind == TokKind::Number)
         || (!has_no && matches_ascii_ci(cw, &["recommendation", "resolution"]) && toks[np].kind == TokKind::Number && (walk_title_back(scan, ci) < ci || allow_year_as_num))
         || (!has_no && matches_ascii_ci(cw, &["order", "circular"]) && toks[np].kind == TokKind::Number && ((ci > 0 && scan.is_word_any(ci - 1, &["executive", "administrative", "standing", "general", "memorandum", "bsp", "department"])) || (ci >= 2 && toks[ci - 1].kind == TokKind::Dot && scan.is_word_ci(ci - 2, "exec"))));
@@ -1067,9 +1087,9 @@ fn parse_numbered_leg_tail(scan: &DocScan<'_>, head: (usize, &str, Authority), n
     if is_un_order || !(ts < ci || is_bare_act_n || matches_ascii_ci(cw, &["act", "acts"]) || matches_ascii_ci(cw, PROCLAM_EDICT) || (has_no && !matches_ascii_ci(cw, &["order", "res", "memorandum", "notification", "notice", "direction", "enactment"]))) { return None; }
     let (mut end_tok, y_sp, y_num) = eat_opt_paren_year(scan, num_end_tok + 1);
     let (pfx, reason) = (&scan.text[toks[ts].start as usize..ctok.end()], if is_ph_bare_act || matches_ascii_ci(cw, &["order", "proclamation", "decree", "circular", "resolution", "resolutions", "advisory"]) { "ph_statute_grammar" } else { "numbered_statute_grammar" });
-    let is_ph_series = ts < ci && matches_ascii_ci(pfx, ALL_SERIES_PREFIXES.split_at(28).0);
+    let is_ph_series = ts < ci && is_ph_series_prefix(pfx);
     let is_bare_style = y_sp.is_none() && !num_span.slice(scan.text).contains('/') && !is_ph_series && !is_ph_bare_act && !is_bare_act_n && !matches_ascii_ci(cw, &["act", "acts"]) && !(ts == ci && matches_ascii_ci(cw, &["regulation", "regulations"]));
-    emit_numbered_leg(scan, out, (ts, ci, end_tok), (num_span, (y_sp, y_num), auth), (is_bare_style, !matches_ascii_ci(pfx, ALL_SERIES_PREFIXES), reason));
+    emit_numbered_leg(scan, out, (ts, ci, end_tok), (num_span, (y_sp, y_num), auth), (is_bare_style, !is_any_series_prefix(pfx), reason));
     if matches_ascii_ci(cw, &["acts", "decrees", "orders", "resolutions", "regulations", "laws", "circulars"]) || (has_no && scan.is_word_ci(ci + 1, "nos")) { end_tok = emit_plural_siblings(scan, out, end_tok, SiblingSpec { y_sp, y_num, auth, reason, slash_mode: false, bill_mode: false }); }
     Some(end_tok)
 }
@@ -1082,8 +1102,30 @@ fn parse_title_year_leg(scan: &DocScan<'_>, head: (usize, &str, Authority), medi
             || ends_ascii_ci(scan.clause_before(toks[ts].start as usize, 36).trim_end(), &["journal of", "review of", "yearbook of", "quarterly of"])
             || (toks[ci + 1].kind == TokKind::Comma && ts + 1 == ci && scan.is_word_any(ts, &["irwin", "kluwer", "sweet", "butterworths", "lexisnexis", "oxford", "cambridge", "carswell", "thomson", "wolters"]))));
     if bad || !(ts < ci || matches!(auth, Authority::Constitution | Authority::Treaty)) { return None; }
-    let ((y_span, y_num), (mut end_i, trailing_jur)) = (scan.tok_year(yt_idx)?, consume_jur_paren(scan, end_raw));
+    let is_year_range = end_raw == yt_idx + 3
+        && (scan.is_kind(yt_idx + 1, TokKind::Dash) || scan.is_word_ci(yt_idx + 1, "to"))
+        && scan.is_year(yt_idx + 2)
+        && toks[yt_idx].slice(scan.text) != toks[yt_idx + 2].slice(scan.text);
+    let ((mut y_span, mut y_num), (mut end_i, trailing_jur)) = (
+        if is_year_range { (scan.tok_span(yt_idx, end_raw), None) } else { scan.tok_year(yt_idx)? },
+        consume_jur_paren(scan, end_raw),
+    );
+    let mut auth = auth;
     let mut jur_paren = trailing_jur.or(medial_jur);
+    // Subordinate instruments named after their parent Act: e.g. `Merchant Shipping Act 1979 (Hong Kong) Order 1980`
+    // or `Merchant Shipping Act 1979 (Commencement No. 1) Order, 1979`.
+    if auth == Authority::Statute {
+        let sub_p = close_paren_within(scan, end_i, 10).map_or(end_i, |cl| cl + 1);
+        if is_same_line(scan, sub_p) && scan.is_cap(sub_p) && matches!(toks[sub_p].slice(scan.text), "Order" | "Rules" | "Regulations" | "Scheme") {
+            let sub_yp = scan.skip_comma(sub_p + 1);
+            if let Some((sy_sp, sy_num)) = scan.tok_year(sub_yp) {
+                (y_span, y_num, auth) = (sy_sp, sy_num, Authority::Regulation);
+                let (ne, nj) = consume_jur_paren(scan, sub_yp + 1);
+                end_i = ne;
+                jur_paren = nj.or(jur_paren);
+            }
+        }
+    }
     if jur_paren.is_none() && scan.is_cap(end_i) && is_same_line(scan, end_i) {
         let jw = toks[end_i].slice(scan.text);
         let jp_end = if matches!(jw, "Cth" | "NSW" | "Vic" | "Qld" | "WA" | "SA" | "Tas" | "ACT" | "NT" | "UK" | "NZ") { Some(skip_tight_dot(scan, end_i + 1)) }
@@ -1128,7 +1170,7 @@ fn parse_yearless_titled(scan: &DocScan<'_>, ci: usize, cw: &str, auth: Authorit
             let op = scan.matching_open(rp)?;
             let bare_after_leg = (op + 1 == ts || (op + 2 == ts && matches!(toks[op + 1].kind, TokKind::QuoteOpen | TokKind::QuoteStraight))) && {
                 let (op_b, pre) = (toks[op].start as usize, &scan.text[crate::text::window_start(scan.text, toks[op].start as usize, 48)..toks[op].start as usize]);
-                !contains_any_ascii_ci(pre, &[b"repealing ", b"amending ", b"implementing ", b"supplementing "]) && out.cites.last().is_some_and(|prev| prev.kind.authority().is_legislation() && (prev.full_span.end as usize) <= op_b && op_b - (prev.full_span.end as usize) <= 32 && !pre.ends_with('.'))
+                !contains_any_ascii_ci(pre, &[b"repealing ", b"amending ", b"implementing ", b"supplementing "]) && out.cites.iter().any(|prev| prev.kind.authority().is_legislation() && (prev.full_span.end as usize) <= op_b && op_b - (prev.full_span.end as usize) <= 32 && !pre.ends_with('.'))
             };
             let named_def = op < ts && ts - op <= 8 && ((op + 2 == ts && scan.is_word_ci(op + 1, "the")) || (op + 3 == ts && matches!(toks[op + 1].kind, TokKind::QuoteOpen | TokKind::QuoteStraight) && scan.is_word_ci(op + 2, "the")) || toks[op + 1..ts].iter().any(|t| t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), &["hereinafter", "hereafter", "referred", "cited", "known", "called", "abbreviated", "short"])));
             (bare_after_leg || named_def).then_some(())
@@ -1169,10 +1211,12 @@ fn parse_yearless_titled(scan: &DocScan<'_>, ci: usize, cw: &str, auth: Authorit
     let pre_indef_a = ts > 0 && scan.is_word_any(ts - 1, &["a", "an"]) && !has_following_pin && !has_short_def && jur_paren.is_none() && rev_ed_chap.is_none();
     if !(has_substance && !after_repealed && !(scan.is_word_ci(end_i, "set") && scan.is_word_ci(end_i + 1, "out")) && !(is_leg_at(end_i) || is_leg_at(end_i + 1) || (after_opt_paren > end_i && is_leg_at(after_opt_paren))) && !pre_indef_a && (is_canonical || has_following_pin || (has_short_def && !matches!(cw, "Law" | "Order")) || jur_paren.is_some() || rev_ed_year.is_some() || rev_ed_chap.is_some())) { return None; }
     let (title_sp, title) = (scan.tok_span(ts, te), scan.tok_span(ts, te).slice(scan.text));
-    let non_statute = !has_following_pin && rev_ed_chap.is_none() && (matches_ascii_ci(title, &["postal code", "zip code", "area code", "access code", "bar code", "source code", "binary code", "qr code"])
+    let non_statute = !has_following_pin && rev_ed_chap.is_none() && ((cw == "Code" && ts + 1 == ci && scan.is_kind(te, TokKind::Colon) && !toks.get(te + 1).is_some_and(|t| t.kind == TokKind::Section || (t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), &["s", "ss", "sec", "section", "art", "article", "r", "rule", "reg", "ch", "pt"]))))
         || ends_ascii_ci(title, &[" commission", " committee"]) || title.contains(", A/RES")
         || (jur_paren.is_none() && !has_short_def && (contains_any_ascii_ci(title, &[b"university", b"professor", b"conference of parties"]) || (title.contains(',') && (contains_any_ascii_ci(title, &[b"commission", b"committee", b"department", b"ministry"]) || cw == "Protocol")))));
-    if (in_word_list("titled_leg_exclude", title) || matches_ascii_ci(title, GENERIC_YEARLESS_TITLES) || contains_any_ascii_ci(title, &[b"committee", b"board of"]) || non_statute) && rev_ed_chap.is_none() { return None; }
+    let mut lbuf = [0u8; 64];
+    let in_excl = crate::text::ascii_lower_buf(title, &mut lbuf).is_some_and(|lo| in_word_list("titled_leg_exclude", lo));
+    if (in_excl || matches_ascii_ci(title, GENERIC_YEARLESS_TITLES) || contains_any_ascii_ci(title, &[b"committee", b"board of"]) || non_statute) && rev_ed_chap.is_none() { return None; }
     let (full, (y_sp, y_num)) = (scan.tok_span(ts, end_i), opt_yr(rev_ed_year));
     if let Some((paren_sp, ch_sp)) = rev_ed_chap { push_styled(out, paren_sp, full, Some(title_sp), CiteKind::Leg(LegCite::Cap { chapter: ch_sp, year: y_sp, authority: auth }), y_num, "cap_statute_grammar"); } else { push_leg(out, full, LegCite::Titled { year: y_sp, jur_paren, authority: auth }, y_num, "titled_statute_grammar"); }
     Some(end_i)
@@ -1189,9 +1233,14 @@ fn extend_of_on_title(scan: &DocScan<'_>, start: usize) -> Option<usize> {
         if t.kind == TokKind::Word {
             let w = t.slice(scan.text);
             if t.has(tf::STARTS_UPPER) {
-                if last_cap.is_some() && matches!(w, "Between" | "In" | "Appeal" | "Appellant" | "Applicant" | "Respondent" | "Plaintiff" | "Defendant" | "Petitioner" | "The") { break; }
+                let is_honorific = matches!(w, "Lord" | "Lady" | "Baroness" | "Justice" | "Judge" | "Sir" | "Dame" | "Mr" | "Mrs" | "Ms" | "Dr" | "Prof" | "Professor")
+                    && scan.is_cap(i + 1) && !(i > start && scan.is_word_any(i - 1, &["of", "to", "for"]));
+                if last_cap.is_some() && (matches!(w, "Between" | "In" | "Appeal" | "Appellant" | "Applicant" | "Respondent" | "Plaintiff" | "Defendant" | "Petitioner" | "The" | "Held" | "Per")
+                    || is_honorific || (is_walk_title_stop(w) && !matches!(w, "Of" | "On" | "For" | "In" | "To"))
+                    || (i + 1 < toks.len() && scan.is_word_any(i + 1, &["v", "vs", "vrs", "versus"]))) { break; }
                 last_cap = Some(i + 1); i += 1; words += 1;
             } else if matches!(w, "the" | "of" | "and" | "for" | "from" | "on" | "all" | "to" | "in" | "de" | "la" | "des" | "against" | "concerning") {
+                if w == "from" && last_cap.is_some() && toks[i + 1..(i + 5).min(toks.len())].iter().any(|kt| kt.kind == TokKind::Word && matches!(kt.slice(scan.text), "Court" | "Tribunal")) { break; }
                 if w == "and" && last_cap.is_some() && toks[i + 1..(i + 7).min(toks.len())].iter().take_while(|kt| !kt.has(tf::BLANK_LINE_BEFORE) && matches!(kt.kind, TokKind::Word | TokKind::Dash | TokKind::Amp)).any(|kt| kt.kind == TokKind::Word && kt.has(tf::STARTS_UPPER) && matches_ascii_ci(kt.slice(scan.text), &["act", "acts", "code", "constitution", "convention", "treaty", "charter", "ordinance", "regulation", "regulations", "statute", "rules", "order"])) { break; }
                 i += 1; words += 1;
             } else { break; }

@@ -13,11 +13,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 12,
-              "end": 23,
-              "text": "2016 SCC 27"
-            },
             "shortName": "R v Jordan",
             "parties": {
               "plaintiff": "R",
@@ -43,7 +38,12 @@
                   "text": "105"
                 }
               }
-            ]
+            ],
+            "cite": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 SCC 27"
+            }
           }
         ]
       }
@@ -58,11 +58,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 12,
-              "end": 23,
-              "text": "2016 CSC 27"
-            },
             "fields": {
               "year": "2016",
               "series": "CSC",
@@ -78,7 +73,12 @@
                 "kind": "paragraph",
                 "first": "105"
               }
-            ]
+            ],
+            "cite": {
+              "start": 12,
+              "end": 23,
+              "text": "2016 CSC 27"
+            }
           }
         ]
       }
@@ -93,11 +93,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 60,
-              "end": 71,
-              "text": "2019 SCC 65"
-            },
             "shortName": "Canada (Minister of Citizenship and Immigration) v Vavilov",
             "fields": {
               "year": "2019",
@@ -105,6 +100,11 @@
             },
             "court": {
               "id": "scc"
+            },
+            "cite": {
+              "start": 60,
+              "end": 71,
+              "text": "2019 SCC 65"
             }
           }
         ]
@@ -120,11 +120,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 28,
-              "text": "2021 ONCA 123"
-            },
             "fields": {
               "year": "2021",
               "series": "ONCA",
@@ -132,6 +127,11 @@
             },
             "court": {
               "id": "onca"
+            },
+            "cite": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 ONCA 123"
             }
           }
         ]
@@ -147,11 +147,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 28,
-              "text": "2021 BCCA 123"
-            },
             "fields": {
               "year": "2021",
               "series": "BCCA",
@@ -159,6 +154,11 @@
             },
             "court": {
               "id": "bcca"
+            },
+            "cite": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 BCCA 123"
             }
           }
         ]
@@ -174,11 +174,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 27,
-              "text": "2021 FCA 123"
-            },
             "fields": {
               "year": "2021",
               "series": "FCA",
@@ -186,6 +181,11 @@
             },
             "court": {
               "id": "fca"
+            },
+            "cite": {
+              "start": 15,
+              "end": 27,
+              "text": "2021 FCA 123"
             }
           }
         ]
@@ -201,11 +201,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 26,
-              "text": "2021 FC 123"
-            },
             "fields": {
               "year": "2021",
               "series": "FC",
@@ -213,6 +208,11 @@
             },
             "court": {
               "id": "fc"
+            },
+            "cite": {
+              "start": 15,
+              "end": 26,
+              "text": "2021 FC 123"
             }
           }
         ]
@@ -228,11 +228,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 28,
-              "text": "2021 QCCA 123"
-            },
             "fields": {
               "year": "2021",
               "series": "QCCA",
@@ -240,6 +235,11 @@
             },
             "court": {
               "id": "qcca"
+            },
+            "cite": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 QCCA 123"
             }
           }
         ]
@@ -255,11 +255,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 15,
-              "end": 28,
-              "text": "2021 ABKB 123"
-            },
             "fields": {
               "year": "2021",
               "series": "ABKB",
@@ -267,6 +262,11 @@
             },
             "court": {
               "id": "abkb"
+            },
+            "cite": {
+              "start": 15,
+              "end": 28,
+              "text": "2021 ABKB 123"
             }
           }
         ]
@@ -282,11 +282,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 28,
-              "end": 42,
-              "text": "[2019] UKSC 41"
-            },
             "fields": {
               "year": "2019",
               "series": "UKSC",
@@ -301,7 +296,12 @@
                 "kind": "paragraph",
                 "first": "50"
               }
-            ]
+            ],
+            "cite": {
+              "start": 28,
+              "end": 42,
+              "text": "[2019] UKSC 41"
+            }
           }
         ]
       }
@@ -316,11 +316,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 16,
-              "end": 29,
-              "text": "[2021] UKSC 5"
-            },
             "shortName": "Uber BV v Aslam",
             "fields": {
               "year": "2021",
@@ -329,6 +324,11 @@
             },
             "court": {
               "id": "uksc"
+            },
+            "cite": {
+              "start": 16,
+              "end": 29,
+              "text": "[2021] UKSC 5"
             }
           }
         ]
@@ -344,7 +344,7 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
+            "cite": {
               "start": 39,
               "end": 53,
               "text": "[2015] UKSC 67"
@@ -354,15 +354,15 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 55,
-              "end": 68,
-              "text": "[2019] UKSC 5"
-            },
             "fields": {
               "year": "2019",
               "series": "UKSC",
               "number": "5"
+            },
+            "cite": {
+              "start": 55,
+              "end": 68,
+              "text": "[2019] UKSC 5"
             }
           }
         ]
@@ -378,11 +378,6 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 14,
-              "end": 34,
-              "text": "[2010] EWCA Civ 1234"
-            },
             "fields": {
               "year": "2010",
               "number": "1234"
@@ -390,7 +385,12 @@
             "court": {
               "id": "ewca-civ"
             },
-            "jurisdiction": "uk-ew"
+            "jurisdiction": "uk-ew",
+            "cite": {
+              "start": 14,
+              "end": 34,
+              "text": "[2010] EWCA Civ 1234"
+            }
           }
         ]
       }
@@ -405,26 +405,26 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
+            "jurisdiction": "nz",
+            "cite": {
               "start": 23,
               "end": 36,
               "text": "[2020] NZSC 1"
-            },
-            "jurisdiction": "nz"
+            }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 63,
-              "end": 76,
-              "text": "[1992] HCA 23"
-            },
             "court": {
               "id": "hca"
             },
-            "jurisdiction": "au"
+            "jurisdiction": "au",
+            "cite": {
+              "start": 63,
+              "end": 76,
+              "text": "[1992] HCA 23"
+            }
           }
         ]
       }
@@ -444,11 +444,6 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 12,
-              "end": 28,
-              "text": "[2016] 1 SCR 631"
-            },
             "fields": {
               "year": "2016",
               "volume": "1",
@@ -462,7 +457,12 @@
                 "kind": "page",
                 "first": "650"
               }
-            ]
+            ],
+            "cite": {
+              "start": 12,
+              "end": 28,
+              "text": "[2016] 1 SCR 631"
+            }
           }
         ]
       }
@@ -482,11 +482,6 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 11,
-              "end": 30,
-              "text": "[1986] 1 S.C.R. 103"
-            },
             "fields": {
               "year": "1986",
               "volume": "1",
@@ -494,7 +489,12 @@
               "reporterCanonical": "SCR",
               "page": "103"
             },
-            "jurisdiction": "ca"
+            "jurisdiction": "ca",
+            "cite": {
+              "start": 11,
+              "end": 30,
+              "text": "[1986] 1 S.C.R. 103"
+            }
           }
         ]
       }
@@ -514,18 +514,18 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 24,
-              "end": 38,
-              "text": "[1959] SCR 121"
-            },
             "fields": {
               "year": "1959",
               "reporterCanonical": "SCR",
               "page": "121",
               "volume": null
             },
-            "jurisdiction": "ca"
+            "jurisdiction": "ca",
+            "cite": {
+              "start": 24,
+              "end": 38,
+              "text": "[1959] SCR 121"
+            }
           }
         ]
       }
@@ -540,11 +540,6 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 16,
-              "end": 26,
-              "text": "300 S.C. 1"
-            },
             "fields": {
               "volume": "300",
               "reporter": "S.C.",
@@ -553,21 +548,26 @@
               "year": "1989"
             },
             "jurisdiction": "us",
-            "parallelGroup": 0
+            "parallelGroup": 0,
+            "cite": {
+              "start": 16,
+              "end": 26,
+              "text": "300 S.C. 1"
+            }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 28,
-              "end": 40,
-              "text": "386 S.E.2d 1"
-            },
             "fields": {
               "reporterCanonical": "S.E.2d"
             },
-            "parallelGroup": 0
+            "parallelGroup": 0,
+            "cite": {
+              "start": 28,
+              "end": 40,
+              "text": "386 S.E.2d 1"
+            }
           }
         ]
       },
@@ -587,29 +587,29 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 34,
-              "end": 53,
-              "text": "[1998] 2 S.C.R. 217"
-            },
             "fields": {
               "reporterCanonical": "SCR"
             },
-            "jurisdiction": "ca"
+            "jurisdiction": "ca",
+            "cite": {
+              "start": 34,
+              "end": 53,
+              "text": "[1998] 2 S.C.R. 217"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 70,
-              "end": 82,
-              "text": "123 S.C. 456"
-            },
             "fields": {
               "reporterCanonical": "S.C.",
               "year": "1923"
             },
-            "jurisdiction": "us"
+            "jurisdiction": "us",
+            "cite": {
+              "start": 70,
+              "end": 82,
+              "text": "123 S.C. 456"
+            }
           }
         ]
       },
@@ -625,11 +625,6 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 21,
-              "end": 34,
-              "text": "[1932] AC 562"
-            },
             "shortName": "Donoghue v Stevenson",
             "parties": {
               "plaintiff": "Donoghue",
@@ -649,6 +644,11 @@
                   "content": "HL"
                 }
               ]
+            },
+            "cite": {
+              "start": 21,
+              "end": 34,
+              "text": "[1932] AC 562"
             }
           }
         ]
@@ -664,11 +664,6 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 46,
-              "end": 59,
-              "text": "[1964] AC 465"
-            },
             "fields": {
               "year": "1964",
               "reporterCanonical": "AC",
@@ -679,7 +674,12 @@
                 "kind": "page",
                 "first": "502"
               }
-            ]
+            ],
+            "cite": {
+              "start": 46,
+              "end": 59,
+              "text": "[1964] AC 465"
+            }
           }
         ]
       }
@@ -694,16 +694,16 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 33,
-              "end": 48,
-              "text": "[1893] 1 QB 256"
-            },
             "fields": {
               "year": "1893",
               "volume": "1",
               "reporterCanonical": "QB",
               "page": "256"
+            },
+            "cite": {
+              "start": 33,
+              "end": 48,
+              "text": "[1893] 1 QB 256"
             }
           }
         ]
@@ -719,18 +719,18 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
-              "start": 25,
-              "end": 41,
-              "text": "(1992) 175 CLR 1"
-            },
             "fields": {
               "year": "1992",
               "volume": "175",
               "reporterCanonical": "CLR",
               "page": "1"
             },
-            "jurisdiction": "au"
+            "jurisdiction": "au",
+            "cite": {
+              "start": 25,
+              "end": 41,
+              "text": "(1992) 175 CLR 1"
+            }
           }
         ]
       },
@@ -750,28 +750,28 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 41,
               "end": 58,
               "text": "[1995] 2 SCR 1130"
-            },
-            "parallelGroup": 0
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 60,
-              "end": 77,
-              "text": "126 DLR (4th) 129"
-            },
             "fields": {
               "volume": "126",
               "reporter": "DLR (4th)",
               "reporterCanonical": "DLR (4th)",
               "page": "129"
             },
-            "parallelGroup": 0
+            "parallelGroup": 0,
+            "cite": {
+              "start": 60,
+              "end": 77,
+              "text": "126 DLR (4th) 129"
+            }
           }
         ]
       }
@@ -786,23 +786,23 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 12,
               "end": 23,
               "text": "2016 SCC 27"
-            },
-            "parallelGroup": 0
+            }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 25,
               "end": 41,
               "text": "[2016] 1 SCR 631"
-            },
-            "parallelGroup": 0
+            }
           }
         ]
       }
@@ -815,36 +815,36 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 11,
               "end": 22,
               "text": "2009 SCC 32"
-            },
-            "parallelGroup": 0
+            }
           },
           {
             "form": "full",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 24,
               "end": 40,
               "text": "[2009] 2 SCR 353"
-            },
-            "parallelGroup": 0
+            }
           },
           {
             "form": "full",
-            "span": {
-              "start": 42,
-              "end": 57,
-              "text": "309 DLR (4th) 1"
-            },
             "parallelGroup": 0,
             "pinpoints": [
               {
                 "kind": "paragraph",
                 "first": "71"
               }
-            ]
+            ],
+            "cite": {
+              "start": 42,
+              "end": 57,
+              "text": "309 DLR (4th) 1"
+            }
           }
         ]
       }
@@ -857,21 +857,21 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "parallelGroup": null,
+            "cite": {
               "start": 12,
               "end": 23,
               "text": "2016 SCC 27"
-            },
-            "parallelGroup": null
+            }
           },
           {
             "form": "full",
-            "span": {
+            "parallelGroup": null,
+            "cite": {
               "start": 35,
               "end": 46,
               "text": "2017 SCC 31"
-            },
-            "parallelGroup": null
+            }
           }
         ]
       }
@@ -886,11 +886,6 @@
             "form": "full",
             "authority": "case",
             "format": "can_lii",
-            "span": {
-              "start": 15,
-              "end": 32,
-              "text": "2004 CanLII 12345"
-            },
             "fields": {
               "year": "2004",
               "number": "12345"
@@ -905,6 +900,11 @@
                   "content": "ON CA"
                 }
               ]
+            },
+            "cite": {
+              "start": 15,
+              "end": 32,
+              "text": "2004 CanLII 12345"
             }
           }
         ]
@@ -919,25 +919,25 @@
           {
             "form": "full",
             "format": "can_lii",
-            "span": {
-              "start": 11,
-              "end": 27,
-              "text": "1999 CanLII 3717"
-            },
             "court": {
               "id": "scc"
             },
-            "parallelGroup": 0
+            "parallelGroup": 0,
+            "cite": {
+              "start": 11,
+              "end": 27,
+              "text": "1999 CanLII 3717"
+            }
           },
           {
             "form": "full",
             "format": "reporter",
-            "span": {
+            "parallelGroup": 0,
+            "cite": {
               "start": 35,
               "end": 51,
               "text": "[1999] 2 SCR 817"
-            },
-            "parallelGroup": 0
+            }
           }
         ]
       }
@@ -952,11 +952,6 @@
             "form": "full",
             "authority": "case",
             "format": "database",
-            "span": {
-              "start": 15,
-              "end": 30,
-              "text": "[2019] OJ No 45"
-            },
             "parentheticals": {
               "$contains": [
                 {
@@ -964,13 +959,18 @@
                   "content": "QL"
                 }
               ]
+            },
+            "cite": {
+              "start": 15,
+              "end": 30,
+              "text": "[2019] OJ No 45"
             }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "database",
-            "span": {
+            "cite": {
               "start": 40,
               "end": 60,
               "text": "2019 CarswellOnt 123"
@@ -989,11 +989,6 @@
             "form": "full",
             "authority": "statute",
             "format": "statute_volume",
-            "span": {
-              "start": 15,
-              "end": 31,
-              "text": "RSC 1985, c C-46"
-            },
             "shortName": "Criminal Code",
             "fields": {
               "series": "RSC",
@@ -1007,7 +1002,12 @@
                 "kind": "section",
                 "first": "11(b)"
               }
-            ]
+            ],
+            "cite": {
+              "start": 15,
+              "end": 31,
+              "text": "RSC 1985, c C-46"
+            }
           }
         ]
       }
@@ -1022,18 +1022,18 @@
             "form": "full",
             "authority": "statute",
             "format": "statute_volume",
-            "span": {
-              "start": 15,
-              "end": 31,
-              "text": "LRC 1985, c C-46"
-            },
             "fields": {
               "series": "LRC",
               "year": "1985",
               "chapter": "C-46"
             },
             "jurisdiction": "ca",
-            "language": "fr"
+            "language": "fr",
+            "cite": {
+              "start": 15,
+              "end": 31,
+              "text": "LRC 1985, c C-46"
+            }
           }
         ]
       }
@@ -1048,18 +1048,18 @@
             "form": "full",
             "authority": "statute",
             "format": "statute_volume",
-            "span": {
-              "start": 50,
-              "end": 71,
-              "text": "SO 2004, c 3, Sched A"
-            },
             "fields": {
               "series": "SO",
               "year": "2004",
               "chapter": "3",
               "schedule": "A"
             },
-            "jurisdiction": "ca-on"
+            "jurisdiction": "ca-on",
+            "cite": {
+              "start": 50,
+              "end": 71,
+              "text": "SO 2004, c 3, Sched A"
+            }
           }
         ]
       }
@@ -1073,11 +1073,6 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 31,
-              "end": 42,
-              "text": "RLRQ c C-11"
-            },
             "fields": {
               "series": "RLRQ",
               "chapter": "C-11"
@@ -1089,7 +1084,12 @@
                 "kind": "article",
                 "first": "1"
               }
-            ]
+            ],
+            "cite": {
+              "start": 31,
+              "end": 42,
+              "text": "RLRQ c C-11"
+            }
           }
         ]
       }
@@ -1104,11 +1104,6 @@
             "form": "full",
             "authority": "regulation",
             "format": "regulation_series",
-            "span": {
-              "start": 31,
-              "end": 41,
-              "text": "SOR/96-433"
-            },
             "fields": {
               "series": "SOR"
             },
@@ -1118,7 +1113,12 @@
                 "kind": "section",
                 "first": "602.01"
               }
-            ]
+            ],
+            "cite": {
+              "start": 31,
+              "end": 41,
+              "text": "SOR/96-433"
+            }
           }
         ]
       }
@@ -1133,15 +1133,15 @@
             "form": "full",
             "authority": "regulation",
             "format": "regulation_series",
-            "span": {
-              "start": 34,
-              "end": 45,
-              "text": "DORS/96-433"
-            },
             "fields": {
               "series": "DORS"
             },
-            "language": "fr"
+            "language": "fr",
+            "cite": {
+              "start": 34,
+              "end": 45,
+              "text": "DORS/96-433"
+            }
           }
         ]
       }
@@ -1155,25 +1155,25 @@
           {
             "form": "full",
             "authority": "regulation",
-            "span": {
-              "start": 9,
-              "end": 21,
-              "text": "O Reg 191/11"
-            },
             "fields": {
               "series": "O Reg"
             },
-            "jurisdiction": "ca-on"
+            "jurisdiction": "ca-on",
+            "cite": {
+              "start": 9,
+              "end": 21,
+              "text": "O Reg 191/11"
+            }
           },
           {
             "form": "full",
             "authority": "regulation",
-            "span": {
+            "jurisdiction": "ca-on",
+            "cite": {
               "start": 28,
               "end": 45,
               "text": "RRO 1990, Reg 194"
-            },
-            "jurisdiction": "ca-on"
+            }
           }
         ]
       }
@@ -1201,7 +1201,7 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "cite": {
               "start": 12,
               "end": 23,
               "text": "2016 SCC 27"
@@ -1209,18 +1209,18 @@
           },
           {
             "form": "ibid",
-            "span": {
-              "start": 35,
-              "end": 39,
-              "text": "Ibid"
-            },
             "antecedent": 0,
             "pinpoints": [
               {
                 "kind": "paragraph",
                 "first": "7"
               }
-            ]
+            ],
+            "cite": {
+              "start": 35,
+              "end": 39,
+              "text": "Ibid"
+            }
           }
         ]
       }
@@ -1275,7 +1275,7 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "cite": {
               "start": 14,
               "end": 25,
               "text": "2016 SCC 27"
@@ -1366,7 +1366,7 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "cite": {
               "start": 23,
               "end": 36,
               "text": "[1932] AC 562"
@@ -1511,21 +1511,21 @@
         "citations": [
           {
             "form": "full",
-            "span": {
-              "start": 10,
-              "end": 32,
-              "text": "(1999), 45 OR (3d) 123"
-            },
             "history": [
               {
                 "relation": "leave_refused",
                 "target": 1
               }
-            ]
+            ],
+            "cite": {
+              "start": 10,
+              "end": 32,
+              "text": "(1999), 45 OR (3d) 123"
+            }
           },
           {
             "form": "full",
-            "span": {
+            "cite": {
               "start": 71,
               "end": 87,
               "text": "[2000] 1 SCR xiv"
@@ -1543,22 +1543,22 @@
         "citations": [
           {
             "form": "full",
-            "span": {
-              "start": 15,
-              "end": 28,
-              "text": "2015 ONCA 100"
-            },
             "history": [
               {
                 "relation": "affirmed",
                 "target": 1
               }
             ],
-            "parallelGroup": null
+            "parallelGroup": null,
+            "cite": {
+              "start": 15,
+              "end": 28,
+              "text": "2015 ONCA 100"
+            }
           },
           {
             "form": "full",
-            "span": {
+            "cite": {
               "start": 36,
               "end": 47,
               "text": "2016 SCC 27"
@@ -1635,11 +1635,6 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "start": 28,
-              "end": 39,
-              "text": "2016 CSC 27"
-            },
             "pinpoints": [
               {
                 "first": "5",
@@ -1649,7 +1644,12 @@
                   "text": "5"
                 }
               }
-            ]
+            ],
+            "cite": {
+              "start": 28,
+              "end": 39,
+              "text": "2016 CSC 27"
+            }
           }
         ]
       }
@@ -1664,11 +1664,6 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "start": 22,
-              "end": 33,
-              "text": "2016 CSC 27"
-            },
             "pinpoints": [
               {
                 "first": "5",
@@ -1678,7 +1673,12 @@
                   "text": "5"
                 }
               }
-            ]
+            ],
+            "cite": {
+              "start": 22,
+              "end": 33,
+              "text": "2016 CSC 27"
+            }
           }
         ]
       }
@@ -1693,11 +1693,6 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "start": 23,
-              "end": 34,
-              "text": "2016 CSC 27"
-            },
             "pinpoints": [
               {
                 "first": "5",
@@ -1707,7 +1702,12 @@
                   "text": "5"
                 }
               }
-            ]
+            ],
+            "cite": {
+              "start": 23,
+              "end": 34,
+              "text": "2016 CSC 27"
+            }
           }
         ]
       }
@@ -1872,7 +1872,7 @@
         "citations": [
           {
             "form": "supra",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 35,
               "text": "Campbell, supra note 122 at para 43"
@@ -1880,20 +1880,20 @@
           },
           {
             "form": "full",
-            "style": {
-              "start": 37,
-              "end": 47,
-              "text": "R v Lukacs"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 63,
               "text": "R v Lukacs, 2021 BCSC 1769"
+            },
+            "name": {
+              "start": 37,
+              "end": 47,
+              "text": "R v Lukacs"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 77,
               "end": 86,
               "text": "ibid at 4"
@@ -1901,15 +1901,15 @@
           },
           {
             "form": "full",
-            "style": {
-              "start": 91,
-              "end": 104,
-              "text": "Jones v Brown"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 91,
               "end": 116,
               "text": "Jones v Brown, 2020 SCC 1"
+            },
+            "name": {
+              "start": 91,
+              "end": 104,
+              "text": "Jones v Brown"
             }
           }
         ]
@@ -1924,7 +1924,7 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 43,
               "text": "R v Stone, [1999] 2 S.C.R. 290, at para 162"
@@ -1932,7 +1932,7 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 68,
               "end": 101,
               "text": "R v Fontaine, [2004] 1 S.C.R. 702"
@@ -1940,7 +1940,7 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 103,
               "end": 114,
               "text": "2004 SCC 27"
@@ -1948,7 +1948,7 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 120,
               "end": 172,
               "text": "Roe v. Wade, 410 U.S. 113, 153, 93 S. Ct. 705 (1973)"
@@ -1956,7 +1956,7 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 152,
               "end": 172,
               "text": "93 S. Ct. 705 (1973)"
@@ -1974,12 +1974,12 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 31,
               "text": "R v Tanaka, 2030 SCC 4 [Tanaka]"
             },
-            "style": {
+            "name": {
               "start": 0,
               "end": 10,
               "text": "R v Tanaka"
@@ -1987,12 +1987,12 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 33,
               "end": 76,
               "text": "Fisheries Act, RSC 1985, c F-14, s 35 [Act]"
             },
-            "style": {
+            "name": {
               "start": 33,
               "end": 46,
               "text": "Fisheries Act"
@@ -2000,12 +2000,12 @@
           },
           {
             "form": "supra",
-            "fullSpan": {
+            "extent": {
               "start": 78,
               "end": 98,
               "text": "Tanaka, supra note 2"
             },
-            "style": {
+            "name": {
               "start": 78,
               "end": 84,
               "text": "Tanaka"
@@ -2013,7 +2013,7 @@
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 100,
               "end": 126,
               "text": "Ibid at 6 [emphasis added]"
@@ -2021,7 +2021,7 @@
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 128,
               "end": 133,
               "text": "Ibid."
@@ -2039,12 +2039,12 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 38,
               "text": "R v Halvorsen, 2031 ONCA 88 at para 14"
             },
-            "style": {
+            "name": {
               "start": 0,
               "end": 13,
               "text": "R v Halvorsen"
@@ -2052,12 +2052,12 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 84,
               "end": 142,
               "text": "R v Pell, 2030 BCCA 12 at para 3 (concession of the Crown)"
             },
-            "style": {
+            "name": {
               "start": 84,
               "end": 92,
               "text": "R v Pell"
@@ -2075,12 +2075,12 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 60,
               "text": "Dana Kerr, “Le régime des permis: bilan” (2029) 61:2 RJT 211"
             },
-            "style": {
+            "name": {
               "start": 0,
               "end": 40,
               "text": "Dana Kerr, “Le régime des permis: bilan”"
@@ -2088,12 +2088,12 @@
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 62,
               "end": 124,
               "text": "Omar Basu, “Harbour Leases” (2028), 14 Can. Mar L Rev 90 at 92"
             },
-            "style": {
+            "name": {
               "start": 62,
               "end": 89,
               "text": "Omar Basu, “Harbour Leases”"
@@ -2111,12 +2111,12 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "start": 107,
               "end": 201,
               "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina, 2031 SCC 9 at para 22"
             },
-            "style": {
+            "name": {
               "start": 107,
               "end": 178,
               "text": "Ontario (Minister of Natural Resources and\n\nForestry) v Lakehead Marina"
@@ -2202,9 +2202,6 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
-              "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff"
-            },
             "parentheticals": [
               {
                 "kind": "explanatory",
@@ -2216,7 +2213,10 @@
                 "kind": "paragraph",
                 "first": "41"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12 at para 41ff"
+            }
           }
         ]
       },
@@ -2230,7 +2230,7 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "text": "Bill C-77, An Act to amend the Ferry Services Act and the Harbours Code"
             }
           }
@@ -2246,7 +2246,7 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "text": "Port Authority, “Annual Berth Report” (2029), online: <https://example.org/berths/2029.pdf>. [https://web.archive.org/web/2030/https://example.org/berths/2029.pdf]"
             }
           }
@@ -2262,7 +2262,7 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "text": "Harbour Board, “Tidal Notices” (undated), online: [perma.cc/AB12-CD34] perma.cc/EF56-GH78"
             }
           }
@@ -2278,13 +2278,13 @@
         "citations": [
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "text": "Harbours Act, 1871 (UK), 34 & 35 Vict, c 9, reprinted in RSC 1985, App II, No 7"
             }
           },
           {
             "form": "full",
-            "fullSpan": {
+            "extent": {
               "text": "Halvorsen v Tidewater Ferries Ltd, 2030 SCC 12"
             }
           }
@@ -2301,17 +2301,17 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "text": "(12 Feb 2030) River News"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <https://rivernews.example/ferry>"
+            },
+            "cite": {
+              "text": "(12 Feb 2030) River News"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "(7 Sept. 2031) Fen Wire"
             }
           }
@@ -2347,20 +2347,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 27,
-              "end": 50,
-              "text": "(2031) 88 Q J Fen Pol’y"
-            },
-            "style": {
-              "start": 0,
-              "end": 26,
-              "text": "Bo Chan, “Moss and Memory”"
-            },
             "fields": {
               "year": "2031",
               "volume": "88",
               "reporter": "Q J Fen Pol’y"
+            },
+            "name": {
+              "start": 0,
+              "end": 26,
+              "text": "Bo Chan, “Moss and Memory”"
+            },
+            "cite": {
+              "start": 27,
+              "end": 50,
+              "text": "(2031) 88 Q J Fen Pol’y"
             }
           }
         ]
@@ -2376,35 +2376,35 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "fields": {
+              "page": "108772"
+            },
+            "cite": {
               "start": 25,
               "end": 61,
               "text": "(2034) 41 Rev Marsh Hydrology 108772"
-            },
-            "fields": {
-              "page": "108772"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 90,
-              "end": 118,
-              "text": "(2030) 54 Notes of the Marsh"
+            "fields": {
+              "url": "https://marsh.example/slow"
             },
-            "style": {
-              "start": 63,
-              "end": 89,
-              "text": "Lane Mott, “On Slow Water”"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 63,
               "end": 156,
               "text": "Lane Mott, “On Slow Water” (2030) 54 Notes of the Marsh, online: <https://marsh.example/slow>"
             },
-            "fields": {
-              "url": "https://marsh.example/slow"
+            "name": {
+              "start": 63,
+              "end": 89,
+              "text": "Lane Mott, “On Slow Water”"
+            },
+            "cite": {
+              "start": 90,
+              "end": 118,
+              "text": "(2030) 54 Notes of the Marsh"
             }
           }
         ]
@@ -2420,20 +2420,20 @@
           {
             "form": "full",
             "authority": "case",
-            "style": {
-              "start": 24,
-              "end": 35,
-              "text": "R v Oak-Elm"
-            },
             "parties": {
               "plaintiff": "R",
               "defendant": "Oak-Elm"
+            },
+            "name": {
+              "start": 24,
+              "end": 35,
+              "text": "R v Oak-Elm"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "style": {
+            "name": {
               "start": 86,
               "end": 106,
               "text": "Tamsin v Reed Estate"
@@ -2452,20 +2452,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 65,
+            "extent": {
+              "start": 0,
               "end": 93,
-              "text": "(2032) 48:2 Imag Law Rev 233"
+              "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233"
             },
-            "style": {
+            "name": {
               "start": 0,
               "end": 64,
               "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431"
             },
-            "fullSpan": {
-              "start": 0,
+            "cite": {
+              "start": 65,
               "end": 93,
-              "text": "Kim Day, “A Missed Turn”, Case Comment on R v Fir, 2030 BCCA 431 (2032) 48:2 Imag Law Rev 233"
+              "text": "(2032) 48:2 Imag Law Rev 233"
             }
           }
         ]
@@ -2481,30 +2481,30 @@
           {
             "form": "full",
             "authority": "book",
-            "style": {
-              "start": 0,
-              "end": 52,
-              "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF"
+            "fields": {
+              "url": "perma.cc/QX7R-2LTM"
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 112,
               "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF (Ottawa: MR, 2032), s 9, online (pdf): [perma.cc/QX7R-2LTM]"
             },
-            "fields": {
-              "url": "perma.cc/QX7R-2LTM"
+            "name": {
+              "start": 0,
+              "end": 52,
+              "text": "Moss Registry Deskbook, Catalogue No M41-7/2031E-PDF"
             }
           },
           {
             "form": "full",
             "authority": "book",
-            "fullSpan": {
+            "fields": {
+              "url": "https://example.org/lantern.pdf"
+            },
+            "extent": {
               "start": 114,
               "end": 225,
               "text": "Pat Rowe, Lantern Studies (Halifax: Harbour Press, 2024) at 12, online (pdf): <https://example.org/lantern.pdf>"
-            },
-            "fields": {
-              "url": "https://example.org/lantern.pdf"
             }
           }
         ]
@@ -2520,7 +2520,7 @@
           {
             "form": "full",
             "authority": "journal",
-            "style": {
+            "name": {
               "start": 0,
               "end": 48,
               "text": "Ida Wren, “Why Ferns? Notes on the “Green” Turn”"
@@ -2529,7 +2529,7 @@
           {
             "form": "full",
             "authority": "journal",
-            "style": {
+            "name": {
               "start": 77,
               "end": 136,
               "text": "Uma Vale et al, “The Marsh Will Wait”: Notes on Slow Water”"
@@ -2538,7 +2538,7 @@
           {
             "form": "full",
             "authority": "journal",
-            "style": {
+            "name": {
               "start": 171,
               "end": 215,
               "text": "Jo Marsh, “Fen Law; or, What the Reeds Keep”"
@@ -2557,7 +2557,7 @@
           {
             "form": "full",
             "authority": "book",
-            "style": {
+            "name": {
               "start": 0,
               "end": 35,
               "text": "Lou Park, Telling the Story of Moss"
@@ -2566,7 +2566,7 @@
           {
             "form": "full",
             "authority": "book",
-            "style": {
+            "name": {
               "start": 78,
               "end": 144,
               "text": "Nina Ash, Past lakes and rivers: a survey of wetlands in the north"
@@ -2585,14 +2585,14 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "text": "Fen Wire (30 March 2031)"
+            "extent": {
+              "text": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>"
             },
-            "style": {
+            "name": {
               "text": "“Ferns Return to the Lake”"
             },
-            "fullSpan": {
-              "text": "“Ferns Return to the Lake” Fen Wire (30 March 2031), online: <https://fenwire.example/ferns>"
+            "cite": {
+              "text": "Fen Wire (30 March 2031)"
             }
           }
         ]
@@ -2609,21 +2609,21 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "style": {
-              "start": 0,
-              "end": 19,
-              "text": "Doe (AB) v Roe (CD)"
-            },
             "fields": {
               "year": "2029",
               "number": "812"
+            },
+            "name": {
+              "start": 0,
+              "end": 19,
+              "text": "Doe (AB) v Roe (CD)"
             }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "style": {
+            "name": {
               "start": 37,
               "end": 48,
               "text": "Rowan v Ash"
@@ -2633,21 +2633,21 @@
             "form": "full",
             "authority": "case",
             "format": "can_lii",
-            "style": {
-              "start": 65,
-              "end": 76,
-              "text": "Wren v Fenn"
-            },
             "fields": {
               "year": "1986",
               "number": "4471"
+            },
+            "name": {
+              "start": 65,
+              "end": 76,
+              "text": "Wren v Fenn"
             }
           },
           {
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "style": {
+            "name": {
               "start": 105,
               "end": 127,
               "text": "Harrow Fen Estate (Re)"
@@ -2657,7 +2657,7 @@
             "form": "full",
             "authority": "case",
             "format": "reporter",
-            "style": {
+            "name": {
               "start": 146,
               "end": 157,
               "text": "Lark v Lark"
@@ -2676,7 +2676,7 @@
           {
             "form": "full",
             "authority": "journal",
-            "style": {
+            "name": {
               "start": 0,
               "end": 28,
               "text": "Ada Fenn, “Testing the Fens”"
@@ -2695,7 +2695,7 @@
           {
             "form": "full",
             "authority": "journal",
-            "style": {
+            "name": {
               "start": 0,
               "end": 31,
               "text": "Ann Roe, “The History of Fens\"”"
@@ -2714,7 +2714,7 @@
           {
             "form": "full",
             "authority": "book",
-            "style": {
+            "name": {
               "start": 0,
               "end": 49,
               "text": "Jeremy Fenn, Of Reeds in General, ed by Ola Marsh"
@@ -2739,7 +2739,7 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "410 U.S. 113"
             }
           },
@@ -2773,14 +2773,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "91 A (3d) 554"
             }
           },
           {
             "form": "full",
             "authority": "book",
-            "span": {
+            "cite": {
               "text": "4th ed (Toronto: Carswell, 2011)"
             }
           }
@@ -2817,14 +2817,14 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "Pub. L. No. 92-225, 86 Stat. 3 (1972)"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "name": {
               "text": "86 Fed. Reg. 7619 (Feb. 1, 2021)"
             }
           }
@@ -2860,7 +2860,7 @@
           {
             "form": "full",
             "authority": "regulation",
-            "span": {
+            "cite": {
               "text": "O. Reg. 612/00"
             }
           }
@@ -2877,14 +2877,14 @@
           {
             "form": "full",
             "authority": "case",
-            "style": {
+            "name": {
               "text": "White v. White Rose Food"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "style": {
+            "name": {
               "text": "Communications, Energy and Paperworkers Union, Local 30 v Irving Pulp & Paper Ltd"
             }
           }
@@ -2901,7 +2901,7 @@
           {
             "form": "full",
             "authority": "case",
-            "style": {
+            "name": {
               "text": "Commission scolaire francophone des Territoires du Nord-Ouest v. Northwest Territories (Education, Culture and Employment)"
             }
           }
@@ -2918,7 +2918,7 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "ECHR 57375/08"
             }
           }
@@ -2935,17 +2935,17 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "text": "1911 (c 13)"
-            },
-            "style": {
+            "name": {
               "text": "Parliament Act"
+            },
+            "cite": {
+              "text": "1911 (c 13)"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "2011 (c. 25)"
             }
           }
@@ -2967,14 +2967,14 @@
           {
             "form": "full",
             "authority": "bill",
-            "span": {
+            "cite": {
               "text": "Bill (8-1)"
             }
           },
           {
             "form": "full",
             "authority": "bill",
-            "span": {
+            "cite": {
               "text": "Bill (No 5) 2005 (249-2)"
             }
           }
@@ -2993,19 +2993,19 @@
         "citations": [
           {
             "form": "supra",
-            "span": {
-              "text": "supra, at 2"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Foo, supra, at 2"
+            },
+            "cite": {
+              "text": "supra, at 2"
             }
           },
           {
             "form": "ibid",
-            "span": {
+            "extent": {
               "text": "Id. at 2"
             },
-            "fullSpan": {
+            "cite": {
               "text": "Id. at 2"
             }
           }
@@ -3027,14 +3027,14 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "15 U.S.C. 78u-3"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "15 U.S.C. 78u(d)(2)"
             }
           }
@@ -3057,13 +3057,13 @@
             "form": "full",
             "authority": "statute",
             "format": "statute_volume",
-            "span": {
+            "cite": {
               "text": "SC 1999, c 18"
             }
           },
           {
             "form": "ibid",
-            "span": {
+            "cite": {
               "text": "Ibid."
             }
           }
@@ -3084,21 +3084,21 @@
         "citations": [
           {
             "form": "full",
-            "span": {
+            "cite": {
               "text": "[2010] HCA 1"
             }
           },
           {
             "form": "ibid",
-            "span": {
-              "text": "Ibid"
-            },
             "parentheticals": [
               {
                 "kind": "explanatory",
                 "content": "Gray J"
               }
-            ]
+            ],
+            "cite": {
+              "text": "Ibid"
+            }
           }
         ]
       },
@@ -3118,14 +3118,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "(Court of Criminal Appeal (NSW), 14 December 1990, unrep)"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "16 April 1998, unreported"
             }
           }
@@ -3176,7 +3176,7 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "AIR 2008 Cal 6"
             }
           }
@@ -3193,21 +3193,21 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "(1998) 20(2) Adelaide Law Review 207"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "New Criminal Law Review 10(3): 319–341"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "93(1) Philosophical Studies 77 (1999)"
             }
           }
@@ -3229,21 +3229,21 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "(SC(Vic), Hansen J, 16 April 1998, unreported)"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "L.R.C. 1985, 2e suppl., c.16"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "1970 (Can.),c. 1"
             }
           }
@@ -3260,21 +3260,21 @@
           {
             "form": "full",
             "authority": "book",
-            "span": {
+            "cite": {
               "text": "(2nd edn, Clarendon Press, 1994)"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "18 HASTINGS RACE & POVERTY L.J. 3 (2021)"
             }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "Cambridge Law Journal, 69, 133–150"
             }
           }
@@ -3291,28 +3291,28 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "name": {
               "text": "Pharmacy Act 1852"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "name": {
               "text": "HEALTH AND SAFETY AT WORK ACT 2015"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "name": {
               "text": "Companies Act (Northern Ireland) 1960"
             }
           },
           {
             "form": "full",
             "authority": "government_document",
-            "span": {
+            "cite": {
               "text": "CEDAW/C/GC/35"
             }
           }
@@ -3332,23 +3332,23 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "Commercial Cause No. 12 of 2020"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "cite": {
               "text": "(High Court, 14 March 2018)"
             }
           },
           {
             "form": "ibid",
-            "span": {
+            "antecedent": 1,
+            "cite": {
               "text": "Ibid."
-            },
-            "antecedent": 1
+            }
           }
         ]
       },
@@ -3366,29 +3366,29 @@
           {
             "form": "reference",
             "authority": "statute",
-            "span": {
+            "extent": {
               "text": "Section 36 of the Evidence Act"
             }
           },
           {
             "form": "reference",
             "authority": "statute",
-            "span": {
+            "antecedent": 0,
+            "pin": {
               "text": "s 36(1)"
-            },
-            "antecedent": 0
+            }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "Cap 5:01"
             }
           },
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "cite": {
               "text": "Cap 5:01"
             }
           }
@@ -3430,15 +3430,15 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "[1986] 1 SCR 103"
-            },
             "pinpoints": [
               {
                 "kind": "page",
                 "first": "136"
               }
-            ]
+            ],
+            "cite": {
+              "text": "[1986] 1 SCR 103"
+            }
           }
         ],
         "authorities": [

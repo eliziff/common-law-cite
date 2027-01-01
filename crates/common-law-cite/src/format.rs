@@ -443,7 +443,7 @@ pub fn short_label_in(citation: &Citation, style: Style) -> String {
                 return party_in(chosen, mode, style.language, false);
             }
         }
-        if let Some(raw) = citation.style.as_ref().map(|s| s.text.as_str()) {
+        if let Some(raw) = citation.name.as_ref().map(|s| s.text.as_str()).or(citation.short_name.as_deref()) {
             let name = case_name_in(raw, style);
             let words: Vec<_> = name.split(' ').collect();
             if let Some(at) = words.iter().position(|w| matches!(*w, "v" | "v." | "c")) {
@@ -453,9 +453,9 @@ pub fn short_label_in(citation: &Citation, style: Style) -> String {
             return name;
         }
     }
-    citation.short_name.as_deref().or(citation.style.as_ref().map(|s| s.text.as_str()))
+    citation.short_name.as_deref().or(citation.name.as_ref().map(|s| s.text.as_str()))
         .map(|v| v.trim().trim_end_matches(',').trim().to_owned()).filter(|v| !v.is_empty())
-        .unwrap_or_else(|| if spec(style.guide).keep_core_periods { crate::text::normalize_javascript_whitespace(&citation.span.text) } else { normalize_citation(&citation.span.text) })
+        .unwrap_or_else(|| if spec(style.guide).keep_core_periods { crate::text::normalize_javascript_whitespace(&citation.core().text) } else { normalize_citation(&citation.core().text) })
 }
 fn format_pattern(id: &str) -> legal_grammar::CompiledGrammar {
     legal_grammar::compile_ecmascript_backtracking_table_entry(id).unwrap_or_else(|e| panic!("{e}"))
@@ -486,7 +486,7 @@ fn db_tag(citation: &Citation, guide: CitationStyle) -> Option<&'static str> {
     if !matches!(guide, CitationStyle::Mcgill | CitationStyle::Coal) { return None; }
     match (citation.format, citation.fields.reporter.as_deref()) {
         (Some(Format::Database), Some(s)) if s.starts_with("Carswell") => Some(if guide == CitationStyle::Coal { "(Westlaw)" } else { "(WL Can)" }),
-        (Some(Format::Database), r) if citation.span.text.starts_with('[')
+        (Some(Format::Database), r) if citation.core().text.starts_with('[')
             && !r.is_some_and(|s| s.eq_ignore_ascii_case("eKLR"))
             && citation.jurisdiction.as_deref().is_none_or(|j| crate::text::jurisdiction_within(j, "ca")) => Some(if guide == CitationStyle::Coal { "(Lexis)" } else { "(QL)" }),
         _ => None,
@@ -517,15 +517,17 @@ fn trailing_meta_parens(citation: &Citation, core: &str, guide: CitationStyle) -
 /// ```
 pub fn full(citation: &Citation, style: Style) -> String {
     let (norm, cfg) = (crate::text::normalize_javascript_whitespace, spec(style.guide));
-    if citation.authority != Authority::Case && !citation.authority.is_legislation() { return norm(&citation.full_span.text); }
+    if citation.authority != Authority::Case && !citation.authority.is_legislation() { return norm(&citation.extent.text); }
     let (is_case, is_leg) = (citation.authority == Authority::Case, citation.authority.is_legislation());
-    let mut core = if cfg.keep_core_periods { norm(&citation.span.text) } else { normalize_citation(&citation.span.text) };
-    if is_leg && citation.style.is_some() && !core.starts_with('(') && citation.full_span.text.contains(&format!("({})", citation.span.text)) {
+    let core_raw = &citation.core().text;
+    let mut core = if cfg.keep_core_periods { norm(core_raw) } else { normalize_citation(core_raw) };
+    let disp_name = citation.name.as_ref().map(|s| s.text.as_str()).or(citation.short_name.as_deref());
+    if is_leg && disp_name.is_some() && !core.starts_with('(') && citation.extent.text.contains(&format!("({core_raw})")) {
         core = format!("({core})");
     }
     let db = db_tag(citation, style.guide);
     if style.guide == CitationStyle::Mcgill { if let Some(tag) = db { core = format!("{core} {tag}"); } }
-    let name = citation.style.as_ref().map(|s| s.text.trim().trim_end_matches([',', ';']).trim()).filter(|s| !s.is_empty());
+    let name = disp_name.map(|s| s.trim().trim_end_matches([',', ';']).trim()).filter(|s| !s.is_empty());
     let mut authority = name.map_or_else(|| core.clone(), |raw| {
         let rendered = if is_case { case_name_in(raw, style) } else { norm(raw) };
         if rendered.eq_ignore_ascii_case(&core) || (is_leg && core.starts_with(&rendered)) {
@@ -551,12 +553,12 @@ pub fn short(citation: &Citation, antecedent: Option<&Citation>, style: Style) -
     let pins = pinpoints(&citation.pinpoints, style);
     if style.guide == CitationStyle::Bluebook && citation.format == Some(Format::Reporter) {
         if let (Some(vol), Some(rep)) = (citation.fields.volume.as_deref(), citation.fields.reporter.as_deref()) {
-            let core = if pins.is_empty() { crate::text::normalize_javascript_whitespace(&citation.span.text) } else { format!("{vol} {rep} {pins}") };
-            let name = citation.style.as_ref().map(|s| case_name_in(&s.text, style)).filter(|s| !s.is_empty());
+            let core = if pins.is_empty() { crate::text::normalize_javascript_whitespace(&citation.core().text) } else { format!("{vol} {rep} {pins}") };
+            let name = citation.name.as_ref().map(|s| case_name_in(&s.text, style)).filter(|s| !s.is_empty());
             return Some(name.map_or(core.clone(), |n| format!("{n}, {core}")));
         }
     }
-    let has_name = citation.style.is_some() || citation.short_name.is_some() || citation.explicit_short_name.is_some();
+    let has_name = citation.name.is_some() || citation.short_name.is_some() || citation.explicit_short_name.is_some();
     if !has_name && antecedent.is_none() { return None; }
     let prefer_ant = !has_name || (citation.form == Form::Reference && citation.explicit_short_name.is_none());
     let label = if let Some(ant) = antecedent.filter(|_| prefer_ant) { short_label_in(ant, style) } else { short_label_in(citation, style) };
@@ -579,7 +581,7 @@ pub fn citation(c: &Citation, antecedent: Option<&Citation>, style: Style) -> Op
         }
         Form::Supra => {
             let short = antecedent.map(|a| short_label_in(a, style))
-                .or_else(|| c.style.as_ref().map(|s| case_name_in(&s.text, style)).filter(|n| !n.is_empty()))?;
+                .or_else(|| c.name.as_ref().map(|s| case_name_in(&s.text, style)).filter(|n| !n.is_empty()))?;
             let secondary = antecedent.is_some_and(|a| matches!(a.authority, Authority::Journal | Authority::Book | Authority::BookChapter | Authority::Webpage));
             if let Some(note) = c.fields.note {
                 return Some(if style.guide == CitationStyle::Salj && secondary { op_cit_salj(&short, note, label) } else { supra_in(&short, note, label, style) });

@@ -40,7 +40,7 @@ pub fn representative<'a>(full: &[&'a Citation]) -> Option<&'a Citation> {
 /// Document-assigned name from the representative's style/anchor/instrument title or sibling style.
 fn name(rep: &Citation, full: &[&Citation]) -> Option<String> {
     let norm = crate::text::normalize_javascript_whitespace;
-    let written = |c: &Citation| c.style.as_ref().map(|s| norm(&s.text)).filter(|t| !t.is_empty());
+    let written = |c: &Citation| c.name.as_ref().map(|s| norm(&s.text)).or_else(|| c.short_name.as_deref().map(norm)).filter(|t| !t.is_empty());
     written(rep).or_else(|| rep.fields.anchor_title.as_ref().map(|t| norm(&t.text)))
         .or_else(|| rep.fields.instrument_title.clone()).or_else(|| reference_work_title(rep))
         .or_else(|| full.iter().find_map(|c| written(c))).filter(|t| !t.is_empty())
@@ -48,8 +48,9 @@ fn name(rep: &Citation, full: &[&Citation]) -> Option<String> {
 
 /// Opening title of a dictionary, encyclopedia, or classic treatise citation before its first `,` or `(`.
 fn reference_work_title(c: &Citation) -> Option<String> {
+    let core = &c.core().text;
     (crate::has_reason(c, "book_treatise_grammar") || crate::has_reason(c, "dictionary_grammar") || crate::has_reason(c, "encyclopedia_grammar"))
-        .then(|| crate::text::normalize_javascript_whitespace(&c.span.text[..c.span.text.find([',', '(']).unwrap_or(c.span.text.len())]))
+        .then(|| crate::text::normalize_javascript_whitespace(&core[..core.find([',', '(']).unwrap_or(core.len())]))
 }
 
 /// Build per-authority readings and link subsequent-history children to their parent authority.
@@ -61,7 +62,8 @@ pub fn authorities(request: &AuthoritiesRequest) -> Vec<AuthorityReading> {
         for &idx in group { owner.insert(idx, pos); }
         let Some(chosen) = representative(&full) else { return AuthorityReading::default() };
         let court = (chosen.format != Some(Format::Neutral)).then(|| chosen.parentheticals.iter().find(|p| p.kind == ParentheticalKind::Court)).flatten();
-        let citation = crate::text::normalize_javascript_whitespace(&match court { Some(c) => format!("{} {}", chosen.span.text, c.span.text), None => chosen.span.text.clone() });
+        let core = &chosen.core().text;
+        let citation = crate::text::normalize_javascript_whitespace(&match court { Some(c) => format!("{core} {}", c.span.text), None => core.clone() });
         AuthorityReading { representative: Some(chosen.index), name: name(chosen, &full), citation: Some(citation), history_of: None }
     }).collect();
     for citation in &request.citations {
@@ -84,8 +86,8 @@ pub fn caption_style_of_cause(request: &CaptionRequest) -> Option<String> {
     let balanced = |style: &str, open: char, close: char| style.matches(open).count() == style.matches(close).count();
     let text = crate::text::normalize_javascript_whitespace(&request.text);
     crate::extract(&text, &crate::Options::default()).into_iter().find_map(|citation| {
-        let style = citation.style.as_ref()?;
-        let key = citation.key.as_deref().map(str::to_owned).or_else(|| crate::key::key_for_text(&citation.span.text).ok())?;
+        let style = citation.name.as_ref()?;
+        let key = citation.key.as_deref().map(str::to_owned).or_else(|| crate::key::key_for_text(&citation.core().text).ok())?;
         (citation.authority == crate::model::Authority::Case && request.keys.contains(&key)).then(|| {
             let written = text.get(style.start..style.end).unwrap_or(&style.text);
             // PDF reading order can put the adjacent date column between a caption and its citation.

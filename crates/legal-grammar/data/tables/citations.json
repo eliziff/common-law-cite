@@ -529,6 +529,48 @@
       "flags": "",
       "provenance": "Pinned Eyecite helpers.get_court_by_paren: Unicode regex non-word stripping before lowercase and exact/prefix court lookup.",
       "vectors": []
+    },
+    {
+      "id": "section.authority-list",
+      "pattern": "^[ \\t]*(?:[ivxlcdm]+[ \\t]+|tab[ \\t]+\\d+[ \\t]*[-–—:.]?[ \\t]*|part(?:ie)?[ \\t]+(?:[ivx]+|\\d+)[ \\t]*[-–—:.]?[ \\t]*|schedule[ \\t]+[\\\"“]?[a-z][\\\"”]?[ \\t]*[-–—:.]?[ \\t]*)?(?:(?:table|list|index)[ \\t]+of[ \\t]+auth?orities(?:[ \\t]+(?:page\\(?s\\)?|cases|statutes|federal|state|other|constitutional|legislation)\\b[^\\n]*)?|(?:cases|legislation|statutes|acts|authorities)[ \\t]+(?:cited|referred[ \\t]+to|considered)[ \\t]*:[ \\t]*[^\\n]*|(?:legislation|cases)[ \\t]*:[ \\t]{2,}[^\\n]+|(?:(?:list|table|index)[ \\t]+of[ \\t]+auth?orities|authorities[ \\t]+cited|book[ \\t]+of[ \\t]+authorities|(?:cases|legislation|statutes|treaties(?:[ \\t]+and[ \\t]+international[ \\t]+(?:materials|sources))?|other[ \\t]+sources)[ \\t]+(?:referred[ \\t]+to|cited):?|(?:liste|table)[ \\t]+des[ \\t]+(?:autorit[éÉ]s|sources)|cahier[ \\t]+des[ \\t]+sources|autorit[éÉ]s[ \\t]+cit[éÉ]es)[ \\t]*(?:\\.{3,}[^\\n]{0,12}|\\(cont[’']?d\\))?)$",
+      "flags": "im",
+      "canonical": {},
+      "provenance": "Authored from filed Canadian, US, and Commonwealth briefs/judgments: the heading of a brief's or judgment headnote's list or table of authorities.",
+      "vectors": [
+        {
+          "input": "                           TABLE OF AUTHORITIES\n",
+          "groups": {}
+        },
+        {
+          "input": "TABLE DES AUTORITÉS",
+          "groups": {}
+        },
+        {
+          "input": "the list of authorities was filed late",
+          "groups": null
+        }
+      ]
+    },
+    {
+      "id": "section.authority-list.end",
+      "pattern": "^[ \\t]*(?:PART(?:IE)?[ \\t]+(?:[IVX]+|\\d+|ONE|TWO|THREE)\\b|[IVX]+\\.[ \\t]+[A-Z]|(?:INTRODUCTION|OVERVIEW|APERÇU|SUMMARY(?:[ \\t]+OF(?:[ \\t]+THE)?[ \\t]+ARGUMENT)?|FACTS|STATEMENT[ \\t]+OF[ \\t]+(?:FACTS|JURISDICTION|RELATED[ \\t]+CASES|(?:THE[ \\t]+)?ISSUES?|(?:THE[ \\t]+)?CASE)|JURISDICTIONAL[ \\t]+STATEMENT|QUESTIONS[ \\t]+(?:PRESENTED|EN[ \\t]+LITIGE)|EXPOSÉ[ \\t]+DES[ \\t]+FAITS|OPINIONS[ \\t]+BELOW|PRELIMINARY[ \\t]+STATEMENT|FACTUAL[ \\t]+(?:AND[ \\t]+PROCEDURAL[ \\t]+)?BACKGROUND|(?:CONCISE[ \\t]+)?STATEMENT[ \\t]+OF[ \\t]+INTEREST\\b|MEMORANDUM[ \\t]+OF[ \\t]+POINTS[ \\t]+AND[ \\t]+AUTHORITIES|NOTICE[ \\t]+OF[ \\t]+MOTION|CONSTITUTIONAL[ \\t]+AND[ \\t]+STATUTORY[ \\t]+PROVISIONS|STATUTORY[ \\t]+PROVISIONS|STANDARD[ \\t]+OF[ \\t]+REVIEW|ISSUES?|LAW[ \\t]+AND[ \\t]+ARGUMENT|ARGUMENT(?:ATION)?|ANALYSIS|SUBMISSIONS|RELIEF[ \\t]+SOUGHT|ORDER[ \\t]+SOUGHT|REMEDY|CONCLUSION|ORDERS?|JUDGMENT|REASONS[ \\t]+FOR[ \\t]+JUDGMENT|CERTIFICATE[ \\t]+OF[ \\t]+)\\b[^\\n]{0,80}$|(?:Dates?[ \\t]+of[ \\t]+hearing|Counsel|Solicitors?|Appearances?)[ \\t]*:|SCHEDULE[ \\t]+[\\\"“]?[B-Z][\\\"”]?\\b)",
+      "flags": "m",
+      "canonical": {},
+      "provenance": "Authored from filed Canadian and US briefs: a heading of a brief's body, or the schedule after its list of authorities, which ends that list.",
+      "vectors": [
+        {
+          "input": "PART I – FACTS",
+          "groups": {}
+        },
+        {
+          "input": "I. INTRODUCTION",
+          "groups": {}
+        },
+        {
+          "input": "CASES",
+          "groups": null
+        }
+      ]
     }
   ]
 }

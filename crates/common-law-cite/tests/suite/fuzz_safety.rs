@@ -17,14 +17,15 @@ fn arbitrary_unicode_and_broken_punctuation_never_panic() {
     for input in nasty_inputs {
         let citations = extract(input, &Options::default());
         for citation in &citations {
-            assert!(input.is_char_boundary(citation.span.start));
-            assert!(input.is_char_boundary(citation.span.end));
-            assert!(citation.span.start <= citation.span.end);
-            assert!(citation.span.end <= input.len());
-            assert!(input.is_char_boundary(citation.full_span.start));
-            assert!(input.is_char_boundary(citation.full_span.end));
-            assert!(citation.full_span.start <= citation.full_span.end);
-            assert!(citation.full_span.end <= input.len());
+            let core = citation.core();
+            assert!(input.is_char_boundary(core.start));
+            assert!(input.is_char_boundary(core.end));
+            assert!(core.start <= core.end);
+            assert!(core.end <= input.len());
+            assert!(input.is_char_boundary(citation.extent.start));
+            assert!(input.is_char_boundary(citation.extent.end));
+            assert!(citation.extent.start <= citation.extent.end);
+            assert!(citation.extent.end <= input.len());
             let _ = format::full(citation, format::Style::default());
         }
         let split = source::split(input, true, &["ca".into()]);
@@ -48,8 +49,8 @@ fn unicode_boundary_slices_never_panic() {
         let opts = Options { resolve: true, ..Options::default() };
         let citations = extract(text, &opts);
         for c in citations {
-            assert!(text.is_char_boundary(c.span.start) && text.is_char_boundary(c.span.end));
-            assert!(text.is_char_boundary(c.full_span.start) && text.is_char_boundary(c.full_span.end));
+            assert!(text.is_char_boundary(c.core().start) && text.is_char_boundary(c.core().end));
+            assert!(text.is_char_boundary(c.extent.start) && text.is_char_boundary(c.extent.end));
         }
     }
 }
@@ -141,7 +142,7 @@ fn zero_copy_view_accessors_and_key_for_text_into_match_projected() {
     assert_eq!(view.cites().len(), projected.len());
     for (rc, c) in view.cites().iter().zip(&projected) {
         assert_eq!(view.cite_signal_text(rc), c.signal.as_ref().map(|s| s.text.clone()));
-        assert_eq!(view.cite_style_text(rc), c.style.as_ref().map(|s| s.text.as_str()));
+        assert_eq!(view.cite_style_text(rc), c.name.as_ref().map(|s| s.text.as_str()));
         assert_eq!(view.cite_explicit_short(rc), c.explicit_short_name.as_deref());
         assert_eq!(view.cite_own_key(rc), c.key.as_deref());
     }

@@ -235,7 +235,19 @@
     ],
     [
       "FPSLREB",
+      "fpslreb"
+    ],
+    [
+      "PSLREB",
       "pslreb"
+    ],
+    [
+      "ONLSTH",
+      "onlst"
+    ],
+    [
+      "ONLSTA",
+      "onlsta"
     ],
     [
       "RAD",

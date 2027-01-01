@@ -1,0 +1,632 @@
+# Permanent reviewed alias ledger: single source of truth for common-law-cite and common-law-cite-citator.
+# Format: kind <TAB> key_a <TAB> key_b <TAB> reason
+#   apart : two verified distinct decisions that must never merge into the same equivalence group.
+#   typo  : a verified corrupted/typo canonical key (key_b is '-' or the corrected key for auditability) that must never be admitted as an alias or canonical target.
+#   block : a folded citation surface form (key_b is '-') blocked from runtime alias resolution (aliases.json blockedForms).
+
+# ---------------------------------------------------------------------------
+# 1. KEPT-APART PAIRS: Historical reviewed pairs (33 pairs)
+# ---------------------------------------------------------------------------
+apart	4:reporter:bclr:bclr2d:74:2	4:reporter:scr:scr:1992:2:226	74 B.C.L.R. (2d) 2 reports Norberg v Wynrib, [1992] 2 S.C.R. 318 (September), not the June decision at [1992] 2 S.C.R. 226
+apart	4:reporter:wwr:wwr:1992:6:673	4:reporter:scr:scr:1992:2:226	[1992] 6 W.W.R. 673 reports Norberg v Wynrib, [1992] 2 S.C.R. 318 (September), not the June decision at [1992] 2 S.C.R. 226
+apart	4:reporter:rfl:rfl4th:12:201	4:reporter:scr:scr:1995:2:929	12 R.F.L. (4th) 201 reports Egan v Canada, [1995] 2 S.C.R. 513, not Weber v Ontario Hydro
+apart	4:reporter:mvr:mvr3d:10:151	4:reporter:scr:scr:1995:2:627	10 M.V.R. (3d) 151 reports Miron v Trudel, [1995] 2 S.C.R. 418, not Thibaudeau v Canada
+apart	4:database:scj:1998:61	4:reporter:scr:scr:1997:2:217	[1998] S.C.J. No. 61 reports Reference re Secession of Quebec, [1998] 2 S.C.R. 217
+apart	4:reporter:dlr:dlr4th:441:1	4:neutral:2019:scc:15	441 D.L.R. (4th) 1 reports Vavilov, 2019 SCC 65
+apart	4:reporter:ccli:ccli5th:84:1	4:reporter:scr:scr:1992:2:445	84 C.C.L.I. (5th) 1 reports 2018 SCC 52
+apart	4:reporter:dlr:dlr4th:430:315	4:reporter:scr:scr:1992:2:445	430 D.L.R. (4th) 315 reports 2018 SCC 52
+apart	4:reporter:ccc:ccc3d:55:97	4:reporter:scr:scr:1996:3:458	55 C.C.C. (3d) 97 reports the 1990 decision at [1990] 1 S.C.R. 852
+apart	4:reporter:cr:cr3d:76:329	4:reporter:scr:scr:1996:3:458	76 C.R. (3d) 329 reports the 1990 decision at [1990] 1 S.C.R. 852
+apart	4:reporter:manr:manr2d:67:1	4:reporter:scr:scr:1996:3:458	67 Man. R. (2d) 1 reports the 1990 decision at [1990] 1 S.C.R. 852
+apart	4:reporter:wac:wac:132:243	4:reporter:scr:scr:1996:3:458	132 W.A.C. 243 reports the 1990 decision at [1990] 1 S.C.R. 852
+apart	4:reporter:ccc:ccc3d:338:183	4:neutral:2016:cmac:3	338 C.C.C. (3d) 183 reports 2016 CMAC 1
+apart	4:reporter:nr:nr:34:1	4:neutral:2005:fca:139	34 N.R. 1 reports the 1980 decision at [1980] 2 S.C.R. 694
+apart	4:canlii:1952:328	4:reporter:scr:scr:1952:2:359	1952 CanLII 328 Walker v Brownlee and Harmon; [1952] 2 S.C.R. 359 is Workmen's Compensation Board v C.P.R.
+apart	4:canlii:1993:130	4:reporter:scr:scr:1993:1:1134	1993 CanLII 130 R v Koruz; [1993] 1 S.C.R. 1134 is R v Schiewe
+apart	4:canlii:2000:16275	4:neutral:2001:fca:342	2000 CanLII 16275 VIA Rail Canada v National Transportation Agency; 2001 FCA 342 is Starlight v Canada
+apart	4:canlii:2001:28294	4:neutral:2001:scc:44	2001 CanLII 28294 Zesta Engineering v Cloutier; 2001 SCC 44 is Danyluk v Ainsworth Technologies
+apart	4:canlii:2006:3560	4:neutral:2014:onca:2	2006 CanLII 3560 R v Chenier; 2014 ONCA 2 is R v Carroll
+apart	4:canlii:2008:33	4:neutral:2008:onca:33	2008 CanLII 33 Plaza Pontiac Buick GMC v D'Ambrosio; 2008 ONCA 33 is Ontario Provincial Police v Cornwall Public Inquiry
+apart	4:canlii:1939:270	4:reporter:scr:scr:1938:278	1939 CanLII 270 (UKPC) Ladore v Bennett; [1938] S.C.R. 278 is Hudson's Bay Co v Wyrzykowski
+apart	4:canlii:1998:6489	4:neutral:2000:bcca:638	1998 CanLII 6489 (BCCA) Endean v Canadian Red Cross Society; 2000 BCCA 638 is Endean v British Columbia (later decision)
+apart	4:reporter:nsr:nsr:96:321	4:reporter:scr:scr:1989:1:1469	United States v Cotroni is reported at 96 N.R. 321, not 96 N.S.R. 321
+apart	4:database:sj:2011:228	4:neutral:2011:abca:77	[2011] S.J. No. 228 is Saskatchewan; 2011 ABCA 77 is [2011] A.J. No. 228
+apart	4:database:qj:2002:5271	4:neutral:2003:bcca:66	Quebec Quicklaw number beside R v Muir, 2003 BCCA 66 ([2003] B.C.J. No. 221)
+apart	4:database:oj:2015:8142	4:neutral:2015:qcca:1391	Ontario Quicklaw number beside 2015 QCCA 1391
+apart	4:database:carswellns:2010:70	4:neutral:2010:nbqb:51	Nova Scotia Carswell number beside 2010 NBQB 51
+apart	4:database:oj:1994:25	4:reporter:bclr:bclr2d:11:266	Ontario Quicklaw number beside a British Columbia report
+apart	4:database:oj:1999:1360	4:reporter:bclr:bclr3d:68:293	Ontario Quicklaw number beside a British Columbia report
+apart	4:reporter:awld:awld:2013:1288	4:neutral:2011:onsc:6784	Alberta Weekly Law Digest 2013 beside Ontario 2011 decision
+apart	4:reporter:nsr:nsr:373:2007	4:neutral:2011:onca:347	Nova Scotia Reports with year 2007 as page beside Ontario Court of Appeal decision
+apart	4:reporter:cpc:cpc7th:20:412	4:neutral:2011:onsc:6784	20 C.P.C. (7th) 412 is written beside both 2011 ONSC 6784 and 2012 ABQB 640
+apart	4:reporter:cpc:cpc7th:20:412	4:neutral:2012:abqb:640	20 C.P.C. (7th) 412 is written beside both 2011 ONSC 6784 and 2012 ABQB 640
+
+# ---------------------------------------------------------------------------
+# 2. KEPT-APART PAIRS: A2AJ-proven distinct-decision merges & collisions
+# ---------------------------------------------------------------------------
+apart	4:database:scj:2000:28	4:neutral:2000:scc:29	2000 SCC 29 is R. v. Jolivet; [2000] S.C.J. No. 28 is Granovsky v. Canada (2000 SCC 28)
+apart	4:database:scj:2004:48	4:neutral:2004:scc:50	2004 SCC 50 is R. v. Raponi; [2004] S.C.J. No. 48 is Harper v. Canada (2004 SCC 33)
+apart	4:database:fcj:2002:1778	4:neutral:2002:fc:1309	2002 FCT 1309 is Ecology Action Centre; [2002] F.C.J. No. 1778 is Singh v. Canada (2002 FCT 309)
+apart	4:reporter:bcac:bcac:181:219	4:neutral:2003:bcsc:209	2003 BCSC 209 is R. v. Kiloh; 181 B.C.A.C. 219 is Olsen v. Canada (2003 BCCA 209)
+apart	4:database:fcj:2003:341	4:neutral:2003:fca:104	2003 FCA 104 is Balisky v. Canada; [2003] F.C.J. No. 341 is Condo v. Canada (2003 FCA 99)
+apart	4:reporter:fcr:fcr:2006:2:681	4:neutral:2005:fc:1147	2005 FC 1147 is Alexander v. Canada; [2006] 2 F.C.R. 681 is Kwanlin Dun FN (2006 FC 1147)
+apart	4:database:fcj:2005:415	4:neutral:2005:fc:310	2005 FC 310 is Rebmann v. Canada; [2005] F.C.J. No. 415 is Samarakkodige (2005 FC 301)
+apart	4:reporter:ctc:ctc:2005:3:2403	4:neutral:2005:tcc:355	2005 TCC 355 is Naqvi v. Queen; [2005] 3 C.T.C. 2403 is Calce Holdings (2005 TCC 335)
+apart	4:reporter:fcr:fcr:2005:3:555	4:neutral:2006:fc:720	2006 FC 720 is Gagliano v. Inquiry; [2005] 3 F.C.R. 555 is Gagliano v. AG (2005 FC 576)
+apart	4:reporter:acws:acws3d:161:466	4:neutral:2007:fc:98	2007 FC 98 is Sarria; 161 A.C.W.S. (3d) 466 is Uthayakumar (2007 FC 998)
+apart	4:database:fcj:2008:453	4:neutral:2008:fc:348	2008 FC 348 is Wa Kabongo; [2008] F.C.J. No. 453 is Bhoonahesh Ramnanan (2008 FC 404)
+apart	4:database:fcj:2008:442	4:neutral:2008:fc:362	2008 FC 362 is Camara; [2008] F.C.J. No. 442 is Dag (2008 FCA 95)
+apart	4:database:fcj:2008:94	4:neutral:2008:fca:94	2008 FCA 94 is Flores Carrillo; [2008] F.C.J. No. 94 is Surujdeo (2008 FC 76)
+apart	4:reporter:cpc:cpc6th:94:117	4:neutral:2010:bcca:463	2010 BCCA 463 is Bea (2010); 94 C.P.C. (6th) 117 is Bea (2015 BCCA 31, 5 years later)
+apart	4:database:fcj:2010:537	4:neutral:2010:fc:540	2010 FC 540 is Awolope; [2010] F.C.J. No. 537 is Cao (2010 FC 450)
+apart	4:database:carswellnat:2010:3113	4:neutral:2010:fca:221	2010 FCA 221 is ESA v. SOCAN; CarswellNat 2010:3113 is Martinez Menendez (2010 FC 221)
+apart	4:database:nsj:2010:54	4:neutral:2010:nsca:8	2010 NSCA 8 is NS HRC v. Halifax; [2010] N.S.J. No. 54 is Railside Dev. (2010 NSSC 13)
+apart	4:database:fcj:2011:374	4:neutral:2011:fc:228	2011 FC 228 is Arias; [2011] F.C.J. No. 374 is Huang (2011 FC 288)
+apart	4:database:fcj:2012:1691	4:neutral:2012:fc:1412	2012 FC 1412 is Toney (2012); [2012] F.C.J. No. 1691 is Toney (2011 FC 1440)
+apart	4:reporter:cbr:cbr5th:97:52	4:neutral:2012:onca:902	2012 ONCA 902 is RBC v. Trang; 97 C.B.R. (5th) 52 is Dhingra (Re) (2014 ONCA 902)
+apart	4:database:fcj:2013:11	4:neutral:2013:fca:2	2013 FCA 2 is Tahmourpour; [2013] F.C.J. No. 11 is Pfizer v. Pharmascience (2013 FC 120)
+apart	4:database:fcj:2014:720	4:neutral:2014:fca:671	2014 FCA 671 nonexistent; [2014] F.C.J. No. 720 is Olvera Romero (2014 FC 671)
+apart	4:database:oj:2015:3820	4:neutral:2015:onca:536	2015 ONCA 536 is Frank v. AG; [2015] O.J. No. 3820 is Starkman v. Home Trust (2015 ONCA 436)
+apart	4:database:bcj:2022:1156	4:neutral:2022:bcsc:1077	2022 BCSC 1077 is Petty v. Niantic; [2022] B.C.J. No. 1156 is Matei v. Wu (2022 BCSC 107)
+apart	4:reporter:adminlr:adminlr7th:44:191	4:neutral:2025:onca:2571	2025 ONCA 2571 nonexistent typo; 44 Admin. L.R. (7th) 191 is Afolabi v. LSO (2025 ONCA 257)
+apart	4:database:carswellont:1963:139	4:reporter:or:or:1:24	[1963] 1 O.R. 24 collapsed with [1969] 1 O.R. 24 (6-year gap)
+apart	4:database:carswellont:1968:241	4:reporter:or:or:1:475	1968 CarswellOnt mapped to [1963] 1 O.R. 475 (5-year gap)
+apart	4:database:carswellont:1970:231	4:reporter:or:or:2:487	1970 CarswellOnt mapped to [1964] 2 O.R. 487 (6-year gap)
+apart	4:database:carswellns:1981:47	4:reporter:scr:scr:1959:311	1981 Nova Scotia decision collapsed with 1959 Canadian Credit Men's Trust (22-year gap)
+apart	4:reporter:apr:apr:86:303	4:reporter:scr:scr:1959:311	1981 86 A.P.R. 303 collapsed with [1959] S.C.R. 311 (22-year gap)
+apart	4:canlii:1933:188	4:reporter:scr:scr:1934:332	1933 CanLII 188 (SKCA) is lower-court Scott v. Edwards, distinct from [1934] S.C.R. 332
+apart	4:canlii:1936:21	4:neutral:1937:ukpc:9	1936 CanLII 21 (SCC) is lower-court judgment, distinct from 1937 UKPC 9 appeal
+apart	4:canlii:1936:21	4:reporter:ac:ac:1937:377	1936 CanLII 21 (SCC) is lower-court judgment, distinct from [1937] A.C. 377 (UKPC)
+apart	4:reporter:scr:scr:1979:2:668	4:reporter:dlr:dlr3d:105:76	Distinct 1979 SCC decisions (1979canlii229 vs 1979canlii41)
+apart	4:reporter:scr:scr:1986:2:637	4:database:scj:1986:74	Distinct 1986 SCC decisions (1986canlii7 vs 1986canlii5)
+apart	4:reporter:scr:scr:1989:1:1252	4:database:scj:1989:4	Distinct 1989 SCC decisions (1989canlii97 vs 1989canlii110)
+apart	4:reporter:scr:scr:1989:1:922	4:database:scj:1989:35	Distinct 1989 SCC decisions (1989canlii86 vs 1989canlii87)
+apart	4:reporter:bclr:bclr2d:3:145	4:database:carswellbc:1986:131	BCCA 1986canlii1066 vs BCSC 1985canlii510
+apart	4:reporter:dlr:dlr4th:45:776	4:reporter:cpc:cpc2d:21:302	MBCA 1987canlii5396 vs MBQB 1987canlii993
+apart	4:reporter:or:or3d:7:277	4:reporter:wcb:wcb2d:15:387	ONCA 1992canlii7751 vs SCC 1987canlii84
+apart	4:database:carswellnat:2009:3440	4:neutral:2008:fca:278	Transposed digits/year typo for 2008:4330
+apart	4:database:carswellont:2009:3583	4:neutral:2010:qccs:2590	Ontario Carswell mapped to Quebec Superior Court 2010 QCCS 2590
+apart	4:database:oj:2009:2558	4:neutral:2010:qccs:2590	Ontario Quicklaw mapped to Quebec Superior Court 2010 QCCS 2590
+apart	4:database:oj:2000:4015	4:reporter:wwr:wwr:2001:2:384	Ontario Quicklaw mapped to Western Weekly Reports
+apart	4:reporter:apr:apr:284:62	4:neutral:2001:abqb:97	Atlantic Provinces Reports mapped to Alberta Queen's Bench
+apart	4:reporter:ar:ar:212:161	4:reporter:apr:apr:497:124	Alberta 212 A.R. 161 merged into Atlantic 497 A.P.R. 124
+apart	4:reporter:wac:wac:168:161	4:reporter:apr:apr:497:124	Western 168 W.A.C. 161 merged into Atlantic 497 A.P.R. 124
+apart	4:reporter:oac:oac:17:88	4:reporter:bclr:bclr2d:13:357	Ontario Appeal Cases merged with B.C.L.R. (2d)
+apart	4:reporter:or:or2d:55:673	4:reporter:bclr:bclr2d:13:357	Ontario Reports (2d) merged with B.C.L.R. (2d)
+apart	4:database:eyb:2018:301376	4:neutral:2018:fca:153	Quebec EYB database mapped to Federal Court of Appeal
+apart	4:database:fcj:1994:1584	4:reporter:or:or3d:17:267	Federal Quicklaw mapped to Ontario Reports (3d)
+apart	4:database:qj:2003:21	4:neutral:2002:fc:1217	Quebec Quicklaw mapped to Federal Court 2002 FCT 1217
+apart	4:reporter:nr:nr:418:396	4:neutral:2010:onca:493	National Reporter (Federal/SCC) mapped to Ontario Court of Appeal
+apart	4:reporter:bcac:bcac:154:199	4:neutral:2000:bcsc:634	Appellate-only B.C.A.C. mapped to trial court 2000 BCSC 634
+apart	4:reporter:wac:wac:440:116	4:neutral:2007:bcsc:993	Appellate-only W.A.C. mapped to trial court 2007 BCSC 993
+apart	4:reporter:scr:scr:1997:1:306	4:reporter:rjq:rjq:1997:286	SCC reporter linked to Quebec Court of Appeal [1997] R.J.Q. 286
+apart	4:database:tcj:2012:299	4:neutral:2013:fca:241	2012 Tax Court decision bled onto 2013 FCA appeal
+apart	4:database:aci:2012:299	4:neutral:2013:fca:241	2012 Tax Court decision bled onto 2013 FCA appeal
+apart	4:database:tcj:2004:284	4:neutral:2005:fca:137	2004 Tax Court decision bled onto 2005 FCA appeal
+apart	4:reporter:mcgill-ntr:ntr:95:8	4:neutral:1994:nwtsc:37	Australian Northern Territory [1994] NTSC 37 collided with Canadian NWTSC
+apart	4:database:nsj:1977:342	4:reporter:nsr:nsr2d:164:81	1977 typo for 1997 (-20-year gap)
+apart	4:database:oj:1985:1733	4:reporter:cbr:cbr:55:183	30-year gap between 1985 O.J. and 55 C.B.R. (N.S.)
+apart	4:database:chrd:1998:2	4:reporter:chrr:chrr:9:d-5029	1998 typo for 1988 (+10-year gap)
+apart	4:database:sj:1998:331	4:reporter:dlr:dlr4th:159:577	10-year gap against target year typo
+apart	4:database:bcj:1998:306	4:reporter:dlr:dlr4th:49:205	10-year gap
+apart	4:database:oj:1995:3156	4:reporter:dlr:dlr4th:129:152	10-year gap
+apart	4:database:oj:1998:2839	4:reporter:blr:blr:41:295	10-year gap
+apart	4:database:oj:1999:6005	4:reporter:blr:blr3d:2:84	8-year gap
+apart	4:database:carswellont:1999:4678	4:reporter:blr:blr3d:2:84	8-year gap
+apart	4:reporter:wwr:wwr:1999:5:71	4:reporter:bclr:bclr2d:55:218	8-year mismatch (55 B.C.L.R. (2d) is 1991)
+apart	4:reporter:wwr:wwr:2007:3:465	4:reporter:manr:manr2d:145:35	7-year mismatch (145 Man. R. (2d) is 2000)
+
+# ---------------------------------------------------------------------------
+# 3. KNOWN TYPO KEYS: Upstream A2AJ/inventory anchor corruptions (CRITICAL)
+# ---------------------------------------------------------------------------
+typo	4:reporter:scr:scr:2014:2:7	4:reporter:scr:scr:2014:2:257	Corrupted A2AJ citation2_en on Tsilhqot'in Nation (2014 SCC 44); real citation is [2014] 2 S.C.R. 257
+typo	4:reporter:scr:scr:1994:1:31	4:reporter:scr:scr:1994:1:311	Truncated inventory anchor on RJR-MacDonald; real citation is [1994] 1 S.C.R. 311
+typo	4:reporter:scr:scr:1976:1:369	4:reporter:scr:scr:1978:1:369	Decision year used instead of report year on Committee for Justice and Liberty; real citation is [1978] 1 S.C.R. 369
+
+# ---------------------------------------------------------------------------
+# 4. KNOWN TYPO KEYS: Verified judicial/OCR/inventory typos
+# ---------------------------------------------------------------------------
+typo	4:reporter:scr:scr:2016:1:63	4:reporter:scr:scr:2016:1:631	Truncated Jordan typo ([2016] 1 S.C.R. 63 for 631)
+typo	4:reporter:scr:scr:2019:4:563	4:reporter:scr:scr:2019:4:653	Transposed Vavilov typo ([2019] 4 S.C.R. 563 for 653)
+typo	4:reporter:scr:scr:2019:4:453	4:reporter:scr:scr:2019:4:653	Digit typo on Vavilov ([2019] 4 S.C.R. 453 for 653)
+typo	4:reporter:scr:scr:2019:4:465	4:reporter:scr:scr:2019:4:653	Digit typo on Vavilov ([2019] 4 S.C.R. 465 for 653)
+typo	4:reporter:scr:scr:2019:4:654	4:reporter:scr:scr:2019:4:653	Pinpoint/typo on Vavilov ([2019] 4 S.C.R. 654 for 653)
+typo	4:reporter:bclr:bclr:100:3	-	Truncated typo (100 B.C.L.R. 3; B.C.L.R. 1st ended vol 70)
+typo	4:reporter:nr:nr:50:1	4:reporter:nr:nr:58:1	Singh typo (50 N.R. 1 for 58 N.R. 1)
+typo	4:reporter:scr:scr:2004:2:459	4:reporter:fcr:fcr:2004:2:459	French RCS/RCF typo on 2003 FCA 488 (Merck v. Apotex)
+typo	4:reporter:scr:scr:2009:3:446	4:reporter:fcr:fcr:2009:3:446	French RCS/RCF typo on 2008 FC 931 (Koo)
+typo	4:reporter:scr:scr:2011:4:3	4:reporter:fcr:fcr:2011:4:3	SCR/FCR typo on 2010 FCA 118 (Zeng)
+typo	4:reporter:scr:scr:2014:1:766	4:reporter:fcr:fcr:2014:1:766	French RCS/RCF typo on 2012 FCA 227 (Leahy)
+typo	4:database:scj:2000:1505	-	Impossible SCJ serial (>1000) mapped to 2000 BCSC 1119
+typo	4:database:scj:2001:2279	4:database:bcj:2001:2279	Impossible SCJ serial (>1000); typo for BCJ on 2001 BCCA 647
+typo	4:database:scj:2003:1931	4:database:fcj:2003:1931	Impossible SCJ serial (>1000); typo for FCJ on 2003 FCA 482
+typo	4:database:scj:2009:1471	-	Impossible SCJ serial (>1000) mapped to 2010 FCA 161
+typo	4:database:scj:2007:386	4:database:fcj:2007:386	SCJ/FCJ same-serial typo on 2007 FC 220
+typo	4:database:scj:2014:229	-	SCJ database key mapped to Federal Court 2014 FC 122
+typo	4:database:aci:1999:1327	4:database:fcj:1999:1327	French A.C.I./A.C.F. same-serial typo
+typo	4:database:aci:2001:951	4:database:fcj:2001:951	French A.C.I./A.C.F. same-serial typo
+typo	4:database:aci:2005:2116	4:database:fcj:2005:2116	French A.C.I./A.C.F. same-serial typo
+typo	4:database:aci:2011:908	4:database:fcj:2011:908	French A.C.I./A.C.F. same-serial typo
+typo	4:database:aci:2012:369	4:database:fcj:2012:369	French A.C.I./A.C.F. same-serial typo
+typo	4:database:aci:2014:131	4:database:fcj:2014:131	French A.C.I./A.C.F. same-serial typo
+typo	4:database:fcj:2007:203	4:database:tcj:2007:203	FCJ/TCJ same-serial typo on 2007 TCC 302
+typo	4:database:fcj:2019:122	-	FCJ mapped to Tax Court 2019 TCC 23
+typo	4:database:tcj:2009:569	4:database:fcj:2009:569	TCJ/FCJ same-serial typo on 2009 FCA 146
+typo	4:reporter:dtc:dtc:1955:5387	4:reporter:dtc:dtc:2001:5387	CCH Vol 55 (2001) expanded as 1955 on 2001 FCA 138
+typo	4:reporter:dtc:dtc:1956:6742	4:reporter:dtc:dtc:2002:6742	CCH Vol 56 (2002) expanded as 1956 on 2001 FCA 398
+typo	4:reporter:dtc:dtc:1958:6182	4:reporter:dtc:dtc:2004:6182	CCH Vol 58 (2004) expanded as 1958 on 2004 FCA 101
+typo	4:reporter:dtc:dtc:1959:5192	4:reporter:dtc:dtc:2005:5192	CCH Vol 59 (2005) expanded as 1959 on 2005 FCA 94
+typo	4:reporter:dlr:dlr5th:466:581	4:reporter:dlr:dlr4th:466:581	Non-existent D.L.R. (5th) series on 2022 SCC 9
+typo	4:reporter:dlr:dlr5th:477:84	4:reporter:dlr:dlr4th:477:84	Non-existent D.L.R. (5th) series on 2023 SCC 3
+typo	4:reporter:or:or3d:106:2011	-	Year 2011 leaked as page on 2011 ONCA 294
+typo	4:reporter:or:or3d:134:6929	-	ONSC neutral number 6929 leaked as page on 2016 ONSC 6929
+typo	4:reporter:or:or3d:151:3026	-	Impossible O.R. (3d) page 3026 on 2020 ONSC 3393
+typo	4:reporter:etr:etr3d:44:2009	-	Year 2009 leaked as page on 2009 NSSC 4
+typo	4:reporter:nr:nr:176:11994	4:reporter:nr:nr:176:1	Page 1 + year 1994 concatenated on [1994] 3 S.C.R. 110
+typo	4:reporter:acws:acws3d:41:39041	-	Garbled page 39041 in 41 A.C.W.S. (3d)
+typo	4:reporter:acws:acws3d:211:5571	-	Impossible page 5571 in 211 A.C.W.S. (3d)
+typo	4:reporter:cpc:cpc3d:23:8989	-	Doubled digits 8989 leaked as page in 23 C.P.C. (3d)
+typo	4:reporter:dlr:dlr3d:140:5627	-	Impossible print page 5627 in 140 D.L.R. (3d)
+typo	4:reporter:dlr:dlr3d:53:5436	-	Impossible print page 5436 in 53 D.L.R. (3d)
+typo	4:reporter:wwr:wwr:1974:6:5240	-	Impossible print page 5240 in [1974] 6 W.W.R.
+typo	4:reporter:ccc:ccc3d:387:5092	-	Impossible print page 5092 on 2020 BCCA 156
+typo	4:reporter:ccc:ccc3d:172:2985	-	Impossible print page 2985 in 172 C.C.C. (3d)
+typo	4:reporter:ccc:ccc3d:258:1178	-	Page 1178 exceeds 258 C.C.C. (3d) volume extent
+typo	4:reporter:cr:cr3d:43:2889	-	Impossible print page 2889 in 43 C.R. (3d)
+typo	4:reporter:ftr:ftr:320:2576	-	Impossible print page 2576 in 320 F.T.R.
+typo	4:reporter:cbr:cbr:32:1986	-	Impossible print page 1986 in 32 C.B.R.
+typo	4:reporter:ftr:ftr:211:970	-	Neutral number 970 leaked as page on 2001 FCT 970
+typo	4:reporter:rfl:rfl2d:23:2444	-	Extra-digit page typo 2444 in 23 R.F.L. (2d)
+typo	4:reporter:nsr:nsr2d:129:1940	4:reporter:nsr:nsr2d:129:194	Trailing-zero page typo 1940 for 194
+typo	4:reporter:dlr:dlr4th:150:2017	-	Impossible page 2017 in 150 D.L.R. (4th)
+typo	4:reporter:nsr:nsr2d:341:164l	4:reporter:nsr:nsr2d:341:164	Trailing OCR letter l on page 164l
+typo	4:reporter:wlr:wlr:1977:3:319-320	4:reporter:wlr:wlr:1977:3:319	Page range kept in canonical key
+typo	4:reporter:wlr:wlr:1948:4:321	4:reporter:dlr:dlr:1948:4:321	OCR WLR for DLR in impossible WLR era 1917-1952
+typo	4:reporter:wwr:wwr:1992:12:587	4:reporter:wwr:wwr:1999:12:587	7-year typo (1992 for 1999) on [1999] 3 S.C.R. 569
+typo	4:reporter:ftr:ftr:4:230	4:reporter:fcr:fcr:2016:4:230	FCR typo as FTR with dropped year on 2016 FCA 96
+typo	4:reporter:ftr:ftr:2:534	4:reporter:fcr:fcr:2005:2:534	FCR typo as FTR with dropped year on 2004 FC 1577
+typo	4:reporter:ftr:ftr:4:489	4:reporter:fcr:fcr:2006:4:489	FCR typo as FTR with dropped year on 2006 FC 466
+typo	4:reporter:ftr:ftr:2:101	-	FCR typo as FTR with dropped year on 2005 FC 1596
+typo	4:reporter:ftr:ftr:4:543	-	FCR typo as FTR with dropped year on 2003 FC 593
+typo	4:reporter:ftr:ftr:2006:202	-	Year 2006 leaked into F.T.R. volume slot on 2001 FCT 659
+typo	4:reporter:ftr:ftr:2006:127	-	Year 2006 leaked into F.T.R. volume slot
+typo	4:reporter:ftr:ftr:2002:81	-	Year 2002 leaked into F.T.R. volume slot
+typo	4:reporter:bclr:bclr4th:2004:149	-	Year 2004 leaked into B.C.L.R. (4th) volume slot
+typo	4:reporter:ccc:ccc3d:2003:292	-	Year 2003 leaked into C.C.C. (3d) volume slot
+typo	4:reporter:oac:oac:2005:257	-	Year 2005 leaked into O.A.C. volume slot
+typo	4:reporter:nsr:nsr2d:1998:228	-	Year 1998 leaked into N.S.R. (2d) volume slot
+typo	4:reporter:celr:celr3d:2011:257	-	Year 2011 leaked into C.E.L.R. (3d) volume slot
+typo	4:reporter:acws:acws3d:2005:314	-	Year 2005 leaked into A.C.W.S. (3d) volume slot
+typo	4:reporter:acws:acws3d:2009:637	-	Year 2009 leaked into A.C.W.S. (3d) volume slot
+typo	4:reporter:bcac:bcac:2003:1398	4:neutral:2003:bcsc:1398	Neutral 2003 BCSC 1398 leaked as B.C.A.C. vol 2003 page 1398
+typo	4:reporter:cr:cr:2008:358	4:neutral:2008:fc:358	Neutral 2008 FC 358 leaked as C.R. vol 2008 page 358
+typo	4:reporter:ccc:ccc3d:2015:330	4:reporter:ccc:ccc3d:215:330	Volume typo 2015 for 215 C.C.C. (3d)
+typo	4:reporter:oac:oac:2019:238	4:reporter:oac:oac:219:238	Volume typo 2019 for 219 O.A.C.
+typo	4:reporter:dlr:dlr4th:570:385	-	Impossible volume 570 in D.L.R. (4th)
+typo	4:reporter:dlr:dlr4th:780:755	4:reporter:dlr:dlr4th:78:755	Trailing-zero volume typo 780 for 78 D.L.R. (4th)
+typo	4:reporter:dlr:dlr4th:2630:113	4:reporter:dlr:dlr4th:263:113	Trailing-zero volume typo 2630 for 263 D.L.R. (4th)
+typo	4:reporter:dlr:dlr3d:1010:623	4:reporter:dlr:dlr3d:101:623	Trailing-zero volume typo 1010 for 101 D.L.R. (3d)
+typo	4:reporter:bclr:bclr4th:223:271	-	Impossible volume 223 (B.C.L.R. 4th ended vol 100)
+typo	4:reporter:bclr:bclr4th:738:170	-	Impossible volume 738 (B.C.L.R. 4th ended vol 100)
+typo	4:reporter:crr:crr2d:848:240	-	Impossible volume 848 in C.R.R. (2d)
+typo	4:reporter:nsr:nsr2d:4829:145	-	Impossible volume 4829 in N.S.R. (2d)
+typo	4:reporter:ar:ar:1367:50	-	Impossible volume 1367 in A.R.
+typo	4:reporter:wwr:wwrns:771:238	4:reporter:wwr:wwrns:71:238	Doubled-digit volume typo 771 for 71 W.W.R. (N.S.)
+typo	4:reporter:clr:clr4th:68:321	4:reporter:dlr:dlr4th:68:321	OCR C.L.R. (4th) for D.L.R. (4th)
+typo	4:reporter:clr:clr4th:234:257	4:reporter:dlr:dlr4th:234:257	OCR C.L.R. (4th) for D.L.R. (4th)
+typo	4:reporter:blr:blr4th:4:292	4:reporter:bclr:bclr4th:4:292	B.L.R. (4th) typo for B.C.L.R. (4th)
+typo	4:reporter:blr:blr3d:50:291	4:reporter:bclr:bclr3d:50:291	B.L.R. (3d) typo for B.C.L.R. (3d)
+typo	4:reporter:blr:blr:27:297	4:reporter:bclr:bclr:27:297	B.L.R. typo for B.C.L.R.
+typo	4:reporter:blr:blr2d:57:753	4:reporter:dlr:dlr2d:57:753	B.L.R. (2d) typo for 57 D.L.R. (2d) 753 (blr2d ended vol 50)
+typo	4:reporter:olr:olr:146:193	4:reporter:dlr:dlr4th:146:193	OCR O.L.R. for D.L.R. (4th) (O.L.R. ended vol 66, 1931)
+typo	4:reporter:olr:olr:219:467	4:reporter:dlr:dlr4th:219:467	OCR O.L.R. for D.L.R. (4th) (O.L.R. ended vol 66, 1931)
+typo	4:reporter:bcr:bcr:67:64	4:reporter:bclr:bclr3d:67:64	B.C.R. typo for B.C.L.R. (3d) (B.C.R. ended vol 63, 1947)
+typo	4:reporter:bcr:bcr:33:44	4:reporter:bclr:bclr4th:33:44	B.C.R. typo for B.C.L.R. (4th)
+typo	4:reporter:bcr:bcr:25:314	-	B.C.R. typo for 25 B.L.R. 314
+typo	4:reporter:bclr:bclr:39:460	4:reporter:bcr:bcr:39:460	B.C.L.R. typo for 1928 39 B.C.R. 460
+typo	4:reporter:cr:crns:72:20	4:reporter:cbr:cbrns:72:20	C.R.N.S. typo for 72 C.B.R. (N.S.) 20 (crns ended vol 40)
+typo	4:reporter:ar:ar:319:97	4:reporter:nr:nr:319:97	OCR 319 A.R. 97 for 319 N.R. 97 on 2004 FCA 146
+typo	4:reporter:mcgill-flr:flr:17:55	4:reporter:rfl:rfl4th:17:55	OCR 17 F.L.R. 55 for 17 R.F.L. (4th) 55
+typo	4:reporter:mcgill-mpr:mpr:22:40	-	Maritime Provinces Reports (ended 1968) typo on 2006 BCSC 830
+typo	4:reporter:mcgill-qr:qr:3:780	-	OCR Q.R. for O.R. on 14 D.L.R. (3d) 164
+typo	4:reporter:sasklr:sasklr:50:177	-	Sask. L.R. (ended 1931) typo for Sask. R.
+typo	4:reporter:or:or2d:123:536	4:reporter:or:or3d:123:536	Wrong series (O.R. 2d ended vol 75) on 2014 ONCA 769
+typo	4:reporter:or:or2d:94:641	4:reporter:or:or3d:94:641	Wrong series (O.R. 2d ended vol 75) on 2009 ONCA 307
+typo	4:reporter:ccc:ccc2d:260:1	4:reporter:ccc:ccc3d:260:1	Wrong series (C.C.C. 2d ended vol 70) on 2010 ONCA 529
+typo	4:reporter:cpr:cpr2d:172:105	-	Wrong series (C.P.R. 2d ended vol 82) on 2008 ONCA 411
+typo	4:reporter:dlr:dlr4th:146:408	4:reporter:dlr:dlr3d:146:408	Wrong series on (1983) 41 O.R. (2d) 113
+typo	4:reporter:dlr:dlr4th:105:609	4:reporter:dlr:dlr3d:105:609	Wrong series on [1980] 1 F.C. 687
+typo	4:reporter:dlr:dlr2d:131:559	4:reporter:dlr:dlr3d:131:559	Wrong series on [1982] 1 S.C.R. 164 (dlr2d ended vol 70)
+typo	4:reporter:dlr:dlr2d:137:1	4:reporter:dlr:dlr3d:137:1	Wrong series on [1982] 2 S.C.R. 307 (dlr2d ended vol 70)
+typo	4:reporter:or:or3d:63:281	4:reporter:or:or2d:63:281	Wrong series on [1988] 1 S.C.R. 30 (or3d started 1991)
+typo	4:reporter:ccc:ccc2d:41:1	4:reporter:ccc:ccc3d:41:1	Wrong series on (1988) 25 O.A.C. 321 (ccc2d ended 1983)
+typo	4:reporter:ccc:ccc2d:63:313	4:reporter:ccc:ccc3d:63:313	Wrong series on [1991] 1 S.C.R. 714 (ccc2d ended 1983)
+typo	4:reporter:ccc:ccc2d:63:397	4:reporter:ccc:ccc3d:63:397	Wrong series on [1991] 1 S.C.R. 742 (ccc2d ended 1983)
+typo	4:reporter:ccc:ccc2d:141:368	4:reporter:ccc:ccc3d:141:368	Wrong series on 2000 SCC 10 (ccc2d ended vol 70)
+typo	4:reporter:ccc:ccc3d:13:177	4:reporter:ccc:ccc2d:13:177	Wrong series on [1975] 2 S.C.R. 426 (ccc3d started 1983)
+typo	4:reporter:ccc:ccc3d:29:497	4:reporter:ccc:ccc2d:29:497	Wrong series on [1977] 2 S.C.R. 13 (ccc3d started 1983)
+typo	4:reporter:ccc:ccc3d:44:385	4:reporter:ccc:ccc2d:44:385	Wrong series on [1979] 2 S.C.R. 376 (ccc3d started 1983)
+typo	4:reporter:bclr:bclr2d:66:273	4:reporter:bclr:bclr:66:273	Wrong series on Kamloops v. Nielsen [1984] 2 S.C.R. 2
+typo	4:reporter:bclr:bclr2d:67:102	4:reporter:bclr:bclr3d:67:102	Wrong series on 1999 BCCA 172 (bclr2d ended 1995)
+typo	4:reporter:bclr:bclr2d:67:213	4:reporter:bclr:bclr3d:67:213	Wrong series on [1999] 3 S.C.R. 108 (bclr2d ended 1995)
+typo	4:reporter:bclr:bclr2d:69:122	4:reporter:bclr:bclr3d:69:122	Wrong series on 1999 BCCA 361 (bclr2d ended 1995)
+typo	4:reporter:bclr:bclr4th:14:48	4:reporter:bclr:bclr5th:14:48	Wrong series on 2011 BCCA 44
+typo	4:reporter:bclr:bclr4th:26:348	4:reporter:bclr:bclr3d:26:348	Wrong series on 2000 BCSC 36
+typo	4:reporter:bclr:bclr4th:41:387	4:reporter:bclr:bclr5th:41:387	Wrong series on 2012 BCSC 1817
+typo	4:reporter:bclr:bclr:89:198	4:reporter:bclr:bclr3d:89:198	Dropped series (bclr 1st ended vol 70) on 2001 BCCA 376
+typo	4:reporter:bclr:bclr:68:192	4:reporter:bclr:bclr4th:68:192	Dropped series on 2007 BCSC 171
+typo	4:reporter:bclr:bclr:41:350	4:reporter:bclr:bclr2d:41:350	Dropped series on [1989] 2 S.C.R. 1228
+typo	4:reporter:bclr:bclr:30:103	4:reporter:bclr:bclr4th:30:103	Dropped series on 2004 BCCA 364
+typo	4:reporter:bclr:bclr:43:158	4:reporter:bclr:bclr4th:43:158	Dropped series on 2005 BCSC 352
+typo	4:reporter:bclr:bclr:8:266	-	Dropped series on 2025 BCCA 131
+typo	4:reporter:bclr:bclr2d:5:212	-	Wrong series on 1945 decision (bclr2d started 1986)
+typo	4:reporter:rfl:rfl:4:266	4:reporter:rfl:rfl4th:4:266	Dropped series on (1994) 95 B.C.L.R. (2d) 375
+typo	4:reporter:adminlr:adminlr6th:8:86	4:reporter:adminlr:adminlr5th:8:86	Wrong series on 2010 FC 140
+typo	4:reporter:cpc:cpc6th:23:66	4:reporter:cpc:cpc5th:23:66	Wrong series on 2003 BCSC 460
+typo	4:reporter:blr:blr4th:32:145	4:reporter:blr:blr3d:32:145	Wrong series on 2002 BCSC 1806
+typo	4:reporter:cbr:cbr4th:72:276	4:reporter:cbr:cbr5th:72:276	Wrong series on 2010 BCSC 1563
+typo	4:reporter:dlr:dlr4th:2:664	-	Truncated volume 2 on 2013 ONCA 357
+typo	4:reporter:nr:nr:200:367	4:reporter:nr:nr:400:367	Volume typo 200 for 400 on 2010 FCA 61
+typo	4:reporter:wac:wac:285:241	4:reporter:wac:wac:85:241	Extra leading digit 285 for 85 on [1990] 3 S.C.R. 1235
+typo	4:reporter:apr:apr:103:325	-	Wrong volume 103 on 2013 NLCA 10 (334 Nfld & PEIR 325)
+typo	4:reporter:chd:chd:1:55	-	1875 Ch. D. mapped to 1975 EWCA Civ 12
+typo	4:reporter:chd:chd:1:292	4:reporter:ch:ch:1915:1:292	Wrong series ([1915] 1 Ch. 292 keyed as Ch. D.)
+typo	4:reporter:er:er:2:972	-	Truncated All ER keyed as historical 2 E.R. on [1979] Q.B. 645
+typo	4:reporter:er:er:2:272	-	Truncated All ER keyed as historical 2 E.R. on 1998 EWCA Civ 294
+typo	4:reporter:cr:cr:35:534	-	Page 534 copied from [1991] 3 S.C.R. 534 into 1st-series C.R.
+typo	4:reporter:lcr:lcr:1:911	-	[2001] 1 L.C.R. 911 keyed as 1 L.C.R. (1971) on 2001 SCC 33
+
+# ---------------------------------------------------------------------------
+# 5. BLOCKED SURFACE FORMS: Existing (6) + verified live/dangerous garbage forms
+# ---------------------------------------------------------------------------
+block	198267ccc3d1	-	Existing blockedForm
+block	200334cpc5th368	-	Existing blockedForm
+block	200778cpr4th388	-	Existing blockedForm
+block	20081rcs1990	-	Existing blockedForm
+block	20081scr1990	-	Existing blockedForm
+block	34cpc5th368	-	Existing blockedForm
+block	20161scr63	-	Truncated Jordan typo ([2016] 1 S.C.R. 63 for 631)
+block	20194scr563	-	Transposed Vavilov typo ([2019] 4 S.C.R. 563 for 653)
+block	20194rcs563	-	Transposed Vavilov French typo ([2019] 4 R.C.S. 563 for 653)
+block	100bclr3	-	Truncated B.C.L.R. typo (100 B.C.L.R. 3)
+block	50nr1	-	Singh typo (50 N.R. 1 for 58 N.R. 1)
+block	100adminlr5th315	-	Pinpoint page 315 for 100 Admin. L.R. (5th) 301
+block	20022scr262	-	Pinpoint page 262 for [2002] 2 S.C.R. 235
+block	104dlr4th1	-	Wrong volume 104 for 103 D.L.R. (4th) 1
+block	20042rcs459	-	French RCS typo for RCF on 2003 FCA 488
+block	20093rcs446	-	French RCS typo for RCF on 2008 FC 931
+block	20114rcs3	-	French RCS typo for RCF on 2010 FCA 118
+block	20114scr3	-	SCR typo for FCR on 2010 FCA 118
+block	20141rcs766	-	French RCS typo for RCF on 2012 FCA 227
+block	466dlr5th581	-	Non-existent D.L.R. (5th) series on 2022 SCC 9
+block	477dlr5th84	-	Non-existent D.L.R. (5th) series on 2023 SCC 3
+block	106or3d2011	-	Year 2011 leaked as page on 2011 ONCA 294
+block	387ccc3d5092	-	Impossible page 5092 on 2020 BCCA 156
+block	18dlr4481	-	Fused series+page typo (18 D.L.R. (4th) 481 -> 18 D.L.R. 4481)
+block	223bclr4th271	-	Impossible volume 223 in B.C.L.R. (4th)
+block	738bclr4th170	-	Impossible volume 738 in B.C.L.R. (4th)
+block	123or2d536	-	Wrong series O.R. (2d) for O.R. (3d) on 2014 ONCA 769
+block	123or2e536	-	Wrong French series O.R. (2e) for O.R. (3d) on 2014 ONCA 769
+block	94or2d641	-	Wrong series O.R. (2d) for O.R. (3d) on 2009 ONCA 307
+block	260ccc2d1	-	Wrong series C.C.C. (2d) for C.C.C. (3d) on 2010 ONCA 529
+block	44ccc3d385	-	Wrong series C.C.C. (3d) for C.C.C. (2d) on [1979] 2 S.C.R. 376
+block	172cpr2d105	-	Wrong series C.P.R. (2d) (ended vol 82) on 2008 ONCA 411
+block	66bclr2d273	-	Wrong series B.C.L.R. (2d) for 1st series on Kamloops v. Nielsen
+block	69bclr2d122	-	Wrong series B.C.L.R. (2d) for (3d) on 1999 BCCA 361
+block	26bclr4th348	-	Wrong series B.C.L.R. (4th) for (3d) on 2000 BCSC 36
+block	41bclr4th387	-	Wrong series B.C.L.R. (4th) for (5th) on 2012 BCSC 1817
+block	8adminlr6th86	-	Wrong series Admin. L.R. (6th) for (5th) on 2010 FC 140
+block	23cpc6th66	-	Wrong series C.P.C. (6th) for (5th) on 2003 BCSC 460
+block	2000scr39	-	SCC mistyped as SCR (2000 SCC 39)
+block	2002scr39	-	SCC mistyped as SCR (2002 SCC 39)
+block	2003scr54	-	SCC mistyped as SCR (2003 SCC 54)
+block	2003scr63	-	SCC mistyped as SCR (2003 SCC 63)
+block	2005ccc76	-	SCC mistyped as CCC (2005 SCC 76, R. v. Henry)
+block	2007scr17	-	SCC mistyped as SCR (2007 SCC 17)
+block	2009scr6	-	SCC mistyped as SCR (2009 SCC 6)
+block	2scr39	-	Neutral number 39 copied as page on 2008 SCC 39
+block	2rcf214	-	Neutral number 214 copied as page on 2006 FCA 214
+block	205dtc549	-	Mangled year 2005->205 on 2003 TCC 464
+block	207dtc883	-	Mangled year 2007->207 on 2007 TCC 179
+block	59dtc5192	-	CCH Vol 59 (2005) miskeyed as 1959 on 2005 FCA 94
+block	199212wwr587	-	7-year typo (1992 for 1999) on [1999] 3 S.C.R. 569
+block	540ac164	-	Impossible A.C. volume 540 on [1992] 2 S.C.R. 122
+block	55wwr750	-	Transposed page typo for 55 W.W.R. 570
+block	97ccc117	-	Page digit typo for 97 C.C.C. 177
+block	9dlr497	-	Volume digit typo for 3 D.L.R. 497
+block	68clr4th321	-	OCR C.L.R. (4th) for 68 D.L.R. (4th) 321
+block	4blr4th292	-	B.L.R. (4th) typo for 4 B.C.L.R. (4th) 292
+block	50blr3d291	-	B.L.R. (3d) typo for 50 B.C.L.R. (3d) 291
+block	27blr297	-	B.L.R. typo for 27 B.C.L.R. 297
+block	20142scr7	-	Corrupted A2AJ citation2_en on Tsilhqot'in Nation (2014 SCC 44; real is 257)
+block	19941scr31	-	Truncated inventory anchor on RJR-MacDonald (real is [1994] 1 S.C.R. 311)
+block	19761scr369	-	Decision year instead of report year on Committee for Justice and Liberty (real is [1978] 1 S.C.R. 369)
+
+# ---------------------------------------------------------------------------
+# 6. WAVE 2 FORENSIC AUDIT (Helium 2A-2F): Cross-court, PAVA, Extents & Hygiene
+# ---------------------------------------------------------------------------
+# SCC vs UK Privy Council distinct-decision merges (25 pairs; A2AJ-proven)
+apart	4:neutral:1916:ukpc:12	4:reporter:scr:scr:48:260	1916 UKPC 12 appeal distinct from SCC (1913) 48 SCR 260 (In Re Insurance Act, 1910)
+apart	4:reporter:appcas:appcas:15:223	4:reporter:scr:scr:41:154	15 App. Cas. 223 (1890 HL) merely cited in SCC (1908) 41 SCR 154 (Tordenskjold; 18-year gap)
+apart	4:reporter:ac:ac:1951:786	4:reporter:scr:scr:1950:450	[1951] AC 786 (UKPC) distinct from SCC [1950] SCR 450 (Sugar City)
+apart	4:reporter:ac:ac:1940:127	4:reporter:scr:scr:1939:1	[1940] AC 127 (UKPC) distinct from SCC [1939] SCR 1 (Pioneer Laundry)
+apart	4:reporter:ac:ac:1937:368	4:reporter:scr:scr:1936:363	[1937] AC 368 (UKPC) distinct from SCC [1936] SCR 363 (Ref. re s. 498A)
+apart	4:reporter:ac:ac:1932:295	4:reporter:scr:scr:1929:650	[1932] AC 295 (UKPC) reversing SCC [1929] SCR 650 (Regent Taxi)
+apart	4:reporter:ac:ac:1932:690	4:reporter:scr:scr:1931:443	[1932] AC 690 (UKPC) distinct from SCC [1931] SCR 443 (Winnipeg Electric v. Geel)
+apart	4:reporter:ac:ac:1928:200	4:reporter:scr:scr:1926:246	[1928] AC 200 (UKPC) distinct from SCC [1926] SCR 246 (Hirsch)
+apart	4:reporter:ac:ac:1924:185	4:reporter:scr:scr:64:420	[1924] AC 185 (UKPC) distinct from SCC (1922) 64 SCR 420 (Ville St-Michel)
+apart	4:reporter:ac:ac:1924:990	4:reporter:scr:scr:64:255	[1924] AC 990 (UKPC) distinct from SCC (1922) 64 SCR 255 (Caron v. The King)
+apart	4:reporter:ac:ac:1921:2:412	4:reporter:scr:scr:58:433	[1921] 2 AC 412 (UKPC) distinct from SCC (1919) 58 SCR 433 (Central Vermont Ry.)
+apart	4:reporter:ac:ac:1918:915	4:reporter:scr:scr:52:402	[1918] AC 915 (UKPC) distinct from SCC (1915) 52 SCR 402 (Gibb v. The King)
+apart	4:reporter:ac:ac:1916:2:569	4:reporter:scr:scr:49:563	[1916] 2 AC 569 (UKPC) distinct from SCC (1914) 49 SCR 563 (Smith v. Vermilion Hills)
+apart	4:reporter:ac:ac:1916:1:536	4:reporter:scr:scr:50:265	[1916] 1 AC 536 (UKPC) distinct from SCC (1914) 50 SCR 265 (CNO Ry. v. Holditch)
+apart	4:reporter:ac:ac:1914:258	4:reporter:scr:scr:46:656	[1914] AC 258 (UKPC) distinct from SCC (1912) 46 SCR 656 (MacLaren v. AG QC)
+apart	4:reporter:ac:ac:1913:299	4:reporter:scr:scr:44:473	[1913] AC 299 (UKPC) distinct from SCC (1911) 44 SCR 473 (Union Bank v. McHugh)
+apart	4:reporter:ac:ac:1912:333	4:reporter:scr:scr:43:197	[1912] AC 333 (UKPC) distinct from SCC (1910) 43 SCR 197 (Montreal St. Ry.)
+apart	4:reporter:ac:ac:1911:739	4:reporter:scr:scr:43:387	[1911] AC 739 (UKPC) distinct from SCC (1910) 43 SCR 387 (CNR v. Robinson)
+apart	4:reporter:ac:ac:1904:806	4:reporter:scr:scr:35:133	[1904] AC 806 (UKPC) distinct from SCC (1904) 35 SCR 133 (Ewing v. Dominion Bank)
+apart	4:reporter:ac:ac:1898:700	4:reporter:scr:scr:26:444	[1898] AC 700 (UKPC) distinct from SCC (1896) 26 SCR 444 (Provincial Fisheries)
+apart	4:reporter:tlr:tlr:14:276	4:reporter:scr:scr:26:611	14 TLR 276 (UKPC) distinct from SCC (1896) 26 SCR 611 (Cooper v. Molsons Bank)
+apart	4:reporter:ac:ac:1896:551	4:reporter:scr:scr:25:24	[1896] AC 551 (UKPC) distinct from SCC (1895) 25 SCR 24 (Toronto Ry. v. The Queen)
+apart	4:reporter:ac:ac:1892:481	4:reporter:scr:scr:19:292	[1892] AC 481 (UKPC) distinct from SCC (1891) 19 SCR 292 (CPR v. Robinson)
+apart	4:reporter:appcas:appcas:14:295	4:reporter:scr:scr:14:345	14 App. Cas. 295 (UKPC) distinct from SCC (1887) 14 SCR 345 (AG BC v. AG Canada)
+apart	4:reporter:appcas:appcas:5:115	4:reporter:scr:scr:3:1	5 App. Cas. 115 (UKPC) distinct from SCC (1879) 3 SCR 1 (Valin v. Langlois)
+
+# Lower-court provincial decisions merged into SCC appeals (A2AJ-proven)
+apart	4:reporter:br-qc:br:1958:222	4:reporter:scr:scr:1960:672	[1958] B.R. 222 is QCCA Bergeron v. Ringuet; [1960] S.C.R. 672 is 1960 SCC appeal
+apart	4:reporter:br-qc:br:46:96	4:reporter:scr:scr:1929:650	(1928) 46 Que. K.B. 96 is QCCA below; [1929] S.C.R. 650 is SCC Regent Taxi
+apart	4:reporter:bcac:bcac:46:185	4:reporter:scr:scr:1996:2:207	46 B.C.A.C. 185 is 1994 BCCA below in R. v. Terry; [1996] 2 S.C.R. 207 is SCC appeal
+apart	4:reporter:wac:wac:75:185	4:reporter:scr:scr:1996:2:207	75 W.A.C. 185 is 1994 BCCA below in R. v. Terry; [1996] 2 S.C.R. 207 is SCC appeal
+apart	4:reporter:cr:cr4th:34:77	4:reporter:scr:scr:1996:2:207	34 C.R. (4th) 77 is 1994 BCCA below in R. v. Terry; [1996] 2 S.C.R. 207 is SCC appeal
+apart	4:reporter:bcwld:bcwld:1994:1665	4:reporter:scr:scr:1996:2:207	1994 B.C.W.L.D. 1665 is 1994 BCCA digest in R. v. Terry; [1996] 2 S.C.R. 207 is SCC appeal
+apart	4:reporter:oac:oac:122:201	4:neutral:2001:scc:25	(1999) 122 O.A.C. 201 is ONCA opinion below; 2001 SCC 25 is R. v. Kelly SCC appeal
+apart	4:reporter:saskr:saskr:33:219	4:reporter:scr:scr:1987:1:460	(1984) 33 Sask. R. 219 is SKQB below; [1987] 1 S.C.R. 460 is SCC RWDSU v. Sask.
+apart	4:reporter:dlr:dlr4th:41:682	4:reporter:scr:scr:1990:1:1257	41 D.L.R. (4th) 682 is 1987 ONCA below in R. v. Ladouceur; [1990] 1 S.C.R. 1257 is SCC appeal
+apart	4:reporter:crr:crr2d:20:152	4:reporter:scr:scr:1995:1:727	20 C.R.R. (2d) 152 is 1993 ABCA below in R. v. Chaplin; [1995] 1 S.C.R. 727 is SCC appeal
+apart	4:reporter:altalr:altalr3d:14:283	4:reporter:scr:scr:1995:1:727	14 Alta. L.R. (3d) 283 is 1993 ABCA below in R. v. Chaplin; [1995] 1 S.C.R. 727 is SCC appeal
+apart	4:reporter:wac:wac:55:153	4:reporter:scr:scr:1995:1:727	55 W.A.C. 153 is 1993 ABCA below in R. v. Chaplin; [1995] 1 S.C.R. 727 is SCC appeal
+apart	4:reporter:or:or2d:40:660	4:reporter:scr:scr:1986:1:103	40 O.R. (2d) 660 is 1983 ONCA below in R. v. Oakes; [1986] 1 S.C.R. 103 is SCC appeal
+
+# UK Weekly Reporter (W.R.) collided with US Wisconsin Reports (wis)
+apart	4:reporter:mcgill-ch-app:chapp:3:203	4:reporter:wis:wis:16:441	UK 16 W.R. 441 miskeyed as US Wisconsin Reports on Ch. App. 3:203
+apart	4:reporter:mcgill-ch-app:chapp:6:239	4:reporter:wis:wis:19:369	UK 19 W.R. 369 miskeyed as US Wisconsin Reports on Ch. App. 6:239
+apart	4:reporter:mcgill-ch-app:chapp:6:742	4:reporter:wis:wis:19:365	UK 19 W.R. 365 miskeyed as US Wisconsin Reports on Ch. App. 6:742
+apart	4:reporter:mcgill-ch-app:chapp:7:259	4:reporter:wis:wis:20:281	UK 20 W.R. 281 miskeyed as US Wisconsin Reports on Ch. App. 7:259
+apart	4:reporter:mcgill-cpd:cpd:2:416	4:reporter:wis:wis:25:564	UK 25 W.R. 564 miskeyed as US Wisconsin Reports on C.P.D. 2:416
+apart	4:reporter:morris:morris:3:174	4:reporter:wis:wis:34:711	UK 34 W.R. 711 miskeyed as US Wisconsin Reports on 3 Morr. 174
+
+# Verified review/conflict and PAVA volume-peer wrong-case collisions (apart, preserving valid reporter keys)
+apart	4:reporter:fcr:fcr:2004:1:303	4:neutral:2004:fca:302	reviews[20041fcr303] corrects [2004] 1 F.C.R. 303 to 2003 FCA 302 (SOCAN), not 2004 FCA 302 (Bhawan)
+apart	4:reporter:ccc:ccc3d:333:1	4:reporter:scr:scr:1987:1:265	333 C.C.C. (3d) 1 reports 2016 MBCA 19, not R. v. Collins [1987] 1 S.C.R. 265
+apart	4:reporter:cr:cr4th:33:1	4:reporter:scr:scr:1995:4:411	33 C.R. (4th) 1 reports R. v. Bartle [1994] 3 S.C.R. 173, not R. v. O'Connor [1995] 4 S.C.R. 411
+apart	4:reporter:dlr:dlr4th:175:1	4:neutral:2001:scc:7	175 D.L.R. (4th) 1 reports 1999 BCCA 416 (R. v. Sharpe), not 2001 SCC 7 (US v. Burns)
+apart	4:reporter:dlr:dlr4th:247:405	4:neutral:2004:fca:241	247 D.L.R. (4th) 405 reports 2004 FCA 421 (Charkaoui), not 2004 FCA 241 (Battista)
+apart	4:reporter:dlr:dlr4th:265:518	4:neutral:2000:scc:12	265 D.L.R. (4th) 518 reports 2006 ABCA 51, not 2000 SCC 12 (Ingles v. Tutkaluk)
+apart	4:reporter:ftr:ftr:243:194	4:neutral:2009:fc:306	243 F.T.R. 194 reports 2003 FC 1500 (A.C.), not 2009 FC 306 (Wilks)
+apart	4:reporter:immlr:immlr2d:10:189	4:reporter:scr:scr:1993:2:689	10 Imm. L.R. (2d) 189 reports [1990] 2 F.C. 667, not [1993] 2 S.C.R. 689 (Ward)
+apart	4:reporter:nr:nr:22:161	4:reporter:scr:scr:1997:3:1010	22 N.R. 161 reports (1978) 89 D.L.R. (3d) 195, not [1997] 3 S.C.R. 1010 (Delgamuukw)
+apart	4:reporter:dlr:dlr4th:252:10	4:reporter:scr:scr:1996:3:609	252 D.L.R. (4th) 10 is 2005 ([2005] O.J. No. 1228), not [1996] 3 S.C.R. 609 (Adler)
+apart	4:reporter:dlr:dlr4th:60:397	4:reporter:scr:scr:1985:2:486	60 D.L.R. (4th) 397 is 1989 (69 O.R. (2d) 189), not [1985] 2 S.C.R. 486 (BC Motor Vehicle Act)
+apart	4:reporter:dtc:dtc:2011:1189	4:neutral:2013:tcc:74	Pre-decision typo (2011 vs 2013-05-01) on 2013 TCC 74 (Aridi v. The Queen)
+apart	4:reporter:dlr:dlr4th:369:635	4:neutral:2016:onca:225	Transposed vol 369 (2013) for 396 D.L.R. (4th) 635 on 2016 ONCA 225 (Bending Lake)
+apart	4:reporter:nsr:nsr2d:184:165	4:neutral:2005:nsca:55	184 N.S.R. (2d) 165 is 2000 S.E.L. (2003 NSCA 91), not 2005 NSCA 55 (Connolly)
+apart	4:reporter:ccc:ccc3d:218:433	4:neutral:2012:scc:26	Transposed vol 218 (2007) for 281 C.C.C. (3d) 433 on 2012 SCC 26 (R. v. Roy)
+apart	4:reporter:oac:oac:249:388	4:neutral:2012:onca:890	Wrong vol 249 (2009) for 299 O.A.C. 388 on 2012 ONCA 890 (CAS Toronto v. V.L.)
+apart	4:reporter:cr:cr7th:4:148	4:neutral:2018:nsca:10	Truncated vol 4 (2013) for 44 C.R. (7th) 148 on 2018 NSCA 10 (R. v. Al-Rawi)
+apart	4:reporter:nbr:nbr2d:332:1	4:neutral:2013:scc:37	Wrong vol 332 (2008) on 2013 SCC 37 (Sable Offshore)
+apart	4:reporter:bclr:bclr3d:41:295	4:neutral:2003:bcsc:1894	41 B.C.L.R. (3d) is 1997; wrong series on 2003 BCSC 1894 (Rendle)
+apart	4:reporter:cbr:cbr4th:15:191	4:neutral:2005:nssc:290	15 C.B.R. (4th) is 2000; wrong series on 2005 NSSC 290 (G.W. Holmes Trucking)
+apart	4:reporter:ftr:ftr:205:285	4:neutral:2004:fc:464	205 F.T.R. is 2001 (not 2004 FC 464, Chen)
+apart	4:reporter:crr:crr2d:387:68	4:neutral:2020:bcsc:1731	387 C.R.R. (2d) is 2017 (not 2020 BCSC 1731, R. v. Howell)
+apart	4:reporter:bclr:bclr3d:22:36	4:neutral:2001:bcsc:1790	22 B.C.L.R. (3d) is 1996; wrong series on 2001 BCSC 1790 (Samos)
+apart	4:reporter:bclr:bclr4th:4:292	4:neutral:2005:bcsc:651	4 B.C.L.R. (4th) is 2002 (17 peers), not 2005 BCSC 651 (Foley)
+apart	4:reporter:ftr:ftr:180:201	4:neutral:2005:fc:852	180 F.T.R. is 2000-2001 (16 peers), not 2005 FC 852 (Revich)
+apart	4:reporter:ftr:ftr:269:261	4:neutral:2010:fc:586	269 F.T.R. is 2005, not 2010 FC 586 (Schamborzki)
+apart	4:reporter:ftr:ftr:286:297	4:neutral:2011:fc:355	286 F.T.R. is 2006, not 2011 FC 355 (Iamkhong)
+apart	4:reporter:ftr:ftr:289:241	4:neutral:2011:fc:533	289 F.T.R. is 2006 (20 peers), not 2011 FC 533 (El Ocla)
+apart	4:reporter:ftr:ftr:298:255	4:neutral:2011:fc:1211	298 F.T.R. is 2006 (9 peers), not 2011 FC 1211 (Koonjoo)
+apart	4:reporter:ftr:ftr:348:186	4:neutral:2004:fc:266	348 F.T.R. is 2009 (7 peers), not 2004 FC 266 (Younis)
+apart	4:reporter:ftr:ftr:388:190	4:neutral:2007:fc:752	388 F.T.R. is 2011 (8 peers), not 2007 FC 752 (CanWest MediaWorks)
+apart	4:reporter:cpr:cpr4th:6:211	4:neutral:2004:fc:195	6 C.P.R. (4th) is 2000, not 2004 FC 195 (Babu)
+apart	4:reporter:rfl:rfl5th:12:50	4:neutral:2004:bcsc:1683	12 R.F.L. (5th) is 2000-2001, not 2004 BCSC 1683 (B.M.F.)
+apart	4:reporter:cclt:cclt3d:17:137	4:neutral:2000:bcsc:423	17 C.C.L.T. (3d) is 2003, not 2000 BCSC 423 (Vision Avant-Garde)
+apart	4:reporter:cbr:cbr5th:5:64	4:neutral:2000:abqb:952	C.B.R. (5th) opened 2004; wrong series on 2000 ABQB 952
+apart	4:reporter:cpc:cpc4th:40:317	4:neutral:2003:abqb:600	C.P.C. (4th) closed vol 50 in 2000; wrong series on 2003 ABQB 600
+apart	4:reporter:cpc:cpc4th:5:278	4:neutral:2005:bcca:4	C.P.C. (4th) closed vol 50 in 2000; wrong series on 2005 BCCA 4
+apart	4:reporter:mvr:mvr4th:30:239	4:reporter:cnlr:cnlr:1997:4:215	M.V.R. (4th) opened 2000; wrong series on [1997] 4 C.N.L.R. 215
+apart	4:reporter:or:or:8:433	4:canlii:1975:561	O.R. 1st closed 1973; dropped (2d) on 1975 CanLII 561
+apart	4:reporter:or:or:12:19	4:canlii:1976:672	O.R. 1st closed 1973; dropped (2d) on 1976 CanLII 672
+apart	4:reporter:clr:clr:4:374	4:reporter:ac:ac:1907:73	Australian 4 C.L.R. 374 collided with Canadian Construction Law Reports
+apart	4:reporter:clr:clr:26:276	4:reporter:ac:ac:1919:696	Australian 26 C.L.R. 276 collided with Canadian Construction Law Reports
+apart	4:reporter:clr:clr:47:97	4:reporter:ac:ac:1932:526	Australian 47 C.L.R. 97 collided with Canadian Construction Law Reports
+apart	4:reporter:clr:clr:55:1	4:reporter:ac:ac:1936:578	Australian 55 C.L.R. 1 collided with Canadian Construction Law Reports
+apart	4:reporter:fcr:fcr:2001:2:35	4:reporter:mcgill-flr:flr:1:129	UK Family Court Reports [2001] 2 FCR 35 collided with Canadian F.C.R.
+apart	4:reporter:mcgill-qr:qr:2:3	4:reporter:or:or:1970:2:3	Q.R. OCR swap for [1970] 2 O.R. 3
+
+# Impossible neutral citations (A2AJ & work-extents N-line proven)
+typo	4:neutral:2014:onca:7455	-	Impossible 2014 ONCA 7455 (A2AJ 2014 ONCA max=925)
+typo	4:neutral:2008:tcc:3224	-	Impossible 2008 TCC 3224 (A2AJ 2008 TCC max=694)
+typo	4:neutral:2017:scc:801	-	Foreign Indian Supreme Court citation (2017 INSC 801) keyed as Canadian scc
+typo	4:neutral:2018:scc:880	-	Foreign Indian Supreme Court citation (2018 INSC 880) keyed as Canadian scc
+typo	4:neutral:2006:scc:560	-	Impossible 2006 CSC 560 (A2AJ 2006 SCC max=59)
+typo	4:neutral:2011:onca:1193	-	Impossible 2011 ONCA 1193 (A2AJ 2011 ONCA max=840)
+typo	4:neutral:2001:bcca:987	-	Impossible 2001 BCCA 987 (A2AJ 2001 BCCA max=750)
+typo	4:neutral:2006:fc:1711	-	Impossible 2006 FC 1711 (A2AJ 2006 FC max=1559)
+
+# Impossible reporter volumes, pages, 7-part leaks & DB serial spikes
+typo	4:reporter:acws:acws3d:521:388	-	Impossible vol 521 (A.C.W.S. (3d) closed vol 343)
+typo	4:reporter:altalr:altalr5th:118:118	-	Impossible vol 118 (Alta. L.R. (5th) closed vol 100)
+typo	4:reporter:er:er:983:969	4:reporter:er:er:98:969	Impossible E.R. vol 983 (closed vol 176)
+typo	4:reporter:er:er:1:944	-	English Reports closed 1865 ([1983] 1 All E.R. 944)
+typo	4:reporter:etr:etr3d:445:285	-	Impossible vol 445 (E.T.R. (3d) closed vol 100)
+typo	4:reporter:immlr:immlr2d:155:40	-	Impossible vol 155 (Imm. L.R. (2d) closed vol 50)
+typo	4:reporter:immlr:immlr2d:84:245	4:reporter:immlr:immlr3d:84:245	Impossible vol 84 in Imm. L.R. (2d) (closed vol 50)
+typo	4:reporter:immlr:immlr3d:461:19	-	Impossible vol 461 (Imm. L.R. (3d) closed vol 100)
+typo	4:reporter:nr:nr:5744:435	-	Impossible N.R. vol 5744 (closed vol 488)
+typo	4:reporter:nr:nr:5779:215	-	Impossible N.R. vol 5779 (closed vol 488)
+typo	4:reporter:nsr:nsr2d:1780:41	4:reporter:nsr:nsr2d:178:41	Impossible N.S.R. (2d) vol 1780 (closed vol 377)
+typo	4:reporter:nsr:nsr:132:156	4:reporter:nsr:nsr2d:132:156	Impossible 1st-series N.S.R. vol 132 (closed vol 65)
+typo	4:reporter:oac:oac:447:199	-	Impossible O.A.C. vol 447 (closed ~vol 355)
+typo	4:reporter:or:or3d:265:161	-	Impossible O.R. (3d) vol 265 (currently vol 180)
+typo	4:reporter:or:or:59:374	4:reporter:olr:olr:59:374	O.L.R. vol 59 keyed as O.R. 1st (closed vol 32)
+typo	4:reporter:wwr:wwr:17:417	-	W.L.R. keyed as W.W.R. 1st (closed vol 11)
+typo	4:reporter:qbd:qbd:7223:169	-	Impossible Q.B.D. vol 7223 (closed vol 25)
+typo	4:reporter:wac:wac:717:258	-	Impossible W.A.C. vol 717 (closed vol 676)
+typo	4:reporter:law-j-qb:lawjqb:417:500	-	Impossible L.J.Q.B. vol 417
+typo	4:reporter:s-ct:sct:1111:2009	4:reporter:s-ct:sct:111:2009	Impossible S. Ct. vol 1111 (typo for 111)
+typo	4:reporter:s-ct:sct:195:2218	4:reporter:s-ct:sct:105:2218	Impossible S. Ct. vol 195 (typo for 105)
+typo	4:reporter:p:p:465:50	4:reporter:p:p2d:465:50	Impossible 1st-series P. vol 465 (closed vol 300)
+typo	4:reporter:nys:nys:531:775	4:reporter:nys:nys2d:531:775	Impossible 1st-series N.Y.S. vol 531 (closed vol 300)
+typo	4:reporter:us:us:582:2017	-	Year 2017 leaked into U.S. Reports page slot
+typo	4:reporter:us:us:522:3732	-	Impossible U.S. Reports page 3732
+typo	4:reporter:us:us:72:4596	-	Impossible U.S. Reports page 4596
+typo	4:reporter:bclr:bclr3d:43:1032	-	Impossible page 1032 in 43 B.C.L.R. (3d)
+typo	4:reporter:oac:oac:291:1481	-	Impossible page 1481 in 291 O.A.C. on 2012 ONCA 329
+typo	4:reporter:apr:apr:1022:1022	-	Volume 1022 duplicated into page slot
+typo	4:reporter:apr:apr:173:1270	-	Impossible page 1270 in 173 A.P.R.
+typo	4:reporter:scr:scr:1977:1:1123	-	Impossible page 1123 in [1977] 1 S.C.R. (dense max=947)
+typo	4:reporter:fcr:fcr:2008:477	-	6-part dropped-volume F.C.R. leak on 2008 FC 300
+typo	4:reporter:fcr:fc:1987:9:303	-	Impossible F.C. vol 9 (max 4 vols/yr)
+typo	4:reporter:fcr:fc:1994:76:116	4:reporter:ftr:ftr:76:116	F.T.R. vol 76 miskeyed as F.C.
+typo	4:reporter:fcr:fc:1997:129:286	4:reporter:ftr:ftr:129:286	F.T.R. vol 129 miskeyed as F.C.
+typo	4:reporter:fcr:fcr:2006:289:196	4:reporter:ftr:ftr:289:196	F.T.R. vol 289 miskeyed as F.C.R. on 2006 FC 338
+typo	4:reporter:fcr:fcr:2006:289:221	4:reporter:ftr:ftr:289:221	F.T.R. vol 289 miskeyed as F.C.R. on 2006 FC 327
+typo	4:reporter:fcr:fcr:2013:437:185	4:reporter:ftr:ftr:437:185	F.T.R. vol 437 miskeyed as F.C.R. on 2013 FC 811
+typo	4:reporter:scr:scr:2017:10:569	-	Impossible [2017] 10 S.C.R. 569 (Indian SCC)
+typo	4:reporter:scr:scr:2018:8:1	-	Impossible [2018] 8 S.C.R. 1 (Indian SCC)
+typo	4:reporter:scr:scr:1923:64:264	4:reporter:scr:scr:64:264	Malformed 7-part SCR key for sequential 64 S.C.R. 264
+typo	4:reporter:scr:scr:1923:64:396	4:reporter:scr:scr:64:396	Malformed 7-part SCR key for sequential 64 S.C.R. 396
+typo	4:reporter:scr:scr:1924:64:255	4:reporter:scr:scr:64:255	Malformed 7-part SCR key for sequential 64 S.C.R. 255
+typo	4:reporter:scr:scr:1937:3:341	4:reporter:scr:scr:1937:341	Phantom volume 3 in single-volume year [1937] S.C.R. 341
+typo	4:reporter:dlr:dlr:1930:32:293	-	Impossible [1930] 32 D.L.R. 293 (max 4 vols/yr)
+typo	4:reporter:ccc:cccns:1967:33:1	-	Impossible [1967] 33 C.C.C. (N.S.) 1
+typo	4:reporter:dtc:dtc:2003:205:549	-	Mangled year 2005->205 in 7-part DTC key
+typo	4:reporter:dtc:dtc:2007:207:883	-	Mangled year 2007->207 in 7-part DTC key
+typo	4:reporter:ac:ac:1888:14:446	4:reporter:appcas:appcas:14:46	Wrong series and page typo for 14 App. Cas. 46
+typo	4:reporter:ac:ac:1888:13:401	4:reporter:appcas:appcas:13:401	Wrong series for 13 App. Cas. 401
+typo	4:reporter:ac:ac:1934:99:9	-	Impossible A.C. vol 99
+typo	4:reporter:qb:qb:1870:6:155	-	L.R. 6 Q.B. 155 keyed as qb:1870 (qb started 1891)
+typo	4:reporter:kb:kb:1915:22:431	-	Impossible K.B. vol 22
+typo	4:reporter:kb:kb:1926:41:312	4:reporter:br-qc:br:41:312	Quebec 41 B.R. 312 keyed as UK K.B.
+typo	4:reporter:ch:ch:1888:38:410	-	38 Ch. D. 410 keyed as ch:1888 (ch started 1891)
+typo	4:reporter:aller:aller:1933:144	-	All ER Rep reprint keyed as All ER before 1936 start
+typo	4:reporter:aller:aller:1933:737	-	All ER Rep reprint keyed as All ER before 1936 start
+typo	4:reporter:aller:aller:1935:874	-	All ER Rep reprint keyed as All ER before 1936 start
+typo	4:reporter:aller:aller:1933:105	-	All ER Rep reprint keyed as All ER before 1936 start
+typo	4:reporter:wlr:wlr:2007:85:642	-	Impossible UK WLR vol 85
+typo	4:reporter:nzlr:nzlr:2013:13:31	-	Impossible NZLR vol 13
+typo	4:database:scj:1994:439	-	Impossible 1994 SCJ serial 439 (year max ~113)
+typo	4:database:fcj:2009:8844	4:database:fcj:2009:61	Impossible 2009 FCJ serial 8844 on 2009 FC 72
+typo	4:database:fcj:1998:8833	-	CanLII serial 1998 CanLII 8833 leaked into FCJ
+typo	4:database:fcj:1982:6012	-	DTC page 6012 leaked into 1982 FCJ
+typo	4:database:fcj:2005:4000	-	Impossible 2005 FCJ serial 4000 (year max ~2173)
+typo	4:database:mj:2015:2101	-	Impossible 2015 MJ serial 2101 (year max ~172)
+typo	4:database:nsj:2013:5791	-	Impossible 2013 NSJ serial 5791 (year max ~687)
+typo	4:database:bcj:2001:5212	-	Impossible 2001 BCJ serial 5212 (year max ~3073)
+typo	4:reporter:scr:scr:1976:20	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1976:373	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1978:704	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1979:709	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1980:527	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1981:312	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1984:2	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1989:1259	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1993:1053	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1996:211	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:1996:821	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:2000:144	-	Dropped volume on post-1974 multi-volume S.C.R.
+typo	4:reporter:scr:scr:2001:35	-	Dropped volume on post-1974 multi-volume S.C.R.
+
+# Wave 2 blocked impossible surface forms & French twins of blocked anchors
+block	2008fcr477	-	6-part dropped-volume F.C.R. leak on 2008 FC 300
+block	2008rcf477	-	French 6-part dropped-volume R.C.F. leak on 2008 FC 300
+block	461immlr3d19	-	Impossible Imm. L.R. (3d) vol 461 typo on 2005 FC 729
+block	84immlr2d245	-	Impossible Imm. L.R. (2d) vol 84 (closed vol 50) on 2009 FC 932
+block	200341bclr3d295	-	Impossible year+series [2003] 41 B.C.L.R. (3d) 295 on 2003 BCSC 1894
+block	20142rcs7	-	French twin of blockedForm 20142scr7 (Tsilhqot'in corrupted anchor)
+block	20161rcs63	-	French twin of blockedForm 20161scr63 (Jordan truncated typo)
+block	19941rcs31	-	French twin of blockedForm 19941scr31 (RJR-MacDonald truncated anchor)
+block	19761rcs369	-	French twin of blockedForm 19761scr369 (Committee for Justice year typo)
+
+# Wave 3: A2AJ SCC ground-truth collision, corrupted HEAD inventory SCR/FCR, dsc>=3 ALR SCR typos, US/UK/CA defects, and live observed/conflict typos
+apart	4:reporter:scr:scr:2022:1:715	4:neutral:2022:scc:53	2022 SCC 25 (R. v. Goforth) owns [2022] 1 S.C.R. 715; 2022 SCC 53 (R. v. Vernelus) collides upstream
+typo	4:reporter:scr:scr:1998:2:275	4:reporter:scr:scr:2000:2:275	Wrong year 1998 on HEAD inventory for 2000 SCC 43 (R. v. D.D.)
+typo	4:reporter:scr:scr:2000:2:762	4:reporter:scr:scr:2000:2:720	Wrong page 762 on HEAD inventory for 2000 SCC 54 (R. v. Beauchamp)
+typo	4:reporter:scr:scr:2001:158	4:reporter:scr:scr:2001:3:158	Dropped volume on HEAD inventory for 2001 SCC 68 (Hollick)
+typo	4:reporter:scr:scr:2002:1:868	4:reporter:scr:scr:2002:1:860	Wrong page 868 on HEAD inventory for 2002 SCC 25 (R. v. Lamy)
+typo	4:reporter:scr:scr:2003:2:2007	4:reporter:scr:scr:2003:2:207	Extra-digit page 2007 on HEAD inventory for 2003 SCC 43 (R. v. Powley)
+typo	4:reporter:scr:scr:2003:2:264	4:reporter:scr:scr:2003:2:624	Transposed page 264 on HEAD inventory for 2003 SCC 58 (Imperial Oil)
+typo	4:reporter:scr:scr:2003:477	4:reporter:scr:scr:2003:2:477	Dropped volume on HEAD inventory for 2003 SCC 53 (M.B. v. BC)
+typo	4:reporter:scr:scr:2005:1:553	4:reporter:scr:scr:2005:1:533	Wrong page 553 on HEAD inventory for 2005 SCC 26 (Bristol-Myers Squibb)
+typo	4:reporter:scr:scr:2005:2005:40	4:reporter:scr:scr:2005:2:100	Year+neutral leak on HEAD inventory for 2005 SCC 40 (Mugesera)
+typo	4:reporter:scr:scr:2005:519	4:reporter:scr:scr:2005:2:519	Dropped volume on HEAD inventory for 2005 SCC 50 (R. v. Turcotte)
+typo	4:reporter:scr:scr:2006:140	4:reporter:scr:scr:2006:1:140	Dropped volume on HEAD inventory for 2006 SCC 4 (ATCO Gas)
+typo	4:reporter:scr:scr:2007:2:297	4:reporter:scr:scr:2007:2:292	Wrong page 297 on HEAD inventory for 2007 SCC 26 (R. v. Hape)
+typo	4:reporter:scr:scr:2008:2008:3	4:reporter:scr:scr:2008:3:3	Year-in-volume leak on HEAD inventory for 2008 SCC 51 (R. v. R.E.M.)
+typo	4:reporter:scr:scr:2008:2:39	4:reporter:scr:scr:2008:2:362	Neutral number 39 leaked as page on HEAD inventory for 2008 SCC 39 (Honda v. Keays)
+typo	4:reporter:scr:scr:2008:456	4:reporter:scr:scr:2008:1:456	Dropped volume on HEAD inventory for 2008 SCC 18 (R. v. Kang-Brown)
+typo	4:reporter:scr:scr:2011:2:45	4:reporter:scr:scr:2011:3:45	Wrong vol 2 on HEAD inventory for 2011 SCC 42 (Imperial Tobacco)
+typo	4:reporter:scr:scr:2013:2:567	4:reporter:scr:scr:2013:3:125	Wrong vol/page on HEAD inventory for 2013 SCC 46 (Régie des rentes)
+typo	4:reporter:scr:scr:2015:1:369	4:reporter:scr:scr:2015:2:282	Wrong vol/page on HEAD inventory for 2015 SCC 25 (Yukon Francophone School Board)
+typo	4:reporter:scr:scr:2015:2015:909	4:reporter:scr:scr:2015:3:909	Year-in-volume leak on HEAD inventory for 2015 SCC 61 (Kanthasamy)
+typo	4:reporter:scr:scr:2023:1:51	4:reporter:scr:scr:2023:1:519	Truncated page 51 on HEAD inventory for 2023 SCC 14 (Hansman v. Neufeld)
+typo	4:reporter:scr:scr:2001:1:381	4:reporter:scr:scr:2000:1:381	Wrong year 2001 on 2000 SCC 15 (R. v. Biniaris)
+typo	4:reporter:scr:scr:2001:2:442	4:reporter:scr:scr:2001:3:442	Wrong vol 2 on 2001 SCC 76 (R. v. Mentuck)
+typo	4:reporter:scr:scr:2001:2:46	4:reporter:scr:scr:2001:2:460	Truncated page 46 on 2001 SCC 44 (Danyluk)
+typo	4:reporter:scr:scr:2002:2:262	4:reporter:scr:scr:2002:2:235	Pinpoint page 262 on 2002 SCC 33 (Housen)
+typo	4:reporter:scr:scr:2003:2:263	4:reporter:scr:scr:2003:3:263	Wrong vol 2 on 2003 SCC 69 (Odhavji Estate)
+typo	4:reporter:scr:scr:2003:2:429	4:reporter:scr:scr:2003:2:459	Wrong page 429 on 2003 SCC 52 (E.D.G. v. Hammer)
+typo	4:reporter:scr:scr:2007:2:331	4:reporter:scr:scr:2007:3:331	Wrong vol 2 on 2007 SCC 44 (Kerr v. Danier Leather)
+typo	4:reporter:scr:scr:2007:3:252	4:reporter:scr:scr:2007:3:253	Wrong page 252 on 2007 SCC 43 (Named Person v. Vancouver Sun)
+typo	4:reporter:scr:scr:2008:1:10	4:reporter:scr:scr:2008:1:272	Neutral number 10 leaked as page on 2008 SCC 10 (R. v. Stirling)
+typo	4:reporter:scr:scr:2008:1:90	4:reporter:scr:scr:2008:1:190	Dunsmuir typo [2008] 1 S.C.R. 90 for 190 (2008 SCC 9)
+typo	4:reporter:scr:scr:2012:3:440	4:reporter:scr:scr:2012:3:405	Wrong page 440 on 2012 SCC 65
+typo	4:reporter:scr:scr:2015:3:64	4:reporter:scr:scr:2015:3:1089	Neutral number 64 leaked as page on 2015 SCC 64
+typo	4:reporter:scr:scr:2018:2:103	4:reporter:scr:scr:2018:1:104	Wrong vol/page on 2018 SCC 29 (Montréal v. Lonardi)
+typo	4:reporter:scr:scr:2018:2:616	4:reporter:scr:scr:2018:2:617	Off-by-one page 616 on 2018 SCC 37
+typo	4:reporter:scr:scr:2021:1:1078	4:reporter:scr:scr:2021:2:1078	Wrong vol 1 on 2021 SCC 38
+typo	4:reporter:scr:scr:2023:2:645	4:reporter:scr:scr:2020:2:645	3-year typo on Bent v. Platnick (2020 SCC 23); real [2020] 2 S.C.R. 645
+typo	4:reporter:fcr:fc:2003:4:1118	-	Impossible page 1118 on HEAD inventory for 2003 FCA 244
+typo	4:reporter:fcr:fc:2003:4:1133	-	Impossible page 1133 on HEAD inventory for 2003 FC 115
+typo	4:reporter:fcr:fc:2005:1:4031	4:reporter:fcr:fcr:2005:1:403	OCR extra digit 4031 on HEAD inventory for 2004 FCA 287
+typo	4:reporter:fcr:fc:2005:4:347	4:reporter:fcr:fcr:2005:4:387	Neutral 347 leaked as page on HEAD inventory for 2005 FC 347
+typo	4:reporter:fcr:fc:2006:206:605	-	Truncated year 206 in vol slot on HEAD inventory for 2006 FC 605
+typo	4:reporter:fcr:fc:2007:207:368	-	Truncated year 207 in vol slot on HEAD inventory for 2007 FC 368
+typo	4:reporter:fcr:fc:2009:2:291	-	Neutral 291 leaked as page on HEAD inventory for 2009 FC 291
+typo	4:reporter:fcr:fc:2012:201:595	-	Truncated year 201 in vol slot on HEAD inventory for 2012 FC 595
+typo	4:reporter:fcr:fcr:1999:159:215	4:reporter:ftr:ftr:159:215	F.T.R. vol 159 miskeyed as F.C.R. on HEAD inventory
+typo	4:reporter:fcr:fcr:2004:247:572	4:reporter:fcr:fcr:2004:3:572	Wrong vol 247 on HEAD inventory for 2004 FCA 4
+typo	4:reporter:fcr:fcr:2006:2:214	4:reporter:fcr:fcr:2007:2:137	Neutral 214 leaked as page on HEAD inventory for 2006 FCA 214
+typo	4:reporter:us:us:46:668	4:reporter:us:us:466:668	Truncated vol 46 for Strickland v Washington, 466 U.S. 668 (1984)
+typo	4:reporter:us:us:52:656	4:reporter:us:us:542:656	Truncated vol 52 for Ashcroft v ACLU, 542 U.S. 656 (2004)
+typo	4:reporter:s-ct:sct:3:2764	4:reporter:s-ct:sct:103:2764	Truncated S.Ct. vol 3 for INS v Chadha, 103 S.Ct. 2764 (1983)
+typo	4:reporter:us:us:31:530	4:reporter:us:us:31:515	Wrong page 530 for Worcester v Georgia, 31 U.S. (6 Pet.) 515 (1832)
+typo	4:reporter:l-ed:led2d:3:162	4:reporter:l-ed:led:3:162	Wrong series L.Ed.2d for Fletcher v Peck, 3 L.Ed. 162 (1810)
+typo	4:reporter:l-ed:led2d:8:483	4:reporter:l-ed:led:8:483	Wrong series L.Ed.2d for Worcester v Georgia, 8 L.Ed. 483 (1832)
+typo	4:reporter:l-ed:led:33:626	4:reporter:l-ed:led2d:33:626	Wrong series L.Ed. 1st for 408 U.S. 665 (1972)
+typo	4:reporter:l-ed:led:89:736	4:reporter:l-ed:led2d:89:736	Wrong series L.Ed. 1st for 475 U.S. 1091 (1986)
+typo	4:reporter:l-ed:led:97:37	4:reporter:l-ed:led2d:97:37	Wrong series L.Ed. 1st for 483 U.S. 44 (1987)
+typo	4:reporter:l-ed:led:107:816	4:reporter:l-ed:led2d:107:816	Wrong series L.Ed. 1st for 493 U.S. 400 (1990)
+typo	4:reporter:l-ed:led:116:263	4:reporter:l-ed:led2d:116:263	Wrong series L.Ed. 1st for 502 U.S. 917 (1991)
+typo	4:reporter:ac:ac:2008:70	-	Wrong reporter AC for [2008] ACD 70 on R (Wheeler) v Prime Minister [2008] EWHC 1409 (Admin)
+typo	4:reporter:or:or3d:14:1	4:reporter:or:or3d:140:1	Truncated vol 14 for 140 O.R. (3d) 1 on Alguire v. Manulife (2018 ONCA 202)
+typo	4:reporter:ccc:ccc3d:436:1	4:reporter:ccc:ccc3d:426:1	Volume typo 436 for 426 C.C.C. (3d) 1 on R. v. Hanan (2023 SCC 12)
+typo	4:reporter:ccc:ccc3d:92:11	4:reporter:ccc:ccc3d:92:404	Page typo 11 for 92 C.C.C. (3d) 404 on R. v. Borden ([1994] 3 S.C.R. 145)
+typo	4:reporter:or:or3d:72:80	-	Impossible O.R. (3d) on 1982 decision [1982] 2 S.C.R. 307 (O.R. 3d started 1991)
+apart	4:reporter:s-ct:sct:87:408	4:reporter:us:us:455:489	87 S.Ct. 408 is Hoffa (385 U.S. 293), not Hoffman Estates (455 U.S. 489)
+apart	4:reporter:s-ct:sct:103:2985	4:reporter:us:us:436:248	103 S.Ct. 2985 is Lehr v Robertson (463 U.S. 248), not 436 U.S. 248
+apart	4:reporter:l-ed:led:84:281	4:reporter:us:us:208:295	84 L.Ed. 281 is Pepper v Litton (308 U.S. 295), not 208 U.S. 295
+apart	4:reporter:ac:ac:1983:2:803	4:neutral:1982:ewca-civ:5	George Mitchell v Finney Lock Seeds: [1982] EWCA Civ 5 is CA; [1983] 2 AC 803 is HL appeal
+apart	4:neutral:2011:nsca:73	4:neutral:2013:scc:66	Amaratunga: 2011 NSCA 73 below vs 2013 SCC 66 appeal
+apart	4:neutral:2012:onsc:3367	4:reporter:dlr:dlr4th:83:76	Distinct decisions (21-year gap): 2012 ONSC 3367 vs 83 D.L.R. (4th) 76
+apart	4:reporter:scr:scr:2015:1:245	4:neutral:2013:skca:43	Saskatchewan Federation of Labour: [2015] 1 S.C.R. 245 (2015 SCC 4) vs 2013 SKCA 43 below
+apart	4:reporter:bcac:bcac:159:255	4:neutral:2001:bcca:255	159 B.C.A.C. 255 is R. v. Johnson (2001 BCCA 456), not Life Investors (2001 BCCA 255)
+apart	4:reporter:bclr:bclr3d:86:257	4:neutral:2000:bcca:539	86 B.C.L.R. (3d) 257 is Pressler v. Lethbridge, not Cheslatta (2000 BCCA 539)
+apart	4:reporter:oac:oac:207:104	4:neutral:2014:onca:2	207 O.A.C. 104 is R. v. Chenier (2006 CanLII 3560), not R. v. Carroll (2014 ONCA 2)
+apart	4:reporter:dtc:dtc:2018:1056	4:neutral:2017:tcc:84	2018 D.T.C. 1056 is 2018 TCC 66 (2019 FCA 299), not Satoma (2017 TCC 84)
+block	20232scr645	-	3-year typo for [2020] 2 S.C.R. 645 (2020 SCC 23, Bent v. Platnick)
+block	20232rcs645	-	French twin of 20232scr645 typo on 2020 SCC 23
+block	14or3d1	-	Truncated volume typo for 140 O.R. (3d) 1 (2018 ONCA 202)
+block	436ccc3d1	-	Volume typo for 426 C.C.C. (3d) 1 (2023 SCC 12, R. v. Hanan)
+block	92ccc3d11	-	Page typo for 92 C.C.C. (3d) 404 ([1994] 3 S.C.R. 145, R. v. Borden)
+block	72or3d80	-	Impossible O.R. (3d) on 1982 decision [1982] 2 S.C.R. 307

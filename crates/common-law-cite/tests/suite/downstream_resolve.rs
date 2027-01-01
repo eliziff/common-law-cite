@@ -87,7 +87,7 @@ fn synthetic_resolution_and_clustering() {
         ("Jordan, supra note 4", Some("Jordan")), ("Hunter v Southam (n 4)", Some("Hunter v Southam")),
         ("supra note 4", None),
     ] {
-        sc.full_span.text = text.into();
+        sc.extent.text = text.into();
         assert_eq!(reference_name(&sc).as_deref(), exp);
     }
 
@@ -140,10 +140,10 @@ fn notes_authority_lists_and_source_parts() {
     let mopts = Options { resolve: true, detection_tier: Tier::Moderate, resolution_tier: Tier::Moderate, ..Default::default() };
     let out = extract(toa, &mopts);
     assert_eq!(first_ant(&out, Form::Ibid), Some(by_span(&out, "600 U.S. 2").index));
-    assert_eq!(out.iter().find(|c| c.form == Form::Short && c.span.text.contains("500 U.S.")).unwrap().antecedent,
+    assert_eq!(out.iter().find(|c| c.form == Form::Short && c.core().text.contains("500 U.S.")).unwrap().antecedent,
         Some(by_span(&out, "500 U.S. 1").index));
     let skip = extract(toa, &Options { skip_authority_lists: true, ..mopts });
-    assert!(!skip.iter().any(|c| c.span.text == "500 U.S. 1") && first_ant(&skip, Form::Short).is_none());
+    assert!(!skip.iter().any(|c| c.core().text == "500 U.S. 1") && first_ant(&skip, Form::Short).is_none());
 
     let r1 = ext_api("ca", "One.1 Two.2 Three.3 Four.4\n\n1 Reed v Hart, 2018 SCC 1.\n\n\
         2 Reed, supra note 1. See Anne Brown, Open Books, LAW REVIEW, Mar. 31, 2006, at 79 \
@@ -182,7 +182,7 @@ fn notes_authority_lists_and_source_parts() {
         notes: Some(vec![NoteRange { number: 1, start: n1s, end: n1s + n1t.len(), sequence: 0, anchor: Some(bp.len()) }]),
         ..Default::default()
     });
-    assert_eq!(anc.iter().find(|c| c.form == Form::Ibid && c.span.start < n1s).unwrap().antecedent,
+    assert_eq!(anc.iter().find(|c| c.form == Form::Ibid && c.core().start < n1s).unwrap().antecedent,
         Some(by_span(&anc, "2016 SCC 27").index));
 
     let doc_b1 = "Body text.1\nSecond point.2\n\n\
@@ -197,7 +197,7 @@ fn notes_authority_lists_and_source_parts() {
         NoteRange { number: 3, sequence: 0, start: n3, end: doc_b1.len(), anchor: None }]);
     let sup = resp.citations.iter().find(|c| c.form == Form::Supra).expect("supra");
     assert_ne!(resp.resolutions.iter().find(|r| r.index == sup.index).unwrap().antecedent,
-        resp.citations.iter().find(|c| c.span.text.contains("2016/679") && c.span.start < n2).map(|c| c.index));
+        resp.citations.iter().find(|c| c.core().text.contains("2016/679") && c.core().start < n2).map(|c| c.index));
 
     let doc_a = "The Environmental Protection Act 1996.\u{00b9}\n\n1. Act No 11 of 1996.\n\n\
         Later, the Environmental Protection Act 1996 applies.";
@@ -205,8 +205,8 @@ fn notes_authority_lists_and_source_parts() {
         number: 1, sequence: 0, start: doc_a.find("1. ").unwrap(),
         end: doc_a.find("\n\nLater").unwrap(), anchor: Some(doc_a.find('\u{00b9}').unwrap()),
     }]);
-    let epa = ra.citations.iter().find(|c| c.span.text.contains("Environmental Protection Act 1996")).unwrap().index;
-    let act_no = ra.citations.iter().find(|c| c.span.text.contains("Act No 11 of 1996")).unwrap().index;
+    let epa = ra.citations.iter().find(|c| c.core().text.contains("Environmental Protection Act 1996")).unwrap().index;
+    let act_no = ra.citations.iter().find(|c| c.core().text.contains("Act No 11 of 1996")).unwrap().index;
     assert!(ra.authorities.iter().any(|cl| cl.contains(&epa) && cl.contains(&act_no)));
 }
 
@@ -234,13 +234,13 @@ fn unseen_entity_generalization_invariance() {
         The Maritime Safety Act of Valoria State 2019 governs shipping. \
         Under Australia's Orbital Telemetry Act 2021 (OTA), s. 4 applies. Later, s. 9 of the OTA governs.";
     let lr = ext_api("au", leg_doc, Tier::Safe, false);
-    let s1 = lr.citations.iter().find(|c| c.full_span.text.contains("Valoria State Maritime Safety Act")).expect("valoria 1");
-    let s2 = lr.citations.iter().find(|c| c.full_span.text.contains("Maritime Safety Act of Valoria State")).expect("valoria 2");
+    let s1 = lr.citations.iter().find(|c| c.extent.text.contains("Valoria State Maritime Safety Act")).expect("valoria 1");
+    let s2 = lr.citations.iter().find(|c| c.extent.text.contains("Maritime Safety Act of Valoria State")).expect("valoria 2");
     assert!(lr.authorities.iter().any(|cl| cl.contains(&s1.index) && cl.contains(&s2.index)),
         "unseen state-prefix inversion should cluster: {:?}", lr.authorities);
-    let ota_full = lr.citations.iter().find(|c| c.full_span.text.contains("Orbital Telemetry Act 2021")).expect("ota full");
-    assert!(!ota_full.full_span.text.starts_with("Australia"), "possessive country should be stripped: {:?}", ota_full.full_span.text);
-    let ota_ref = lr.citations.iter().find(|c| c.span.text.contains("OTA") && c.form != Form::Full).expect("ota ref");
+    let ota_full = lr.citations.iter().find(|c| c.extent.text.contains("Orbital Telemetry Act 2021")).expect("ota full");
+    assert!(!ota_full.extent.text.starts_with("Australia"), "possessive country should be stripped: {:?}", ota_full.extent.text);
+    let ota_ref = lr.citations.iter().find(|c| c.core().text.contains("OTA") && c.form != Form::Full).expect("ota ref");
     assert_eq!(lr.resolutions.iter().find(|r| r.index == ota_ref.index).and_then(|r| r.antecedent), Some(ota_full.index));
 
     // 3. Unseen book with co-author initial stripping in supra resolution.
@@ -263,14 +263,14 @@ fn unseen_entity_generalization_invariance() {
         number: 1, sequence: 0, start: anc_doc.find("1. ").unwrap(),
         end: anc_doc.find("\n\nLater").unwrap(), anchor: Some(anc_doc.find('\u{00b9}').unwrap()),
     }]);
-    let caa = ar.citations.iter().find(|c| c.span.text.contains("Coastal Aquaculture Act 2018")).expect("caa").index;
-    let num = ar.citations.iter().find(|c| c.span.text.contains("Act No 42 of 2018")).expect("act 42").index;
+    let caa = ar.citations.iter().find(|c| c.core().text.contains("Coastal Aquaculture Act 2018")).expect("caa").index;
+    let num = ar.citations.iter().find(|c| c.core().text.contains("Act No 42 of 2018")).expect("act 42").index;
     assert!(ar.authorities.iter().any(|cl| cl.contains(&caa) && cl.contains(&num)));
 
     // 5. Split-bracket OCR year repair requires `ocr_repairs: true`.
     let ocr_text = "See R. v. Chan Ta Hoi [1 9861 H.K.L.R. 1189.";
     let ocr_on = extract(ocr_text, &Options { ocr_repairs: true, ..Default::default() });
-    assert_eq!(ocr_on[0].span.text, "[1 9861 H.K.L.R. 1189");
-    assert_eq!(ocr_on[0].style.as_ref().map(|s| s.text.as_str()), Some("R. v. Chan Ta Hoi"));
+    assert_eq!(ocr_on[0].core().text, "[1 9861 H.K.L.R. 1189");
+    assert_eq!(ocr_on[0].name.as_ref().map(|s| s.text.as_str()), Some("R. v. Chan Ta Hoi"));
     assert_eq!(ocr_on[0].fields.year.as_deref(), Some("1986"));
 }

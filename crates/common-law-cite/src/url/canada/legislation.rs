@@ -62,7 +62,7 @@ fn canlii_legislation_id(citation: &Citation, french: bool) -> Option<(String, S
             id
         }
         Format::RegulationSeries => {
-            let (reg, wy) = (fields.regulation.as_deref(), fields.year.as_deref().filter(|y| citation.span.text.contains(y)));
+            let (reg, wy) = (fields.regulation.as_deref(), fields.year.as_deref().filter(|y| citation.core().text.contains(y)));
             if sid == "goq" { format!("{}-goq-{}", fields.year.as_deref()?, canlii_slug(reg?)) }
             else if let Some(ch) = fields.chapter.as_deref() {
                 let (ch, yr, lbl) = (canlii_slug(&chapter_value(ch)?), wy.map(|y| format!("-{y}")).unwrap_or_default(), if sid == "rrs" { "reg" } else { "r" });
@@ -99,7 +99,7 @@ fn canlii_law_url(citation: &Citation, consolidated: bool) -> Option<String> {
     let (jur, mut id, mut path, french) = canlii_legislation_page(citation)?;
     if consolidated {
         if path == "astat" { path = "stat"; }
-        let after = citation.full_span.text.get(citation.span.end.saturating_sub(citation.full_span.start)..)
+        let after = citation.extent.text.get(citation.core().end.saturating_sub(citation.extent.start)..)
             .filter(|_| citation.format == Some(Format::StatuteVolume)).unwrap_or("");
         let sections = canlii_slug(after);
         if !sections.is_empty() { id = format!("{id}-{sections}"); }
@@ -111,7 +111,7 @@ pub fn canlii_consolidated_legislation(citation: &Citation) -> Option<String> { 
 
 pub fn canlii_constitutional_page(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full || citation.fields.series.is_some() { return None; }
-    let written = canlii_citation_key(&citation.full_span.text);
+    let written = canlii_citation_key(&citation.extent.text);
     registry::registry().constitutional_documents().find_map(|(doc, id)| {
         let k = canlii_citation_key(doc);
         written.match_indices(&k).any(|(at, _)| (at == 0 || written[..at].ends_with('-'))

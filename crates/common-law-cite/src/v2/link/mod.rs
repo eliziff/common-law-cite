@@ -204,6 +204,9 @@ impl<'a> ResolvedView<'a> {
         let ri = cite.raw_index as usize;
         self.scratch.meta.get(ri)?.year_num.map(i32::from).or(self.scratch.parsed.cites.get(ri)?.year_num)
     }
+    #[inline] pub fn cite_parallel_group(&self, cite: &ResolvedCite) -> Option<u32> {
+        self.scratch.meta.get(cite.raw_index as usize)?.parallel_group
+    }
     pub fn cluster_keys(&self, cluster: &AuthorityCluster) -> impl ExactSizeIterator<Item = &str> + '_ {
         let kb = &self.scratch.key_buf;
         self.scratch.cluster_keys[cluster.keys_start as usize..cluster.keys_start as usize + cluster.keys_len as usize]
@@ -221,6 +224,7 @@ impl<'a> ResolvedView<'a> {
         let mk_span = |sp: ByteSpan| Span { start: sp.start as usize, end: sp.end as usize, text: sp.slice(self.text).to_owned() };
         let map_out = |raw: u32| map_raw_out(r2o, raw).map(|o| o as usize);
         let mut out = Vec::with_capacity(self.scratch.resolved.len());
+        let mut last_style_span: Option<ByteSpan> = None;
         for rc in &self.scratch.resolved {
             let ri = rc.raw_index as usize;
             let mut c = crate::v2::project::project_one_citation(self.text, raw_parsed, rc.id.0 as usize, &raw_parsed.cites[ri]);
@@ -250,16 +254,26 @@ impl<'a> ResolvedView<'a> {
             c.key = m.own_key.as_str(&self.scratch.key_buf).map(str::to_owned);
             c.alias = m.alias_row.map(crate::aliases::AliasRowHandle::to_alias_target);
             if let Some(mapped) = m.parallel_group.and_then(map_out) { c.parallel_group = Some(mapped); }
-            if rc.full_span.end as usize > c.full_span.end { c.full_span = mk_span(rc.full_span); }
-            if c.style.is_none() { c.style = m.inherited_style.map(mk_span); }
+            if let Some(st) = raw_parsed.cites[ri].style {
+                last_style_span = Some(st);
+            } else if c.name.is_none() {
+                if let Some(ist) = m.inherited_style.filter(|&ist| Some(ist) != last_style_span) {
+                    let st = mk_span(ist);
+                    if st.start < c.extent.start { c.extent = mk_span(ByteSpan::new(st.start, c.extent.end)); }
+                    c.name = Some(st);
+                    last_style_span = Some(ist);
+                }
+            }
+            if rc.full_span.end as usize > c.extent.end { c.extent = mk_span(ByteSpan::new(c.extent.start, rc.full_span.end as usize)); }
+            let eff_name = c.name.as_ref().map(|st| st.text.as_str()).or_else(|| m.inherited_style.map(|sp| sp.slice(self.text)));
             if let Some(ich) = m.inherited_chapter { c.fields.chapter = Some(crate::key::chapter_number(ich.slice(self.text)).to_owned()); }
             c.fields.anchor_title = m.anchor_title.map(mk_span); c.fields.anchor_mention = m.anchor_mention.map(mk_span);
             if c.explicit_short_name.is_none() { c.explicit_short_name = m.inherited_short.map(|s| s.slice(self.text).to_owned()); }
-            if c.authority == Authority::Case && c.parties.is_none() { c.parties = c.style.as_ref().and_then(|st| crate::v2::identity::extract_parties(&st.text)); }
-            if c.short_name.is_none() { c.short_name = c.style.as_ref().map(|st| st.text.clone()); }
+            if c.authority == Authority::Case && c.parties.is_none() { c.parties = eff_name.and_then(crate::v2::identity::extract_parties); }
+            if c.short_name.is_none() { c.short_name = eff_name.map(str::to_owned); }
             c.antecedent = rc.antecedent.map(|id| id.0 as usize);
             c.history.extend(self.scratch.ref_scratch.history.iter().filter(|e| e.from as usize == ri).map(|edge| History {
-                relation: history_kind_label(edge.kind, edge.span.slice(self.text)).to_owned(), span: mk_span(edge.span), target: map_out(edge.to),
+                relation: history_kind_label(edge.span.slice(self.text)).to_owned(), span: mk_span(edge.span), target: map_out(edge.to),
             }));
             out.push(c);
         }
@@ -270,18 +284,23 @@ impl<'a> ResolvedView<'a> {
     pub fn project_resolutions(&self) -> Vec<Resolution> {
         self.scratch.resolved.iter().filter(|rc| rc.form != Form::Full).map(|rc| {
             let slot = self.scratch.resolve_scratch.results[rc.raw_index as usize];
-            let url = slot.target_part.or(slot.source_part).and_then(|pi| self.scratch.parts.get(pi as usize)?.url_span).map(|u| u.slice(self.text).to_owned());
-            Resolution { index: rc.id.0 as usize, antecedent: rc.antecedent.map(|id| id.0 as usize), url, source_part: slot.source_part.map(|p| p as usize), target_part: slot.target_part.map(|p| p as usize), reason: slot.reason }
+            let drop_ref_part = slot.antecedent.is_some() && rc.antecedent.is_none() && rc.form == Form::Reference;
+            let (source_part, target_part) = if drop_ref_part { (None, None) } else { (slot.source_part.map(|p| p as usize), slot.target_part.map(|p| p as usize)) };
+            let url = target_part.or(source_part).and_then(|pi| self.scratch.parts.get(pi)?.url_span).map(|u| u.slice(self.text).to_owned());
+            Resolution { index: rc.id.0 as usize, antecedent: rc.antecedent.map(|id| id.0 as usize), url, source_part, target_part, reason: if drop_ref_part { "antecedent_filtered" } else { slot.reason } }
         }).collect()
     }
 
     /// Materialize public `authorities` clusters (`Vec<Vec<usize>>`).
     pub fn project_authorities(&self) -> Vec<Vec<usize>> {
-        let (mut by_cluster, mut order, mut has_child): (crate::fx::FxMap<u32, Vec<usize>>, Vec<u32>, crate::fx::FxSet<u32>) = Default::default();
+        let (mut by_cluster, mut order, mut has_child): (crate::fx::FxMap<u64, Vec<usize>>, Vec<u64>, crate::fx::FxSet<u32>) = Default::default();
         for rc in &self.scratch.resolved { if rc.cluster_id.is_none() { if let Some(ant) = rc.antecedent { has_child.insert(ant.0); } } }
         for rc in &self.scratch.resolved {
             let slot = self.scratch.resolve_scratch.results[rc.raw_index as usize];
-            let gk = rc.cluster_id.map(|c| c.0).or_else(|| rc.antecedent.map(|a| 0x8000_0000 | a.0)).or_else(|| slot.target_part.map(|tp| 0x4000_0000 | tp)).or_else(|| has_child.contains(&rc.id.0).then_some(0x8000_0000 | rc.id.0));
+            let gk = rc.cluster_id.map(|c| u64::from(c.0))
+                .or_else(|| rc.antecedent.map(|a| (1u64 << 32) | u64::from(a.0)))
+                .or_else(|| slot.target_part.map(|tp| (2u64 << 32) | u64::from(tp)))
+                .or_else(|| has_child.contains(&rc.id.0).then_some((1u64 << 32) | u64::from(rc.id.0)));
             if let Some(gk) = gk { by_cluster.entry(gk).or_insert_with(|| { order.push(gk); Vec::new() }).push(rc.id.0 as usize); }
         }
         order.into_iter().filter_map(|cid| by_cluster.remove(&cid)).collect()
@@ -348,7 +367,7 @@ fn populate_ambiguous_interpretations(
     if !out.is_empty() { reasons.push("ambiguous_registry".to_owned()); }
 }
 
-fn history_kind_label(_kind: SignalKind, raw: &str) -> &'static str {
+fn history_kind_label(raw: &str) -> &'static str {
     let trimmed = raw.trim();
     let first = trimmed.split_whitespace().next().unwrap_or_default();
     let has = |pat: &[u8]| crate::text::contains_ascii_ci(trimmed, pat);
@@ -624,7 +643,7 @@ fn apply_filters_and_finalize(text: &str, opts: &Options, scratch: &mut Scratch)
                 let rep_s = reporter.slice(text);
                 if (1..=3).contains(&rep_s.bytes().filter(u8::is_ascii_alphabetic).count()) {
                     drop_it = doc_year.is_some_and(|dy| m.year_num.is_some_and(|y| i32::from(y) > dy + 1))
-                        || (!crate::text::matches_ascii_ci(rep_s.trim_end_matches('.'), &["bpr", "wl", "jol"]) && page.slice(text).parse::<u32>().is_ok_and(|p| p == 0 || p > 15_000));
+                        || page.slice(text).parse::<u32>().is_ok_and(|p| p == 0 || (m.reporter_row.is_none() && p > 15_000));
                 }
             }
         }
@@ -639,10 +658,10 @@ fn apply_filters_and_finalize(text: &str, opts: &Options, scratch: &mut Scratch)
         }
         if !drop_it && opts.detection_tier == Tier::Safest {
             let ant = scratch.resolve_scratch.results.get(i).and_then(|r| r.antecedent);
-            drop_it = m.ambiguous || !match m.form {
+            drop_it = !match m.form {
                 Form::Supra | Form::Ibid => true, Form::Short => ant.is_some(), Form::Unknown => false,
                 Form::Full => matches!(m.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Code))
-                    || (m.authority.is_legislation() && matches!(c.diagnostic_reason, "title_year_statute_grammar" | "ca_statute_grammar" | "uk_statute_grammar" | "statute_grammar" | "titled_statute_grammar" | "hk_instrument_grammar" | "treaty_grammar" | "numbered_statute_grammar" | "ph_statute_grammar" | "court_rules_grammar" | "code_grammar" | "regnal_statute_grammar" | "commonwealth_subsidiary_grammar"))
+                    || m.authority.is_legislation()
                     || matches!(c.diagnostic_reason, "article_grammar" | "journal_grammar"),
                 Form::Reference => matches!(c.diagnostic_reason, "defined_short_form" | "pre_of_named_source" | "bare_act_reference" | "case_name_reference"),
             };
@@ -660,7 +679,15 @@ fn apply_filters_and_finalize(text: &str, opts: &Options, scratch: &mut Scratch)
         let m = &scratch.meta[i];
         if opts.authorities.as_ref().is_some_and(|l| !l.contains(&m.authority)) || opts.forms.as_ref().is_some_and(|l| !l.contains(&m.form)) { continue; }
         let c = &scratch.parsed.cites[i];
-        let mapped_ant = scratch.resolve_scratch.results.get(i).and_then(|r| r.antecedent).and_then(|a| map_raw_out(&scratch.raw_to_out, a).map(CiteId));
+        let mapped_ant = scratch.resolve_scratch.results.get(i).and_then(|r| r.antecedent).and_then(|a| {
+            map_raw_out(&scratch.raw_to_out, a).or_else(|| {
+                let cid = scratch.meta.get(a as usize)?.cluster_id?;
+                let cl = scratch.clusters.get(cid.0 as usize)?;
+                let s = cl.members_start as usize;
+                scratch.cluster_members[s..(s + cl.members_len as usize).min(scratch.cluster_members.len())]
+                    .iter().find_map(|&mi| map_raw_out(&scratch.raw_to_out, mi))
+            }).map(CiteId)
+        });
         let (pins_start, pins_len) = scratch.tmp_pin_ranges[i];
         scratch.resolved.push(ResolvedCite {
             id: CiteId(out_id), span: c.span, full_span: ByteSpan { start: c.full_span.start, end: c.full_span.end.max(m.parallel_full_end) },
@@ -720,7 +747,541 @@ mod tests {
         let par_doc = "R v Jordan, 2016 SCC 27, [2016] 1 SCR 631 at para 46.";
         let pv = extract_into(par_doc, &Options::default(), &mut scratch);
         let projected = pv.project_citations();
-        assert_eq!(pv.cites()[0].full_span.range(), projected[0].full_span.start..projected[0].full_span.end);
+        assert_eq!(pv.cites()[0].full_span.range(), projected[0].extent.start..projected[0].extent.end);
         assert!(!norm::has_sentence_break("14 févr. 2020") && !norm::has_sentence_break("5 déc. 2020") && norm::has_sentence_break("Held in May. Next."));
+    }
+
+    #[test]
+    fn wave2_front_matter_host_parts_and_resolution_guards() {
+        let mut scratch = Scratch::new();
+        // 1. Header + body copies of the same enabling statute share one authority cluster and resolve body refs.
+        let fm_body = "IN THE HIGH COURT OF NEW ZEALAND\nUNDER the Resource Management Act 1991\nBETWEEN Alpha\nAND Beta\n\n[1] This appeal concerns the Resource Management Act 1991.\n[2] Under s. 5 of the Act, the council must act.";
+        let v1 = extract_into(fm_body, &Options::default(), &mut scratch);
+        let body_intro = v1.cites().iter().find(|c| c.form == Form::Full && c.span.start as usize > fm_body.find("[1]").unwrap()).expect("body intro");
+        let act_ref = v1.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(fm_body).contains("s. 5")).expect("ref");
+        let ant1 = v1.cites().iter().find(|c| Some(c.id) == act_ref.antecedent).expect("resolved ant");
+        assert_eq!(ant1.cluster_id, body_intro.cluster_id, "body ref must resolve to the same authority cluster as body intro");
+
+        let fm_only = "IN THE HIGH COURT OF NEW ZEALAND\nUNDER the Resource Management Act 1991\nBETWEEN Alpha\nAND Beta\n\n[1] Under s. 5 of the Act, the council must act.";
+        let v2 = extract_into(fm_only, &Options::default(), &mut scratch);
+        let hdr_intro = v2.cites().iter().find(|c| c.form == Form::Full).expect("header intro");
+        let act_ref2 = v2.cites().iter().find(|c| c.form == Form::Reference).expect("ref2");
+        assert_eq!(act_ref2.antecedent, Some(hdr_intro.id), "header-only enabling statute still resolves");
+
+        // 2. Edited-book chapter vs host book: host imprint trimmed and `in <Editors>, supra` targets host part.
+        let book_doc = "Text1.\n\n1. A. Cayley, 'Prosecuting War Crimes', in M. Bergsmo and C. Wui Ling (eds), State Sovereignty (Torkel Opsahl, 2012) 45.\n2. B. Smith, 'Defending Rights', in Bergsmo and Wui Ling, supra note 1, at 90.\n";
+        let v3 = extract_into(book_doc, &Options::default(), &mut scratch);
+        let host_part = v3.source_parts().iter().find(|p| p.is_host_container).expect("host part");
+        assert!(host_part.span.slice(book_doc).ends_with("2012)"), "host part trims trailing chapter page: {:?}", host_part.span.slice(book_doc));
+        let supra_res = v3.project_resolutions().into_iter().find(|r| r.reason == "supra_note_source_part").expect("supra res");
+        let target_pi = supra_res.target_part.expect("target_part");
+        assert!(v3.source_parts()[target_pi].is_host_container, "in <Editors>, supra must resolve to host container");
+
+        // 3. Different reporter series in different years (`F. Supp.` vs `F. Supp. 2d`) do not merge by style alone.
+        let rep_doc = "In Acme Corp. v. Beta Co., 930 F. Supp. 814 (S.D.N.Y. 1996), the court denied dismissal. Later, in Acme Corp. v. Beta Co., 72 F. Supp. 2d 126 (S.D.N.Y. 1999), judgment entered. See 930 F. Supp. at 818.";
+        let v4 = extract_into(rep_doc, &Options::default(), &mut scratch);
+        let short_c = v4.cites().iter().find(|c| c.form == Form::Short).expect("short cite");
+        let ant4 = v4.cites().iter().find(|c| Some(c.id) == short_c.antecedent).expect("short ant");
+        assert!(ant4.span.slice(rep_doc).contains("930 F. Supp. 814"), "got {:?}", ant4.span.slice(rep_doc));
+
+        // 4. ALL-CAPS headline finite verb does not bleed into statute title; comma-separated `Ibid, <Case>` preserves Ibid.
+        let cap_doc = "HAS THE LAND USE ACT 1978 FAILED?\n\n1. Roe v Wade, 410 U.S. 113 (1973).\n2. Ibid, Smith v Jones [2020] UKSC 5.\n";
+        let v5 = extract_into(cap_doc, &Options::default(), &mut scratch);
+        assert!(v5.cites().iter().any(|c| c.span.slice(cap_doc) == "LAND USE ACT 1978"), "headline bleed: {:?}", v5.cites().iter().map(|c| c.span.slice(cap_doc)).collect::<Vec<_>>());
+        assert!(v5.cites().iter().any(|c| c.form == Form::Ibid), "Ibid in comma-separated multi-cite footnote must not be dropped");
+    }
+
+    #[test]
+    fn wave3_self_ref_templates_clustering_and_antifit_guards() {
+        let mut scratch = Scratch::new();
+        // 1. `[YYYY]` neutral header no longer trips `[1]` numbered-list guard; body citations survive.
+        let sg_doc = "[1987] SGCA 21\nCA 102/1985\nIN THE COURT OF APPEAL OF SINGAPORE\nBETWEEN Alpha\nAND Beta\n\n[1] In Gamma v Delta [1985] SGCA 4, the Court held that relief was barred.";
+        let v_sg = extract_into(sg_doc, &Options::default(), &mut scratch);
+        let sg_spans: Vec<&str> = v_sg.cites().iter().map(|c| c.span.slice(sg_doc)).collect();
+        assert!(!sg_spans.contains(&"[1987] SGCA 21") && !sg_spans.contains(&"CA 102/1985"), "own SG header leaked: {sg_spans:?}");
+        assert!(sg_spans.contains(&"[1985] SGCA 4"), "body SG cite lost: {sg_spans:?}");
+
+        let in_doc = "[2024] 10 S.C.R. 1736 : 2024 INSC 803\nSUPREME COURT OF INDIA\nCIVIL APPELLATE JURISDICTION\nOn appeal from LPA No. 12 of 2015 With Civil Appeal No. 99 of 2018\n\n1. The Court considered State v Rao, 2020 INSC 45.";
+        let v_in = extract_into(in_doc, &Options::default(), &mut scratch);
+        let in_spans: Vec<&str> = v_in.cites().iter().map(|c| c.span.slice(in_doc)).collect();
+        assert!(!in_spans.iter().any(|s| s.contains("2024 INSC 803") || s.contains("1736") || s.contains("99 of 2018")), "own IN header leaked: {in_spans:?}");
+        assert!(in_spans.iter().any(|s| s.contains("12 of 2015")) && in_spans.iter().any(|s| s.contains("2020 INSC 45")), "lower-court or body IN cite lost: {in_spans:?}");
+
+        // 2. Declarative EUR-Lex and US Federal Reporter templates.
+        let eu_doc = "Judgment of the Court of 15 May 1990.\nAlpha GmbH v Beta SA.\nCase C-2/89.\nEuropean Court Reports 1990 I-01859.\n\n1. The Court followed Case C-10/88.";
+        let v_eu = extract_into(eu_doc, &Options::default(), &mut scratch);
+        let eu_spans: Vec<&str> = v_eu.cites().iter().map(|c| c.span.slice(eu_doc)).collect();
+        assert!(!eu_spans.iter().any(|s| s.contains("C-2/89")), "own EUR-Lex docket leaked: {eu_spans:?}");
+        assert!(eu_spans.iter().any(|s| s.contains("C-10/88")), "body EUR-Lex cite lost: {eu_spans:?}");
+
+        let us_doc = "No. 80-1314.\nUnited States Court of Appeals, Tenth Circuit.\nJune 1, 1982.\n\nPlaintiffs rely on Roe v. Wade, 410 U.S. 113 (1973).";
+        let v_us = extract_into(us_doc, &Options::default(), &mut scratch);
+        let us_spans: Vec<&str> = v_us.cites().iter().map(|c| c.span.slice(us_doc)).collect();
+        assert!(!us_spans.iter().any(|s| s.contains("80-1314")), "own US docket leaked: {us_spans:?}");
+        assert!(us_spans.iter().any(|s| s.contains("410 U.S. 113")), "body US cite lost: {us_spans:?}");
+
+        // 3. Explicit late-doc scholarly self-cite suppressed without harming external cites.
+        let sch_doc = "Journal of Legal Studies\nVol. 65 (2021)\n\nSee 61 Ateneo L.J. 430 (2016) for background.\n\nCite as 65 Ateneo L.J. 953 (2021).\n";
+        let v_sch = extract_into(sch_doc, &Options::default(), &mut scratch);
+        let sch_spans: Vec<&str> = v_sch.cites().iter().map(|c| c.span.slice(sch_doc)).collect();
+        assert!(!sch_spans.iter().any(|s| s.contains("953")), "late-doc Cite as self-cite leaked: {sch_spans:?}");
+        assert!(sch_spans.iter().any(|s| s.contains("430")), "external journal cite lost: {sch_spans:?}");
+
+        // 4. Scottish header + body enabling statute share one authority cluster and resolve body refs.
+        let sct_doc = "HIGH COURT OF JUSTICIARY\nOPINION OF THE COURT\ndelivered by LORD CARLOWAY\nin\nCROWN APPEAL UNDER SECTION 74 OF THE CRIMINAL PROCEDURE (SCOTLAND) ACT 1995\n\n[1] This appeal arises under the Criminal Procedure (Scotland) Act 1995.\n[2] Under s. 74 of the Act, leave was granted.";
+        let v_sct = extract_into(sct_doc, &Options::default(), &mut scratch);
+        let body_intro = v_sct.cites().iter().find(|c| c.form == Form::Full && c.span.start as usize > sct_doc.find("[1]").unwrap()).expect("body intro");
+        let ref_c = v_sct.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(sct_doc).contains("s. 74")).expect("body ref");
+        let ant_sct = v_sct.cites().iter().find(|c| Some(c.id) == ref_c.antecedent).expect("resolved ant");
+        assert_eq!(ant_sct.cluster_id, body_intro.cluster_id, "body ref must resolve to the same authority cluster as body intro");
+
+        // 5. Distinct treaties/protocols & bills across years do not merge; `Interpretation of Statutes Act` preserved.
+        let cl_doc = "The Statute of the International Tribunal for Rwanda differs from the Statute of the International Tribunal. The Protocol to the African Charter on Human and Peoples' Rights supplements the African Charter on Human and Peoples' Rights. Compare the Evidence Bill 1987 with the Evidence Bill 2002, Explanatory Memorandum. See the Interpretation of Statutes Act 1999.";
+        let v_cl = extract_into(cl_doc, &Options::default(), &mut scratch);
+        let cl_of = |needle: &str| v_cl.cites().iter().find(|c| c.span.slice(cl_doc) == needle).and_then(|c| c.cluster_id);
+        let c_rwanda = cl_of("Statute of the International Tribunal for Rwanda");
+        let c_icty = cl_of("Statute of the International Tribunal");
+        assert!(c_rwanda.is_some() && c_icty.is_some() && c_rwanda != c_icty, "ICTR and ICTY statutes merged: {:?}", v_cl.cites().iter().map(|c| (c.span.slice(cl_doc), c.cluster_id)).collect::<Vec<_>>());
+        let c_proto = cl_of("Protocol to the African Charter on Human and Peoples' Rights");
+        let c_chart = cl_of("African Charter on Human and Peoples' Rights");
+        assert!(c_proto.is_some() && c_chart.is_some() && c_proto != c_chart, "Protocol and African Charter merged!");
+        let c_b87 = cl_of("Evidence Bill 1987");
+        let c_b02 = cl_of("Evidence Bill 2002");
+        assert!(c_b87.is_some() && c_b02.is_some() && c_b87 != c_b02, "Evidence Bill 1987 and Evidence Bill 2002 merged or year lost: {:?}", v_cl.cites().iter().map(|c| c.span.slice(cl_doc)).collect::<Vec<_>>());
+        assert!(v_cl.cites().iter().any(|c| c.span.slice(cl_doc) == "Interpretation of Statutes Act 1999"), "WALK_STOP_NOUNS broke Interpretation of Statutes Act");
+
+        // 6. False-merge cluster guards: eKLR, ECLI 4th segment, (UK) vs (Cth), GN numbers, conflicting journal styles, distinct CJEU dockets, and capitalized (Note 1).
+        let fm_doc = "In HM v Republic [2017] eKLR and Muruatetu v Republic [2017] eKLR, see ECLI:NL:RBDHA:2013:BY9850 vs ECLI:NL:RBDHA:2013:BY9854. Compare Australia Act 1986 (UK) with Australia Act 1986 (Cth), and Advocate Remuneration Order of 2015, GN. 263 of 2015 with Advocate Remuneration Order of 2015, GN. 264 of 2015. See Case C-216/18 and Case C-327/18.\n\n1. R v Jordan, 2016 SCC 27.\n2. Jordan (Note 1).\n";
+        let v_fm = extract_into(fm_doc, &Options::default(), &mut scratch);
+        let c_by = |needle: &str| v_fm.cites().iter().filter(|c| c.span.slice(fm_doc) == needle).map(|c| c.cluster_id).collect::<Vec<_>>();
+        let eklrs = c_by("[2017] eKLR");
+        assert!(eklrs.len() == 2 && eklrs[0] != eklrs[1], "distinct [2017] eKLR cases collapsed: {eklrs:?}");
+        assert_ne!(c_by("ECLI:NL:RBDHA:2013:BY9850"), c_by("ECLI:NL:RBDHA:2013:BY9854"), "distinct ECLIs merged");
+        assert_ne!(c_by("Australia Act 1986 (UK)"), c_by("Australia Act 1986 (Cth)"), "UK and Cth Australia Acts merged");
+        assert_ne!(c_by("GN. 263 of 2015"), c_by("GN. 264 of 2015"), "distinct GN numbers merged");
+        assert_ne!(c_by("Case C-216/18"), c_by("Case C-327/18"), "distinct CJEU dockets merged");
+        assert!(v_fm.cites().iter().any(|c| c.form == Form::Supra && c.span.slice(fm_doc).contains("Note 1")), "capitalized (Note 1) dropped");
+    }
+
+    #[test]
+    fn nested_work_statutes_journal_vol_page_and_ibid_prose_guards() {
+        let mut scratch = Scratch::new();
+        // 1. Nested statute inside a secondary work's title is dropped; quoted prose statutes survive.
+        let nested_doc = "The National Credit Act 34 of 2005 ('NCA') applies here. \
+            See S Eiselen 'National Credit Act 34 of 2005: The confusion continues' (2012) 75 THRHR 389 \
+            and MF Cassim \"The appraisal remedy under the Companies Act 71 of 2008, and the overlap\" (2017) 2 SA Merc LJ 305. \
+            As the court stated, \"Section 129 of the National Credit Act 34 of 2005 requires notice.\" \
+            Under the NCA, delivery is mandatory.";
+        let v_n = extract_into(nested_doc, &Options::default(), &mut scratch);
+        let leg_spans: Vec<&str> = v_n.cites().iter().filter(|c| c.authority.is_legislation() && c.form == Form::Full).map(|c| c.span.slice(nested_doc)).collect();
+        assert!(!leg_spans.contains(&"71 of 2008"), "statute nested inside quoted journal title leaked: {leg_spans:?}");
+        assert_eq!(leg_spans.iter().filter(|&&s| s == "34 of 2005").count(), 2, "expected intro + quoted-prose statute only (not Eiselen title): {leg_spans:?}");
+        let thrhr = v_n.cites().iter().find(|c| c.span.slice(nested_doc).contains("THRHR 389")).expect("THRHR journal");
+        assert!(thrhr.full_span.slice(nested_doc).contains("S Eiselen"), "journal failed to attach full title across embedded statute: {:?}", thrhr.full_span.slice(nested_doc));
+
+        // 1b. Singapore statute revised-edition parenthetical `(2020 Rev Ed)` must NOT swallow the statute.
+        let sg_rev_doc = "The accused faced a charge under s 35(1) of the Road Traffic Act 1961 (2020 Rev Ed) (\"RTA\"). Under s 65B(1) of the RTA, disqualification applies.";
+        let v_sgr = extract_into(sg_rev_doc, &Options::default(), &mut scratch);
+        let rta_intro = v_sgr.cites().iter().find(|c| c.authority.is_legislation() && c.form == Form::Full && c.span.slice(sg_rev_doc).contains("Road Traffic Act 1961")).expect("SG Road Traffic Act 1961 dropped");
+        let rta_ref = v_sgr.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(sg_rev_doc).contains("RTA")).expect("RTA ref");
+        assert_eq!(rta_ref.antecedent, Some(rta_intro.id), "RTA ref must resolve to Road Traffic Act 1961");
+
+        // 2. Year-first registered journals with volume + `, p. <page>` keep distinct articles in separate clusters.
+        let j_doc = "1. X. Groussot, 'Rock the KaZaA', 2008 CML Rev. 45, p. 1760.\n\
+            2. J. Malmberg & T. Sigeman, 'Industrial actions', 2008 CML Rev. 45, p. 1130.\n\
+            3. L. Azoulai, 'Social market economy', 2008 CML Rev. 45, p. 1335.\n";
+        let v_j = extract_into(j_doc, &Options::default(), &mut scratch);
+        let cmls: Vec<_> = v_j.cites().iter().filter(|c| c.authority == Authority::Journal).collect();
+        assert_eq!(cmls.len(), 3, "expected 3 CML Rev. articles: {:?}", cmls.iter().map(|c| c.span.slice(j_doc)).collect::<Vec<_>>());
+        assert!(cmls[0].span.slice(j_doc).contains("1760") && cmls[1].span.slice(j_doc).contains("1130") && cmls[2].span.slice(j_doc).contains("1335"),
+            "journal spans dropped page numbers: {:?}", cmls.iter().map(|c| c.span.slice(j_doc)).collect::<Vec<_>>());
+        assert_ne!(cmls[0].cluster_id, cmls[1].cluster_id, "distinct CML Rev. vol 45 articles merged");
+        assert_ne!(cmls[1].cluster_id, cmls[2].cluster_id, "distinct CML Rev. vol 45 articles merged");
+
+        // 3. `ibid`/`id` skips narrative prose with incidental digits and table captions, while keeping real uncited sources.
+        let prose_doc = "Text.\n\n\
+            1. Luis H. Francia, History of the Philippines (New York: Overlook Press, 2014). The Philippines had been a colony of Spain from 1565 to 1898. Id. at 45.\n\
+            2. (100%)\n\nTable 9. Arguments against/in favor of remand.\n\
+            3. Ibid.\n\
+            4. S.A. de Vries et al. (eds.), The Protection of Fundamental Rights in the EU After Lisbon, 2013.\n\
+            5. Ibid. at 12.\n";
+        let v_p = extract_into(prose_doc, &Options::default(), &mut scratch);
+        let p_cites = v_p.project_citations();
+        let p_res = v_p.project_resolutions();
+        let id_cite = p_cites.iter().find(|c| c.core().text == "Id.").expect("Id.");
+        let id_res = p_res.iter().find(|r| r.index == id_cite.index).expect("Id. res");
+        assert!(id_res.antecedent.is_some(), "Id. should skip narrative prose with years and resolve to Francia: {id_res:?}");
+        let ibids: Vec<_> = p_cites.iter().filter(|c| c.core().text == "Ibid.").collect();
+        assert_eq!(ibids.len(), 2);
+        let table_ibid = p_res.iter().find(|r| r.index == ibids[0].index).expect("table ibid");
+        assert!(table_ibid.antecedent.is_none() && table_ibid.target_part.is_none(), "Ibid. must not resolve to table caption: {table_ibid:?}");
+        let book_ibid = p_res.iter().find(|r| r.index == ibids[1].index).expect("book ibid");
+        assert!(book_ibid.antecedent.is_some() || book_ibid.target_part.is_some(), "Ibid. should still resolve to real uncited edited book: {book_ibid:?}");
+
+        // 4. Collective `Acts 2001-2015` stays separate from singular `Act 2001`.
+        let range_doc = "IN THE MATTER OF SECTION 47 OF TEACHING COUNCIL ACTS 2001-2015\n\n\
+            1. This application is under s. 47 of the Teaching Council Act 2001 (as amended) (the \"2001 Act\").\n\
+            2. Under s. 47(2) of the 2001 Act, the court may order suspension.";
+        let v_rng = extract_into(range_doc, &Options::default(), &mut scratch);
+        let singular = v_rng.cites().iter().find(|c| c.form == Form::Full && c.span.slice(range_doc) == "Teaching Council Act 2001").expect("singular 2001 Act");
+        let collective = v_rng.cites().iter().find(|c| c.form == Form::Full && c.span.slice(range_doc).contains("2001-2015")).expect("collective 2001-2015 Acts");
+        assert_ne!(singular.cluster_id, collective.cluster_id, "collective Acts 2001-2015 merged into singular Act 2001");
+        let ref_2001 = v_rng.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(range_doc).contains("47(2)")).expect("2001 Act ref");
+        assert_eq!(ref_2001.antecedent, Some(singular.id), "the 2001 Act must resolve to singular Teaching Council Act 2001, not collective Acts 2001-2015");
+
+        // 5. Footnote anchor titles must never overwrite a titled treaty/statute's own title.
+        let anc_doc = "This paper examines the Information Technology Act, 2000.1\n\n1 United Nations Convention on the Rights of the Child, Preamble, opened for signature Nov. 20, 1989.\n";
+        let v_anc = extract_into(anc_doc, &Options::default(), &mut scratch);
+        let it_act = v_anc.cites().iter().find(|c| c.span.slice(anc_doc).contains("Information Technology Act")).expect("IT Act");
+        let uncrc = v_anc.cites().iter().find(|c| c.span.slice(anc_doc).contains("Rights of the Child")).expect("UNCRC");
+        assert_ne!(it_act.cluster_id, uncrc.cluster_id, "footnote anchor title merged UNCRC into IT Act 2000");
+
+        // 6. `Id. & Data Privacy Act of 2012` must not swallow `Id.` into the statute title, and authored webpages mentioning a statute stay webpages.
+        let web_doc = "1. Id. & Data Privacy Act of 2012, s. 12.\n2. National Privacy Commission, The Data Privacy Act of 2012, available at https://www.privacy.gov.ph/primer.\n";
+        let v_web = extract_into(web_doc, &Options::default(), &mut scratch);
+        assert!(v_web.cites().iter().any(|c| c.span.slice(web_doc) == "Data Privacy Act of 2012"), "statute swallowed Id. &: {:?}", v_web.cites().iter().map(|c| c.span.slice(web_doc)).collect::<Vec<_>>());
+        assert!(v_web.cites().iter().any(|c| c.authority == Authority::Webpage && c.full_span.slice(web_doc).contains("National Privacy Commission")), "authored webpage was swallowed by nested statute");
+    }
+
+    #[test]
+    fn hardening_cluster_fp_and_docket_supra_guards() {
+        let mut scratch = Scratch::new();
+        // 1. EU ECR section-prefixed pages, UK/Scottish/PC distinct court tiers, encyclopedia `C.J.`, and quoted case-comment titles stay separate.
+        let cl_doc = "See Commission v France [1997] ECR I-6959 and Commission v France [1998] ECR I-6197. \
+            Compare Southport Corp v Birkdale [1925] Ch. 794; [1926] A.C. 355 and Dingley v Strathclyde 1998 SC 548; 2000 SC (HL) 77. \
+            See also (1953) 86 C.L.R. 570; (1954) A.C. 182; (1954) 88 C.L.R. 413. \
+            In Wolf v. McGugin, 37 W. Va. 552, 16 S. E. 797, 5 C. J. 1036. \
+            See Gosselin v. Quebec (Attorney General), 2002 SCC 84 and Jessie Givner, \u{201c}Child Poverty: Gosselin v. Quebec (Attorney General)\u{201d} (2005) 24 CFLQ 105.";
+        let v_cl = extract_into(cl_doc, &Options::default(), &mut scratch);
+        let cl = |needle: &str| v_cl.cites().iter().find(|c| c.span.slice(cl_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(cl("[1997] ECR I-6959"), cl("[1998] ECR I-6197"), "distinct ECR I- pages merged");
+        assert_ne!(cl("[1925] Ch. 794"), cl("[1926] A.C. 355"), "Ch. and A.C. merged");
+        assert_ne!(cl("(1953) 86 C.L.R. 570"), cl("(1954) A.C. 182"), "1953 HCA CLR merged with 1954 PC AC");
+        assert_eq!(cl("(1954) A.C. 182"), cl("(1954) 88 C.L.R. 413"), "same-year PC AC and CLR should merge");
+        assert_ne!(cl("37 W. Va. 552"), cl("5 C. J. 1036"), "Corpus Juris encyclopedia merged into case");
+        assert_ne!(cl("2002 SCC 84"), cl("(2005) 24 CFLQ 105"), "quoted case comment merged into SCC case");
+        let sct_doc = "Compare Dingley v Strathclyde 1998 SC 548; 2000 SC (HL) 77.";
+        let v_sct = extract_into(sct_doc, &Options { jurisdiction_priority: vec!["uk-sc".into()], ..Options::default() }, &mut scratch);
+        let scl = |needle: &str| v_sct.cites().iter().find(|c| c.span.slice(sct_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(scl("1998 SC 548"), scl("2000 SC (HL) 77"), "SC and SC (HL) merged");
+
+        // 2. Transitive statute bridges: (Ireland) vs (UK), GN 279 vs GN 436, Evidence Act 1950 [Act 56] vs 1893, SO 2015 vs 2008.
+        let leg_doc = "The European Communities Act 1972 applies alongside the European Communities Act, 1972 (Ireland) and the European Communities Act 1972 (UK). \
+            Compare Local Customary Law Declaration Order of 1963, GN 279 of 1963 with Local Customary Law Declaration Order of 1963, GN 436 of 1963. \
+            See Evidence Act 1950 [Act 56] and Evidence Act 1893. \
+            Compare Protection of Public Participation Act, 2015, SO 2015 c 23 with Protection of Public Participation Act, 2008.";
+        let v_leg = extract_into(leg_doc, &Options::default(), &mut scratch);
+        let lcl = |needle: &str| v_leg.cites().iter().find(|c| c.span.slice(leg_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(lcl("European Communities Act, 1972 (Ireland)"), lcl("European Communities Act 1972 (UK)"), "Ireland and UK ECA 1972 bridged");
+        assert_ne!(lcl("GN 279 of 1963"), lcl("GN 436 of 1963"), "distinct GN numbers bridged via common title");
+        assert_ne!(lcl("Act 56"), lcl("Evidence Act 1893"), "Evidence Act 1950 [Act 56] merged into Evidence Act 1893");
+        assert_ne!(lcl("SO 2015 c 23"), lcl("Protection of Public Participation Act, 2008"), "2015 SO merged into 2008 Act");
+
+        // 3. Non-citation FP guards: decimal local rule `LR 83.2`, `(Stock Code: 8050)`, `Attorney-at-Law, No.294/A`, `[2008] O.J. L136/3`, `AR.No. 20 of 2010`.
+        let fp_doc = "Under LR 83.2 and L.R. 83.8, counsel (Stock Code: 8050), Attorney-at-Law, No.294/A, Kandy Road, noted AR.No. 20 of 2010 and [2008] O.J. L136/3.";
+        let v_fp = extract_into(fp_doc, &Options::default(), &mut scratch);
+        let fp_spans: Vec<&str> = v_fp.cites().iter().map(|c| c.span.slice(fp_doc)).collect();
+        assert!(!fp_spans.iter().any(|s| s.contains("LR 83") || s.contains("L.R. 83") || s.contains("Stock Code") || s.contains("Law, No.294") || s.contains("AR.No.")), "non-citation FP leaked: {fp_spans:?}");
+        assert!(!v_fp.cites().iter().any(|c| c.authority == Authority::Case && c.span.slice(fp_doc).contains("O.J.")), "EU Official Journal parsed as case reporter: {fp_spans:?}");
+
+        // 4. EU docket + styled bare `supra` (`Case 58/88 Olbrechts v Commission, supra`) folds into one citation without spurious supra ref.
+        let eu_sup = "In Case 58/88 Olbrechts v Commission [1989] ECR 2643, the Court ruled. See Case 58/88 Olbrechts v Commission, supra.";
+        let v_eu = extract_into(eu_sup, &Options::default(), &mut scratch);
+        assert!(!v_eu.cites().iter().any(|c| c.form == Form::Supra), "spurious bare supra emitted after docket+style: {:?}", v_eu.cites().iter().map(|c| (c.form, c.full_span.slice(eu_sup))).collect::<Vec<_>>());
+        assert!(v_eu.cites().iter().any(|c| c.full_span.slice(eu_sup).contains("Case 58/88 Olbrechts v Commission, supra")), "docket+style+supra did not fold cleanly");
+
+        // 5. Post-rebind parallel_distinct (`1998 SC 548` + `2000 SC (HL) 77` without uk-sc priority) & yearless foreign jur statute guard.
+        let sct_def = "Compare Dingley v Strathclyde 1998 SC 548; 2000 SC (HL) 77.";
+        let v_sdef = extract_into(sct_def, &Options::default(), &mut scratch);
+        let sdcl = |needle: &str| v_sdef.cites().iter().find(|c| c.span.slice(sct_def) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(sdcl("1998 SC 548"), sdcl("2000 SC (HL) 77"), "default-priority SC and SC (HL) merged via rebind");
+        let brunei_doc = "As per the Subordinate Courts Act of Brunei Darussalam, s. 7A applies. Compare the Subordinate Courts Act 1948.";
+        let v_br = extract_into(brunei_doc, &Options::default(), &mut scratch);
+        let bcl = |needle: &str| v_br.cites().iter().find(|c| c.span.slice(brunei_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(bcl("Subordinate Courts Act of Brunei Darussalam"), bcl("Subordinate Courts Act 1948"), "yearless Brunei statute merged into 1948 Act");
+
+        let hk_ord_doc = "Under s. 35 of the Merchant Shipping Act 1979, c. 39, liability is limited. \
+            Her Majesty made the Merchant Shipping Act 1979 (Hong Kong) Order 1980 (S.I. 1980 No. 1514). \
+            Section 35 of the Act still governs.";
+        let v_hko = extract_into(hk_ord_doc, &Options::default(), &mut scratch);
+        let act79 = v_hko.cites().iter().find(|c| c.form == Form::Full && c.authority == Authority::Statute).expect("1979 Act");
+        let ord80 = v_hko.cites().iter().find(|c| c.form == Form::Full && c.full_span.slice(hk_ord_doc).contains("Order 1980")).expect("1980 Order");
+        assert_eq!(ord80.authority, Authority::Regulation);
+        assert_ne!(act79.cluster_id, ord80.cluster_id, "subordinate Order 1980 merged into parent Act 1979");
+        let act_ref = v_hko.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(hk_ord_doc).contains("the Act")).expect("the Act ref");
+        assert_eq!(act_ref.antecedent, Some(act79.id), "Order 1980 polluted leg_noun_map['act']");
+
+        // 6. Host-book `(hereinafter ...)` stays on host part (not stolen by chapter), host comma-year trims pinpoint,
+        // and preceding `Ibid.` + trailing narrative prose does not hijack the following note's `Ibid.`.
+        let host_doc = "Body.\n\n\
+            1 See Dean Candelaria, \u{201c}Reviewing Powers,\u{201d} in SHIFTING PARADIGM: LEGAL EDUCATION 45 et seq. (2019) (hereinafter SHIFTING PARADIGM).\n\n\
+            2 SHIFTING PARADIGM, supra note 1 at 54.\n\n\
+            3 Id. at 55.\n\n\
+            4 T. Kingreen, \u{2018}Fundamental Freedoms\u{2019}, in A. von Bogdandy & J. Bast (eds.), Principles of European Constitutional Law, 2010, p. 532.\n\n\
+            5 M. Beringmeier, International Crimes Tribunal (2018), at 51.\n\n\
+            6 Ibid., at 50, 51. A number of Committee officials were subsequently sentenced to jail for sedition: see interview with NGO Officer on 30 October 2020.\n\n\
+            7 Ibid., at 52.\n";
+        let v_host = extract_into(host_doc, &Options::default(), &mut scratch);
+        let parts = v_host.source_parts();
+        let host_part = parts.iter().position(|p| p.span.slice(host_doc).starts_with("SHIFTING PARADIGM")).expect("host part");
+        let ch_part = parts.iter().position(|p| p.span.slice(host_doc).contains("Reviewing Powers")).expect("chapter part");
+        assert!(parts[host_part].explicit_short.is_some(), "host part missed (hereinafter SHIFTING PARADIGM)");
+        assert!(parts[ch_part].explicit_short.is_none(), "chapter part stole host explicit_short");
+        let res_for = |c: &ResolvedCite| v_host.scratch.resolve_scratch.results[c.raw_index as usize];
+        let sp_supra = v_host.cites().iter().find(|c| c.span.slice(host_doc) == "supra note 1").expect("SHIFTING PARADIGM supra");
+        assert_eq!(res_for(sp_supra).target_part, Some(host_part as u32), "SHIFTING PARADIGM supra resolved to chapter instead of host");
+        let id_55 = v_host.cites().iter().find(|c| c.full_span.slice(host_doc).contains("Id. at 55")).expect("Id. at 55");
+        assert_eq!(res_for(id_55).target_part, Some(host_part as u32), "Id. at 55 should inherit host book");
+        let bog_part = parts.iter().find(|p| p.span.slice(host_doc).starts_with("A. von Bogdandy")).expect("Bogdandy host part");
+        assert_eq!(bog_part.span.slice(host_doc), "A. von Bogdandy & J. Bast (eds.), Principles of European Constitutional Law, 2010");
+        let ibid_52 = v_host.cites().iter().find(|c| c.full_span.slice(host_doc).contains("Ibid., at 52")).expect("Ibid., at 52");
+        assert!(!res_for(ibid_52).target_part.is_some_and(|pi| parts[pi as usize].span.slice(host_doc).contains("Committee officials")), "Ibid. hijacked by narrative prose");
+
+        // 7. Parenthetical `dans <Host>, supra note N` inside French prose stays inside one prose part (no mid-paren chapter split).
+        let fr_paren = "Texte.\n\n\
+            1. Samantha Lamb, \u{00ab} Taking \u{00bb}, dans Harassment in the Workplace (2017).\n\n\
+            2. Cela ne signifie pas toutefois que tout soit simple (Ruben R. Goulart, \u{00ab} Other \u{00bb}, dans Harassment, supra note 1).\n\n\
+            3. Ibid., p. 12.\n";
+        let v_fr = extract_into(fr_paren, &Options::default(), &mut scratch);
+        let fr_parts = v_fr.source_parts();
+        assert!(!fr_parts.iter().any(|p| p.span.slice(fr_paren).starts_with("Cela ne signifie") && !p.is_prose_only),
+            "mid-paren split marked French prose opener as non-prose source: {:?}",
+            fr_parts.iter().map(|p| (p.span.slice(fr_paren), p.is_prose_only, p.is_host_container)).collect::<Vec<_>>());
+
+        // 8. Cap. in Safest, Cap vs Numbered separation, UnitKind::Heading demotion, book imprint split, and court-level separation.
+        let cap_doc = "Under s. 117(1) of the Merchant Shipping Ordinance, Cap. 281, notice applies. \
+            When one looks at the Merchant Shipping Ordinance 1953 (No. 14 of 1953), it differed. \
+            Section 117(1) of the Merchant Shipping Ordinance still governs.";
+        let safest_opts = Options { detection_tier: Tier::Safest, resolution_tier: Tier::Safest, ..Options::default() };
+        let v_cap = extract_into(cap_doc, &safest_opts, &mut scratch);
+        let cap281 = v_cap.cites().iter().find(|c| c.span.slice(cap_doc) == "Cap. 281").expect("Cap. 281 in Safest");
+        let no14 = v_cap.cites().iter().find(|c| c.span.slice(cap_doc) == "No. 14 of 1953").expect("No. 14 of 1953");
+        assert_ne!(cap281.cluster_id, no14.cluster_id, "Cap. 281 merged with numbered No. 14 of 1953");
+
+        let cap_sep = "Compare Criminal Procedure Code (Chapter 7) with Criminal Procedure Code [Act 593], \
+            Limitation Act (Cap 163, 1996 Rev Ed) with UK Limitation Act 1980, \
+            Land Act 1965 with Land Act (Cap. 57:01), and Conveyancing Act 1881 with Conveyancing Acts 1881 to 1911.";
+        let v_cs = extract_into(cap_sep, &Options::default(), &mut scratch);
+        let cscl = |needle: &str| v_cs.cites().iter().find(|c| c.span.slice(cap_sep) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(cscl("Chapter 7"), cscl("Act 593"), "Cap. Chapter 7 merged with numbered Act 593");
+        assert_ne!(cscl("Cap 163, 1996 Rev Ed"), cscl("UK Limitation Act 1980"), "SG Cap 163 merged with UK Limitation Act 1980");
+        assert_eq!(cscl("Land Act 1965"), cscl("Cap. 57:01"), "same-jur Land Act 1965 should bridge to Land Act (Cap. 57:01)");
+        assert_ne!(cscl("Conveyancing Act 1881"), cscl("Conveyancing Acts 1881 to 1911"), "singular Act 1881 merged with collective Acts 1881 to 1911");
+
+        let art_hdr = "Section 129(1) of the National Credit Act 34 of 2005 and notice delivery\n\n\
+            The implementation of the National Credit Act 34 of 2005 ('NCA') has been important. Section 129 of the NCA applies.";
+        let hdr_end = art_hdr.find('\n').unwrap();
+        let hdr_opts = Options { units: Some(vec![UnitRange { start: 0, end: hdr_end, kind: UnitKind::Heading }]), ..Options::default() };
+        let v_ah = extract_into(art_hdr, &hdr_opts, &mut scratch);
+        let nca_ref = v_ah.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(art_hdr).contains("NCA")).expect("NCA ref");
+        let nca_ant = v_ah.cites().iter().find(|c| Some(c.id) == nca_ref.antecedent).expect("NCA ant");
+        assert!(nca_ant.span.start as usize > hdr_end, "NCA resolved to heading instead of body intro");
+
+        let uk_note = "Body.\n\n29 Alan Greene, Permanent States of Emergency (Hart Publishing 2018) 113\u{2013}115. \
+            The extreme end of this deference spectrum aligns with what B V Harris terms secondary justiciability.\n\n\
+            30 Greene (n 29 above) 31.\n";
+        let v_ukn = extract_into(uk_note, &Options::default(), &mut scratch);
+        let greene_p = v_ukn.source_parts().iter().find(|p| p.span.slice(uk_note).starts_with("Alan Greene")).expect("Greene part");
+        assert!(!greene_p.span.slice(uk_note).contains("B V Harris"), "book part swallowed trailing commentary prose: {:?}", greene_p.span.slice(uk_note));
+
+        let tier_doc = "See Alpha v Beta [2012] 3 HKLRD 470 (CFI); [2013] 2 HKC 580 (CA).";
+        let v_td = extract_into(tier_doc, &Options::default(), &mut scratch);
+        let tcl = |needle: &str| v_td.cites().iter().find(|c| c.span.slice(tier_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(tcl("[2012] 3 HKLRD 470"), tcl("[2013] 2 HKC 580"), "(CFI) and (CA) merged");
+
+        // 9. Year-first generic code (`1939 Tax Code`) doesn't hijack bare `Tax Code`, and short/unbalanced `(citing ...)` parens split cleanly.
+        let tax_doc = "Under the 1939 Tax Code, rules differed. Section 248(B) of the Tax Code applies today.";
+        let v_tax = extract_into(tax_doc, &Options::default(), &mut scratch);
+        let tc39 = v_tax.cites().iter().find(|c| c.full_span.slice(tax_doc).contains("1939 Tax Code")).expect("1939 Tax Code");
+        let tc_ref = v_tax.cites().iter().find(|c| c.full_span.slice(tax_doc).contains("248")).expect("Tax Code ref");
+        assert!(tc_ref.antecedent != Some(tc39.id) && tc_ref.cluster_id != tc39.cluster_id, "1939 Tax Code hijacked bare Tax Code");
+
+        let cite_par = "Body.\n\n10. Id. at 195 (citing THOMAS MCINTYRE COOLEY, A TREATISE ON TORTS 29 (2d ed. 1888)).\n\n\
+            11. COOLEY, supra note 10.\n\n\
+            25. Pintor, supra note 24, at 42 (citing Reynato S. Puno, Privacy, Remarks (Mar. 12, 2008) (available at http://example.org/p.pdf (accessed May 5, 2019)).\n\n\
+            26. Puno, supra note 25.\n";
+        let v_cp = extract_into(cite_par, &Options::default(), &mut scratch);
+        let cp_parts = v_cp.source_parts();
+        assert!(cp_parts.iter().any(|p| p.span.slice(cite_par).starts_with("(citing THOMAS MCINTYRE COOLEY")), "Id. (citing COOLEY) did not split: {:?}", cp_parts.iter().map(|p| p.span.slice(cite_par)).collect::<Vec<_>>());
+        assert!(cp_parts.iter().any(|p| p.span.slice(cite_par).starts_with("(citing Reynato S. Puno")), "unbalanced (citing Puno) did not split");
+
+        // 10. Single-party case style after `Court of Appeal in`, `Conv.` journal separation,
+        // Regulation vs primary Cap separation, and mid-sentence `(also published in ...)` split.
+        let oakes = "As the Court of Appeal in Oakes [1986] 1 SCR 103 explained, proportionality applies.";
+        let v_oa = extract_into(oakes, &Options::default(), &mut scratch);
+        assert_eq!(v_oa.cites()[0].style.map(|s| s.slice(oakes)), Some("Oakes"), "single-party style after 'Court of Appeal in' lost");
+
+        let conv = "Cf. Hammond v. Mitchell [1991] 1 W.L.R. 1127; [1992] Conv. 28 (Lawson).";
+        let v_cv = extract_into(conv, &Options::default(), &mut scratch);
+        let hamm = v_cv.cites().iter().find(|c| c.span.slice(conv) == "[1991] 1 W.L.R. 1127").expect("Hammond");
+        let conv_c = v_cv.cites().iter().find(|c| c.span.slice(conv) == "[1992] Conv. 28").expect("Conv");
+        assert_eq!(conv_c.authority, Authority::Journal, "Conv. should be Journal");
+        assert_ne!(hamm.cluster_id, conv_c.cluster_id, "Conv. journal merged with case Hammond");
+
+        let hk_reg = "Regulation 2 of the Import and Export (Strategic Commodities) Regulations under s 31 of the Import and Export Ordinance (Cap 60). \
+            See Export (Strategic Commodities) Regulations, Volume 6, Cap. 60.";
+        let v_hkr = extract_into(hk_reg, &Options::default(), &mut scratch);
+        let ord = v_hkr.cites().iter().find(|c| c.span.slice(hk_reg) == "Cap 60").expect("Cap 60");
+        let reg_c = v_hkr.cites().iter().find(|c| c.full_span.slice(hk_reg).contains("Export (Strategic Commodities) Regulations")).expect("Regulations");
+        assert_ne!(ord.cluster_id, reg_c.cluster_id, "Regulation merged with primary Ordinance Cap 60");
+
+        let mid_par = "Body.\n\n13. In Mr L v the Municipality of Hollola, Yearbook of Supreme Court of Finland, 1997 No 141 \
+            (also published in Ramcharan (n 2 above) 260-262), the Supreme Court held that the state had an obligation.\n\n\
+            14. Also see Mr L v the Municipality of Hollola (n 13 above).\n";
+        let v_mp = extract_into(mid_par, &Options::default(), &mut scratch);
+        let holl = v_mp.source_parts().iter().find(|p| p.span.slice(mid_par).contains("Hollola")).expect("Hollola part");
+        assert!(!holl.span.slice(mid_par).contains("Ramcharan"), "mid-sentence (also published in ...) not split: {:?}", holl.span.slice(mid_par));
+
+        // 11. `Supreme Court of Canada in Suresh, supra`, 3-letter author surname `Tan`, same-para pin owner override.
+        let sup_in = "As the Supreme Court of Canada in Suresh, supra explained, the threshold applies.";
+        let v_si = extract_into(sup_in, &Options::default(), &mut scratch);
+        assert_eq!(v_si.cites()[0].style.map(|s| s.slice(sup_in)), Some("Suresh"), "supra style swallowed 'Supreme Court of Canada in'");
+
+        let tan_doc = "Body.\n\n7 Tham Kai Yau v PP [1977] MLJ 174.\n\n\
+            8 Alan Tan Khee Jin, \u{201c}Revisiting Section 300(c) Murder in Singapore\u{201d} [2005] 17 SAcLJ 693 at para 1.\n\n\
+            9 Michael Hor, \u{201c}Managing Mens Rea\u{201d} [2006] 18 SAcLJ 314.\n\n\
+            10 Tan, supra note 8 at para 43.\n";
+        let v_tan = extract_into(tan_doc, &safest_opts, &mut scratch);
+        let tan_src = v_tan.cites().iter().find(|c| c.span.slice(tan_doc) == "[2005] 17 SAcLJ 693").expect("SAcLJ");
+        let tan_ref = v_tan.cites().iter().find(|c| c.span.slice(tan_doc) == "supra note 8").expect("Tan supra");
+        assert_eq!(tan_src.authority, Authority::Journal);
+        assert_eq!(tan_ref.antecedent, Some(tan_src.id), "3-letter surname Tan failed to resolve to Journal with para pinpoint");
+
+        let sct_doc = "[16] The defender relied on section 171 of the Companies Act 2006 (\u{201c}the Act\u{201d}).\n\n\
+            [30] I was referred to section 11(1) of the Prescription and Limitation (Scotland) Act 1973. No averments prove a case under section 11(3) of the Act.";
+        let v_sct = extract_into(sct_doc, &safest_opts, &mut scratch);
+        let act73 = v_sct.cites().iter().find(|c| c.span.slice(sct_doc).contains("1973")).expect("1973 Act");
+        let act_ref = v_sct.cites().iter().rfind(|c| c.full_span.slice(sct_doc).contains("11(3)")).expect("s 11(3) of the Act");
+        assert_eq!(act_ref.antecedent, Some(act73.id), "same-para section 11(3) of the Act bound to Companies Act 2006 instead of 1973 Act");
+
+        // 12. Transitive Cap vs Numbered, Amendment of the Constitution, `. See https://...`, and anti-overfit generalization guards.
+        let trans_doc = "Compare Criminal Procedure Code (Chapter 7), Criminal Procedure Code [Act 593], and Criminal Procedure Code. \
+            Also compare Indian Patents Act 1970, Patents Act of 1970, and Patents Act (Chapter 49:02).";
+        let v_tr = extract_into(trans_doc, &Options::default(), &mut scratch);
+        let trcl = |needle: &str| v_tr.cites().iter().find(|c| c.span.slice(trans_doc) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(trcl("Chapter 7"), trcl("Act 593"), "transitive merge between Chapter 7 and Act 593");
+        assert_ne!(trcl("Indian Patents Act 1970"), trcl("Chapter 49:02"), "transitive merge between Indian Patents Act 1970 and Chapter 49:02");
+
+        let amend_doc = "Under the Constitution of Ireland, rights apply. The Thirteenth Amendment of the Irish Constitution modified Article 40.3.3. \
+            Article 40.3.3 of the Constitution still governs.";
+        let v_am = extract_into(amend_doc, &safest_opts, &mut scratch);
+        let con_ie = v_am.cites().iter().find(|c| c.span.slice(amend_doc) == "Constitution of Ireland").expect("Constitution of Ireland");
+        let con_ref = v_am.cites().iter().rfind(|c| c.full_span.slice(amend_doc).contains("Article 40.3.3 of the Constitution")).expect("Art 40.3.3 ref");
+        assert_eq!(con_ref.antecedent, Some(con_ie.id), "Amendment of the Irish Constitution stole bare Constitution");
+
+        let url_sep = "Body.\n\n116 See A Page \u{2018}The judicial review caseload\u{2019} (2015) 4 The Juridical Review 337. \
+            See https://www.gov.scot/publications/civil-justice-statistics-scotland-2016-17/pages/40/.\n";
+        let v_us = extract_into(url_sep, &Options::default(), &mut scratch);
+        let jr = v_us.cites().iter().find(|c| c.span.slice(url_sep).contains("Juridical Review")).expect("JR");
+        assert!(!jr.full_span.slice(url_sep).contains("https://"), ". See https:// absorbed into journal cite: {:?}", jr.full_span.slice(url_sep));
+
+        // 13. Anti-overfitting generalization guards (unseen titles & real-world legal prose).
+        let icj = "Under Article 38 of the Statute of the International Court of Justice, custom applies. See Municipal By-Law 2020.";
+        let v_icj = extract_into(icj, &Options::default(), &mut scratch);
+        assert!(v_icj.cites().iter().any(|c| c.span.slice(icj) == "Statute of the International Court of Justice"), "ICJ Statute truncated at Justice");
+        assert!(v_icj.cites().iter().any(|c| c.span.slice(icj) == "Municipal By-Law 2020"), "Municipal By-Law 2020 rejected on hyphen");
+
+        let repl = "The old rule was replaced by the Companies Act 2006. Section 171 of the Companies Act applies.";
+        let v_rep = extract_into(repl, &safest_opts, &mut scratch);
+        let ca06 = v_rep.cites().iter().find(|c| c.span.slice(repl) == "Companies Act 2006").expect("Companies Act 2006");
+        let ca_ref = v_rep.cites().iter().rfind(|c| c.full_span.slice(repl).contains("Section 171")).expect("s 171 ref");
+        assert_eq!(ca_ref.antecedent, Some(ca06.id), "'replaced by' broke indexing of current governing Act");
+
+        let hra_url = "In this case, the Human Rights Act 1998, available at https://www.legislation.gov.uk/ukpga/1998/42, governs.";
+        let v_hra = extract_into(hra_url, &Options::default(), &mut scratch);
+        assert!(v_hra.cites().iter().any(|c| c.span.slice(hra_url) == "Human Rights Act 1998" && c.full_span.slice(hra_url).contains("https://")), "prose clause blocked statute URL attachment");
+
+        assert_eq!(crate::v2::identity::explicit_title_jur("Indian Mineral Leasing Act"), None);
+        assert_eq!(crate::v2::identity::explicit_title_jur("Indian Constitution"), Some("in"));
+        assert_eq!(crate::v2::identity::explicit_title_jur("Indian Penal Code"), Some("in"));
+        assert_eq!(crate::v2::identity::explicit_title_jur("North American Free Trade Agreement"), None);
+        let ld = "As noted by Lord Denning in Donoghue (n 5 above), duty applies.";
+        let v_ld = extract_into(ld, &Options::default(), &mut scratch);
+        assert_eq!(v_ld.cites()[0].style.map(|s| s.slice(ld)), Some("Donoghue"), "supra style swallowed 'Lord Denning in'");
+
+        // EU Advocate General Opinion splits cleanly from its host CJEU case in footnote parts.
+        let ag_doc = "Body.\n\n\
+            1 Opinion of AG Trstenjak of 14 April 2010 in Case C-271/08, Commission v Germany, Judgment of 15 July 2010, Para. 183.\n\n\
+            2 See Opinion of AG Trstenjak, supra note 1, Para. 185.\n\n\
+            3 Ibid., Para. 189.\n";
+        let v_ag = extract_into(ag_doc, &safest_opts, &mut scratch);
+        let ag_res = v_ag.project_resolutions();
+        let ag_cites = v_ag.project_citations();
+        let sup_ag = ag_cites.iter().find(|c| c.core().text.contains("supra note 1")).expect("AG supra");
+        let sup_r = ag_res.iter().find(|r| r.index == sup_ag.index).expect("AG supra res");
+        let tp_idx = sup_r.target_part.expect("AG supra target_part");
+        let tp_txt = v_ag.source_parts()[tp_idx].span.slice(ag_doc);
+        assert_eq!(tp_txt, "Opinion of AG Trstenjak of 14 April 2010", "AG Opinion part leaked host case: {tp_txt:?}");
+
+        // Semicolon-separated docket string cites must never bridge across distinct cases (`[2003] ECR I-5659; Case C-341/05` or `Case 8/74; Case 120/78`).
+        let eu_str = "See Case C-112/00, Schmidberger, [2003] ECR I-5659; Case C-341/05, Laval, [2007] ECR I-11767; Case 8/74, Dassonville; Case 120/78, Cassis de Dijon.";
+        let v_es = extract_into(eu_str, &Options::default(), &mut scratch);
+        let es_cl = |needle: &str| v_es.cites().iter().find(|c| c.span.slice(eu_str) == needle).and_then(|c| c.cluster_id);
+        assert_ne!(es_cl("[2003] ECR I-5659"), es_cl("Case C-341/05"), "semicolon bridged ECR reporter into next EU docket");
+        assert_ne!(es_cl("Case 8/74"), es_cl("Case 120/78"), "3-char EU dockets merged");
+
+        // Cross-country reporter abbreviations (e.g. `S.C.R.` CA/IN) must NOT be dropped in `Safest` when `remove_ambiguous` is false.
+        let scr_doc = "In United States v. Burns, [2001] 1 S.C.R. 283, the Court ruled. See Burns, supra, at para. 65. \
+            Also note Sinopharm Tech Holdings Limited (Stock Code 8156) and Article 214 of the Revised Treaty of Chaguaramas from the High Court of Belize.";
+        let v_scr = extract_into(scr_doc, &safest_opts, &mut scratch);
+        let burns = v_scr.cites().iter().find(|c| c.span.slice(scr_doc) == "[2001] 1 S.C.R. 283").expect("S.C.R. dropped in Safest");
+        let burns_sup = v_scr.cites().iter().find(|c| c.form == Form::Supra).expect("Burns supra");
+        assert_eq!(burns_sup.antecedent, Some(burns.id), "Burns supra did not resolve to S.C.R.");
+        assert!(!v_scr.cites().iter().any(|c| c.span.slice(scr_doc).contains("Stock Code")), "Stock Code leaked past titled_leg_exclude");
+        assert!(v_scr.cites().iter().any(|c| c.span.slice(scr_doc) == "Revised Treaty of Chaguaramas"), "treaty swallowed 'from the High Court of Belize'");
+
+        // Formal EU/UN/Charter legislation must survive `Safest` (single source of truth in `Tier::allows_form_reason`).
+        let eu_leg = "Under Directive (EU) 2017/541; [2008] OJ C 115/47; [2012] OJ C326/391; and Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11, rights apply.";
+        let v_eul = extract_into(eu_leg, &safest_opts, &mut scratch);
+        let eul_spans: Vec<&str> = v_eul.cites().iter().map(|c| c.span.slice(eu_leg)).collect();
+        assert!(eul_spans.iter().any(|s| s.contains("2017/541")), "EU Directive dropped in Safest: {eul_spans:?}");
+        assert!(eul_spans.iter().any(|s| s.contains("OJ C 115/47")), "EU OJ dropped in Safest: {eul_spans:?}");
+        assert!(eul_spans.iter().any(|s| s.contains("OJ C326/391")), "Glued EU OJ dropped in Safest: {eul_spans:?}");
+        assert!(eul_spans.iter().any(|s| s.contains("Canada Act 1982") || s.contains("Constitution Act, 1982")), "Charter dropped in Safest: {eul_spans:?}");
+
+        // Plain-text opening article title demotion (without explicit Options::units).
+        let art_doc = "ISSN 1234-5678\n\nReforming Enforcement under the Data Protection Act 2018\n\nJane Doe\n\nAbstract\n\nThis paper examines the Data Protection Act 2018 (DPA). Under section 12 of the DPA, duties apply.";
+        let v_art = extract_into(art_doc, &Options::default(), &mut scratch);
+        let body_dpa = v_art.cites().iter().filter(|c| c.form == Form::Full && c.span.slice(art_doc) == "Data Protection Act 2018").nth(1).expect("body DPA");
+        let dpa_ref = v_art.cites().iter().find(|c| c.form == Form::Reference && c.full_span.slice(art_doc).contains("DPA")).expect("DPA ref");
+        assert_eq!(dpa_ref.antecedent, Some(body_dpa.id), "plain-text opening article title stole canonical head from body intro");
+
+        // ECLI vs foreign Neutral court, distinct ECLI opinions sharing a docket, ChapterSeries year mismatch, and date/comma-pinpoint reporters.
+        let t22_doc = "In Schrems v Data Protection Commissioner [2014] IEHC 310, the Irish court referred the question. \
+            The CJEU ruled in Maximillian Schrems v Data Protection Commissioner, Case C-362/14, ECLI:EU:C:2015:650. \
+            See also Judgment in Case C-209/22, EU:C:2023:634 and Opinion in Case C-209/22, EU:C:2023:249. \
+            Under the Patents Act of 1883 and the Patent Act, R.S.C. 1970, c. P-4, rules differed. \
+            See Jovellanos v. Dimalanta, L-11736-37, Jan. 30, 1959 105 Phil. 1250; 29 L. Ed. 746,116 U.S. 616; 509 U.S. 155,164.";
+        let v22 = extract_into(t22_doc, &Options::default(), &mut scratch);
+        let cl22 = |needle: &str| v22.cites().iter().find(|c| c.span.slice(t22_doc).contains(needle)).and_then(|c| c.cluster_id);
+        assert_ne!(cl22("[2014] IEHC 310"), cl22("ECLI:EU:C:2015:650"), "Irish IEHC neutral merged with CJEU ECLI");
+        assert_ne!(cl22("EU:C:2023:634"), cl22("EU:C:2023:249"), "distinct ECLIs merged via shared docket");
+        assert_ne!(cl22("Patents Act of 1883"), cl22("R.S.C. 1970"), "1883 UK Patents Act merged with R.S.C. 1970 Patent Act");
+        assert!(v22.cites().iter().any(|c| c.span.slice(t22_doc) == "105 Phil. 1250"), "date year stole 105 Phil. 1250");
+        assert!(v22.cites().iter().any(|c| c.span.slice(t22_doc) == "116 U.S. 616"), "tight comma blocked 116 U.S. 616");
+        assert!(v22.cites().iter().any(|c| c.span.slice(t22_doc).starts_with("509 U.S. 155")), "tight pinpoint comma rejected 509 U.S. 155,164");
+
+        // Standalone-line endnote numbers (`1\n...\n2\nIbid.`), bilingual Malay Akta competing with English Act, and clause-jur clash window.
+        let alone_doc = "Footnotes:\n1\nSmith v. Jones, 100 U.S. 50 (1879).\n2\nIbid., at 55.\n3\nIbid., at 60.\n4\nBrown v. Green, 200 U.S. 10 (1906).\n5\nIbid., at 15.";
+        let v_al = extract_into(alone_doc, &Options::default(), &mut scratch);
+        let smith = v_al.cites().iter().find(|c| c.span.slice(alone_doc) == "100 U.S. 50").expect("Smith");
+        let brown = v_al.cites().iter().find(|c| c.span.slice(alone_doc) == "200 U.S. 10").expect("Brown");
+        let ibs: Vec<_> = v_al.cites().iter().filter(|c| c.form == Form::Ibid).collect();
+        assert_eq!(ibs.len(), 3);
+        assert_eq!(ibs[0].antecedent, Some(smith.id), "note 2 Ibid did not resolve to note 1");
+        assert_eq!(ibs[1].antecedent, Some(smith.id), "note 3 Ibid did not resolve to note 1");
+        assert_eq!(ibs[2].antecedent, Some(brown.id), "note 5 Ibid did not resolve to note 4");
+
+        // Numbered body paragraphs (`1\nProse ... Id.`) must NOT trigger standalone-line footnote mode.
+        let para_doc = "1\nDefendant appeals from a judgment in White v. White Rose Food, 237 F.3d 174 (2d Cir. 2001). The court held against him. Id. at 180.\n2\nOn remand, the court reaffirmed the same rule under White v. White Rose Food, 237 F.3d 174 (2d Cir. 2001). It explained why. Id. at 182.";
+        let v_p = extract_into(para_doc, &Options::default(), &mut scratch);
+        let white = v_p.cites().iter().find(|c| c.span.slice(para_doc) == "237 F.3d 174").expect("White");
+        for ib in v_p.cites().iter().filter(|c| c.form == Form::Ibid) {
+            assert_eq!(ib.antecedent, Some(white.id), "numbered body paragraph triggered NoteStyle::Alone");
+        }
+
+        let bd_doc = "In Bangladesh, the right of equality before the law is guaranteed in Article 27 of the Constitution, unlike the Indian Constitution.";
+        let v_bd = extract_into(bd_doc, &Options::default(), &mut scratch);
+        assert!(v_bd.cites().iter().find(|c| c.form == Form::Reference && c.span.slice(bd_doc) == "Constitution").is_none_or(|c| c.antecedent.is_none()), "Bangladesh clause Constitution resolved to Indian Constitution");
     }
 }

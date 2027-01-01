@@ -96,7 +96,7 @@ fn quote_citation_unit(text: &str) -> QuoteCitationUnit {
     let citations = crate::extract(text, &Options { resolve: false, jurisdiction_priority: priority.clone(), ..Default::default() });
     let mut split = crate::source::split_cited(text, true, &priority, &citations);
     let refs: Vec<_> = split.parts.iter().map(|part| {
-        let starting: Vec<_> = citations.iter().filter(|c| part.start <= c.span.start && c.span.start < part.end).cloned().collect();
+        let starting: Vec<_> = citations.iter().filter(|c| part.start <= c.core().start && c.core().start < part.end).cloned().collect();
         crate::source::references(std::slice::from_ref(part), Some(&starting), str::len).into_iter().next()
             .and_then(|item| item.references.into_iter().next()).map(|r| r.text).unwrap_or_default()
     }).collect();
@@ -124,7 +124,7 @@ fn try_map_part_offsets(parts: &mut [crate::source::SourcePart], convert: &mut d
 type ExtractedAll = (Vec<Citation>, Vec<crate::source::SourcePart>, Vec<crate::resolve::Resolution>, Vec<Vec<usize>>);
 fn extract_all(document: &ScalarText<'_>, options: &Options, unit: OffsetUnit) -> Result<ExtractedAll, ApiError> {
     let options = byte_options(document, options, unit)?;
-    let (mut citations, mut parts, resolutions, authorities) = crate::extract_with_parts(document.value, &options);
+    let (mut citations, mut parts, resolutions, authorities) = crate::extract_inner(document.value, &options, true);
     in_unit(document, unit, &mut citations, &mut parts);
     Ok((citations, parts, resolutions, authorities))
 }
@@ -186,9 +186,9 @@ fn in_unit(document: &ScalarText<'_>, unit: OffsetUnit, citations: &mut [Citatio
 fn try_map_citation_offsets(citations: &mut [Citation], convert: &mut dyn FnMut(usize) -> Result<usize, ApiError>) -> Result<(), ApiError> {
     let mut conv = |s: &mut Span| -> Result<(), ApiError> { (s.start, s.end) = (convert(s.start)?, convert(s.end)?); Ok(()) };
     for c in citations {
-        conv(&mut c.span)?; conv(&mut c.full_span)?;
-        for slot in [&mut c.fields.pin_cite, &mut c.fields.explicit_short_span, &mut c.fields.anchor_title,
-            &mut c.fields.anchor_mention, &mut c.signal, &mut c.style] { if let Some(s) = slot.as_mut() { conv(s)?; } }
+        conv(&mut c.extent)?;
+        for slot in [&mut c.signal, &mut c.name, &mut c.cite, &mut c.pin, &mut c.short_def,
+            &mut c.fields.anchor_title, &mut c.fields.anchor_mention] { if let Some(s) = slot.as_mut() { conv(s)?; } }
         if let Some(r) = c.fields.inline_reference.as_mut() { conv(&mut r.span)?; }
         for s in c.pinpoints.iter_mut().map(|p| &mut p.span).chain(c.parentheticals.iter_mut().map(|p| &mut p.span)).chain(c.history.iter_mut().map(|h| &mut h.span)) { conv(s)?; }
     }
@@ -207,7 +207,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
     let mut indices = std::collections::HashSet::new();
     for c in &mut citations {
         if !indices.insert(c.index) { return Err(ApiError::invalid("resolve: citation indices must be unique")); }
-        if c.span.start > c.span.end { return Err(ApiError::invalid("resolve: citation start is after its end")); }
+        if c.extent.start > c.extent.end { return Err(ApiError::invalid("resolve: citation start is after its end")); }
         c.antecedent = None; c.reasons.retain(|r| r != "source_alias_conflict"); key_stage::identify(c, true);
     }
     if let Some(n) = notes.as_deref() { check_notes("resolve", n)?; }
@@ -221,7 +221,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
             || p.anchor_spans.windows(2).any(|pair| pair[0] > pair[1]))
         { return Err(ApiError::invalid("resolve: invalid source part extent or anchors")); }
     }
-    citations.sort_by_key(|c| (c.span.start, c.index));
+    citations.sort_by_key(|c| (c.core().start, c.index));
     if request.alias_groups.iter().any(|g| !indices.contains(&g.index)) { return Err(ApiError::invalid("resolve: alias group refers to an unknown citation index")); }
     let links = crate::aliases::source_links(&mut citations, &request.alias_groups);
     let order = request.reading_order.as_ref().map(|order| {
@@ -236,7 +236,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveResponse, ApiError> {
         notes: notes.as_deref(), links: &links, reading_order: order, source_parts: &source_parts, extents: &request.extents, check_locators: linking.locators, text: request.text.as_deref(),
     });
     crate::resolve::set_antecedents(&mut citations, &resolutions);
-    let authorities = crate::resolve::authorities_with_resolutions(&citations, &links, &resolutions, request.text.as_deref());
+    let authorities = crate::resolve::cluster_citations(&citations, &links, &resolutions, true);
     if let Some(doc) = document.as_ref() { in_unit(doc, unit, &mut citations, &mut []); }
     Ok(ResolveResponse { citations, resolutions, authorities })
 }
@@ -254,7 +254,7 @@ pub fn key_for_text(request: &ExtractRequest) -> Result<KeyForTextResponse, ApiE
         Ok(k) => (Some(k), None, None), Err(e) => (None, Some(e.reason().to_owned()), Some(e.to_string())),
     };
     let keys = citations.iter().map(|c| CitationKey {
-        index: c.index, text: c.span.text.clone(),
+        index: c.index, text: c.core().text.clone(),
         key: c.key.clone().or_else(|| citations.iter().find(|t| t.index == c.authority_index())?.key.clone()),
     }).collect();
     Ok(KeyForTextResponse { key_version: key_stage::KEY_VERSION.to_owned(), key, reason, message, keys })

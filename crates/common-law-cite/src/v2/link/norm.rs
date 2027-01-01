@@ -157,6 +157,10 @@ pub(crate) fn has_sentence_break(gap: &str) -> bool {
         "explanations relating to ", "heads of bill", "impact of the ", "memorandum on ", "report on ", "handbook on ", "guide to ",
     ])
 }
+#[inline] pub(crate) fn is_year_first_generic_code(raw: &str, stripped: &str) -> bool {
+    let no_art = without_article(raw.trim()).trim();
+    no_art.len() >= 6 && is_year_bytes(&no_art.as_bytes()[..4]) && no_art.as_bytes()[4].is_ascii_whitespace() && is_generic_code_title(stripped)
+}
 #[inline] pub(crate) fn has_contrasting_leg_modifier(w: &str) -> bool { matches_ascii_ci(w, &["revised", "former", "old", "new", "proposed", "draft", "repealed"]) }
 
 pub(crate) fn in_single_quoted_title(text: &str, start: usize, end: usize) -> bool {
@@ -274,6 +278,8 @@ pub const LEG_NOUN_BUCKETS: usize = 19;
 }
 #[inline] pub fn canonical_leg_noun(w: &str) -> Option<&'static str> { leg_noun_info(w).map(|(_, name, _)| name) }
 #[inline] pub fn leg_noun_id(w: &str) -> Option<u8> { leg_noun_info(w).map(|(id, _, _)| id) }
+/// True for foundational/constitutional/treaty noun bucket IDs (`charter`, `constitution`, `treaty`, `convention`, `covenant`, `protocol`).
+#[inline] pub(crate) fn is_foundational_leg_noun_id(nid: u8) -> bool { matches!(nid, 3 | 4 | 9 | 10 | 11 | 12) }
 pub(crate) fn head_leg_noun_id(title: &str) -> Option<(u8, &'static str)> {
     let (mut head_noun, mut tail_noun, mut saw_amend, mut split_hit) = (None, None, false, false);
     for w in title.split(|ch: char| !ch.is_alphabetic()).filter(|w| !w.is_empty()) {
@@ -283,8 +289,12 @@ pub(crate) fn head_leg_noun_id(title: &str) -> Option<(u8, &'static str)> {
                 if saw_amend { return None; }
                 split_hit = true; continue;
             }
-            if let Some((id, name, _)) = leg_noun_info(w) { head_noun = Some((id, name)); } else if w.len() >= 8 && (w.as_bytes()[0] | 0x20) == b'a' && contains_any_ascii_ci(w, &[b"amendment", b"amending"]) { saw_amend = true; }
+            if saw_amend && head_noun.is_none() && w.eq_ignore_ascii_case("of") { return None; }
+            if let Some((id, name, _)) = leg_noun_info(w) { head_noun = Some((id, name)); }
+            else if matches_ascii_ci(w, &["order", "orders", "scheme", "notice", "proclamation"]) { head_noun = None; }
+            else if w.len() >= 8 && (w.as_bytes()[0] | 0x20) == b'a' && contains_any_ascii_ci(w, &[b"amendment", b"amending"]) { saw_amend = true; }
         } else if let Some((id, name, _)) = leg_noun_info(w) { tail_noun = Some((id, name)); }
+        else if matches_ascii_ci(w, &["order", "orders", "scheme", "notice", "proclamation"]) { tail_noun = None; }
     }
     tail_noun.or(head_noun)
 }
@@ -397,8 +407,8 @@ impl QuoteMap {
 #[inline] pub fn note_index_at(notes: &[NoteRange], byte_off: usize) -> Option<usize> { find_range(notes, byte_off, |n| (n.start, n.end)) }
 // Zero-Regex Footnote / Endnote Inference
 #[derive(Clone, Copy, Eq, PartialEq)] #[repr(u8)]
-enum NoteStyle { Dot = 0, Space = 1, Paren = 2, Caret = 3, Glued = 4, DotGlued = 5, Roman = 6, Bracket = 7 }
-#[inline(always)] fn style_bit(st: NoteStyle) -> u8 { 1u8 << (st as u8) }
+enum NoteStyle { Dot = 0, Space = 1, Paren = 2, Caret = 3, Glued = 4, DotGlued = 5, Roman = 6, Bracket = 7, Alone = 8 }
+#[inline(always)] fn style_bit(st: NoteStyle) -> u16 { 1u16 << (st as u8) }
 #[inline] fn scan_line_end(text: &str, ls: &[u32], li: usize) -> usize { ls.get(li + 1).map_or(text.len(), |&nx| (nx as usize).saturating_sub(1)) }
 #[inline] fn note_line_slice<'a>(text: &'a str, ls: &[u32], li: usize) -> (usize, usize, &'a str) {
     let s = ls[li] as usize; let mut e = scan_line_end(text, ls, li);
@@ -502,27 +512,39 @@ const NOTE_CONT_CUES: &[&str] = &[
     "see ", "see,", "cf.", "cf ", "ibid", "id.", "id ", "supra", "infra", "art.", "art ", "article ", "section ", "sec.", "s. ", "ss. ",
     "para", "compare ", "contra ", "accord ", "quoting ", "citing ", "available ", "http", "www.", "online:", "note ", "above ", "at ",
 ];
+fn parse_alone_marker(text: &str, ls: &[u32], li: usize) -> Option<(u32, NoteStyle, bool)> {
+    let t = note_line_slice(text, ls, li).2.trim();
+    let (n, d) = parse_note_num(t)?;
+    if d != t.len() || (d == 4 && (1600..=2099).contains(&n)) || li + 1 >= ls.len() { return None; }
+    let nx = note_line_slice(text, ls, li + 1).2.trim();
+    let b0 = *nx.as_bytes().first()?;
+    let nx_ok = (b0.is_ascii_alphanumeric() || b0 >= 0x80 || matches!(b0, b'[' | b'(' | b'"' | b'\''))
+        && !parse_note_num(nx).is_some_and(|(_, nd)| nd == nx.len());
+    nx_ok.then_some((n, NoteStyle::Alone, false))
+}
 /// Zero-regex footnote/endnote range detector directly over `DocScan::line_starts`.
 pub fn infer_notes_fast(scan: &DocScan<'_>, note_refs: &[(usize, u32)], out: &mut Vec<NoteRange>) {
     out.clear();
     let (text, ls) = (scan.text, &scan.line_starts);
     if note_refs.is_empty() || ls.len() < 2 { return; }
-    let line_marker = |k: usize| parse_line_marker(note_line_slice(text, ls, k).2);
-    let (mut active_mask, mut has_numbered_ref, mut bracket_supra, mut bracket_ibid) = (0u8, false, 0u32, 0u32);
+    let line_marker = |k: usize| parse_line_marker(note_line_slice(text, ls, k).2).or_else(|| parse_alone_marker(text, ls, k));
+    let (mut active_mask, mut has_numbered_ref, mut bracket_supra, mut bracket_ibid, mut alone_supra, mut alone_ibid) = (0u16, false, 0u32, 0u32, 0u32, 0u32);
     for &(off, target) in note_refs {
         let li = ls.partition_point(|&s| (s as usize) <= off).saturating_sub(1);
         for back in 0..=2usize {
             let Some(k) = li.checked_sub(back) else { break };
             let line = note_line_slice(text, ls, k).2;
-            if let Some((num, st, rep_like)) = parse_line_marker(line) {
+            if let Some((num, st, rep_like)) = parse_line_marker(line).or_else(|| (back == 1 && off <= ls[li] as usize + 16).then(|| parse_alone_marker(text, ls, k)).flatten()) {
                 if rep_like { continue; }
                 if st == NoteStyle::Bracket { if target > 0 && target < num { bracket_supra += 1; has_numbered_ref = true; } else if target == 0 && line.len() <= 64 { bracket_ibid += 1; } break; }
+                if st == NoteStyle::Alone { if target > 0 && target < num { alone_supra += 1; has_numbered_ref = true; } else if target == 0 { alone_ibid += 1; } break; }
                 if target == 0 || target < num { active_mask |= style_bit(st); if target > 0 { has_numbered_ref = true; } break; }
             }
             if back > 0 && line.trim().is_empty() { break; }
         }
     }
     if bracket_supra >= 2 || (bracket_supra >= 1 && bracket_ibid >= 1 && ls.len() >= 8) { active_mask |= style_bit(NoteStyle::Bracket); }
+    if alone_supra >= 2 || alone_ibid >= 2 || (alone_supra >= 1 && alone_ibid >= 1) { active_mask |= style_bit(NoteStyle::Alone); }
     if active_mask == 0 { return; }
     for pair in [style_bit(NoteStyle::Space) | style_bit(NoteStyle::Glued), style_bit(NoteStyle::Dot) | style_bit(NoteStyle::DotGlued)] {
         if active_mask & pair != 0 { active_mask |= pair; }
@@ -534,17 +556,17 @@ pub fn infer_notes_fast(scan: &DocScan<'_>, note_refs: &[(usize, u32)], out: &mu
     let flush = |cur: &mut Option<(u32, usize, usize, u32)>, out: &mut Vec<NoteRange>| { if let Some((cn, cs, ce, cseq)) = cur.take() { if ce > cs { out.push(NoteRange { number: cn, start: cs, end: ce, sequence: cseq, anchor: None }); } } };
     for li in 0..ls.len() {
         let (s, e, line) = note_line_slice(text, ls, li);
-        let marker = parse_line_marker(line).filter(|&(num, st, rep_like)| {
+        let marker = line_marker(li).filter(|&(num, st, rep_like)| {
             !(rep_like && !(prev_num > 0 && num == prev_num.saturating_add(1))) && (has_st(st)
                 || (st == NoteStyle::Glued && has_st(NoteStyle::Dot) && prev_num > 0 && num > prev_num && num <= prev_num.saturating_add(3))
                 || (matches!(st, NoteStyle::Dot | NoteStyle::Space) && (has_st(NoteStyle::Dot) || has_st(NoteStyle::Space)) && prev_num > 0 && num == prev_num.saturating_add(1)))
         });
-        if let Some((num, _, _)) = marker {
+        if let Some((num, st, _)) = marker {
             let lim = (li + 60).min(ls.len());
             let has_follower = |n: u32, unseen: bool| (li + 1..lim).any(|k| line_marker(k).is_some_and(|(n2, st2, rep2)| !rep2 && n2 > n && n2 <= n + 3 && has_st(st2) && (!unseen || !seen_has(&seen, n2))));
             let has_run2 = |n: u32, unseen: bool| { let mut p1 = false; (li + 1..lim).any(|k| line_marker(k).is_some_and(|(n2, st2, rep2)| !(!has_st(st2) || (unseen && seen_has(&seen, n2))) && if !p1 && n2 == n + 1 && !rep2 { p1 = true; false } else { p1 && n2 == n + 2 })) };
             let (mut restarted, in_gap) = (false, |k: u32| (num > prev_num && num <= prev_num.saturating_add(k)) || (num > max_seen && num <= max_seen.saturating_add(k)));
-            let valid = if prev_num == 0 { num <= 5 || (has_numbered_ref && has_follower(num, false)) || has_run2(num, false) }
+            let valid = if prev_num == 0 { (st != NoteStyle::Alone && num <= 5) || ((st == NoteStyle::Alone || has_numbered_ref) && has_follower(num, false)) || has_run2(num, false) }
             else if num == 1 && prev_num >= 2 {
                 if !seen_has(&seen, 1) { seen_has(&seen, 2) || has_follower(1, true) }
                 else { restarted = (li + 1..lim).any(|k| line_marker(k).is_some_and(|(n2, st2, rep2)| !rep2 && n2 == 2 && has_st(st2))); restarted }
@@ -610,18 +632,63 @@ const TERM_PREFIXES: &[&str] = &["hilary term", "michaelmas term", "trinity term
 const FRONT_EXTENDED: usize = 12_000; const BACKSHEET_TAIL: usize = 10_000;
 const CL_SPAN: u8 = 1; const CL_LEAD: u8 = 2; const CL_OWN: u8 = 4; const CL_OWN_DOT: u8 = 8;
 const CAPTION_LABELS: &[(&str, u8)] = &[
-    ("appeal no", 15), ("appeal number", 6), ("application no", 15), ("appellate division", 2), ("before:", 2), ("c.a. no", 15), ("c. a. no", 15), ("c.p. no", 15), ("ca(writ)", 7), ("ca writ", 7), ("case cct", 3), ("case name", 4),
-    ("case no", 15), ("case number", 3), ("case reference", 6), ("cause no", 2), ("citation", 4), ("citations", 4), ("civil appeal", 3), ("claim no", 15), ("court file", 2), ("court file no", 13), ("court file nos", 12), ("court file number", 5),
-    ("court file number(s)", 4), ("court file numbers", 4), ("cr.m.p.", 7), ("criminal appeal", 3), ("criminal petition", 3), ("dalam mahkamah", 2), ("decision:", 2), ("determination no", 15), ("docket", 6), ("docket number", 4), ("file no", 15), ("file nos", 12),
-    ("file number", 7), ("file number(s)", 4), ("file numbers", 4), ("formerly", 2), ("general division", 6), ("guaman ", 3), ("high court division", 2), ("high court record", 2), ("high court record no", 12), ("linked case", 2), ("linked case no", 1), ("lower court file", 2),
-    ("lower court file no", 12), ("lower court file number", 5), ("lower court file number(s)", 4), ("lpa no", 15), ("mahkamah ", 2), ("matter no", 15), ("medium neutral citation", 4), ("misc", 2), ("ncn", 4), ("ncn:", 2), ("official citation", 4), ("orders", 4),
-    ("orig", 2), ("petition no", 2), ("present:", 2), ("record no", 15), ("ref", 4), ("ref:", 2), ("report citation", 4), ("reported decision", 4), ("s.c. appeal", 7), ("s.c. (fr)", 7), ("s.c. spl", 1), ("sc appeal", 7),
-    ("sc fr", 1), ("sc.fr", 7), ("sc/appeal", 1), ("sc/spl", 1), ("semakan kehakiman", 3), ("suit no", 3), ("tax revision case", 7), ("writ petition", 3),
+    ("a.r. no", 7), ("a.r.no", 7), ("appeal no", 15), ("appeal number", 6), ("application no", 15), ("appellate division", 2), ("ar.no", 7), ("before:", 2), ("c.a. no", 15), ("c. a. no", 15), ("c.p. no", 15), ("ca-g.r.", 15), ("ca(writ)", 7), ("ca writ", 7), ("case cct", 3), ("case name", 4),
+    ("case no", 15), ("case number", 15), ("case reference", 6), ("cause no", 2), ("civ. no", 15), ("civ no", 15), ("citation", 4), ("citations", 4), ("civil appeal", 3), ("claim no", 15), ("communication ", 3), ("court file", 2), ("court file no", 15), ("court file nos", 15), ("court file number", 5),
+    ("court file number(s)", 4), ("court file numbers", 4), ("cr.m.p.", 7), ("criminal appeal", 3), ("criminal petition", 3), ("dalam mahkamah", 2), ("decision no", 6), ("decision:", 2), ("determination no", 15), ("docket", 6), ("docket no", 15), ("docket number", 15), ("file no", 15), ("file nos", 15),
+    ("file number", 7), ("file number(s)", 4), ("file numbers", 4), ("formerly", 2), ("g.r. no", 15), ("general division", 6), ("guaman ", 3), ("high court division", 2), ("high court record", 2), ("high court record no", 15), ("judgment no", 15), ("linked case", 2), ("linked case no", 1), ("lower court file", 2),
+    ("lower court file no", 15), ("lower court file number", 5), ("lower court file number(s)", 4), ("lpa no", 15), ("mahkamah ", 2), ("mao case no", 15), ("matter no", 15), ("medium neutral citation", 4), ("misc", 2), ("ncn", 4), ("ncn:", 2), ("neutral citation no", 15), ("official citation", 4), ("orders", 4),
+    ("orig", 2), ("pcc case no", 15), ("petition no", 2), ("present:", 2), ("record no", 15), ("ref", 4), ("ref:", 2), ("report", 4), ("report citation", 4), ("reported decision", 4), ("s.c. appeal", 7), ("s.c. (fr)", 7), ("s.c. spl", 1), ("sc appeal", 7),
+    ("sc fr", 1), ("sc.fr", 7), ("sc/appeal", 1), ("sc/spl", 1), ("semakan kehakiman", 3), ("suit no", 15), ("tax revision case", 7), ("writ petition", 3),
 ];
+
+/// Declarative jurisdictional/court-publisher header templates for judgment self-reference detection.
+struct CourtHeaderTemplate {
+    opening_cues: &'static [&'static [u8]],
+    allow_trailing_dot: bool,
+    docket_overrides_v_style: bool,
+}
+const COURT_HEADER_TEMPLATES: &[CourtHeaderTemplate] = &[
+    // EUR-Lex / CJEU / General Court
+    CourtHeaderTemplate { opening_cues: &[b"judgment of the court", b"judgment of the general court", b"judgment of the court of first instance", b"order of the court", b"european court reports"], allow_trailing_dot: true, docket_overrides_v_style: true },
+    // US Federal Reporter / District / Appellate / Supreme Court
+    CourtHeaderTemplate { opening_cues: &[b"united states district court", b"united states court of appeals", b"united states bankruptcy court", b"supreme court of the united states"], allow_trailing_dot: true, docket_overrides_v_style: false },
+    // UNAT / UNDT / ACHPR
+    CourtHeaderTemplate { opening_cues: &[b"united nations appeals tribunal", b"united nations dispute tribunal", b"decision on the communication", b"summary of the complaint", b"summary of the communication"], allow_trailing_dot: true, docket_overrides_v_style: false },
+    // PH SC / CA / PCC / OSG
+    CourtHeaderTemplate { opening_cues: &[b"republic of the philippines", b"philippine competition commission", b"g.r. no", b"pcc case no"], allow_trailing_dot: true, docket_overrides_v_style: false },
+];
+
+#[inline] fn matches_header_template(opening: &str) -> (bool, bool, bool) {
+    let (mut hit, mut allow_dot, mut override_v) = (false, false, false);
+    for tpl in COURT_HEADER_TEMPLATES {
+        if contains_any_ascii_ci(opening, tpl.opening_cues) {
+            hit = true;
+            allow_dot |= tpl.allow_trailing_dot;
+            override_v |= tpl.docket_overrides_v_style;
+        }
+    }
+    (hit, allow_dot, override_v)
+}
+
+#[inline] fn hklii_repeated_code_header(opening: &str) -> Option<&str> {
+    let mut lines = opening.lines().map(str::trim).filter(|l| !l.is_empty());
+    let l1 = lines.next()?; let l2 = lines.next()?;
+    let tok1 = l1.split_whitespace().next()?;
+    let (pre, yr) = tok1.split_once('/')?;
+    if yr.len() == 4 && is_year_bytes(yr.as_bytes()) && pre.len() >= 5 && pre.len() <= 14
+        && pre.bytes().take_while(u8::is_ascii_uppercase).count() >= 2
+        && pre.bytes().rev().take_while(u8::is_ascii_digit).count() >= 3
+        && l2.contains(tok1)
+    { Some(tok1) } else { None }
+}
+
+#[inline] fn is_coram_tail(after: &str) -> bool {
+    contains_any_ascii_ci(after, &[b"lord justice", b"sheriff principal", b" cj", b" jca", b" ja", b" jc", b" ij", b" lj", b" jj", b" j ", b"judge", b"justice"])
+}
 #[inline] fn any_caption_prefix(s: &str, mask: u8) -> bool { CAPTION_LABELS.iter().any(|&(lbl, f)| f & mask != 0 && starts_ascii_ci(s, &[lbl])) }
 #[inline] fn any3(a: &str, b: &str, c: &str, f: fn(&str) -> bool) -> bool { f(a) || (b.as_ptr() != a.as_ptr() && f(b)) || (c.as_ptr() != a.as_ptr() && c.as_ptr() != b.as_ptr() && f(c)) }
 
-#[inline] fn has_court_file_cue(s: &str) -> bool { s.contains("Court File") || s.contains("Appeal File No") }
+#[inline] fn has_court_file_cue(s: &str) -> bool { contains_any_ascii_ci(s, &[b"court file", b"appeal file no"]) }
 #[inline] fn has_in_clause(s: &str) -> bool { s.len() <= 140 && (contains_ascii_ci(s, b"(in ") || ends_ascii_ci(s, &["(in"])) }
 pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]) {
     if cites.is_empty() { return; }
@@ -641,16 +708,29 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         }
         first_dkt.filter(|_| count >= 4).and_then(|(rs, re)| text[re..].split('\n').take(8).any(|line| matches_ascii_ci(line.trim_matches([' ', '\t', '.', ':', '\u{2026}']), &["appellant", "appellants", "respondent", "respondents", "petitioner", "petitioners", "plaintiff", "plaintiffs", "defendant", "defendants", "applicant", "applicants", "versus", "vs", "between"])).then_some(rs..re))
     };
+    let (tpl_hit, tpl_allow_dot, tpl_override_v) = matches_header_template(opening);
+    let hklii_code = hklii_repeated_code_header(opening);
     let has_scholarly = is_scholarly_masthead_opening(opening);
     let single_line = !opening.contains('\n') && contains_any_ascii_ci(opening, &[b"neutral citation:", b"citation:"]);
     let has_between = opening.lines().take(40).any(|l| matches!(l.trim(), "BETWEEN" | "BETWEEN:" | "Between:"));
-    let has_heading = !has_scholarly && (single_line || (opening.contains('\n') && (roster.is_some() || has_court_heading_fast(opening))) || (cites.first().is_some_and(|c| (c.span.start as usize) < 64) && !contains_ascii_ci(opening, b"\nbackground\n") && (has_between || contains_any_ascii_ci(opening, &[b"judgment", b"counsel for"]))));
+    let has_scr_insc = !has_scholarly && opening.contains('\n') && opening.lines().take(12).any(|l| {
+        let lt = l.trim();
+        contains_ascii_ci(lt, b" insc ") && lt.as_bytes().windows(4).any(is_year_bytes)
+            && (lt.starts_with('[') || contains_ascii_ci(lt, b"s.c.r.") || contains_ascii_ci(opening, b"supreme court"))
+    });
+    let has_heading = !has_scholarly && (single_line || (opening.contains('\n') && (has_scr_insc || hklii_code.is_some() || tpl_hit || roster.is_some() || has_court_heading_fast(opening, tpl_allow_dot))) || (cites.first().is_some_and(|c| (c.span.start as usize) < 64) && !contains_ascii_ci(opening, b"\nbackground\n") && (has_between || contains_any_ascii_ci(opening, &[b"judgment", b"counsel for"]))));
     if !has_heading && !has_backsheet {
-        if has_scholarly || contains_any_ascii_ci(opening, &[b"consultation paper", b"issues paper", b"provided by:", b"cite as "]) { suppress_scholarly_masthead_cites(text, cites, meta); }
+        suppress_scholarly_masthead_cites(text, cites, meta, has_scholarly);
         return;
     }
-    let mut front_limit = if opening.starts_with("WARNING") || opening.contains("PUBLICATION BAN") || contains_any_ascii_ci(opening, &[b"district registry", b"file number:", b"file number(s):", b"court file number"]) { 4800 } else { FRONT };
+    let mut front_limit = if opening.starts_with("WARNING") || opening.contains("PUBLICATION BAN") || contains_any_ascii_ci(opening, &[b"district registry", b"file number:", b"file number(s):", b"court file number", b"european court reports", b"parties\nin case "]) { 4800 } else { FRONT };
     let (mut own_spans, mut own_dockets, mut last_cap_end, mut has_own_neutral): (Vec<&str>, Vec<u64>, usize, bool) = (Vec::new(), Vec::new(), 0, false);
+    if let Some(hk) = hklii_code {
+        visit_docket_hashes_fast(hk, |h| { if !own_dockets.contains(&h) { own_dockets.push(h); } false });
+        if let Some(pos) = hk.bytes().position(|b| b.is_ascii_digit()) {
+            visit_docket_hashes_fast(&hk[pos..], |h| { if !own_dockets.contains(&h) { own_dockets.push(h); } false });
+        }
+    }
     let is_own_dkt = |m: &CiteMeta, c: &ParsedCite| m.format == Some(Format::Docket) || (m.format == Some(Format::Database) && c.diagnostic_reason == "database_grammar");
     fn record_own<'a>(sp: &'a str, spans: &mut Vec<&'a str>, dkts: &mut Vec<u64>, dkt: bool) {
         if !spans.contains(&sp) { spans.push(sp); }
@@ -660,16 +740,30 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         for (c, m) in cites.iter().zip(meta.iter()) {
             if m.dropped || m.form != Form::Full || m.authority != Authority::Case { continue; }
             let at = c.span.start as usize; if at >= front_limit { break; }
-            let (label, prefix) = (prev_nonempty_line(text, c.full_span.start as usize, usize::MAX), prev_nonempty_line(text, at, usize::MAX));
-            if !is_other_case_lead(label) && !is_other_case_lead(prefix) && (is_own_label_fast(label) || is_own_label_fast(prefix) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"))) {
+            let (lead_l, label, prefix) = (line_before(text, at, usize::MAX), prev_nonempty_line(text, c.full_span.start as usize, usize::MAX), prev_nonempty_line(text, at, usize::MAX));
+            if !is_other_case_lead(lead_l) && !is_other_case_lead(label) && !is_other_case_lead(prefix) && (is_own_label_fast(lead_l) || is_own_label_fast(label) || is_own_label_fast(prefix) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"))) {
                 record_own(c.span.slice(text), &mut own_spans, &mut own_dockets, is_own_dkt(m, c));
                 if m.format == Some(Format::Neutral) { has_own_neutral = true; }
             }
         }
     }
     for (c, m) in cites.iter().zip(meta.iter_mut()) {
-        if m.dropped || m.form != Form::Full || m.authority != Authority::Case { continue; }
+        if m.dropped || m.form != Form::Full { continue; }
         let (at, end, span_s) = (c.span.start as usize, c.span.end as usize, c.span.slice(text));
+        if m.authority != Authority::Case {
+            if has_heading && at < front_limit && m.note_idx.is_none() && c.diagnostic_reason != "title_year_statute_grammar"
+                && !contains_any_ascii_ci(span_s, &[b"act", b"code", b"regulation", b"constitution", b"ordinance", b"charter", b"treaty", b"convention", b"bill", b"rule"])
+                && !body_started_fast(&text[..at])
+            {
+                let lead_l = line_before(text, at, usize::MAX);
+                let prev_l = prev_nonempty_line(text, c.full_span.start as usize, usize::MAX);
+                let own_non_case = !is_other_case_lead(lead_l) && !is_other_case_lead(prev_l)
+                    && (is_own_label_fast(lead_l) || is_own_label_fast(prev_l)
+                        || ((lead_l.is_empty() || is_own_label_fast(lead_l)) && starts_ascii_ci(span_s, &["decision no", "decision of the ", "ar.no.", "a.r. no.", "a.r.no."])));
+                if own_non_case { mark_caption(m); last_cap_end = last_cap_end.max(end); }
+            }
+            continue;
+        }
         if roster.as_ref().is_some_and(|r| r.contains(&at)) { mark_caption(m); last_cap_end = last_cap_end.max(end); record_own(span_s, &mut own_spans, &mut own_dockets, is_own_dkt(m, c)); continue; }
         let is_docket = m.format == Some(Format::Docket);
         if has_heading && at >= front_limit && at < FRONT_EXTENDED && is_docket && c.style.is_none() {
@@ -677,31 +771,44 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
             let standalone = line_before(text, at, usize::MAX).is_empty() && (after_e.is_empty() || after_e.starts_with([')', ']', ',', '(']) || starts_ascii_ci(after_e, &["and ", "with "]));
             if ((last_cap_end > 0 && at <= last_cap_end + if standalone { 4800 } else { 1200 }) || (last_cap_end == 0 && standalone)) && !body_started_fast(&text[if last_cap_end > 0 && last_cap_end <= at { last_cap_end } else { 0 }..at]) { front_limit = (end + 64).min(FRONT_EXTENDED); }
         }
-        if has_backsheet && at + BACKSHEET_TAIL >= text.len() && is_docket && (has_court_file_cue(line_before(text, at, usize::MAX)) || has_court_file_cue(prev_nonempty_line(text, at, usize::MAX))) { mark_caption(m); continue; }
+        if has_backsheet && at + BACKSHEET_TAIL >= text.len() && is_docket {
+            let (lb, pl) = (line_before(text, at, usize::MAX), prev_nonempty_line(text, at, usize::MAX));
+            if has_court_file_cue(span_s) || has_court_file_cue(lb) || has_court_file_cue(pl) { mark_caption(m); continue; }
+        }
         if !has_heading { continue; }
         let is_body = at >= front_limit;
         let repeated = !own_spans.is_empty() && own_spans.contains(&span_s);
-        let style_has_v = (!is_body || is_docket || (!own_dockets.is_empty() && is_own_dkt(m, c))) && c.style.is_some_and(|st| { let ss = st.slice(text); [" v ", " v. ", " vs ", " vs. ", " c. "].iter().any(|&v| ss.contains(v)) });
+        let style_has_v = (!is_body || is_docket || (!own_dockets.is_empty() && is_own_dkt(m, c))) && !(tpl_override_v && is_docket && !is_body)
+            && c.style.is_some_and(|st| { let ss = st.slice(text); [" v ", " v. ", " vs ", " vs. ", " c. "].iter().any(|&v| ss.contains(v)) });
         let bnd = if is_body { 80 } else { usize::MAX };
         let lead_early = line_before(text, at, if is_body { if is_docket { 160 } else { 80 } } else { usize::MAX });
         let prefix_line = if !lead_early.is_empty() { lead_early } else { prev_nonempty_line(text, at, bnd) };
         let prev_line = if c.full_span.start as usize == at { prefix_line } else { prev_nonempty_line(text, c.full_span.start as usize, bnd) };
-        let own_dkt_rep = is_body && !own_dockets.is_empty() && !style_has_v && is_own_dkt(m, c)
-            && (c.style.is_none() || lead_early.is_empty() || contains_ascii_ci(lead_early, b"(in ") || ends_ascii_ci(lead_early, &["(in"]))
+        let own_dkt_rep = !own_dockets.is_empty() && !style_has_v && is_own_dkt(m, c)
+            && (c.style.is_none() || lead_early.is_empty() || contains_ascii_ci(lead_early, b"(in ") || ends_ascii_ci(lead_early, &["(in"]) || !is_body)
             && { let mut hit = false; visit_docket_hashes_fast(span_s, |h| { hit = own_dockets.contains(&h); hit }); hit };
-        let has_cap_label = any3(lead_early, prefix_line, prev_line, is_own_label_fast) || (at < 6000 && starts_ascii_ci(span_s, &["file number", "lower court file number", "court file number"]));
-        let maybe_counsel = is_docket && !style_has_v && (at < 14_000 || has_in_clause(lead_early));
+        let has_cap_label = any3(lead_early, prefix_line, prev_line, is_own_label_fast) || (at < 6000 && starts_ascii_ci(span_s, &["file number", "lower court file number", "court file number", "court file nos"]));
+        let maybe_counsel = is_docket && !style_has_v && (at < 14_000 || at + BACKSHEET_TAIL >= text.len() || has_in_clause(lead_early));
         let body_ok = !is_body || repeated || own_dkt_rep || has_cap_label;
         if !body_ok && !maybe_counsel { continue; }
         let lead = if is_body && is_docket && lead_early.is_empty() { line_before(text, at, usize::MAX) } else { lead_early };
         let is_counsel = maybe_counsel && (contains_any_ascii_ci(lead, &[b"for the petitioner", b"for the respondent", b"for the appellant", b"for the applicant", b"for the plaintiff", b"for the defendant", b"advocate-on-record"]) || starts_ascii_ci(lead, &["for appellant", "for respondent", "for petitioner", "counsel for", "solicitor for", "attorney for"]) || has_in_clause(lead) || (lead.is_empty() && { let w = &text[end..window_end(text, end, 320)]; contains_any_ascii_ci(w, &[b"appellant", b"respondent", b"petitioner"]) && contains_any_ascii_ci(w, &[b"with", b"versus", b"\n:\n", b"solicitor for"]) }));
+        // Split Indian combined header line (`... arising out of LPA ... With Civil Appeal Nos. ...`) on `" With"` so right side stays own-appeal.
+        let eff_lead = if !is_body && is_docket {
+            if ends_ascii_ci(lead, &[" with"]) { "With" }
+            else { find_ascii_ci(lead, b" with ").map_or(lead, |p| lead[p + 1..].trim_start()) }
+        } else { lead };
+        let in_own_cap_dkt = !is_body && is_docket && any_caption_prefix(span_s, CL_SPAN);
+        let other_lead_hit = is_other_case_lead_opts(eff_lead, in_own_cap_dkt)
+            || (prev_line.as_ptr() != lead.as_ptr() && is_other_case_lead_opts(prev_line, in_own_cap_dkt))
+            || (prefix_line.as_ptr() != lead.as_ptr() && prefix_line.as_ptr() != prev_line.as_ptr() && is_other_case_lead_opts(prefix_line, in_own_cap_dkt));
         let wrapped_other = !is_body && !has_cap_label && !repeated && m.format != Some(Format::Docket) && {
             let floor = window_start(text, at, 320).max(last_cap_end.min(at));
             let win = &text[floor..at];
             let block = win.rfind("\n\n").map_or(win, |p| &win[p + 2..]);
             is_other_case_lead(block)
         };
-        if (!body_ok && !is_counsel) || (!is_counsel && !own_dkt_rep && (wrapped_other || any3(lead, prev_line, prefix_line, is_other_case_lead))) { continue; }
+        if (!body_ok && !is_counsel) || (!is_counsel && !own_dkt_rep && (wrapped_other || other_lead_hit)) { continue; }
         let (after, next_nws) = (text[end..window_end(text, end, 256)].split('\n').next().unwrap_or("").trim(), text[end..].trim_start());
         let cit_pfxs = ["citation:", "citation :", "official citation:", "official citation :"];
         let labelled = has_cap_label || (at < 2400 && m.format != Some(Format::Reporter) && (starts_ascii_ci(lead, &cit_pfxs) || starts_ascii_ci(prefix_line, &cit_pfxs))) || (single_line && at < 1024 && contains_ascii_ci(&text[window_start(text, at, 32)..at], b"neutral citation:"));
@@ -710,14 +817,15 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
         let is_title = at < 512 && ((single_line && (after.starts_with(") [") || matches!(m.format, Some(Format::Neutral | Format::Docket)))) || (after.is_empty() && hdr_follows) || (last_cap_end == 0 && (standalone || lead.is_empty()) && (at == 0 || after.is_empty() || after.starts_with(['[', '(', ':']) || after.starts_with("IN THE ") || after.starts_with("Coram:") || after.starts_with("Date of ") || starts_ascii_ci(after, &["record no."]) || looks_like_date_tail(after))));
         let is_par = last_cap_end > 0 && at >= last_cap_end && at - last_cap_end <= 28 && { let g = text[last_cap_end..at].trim(); matches!(g, "" | "," | ":" | "/" | "|") || (is_docket && (g == "&" || matches_ascii_ci(g, &["and", "with", "consolidated with"]))) };
         let is_front = is_counsel || (!(last_cap_end > 0 && at > last_cap_end && body_started_fast(&text[last_cap_end..at])) && at < front_limit && match m.format {
-            Some(Format::Docket) if !style_has_v || (at < 512 && (lead.is_empty() || lead == "(" || lead.ends_with(':'))) => front_docket_ok(text, end, span_s, lead, prev_line, after, at < FRONT),
+            Some(Format::Docket) if !style_has_v || (at < 512 && (lead.is_empty() || lead == "(" || lead.ends_with(':'))) => front_docket_ok(text, end, span_s, eff_lead, prev_line, after, at < FRONT),
             Some(Format::Neutral) => at < 1500 && (!has_own_neutral || repeated) && front_neutral_ok(lead, after),
             Some(Format::Database) => lead.trim_matches(['[', ' ']).is_empty() && (after.is_empty() || after == "]" || looks_like_date_tail(after.trim_start_matches([',', '.', ' ']).trim_end_matches([']', ' ']))),
-            Some(Format::Reporter) => at < 600 && ((at < 80 && lead.is_empty() && after.starts_with(':')) || (after.starts_with(':') && contains_ascii_ci(after, b"insc")) || (hdr_follows && contains_ascii_ci(opening, b"decision content"))),
+            Some(Format::Reporter) => (at < 1200 && ((hdr_follows || prev_line.eq_ignore_ascii_case("report")) && contains_ascii_ci(opening, b"decision content")))
+                || (at < 600 && ((at < 80 && lead.is_empty() && after.starts_with(':')) || (after.starts_with(':') && contains_ascii_ci(after, b"insc")) || starts_ascii_ci(lead, &["sheriffdom of "]) || contains_ascii_ci(lead, b"sheriffdom") || (lead.is_empty() && is_trailing_short_docket_fast(after)))),
             _ => false,
         });
         let is_affix = |s: &str| { let st = s.trim().trim_matches(['.', ',', '|', '-', '\u{2013}', '\u{2014}', ' ']); st.is_empty() || st.bytes().all(|b| b.is_ascii_digit()) || (st.starts_with('[') && st.ends_with(']') && looks_like_date_tail(&st[1..st.len() - 1])) || (st.len() <= 24 && (starts_ascii_ci(st, &["page ", "p. ", "pg "]) || ends_ascii_ci(st, &[" page"]) || (st.as_bytes()[0].is_ascii_digit() && contains_ascii_ci(st, b" of ")))) };
-        let rep_hdr = repeated && (lead.is_empty() || standalone || is_affix(lead) || lead.ends_with(['\u{2014}', '|']) || !lead.bytes().any(|b| b.is_ascii_lowercase())) && (is_affix(after) || is_trailing_short_docket_fast(after));
+        let rep_hdr = repeated && (lead.is_empty() || standalone || is_affix(lead) || lead.ends_with(['\u{2014}', '|']) || !lead.bytes().any(|b| b.is_ascii_lowercase())) && (is_affix(after) || is_trailing_short_docket_fast(after) || is_coram_tail(after));
         if labelled || is_title || is_par || is_front || rep_hdr || own_dkt_rep {
             mark_caption(m);
             if at < front_limit || is_counsel {
@@ -731,14 +839,22 @@ pub fn tag_captions_fast(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]
 }
 
 fn front_docket_ok(text: &str, end: usize, span_s: &str, lead: &str, prev_line: &str, after: &str, near_front: bool) -> bool {
-    let lt = lead.trim_start_matches(['(', '[', '-', '*', ' ']);
-    let label_starts = any_caption_prefix(span_s, CL_SPAN) || (starts_ascii_ci(span_s, &["case "]) && span_s.contains('/') && span_s.bytes().any(|b| b.is_ascii_digit())) || TERM_PREFIXES.iter().any(|&k| starts_ascii_ci(lt, &[k])) || any_caption_prefix(lt, CL_LEAD);
+    let mut ls = lead.trim_start();
+    if let Some(rest) = ls.strip_prefix('(') {
+        let d = digit_run(rest.as_bytes());
+        if d > 0 && d <= 2 && rest.as_bytes().get(d) == Some(&b')') { ls = rest[d + 1..].trim_start(); }
+    }
+    let lt = ls.trim_start_matches(['(', '[', '-', '*', ' ']);
+    let lead_trim = lt.trim_end_matches(['.', ':', ' ']);
+    let trailing_lbl = ends_ascii_ci(lead_trim, &["suit no", "case no", "file no", "appeal no", "petition no", "application no", "record no", "matter no", "docket no"]);
+    let label_starts = any_caption_prefix(span_s, CL_SPAN) || (starts_ascii_ci(span_s, &["case "]) && span_s.contains('/') && span_s.bytes().any(|b| b.is_ascii_digit())) || TERM_PREFIXES.iter().any(|&k| starts_ascii_ci(lt, &[k])) || any_caption_prefix(lt, CL_LEAD) || trailing_lbl;
     let subcont = ends_ascii_ci(lead, &["jurisdiction)", "high court division", "appellate division"]) || contains_any_ascii_ci(lead, &[b"justice ", b"coram", b"mahkamah"]) || (contains_ascii_ci(prev_line, b"parties") && starts_ascii_ci(lead, &["in case "]));
     let heading = contains_any_ascii_ci(lead, &[b"tribunal", b"court"]) && (starts_ascii_ci(lead, &["in the ", "before the "]) || !lead.bytes().any(|b| b.is_ascii_lowercase()) || ends_ascii_ci(lead.trim_end_matches([',', '-', '/', ' ']), &["tribunal", "court"]));
-    let explicit = lead.is_empty() || matches!(lead, "(" | "[" | "Cases") || lead.ends_with(':') || lead.ends_with("Division /") || lead.ends_with("Consolidated with") || label_starts || subcont || heading;
-    let party_follows = near_front && contains_any_ascii_ci(&text[end..window_end(text, end, 600)], &[b"between", b"antara", b"plaintiff", b"petitioner", b"\nvs", b"european court reports"]);
-    party_follows || (explicit && (label_starts || subcont || after.trim_matches(['.', ',', ';', ' ']).is_empty() || after.starts_with([')', ']', '(', '[', ',']) || after.as_bytes().first().is_some_and(u8::is_ascii_digit)
-        || starts_ascii_ci(after, &["and ", "with ", "between", "before", "in the matter", "appeal number", "date", "coram", "hearing", "decision", "parties", "citation", "catchwords"])))
+    let explicit = ls.is_empty() || matches!(ls, "(" | "[" | "Cases" | "Case" | "Case:") || ls.ends_with(':') || ls.ends_with("Division /") || ls.ends_with("Consolidated with") || label_starts || subcont || heading;
+    let party_follows = near_front && contains_any_ascii_ci(&text[end..window_end(text, end, 600)], &[b"between", b"antara", b"plaintiff", b"petitioner", b"\nvs", b"european court reports", b"united states court of appeals", b"united states district court", b"summary of the complaint"]);
+    party_follows || (explicit && (label_starts || subcont || after.trim_matches(['.', ',', ';', ' ']).is_empty() || after.starts_with([')', ']', '(', '[', ',', ';', '-', '\u{2013}', '\u{2014}']) || after.as_bytes().first().is_some_and(u8::is_ascii_digit)
+        || starts_ascii_ci(after, &["and ", "with ", "between", "before", "in the matter", "appeal number", "date", "coram", "hearing", "decision", "parties", "citation", "catchwords"])
+        || is_coram_tail(after)))
 }
 fn front_neutral_ok(lead: &str, after: &str) -> bool {
     let lead_prose = contains_any_ascii_ci(lead, &[b" held", b" citing", b" quoting", b" following", b" applied", b" distinguished", b" referred"]) || starts_ascii_ci(lead, &["in ", "see ", "under ", "by ", "for ", "on ", "at ", "as ", "to ", "from ", "with "]);
@@ -769,8 +885,8 @@ fn body_started_fast(gap: &str) -> bool {
         pos = next_pos;
         if t.is_empty() { prev_blank = true; continue; }
         let tm = t.trim_end_matches([' ', '\t', ':']);
-        if (starts_ascii_ci(t, &["appearance", "counsel", "judgment", "reasons for judgment", "reasons for decision", "introduction", "background", "cases cited", "legislation cited", "authorities cited", "catchwords"]) || matches_ascii_ci(tm, &["ruling", "order", "judgment", "decision", "summary", "headnote", "held"]))
-            && !(matches_ascii_ci(tm, &["judgment", "appearances", "appearance"]) && after.lines().map(str::trim).filter(|l| !l.is_empty()).take(6).any(|nt| contains_any_ascii_ci(nt, &[b"between", b"appellant", b"respondent", b"petitioner", b"ukeat/", b"case cct", b"matter no", b"case no", b"claim no", b"file no"]))) { return true; }
+        if (starts_ascii_ci(t, &["appearance", "counsel", "judgment", "reasons for judgment", "reasons for decision", "introduction", "background"]) || matches_ascii_ci(tm, &["ruling", "order", "judgment", "decision"]))
+            && !(matches_ascii_ci(tm, &["judgment", "appearances", "appearance", "grounds of decision"]) && after.lines().map(str::trim).filter(|l| !l.is_empty()).take(10).any(|nt| contains_any_ascii_ci(nt, &[b"between", b"appellant", b"respondent", b"petitioner", b"applicant", b"ukeat/", b"case cct", b"matter no", b"case no", b"claim no", b"file no", b"neutral citation", b"the court:", b"sgca", b"sghc"]))) { return true; }
         if (t.starts_with("1.") && (t[2..].trim_start().as_bytes().first().is_some_and(u8::is_ascii_uppercase) || (prev_blank && t[2..].trim().is_empty())) && !after.lines().take(9).any(|nl| nl.trim().starts_with("2.") || contains_any_ascii_ci(nl, &[b"respondent", b"appellant", b"petitioner"])))
             || (t.starts_with("[1]") && t[3..].trim_start().as_bytes().first().is_some_and(u8::is_ascii_uppercase)) { return true; }
         prev_blank = false;
@@ -778,31 +894,76 @@ fn body_started_fast(gap: &str) -> bool {
     false
 }
 const MASTHEAD_CUES: &[&[u8]] = &[
-    b"issn", b"how to cite", b"cite this article", b"suggested citation", b"this article is brought to you", b"published online", b"cite as:", b"cite as ",
+    b"issn", b"issn :", b"how to cite", b"cite this article", b"suggested citation", b"this article is brought to you", b"published online", b"cite as:", b"cite as ",
     b"recommended citation", b"provided by:", b"citation:", "r\u{00e9}f\u{00e9}rence :".as_bytes(), b"copyright", b"\xc2\xa9", b"open access", b"creative commons", b"journal homepage",
+    b"journal website", b"chicago citation", b"harvard citation", b"apa citation", b"type of publication", b"link to publisher",
+    b"table of contents", b"policy research series", b"urn:nbn:", b"article doi:", b"research article", b"special issue", b"disponible", b"submitted:",
 ];
-fn is_scholarly_masthead_opening(opening: &str) -> bool { contains_any_ascii_ci(opening, &MASTHEAD_CUES[..6]) || contains_any_ascii_ci(opening, &[b"doi:", b"keywords:"]) || opening.lines().take(40).any(|l| l.trim().trim_end_matches(':').eq_ignore_ascii_case("abstract")) }
-fn suppress_scholarly_masthead_cites(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta]) {
+fn is_scholarly_masthead_opening(opening: &str) -> bool {
+    if contains_any_ascii_ci(opening, &MASTHEAD_CUES[..6]) || contains_any_ascii_ci(opening, &[b"doi:", b"keywords:", b"urn:nbn:", b"orcid"]) { return true; }
+    let (mut toc_lines, mut has_byline) = (0usize, false);
+    for (idx, l) in opening.lines().map(str::trim).filter(|l| !l.is_empty()).take(35).enumerate() {
+        let lt = l.trim_end_matches([':', '.']);
+        if lt.eq_ignore_ascii_case("abstract") || starts_ascii_ci(l, &["abstract.", "abstract:"]) { return true; }
+        if is_toc_dot_leader_line(l) { toc_lines += 1; }
+        if idx < 12 && starts_ascii_ci(l, &["by "]) && l.len() <= 80 && l.as_bytes().get(3).is_some_and(u8::is_ascii_uppercase) && !contains_any_ascii_ci(l, &[b"court", b"judge", b"justice"]) { has_byline = true; }
+    }
+    (toc_lines >= 2 || has_byline) && !has_court_heading_fast(opening, false)
+}
+fn suppress_scholarly_masthead_cites(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta], has_scholarly: bool) {
     let mut masthead_spans: Vec<&str> = Vec::new();
+    let opening = char_prefix(text, 4000);
+    let refs_pos = find_ascii_ci(opening, b"\nreferences\n").or_else(|| find_ascii_ci(opening, b"\nbibliography\n"));
+    let allow_masthead = has_scholarly || contains_any_ascii_ci(opening, &[b"consultation paper", b"issues paper", b"provided by:", b"cite as ", b"chicago citation", b"harvard citation", b"apa citation", b"journal website", b"type of publication", b"urn:nbn:"]);
     for (c, m) in cites.iter().zip(meta.iter_mut()) {
         if m.dropped || m.note_idx.is_some() || !matches!(c.diagnostic_reason, "journal_grammar" | "colon_journal_grammar" | "article_grammar" | "online_grammar" | "book_grammar" | "report_grammar") { continue; }
         let (at, end, sp) = (c.span.start as usize, c.span.end as usize, c.span.slice(text));
-        if at < 2200 {
-            let win = &text[window_start(text, at, 140)..window_end(text, end, 180)];
-            if contains_any_ascii_ci(win, MASTHEAD_CUES) || (at < 160 && contains_any_ascii_ci(win, &[b"abstract", b"keywords", b"doi", b"consultation paper", b"issues paper"])) { mark_caption(m); if !masthead_spans.contains(&sp) { masthead_spans.push(sp); } }
+        let ls = memchr::memrchr(b'\n', &text.as_bytes()[..at]).map_or(0, |nl| nl + 1);
+        let le = memchr::memchr(b'\n', &text.as_bytes()[end..]).map_or(text.len(), |nl| end + nl);
+        let cur_line = text[ls..le].trim();
+        let line_pre = text[ls..at].trim();
+        // Report / institutional contact URL lines anywhere outside notes
+        if c.diagnostic_reason == "online_grammar" && contains_any_ascii_ci(cur_line, &[b"website www.", b"internet home page address:", b"journal website:"]) {
+            mark_caption(m); if !masthead_spans.contains(&sp) { masthead_spans.push(sp); } continue;
+        }
+        // Explicit same-line self-cite anywhere in document (`Cite as 65 ATENEO L.J. 953 (2021).`, `URN:NBN:...`)
+        let explicit_self_line = ends_ascii_ci(line_pre, &["cite as", "cite as:", "how to cite:", "suggested citation:", "recommended citation:"])
+            || (contains_ascii_ci(cur_line, b"urn:nbn:") && !starts_ascii_ci(line_pre, &["see ", "cf."]));
+        if explicit_self_line && refs_pos.is_none_or(|rp| at < rp) {
+            mark_caption(m); if !masthead_spans.contains(&sp) { masthead_spans.push(sp); } continue;
+        }
+        if !allow_masthead { continue; }
+        if at < 4000 && refs_pos.is_none_or(|rp| at < rp) {
+            // Line-scoped + adjacent header lines (avoids swallowing external cites inside nearby prose/references)
+            let prev_s = if ls > 1 { memchr::memrchr(b'\n', &text.as_bytes()[..ls - 1]).map_or(0, |nl| nl + 1) } else { 0 };
+            let next_e = if le + 1 < text.len() { memchr::memchr(b'\n', &text.as_bytes()[le + 1..]).map_or(text.len(), |nl| le + 1 + nl) } else { le };
+            let adj = &text[prev_s.max(window_start(text, at, 140))..next_e.min(window_end(text, end, 180))];
+            let is_top_banner = at < 300 && matches!(c.diagnostic_reason, "article_grammar" | "journal_grammar" | "colon_journal_grammar") && !starts_ascii_ci(line_pre, &["see ", "cf.", "in "]) && contains_any_ascii_ci(cur_line, &[b"vol", b"issue", b"no.", b"journal", b"review", b"series", b"pp."]);
+            let has_doi_masthead = has_scholarly && !starts_ascii_ci(line_pre, &["see ", "cf."]) && contains_any_ascii_ci(cur_line, &[b"doi.org/", b"doi:"]);
+            if contains_any_ascii_ci(adj, MASTHEAD_CUES) || has_doi_masthead || is_top_banner || (at < 160 && contains_any_ascii_ci(adj, &[b"abstract", b"keywords", b"doi", b"consultation paper", b"issues paper"])) {
+                mark_caption(m); if !masthead_spans.contains(&sp) { masthead_spans.push(sp); }
+            }
         } else if masthead_spans.contains(&sp) { mark_caption(m); }
     }
+}
+
+#[inline] fn is_toc_dot_leader_line(line: &str) -> bool {
+    let t = line.trim_end();
+    if t.len() < 12 || !(t.contains("...") || t.contains('\u{2026}')) { return false; }
+    let last = t.split_whitespace().next_back().unwrap_or("");
+    !last.is_empty() && last.len() <= 5 && (last.bytes().all(|b| b.is_ascii_digit()) || last.bytes().all(|b| matches!(b | 0x20, b'i' | b'v' | b'x' | b'l')))
 }
 fn visit_docket_hashes_fast(s: &str, mut f: impl FnMut(u64) -> bool) {
     let (mut clean, mut clen, mut digits, mut prev_ws) = ([0u8; 128], 0usize, 0usize, true);
     for ch in s.chars().filter(|&c| c != '.') {
+        let ch = if matches!(ch, '\u{2010}'..='\u{2015}') { '-' } else { ch };
         let c = ch.to_ascii_lowercase();
         if c.is_ascii_alphanumeric() || c == '-' { digits += usize::from(c.is_ascii_digit()); if clen < clean.len() { clean[clen] = c as u8; clen += 1; } prev_ws = false; }
         else if !prev_ws { if clen < clean.len() { clean[clen] = b' '; clen += 1; } prev_ws = true; }
     }
     let Some(clean_s) = (digits >= 2).then(|| std::str::from_utf8(&clean[..clen]).ok()).flatten() else { return };
     let (mut toks, mut ntoks) = ([""; 24], 0usize);
-    for w in clean_s.split_whitespace().filter(|w| !matches!(*w, "no" | "nos" | "of" | "the")) { if ntoks < toks.len() { toks[ntoks] = w; ntoks += 1; } }
+    for w in clean_s.split_whitespace().filter(|w| !matches!(*w, "no" | "nos" | "of" | "the" | "matter" | "case" | "file" | "suit" | "docket" | "record")) { if ntoks < toks.len() { toks[ntoks] = w; ntoks += 1; } }
     if ntoks == 0 { return; }
     let (pfx_toks, num_toks) = toks[..ntoks].split_at(toks[..ntoks].iter().position(|t| t.bytes().any(|b| b.is_ascii_digit())).unwrap_or(ntoks));
     fn strip_z(t: &str) -> &str { let z = t.trim_start_matches('0'); if z.is_empty() { "0" } else { z } }
@@ -844,15 +1005,15 @@ pub fn infer_document_header_year_fast(text: &str) -> Option<i32> {
     }
     None
 }
-fn has_court_heading_fast(opening: &str) -> bool {
+fn has_court_heading_fast(opening: &str, allow_trailing_dot: bool) -> bool {
     const SHORT_PFXS: &[&str] = &["in the ", "before the ", "the supreme court", "supreme court", "court of appeal", "court of session", "high court", "federal court", "district court", "superior court", "constitutional court", "mahkamah", "sheriffdom of", "industrial relations commission", "the high court", "court supreme court", "case type"];
     const SHORT_SUFS: &[&str] = &["court", "tribunal", "division", "registry", "commission", "authority", "review officer", "respondent", "appellant", "applicant", "plaintiff", "defendant"];
     const SHORT_CONTAINS: &[&[u8]] = &[b"federal court of", b"supreme court of", b"high court of", b"court of appeal", b"court of session", b"district registry", b"general division", b"appellate division", b"high court division", b"high court judicial review", b"vice-president"];
-    const HEADING_PFXS: &[&str] = &["case name:", "docket:", "dockets:", "file number:", "citation:", "official citation:", "between:", "coram:", "parties:", "judgment no.", "judgment no.:", "judgment of the ", "counsel for", "matter no", "opinion of advocate general", "opinion of mr advocate general", "opinion of ms advocate general", "in the matter between", "reference no:", "decision content", "decision on the communication", "decision on the complaint", "summary of the communication", "summary of the complaint", "(criminal appeal no", "(civil appeal no", "first section", "second section", "third section", "fourth section", "fifth section", "grand chamber", "en banc", "first division", "second division", "third division", "semakan kehakiman", "guaman ", "dalam mahkamah", "antara"];
+    const HEADING_PFXS: &[&str] = &["case name:", "case number:", "case number", "docket:", "dockets:", "docket number:", "file number:", "citation:", "official citation:", "neutral citation no", "between:", "coram:", "parties:", "judgment no.", "judgment no.:", "judgment no:", "judgment of the ", "decision of the ", "counsel for", "matter no", "opinion of advocate general", "opinion of mr advocate general", "opinion of ms advocate general", "in the matter between", "reference no:", "decision content", "decision on the communication", "decision on the complaint", "summary of the communication", "summary of the complaint", "(criminal appeal no", "(civil appeal no", "first section", "second section", "third section", "fourth section", "fifth section", "grand chamber", "en banc", "first division", "second division", "third division", "semakan kehakiman", "guaman ", "dalam mahkamah", "antara", "sheriffdom of ", "high court of justiciary"];
     const TOA_PFXS: &[&str] = &["table of authorities", "list of authorities", "index of authorities"];
-    if is_scholarly_masthead_opening(opening) || starts_ascii_ci(opening.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or(""), TOA_PFXS) { return false; }
+    if starts_ascii_ci(opening.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or(""), TOA_PFXS) { return false; }
     opening.lines().take(40).map(str::trim).any(|t| !t.is_empty() && t.len() <= 130 && !starts_ascii_ci(t, &["tab ", TOA_PFXS[0], TOA_PFXS[1]])
-        && ((t.len() <= 105 && !t.ends_with('.') && (starts_ascii_ci(t, SHORT_PFXS) || ends_ascii_ci(t, SHORT_SUFS) || contains_any_ascii_ci(t, SHORT_CONTAINS)))
+        && ((t.len() <= 105 && (allow_trailing_dot || !t.ends_with('.')) && (starts_ascii_ci(t, SHORT_PFXS) || ends_ascii_ci(t.trim_end_matches('.'), SHORT_SUFS) || contains_any_ascii_ci(t, SHORT_CONTAINS)))
             || contains_any_ascii_ci(t, &[b"neutral citation", b"mr. justice", b"mrs. justice", b"ms. justice", b"european court reports"]) || (contains_ascii_ci(t, b"court file") && (t.contains(':') || !t.ends_with('.')))
             || (t.eq_ignore_ascii_case("parties") && contains_ascii_ci(opening, b"parties\nin case ")) || starts_ascii_ci(t, HEADING_PFXS)
             || matches_ascii_ci(t, &["between", "case of", "appellant", "respondent", "defendant", "plaintiff", "petitioner", "applicant", "en banc"])))
@@ -861,10 +1022,18 @@ fn has_court_heading_fast(opening: &str) -> bool {
     let t = s.trim().trim_end_matches([':', '-', ' ']);
     if !(3..=64).contains(&t.len()) { return false; }
     if t.len() >= 16 && contains_any_ascii_ci(t, &[b"neutral citation", b"district registry"]) { return true; }
-    let td = t.strip_suffix('.');
-    CAPTION_LABELS.iter().any(|&(lbl, f)| f & CL_OWN != 0 && (t.eq_ignore_ascii_case(lbl) || (f & CL_OWN_DOT != 0 && td.is_some_and(|x| x.eq_ignore_ascii_case(lbl)))))
+    let td = t.trim_end_matches(['.', ' ']);
+    let exact = |x: &str, xd: &str| CAPTION_LABELS.iter().any(|&(lbl, f)| f & CL_OWN != 0 && (x.eq_ignore_ascii_case(lbl) || (f & CL_OWN_DOT != 0 && xd.eq_ignore_ascii_case(lbl))));
+    if exact(t, td) { return true; }
+    if let Some((_, tail)) = t.rsplit_once(':') {
+        let tt = tail.trim();
+        let ttd = tt.trim_end_matches(['.', ' ']);
+        if (3..=36).contains(&tt.len()) && exact(tt, ttd) { return true; }
+    }
+    false
 }
-#[inline] fn is_other_case_lead(s: &str) -> bool {
+#[inline] fn is_other_case_lead(s: &str) -> bool { is_other_case_lead_opts(s, false) }
+#[inline] fn is_other_case_lead_opts(s: &str, skip_num_lead: bool) -> bool {
     const CUES: &[&[u8]] = &[
         b"see ", b"see:", b"appeal from", b"appealed from", b"on appeal", b"en appel", b"supplementary reasons", b"corrigendum to", b"addendum to",
         b"cases cited", b"arising out of", b"arising from", b"impugned",
@@ -872,8 +1041,11 @@ fn has_court_heading_fast(opening: &str) -> bool {
         b"board of appeal", b"passed by", b"related case", b"related decision", b"appealed decision",
     ];
     let (t, b) = (s.trim_start(), s.trim_start().as_bytes());
-    let num_lead = b.first().is_some_and(u8::is_ascii_digit) && { let d = digit_run(&b[..b.len().min(3)]); b.get(d) == Some(&b'.') && b.get(d + 1).is_some_and(u8::is_ascii_whitespace) && t[d + 1..].trim_start().as_bytes().first().is_some_and(u8::is_ascii_uppercase) };
-    let br_lead = b.first() == Some(&b'[') && { let d = digit_run(&b[1..b.len().min(5)]); d > 0 && b.get(1 + d) == Some(&b']') && b.get(2 + d).is_some_and(u8::is_ascii_whitespace) };
+    let num_lead = !skip_num_lead && b.first().is_some_and(u8::is_ascii_digit) && { let d = digit_run(&b[..b.len().min(3)]); b.get(d) == Some(&b'.') && b.get(d + 1).is_some_and(u8::is_ascii_whitespace) && t[d + 1..].trim_start().as_bytes().first().is_some_and(u8::is_ascii_uppercase) };
+    let br_lead = b.first() == Some(&b'[') && {
+        let d = digit_run(&b[1..b.len().min(5)]);
+        d > 0 && !(d == 4 && is_year_bytes(&b[1..5])) && b.get(1 + d) == Some(&b']') && b.get(2 + d).is_some_and(u8::is_ascii_whitespace)
+    };
     num_lead || br_lead || contains_any_ascii_ci(s, CUES)
 }
 #[inline] fn line_idx_of(ls: &[u32], cur: &mut usize, byte_off: usize) -> usize {
@@ -963,6 +1135,6 @@ pub(crate) fn authority_list_ranges_for_dtos(text: &str, citations: &[crate::Cit
     let mut sorted_notes: Vec<NoteRange> = Vec::new();
     let notes_ref = if notes.windows(2).all(|w| w[0].start <= w[1].start) { notes } else { sorted_notes.extend_from_slice(notes); sorted_notes.sort_unstable_by_key(|n| n.start); &sorted_notes };
     let mut sorted_cites: Vec<&crate::Citation> = citations.iter().collect();
-    sorted_cites.sort_unstable_by_key(|c| c.span.start);
-    find_authority_list_ranges(text, &ls, notes_ref, &sorted_cites, |_, c| (c.span.start, c.full_span.start, c.full_span.end, c.form == Form::Full && note_index_at(notes_ref, c.span.start).is_none()))
+    sorted_cites.sort_unstable_by_key(|c| c.core().start);
+    find_authority_list_ranges(text, &ls, notes_ref, &sorted_cites, |_, c| (c.core().start, c.extent.start, c.extent.end, c.form == Form::Full && note_index_at(notes_ref, c.core().start).is_none()))
 }

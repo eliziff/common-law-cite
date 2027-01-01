@@ -42,7 +42,7 @@ fn year_range(c: &Citation) -> Option<(i32, i32)> {
         }
         (lo <= hi).then_some((lo, hi))
     };
-    let t = c.span.text.trim_start();
+    let t = c.core().text.trim_start();
     t.strip_prefix('[').and_then(|s| s.find(']')).filter(|&p| p <= 16).and_then(|p| parse(&t[1..1 + p]))
         .or_else(|| c.fields.year.as_deref().and_then(parse)).or_else(|| c.fields.year_number.map(|y| (y, y)))
 }
@@ -62,7 +62,7 @@ fn paren_court(mut rest: &str) -> Option<&str> {
     None
 }
 fn span_court(c: &Citation) -> Option<&str> {
-    paren_court(&c.span.text).or_else(|| paren_court(&c.full_span.text))
+    paren_court(&c.core().text).or_else(|| paren_court(&c.extent.text))
         .or_else(|| c.fields.court_text.as_deref().map(str::trim).filter(|t| is_court_tag(t, false)))
         .or_else(|| c.court.as_ref().map(|ct| ct.id.as_str()))
 }
@@ -121,8 +121,8 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
             && is_omitted_vol1(left.fields.volume.as_deref(), right.fields.volume.as_deref());
         let in_span = |a: (i32, i32), b: (i32, i32)| a.1 > a.0 && b.0 == b.1 && (a.0..=a.1).contains(&b.0);
         let rep_vol = yr_l.zip(yr_r).is_some_and(|(l, r)| in_span(l, r) || in_span(r, l));
-        let has_pt = |c: &Citation| text::contains_ascii_ci(&c.span.text, b"(pt") || text::contains_ascii_ci(&c.span.text, b"(part");
-        let same_seq = left.fields.volume.is_some() && left.fields.volume == right.fields.volume && left.fields.page.is_some() && left.fields.page == right.fields.page && !left.span.text.starts_with('[') && !right.span.text.starts_with('[') && !has_pt(left) && !has_pt(right);
+        let has_pt = |c: &Citation| text::contains_ascii_ci(&c.core().text, b"(pt") || text::contains_ascii_ci(&c.core().text, b"(part");
+        let same_seq = left.fields.volume.is_some() && left.fields.volume == right.fields.volume && left.fields.page.is_some() && left.fields.page == right.fields.page && !left.core().text.starts_with('[') && !right.core().text.starts_with('[') && !has_pt(left) && !has_pt(right);
         if !rep_vol && ((!omitted_v1 && left.fields.volume != right.fields.volume) || left.fields.page != right.fields.page
             || (left.fields.reporter_id.is_some() && right.fields.reporter_id.is_some() && left.fields.reporter_id != right.fields.reporter_id)
             || (!omitted_v1 && !same_seq && matches!((kl, kr), (Some(l), Some(r)) if l != r))) { return true; }
@@ -130,7 +130,7 @@ pub fn distinct(left: &Citation, right: &Citation) -> bool {
     let diff_rep = left.format != right.format || rl != rr;
     let (Some(((l0, l1), (r0, r1))), Some(dist)) = (yr_l.zip(yr_r), ydist) else { return false };
     if dist <= if diff_rep { 3 } else { 2 } { return false; }
-    if (left.style.is_some() || left.parallel_group.is_some()) && right.style.is_none() && diff_rep {
+    if (left.name.is_some() || left.parallel_group.is_some()) && right.name.is_none() && diff_rep {
         let rep_ok = |id: Option<&str>, end: i32, start: i32| id.and_then(|s| reg.reporter(s)).is_some_and(registry::Reporter::reprint) && (end < 1875 || (start >= end && start - end <= 60));
         if rep_ok(right.fields.reporter_id.as_deref(), l1, r0) || rep_ok(left.fields.reporter_id.as_deref(), r1, l0) { return false; }
         if l0 == l1 && r0 == r1 && (1000..=9999).contains(&l0) && (1000..=9999).contains(&r0) {

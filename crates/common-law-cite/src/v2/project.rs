@@ -81,8 +81,18 @@ pub fn project_one_citation(text: &str, parsed: &ParseOutput, index: usize, c: &
         });
         Pinpoint { kind: p.kind, span: to_span(text, p.span), first, last }
     }).collect();
-    if let Some(pc_sp) = c.pin_cite_span.or_else(|| Some(ByteSpan::new(pinpoints.first()?.span.start, pinpoints.last()?.span.end))) {
-        fields.pin_cite = Some(to_span(text, pc_sp));
+    let is_bare_pin = matches!(c.kind, CiteKind::Ref(RefCite::BareProvision | RefCite::BareLocator))
+        || (matches!(c.kind, CiteKind::Ref(RefCite::Ibid))
+            && pinpoints.first().is_some_and(|p| (c.span.start as usize) <= p.span.start && p.span.end <= (c.span.end as usize)));
+    let pin_bs = c.pin_cite_span.or_else(|| {
+        if is_bare_pin {
+            Some(c.span)
+        } else {
+            Some(ByteSpan::new(pinpoints.first()?.span.start, pinpoints.last()?.span.end))
+        }
+    });
+    let pin = pin_bs.map(|sp| to_span(text, sp));
+    if pin.is_some() && !pinpoints.is_empty() {
         fields.pin_cite_kind = pinpoints.first().map(|p| p.kind);
         reasons.push("pinpoint_grammar".to_owned());
     }
@@ -93,10 +103,11 @@ pub fn project_one_citation(text: &str, parsed: &ParseOutput, index: usize, c: &
         fill_paren_date(&mut fields, &parentheticals, c.kind.authority().is_legislation());
     }
     let explicit_short_name = opt_str(text, c.explicit_short);
-    if let Some(es) = c.explicit_short {
-        fields.explicit_short_span = Some(to_span(text, enclosing_short_def_span(text, c.full_span, es)));
+    let short_def_bs = c.explicit_short.map(|es| {
         reasons.push("short_form_suffix".to_owned());
-    }
+        enclosing_short_def_span(text, c.full_span, es)
+    });
+    let short_def = short_def_bs.map(|sp| to_span(text, sp));
     if fields.url.is_none() { fields.url = opt_str(text, c.url_span); }
     if fields.instrument_title.is_none() {
         let sp = c.span.slice(text);
@@ -106,16 +117,25 @@ pub fn project_one_citation(text: &str, parsed: &ParseOutput, index: usize, c: &
             _ => None,
         };
     }
-    let style = c.style.map(|sp| to_span(text, sp)).or_else(|| match c.kind {
-        CiteKind::Leg(LegCite::Titled { .. }) => !(c.diagnostic_reason == "court_rules_grammar" && c.pins_len > 0 && c.span != c.full_span),
-        CiteKind::Leg(LegCite::Constitution { .. }) => !crate::text::starts_ascii_ci(c.span.slice(text), &["part i of", "part 1 of"]),
-        CiteKind::Leg(LegCite::Treaty { series: Some(_), volume: None, number: None, .. }) => true,
-        _ => false,
-    }.then(|| to_span(text, c.span)));
+    let is_name_only = !is_bare_pin && (form == Form::Reference
+        || (c.kind.authority().is_legislation() && form == Form::Full && format.is_none()));
+    let name_bs = if is_bare_pin { None } else { c.style.or_else(|| is_name_only.then_some(c.span)) };
+    let has_separate_cite = !is_bare_pin
+        && !(form == Form::Unknown && fields.section.is_some())
+        && (!is_name_only || name_bs.is_some_and(|nb| nb != c.span && nb.end <= c.span.start));
+    let cite_bs = has_separate_cite.then_some(c.span);
+    let mut extent_bs = c.full_span;
+    for sp in [name_bs, cite_bs, pin_bs, short_def_bs].into_iter().flatten() { extent_bs = extent_bs.union(sp); }
+    for pp in &pinpoints { extent_bs = extent_bs.union(ByteSpan::new(pp.span.start, pp.span.end)); }
     Citation {
-        index, form, authority: c.kind.authority(), format, span: to_span(text, c.span),
+        index, form, authority: c.kind.authority(), format,
+        extent: to_span(text, extent_bs),
         signal: c.signal.map(|sp| Span { start: sp.start as usize, end: sp.end as usize, text: canonical_signal_text(sp.slice(text)) }),
-        full_span: to_span(text, c.full_span), style, fields, pinpoints, parentheticals,
+        name: name_bs.map(|sp| to_span(text, sp)),
+        cite: cite_bs.map(|sp| to_span(text, sp)),
+        pin,
+        short_def,
+        fields, pinpoints, parentheticals,
         explicit_short_name, reasons, ..Citation::default()
     }
 }
@@ -174,9 +194,11 @@ fn project_leg(text: &str, parsed: &ParseOutput, c: &ParsedCite, lc: LegCite, fi
         LegCite::Constitution { year } => {
             fields.year = opt_str(text, year);
             let (sp, ps) = (c.full_span.slice(text), c.pins_start as usize);
-            let is_ca_1982 = crate::text::contains_any_ascii_ci(sp, &[b"constitution act, 1982", b"constitution act 1982", b"canada act 1982", b"charter"]);
+            let is_ca_1982 = crate::text::contains_any_ascii_ci(sp, &[b"constitution act, 1982", b"constitution act 1982", b"charter"])
+                || (crate::text::contains_ascii_ci(sp, b"canada act 1982") && crate::text::contains_any_ascii_ci(sp, &[b"schedule b", b"part i", b"part 1"]));
             let pin_in_charter = is_ca_1982 && parsed.pins[ps..ps + c.pins_len as usize].iter()
-                .any(|p| crate::v2::link::norm::NormalizedPin::leading_u32(p.first.slice(text)).is_some_and(|n| (1..=34).contains(&n)));
+                .any(|p| matches!(p.kind, crate::model::PinpointKind::Section | crate::model::PinpointKind::Subsection)
+                    && crate::v2::link::norm::NormalizedPin::leading_u32(p.first.slice(text)).is_some_and(|n| (1..=34).contains(&n)));
             if crate::text::contains_any_ascii_ci(sp, &[b"part i of the constitution act", b"part 1 of the constitution act"])
                 || c.explicit_short.is_some_and(|es| es.slice(text).eq_ignore_ascii_case("charter")) || pin_in_charter
             { fields.instrument_title = Some("Canadian Charter of Rights and Freedoms".to_owned()); }

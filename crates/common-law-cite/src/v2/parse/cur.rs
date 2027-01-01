@@ -23,6 +23,9 @@ pub(crate) const MONARCH_ABBREVS: &[&str] = &[
     "charles", "will", "wm", "william", "vict", "vic", "victoria", "ann", "anne", "mar", "mary", "phil", "philip", "rich", "richard",
 ];
 
+#[inline(always)] pub(crate) fn is_english_aux(w: &str) -> bool {
+    crate::text::matches_ascii_ci(w, &["did", "does", "do", "is", "are", "was", "were", "has", "have", "had", "will", "would", "can", "could", "cannot", "should", "shall", "may", "might", "must", "be", "been", "being"])
+}
 #[inline(always)] pub(crate) fn is_tight(scan: &DocScan<'_>, i: usize, k: TokKind) -> bool {
     scan.tokens.get(i).is_some_and(|t| t.kind == k && !t.has(tok_flags::SPACE_BEFORE))
 }

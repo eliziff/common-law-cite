@@ -15,14 +15,17 @@ use crate::v2::lex::{tok_flags as F, DocScan, TokKind as K};
 use crate::v2::vocab::{fold_hash, fold_hash_word_ascii, vocab, Vocab};
 use crate::Options;
 
-/// Single-source 4-digit ASCII year parser shared by `legislation` and `secondary`.
+/// Single-source 4-digit ASCII year parser shared by `legislation`, `case`, and `secondary`.
 #[inline]
-pub(crate) fn parse_year_i32(s: &str) -> Option<i32> {
+pub(crate) fn parse_year_range_i32(s: &str, lo: i32, hi: i32) -> Option<i32> {
     let b = s.as_bytes();
     if b.len() != 4 || !b.iter().all(u8::is_ascii_digit) { return None; }
     let y = (b[0] - b'0') as i32 * 1000 + (b[1] - b'0') as i32 * 100 + (b[2] - b'0') as i32 * 10 + (b[3] - b'0') as i32;
-    (1600..=2099).contains(&y).then_some(y)
+    (lo..=hi).contains(&y).then_some(y)
 }
+
+#[inline]
+pub(crate) fn parse_year_i32(s: &str) -> Option<i32> { parse_year_range_i32(s, 1600, 2099) }
 
 /// Compact 32-bit jurisdiction bitmask computed once per document from [`Options::jurisdictions`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

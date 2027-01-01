@@ -50,7 +50,8 @@ pub fn caselaw(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full || citation.format != Some(Format::Neutral) { return None; }
     let reg = registry::registry();
     let court = reg.court(&citation.court.as_ref()?.id)?;
-    let div = citation.parentheticals.iter().find(|i| (citation.span.end..=citation.span.end + 2).contains(&i.span.start)
+    let core_end = citation.core().end;
+    let div = citation.parentheticals.iter().find(|i| (core_end..=core_end + 2).contains(&i.span.start)
         && !i.content.is_empty() && i.content.chars().all(char::is_alphabetic));
     let row = div.and_then(|d| {
         let written = format!("{} ({})", court.neutral().first()?, d.content);
@@ -151,7 +152,7 @@ pub fn pinpoint_links(pinpoints: &[crate::model::Pinpoint], page_url: &str) -> V
     static NUMBER: LazyLock<Regex> = LazyLock::new(|| legal_grammar::compile_rust_table_entry("url.pinpoint-number").unwrap());
     let mut links = Vec::new();
     for (pinpoint, pp) in pinpoints.iter().enumerate() {
-        let kind = match pp.kind { K::Paragraph => "paragraph", K::Page => "page", K::Section | K::Subsection | K::Rule | K::Article | K::Clause => "section", _ => continue };
+        let kind = match pp.kind { K::Paragraph => "paragraph", K::Page => "page", K::Article => "article", K::Rule => "rule", K::Section | K::Subsection | K::Clause => "section", _ => continue };
         let w = pp.span.text.as_str();
         let nums: Vec<_> = NUMBER.find_iter(w).collect();
         let plain = |m: &regex::Match| m.as_str().replace(char::is_whitespace, "");
@@ -235,7 +236,7 @@ fn publisher_page(citation: &Citation, language: Language, decision: bool) -> Op
 }
 fn eu_eli(citation: &Citation) -> Option<String> {
     if !is_full_unambig(citation) { return None; }
-    let src = if citation.full_span.text.is_empty() { citation.span.text.trim() } else { citation.full_span.text.trim() };
+    let src = if citation.extent.text.is_empty() { citation.core().text.trim() } else { citation.extent.text.trim() };
     let caps = crate::text::re_static!(
         r"(?i)\b(?:(?:Council|Commission|Delegated|Implementing)\s+){0,2}(Regulation|Directive|Decision)\s*(?:\(\s*(EU|EC|EEC|Euratom)\s*\))?\s*((?:No\.?|Number)\s*)?(\d{1,4})/(\d{1,4})(?:/(EU|EC|EEC|CFSP))?\b"
     ).captures(src)?;
@@ -260,7 +261,7 @@ fn nz_legislation(citation: &Citation) -> Option<String> {
     fn split_slash(s: &str) -> Option<(&str, &str)> {
         s.split_once('/').filter(|&(y, n)| y.len() == 4 && crate::text::is_ascii_digits(y) && (1..=4).contains(&n.len()) && crate::text::is_ascii_digits(n))
     }
-    let span = citation.span.text.trim();
+    let span = citation.core().text.trim();
     if let Some((y, n)) = ws_after(span, b"li").and_then(split_slash) { return nz_url("regulation", y, n, 2014); }
     if let Some((y, n)) = ws_after(span, b"sl").and_then(split_slash) { return nz_url("regulation", y, n, 2021); }
     if citation.jurisdiction.as_deref() != Some("nz") { return None; }
@@ -296,7 +297,7 @@ fn irish_statute_book(citation: &Citation) -> Option<String> {
             .or_else(|| ws_after(tail.starts_with(char::is_whitespace).then(|| tail.trim_start())?, b"of"))?;
         (yr.len() == 4 && crate::text::is_ascii_digits(yr)).then_some((num, yr))
     }
-    let span = citation.span.text.trim();
+    let span = citation.core().text.trim();
     let ((num_s, yr_s), (kind, stage)) = if let Some(r) = ws_after(span, b"si") { (parse_no_of(r, true)?, ("si", "made")) }
     else if citation.jurisdiction.as_deref() == Some("ie") {
         let found = span.char_indices().find_map(|(i, _)| (i == 0 || !span.as_bytes()[i - 1].is_ascii_alphanumeric()).then(|| parse_no_of(&span[i..], false)).flatten())?;
@@ -313,7 +314,7 @@ mod tests {
     fn mk_cite(authority: Authority, format: Option<Format>, text: &str, jur: Option<&str>) -> Citation {
         let span = Span { start: 0, end: text.len(), text: text.into() };
         Citation { form: Form::Full, format, authority, jurisdiction: jur.map(Into::into),
-            span: span.clone(), full_span: span, ..Citation::default() }
+            extent: span.clone(), cite: Some(span), ..Citation::default() }
     }
     #[test]
     fn added_caselaw_templates_resolve() {

@@ -9,12 +9,22 @@
       "request": {
         "text": "R. v. Jordan, 2016 SCC 27 at para 5. Jordan at para 10.",
         "style": "mcgill",
-        "options": { "jurisdictionPriority": ["ca"] }
+        "options": {
+          "jurisdictionPriority": [
+            "ca"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "R v Jordan, 2016 SCC 27 at para 5" },
-          { "index": 1, "formatted": "Jordan at para 10" }
+          {
+            "index": 0,
+            "formatted": "R v Jordan, 2016 SCC 27 at para 5"
+          },
+          {
+            "index": 1,
+            "formatted": "Jordan at para 10"
+          }
         ]
       }
     },
@@ -25,12 +35,22 @@
       "request": {
         "text": "Westholme Lumber Co. v. St. James Ltd. (1915), 21 D.L.R. 549 at 550 (BCCA). Ibid at 555.",
         "style": "coal",
-        "options": { "jurisdictionPriority": ["ca"] }
+        "options": {
+          "jurisdictionPriority": [
+            "ca"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Westholme Lumber Co. v St. James Ltd. (1915), 21 DLR 549 at p 550 (BCCA)" },
-          { "index": 1, "formatted": "Westholme Lumber Co. at p 555" }
+          {
+            "index": 0,
+            "formatted": "Westholme Lumber Co. v St. James Ltd. (1915), 21 DLR 549 at p 550 (BCCA)"
+          },
+          {
+            "index": 1,
+            "formatted": "Westholme Lumber Co. at p 555"
+          }
         ]
       }
     },
@@ -41,11 +61,18 @@
       "request": {
         "text": "Criminal Code, R.S.C. 1985, c. C-46, s. 7(2).",
         "style": "coal",
-        "options": { "jurisdictionPriority": ["ca"] }
+        "options": {
+          "jurisdictionPriority": [
+            "ca"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Criminal Code, RSC 1985, c C-46 at s 7(2)" }
+          {
+            "index": 0,
+            "formatted": "Criminal Code, RSC 1985, c C-46 at s 7(2)"
+          }
         ]
       }
     },
@@ -56,13 +83,26 @@
       "request": {
         "text": "Roe v. Wade, 410 U.S. 113, 153 (1973). Roe, 410 U.S. at 155. Id. at 156.",
         "style": "bluebook",
-        "options": { "jurisdictionPriority": ["us"] }
+        "options": {
+          "jurisdictionPriority": [
+            "us"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Roe v. Wade, 410 U.S. 113, 153 (1973)" },
-          { "index": 1, "formatted": "Roe, 410 U.S. at 155" },
-          { "index": 2, "formatted": "Id. at 156" }
+          {
+            "index": 0,
+            "formatted": "Roe v. Wade, 410 U.S. 113, 153 (1973)"
+          },
+          {
+            "index": 1,
+            "formatted": "Roe, 410 U.S. at 155"
+          },
+          {
+            "index": 2,
+            "formatted": "Id. at 156"
+          }
         ]
       }
     },
@@ -73,12 +113,22 @@
       "request": {
         "text": "42 U.S.C. § 1983 (2018). Id. § 1985.",
         "style": "bluebook",
-        "options": { "jurisdictionPriority": ["us"] }
+        "options": {
+          "jurisdictionPriority": [
+            "us"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "42 U.S.C. § 1983 (2018)" },
-          { "index": 1, "formatted": "Id. § 1985" }
+          {
+            "index": 0,
+            "formatted": "42 U.S.C. § 1983 (2018)"
+          },
+          {
+            "index": 1,
+            "formatted": "Id. § 1985"
+          }
         ]
       }
     },
@@ -89,12 +139,22 @@
       "request": {
         "text": "Barrett v Enfield LBC (1999) 49 BMLR 1 (HL) at 12. Human Rights Act 1998, s 15(1)(b).",
         "style": "oscola",
-        "options": { "jurisdictionPriority": ["uk"] }
+        "options": {
+          "jurisdictionPriority": [
+            "uk"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Barrett v Enfield LBC (1999) 49 BMLR 1 (HL) 12" },
-          { "index": 1, "formatted": "Human Rights Act 1998, s 15(1)(b)" }
+          {
+            "index": 0,
+            "formatted": "Barrett v Enfield LBC (1999) 49 BMLR 1 (HL) 12"
+          },
+          {
+            "index": 1,
+            "formatted": "Human Rights Act 1998, s 15(1)(b)"
+          }
         ]
       }
     },
@@ -105,12 +165,22 @@
       "request": {
         "text": "Mabo v Queensland (No 2) (1992) 175 CLR 1, 15 [32]. Crimes Act 1958 (Vic) s 3.",
         "style": "aglc",
-        "options": { "jurisdictionPriority": ["au"] }
+        "options": {
+          "jurisdictionPriority": [
+            "au"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Mabo v Queensland [No 2] (1992) 175 CLR 1, 15 [32]" },
-          { "index": 1, "formatted": "Crimes Act 1958 (Vic) s 3" }
+          {
+            "index": 0,
+            "formatted": "Mabo v Queensland [No 2] (1992) 175 CLR 1, 15 [32]"
+          },
+          {
+            "index": 1,
+            "formatted": "Crimes Act 1958 (Vic) s 3"
+          }
         ]
       }
     },
@@ -121,12 +191,22 @@
       "request": {
         "text": "Taylor v New Zealand Poultry Board [1984] 1 NZLR 394 (CA) at 398. Ibid at [12].",
         "style": "nzlsg",
-        "options": { "jurisdictionPriority": ["nz"] }
+        "options": {
+          "jurisdictionPriority": [
+            "nz"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Taylor v New Zealand Poultry Board [1984] 1 NZLR 394 (CA) at 398" },
-          { "index": 1, "formatted": "At [12]" }
+          {
+            "index": 0,
+            "formatted": "Taylor v New Zealand Poultry Board [1984] 1 NZLR 394 (CA) at 398"
+          },
+          {
+            "index": 1,
+            "formatted": "At [12]"
+          }
         ]
       }
     },
@@ -137,13 +217,26 @@
       "request": {
         "text": "Tan Ching Seng v Raffles Town Club Pte Ltd [2002] 3 SLR 345 at [10]. Ibid at [20]. Misuse of Drugs Act (Cap 185, 2001 Rev Ed) s 2(1).",
         "style": "sal",
-        "options": { "jurisdictionPriority": ["sg"] }
+        "options": {
+          "jurisdictionPriority": [
+            "sg"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Tan Ching Seng v Raffles Town Club Pte Ltd [2002] 3 SLR 345 at [10]" },
-          { "index": 1, "formatted": "Id, at [20]" },
-          { "index": 2, "formatted": "Misuse of Drugs Act (Cap 185, 2001 Rev Ed) s 2(1)" }
+          {
+            "index": 0,
+            "formatted": "Tan Ching Seng v Raffles Town Club Pte Ltd [2002] 3 SLR 345 at [10]"
+          },
+          {
+            "index": 1,
+            "formatted": "Id, at [20]"
+          },
+          {
+            "index": 2,
+            "formatted": "Misuse of Drugs Act (Cap 185, 2001 Rev Ed) s 2(1)"
+          }
         ]
       }
     },
@@ -154,13 +247,26 @@
       "request": {
         "text": "Broad (Pty) Ltd v Thin 2008 (4) SA 456 (SCA) para 34. Ibid para 45. S v Makwanyane 1995 (3) SA 391 (CC) at 435.",
         "style": "salj",
-        "options": { "jurisdictionPriority": ["za"] }
+        "options": {
+          "jurisdictionPriority": [
+            "za"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Broad (Pty) Ltd v Thin 2008 (4) SA 456 (SCA) para 34" },
-          { "index": 1, "formatted": "Ibid para 45" },
-          { "index": 2, "formatted": "S v Makwanyane 1995 (3) SA 391 (CC) at 435" }
+          {
+            "index": 0,
+            "formatted": "Broad (Pty) Ltd v Thin 2008 (4) SA 456 (SCA) para 34"
+          },
+          {
+            "index": 1,
+            "formatted": "Ibid para 45"
+          },
+          {
+            "index": 2,
+            "formatted": "S v Makwanyane 1995 (3) SA 391 (CC) at 435"
+          }
         ]
       }
     },
@@ -171,13 +277,26 @@
       "request": {
         "text": "Kesavananda Bharati v. State of Kerala, AIR 1973 SC 1461 at 1465. Ibid at 1470. State of Punjab v. Union of India (1977) 3 SCC 592, para 12.",
         "style": "ili",
-        "options": { "jurisdictionPriority": ["in"] }
+        "options": {
+          "jurisdictionPriority": [
+            "in"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Kesavananda Bharati v. State of Kerala, AIR 1973 SC 1461 at 1465" },
-          { "index": 1, "formatted": "Id. at 1470" },
-          { "index": 2, "formatted": "State of Punjab v. Union of India (1977) 3 SCC 592, para. 12" }
+          {
+            "index": 0,
+            "formatted": "Kesavananda Bharati v. State of Kerala, AIR 1973 SC 1461 at 1465"
+          },
+          {
+            "index": 1,
+            "formatted": "Id. at 1470"
+          },
+          {
+            "index": 2,
+            "formatted": "State of Punjab v. Union of India (1977) 3 SCC 592, para. 12"
+          }
         ]
       }
     },
@@ -188,12 +307,22 @@
       "request": {
         "text": "Judicial Service Commission Act 9 of 1994, s 5. Ibid.",
         "style": "pulp",
-        "options": { "jurisdictionPriority": ["za"] }
+        "options": {
+          "jurisdictionPriority": [
+            "za"
+          ]
+        }
       },
       "expect": {
         "citations": [
-          { "index": 0, "formatted": "Judicial Service Commission Act 9 of 1994 sec 5" },
-          { "index": 1, "formatted": "as above" }
+          {
+            "index": 0,
+            "formatted": "Judicial Service Commission Act 9 of 1994 sec 5"
+          },
+          {
+            "index": 1,
+            "formatted": "as above"
+          }
         ]
       }
     },
@@ -203,7 +332,15 @@
       "method": "format",
       "request": {
         "style": "oscola",
-        "pinpoint": { "kind": "paragraph", "locators": [{ "first": "12", "last": "14" }] }
+        "pinpoint": {
+          "kind": "paragraph",
+          "locators": [
+            {
+              "first": "12",
+              "last": "14"
+            }
+          ]
+        }
       },
       "expect": {
         "pinpoint": "[12]–[14]"
@@ -216,7 +353,10 @@
       "request": {
         "style": "bluebook",
         "article": {
-          "authors": ["Elizabeth Porter", "Kathryn Watts"],
+          "authors": [
+            "Elizabeth Porter",
+            "Kathryn Watts"
+          ],
           "title": "Visual Rulemaking",
           "year": "2016",
           "volume": "91",

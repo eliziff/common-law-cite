@@ -11,12 +11,12 @@ fn presence_utf8_offsets_and_excerpt_classification() {
     assert!(common_law_cite::has_citation("Éditions Écosociété Inc. v. Banro Corp."));
 
     let off = one("🦫 Éditions Écosociété Inc. v. Banro Corp., 2012 SCC 18 at para 7");
-    assert_eq!((off.full_span.start, off.span.start, style_of(&off), off.pinpoints[0].first.as_str()),
+    assert_eq!((off.extent.start, off.core().start, style_of(&off), off.pinpoints[0].first.as_str()),
         ("🦫 ".len(), "🦫 Éditions Écosociété Inc. v. Banro Corp., ".len(),
          Some("Éditions Écosociété Inc. v. Banro Corp."), "7"));
 
     let refs = cite("🦫 Ibid at para 7; Smith, supra note 4 at pp. 10-11.");
-    assert_eq!((refs.len(), refs[0].form, refs[0].span.start, refs[0].pinpoints[0].first.as_str(),
+    assert_eq!((refs.len(), refs[0].form, refs[0].core().start, refs[0].pinpoints[0].first.as_str(),
          refs[1].form, refs[1].fields.note, pins(&refs[1])),
         (2, Form::Ibid, "🦫 ".len(), "7", Form::Supra, Some(4), vec![range(PinpointKind::Page, "10", "11")]));
 
@@ -61,5 +61,5 @@ fn parenthesized_neutral_and_lowercase_list_item_after_neutral() {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].format, Some(Format::Neutral));
     assert_eq!(list[0].key.as_deref(), Some("4:neutral:2015:fc:1300"));
-    assert_eq!(list[0].span.text, "2015 FC 1300");
+    assert_eq!(list[0].core().text, "2015 FC 1300");
 }

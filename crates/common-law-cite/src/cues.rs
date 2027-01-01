@@ -114,7 +114,7 @@ pub fn layout_protected_spans(text: &str) -> Vec<Range<usize>> {
             let mut pos = 0;
             while let Some(c) = grammar.captures_at(text, pos) {
                 let r = c.name("span").expect("protected span capture").range();
-                pos = r.end.max(pos + 1);
+                pos = if r.end > pos { r.end } else { pos + text[pos..].chars().next().map_or(1, char::len_utf8) };
                 spans.push(r);
             }
         }

@@ -41,7 +41,11 @@ const COMPETING_NOUNS: [&str; 14] = ["Act", "Bill", "Code", "Charter", "Conventi
 const FOUNDATIONAL_ATTR_CUES: &[&str] = &["cited in", "quoted in", "noted by", "as cited in", "as quoted in"];
 const LEG_DET_WORDS: &[&[u8]] = &[b"that ", b"said ", b"this ", b"these ", b"present ", b"current ", b"new ", b"old ", b"former "];
 const PROV_KINDS: &[PinpointKind] = &[PinpointKind::Section, PinpointKind::Subsection, PinpointKind::Article, PinpointKind::Rule, PinpointKind::Regulation, PinpointKind::Clause];
-const COMP_LEG_KWS: [(&[u8], u8); 15] = [(b"Act", 0), (b"Akta", 1), (b"Bill", 0), (b"Code", 0), (b"Charter", 0), (b"Convention", 0), (b"Constitution", 0), (b"Directive", 0), (b"Kanun", 1), (b"Law", 2), (b"Ordinance", 0), (b"Rules", 0), (b"Regulation", 0), (b"Statute", 2), (b"Treaty", 2)];
+const COMP_LEG_KWS: [(&[u8], bool); 15] = [
+    (b"Act", false), (b"Akta", false), (b"Bill", false), (b"Code", false), (b"Charter", false), (b"Convention", false),
+    (b"Constitution", false), (b"Directive", false), (b"Kanun", false), (b"Law", true), (b"Ordinance", false),
+    (b"Rules", false), (b"Regulation", false), (b"Statute", true), (b"Treaty", true),
+];
 
 type Res = (Option<u32>, Option<u32>, &'static str);
 type LegHist = (u32, u32, ClusterId, Authority);
@@ -117,7 +121,26 @@ type RootOwnerRes = (Option<RootOwnerHit>, bool, bool);
     let al = acronym_into(raw, &mut ab);
     al >= min_len && std::str::from_utf8(&ab[..al]).is_ok_and(|a| a.eq_ignore_ascii_case(target))
 }
-#[inline] fn gap_blocks_prov(gap: &str, ht: &str) -> bool { has_unmatched_close_paren(gap) || gap_has_competing_leg_noun_cs(gap, ht, false) }
+#[inline] fn gap_blocks_prov(gap: &str, ht: &str) -> bool { has_unmatched_close_paren(gap) || gap_has_competing_leg_noun_cs(gap, ht, true) }
+#[inline] fn is_in_host_position(ctx: &Ctx<'_>, c: &ParsedCite) -> bool {
+    if c.style.is_some_and(|s| starts_ascii_ci(s.slice(ctx.text).trim_start(), &["in ", "dans "])) { return true; }
+    let start = c.style.map_or(c.span.start, |s| s.start.min(c.span.start)) as usize;
+    let pre = ctx.win_pre(start, 24).trim_end_matches([' ', '\t', '"', '\'', '\u{2018}', '\u{201c}']);
+    let Some(before_prep) = strip_suffix_ascii_ci(pre, "in").or_else(|| strip_suffix_ascii_ci(pre, "dans")) else { return false };
+    let bt = before_prep.trim_end_matches([' ', '\t']);
+    if bt.len() == before_prep.len() && !bt.ends_with(',') { return false; }
+    bt.ends_with([',', '"', '\'', '\u{2019}', '\u{201d}', '\u{00bb}'])
+        || contains_any_ascii_ci(ctx.win_pre(start, 160), &[b"', in", "\u{2019}, in".as_bytes(), b"\", in", "\u{201d}, in".as_bytes(), "\u{00bb}, dans".as_bytes(), "\u{00bb} dans".as_bytes()])
+}
+#[inline] fn parse_ibid_fn_target(post: &str) -> Option<u32> {
+    let t = post.trim_start_matches(['.', ',', ' ', '\t']);
+    let rest = ["fn.", "fn ", "n.", "n ", "note "].iter().find_map(|&p| strip_prefix_ascii_ci(t, p))?.trim_start();
+    let dlen = rest.bytes().take_while(u8::is_ascii_digit).count();
+    if dlen == 0 || dlen > 4 { return None; }
+    let after = rest[dlen..].trim_start();
+    if after.starts_with(['-', '\u{2013}', '\u{2014}']) { return None; }
+    rest[..dlen].parse::<u32>().ok().filter(|&n| n > 0)
+}
 #[inline] fn part_matches_query(ctx: &Ctx<'_>, p: SourcePartSpan, q_str: &str, needle: Option<&[u8]>, req_d: Option<u8>, multi_only: bool, fold: &mut FoldArena) -> bool {
     let pr = p.span.slice(ctx.text);
     if req_d.is_some_and(|ch| !contains_ascii_ci(pr, &[b'(', ch, b')'])) || needle.is_some_and(|nd| pr.is_ascii() && !contains_ascii_ci(pr, nd)) { return false; }
@@ -543,9 +566,12 @@ fn index_notes_and_parts(ctx: &Ctx<'_>, env: &mut Env<'_, '_, '_>) {
     let skip_prose = ctx.opts.resolution_tier != Tier::Safest;
     for (pi, p) in ctx.parts.iter().enumerate() {
         let ni = p.note_idx as usize;
-        if ni < nc { rs.note_parts[ni].push(pi as u32); if !p.is_reference_only && !(skip_prose && p.is_prose_only) { rs.note_non_ref_parts[ni] = rs.note_non_ref_parts[ni].saturating_add(1); } }
-        if let Some(c) = p.explicit_short.map(|es| normalize_ref_name(es.slice(ctx.text))).filter(|c| c.len() >= 2 && !is_generic_procedural_alias(c)) {
-            rs.part_alias_map.entry_vec(fold.fold_words(c).hash).push((pi as u32, p.note_idx, if ctx.opts.early_references { 0 } else { p.span.end }));
+        if ni < nc { rs.note_parts[ni].push(pi as u32); if !p.is_reference_only && !p.is_host_container && !(skip_prose && p.is_prose_only) { rs.note_non_ref_parts[ni] = rs.note_non_ref_parts[ni].saturating_add(1); } }
+        if let Some(es) = p.explicit_short.filter(|es| !ctx.quote_map.contains(es.start)) {
+            let c = normalize_ref_name(es.slice(ctx.text));
+            if c.len() >= 2 && !is_generic_procedural_alias(c) {
+                rs.part_alias_map.entry_vec(fold.fold_words(c).hash).push((pi as u32, p.note_idx, if ctx.opts.early_references { 0 } else { p.span.end }));
+            }
         }
     }
     for (ci, m) in meta.iter().enumerate().filter(|(_, m)| !m.dropped) {
@@ -680,15 +706,15 @@ fn run_post_pass(ctx: &Ctx<'_>, has_anchors: bool, env: &mut Env<'_, '_, '_>) {
                     let (yr, list) = (extract_year(m.year_num, clean), &env.rs.leg_noun_map[nid as usize]);
                     let yr_ok = |cy: Option<i16>| yr.is_none() || cy.is_none() || yr == cy;
                     UniquePicker::pick_unique(list.iter().filter(|&&(_, cid, cy, _)| !is_synth(cid) && yr_ok(cy)).map(|&(_, cid, _, _)| cid)).or_else(|| {
-                        (cn == "constitution").then(|| UniquePicker::pick_unique(list.iter().filter(|&&(h, _, cy, _)| yr_ok(cy) && !is_pure_generic_leg_name(normalize_ref_name(ctx.title(env.meta, h as usize).trim()))).map(|&(_, cid, _, _)| cid))).flatten()
+                        (cn == "constitution").then(|| UniquePicker::pick_unique(list.iter().filter(|&&(h, cid, cy, _)| !is_synth(cid) && yr_ok(cy) && !is_pure_generic_leg_name(normalize_ref_name(ctx.title(env.meta, h as usize).trim()))).map(|&(_, cid, _, _)| cid))).flatten()
                     })
                 })
             } else { lookup_by_name_strict(ctx, strip_leg_title(name_raw), u32::MAX, None, Some(true), env).and_then(|h| env.meta[h as usize].cluster_id) };
             if tcid.is_none() && matches!(c.kind, CiteKind::Ref(RefCite::PreOfNamed { .. })) {
                 let (cfk, jopt) = leg_title_hashes(env.fold, strip_leg_title(name_raw));
-                tcid = env.rs.name_map.get(&jopt.map_or(cfk.hash, |jf| jf.hash)).and_then(|sl| UniquePicker::pick_unique(sl.iter().filter(|s| s.authority.is_legislation()).map(|s| s.cluster_id)));
+                tcid = env.rs.name_map.get(&jopt.map_or(cfk.hash, |jf| jf.hash)).and_then(|sl| UniquePicker::pick_unique(sl.iter().filter(|s| s.authority.is_legislation() && !is_synth(s.cluster_id)).map(|s| s.cluster_id)));
             }
-            if let Some(cid) = tcid { env.meta[ci].cluster_id = Some(cid); }
+            if let Some(cid) = tcid.filter(|&cid| !is_synth(cid)) { env.meta[ci].cluster_id = Some(cid); }
         }
     }
 }
@@ -701,10 +727,13 @@ fn index_full_authority(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>) {
     let (cid_u, head) = (cid.0 as usize, ctx.clusters[cid.0 as usize].head_cite);
     if let CiteKind::Case(CaseCite::Reporter { volume: Some(vol), reporter, .. }) = c.kind {
         let vh = fold_word_hash(vol.slice(ctx.text));
-        for h in reporter_hashes(ctx.reg, reporter.slice(ctx.text), &m, true).into_iter().flatten() { push_unique_u32(env.rs.short_rep_map.entry_vec((h, vh)), head); }
+        for h in reporter_hashes(ctx.reg, reporter.slice(ctx.text), &m, true).into_iter().flatten() {
+            let v = env.rs.short_rep_map.entry_vec((h, vh));
+            if !v.iter().any(|&prev| env.meta[prev as usize].cluster_id == Some(cid)) { v.push(ci as u32); }
+        }
     }
     let th = ctx.note_style(env.meta, ci).map_or(1u64, |sp| fnv1a64(sp.slice(ctx.text).trim().as_bytes()).max(2));
-    if cid_u < env.rs.cluster_indexed_hash.len() && env.rs.cluster_indexed_hash[cid_u] == th && ctx.explicit_short_of(env.meta, ci).is_none() {
+    if ci != head as usize && cid_u < env.rs.cluster_indexed_hash.len() && env.rs.cluster_indexed_hash[cid_u] == th && ctx.explicit_short_of(env.meta, ci).is_none() {
         if m.authority.is_legislation() {
             ctx.record_leg_cite(ci, head, cid, m.authority, m.in_quote, env.rs);
             if let Some(&cn_id) = env.rs.cluster_head_noun.get(cid_u) { env.rs.bump_leg_noun_end(cn_id, cid, c.full_span.end); }
@@ -724,8 +753,11 @@ fn index_full_legislation(ctx: &Ctx<'_>, ci: usize, head: u32, cid: ClusterId, e
     if stripped.len() < 3 { return; }
     let (no_art, slot) = (without_article(raw_t).trim(), NameSlot { head_cite: head, cluster_id: cid, authority: m.authority });
     let cli = (!is_synth(cid) && ci == head as usize).then(|| ctx.cluster_leg_info.get(cid.0 as usize)).flatten();
-    if no_art.len() >= 6 && is_year_bytes(&no_art.as_bytes()[..4]) && no_art.as_bytes()[4].is_ascii_whitespace() { env.add_name_folded(no_art, slot); }
-    else {
+    let year_first = no_art.len() >= 6 && is_year_bytes(&no_art.as_bytes()[..4]) && no_art.as_bytes()[4].is_ascii_whitespace();
+    if norm::is_year_first_generic_code(raw_t, stripped) {
+        env.add_name_folded(no_art, slot);
+    } else {
+        if year_first { env.add_name_folded(no_art, slot); }
         let fk = env.fold.fold_words(stripped);
         let (mut rep, mut nrep) = ([(0u32, ClusterId(0)); 8], 0usize);
         if let Some(slots) = env.rs.name_map.get_mut(&fk.hash) {
@@ -752,7 +784,7 @@ fn index_full_legislation(ctx: &Ctx<'_>, ci: usize, head: u32, cid: ClusterId, e
             let unify_old = {
                 let list = &mut env.rs.leg_noun_map[nid as usize];
                 // R5: refuse unifying synthetic foundational noun onto a Full cite whose explicit_title_jur conflicts with doc_jur.
-                if matches!(nid, 3 | 4 | 9 | 10 | 11 | 12) && list.len() == 1 && is_synth(list[0].1) && (list[0].2.is_none() || m.year_num.is_none() || list[0].2 == m.year_num) && !title_is_foreign_for_doc(raw_t, doc_jur) {
+                if norm::is_foundational_leg_noun_id(nid) && list.len() == 1 && is_synth(list[0].1) && (list[0].2.is_none() || m.year_num.is_none() || list[0].2 == m.year_num) && !title_is_foreign_for_doc(raw_t, doc_jur) {
                     let old = (list[0].0, list[0].1); list[0] = (head, cid, m.year_num.or(list[0].2), list[0].3.max(c.full_span.end)); Some(old)
                 } else if let Some(s) = list.iter_mut().find(|s| s.1 == cid) { s.3 = s.3.max(c.full_span.end); None } else { list.push((head, cid, m.year_num, c.full_span.end)); None }
             };
@@ -853,12 +885,12 @@ fn unique_note_target(ctx: &Ctx<'_>, u: usize, skip_prose: bool, meta: &[CiteMet
     let (mut upart, mut ucnt) = (None, 0usize);
     for &pi in &rs.note_parts[u] {
         let p = ctx.parts[pi as usize];
-        if !p.is_reference_only && !(skip_prose && p.is_prose_only) && !ctx.part_is_cited(meta, p) {
+        if !p.is_reference_only && !p.is_host_container && !(skip_prose && p.is_prose_only) && !ctx.part_is_cited(meta, p) {
             ucnt += 1; if !p.is_prose_only { upart = Some(pi); }
         }
     }
     if ucnt > 0 {
-        let other = rs.note_cites[u].iter().any(|&pci| !meta[pci as usize].dropped && rs.cite_own_part[pci as usize] != upart && meta[pci as usize].form != Form::Ibid);
+        let other = rs.note_cites[u].iter().any(|&pci| !meta[pci as usize].dropped && rs.cite_own_part[pci as usize] != upart && !rs.cite_own_part[pci as usize].is_some_and(|hp| ctx.parts[hp as usize].is_host_container) && !(meta[pci as usize].form == Form::Ibid && upart.is_some_and(|up| ctx.cites[pci as usize].span.start >= ctx.parts[up as usize].span.start)));
         if ucnt == 1 && !other && rs.note_non_ref_parts[u] == 1 { if let Some(pi) = upart { return NoteTargetLookup::Target(NoteTarget::Part(pi)); } }
         return NoteTargetLookup::UncitedConflict;
     }
@@ -877,13 +909,16 @@ fn unique_note_target(ctx: &Ctx<'_>, u: usize, skip_prose: bool, meta: &[CiteMet
 
 fn match_named_ibid_adj(ctx: &Ctx<'_>, raw: &str, c: &ParsedCite, ni: u32, env: &mut Env<'_, '_, '_>) -> Option<(Option<u32>, Option<u32>)> {
     let q = prepare_supra_query(raw, env.fold)?;
-    let u = ni as usize;
+    let (u, prefer_host) = (ni as usize, is_in_host_position(ctx, c));
     let mut pp = [0u32; 16];
     let np = collect_note_parts(&env.rs.note_parts[u], &mut pp, |pi| ctx.parts[pi as usize].span.end <= c.span.start);
-    if np > 0 { if let Some((pi, pc)) = match_name_in_note_parts(ctx, &q, &pp[..np], env.meta, env.fold) { return Some((pc, Some(pi))); } }
+    if np > 0 { if let Some((pi, pc)) = match_name_in_note_parts(ctx, &q, &pp[..np], env.meta, env.fold, prefer_host) { return Some((pc, Some(pi))); } }
     if let Some(pu) = env.rs.prev_note_of[u].map(|p| p as usize) {
+        if prefer_host {
+            if let Some((pi, pc)) = match_name_in_note_parts(ctx, &q, &env.rs.note_parts[pu], env.meta, env.fold, true).filter(|&(pi, _)| ctx.parts[pi as usize].is_host_container) { return Some((pc, Some(pi))); }
+        }
         if let Some((h, _, _)) = match_name_in_note(ctx, &q, pu, true, env) { return Some((Some(h), env.rs.cite_own_part[h as usize])); }
-        if let Some((pi, pc)) = match_name_in_note_parts(ctx, &q, &env.rs.note_parts[pu], env.meta, env.fold) { return Some((pc, Some(pi))); }
+        if let Some((pi, pc)) = match_name_in_note_parts(ctx, &q, &env.rs.note_parts[pu], env.meta, env.fold, prefer_host) { return Some((pc, Some(pi))); }
     }
     None
 }
@@ -898,6 +933,16 @@ fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '
     if m.in_quote { return if safest { (None, None, "ibid_safest_skip") } else { match ds.last_quote { Some((q, qr)) if ctx.quote_map.range_of(c.span.start) == Some(qr) => (Some(q), None, "ibid_quote_previous"), _ => (None, None, "ibid_quote_unresolved") } }; }
     if let Some(ni) = m.note_idx {
         let (u, skip_prose) = (ni as usize, !safest);
+        if let Some(tnum) = parse_ibid_fn_target(ctx.win_post(c.span.end as usize, 24)) {
+            if let Some(tni) = ctx.lookup_note_num(tnum, &c, &m, env.rs).filter(|&tni| tni != ni && env.rs.note_rank[tni as usize] < env.rs.note_rank[u]) {
+                let tu = tni as usize;
+                if env.rs.note_non_ref_parts[tu] <= 1 {
+                    if let NoteTargetLookup::Target(t) = unique_note_target(ctx, tu, skip_prose, env.meta, env.rs) {
+                        return env.rs.target_res(t, "ibid_fn_redirect");
+                    }
+                }
+            }
+        }
         if let Some(pos) = env.rs.cite_own_part[ci].and_then(|mp| env.rs.note_parts[u].iter().position(|&p| p == mp)).filter(|&pos| pos > 0) {
             let (prev_pi, pp) = (env.rs.note_parts[u][pos - 1], ctx.parts[env.rs.note_parts[u][pos - 1] as usize]);
             if !ctx.part_is_cited(env.meta, pp) && !(skip_prose && pp.is_prose_only) { return if safest { (None, None, "ibid_safest_skip") } else if !pp.is_reference_only && !pp.is_prose_only { (None, Some(prev_pi), "ibid_same_note") } else { (None, None, "ibid_uncited_prev_part") }; }
@@ -999,6 +1044,14 @@ fn extract_pre_ref_clause_name(text: &str, start: usize, for_supra: bool) -> Opt
 
 fn try_match_note_hit(ctx: &Ctx<'_>, ci: usize, q: &SupraQuery, st: &str, nu: usize, drift: Option<isize>, env: &mut Env<'_, '_, '_>) -> Option<Res> {
     let ((c, m), (is_drift, delta)) = ((ctx.cites[ci], env.meta[ci]), (drift.is_some(), drift.unwrap_or(0)));
+    let prefer_host = is_in_host_position(ctx, &c);
+    if prefer_host && !is_drift {
+        if let Some((pi, pc)) = match_name_in_note_parts(ctx, q, &env.rs.note_parts[nu], env.meta, env.fold, true)
+            .filter(|&(pi, _)| ctx.parts[pi as usize].is_host_container && ctx.is_prior_ref(&c, &m, ctx.parts[pi as usize].span.start, nu, env.rs))
+        {
+            return Some((pc, Some(pi), "supra_note_source_part"));
+        }
+    }
     if let Some((hit, via_exp, is_dir)) = match_name_in_note(ctx, q, nu, true, env).filter(|&(h, _, _)| ctx.is_prior_ref(&c, &m, ctx.cites[h as usize].span.start, nu, env.rs)) {
         if !is_drift && !via_exp {
             // R7a: allow `!is_dir` override whenever `note_non_ref_parts[nu] >= 1`.
@@ -1006,7 +1059,7 @@ fn try_match_note_hit(ctx: &Ctx<'_>, ci: usize, q: &SupraQuery, st: &str, nu: us
             if check_other {
                 let (hp, mut cp) = (env.rs.cite_own_part[hit as usize], [0u32; 16]);
                 let cn = collect_note_parts(&env.rs.note_parts[nu], &mut cp, |pi2| Some(pi2) != hp && !ctx.parts[pi2 as usize].is_reference_only && (!is_dir || !ctx.part_is_cited(env.meta, ctx.parts[pi2 as usize])));
-                if cn > 0 { if let Some((pi2, pc2)) = match_name_in_note_parts(ctx, q, &cp[..cn], env.meta, env.fold).filter(|&(pi2, _)| ctx.is_prior_ref(&c, &m, ctx.parts[pi2 as usize].span.start, nu, env.rs)) { return Some((pc2, Some(pi2), "supra_note_source_part")); } }
+                if cn > 0 { if let Some((pi2, pc2)) = match_name_in_note_parts(ctx, q, &cp[..cn], env.meta, env.fold, prefer_host).filter(|&(pi2, _)| ctx.is_prior_ref(&c, &m, ctx.parts[pi2 as usize].span.start, nu, env.rs)) { return Some((pc2, Some(pi2), "supra_note_source_part")); } }
             }
         }
         if !is_drift || ctx.opts.resolution_tier != Tier::Safest {
@@ -1015,7 +1068,7 @@ fn try_match_note_hit(ctx: &Ctx<'_>, ci: usize, q: &SupraQuery, st: &str, nu: us
     }
     let clean = q.clean();
     let part_ok = !is_drift || (delta.abs() <= 3 && !(!clean.contains(' ') && matches_ascii_ci(clean, &["guidelines", "guideline", "report", "act", "rules", "rule", "decision", "order", "protocol", "comment", "paper", "review", "draft", "study", "note", "letter", "annex", "appendix", "manual", "handbook", "policy", "summary", "schedule"])));
-    part_ok.then(|| match_name_in_note_parts(ctx, q, &env.rs.note_parts[nu], env.meta, env.fold)).flatten()
+    part_ok.then(|| match_name_in_note_parts(ctx, q, &env.rs.note_parts[nu], env.meta, env.fold, prefer_host)).flatten()
         .filter(|&(pi, _)| ctx.is_prior_ref(&c, &m, ctx.parts[pi as usize].span.start, nu, env.rs))
         .map(|(pi, pc)| (pc, Some(pi), if is_drift { "supra_confirmed_drift_part" } else { "supra_note_source_part" }))
 }
@@ -1158,11 +1211,15 @@ fn resolve_short_reporter_inner(ctx: &Ctx<'_>, ci: usize, cands: &mut Vec<u32>, 
     let Some(vol) = volume else { return (None, None, "short_no_vol") };
     let vh = fold_word_hash(vol.slice(ctx.text));
     for rh in reporter_hashes(ctx.reg, reporter.slice(ctx.text), &m, false).into_iter().flatten() { if let Some(list) = env.rs.short_rep_map.get(&(rh, vh)) { for &h in list { push_unique_u32(cands, h); } } }
-    if ci > 0 && c.style.is_none() && env.meta[ci - 1].form == Form::Short {
-        if let (Some(pa), CiteKind::Ref(RefCite::ShortReporter { reporter: pr, .. })) = (env.rs.results[ci - 1].antecedent, ctx.cites[ci - 1].kind) {
-            let (pe, cs) = (ctx.cites[ci - 1].full_span.end as usize, c.full_span.start as usize);
-            if !fold_eq(pr.slice(ctx.text), reporter.slice(ctx.text)) && pe <= cs && cs - pe <= 12 && matches!(ctx.text.get(pe..cs).unwrap_or("").trim(), "" | "," | ";" | ", [" | "[" | ", (" | "(") && (cands.is_empty() || cands.contains(&pa)) {
-                return (Some(pa), None, "short_reporter_parallel");
+    if c.style.is_none() {
+        if let Some(pi) = (0..ci).rev().find(|&j| !env.meta[j].dropped) {
+            if env.meta[pi].form == Form::Short {
+                if let (Some(pa), CiteKind::Ref(RefCite::ShortReporter { reporter: pr, .. })) = (env.rs.results[pi].antecedent, ctx.cites[pi].kind) {
+                    let (pe, cs) = (ctx.cites[pi].full_span.end as usize, c.full_span.start as usize);
+                    if !fold_eq(pr.slice(ctx.text), reporter.slice(ctx.text)) && pe <= cs && cs - pe <= 12 && matches!(ctx.text.get(pe..cs).unwrap_or("").trim(), "" | "," | ";" | ", [" | "[" | ", (" | "(") && (cands.is_empty() || cands.iter().any(|&h| ctx.head(env.meta, h) == ctx.head(env.meta, pa))) {
+                        return (Some(pa), None, "short_reporter_parallel");
+                    }
+                }
             }
         }
     }
@@ -1215,6 +1272,13 @@ fn has_leg_context_veto(ctx: &Ctx<'_>, c: &ParsedCite, clean: &str, pre_win: &st
     if contains_ascii_ci(pre_long, b"protocol") && contains_any_ascii_ci(pre_long, &[b"protocol additional to", b"additional protocol to", b"optional protocol to"]) { return true; }
     let pre_cl = clause_tail_before(ctx.text, c.span.start as usize, 48);
     if pre_cl.len() >= 12 && contains_any_ascii_ci(pre_cl, &[b"general comment no", b"guidelines on ", b"protocol to amend ", b"annotations to ", b"amendments to "]) { return true; }
+    if !is_gen {
+        let post_t = post_win.trim_start();
+        let kw_hit = ["Implementing Rules", "Regulations", "Rules", "Order", "Amendments", "Amendment"].iter().any(|&kw| {
+            post_t.strip_prefix(kw).is_some_and(|r| r.as_bytes().first().is_none_or(|b| !b.is_ascii_alphanumeric()))
+        });
+        if kw_hit && !ends_ascii_ci(clean, &["rules", "regulations", "order", "amendment", "amendments"]) { return true; }
+    }
     c.pins_len == 0 && !is_gen && in_single_quoted_title(ctx.text, c.full_span.start as usize, c.full_span.end as usize)
 }
 
@@ -1236,6 +1300,17 @@ fn try_resolve_leg_alias(ctx: &Ctx<'_>, ci: usize, q: &AliasQuery<'_>, env: &mut
     };
     let check_h = |h: u64, ql: usize, reason: &'static str, meta: &[CiteMeta], rs: &ResolveScratch| -> Option<Res> {
         let (hit, is_exp) = pick_unique_alias_info(rs.alias_map.get(&h)?, my_order, my_nr, q.leg_only, q.q_yr, meta)?;
+        // Quote-local alias guard: if reference is inside a quote that parenthetically defines this short form locally, don't bind to an external global alias.
+        if m.in_quote && !meta[hit as usize].in_quote {
+            if let Some(qr) = ctx.quote_map.range_of(c.span.start) {
+                let q_pre = ctx.text.get(qr.start as usize..c.span.start as usize).unwrap_or("");
+                if q_pre.split('(').skip(1).filter_map(|s| s.split_once(')').map(|(i, _)| i)).any(|inner| {
+                    let body = without_article(inner.trim().trim_matches(|ch: char| matches!(ch, '"' | '\'' | '\u{2018}' | '\u{2019}' | '\u{201c}' | '\u{201d}' | ' '))).trim();
+                    body.eq_ignore_ascii_case(q.clean)
+                        || crate::text::defined_short_form(inner).is_some_and(|ds| without_article(ds).trim().eq_ignore_ascii_case(q.clean))
+                }) { return None; }
+            }
+        }
         if (ql <= 2 && !is_exp && !allow_2) || (q.is_gen && (other_statute_owns_pin_root_in_para(ctx, ci, c.span.start, meta[hit as usize].cluster_id, is_exp, rs) || (q.q_yr.is_none() && other_same_noun_in_para(ctx.text, q.clean, meta[hit as usize].cluster_id, c.span.start, is_exp, rs)))) || contrasts(hit, meta) { return None; }
         Some((Some(hit), None, reason))
     };
@@ -1286,6 +1361,13 @@ fn resolve_reference(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>) -> Res
                     if post_bad || (pre_yr.is_some() && meta[hit as usize].year_num.is_none()) { return false; }
                     let ht = ctx.title(meta, hit as usize);
                     if trailing_jur { let jw = post_win.split_whitespace().nth(1).unwrap_or(""); if !jw.is_empty() && !contains_ascii_ci(ht, jw.as_bytes()) { return false; } }
+                    if let Some(ao) = strip_prefix_ascii_ci(post_win.trim_start(), "of ") {
+                        let aot = without_article(ao.trim_start()).trim_start();
+                        let pl = first_alpha_word(aot);
+                        if let Some(pj) = explicit_title_jur(pl).or_else(|| crate::v2::identity::canonical_jur_id(pl)) {
+                            if !contains_ascii_ci(ht, pl.as_bytes()) && explicit_title_jur(ht) != Some(pj) { return false; }
+                        }
+                    }
                     if let Some(qj) = explicit_title_jur(clean) { if explicit_title_jur(ht) != Some(qj) { return false; } }
                     q_yr.is_none() || meta[hit as usize].year_num.is_none() || q_yr == meta[hit as usize].year_num
                 };
@@ -1332,8 +1414,14 @@ fn resolve_reference(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>) -> Res
         }
         CiteKind::Leg(_) => {
             if m.year_num.is_none() && norm::contrasts_with_dated_version(ctx.text, c.full_span.end as usize, strip_leg_title(name_raw)) { return (None, None, "leg_context_veto"); }
-            if let Some(cid) = m.cluster_id { let h = ctx.clusters[cid.0 as usize].head_cite; if h != ci as u32 && env.rs.order_pos[h as usize] < env.rs.order_pos[ci] { return (Some(h), None, "repeated_leg_cluster"); } }
-            lookup_by_name_strict(ctx, name_raw, c.span.start, None, Some(true), env).map_or((None, None, "repeated_leg_unresolved"), |h| (Some(h), None, "leg_title_match"))
+            if let Some(cid) = m.cluster_id {
+                let h = ctx.clusters[cid.0 as usize].head_cite;
+                let ht = ctx.title(env.meta, h as usize).trim();
+                let is_bare_acr = (2..=6).contains(&ht.len()) && ht.bytes().all(|b| b.is_ascii_uppercase());
+                if h != ci as u32 && env.rs.order_pos[h as usize] < env.rs.order_pos[ci] && !is_bare_acr { return (Some(h), None, "repeated_leg_cluster"); }
+            }
+            let (my_order, my_nr) = env.vis(ci);
+            lookup_by_name_strict(ctx, name_raw, my_order, my_nr, Some(true), env).map_or((None, None, "repeated_leg_unresolved"), |h| (Some(h), None, "leg_title_match"))
         }
         _ => (None, None, "ref_unknown"),
     }
@@ -1420,7 +1508,7 @@ fn try_bare_prov_root_affinity(ctx: &Ctx<'_>, c: &ParsedCite, my_pins: &[Normali
         Some(PinpointKind::Regulation) => oa == Authority::Regulation,
         Some(PinpointKind::Article) => oa.is_legislation(),
         _ => true,
-    } && ctx.compat(fk, meta, rs, oh)) && !gap_has_competing_leg_noun_cs(ctx.text.get(last_b as usize..start).unwrap_or(""), ht, false))) { return (Some(head), true, false); }
+    } && ctx.compat(fk, meta, rs, oh)) && { let g = ctx.text.get(last_b as usize..start).unwrap_or(""); !gap_has_competing_leg_noun_cs(g, ht, true) })) { return (Some(head), true, false); }
     (None, true, false)
 }
 fn try_bare_prov_fallback(ctx: &Ctx<'_>, c: &ParsedCite, prev_word: &str, fk: Option<PinpointKind>, meta: &[CiteMeta], rs: &mut ResolveScratch) -> Res {
@@ -1441,7 +1529,7 @@ fn try_bare_prov_fallback(ctx: &Ctx<'_>, c: &ParsedCite, prev_word: &str, fk: Op
                 let dist_ok = match ctx.opts.resolution_tier { Tier::Safest => dist <= 800, Tier::Safe => dist <= 1_500, _ => true };
                 let rights = meta[head as usize].authority == Authority::Statute && matches!(fk, Some(PinpointKind::Section | PinpointKind::Subsection)) && contains_any_ascii_ci(pre_48, &[b"violates", b"violation of", b"justified under"]);
                 let rule_ok = fk != Some(PinpointKind::Rule) || (meta[head as usize].authority == Authority::CourtRule && contains_ascii_ci(ht, b"rule"));
-                if dist_ok && !is_synth(cid) && !rights && !ctx.is_amend_head(meta, head) && rule_ok && !gap_has_competing_leg_noun_cs(ctx.text.get(window_start(ctx.text, start, 600).max(le as usize)..start).unwrap_or(""), ht, true) {
+                if dist_ok && !is_synth(cid) && !rights && !ctx.is_amend_head(meta, head) && rule_ok && !gap_has_competing_leg_noun_cs(ctx.text.get(window_start(ctx.text, start, 600).max(le as usize)..start).unwrap_or(""), ht, false) {
                     let comp = match fk {
                         Some(PinpointKind::Section | PinpointKind::Subsection) => any_competing_noun(ctx.scan, head, ht, start, &[0, 1, 2, 5, 3], rs) || (contains_ascii_ci(ht, b"akta") && contains_ascii_ci(&ctx.text[..start.min(ctx.text.len())], b"kanun")),
                         Some(PinpointKind::Rule) => any_competing_noun(ctx.scan, head, ht, start, &[7, 6], rs),
@@ -1472,7 +1560,7 @@ fn resolve_generic_leg_noun(ctx: &Ctx<'_>, ci: usize, clean: &str, post_win: &st
             let (ys, mut pos, mut comp) = (std::str::from_utf8(&yb).unwrap_or(""), 0usize, false);
             while let Some(rel) = win[pos..].find(ys) {
                 let at = pos + rel;
-                if gap_has_competing_leg_noun_cs(win[window_start(win, at, 40)..at].trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '(' | '[')), ht, false) { comp = true; break; }
+                if gap_has_competing_leg_noun_cs(win[window_start(win, at, 40)..at].trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '(' | '[')), ht, true) { comp = true; break; }
                 pos = at + 4;
             }
             (!comp).then_some(h)
@@ -1489,9 +1577,14 @@ fn resolve_generic_leg_noun(ctx: &Ctx<'_>, ci: usize, clean: &str, post_win: &st
     let comp_self = contains_any_ascii_ci(full_s, &[b"our ", b"present ", b"this ", b"new ", b"old ", b"former "]);
     if rs.leg_noun_map[nid as usize].len() == 1 {
         let (h, scid, _, lb) = rs.leg_noun_map[nid as usize][0];
-        let (found, ht) = (is_foundational(nw), ctx.title(meta, h as usize));
-        if (found || !matches!(ctx.opts.resolution_tier, Tier::Safest | Tier::Safe) || c.span.start.saturating_sub(lb) <= 6_000) && !comp_self && !ctx.is_synth_const_clash(ci, h, scid, nw)
-            && !((found || matches!(nw, "act" | "code")) && title_is_foreign_for_doc(ht, ctx.doc_jur(rs))) && !ctx.is_amend_pre(ctx.cites[h as usize].full_span.start as usize)
+        let (found, ht, dj) = (is_foundational(nw), ctx.title(meta, h as usize), ctx.doc_jur(rs));
+        let subnat_const = nw == "constitution" && dj.is_some_and(|d| !d.contains('-')) && explicit_title_jur(ht).is_some_and(|tj| tj.contains('-'));
+        let clause_jur_clash = (found || matches!(nw, "act" | "code")) && explicit_title_jur(ht).is_some_and(|hj| {
+            explicit_title_jur(clause_tail_before(ctx.text, c.span.start as usize, 160)).is_some_and(|cj| cj != hj && !jurisdiction_within(cj, hj) && !jurisdiction_within(hj, cj))
+        });
+        if (found || !matches!(ctx.opts.resolution_tier, Tier::Safest | Tier::Safe) || (lb <= c.span.start && c.span.start - lb <= 6_000)) && !comp_self && !ctx.is_synth_const_clash(ci, h, scid, nw)
+            && !(nw == "constitution" && is_amendment_text(ht)) && !subnat_const && !clause_jur_clash
+            && !((found || matches!(nw, "act" | "code")) && title_is_foreign_for_doc(ht, dj)) && !ctx.is_amend_pre(ctx.cites[h as usize].full_span.start as usize)
             && no_competing_noun(ctx.scan, h, nw, ht, c.span.start as usize, rs) { return (Some(h), None, "leg_unique_noun"); }
     }
     let list = &rs.leg_noun_map[nid as usize];
@@ -1499,7 +1592,9 @@ fn resolve_generic_leg_noun(ctx: &Ctx<'_>, ci: usize, clean: &str, post_win: &st
         if let Some(Some(ul)) = m.note_idx.and_then(|ni| rs.note_unique_leg[ni as usize]) { if list.iter().any(|&(h, _, _, _)| h == ul) { return (Some(ul), None, "leg_same_note_noun"); } }
         let (dj, pmax, mut pm, mut pc) = (ctx.doc_jur(rs), match ctx.opts.resolution_tier { Tier::Safest => 450, Tier::Safe => 900, _ => 1_200 }, None::<(u32, bool)>, false);
         for &(h, cid, _, lb) in list {
-            if lb > c.span.start || c.span.start - lb > pmax || !ctx.same_para(lb, c.span.start) || ctx.is_amend_head(meta, h) || (matches!(nw, "constitution" | "charter") && list.len() > 1 && title_is_foreign_for_doc(ctx.title(meta, h as usize), dj)) || ctx.is_synth_const_clash(ci, h, cid, nw) { continue; }
+            let ht = ctx.title(meta, h as usize);
+            let subnat_const = nw == "constitution" && dj.is_some_and(|d| !d.contains('-')) && explicit_title_jur(ht).is_some_and(|tj| tj.contains('-'));
+            if lb > c.span.start || c.span.start - lb > pmax || !ctx.same_para(lb, c.span.start) || ctx.is_amend_head(meta, h) || subnat_const || (matches!(nw, "constitution" | "charter") && list.len() > 1 && title_is_foreign_for_doc(ht, dj)) || ctx.is_synth_const_clash(ci, h, cid, nw) { continue; }
             let real = !is_synth(cid);
             match pm { None => pm = Some((h, real)), Some((p, _)) if p == h => {}, Some((_, false)) if real => pm = Some((h, true)), Some((_, true)) if !real => {}, _ => { pc = true; break; } }
         }
@@ -1588,12 +1683,12 @@ fn is_pure_generic_leg_name(clean: &str) -> bool {
     }
 }
 
-fn gap_has_competing_leg_noun_cs(gap: &str, h_title: &str, malay: bool) -> bool {
+fn gap_has_competing_leg_noun_cs(gap: &str, h_title: &str, include_broad: bool) -> bool {
     let (gb, n, mut i) = (gap.as_bytes(), gap.len(), 0usize);
     while i < n {
         if matches!(gb[i], b'A' | b'B' | b'C' | b'D' | b'K' | b'L' | b'O' | b'R' | b'S' | b'T') {
             let r = &gb[i..];
-            if let Some(&(kw, _)) = COMP_LEG_KWS.iter().find(|&&(kw, mode)| (mode == 0 || (mode == 1) == malay) && r.starts_with(kw)) {
+            if let Some(&(kw, _)) = COMP_LEG_KWS.iter().find(|&&(kw, broad)| (!broad || include_broad) && r.starts_with(kw)) {
                 if (i == 0 || !gb[i - 1].is_ascii_alphanumeric()) && (i + kw.len() >= n || !gb[i + kw.len()].is_ascii_alphanumeric()) {
                     if !contains_ascii_ci(h_title, kw) { return true; }
                     let pw = last_alpha_word(gap[..i].trim_end_matches([' ', '\t']));
@@ -1799,6 +1894,7 @@ fn lookup_unique_leg_phrase(ctx: &Ctx<'_>, query: &str, q_yr: Option<i16>, at: u
         let rt = ctx.title(env.meta, h as usize);
         if is_amendment_text(rt) { return true; }
         let st = strip_leg_title(rt);
+        if q_yr.is_none() && norm::is_year_first_generic_code(rt, st) { return true; }
         if st.len() < qs.len() { return true; }
         let hf = fold.fold_words(st); let hs = fold.as_str(hf);
         find_whole_phrase(hs, qs).is_none_or(|p| (p != 0 && !is_jur_or_org_prefix(&hs[..p])) || uniq.push(h, cid))
@@ -1846,7 +1942,9 @@ fn prepare_supra_query(raw: &str, fold: &mut FoldArena) -> Option<SupraQuery> {
     let Some(sp) = style else { return false };
     let ss = sp.slice(text);
     let pfx = &ss[..ss.find(['\u{2018}', '\u{201c}', '"', ',']).unwrap_or(ss.len())];
-    pfx.trim().len() >= 3 && normalize_ref_name(query).split(|c: char| !c.is_alphabetic()).filter(|w| w.len() >= 4).any(|w| contains_ascii_ci(pfx, w.as_bytes()))
+    pfx.trim().len() >= 2 && normalize_ref_name(query).split(|c: char| !c.is_alphabetic())
+        .filter(|w| w.len() >= 2 && !matches_ascii_ci(w, &["the", "and", "for", "van", "von", "der", "den", "del", "des", "les"]))
+        .any(|w| pfx.split(|c: char| !c.is_alphabetic()).any(|pw| pw.eq_ignore_ascii_case(w)))
 }
 
 fn match_name_in_note(ctx: &Ctx<'_>, q: &SupraQuery, nu: usize, check_maps: bool, env: &mut Env<'_, '_, '_>) -> Option<(u32, bool, bool)> {
@@ -1911,25 +2009,26 @@ fn content_words_subset(haystack: &str, query: &str) -> bool {
 }
 #[inline] fn contains_whole_phrase(haystack: &str, needle: &str) -> bool { find_whole_phrase(haystack, needle).is_some() }
 
-fn match_name_in_note_parts(ctx: &Ctx<'_>, q: &SupraQuery, note_parts: &[u32], meta: &[CiteMeta], fold: &mut FoldArena) -> Option<(u32, Option<u32>)> {
+fn match_name_in_note_parts(ctx: &Ctx<'_>, q: &SupraQuery, note_parts: &[u32], meta: &[CiteMeta], fold: &mut FoldArena, prefer_host: bool) -> Option<(u32, Option<u32>)> {
     if note_parts.is_empty() { return None; }
     let (q_hash, q_str, needle, req_d) = (q.q_hash, q.q_buf.as_str(), q.needle(), q.req_disambig);
-    let (mut exp, mut pick) = (UniqueByKey::Empty, UniquePicker::Empty);
+    let (mut exp, mut pick, mut host_pick) = (UniqueByKey::Empty, UniquePicker::Empty, UniquePicker::Empty);
     for &pi in note_parts {
         let p = ctx.parts[pi as usize];
-        if p.is_reference_only { continue; }
+        if p.is_reference_only || p.is_prose_only { continue; }
         if !matches!(exp, UniqueByKey::Conflict) && p.explicit_short.is_some_and(|es| ctx.fold_norm_hash(fold, es) == q_hash) {
             let mc = p.first_cite.filter(|&fc| ctx.is_live_full(meta, fc) && ctx.explicit_short_matches(meta, fold, fc, q_hash));
             exp.push((pi, mc), pi);
         }
-        if !pick.is_conflict() && part_matches_query(ctx, p, q_str, needle, req_d, false, fold) {
+        let target_pick = if p.is_host_container { &mut host_pick } else { &mut pick };
+        if !target_pick.is_conflict() && part_matches_query(ctx, p, q_str, needle, req_d, false, fold) {
             let mc = p.first_cite.filter(|&fc| ctx.is_live_full(meta, fc) && (
                 ctx.style_of(meta, fc as usize).is_some_and(|st| { let sf = fold.fold_words(st.slice(ctx.text)); let ss = fold.as_str(sf); contains_whole_phrase(ss, q_str) || content_words_subset(ss, q_str) })
                 || ctx.explicit_short_matches(meta, fold, fc, q_hash)));
-            pick.push((pi, mc));
+            target_pick.push((pi, mc));
         }
     }
-    exp.finish_val().or_else(|| pick.finish())
+    exp.finish_val().or_else(|| if prefer_host { host_pick.finish().or_else(|| pick.finish()) } else { pick.finish().or_else(|| host_pick.finish()) })
 }
 
 #[inline] fn collapse_spaced_ocr_letters(raw: &str) -> Option<String> {
@@ -2029,7 +2128,7 @@ fn lookup_case_with_court_tag(ctx: &Ctx<'_>, ci: usize, name_raw: &str, env: &mu
 fn detect_confirmed_note_drift(ctx: &Ctx<'_>, env: &mut Env<'_, '_, '_>) -> Option<isize> {
     if ctx.notes.len() < 6 { return None; }
     let (mut votes, mut checked) = ([0u16; 25], 0usize);
-    let note_has = |nu: usize, q: &SupraQuery, env: &mut Env<'_, '_, '_>| match_name_in_note(ctx, q, nu, false, env).is_some() || match_name_in_note_parts(ctx, q, &env.rs.note_parts[nu], env.meta, env.fold).is_some();
+    let note_has = |nu: usize, q: &SupraQuery, env: &mut Env<'_, '_, '_>| match_name_in_note(ctx, q, nu, false, env).is_some() || match_name_in_note_parts(ctx, q, &env.rs.note_parts[nu], env.meta, env.fold, false).is_some();
     for (ci, c) in ctx.cites.iter().enumerate() {
         if checked >= 24 { break; }
         if env.meta[ci].dropped || env.meta[ci].form != Form::Supra { continue; }

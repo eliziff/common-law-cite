@@ -38,7 +38,8 @@ fn cited_extents(citations: &[crate::Citation]) -> Vec<Cited> {
             Book | BookChapter | ParliamentaryPaper | GovernmentDocument | Debate => "book",
             Webpage => "url", _ => return None,
         };
-        Some((c.style.as_ref().map_or(c.span.start, |s| s.start.min(c.span.start)), c.span.start, c.span.end, kind))
+        let core = c.core();
+        Some((c.name.as_ref().map_or(core.start, |s| s.start.min(core.start)), core.start, core.end, kind))
     }).scan(0, |prev_end, (from, start, end, kind)| {
         let from = from.max((*prev_end).min(start)); *prev_end = end; Some((from, start, end, kind))
     }).collect()
@@ -126,10 +127,10 @@ impl SourcePart {
     }
     fn reference(start: usize, text: &str) -> Self { Self::new(start, text, vec!["reference".into()], Vec::new()) }
     fn read_fields(&mut self, citations: &[crate::Citation], sorted: bool, overlap: bool) {
-        let slice = if sorted && !overlap { &citations[citations.partition_point(|c| c.span.start < self.start)..] } else { citations };
+        let slice = if sorted && !overlap { &citations[citations.partition_point(|c| c.core().start < self.start)..] } else { citations };
         let cited: Vec<_> = slice.iter()
-            .take_while(|c| !sorted || c.span.start < self.end || (!overlap && c.span.start == self.end))
-            .filter(|c| c.form != crate::Form::Unknown && if overlap { c.span.start < self.end && self.start < c.span.end } else { self.start <= c.span.start && c.span.end <= self.end }).collect();
+            .take_while(|c| !sorted || c.core().start < self.end || (!overlap && c.core().start == self.end))
+            .filter(|c| c.form != crate::Form::Unknown && if overlap { c.core().start < self.end && self.start < c.core().end } else { self.start <= c.core().start && c.core().end <= self.end }).collect();
         self.fields = extract_fields(&self.text, &self.anchors, &cited);
     }
 }
@@ -222,7 +223,7 @@ fn delimiters_for(text: &str, parts: &[SourcePart]) -> Vec<(usize, usize, String
 /// Recall-first splitting backed by `v2::link::parts::split_note_parts` (zero regexes, reused TLS scratch).
 fn split_recall_v2(text: &str, priority: &[String], citations: &[crate::Citation]) -> SourceSplit {
     if text.trim().is_empty() { return abstain("empty"); }
-    let (cited, sorted) = (cited_extents(citations), citations.windows(2).all(|w| w[0].span.start <= w[1].span.start));
+    let (cited, sorted) = (cited_extents(citations), citations.windows(2).all(|w| w[0].core().start <= w[1].core().start));
     let opts = crate::Options { jurisdiction_priority: priority.to_vec(), relaxed: true, ..crate::Options::unresolved() };
     let parts = crate::v2::with_tls_scratch(|scratch| {
         let scan = crate::v2::lex::DocScan::scan_with_bufs(text, crate::v2::lex::SimdMode::Auto, &mut scratch.scan_bufs);
@@ -306,7 +307,7 @@ pub fn split(text: &str, recall_first: bool, jurisdiction_priority: &[String]) -
 pub(crate) fn split_cited(text: &str, recall_first: bool, jurisdiction_priority: &[String], citations: &[crate::Citation]) -> SourceSplit {
     if recall_first { return split_recall_v2(text, jurisdiction_priority, citations); }
     let mut result = split_strict(text, &cited_extents(citations));
-    let sorted = citations.windows(2).all(|w| w[0].span.start <= w[1].span.start);
+    let sorted = citations.windows(2).all(|w| w[0].core().start <= w[1].core().start);
     for part in &mut result.parts { part.jurisdiction_priority = jurisdiction_priority.to_vec(); part.read_fields(citations, sorted, false); }
     result
 }
@@ -336,13 +337,13 @@ pub fn references(parts: &[SourcePart], citations: Option<&[crate::Citation]>, m
     parts.iter().filter_map(|part| {
         let at = |b: usize| part.start + measure(&part.text[..b]);
         let cited = |c: &crate::Citation, start, end, citation| Reference { start, end,
-            text: c.span.text.clone(), form: "citation", authority: c.authority,
-            link: c.fields.url.clone().or_else(|| link_in(&c.full_span.text)), citation };
+            text: c.core().text.clone(), form: "citation", authority: c.authority,
+            link: c.fields.url.clone().or_else(|| link_in(&c.extent.text)), citation };
         let mut refs: Vec<_> = match citations {
-            Some(cs) => cs.iter().filter(|c| c.form != crate::Form::Unknown && c.span.start < part.end && part.start < c.span.end)
-                .map(|c| cited(c, c.span.start, c.span.end, Some(c.index))).collect(),
+            Some(cs) => cs.iter().filter(|c| c.form != crate::Form::Unknown && c.core().start < part.end && part.start < c.core().end)
+                .map(|c| cited(c, c.core().start, c.core().end, Some(c.index))).collect(),
             None => crate::extract(&part.text, &crate::Options { resolve: false, relaxed: true, ..Default::default() }).iter()
-                .filter(|c| c.form != crate::Form::Unknown).map(|c| cited(c, at(c.span.start), at(c.span.end), None)).collect(),
+                .filter(|c| c.form != crate::Form::Unknown).map(|c| cited(c, at(c.core().start), at(c.core().end), None)).collect(),
         };
         if refs.is_empty() && !part.anchors.is_empty() {
             let (f, linked) = (&part.fields, part.anchors.iter().all(|a| a == "url"));

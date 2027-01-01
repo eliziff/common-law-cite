@@ -13,15 +13,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 54,
-              "end": 64,
-              "text": "150 F.3d 1"
-            },
-            "fullSpan": {
-              "start": 23,
-              "end": 86
-            },
             "fields": {
               "volume": "150",
               "reporter": "F.3d",
@@ -44,20 +35,20 @@
                   "last": "7"
                 }
               ]
+            },
+            "extent": {
+              "start": 23,
+              "end": 86
+            },
+            "cite": {
+              "start": 54,
+              "end": 64,
+              "text": "150 F.3d 1"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 134,
-              "end": 147,
-              "text": "604 A.2d 1098"
-            },
-            "fullSpan": {
-              "start": 111,
-              "end": 164
-            },
             "fields": {
               "volume": "604",
               "reporter": "A.2d",
@@ -71,6 +62,15 @@
             "parties": {
               "plaintiff": "Commonwealth",
               "defendant": "Bauer"
+            },
+            "extent": {
+              "start": 111,
+              "end": 164
+            },
+            "cite": {
+              "start": 134,
+              "end": 147,
+              "text": "604 A.2d 1098"
             }
           }
         ]
@@ -135,20 +135,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 18,
-              "text": "66 B.U. L. Rev. 71"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 25
-            },
             "fields": {
               "volume": "66",
               "reporter": "B.U. L. Rev.",
               "page": "71",
               "year": "1986"
+            },
+            "extent": {
+              "start": 0,
+              "end": 25
+            },
+            "cite": {
+              "start": 0,
+              "end": 18,
+              "text": "66 B.U. L. Rev. 71"
             }
           }
         ]
@@ -187,15 +187,6 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 20,
-              "text": "5 Minn. L. Rev. 1339"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 33
-            },
             "fields": {
               "volume": "5",
               "reporter": "Minn. L. Rev.",
@@ -210,6 +201,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 33
+            },
+            "cite": {
+              "start": 0,
+              "end": 20,
+              "text": "5 Minn. L. Rev. 1339"
             }
           }
         ]
@@ -249,17 +249,17 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 21,
-              "text": "42 U.S.C. § 405(r)(2)"
+            "fields": {
+              "year": "2019"
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 28
             },
-            "fields": {
-              "year": "2019"
+            "cite": {
+              "start": 0,
+              "end": 21,
+              "text": "42 U.S.C. § 405(r)(2)"
             }
           }
         ]
@@ -300,15 +300,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 16,
-              "text": "37 A.L.R.4th 972"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 28
-            },
             "fields": {
               "volume": "37",
               "reporter": "A.L.R.4th",
@@ -324,6 +315,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 28
+            },
+            "cite": {
+              "start": 0,
+              "end": 16,
+              "text": "37 A.L.R.4th 972"
             }
           }
         ]
@@ -363,15 +363,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 18,
-              "text": "497 Fed. Appx. 274"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 34
-            },
             "fields": {
               "volume": "497",
               "reporter": "Fed. Appx.",
@@ -381,6 +372,15 @@
             },
             "court": {
               "id": "ca4"
+            },
+            "extent": {
+              "start": 0,
+              "end": 34
+            },
+            "cite": {
+              "start": 0,
+              "end": 18,
+              "text": "497 Fed. Appx. 274"
             }
           }
         ]
@@ -420,15 +420,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 55,
-              "end": 82,
-              "text": "2000 U.S. Dist. LEXIS 12335"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 107
-            },
             "fields": {
               "volume": "2000",
               "reporter": "U.S. Dist. LEXIS",
@@ -442,6 +433,15 @@
             "parties": {
               "plaintiff": "Corp.",
               "defendant": "Nature's Farm Prods."
+            },
+            "extent": {
+              "start": 0,
+              "end": 107
+            },
+            "cite": {
+              "start": 55,
+              "end": 82,
+              "text": "2000 U.S. Dist. LEXIS 12335"
             }
           }
         ]
@@ -486,15 +486,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 43,
-              "end": 55,
-              "text": "848 F.3d 415"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 71
-            },
             "fields": {
               "volume": "848",
               "reporter": "F.3d",
@@ -508,6 +499,15 @@
             "parties": {
               "plaintiff": "Alderson",
               "defendant": "Concordia Par. Corr. Facility"
+            },
+            "extent": {
+              "start": 0,
+              "end": 71
+            },
+            "cite": {
+              "start": 43,
+              "end": 55,
+              "text": "848 F.3d 415"
             }
           }
         ]
@@ -549,20 +549,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 4,
-              "end": 22,
-              "text": "66 B.U. L. Rev. 71"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 29
-            },
             "fields": {
               "volume": "66",
               "reporter": "B.U. L. Rev.",
               "page": "71",
               "year": "1986"
+            },
+            "extent": {
+              "start": 4,
+              "end": 29
+            },
+            "cite": {
+              "start": 4,
+              "end": 22,
+              "text": "66 B.U. L. Rev. 71"
             }
           }
         ]
@@ -601,20 +601,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 7,
-              "end": 25,
-              "text": "66 B.U. L. Rev. 71"
-            },
-            "fullSpan": {
-              "start": 7,
-              "end": 32
-            },
             "fields": {
               "volume": "66",
               "reporter": "B.U. L. Rev.",
               "page": "71",
               "year": "1986"
+            },
+            "extent": {
+              "start": 7,
+              "end": 32
+            },
+            "cite": {
+              "start": 7,
+              "end": 25,
+              "text": "66 B.U. L. Rev. 71"
             }
           }
         ]
@@ -653,34 +653,34 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 46,
-              "end": 61,
-              "text": "525 F. App’x 94"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 86
-            },
             "fields": {
               "reporterCanonical": "F. App'x",
               "year": "2013"
+            },
+            "extent": {
+              "start": 0,
+              "end": 86
+            },
+            "cite": {
+              "start": 46,
+              "end": 61,
+              "text": "525 F. App’x 94"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 103,
-              "end": 118,
-              "text": "556 U.S. at 686"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 96,
               "end": 121
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 103,
+              "end": 118,
+              "text": "556 U.S. at 686"
             }
           }
         ]
@@ -745,15 +745,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 8,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 8
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -762,6 +753,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 8
+            },
+            "cite": {
+              "start": 0,
+              "end": 8,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -800,15 +800,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 9,
-              "text": "1 U. S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 9
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S.",
@@ -817,6 +808,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 9
+            },
+            "cite": {
+              "start": 0,
+              "end": 9,
+              "text": "1 U. S. 1"
             }
           }
         ]
@@ -860,15 +860,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 13,
-              "end": 21,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 13,
-              "end": 21
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -877,6 +868,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 13,
+              "end": 21
+            },
+            "cite": {
+              "start": 13,
+              "end": 21,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -915,15 +915,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 24,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 24
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -936,6 +927,15 @@
             "parties": {
               "plaintiff": "Lissner",
               "defendant": "Test"
+            },
+            "extent": {
+              "start": 0,
+              "end": 24
+            },
+            "cite": {
+              "start": 16,
+              "end": 24,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -976,15 +976,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 24,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 31
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -998,6 +989,15 @@
             "parties": {
               "plaintiff": "Lissner",
               "defendant": "Test"
+            },
+            "extent": {
+              "start": 0,
+              "end": 31
+            },
+            "cite": {
+              "start": 16,
+              "end": 24,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -1039,17 +1039,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 24,
-              "text": "1 U.S. 1"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 31
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 16,
+              "end": 24,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -1091,15 +1091,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 28,
-              "text": "1 F.2d 1"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 35
-            },
             "fields": {
               "volume": "1",
               "reporter": "F.2d",
@@ -1110,6 +1101,15 @@
             "parties": {
               "plaintiff": "Lissner",
               "defendant": "Test"
+            },
+            "extent": {
+              "start": 4,
+              "end": 35
+            },
+            "cite": {
+              "start": 20,
+              "end": 28,
+              "text": "1 F.2d 1"
             }
           }
         ]
@@ -1150,15 +1150,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 17,
-              "end": 25,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 32
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -1172,6 +1163,15 @@
             "parties": {
               "plaintiff": "Lissner",
               "defendant": "Test"
+            },
+            "extent": {
+              "start": 0,
+              "end": 32
+            },
+            "cite": {
+              "start": 17,
+              "end": 25,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -1213,11 +1213,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "1 So.2d at 1"
-            },
             "fields": {
               "volume": "1",
               "reporter": "So.2d"
@@ -1230,6 +1225,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "1 So.2d at 1"
             }
           }
         ]
@@ -1268,15 +1268,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 29,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 54
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -1299,6 +1290,15 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 4,
+              "end": 54
+            },
+            "cite": {
+              "start": 20,
+              "end": 29,
+              "text": "1 U.S. 12"
             }
           }
         ]
@@ -1341,15 +1341,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 29,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 55
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -1372,6 +1363,15 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 4,
+              "end": 55
+            },
+            "cite": {
+              "start": 20,
+              "end": 29,
+              "text": "1 U.S. 12"
             }
           }
         ]
@@ -1414,15 +1414,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 23,
-              "end": 36,
-              "text": "164 A.3d 1189"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 47
-            },
             "fields": {
               "volume": "164",
               "reporter": "A.3d",
@@ -1436,6 +1427,15 @@
             "parties": {
               "plaintiff": "Commonwealth",
               "defendant": "Muniz"
+            },
+            "extent": {
+              "start": 0,
+              "end": 47
+            },
+            "cite": {
+              "start": 23,
+              "end": 36,
+              "text": "164 A.3d 1189"
             }
           }
         ]
@@ -1477,15 +1477,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 23,
-              "end": 36,
-              "text": "164 A.3d 1189"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 55
-            },
             "fields": {
               "volume": "164",
               "reporter": "A.3d",
@@ -1499,6 +1490,15 @@
             "parties": {
               "plaintiff": "Commonwealth",
               "defendant": "Muniz"
+            },
+            "extent": {
+              "start": 0,
+              "end": 55
+            },
+            "cite": {
+              "start": 23,
+              "end": 36,
+              "text": "164 A.3d 1189"
             }
           }
         ]
@@ -1542,34 +1542,34 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 29,
-              "text": "1 U.S. 12"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 38
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 20,
+              "end": 29,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 40,
-              "end": 50,
-              "text": "1 S. Ct. 2"
-            },
-            "fullSpan": {
-              "start": 40,
-              "end": 88
-            },
             "fields": {
               "reporterCanonical": "S. Ct.",
               "year": "1982"
+            },
+            "extent": {
+              "start": 40,
+              "end": 88
+            },
+            "cite": {
+              "start": 40,
+              "end": 50,
+              "text": "1 S. Ct. 2"
             }
           }
         ]
@@ -1640,15 +1640,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 24,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 31
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -1670,6 +1661,15 @@
                   "content": "discussing abc (Holmes, J., concurring)"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 31
+            },
+            "cite": {
+              "start": 16,
+              "end": 24,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -1713,15 +1713,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 24,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 31
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -1743,6 +1734,15 @@
                   "content": "discussing abc"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 31
+            },
+            "cite": {
+              "start": 16,
+              "end": 24,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -1785,15 +1785,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 5,
-              "end": 17,
-              "text": "22 U. S. 332"
-            },
-            "fullSpan": {
-              "start": 5,
-              "end": 24
-            },
             "fields": {
               "volume": "22",
               "reporter": "U. S.",
@@ -1803,6 +1794,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 5,
+              "end": 24
+            },
+            "cite": {
+              "start": 5,
+              "end": 17,
+              "text": "22 U. S. 332"
             }
           }
         ]
@@ -1842,20 +1842,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 5,
-              "end": 16,
-              "text": "22 A.2d 332"
-            },
-            "fullSpan": {
-              "start": 5,
-              "end": 16
-            },
             "fields": {
               "volume": "22",
               "reporter": "A.2d",
               "page": "332",
               "reporterCanonical": "A.2d"
+            },
+            "extent": {
+              "start": 5,
+              "end": 16
+            },
+            "cite": {
+              "start": 5,
+              "end": 16,
+              "text": "22 A.2d 332"
             }
           }
         ]
@@ -1892,20 +1892,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 9,
-              "end": 20,
-              "text": "11 A.2d 333"
-            },
-            "fullSpan": {
-              "start": 9,
-              "end": 20
-            },
             "fields": {
               "volume": "11",
               "reporter": "A.2d",
               "page": "333",
               "reporterCanonical": "A.2d"
+            },
+            "extent": {
+              "start": 9,
+              "end": 20
+            },
+            "cite": {
+              "start": 9,
+              "end": 20,
+              "text": "11 A.2d 333"
             }
           }
         ]
@@ -1942,20 +1942,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 5,
-              "end": 17,
-              "text": "22 A. 2d 332"
-            },
-            "fullSpan": {
-              "start": 5,
-              "end": 17
-            },
             "fields": {
               "volume": "22",
               "reporter": "A. 2d",
               "page": "332",
               "reporterCanonical": "A.2d"
+            },
+            "extent": {
+              "start": 5,
+              "end": 17
+            },
+            "cite": {
+              "start": 5,
+              "end": 17,
+              "text": "22 A. 2d 332"
             }
           }
         ]
@@ -1992,20 +1992,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 14,
-              "text": "171 Wn.2d 1016"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 14
-            },
             "fields": {
               "volume": "171",
               "reporter": "Wn.2d",
               "page": "1016",
               "reporterCanonical": "Wash. 2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 14
+            },
+            "cite": {
+              "start": 0,
+              "end": 14,
+              "text": "171 Wn.2d 1016"
             }
           }
         ]
@@ -2042,15 +2042,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 8,
-              "text": "2 U.S. 3"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 13
-            },
             "fields": {
               "volume": "2",
               "reporter": "U.S.",
@@ -2068,25 +2059,34 @@
                   "last": "5"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 13
+            },
+            "cite": {
+              "start": 0,
+              "end": 8,
+              "text": "2 U.S. 3"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 15,
-              "end": 24,
-              "text": "3 Atl. 33"
-            },
-            "fullSpan": {
-              "start": 15,
-              "end": 24
-            },
             "fields": {
               "volume": "3",
               "reporter": "Atl.",
               "page": "33",
               "reporterCanonical": "A."
+            },
+            "extent": {
+              "start": 15,
+              "end": 24
+            },
+            "cite": {
+              "start": 15,
+              "end": 24,
+              "text": "3 Atl. 33"
             }
           }
         ]
@@ -2143,21 +2143,21 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "12 Neb. App. lxiv"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 24
-            },
             "fields": {
               "volume": "12",
               "reporter": "Neb. App.",
               "page": "lxiv",
               "reporterCanonical": "Neb. Ct. App.",
               "year": "2004"
+            },
+            "extent": {
+              "start": 0,
+              "end": 24
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "12 Neb. App. lxiv"
             }
           }
         ]
@@ -2196,20 +2196,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 14,
-              "text": "559 N.W.2d 826"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 14
-            },
             "fields": {
               "volume": "559",
               "reporter": "N.W.2d",
               "page": "826",
               "reporterCanonical": "N.W.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 14
+            },
+            "cite": {
+              "start": 0,
+              "end": 14,
+              "text": "559 N.W.2d 826"
             }
           }
         ]
@@ -2258,15 +2258,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 10,
-              "text": "1 U.S. ___"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 10
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -2275,6 +2266,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 10
+            },
+            "cite": {
+              "start": 0,
+              "end": 10,
+              "text": "1 U.S. ___"
             }
           }
         ]
@@ -2313,15 +2313,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 11,
-              "text": "1 U. S. ___"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 11
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S.",
@@ -2330,6 +2321,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 11
+            },
+            "cite": {
+              "start": 0,
+              "end": 11,
+              "text": "1 U. S. ___"
             }
           }
         ]
@@ -2368,20 +2368,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 15,
-              "text": "2007-NMCERT-008"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 15
-            },
             "fields": {
               "volume": "2007",
               "reporter": "NMCERT",
               "page": "008",
               "reporterCanonical": "NMCERT"
+            },
+            "extent": {
+              "start": 0,
+              "end": 15
+            },
+            "cite": {
+              "start": 0,
+              "end": 15,
+              "text": "2007-NMCERT-008"
             }
           }
         ]
@@ -2418,20 +2418,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 14,
-              "text": "2006-Ohio-2095"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 14
-            },
             "fields": {
               "volume": "2006",
               "reporter": "Ohio",
               "page": "2095",
               "reporterCanonical": "Ohio"
+            },
+            "extent": {
+              "start": 0,
+              "end": 14
+            },
+            "cite": {
+              "start": 0,
+              "end": 14,
+              "text": "2006-Ohio-2095"
             }
           }
         ]
@@ -2468,20 +2468,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 24,
-              "text": "2017 IL App (4th) 160407"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 24
-            },
             "fields": {
               "volume": "2017",
               "reporter": "IL App (4th)",
               "page": "160407",
               "reporterCanonical": "IL App (4th)"
+            },
+            "extent": {
+              "start": 0,
+              "end": 24
+            },
+            "cite": {
+              "start": 0,
+              "end": 24,
+              "text": "2017 IL App (4th) 160407"
             }
           }
         ]
@@ -2518,20 +2518,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 26,
-              "text": "2017 IL App (1st) 143684-B"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 26
-            },
             "fields": {
               "volume": "2017",
               "reporter": "IL App (1st)",
               "page": "143684-B",
               "reporterCanonical": "IL App (1st)"
+            },
+            "extent": {
+              "start": 0,
+              "end": 26
+            },
+            "cite": {
+              "start": 0,
+              "end": 26,
+              "text": "2017 IL App (1st) 143684-B"
             }
           }
         ]
@@ -2568,11 +2568,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 24,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -2585,6 +2580,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 11,
+              "end": 24,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -2625,11 +2625,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 25,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -2642,6 +2637,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 25,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -2682,11 +2682,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 13,
-              "end": 26,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -2699,6 +2694,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 13,
+              "end": 26,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -2738,11 +2738,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 29,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -2755,6 +2750,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 16,
+              "end": 29,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -2795,11 +2795,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 24,
-              "text": "1 U. S. at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -2812,6 +2807,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 24,
+              "text": "1 U. S. at 2"
             }
           }
         ]
@@ -2864,16 +2864,15 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 12,
-              "end": 17,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 23
             },
-            "fields": {}
+            "cite": {
+              "start": 12,
+              "end": 17,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -2914,11 +2913,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 24,
-              "text": "174 Cal.App.2d at p. 651"
-            },
             "fields": {
               "volume": "174",
               "reporter": "Cal.App.2d"
@@ -2931,6 +2925,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 24,
+              "text": "174 Cal.App.2d at p. 651"
             }
           }
         ]
@@ -2969,17 +2968,17 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 26,
-              "text": "1 U. S., at 20"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 29
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 12,
+              "end": 26,
+              "text": "1 U. S., at 20"
             }
           }
         ]
@@ -3021,17 +3020,17 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 26,
-              "text": "1 U. S., at 20"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 29
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 12,
+              "end": 26,
+              "text": "1 U. S., at 20"
             }
           }
         ]
@@ -3073,11 +3072,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 25,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3090,6 +3084,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 25,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -3131,11 +3130,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 25,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3148,6 +3142,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 25,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -3189,11 +3188,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 25,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3206,6 +3200,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 25,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -3247,11 +3246,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 25,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3264,6 +3258,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 12,
+              "end": 25,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -3304,17 +3303,17 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 12,
-              "end": 26,
-              "text": "1 U. S., at 20"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 46
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 12,
+              "end": 26,
+              "text": "1 U. S., at 20"
             }
           }
         ]
@@ -3357,11 +3356,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 5,
-              "end": 18,
-              "text": "1 U. S., at 4"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3374,6 +3368,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 5,
+              "end": 18,
+              "text": "1 U. S., at 4"
             }
           }
         ]
@@ -3415,11 +3414,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "1 Mich. at 1"
-            },
             "fields": {
               "volume": "1",
               "reporter": "Mich."
@@ -3432,6 +3426,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "1 Mich. at 1"
             }
           }
         ]
@@ -3470,11 +3469,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 13,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3487,20 +3481,16 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 13,
+              "text": "1 U. S., at 2"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 26,
-              "end": 35,
-              "text": "3 U. S. 4"
-            },
-            "fullSpan": {
-              "start": 15,
-              "end": 59
-            },
             "fields": {
               "volume": "3",
               "reporter": "U. S.",
@@ -3522,6 +3512,15 @@
                   "content": "overruling xyz"
                 }
               ]
+            },
+            "extent": {
+              "start": 15,
+              "end": 59
+            },
+            "cite": {
+              "start": 26,
+              "end": 35,
+              "text": "3 U. S. 4"
             }
           }
         ]
@@ -3584,11 +3583,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 13,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -3601,20 +3595,16 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 13,
+              "text": "1 U. S., at 2"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 44,
-              "end": 53,
-              "text": "3 U. S. 4"
-            },
-            "fullSpan": {
-              "start": 33,
-              "end": 77
-            },
             "fields": {
               "volume": "3",
               "reporter": "U. S.",
@@ -3636,6 +3626,15 @@
                   "content": "overruling xyz"
                 }
               ]
+            },
+            "extent": {
+              "start": 33,
+              "end": 77
+            },
+            "cite": {
+              "start": 44,
+              "end": 53,
+              "text": "3 U. S. 4"
             }
           }
         ]
@@ -3698,11 +3697,6 @@
         "citations": [
           {
             "form": "supra",
-            "fullSpan": {
-              "start": 13,
-              "end": 24,
-              "text": "supra, at 2"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -3711,6 +3705,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 13,
+              "end": 24,
+              "text": "supra, at 2"
             }
           }
         ]
@@ -3745,11 +3744,6 @@
         "citations": [
           {
             "form": "supra",
-            "fullSpan": {
-              "start": 17,
-              "end": 28,
-              "text": "supra, at 2"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -3758,6 +3752,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 17,
+              "end": 28,
+              "text": "supra, at 2"
             }
           }
         ]
@@ -3794,16 +3793,15 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 13,
-              "end": 18,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 18
             },
-            "fields": {}
+            "cite": {
+              "start": 13,
+              "end": 18,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -3838,16 +3836,15 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 13,
-              "end": 19,
-              "text": "supra."
-            },
-            "fullSpan": {
+            "extent": {
               "start": 7,
               "end": 19
             },
-            "fields": {}
+            "cite": {
+              "start": 13,
+              "end": 19,
+              "text": "supra."
+            }
           }
         ]
       },
@@ -3911,16 +3908,15 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 5,
-              "end": 10,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 41
             },
-            "fields": {}
+            "cite": {
+              "start": 5,
+              "end": 10,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -3956,16 +3952,15 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 5,
-              "end": 10,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 33
             },
-            "fields": {}
+            "cite": {
+              "start": 5,
+              "end": 10,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -4002,15 +3997,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 20
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4023,11 +4009,20 @@
             "parties": {
               "plaintiff": "Foo",
               "defendant": "Bar"
+            },
+            "extent": {
+              "start": 0,
+              "end": 20
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 28,
               "end": 33,
               "text": "Ibid."
@@ -4083,7 +4078,7 @@
         "citations": [
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 13,
               "end": 18,
               "text": "Ibid."
@@ -4125,15 +4120,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4155,15 +4141,19 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
-              "start": 37,
-              "end": 48,
-              "text": "Id., at 123"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -4172,6 +4162,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 37,
+              "end": 48,
+              "text": "Id., at 123"
             }
           }
         ]
@@ -4227,11 +4222,6 @@
         "citations": [
           {
             "form": "ibid",
-            "fullSpan": {
-              "start": 13,
-              "end": 24,
-              "text": "Id., at 123"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -4240,6 +4230,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 13,
+              "end": 24,
+              "text": "Id., at 123"
             }
           }
         ]
@@ -4280,15 +4275,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4310,15 +4296,19 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
-              "start": 37,
-              "end": 45,
-              "text": "Id. ¶ 34"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -4327,6 +4317,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 37,
+              "end": 45,
+              "text": "Id. ¶ 34"
             }
           }
         ]
@@ -4383,15 +4378,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4413,11 +4399,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 56,
               "text": "Id. at 62-63, 67-68"
@@ -4477,15 +4472,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4507,11 +4493,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 48,
               "text": "Id., at *10"
@@ -4571,15 +4566,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4601,11 +4587,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 57,
               "text": "Id. at 7-9, ¶¶ 38-53"
@@ -4665,15 +4660,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -4695,11 +4681,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 54,
               "text": "Id. at pp. 45, 64"
@@ -4759,67 +4754,67 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 22,
-              "end": 35,
-              "text": "105 Idaho 663"
-            },
-            "fullSpan": {
-              "start": 2,
-              "end": 55
-            },
             "fields": {
               "reporterCanonical": "Idaho",
               "year": "1983"
+            },
+            "extent": {
+              "start": 2,
+              "end": 55
+            },
+            "cite": {
+              "start": 22,
+              "end": 35,
+              "text": "105 Idaho 663"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 37,
-              "end": 48,
-              "text": "672 P2d 231"
-            },
-            "fullSpan": {
-              "start": 37,
-              "end": 55
-            },
             "fields": {
               "reporterCanonical": "P.2d",
               "year": "1983"
+            },
+            "extent": {
+              "start": 37,
+              "end": 55
+            },
+            "cite": {
+              "start": 37,
+              "end": 48,
+              "text": "672 P2d 231"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 87,
-              "end": 103,
-              "text": "105 Idaho at 667"
+            "fields": {
+              "reporterCanonical": "Idaho"
             },
-            "fullSpan": {
+            "extent": {
               "start": 78,
               "end": 103
             },
-            "fields": {
-              "reporterCanonical": "Idaho"
+            "cite": {
+              "start": 87,
+              "end": 103,
+              "text": "105 Idaho at 667"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 105,
-              "end": 119,
-              "text": "672 P2d at 235"
+            "fields": {
+              "reporterCanonical": "P.2d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 105,
               "end": 119
             },
-            "fields": {
-              "reporterCanonical": "P.2d"
+            "cite": {
+              "start": 105,
+              "end": 119,
+              "text": "672 P2d at 235"
             }
           }
         ]
@@ -4923,15 +4918,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 17,
-              "end": 28,
-              "text": "63 NY2d 582"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 35
-            },
             "fields": {
               "volume": "63",
               "reporter": "NY2d",
@@ -4942,6 +4928,15 @@
             "parties": {
               "plaintiff": "Rogers",
               "defendant": "Rogers"
+            },
+            "extent": {
+              "start": 0,
+              "end": 35
+            },
+            "cite": {
+              "start": 17,
+              "end": 28,
+              "text": "63 NY2d 582"
             }
           }
         ]
@@ -4982,15 +4977,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 38,
-              "end": 50,
-              "text": "310 F.2d 139"
-            },
-            "fullSpan": {
-              "start": 8,
-              "end": 57
-            },
             "fields": {
               "volume": "310",
               "reporter": "F.2d",
@@ -5001,6 +4987,15 @@
             "parties": {
               "plaintiff": "Reece",
               "defendant": "State of Washington"
+            },
+            "extent": {
+              "start": 8,
+              "end": 57
+            },
+            "cite": {
+              "start": 38,
+              "end": 50,
+              "text": "310 F.2d 139"
             }
           }
         ]
@@ -5041,15 +5036,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 32,
-              "end": 45,
-              "text": "398 P. 2d 251"
-            },
-            "fullSpan": {
-              "start": 7,
-              "end": 45
-            },
             "fields": {
               "volume": "398",
               "reporter": "P. 2d",
@@ -5059,6 +5045,15 @@
             "parties": {
               "plaintiff": "Bean",
               "defendant": "State"
+            },
+            "extent": {
+              "start": 7,
+              "end": 45
+            },
+            "cite": {
+              "start": 32,
+              "end": 45,
+              "text": "398 P. 2d 251"
             }
           }
         ]
@@ -5098,35 +5093,35 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 28,
-              "end": 41,
-              "text": "136 S.Ct. 616"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 65
-            },
             "fields": {
               "reporterCanonical": "S. Ct.",
               "year": "2016"
+            },
+            "extent": {
+              "start": 0,
+              "end": 65
+            },
+            "cite": {
+              "start": 28,
+              "end": 41,
+              "text": "136 S.Ct. 616"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 43,
-              "end": 58,
-              "text": "193 L.Ed.2d 504"
-            },
-            "fullSpan": {
-              "start": 43,
-              "end": 65
-            },
             "fields": {
               "reporterCanonical": "L. Ed. 2d",
               "year": "2016"
+            },
+            "extent": {
+              "start": 43,
+              "end": 65
+            },
+            "cite": {
+              "start": 43,
+              "end": 58,
+              "text": "193 L.Ed.2d 504"
             }
           }
         ]
@@ -5191,15 +5186,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 52,
-              "end": 67,
-              "text": "213 L.Ed.2d 179"
-            },
-            "fullSpan": {
-              "start": 3,
-              "end": 76
-            },
             "fields": {
               "volume": "213",
               "reporter": "L.Ed.2d",
@@ -5219,6 +5205,15 @@
                   "last": "201"
                 }
               ]
+            },
+            "extent": {
+              "start": 3,
+              "end": 76
+            },
+            "cite": {
+              "start": 52,
+              "end": 67,
+              "text": "213 L.Ed.2d 179"
             }
           }
         ]
@@ -5261,15 +5256,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 65,
-              "end": 79,
-              "text": "138 S.Ct. 1612"
-            },
-            "fullSpan": {
-              "start": 12,
-              "end": 79
-            },
             "fields": {
               "volume": "138",
               "reporter": "S.Ct.",
@@ -5283,6 +5269,15 @@
             "parties": {
               "plaintiff": "Epic Systems Corporation",
               "defendant": "Lewis"
+            },
+            "extent": {
+              "start": 12,
+              "end": 79
+            },
+            "cite": {
+              "start": 65,
+              "end": 79,
+              "text": "138 S.Ct. 1612"
             }
           }
         ]
@@ -5324,51 +5319,51 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 61,
-              "end": 76,
-              "text": "142 S. Ct. 1253"
+            "fields": {
+              "reporterCanonical": "S. Ct."
             },
-            "fullSpan": {
+            "extent": {
               "start": 9,
               "end": 82
             },
-            "fields": {
-              "reporterCanonical": "S. Ct."
+            "cite": {
+              "start": 61,
+              "end": 76,
+              "text": "142 S. Ct. 1253"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 173,
-              "end": 188,
-              "text": "139 S. Ct. 1715"
-            },
-            "fullSpan": {
-              "start": 137,
-              "end": 218
-            },
             "fields": {
               "reporterCanonical": "S. Ct.",
               "year": "2019"
+            },
+            "extent": {
+              "start": 137,
+              "end": 218
+            },
+            "cite": {
+              "start": 173,
+              "end": 188,
+              "text": "139 S. Ct. 1715"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 196,
-              "end": 211,
-              "text": "204 L. Ed. 2d 1"
-            },
-            "fullSpan": {
-              "start": 196,
-              "end": 218
-            },
             "fields": {
               "reporterCanonical": "L. Ed. 2d",
               "year": "2019"
+            },
+            "extent": {
+              "start": 196,
+              "end": 218
+            },
+            "cite": {
+              "start": 196,
+              "end": 211,
+              "text": "204 L. Ed. 2d 1"
             }
           }
         ]
@@ -5459,15 +5454,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 47,
-              "end": 59,
-              "text": "360 U.S. 315"
-            },
-            "fullSpan": {
-              "start": 9,
-              "end": 59
-            },
             "fields": {
               "volume": "360",
               "reporter": "U.S.",
@@ -5480,6 +5466,15 @@
             "parties": {
               "plaintiff": "Spano",
               "defendant": "People of State of New York"
+            },
+            "extent": {
+              "start": 9,
+              "end": 59
+            },
+            "cite": {
+              "start": 47,
+              "end": 59,
+              "text": "360 U.S. 315"
             }
           }
         ]
@@ -5520,15 +5515,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 51,
-              "end": 63,
-              "text": "360 U.S. 315"
-            },
-            "fullSpan": {
-              "start": 13,
-              "end": 63
-            },
             "fields": {
               "volume": "360",
               "reporter": "U.S.",
@@ -5541,6 +5527,15 @@
             "parties": {
               "plaintiff": "Spano",
               "defendant": "People of State of New York"
+            },
+            "extent": {
+              "start": 13,
+              "end": 63
+            },
+            "cite": {
+              "start": 51,
+              "end": 63,
+              "text": "360 U.S. 315"
             }
           }
         ]
@@ -5581,15 +5576,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 24,
-              "end": 42,
-              "text": "427 F Supp 2d 1084"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 55
-            },
             "fields": {
               "volume": "427",
               "reporter": "F Supp 2d",
@@ -5603,6 +5589,15 @@
             "parties": {
               "plaintiff": "Mavrovich",
               "defendant": "Vanderpool"
+            },
+            "extent": {
+              "start": 0,
+              "end": 55
+            },
+            "cite": {
+              "start": 24,
+              "end": 42,
+              "text": "427 F Supp 2d 1084"
             }
           }
         ]
@@ -5644,15 +5639,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 24,
-              "end": 42,
-              "text": "427 F Supp 2d 1084"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 55
-            },
             "fields": {
               "volume": "427",
               "reporter": "F Supp 2d",
@@ -5666,6 +5652,15 @@
             "parties": {
               "plaintiff": "Mavrovich",
               "defendant": "Vanderpool"
+            },
+            "extent": {
+              "start": 0,
+              "end": 55
+            },
+            "cite": {
+              "start": 24,
+              "end": 42,
+              "text": "427 F Supp 2d 1084"
             }
           }
         ]
@@ -5707,15 +5702,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -5737,11 +5723,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 40,
               "text": "id."
@@ -5802,15 +5797,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -5832,11 +5818,20 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 37,
               "end": 40,
               "text": "Id."
@@ -5894,14 +5889,14 @@
           {
             "form": "ibid",
             "authority": "unknown",
-            "span": {
+            "extent": {
+              "start": 0,
+              "end": 34
+            },
+            "cite": {
               "start": 0,
               "end": 3,
               "text": "Id."
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 34
             }
           }
         ]
@@ -5937,16 +5932,15 @@
           {
             "form": "ibid",
             "authority": "unknown",
-            "span": {
-              "start": 0,
-              "end": 3,
-              "text": "Id."
-            },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 25
             },
-            "fields": {}
+            "cite": {
+              "start": 0,
+              "end": 3,
+              "text": "Id."
+            }
           }
         ]
       },
@@ -6033,15 +6027,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 15,
-              "end": 22,
-              "text": "1 Ga. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 22
-            },
             "fields": {
               "volume": "1",
               "reporter": "Ga.",
@@ -6051,20 +6036,20 @@
             "parties": {
               "plaintiff": "Miles",
               "defendant": "Smith"
+            },
+            "extent": {
+              "start": 0,
+              "end": 22
+            },
+            "cite": {
+              "start": 15,
+              "end": 22,
+              "text": "1 Ga. 1"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 56,
-              "end": 65,
-              "text": "1 Miles 3"
-            },
-            "fullSpan": {
-              "start": 37,
-              "end": 65
-            },
             "fields": {
               "volume": "1",
               "reporter": "Miles",
@@ -6074,16 +6059,20 @@
             "parties": {
               "plaintiff": "Something",
               "defendant": "Else"
+            },
+            "extent": {
+              "start": 37,
+              "end": 65
+            },
+            "cite": {
+              "start": 56,
+              "end": 65,
+              "text": "1 Miles 3"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 67,
-              "end": 80,
-              "text": "1 Miles at 10"
-            },
             "fields": {
               "volume": "1",
               "reporter": "Miles"
@@ -6096,6 +6085,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 67,
+              "end": 80,
+              "text": "1 Miles at 10"
             }
           }
         ]
@@ -6174,15 +6168,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 69,
-              "end": 81,
-              "text": "455 A.2d 793"
-            },
-            "fullSpan": {
-              "start": 37,
-              "end": 93
-            },
             "fields": {
               "volume": "455",
               "reporter": "A.2d",
@@ -6196,15 +6181,19 @@
             "parties": {
               "plaintiff": "Amick",
               "defendant": "Liberty Mut. Ins. Co."
+            },
+            "extent": {
+              "start": 37,
+              "end": 93
+            },
+            "cite": {
+              "start": 69,
+              "end": 81,
+              "text": "455 A.2d 793"
             }
           },
           {
             "form": "reference",
-            "fullSpan": {
-              "start": 127,
-              "end": 139,
-              "text": "Amick at 795"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -6213,6 +6202,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 127,
+              "end": 139,
+              "text": "Amick at 795"
             }
           }
         ]
@@ -6270,15 +6264,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -6300,15 +6285,19 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "reference",
-            "fullSpan": {
-              "start": 55,
-              "end": 64,
-              "text": "Foo at 62"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -6317,6 +6306,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 55,
+              "end": 64,
+              "text": "Foo at 62"
             }
           }
         ]
@@ -6374,15 +6368,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 21,
-              "end": 30,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 39
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -6404,15 +6389,19 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 39
+            },
+            "cite": {
+              "start": 21,
+              "end": 30,
+              "text": "1 U.S. 12"
             }
           },
           {
             "form": "reference",
-            "fullSpan": {
-              "start": 107,
-              "end": 116,
-              "text": "Foo at 62"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -6421,6 +6410,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 107,
+              "end": 116,
+              "text": "Foo at 62"
             }
           }
         ]
@@ -6478,15 +6472,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 37,
-              "end": 46,
-              "text": "1 U.S. 12"
-            },
-            "fullSpan": {
-              "start": 26,
-              "end": 55
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -6508,6 +6493,15 @@
                   "last": "348"
                 }
               ]
+            },
+            "extent": {
+              "start": 26,
+              "end": 55
+            },
+            "cite": {
+              "start": 37,
+              "end": 46,
+              "text": "1 U.S. 12"
             }
           }
         ]
@@ -6549,32 +6543,31 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 10,
-              "end": 20,
-              "text": "1 Mass. 12"
+            "fields": {
+              "reporterCanonical": "Mass."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 29
             },
-            "fields": {
-              "reporterCanonical": "Mass."
+            "cite": {
+              "start": 10,
+              "end": 20,
+              "text": "1 Mass. 12"
             }
           },
           {
             "form": "reference",
             "authority": "case",
-            "span": {
-              "start": 55,
-              "end": 58,
-              "text": "Foo"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 55,
               "end": 64
             },
-            "fields": {}
+            "name": {
+              "start": 55,
+              "end": 58,
+              "text": "Foo"
+            }
           }
         ]
       },
@@ -6630,17 +6623,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 10,
-              "end": 20,
-              "text": "1 Mass. 12"
+            "fields": {
+              "reporterCanonical": "Mass."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 29
             },
-            "fields": {
-              "reporterCanonical": "Mass."
+            "cite": {
+              "start": 10,
+              "end": 20,
+              "text": "1 Mass. 12"
             }
           }
         ]
@@ -6681,34 +6674,34 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 31,
-              "end": 43,
-              "text": "909 F.2d 657"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 63
-            },
             "fields": {
               "reporterCanonical": "F.2d",
               "year": "1990"
+            },
+            "extent": {
+              "start": 0,
+              "end": 63
+            },
+            "cite": {
+              "start": 31,
+              "end": 43,
+              "text": "909 F.2d 657"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 81,
-              "end": 96,
-              "text": "454 U.S. at 241"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 65,
               "end": 96
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 81,
+              "end": 96,
+              "text": "454 U.S. at 241"
             }
           }
         ]
@@ -6771,15 +6764,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 30,
-              "end": 43,
-              "text": "417 U. S. 535"
-            },
-            "fullSpan": {
-              "start": 11,
-              "end": 55
-            },
             "fields": {
               "volume": "417",
               "reporter": "U. S.",
@@ -6802,11 +6786,20 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 11,
+              "end": 55
+            },
+            "cite": {
+              "start": 30,
+              "end": 43,
+              "text": "417 U. S. 535"
             }
           },
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 125,
               "end": 128,
               "text": "Id."
@@ -6814,11 +6807,6 @@
           },
           {
             "form": "reference",
-            "fullSpan": {
-              "start": 132,
-              "end": 146,
-              "text": "Mancari at 665"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -6827,6 +6815,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 132,
+              "end": 146,
+              "text": "Mancari at 665"
             }
           }
         ]
@@ -6898,20 +6891,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 48,
-              "text": "1993 Conn. Super. Ct. 5243-P"
-            },
-            "fullSpan": {
-              "start": 20,
-              "end": 48
-            },
             "fields": {
               "volume": "1993",
               "reporter": "Conn. Super. Ct.",
               "page": "5243-P",
               "reporterCanonical": "Conn. Super. Ct."
+            },
+            "extent": {
+              "start": 20,
+              "end": 48
+            },
+            "cite": {
+              "start": 20,
+              "end": 48,
+              "text": "1993 Conn. Super. Ct. 5243-P"
             }
           }
         ]
@@ -6948,15 +6941,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 4,
-              "end": 13,
-              "text": "1 U.S., 1"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 13
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -6965,6 +6949,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 4,
+              "end": 13
+            },
+            "cite": {
+              "start": 4,
+              "end": 13,
+              "text": "1 U.S., 1"
             }
           }
         ]
@@ -7003,20 +6996,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 10,
-              "end": 38,
-              "text": "Bankr. L. Rep. (CCH) P12,345"
-            },
-            "fullSpan": {
-              "start": 10,
-              "end": 38
-            },
             "fields": {
               "volume": null,
               "reporter": "Bankr. L. Rep. (CCH)",
               "page": "12,345",
               "reporterCanonical": "Bankr. L. Rep."
+            },
+            "extent": {
+              "start": 10,
+              "end": 38
+            },
+            "cite": {
+              "start": 10,
+              "end": 38,
+              "text": "Bankr. L. Rep. (CCH) P12,345"
             }
           }
         ]
@@ -7053,20 +7046,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 47,
-              "text": "2009 12345 (La.App. 1 Cir. 05/10/10)"
-            },
-            "fullSpan": {
-              "start": 11,
-              "end": 47
-            },
             "fields": {
               "volume": "2009",
               "reporter": "La.App. 1 Cir.",
               "page": "12345",
               "reporterCanonical": "La.App. 1 Cir."
+            },
+            "extent": {
+              "start": 11,
+              "end": 47
+            },
+            "cite": {
+              "start": 11,
+              "end": 47,
+              "text": "2009 12345 (La.App. 1 Cir. 05/10/10)"
             }
           }
         ]
@@ -7104,15 +7097,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 8,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 8
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -7121,6 +7105,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 8
+            },
+            "cite": {
+              "start": 0,
+              "end": 8,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -7159,17 +7152,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 8,
-              "end": 16,
-              "text": "1 U.S. 1"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 8,
               "end": 16
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 8,
+              "end": 16,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -7210,11 +7203,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "1 U.S., at 1"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S."
@@ -7227,6 +7215,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "1 U.S., at 1"
             }
           }
         ]
@@ -7266,11 +7259,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 2,
-              "end": 14,
-              "text": "1 U.S., at 1"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S."
@@ -7283,6 +7271,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 2,
+              "end": 14,
+              "text": "1 U.S., at 1"
             }
           }
         ]
@@ -7404,7 +7397,7 @@
         "citations": [
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 3,
               "text": "Id."
@@ -7439,11 +7432,6 @@
         "citations": [
           {
             "form": "ibid",
-            "fullSpan": {
-              "start": 0,
-              "end": 8,
-              "text": "Id. at 1"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -7452,6 +7440,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 8,
+              "text": "Id. at 1"
             }
           }
         ]
@@ -7485,7 +7478,7 @@
         "citations": [
           {
             "form": "ibid",
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 3,
               "text": "Id."
@@ -7533,15 +7526,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 8,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 92
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -7550,6 +7534,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 92
+            },
+            "cite": {
+              "start": 0,
+              "end": 8,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -7589,15 +7582,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 13,
-              "end": 24,
-              "text": "1 F.Supp. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 34
-            },
             "fields": {
               "volume": "1",
               "reporter": "F.Supp.",
@@ -7611,6 +7595,15 @@
             "parties": {
               "plaintiff": "Foo",
               "defendant": "Bar"
+            },
+            "extent": {
+              "start": 0,
+              "end": 34
+            },
+            "cite": {
+              "start": 13,
+              "end": 24,
+              "text": "1 F.Supp. 1"
             }
           }
         ]
@@ -7652,18 +7645,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 38,
-              "end": 53,
-              "text": "(2009) 1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 27,
-              "end": 53
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "2009"
+            },
+            "extent": {
+              "start": 27,
+              "end": 53
+            },
+            "cite": {
+              "start": 38,
+              "end": 53,
+              "text": "(2009) 1 U.S. 1"
             }
           }
         ]
@@ -7705,15 +7698,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 1,
-              "end": 13,
-              "text": "576 U.S. ___"
-            },
-            "fullSpan": {
-              "start": 1,
-              "end": 17
-            },
             "fields": {
               "volume": "576",
               "reporter": "U.S.",
@@ -7731,6 +7715,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 1,
+              "end": 17
+            },
+            "cite": {
+              "start": 1,
+              "end": 13,
+              "text": "576 U.S. ___"
             }
           }
         ]
@@ -7775,15 +7768,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 36,
-              "end": 44,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 44
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -7796,6 +7780,15 @@
             "parties": {
               "plaintiff": "Shady Grove Farms",
               "defendant": "Goldsmith Seeds"
+            },
+            "extent": {
+              "start": 0,
+              "end": 44
+            },
+            "cite": {
+              "start": 36,
+              "end": 44,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -7841,15 +7834,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 36,
-              "end": 44,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 44
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -7862,6 +7846,15 @@
             "parties": {
               "plaintiff": "Shady Grove Farms",
               "defendant": "Goldsmith Seeds"
+            },
+            "extent": {
+              "start": 0,
+              "end": 44
+            },
+            "cite": {
+              "start": 36,
+              "end": 44,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -7907,69 +7900,69 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 16,
-              "end": 31,
-              "text": "(2009) 1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 5,
-              "end": 34
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "2009"
+            },
+            "extent": {
+              "start": 5,
+              "end": 34
+            },
+            "cite": {
+              "start": 16,
+              "end": 31,
+              "text": "(2009) 1 U.S. 1"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 36,
-              "end": 54,
-              "text": "92 Cal.Rptr.3d 784"
-            },
-            "fullSpan": {
-              "start": 36,
-              "end": 54
-            },
             "fields": {
               "reporterCanonical": "Cal. Rptr. 3d",
               "year": "2009"
+            },
+            "extent": {
+              "start": 36,
+              "end": 54
+            },
+            "cite": {
+              "start": 36,
+              "end": 54,
+              "text": "92 Cal.Rptr.3d 784"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 99,
-              "end": 125,
-              "text": "(2007) 154 Cal.App.4th 547"
-            },
-            "fullSpan": {
-              "start": 57,
-              "end": 130
-            },
             "fields": {
               "reporterCanonical": "Cal. App. 4th",
               "year": "2007"
+            },
+            "extent": {
+              "start": 57,
+              "end": 130
+            },
+            "cite": {
+              "start": 99,
+              "end": 125,
+              "text": "(2007) 154 Cal.App.4th 547"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 132,
-              "end": 148,
-              "text": "66 Cal.Rptr.3d 1"
-            },
-            "fullSpan": {
-              "start": 132,
-              "end": 148
-            },
             "fields": {
               "reporterCanonical": "Cal. Rptr. 3d",
               "year": "2007"
+            },
+            "extent": {
+              "start": 132,
+              "end": 148
+            },
+            "cite": {
+              "start": 132,
+              "end": 148,
+              "text": "66 Cal.Rptr.3d 1"
             }
           }
         ]
@@ -8075,32 +8068,31 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 14,
-              "end": 22,
-              "text": "1 U.S. 1"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 3,
               "end": 22
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 14,
+              "end": 22,
+              "text": "1 U.S. 1"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 70,
-              "end": 75,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 58,
               "end": 75
             },
-            "fields": {}
+            "cite": {
+              "start": 70,
+              "end": 75,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -8156,32 +8148,31 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 15,
-              "end": 23,
-              "text": "1 U.S. 1"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 3,
               "end": 23
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 15,
+              "end": 23,
+              "text": "1 U.S. 1"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 71,
-              "end": 76,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 59,
               "end": 76
             },
-            "fields": {}
+            "cite": {
+              "start": 71,
+              "end": 76,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -8243,33 +8234,33 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 39,
-              "end": 54,
-              "text": "367 F.Supp. 876"
+            "fields": {
+              "reporterCanonical": "F. Supp."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 59
             },
-            "fields": {
-              "reporterCanonical": "F. Supp."
+            "cite": {
+              "start": 39,
+              "end": 54,
+              "text": "367 F.Supp. 876"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 98,
-              "end": 116,
-              "text": "316 F.Supp. at 884"
+            "fields": {
+              "reporterCanonical": "F. Supp."
             },
-            "fullSpan": {
+            "extent": {
               "start": 67,
               "end": 116
             },
-            "fields": {
-              "reporterCanonical": "F. Supp."
+            "cite": {
+              "start": 98,
+              "end": 116,
+              "text": "316 F.Supp. at 884"
             }
           }
         ]
@@ -8337,11 +8328,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 54,
-              "end": 76,
-              "text": "13 Cal.App.5th at 1146"
-            },
             "fields": {
               "volume": "13",
               "reporter": "Cal.App.5th"
@@ -8354,6 +8340,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 54,
+              "end": 76,
+              "text": "13 Cal.App.5th at 1146"
             }
           }
         ]
@@ -8393,15 +8384,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 67,
-              "end": 82,
-              "text": "2015 WL 2375225"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 92
-            },
             "fields": {
               "volume": "2015",
               "reporter": "WL",
@@ -8411,11 +8393,20 @@
             "parties": {
               "plaintiff": "Angelopoulos",
               "defendant": "Keystone Orthopedic Specialists, S.C., Wachn, LCC"
+            },
+            "extent": {
+              "start": 0,
+              "end": 92
+            },
+            "cite": {
+              "start": 67,
+              "end": 82,
+              "text": "2015 WL 2375225"
             }
           },
           {
             "form": "reference",
-            "fullSpan": {
+            "extent": {
               "start": 115,
               "end": 133,
               "text": "Angelopoulos p. *4"
@@ -8475,15 +8466,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 67,
-              "end": 82,
-              "text": "2015 WL 2375225"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 82
-            },
             "fields": {
               "volume": "2015",
               "reporter": "WL",
@@ -8493,6 +8475,15 @@
             "parties": {
               "plaintiff": "Angelopoulos",
               "defendant": "Keystone Orthopedic Specialists, S.C., Wachn, LCC"
+            },
+            "extent": {
+              "start": 0,
+              "end": 82
+            },
+            "cite": {
+              "start": 67,
+              "end": 82,
+              "text": "2015 WL 2375225"
             }
           }
         ]
@@ -8532,33 +8523,32 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 49,
-              "end": 62,
-              "text": "403 U. S. 388"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 69
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1971"
+            },
+            "extent": {
+              "start": 4,
+              "end": 69
+            },
+            "cite": {
+              "start": 49,
+              "end": 62,
+              "text": "403 U. S. 388"
             }
           },
           {
             "form": "reference",
             "authority": "case",
-            "span": {
-              "start": 107,
-              "end": 113,
-              "text": "Bivens"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 107,
               "end": 120
             },
-            "fields": {}
+            "name": {
+              "start": 107,
+              "end": 113,
+              "text": "Bivens"
+            }
           }
         ]
       },
@@ -8622,17 +8612,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 68,
-              "end": 78,
-              "text": "342 Or 255"
+            "fields": {
+              "reporterCanonical": "OR"
             },
-            "fullSpan": {
+            "extent": {
               "start": 68,
               "end": 78
             },
-            "fields": {
-              "reporterCanonical": "OR"
+            "cite": {
+              "start": 68,
+              "end": 78,
+              "text": "342 Or 255"
             }
           }
         ]
@@ -8676,15 +8666,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 50,
-              "end": 63,
-              "text": "135 Mass. 147"
-            },
-            "fullSpan": {
-              "start": 30,
-              "end": 63
-            },
             "fields": {
               "volume": "135",
               "reporter": "Mass.",
@@ -8694,6 +8675,15 @@
             "parties": {
               "plaintiff": "Crane",
               "defendant": "Hyde Park"
+            },
+            "extent": {
+              "start": 30,
+              "end": 63
+            },
+            "cite": {
+              "start": 50,
+              "end": 63,
+              "text": "135 Mass. 147"
             }
           }
         ]
@@ -8739,19 +8729,19 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "1 Minn. L. Rev. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 17
-            },
             "fields": {
               "volume": "1",
               "reporter": "Minn. L. Rev.",
               "page": "1"
+            },
+            "extent": {
+              "start": 0,
+              "end": 17
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "1 Minn. L. Rev. 1"
             }
           }
         ]
@@ -8788,15 +8778,6 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "1 Minn. L. Rev. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 22
-            },
             "fields": {
               "volume": "1",
               "reporter": "Minn. L. Rev.",
@@ -8810,6 +8791,15 @@
                   "last": "3"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 22
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "1 Minn. L. Rev. 1"
             }
           }
         ]
@@ -8848,20 +8838,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "1 Minn. L. Rev. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 24
-            },
             "fields": {
               "volume": "1",
               "reporter": "Minn. L. Rev.",
               "page": "1",
               "year": "2007"
+            },
+            "extent": {
+              "start": 0,
+              "end": 24
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "1 Minn. L. Rev. 1"
             }
           }
         ]
@@ -8900,15 +8890,6 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "1 Minn. L. Rev. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "1",
               "reporter": "Minn. L. Rev.",
@@ -8923,6 +8904,15 @@
                   "last": "3"
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "1 Minn. L. Rev. 1"
             }
           }
         ]
@@ -8962,15 +8952,6 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "1 Minn. L. Rev. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 60
-            },
             "fields": {
               "volume": "1",
               "reporter": "Minn. L. Rev.",
@@ -8993,6 +8974,15 @@
                   "content": "discussing ..."
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 60
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "1 Minn. L. Rev. 1"
             }
           }
         ]
@@ -9033,20 +9023,20 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 20,
-              "text": "77 Marq. L. Rev. 475"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 30
-            },
             "fields": {
               "volume": "77",
               "reporter": "Marq. L. Rev.",
               "page": "475",
               "year": "1993"
+            },
+            "extent": {
+              "start": 0,
+              "end": 30
+            },
+            "cite": {
+              "start": 0,
+              "end": 20,
+              "text": "77 Marq. L. Rev. 475"
             }
           }
         ]
@@ -9085,15 +9075,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 26,
-              "text": "Mass. Gen. Laws ch. 1, § 2"
-            },
             "fields": {
               "series": "Mass. Gen. Laws",
               "chapter": "1",
               "section": "2"
+            },
+            "cite": {
+              "start": 0,
+              "end": 26,
+              "text": "Mass. Gen. Laws ch. 1, § 2"
             }
           }
         ]
@@ -9130,13 +9120,13 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
+            "fields": {
+              "series": "Stat."
+            },
+            "cite": {
               "start": 0,
               "end": 9,
               "text": "1 Stat. 2"
-            },
-            "fields": {
-              "series": "Stat."
             }
           }
         ]
@@ -9173,15 +9163,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 19,
-              "text": "Fla. Stat. § 120.68"
-            },
             "fields": {
               "series": "Fla. Stat.",
               "section": "120.68",
               "year": "2007"
+            },
+            "cite": {
+              "start": 0,
+              "end": 19,
+              "text": "Fla. Stat. § 120.68"
             }
           }
         ]
@@ -9219,15 +9209,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 31,
-              "text": "Ariz. Rev. Stat. Ann. § 36-3701"
-            },
             "fields": {
               "series": "Ariz. Rev. Stat. Ann.",
               "section": "36-3701",
               "year": "2009"
+            },
+            "cite": {
+              "start": 0,
+              "end": 31,
+              "text": "Ariz. Rev. Stat. Ann. § 36-3701"
             }
           }
         ]
@@ -9267,15 +9257,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 29,
-              "text": "Mass. Gen. Laws ch. 1, §§ 2-3"
-            },
             "fields": {
               "series": "Mass. Gen. Laws",
               "chapter": "1",
               "section": "2-3"
+            },
+            "cite": {
+              "start": 0,
+              "end": 29,
+              "text": "Mass. Gen. Laws ch. 1, §§ 2-3"
             }
           }
         ]
@@ -9312,14 +9302,14 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 25,
-              "text": "Kan. Stat. Ann. § 21-3516"
-            },
             "fields": {
               "series": "Kan. Stat. Ann.",
               "section": "21-3516"
+            },
+            "cite": {
+              "start": 0,
+              "end": 25,
+              "text": "Kan. Stat. Ann. § 21-3516"
             }
           }
         ]
@@ -9358,15 +9348,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 29,
-              "text": "Ohio Rev. Code Ann. § 5739.02"
-            },
             "fields": {
               "series": "Ohio Rev. Code Ann.",
               "section": "5739.02",
               "year": "2010"
+            },
+            "cite": {
+              "start": 0,
+              "end": 29,
+              "text": "Ohio Rev. Code Ann. § 5739.02"
             }
           }
         ]
@@ -9406,15 +9396,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 20,
-              "text": "Wis. Stat. § 655.002"
-            },
             "fields": {
               "series": "Wis. Stat.",
               "section": "655.002",
               "year": "2005"
+            },
+            "cite": {
+              "start": 0,
+              "end": 20,
+              "text": "Wis. Stat. § 655.002"
             }
           }
         ]
@@ -9453,15 +9443,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 25,
-              "text": "Ark. Code Ann. § 23-3-119"
-            },
             "fields": {
               "series": "Ark. Code Ann.",
               "section": "23-3-119",
               "year": "1987"
+            },
+            "cite": {
+              "start": 0,
+              "end": 25,
+              "text": "Ark. Code Ann. § 23-3-119"
             }
           }
         ]
@@ -9500,20 +9490,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 4,
-              "end": 18,
-              "text": "1 T.C. No. 233"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 18
-            },
             "fields": {
               "volume": "1",
               "reporter": "T.C. No.",
               "page": "233",
               "reporterCanonical": "T.C. No."
+            },
+            "extent": {
+              "start": 4,
+              "end": 18
+            },
+            "cite": {
+              "start": 4,
+              "end": 18,
+              "text": "1 T.C. No. 233"
             }
           }
         ]
@@ -9550,20 +9540,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 5,
-              "end": 24,
-              "text": "T.C. Memo. 2019-233"
-            },
-            "fullSpan": {
-              "start": 5,
-              "end": 24
-            },
             "fields": {
               "volume": "2019",
               "reporter": "T.C. Memo.",
               "page": "233",
               "reporterCanonical": "T.C. Memo."
+            },
+            "extent": {
+              "start": 5,
+              "end": 24
+            },
+            "cite": {
+              "start": 5,
+              "end": 24,
+              "text": "T.C. Memo. 2019-233"
             }
           }
         ]
@@ -9600,20 +9590,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 10,
-              "end": 39,
-              "text": "T.C. Summary Opinion 2019-233"
-            },
-            "fullSpan": {
-              "start": 10,
-              "end": 39
-            },
             "fields": {
               "volume": "2019",
               "reporter": "T.C. Summary Opinion",
               "page": "233",
               "reporterCanonical": "T.C. Summary Opinion"
+            },
+            "extent": {
+              "start": 10,
+              "end": 39
+            },
+            "cite": {
+              "start": 10,
+              "end": 39,
+              "text": "T.C. Summary Opinion 2019-233"
             }
           }
         ]
@@ -9650,20 +9640,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 29,
-              "text": "T.C. Summary Opinion 2018-133"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 29
-            },
             "fields": {
               "volume": "2018",
               "reporter": "T.C. Summary Opinion",
               "page": "133",
               "reporterCanonical": "T.C. Summary Opinion"
+            },
+            "extent": {
+              "start": 0,
+              "end": 29
+            },
+            "cite": {
+              "start": 0,
+              "end": 29,
+              "text": "T.C. Summary Opinion 2018-133"
             }
           }
         ]
@@ -9700,15 +9690,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 49,
-              "end": 61,
-              "text": "254 U.S. 189"
-            },
-            "fullSpan": {
-              "start": 18,
-              "end": 61
-            },
             "fields": {
               "volume": "254",
               "reporter": "U.S.",
@@ -9721,6 +9702,15 @@
             "parties": {
               "plaintiff": "Jin Fuey Moy",
               "defendant": "United States"
+            },
+            "extent": {
+              "start": 18,
+              "end": 61
+            },
+            "cite": {
+              "start": 49,
+              "end": 61,
+              "text": "254 U.S. 189"
             }
           }
         ]
@@ -9767,15 +9757,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 51,
-              "end": 63,
-              "text": "254 U.S. 189"
-            },
-            "fullSpan": {
-              "start": 20,
-              "end": 63
-            },
             "fields": {
               "volume": "254",
               "reporter": "U.S.",
@@ -9788,6 +9769,15 @@
             "parties": {
               "plaintiff": "Jin Fuey Moy",
               "defendant": "United States"
+            },
+            "extent": {
+              "start": 20,
+              "end": 63
+            },
+            "cite": {
+              "start": 51,
+              "end": 63,
+              "text": "254 U.S. 189"
             }
           }
         ]
@@ -9834,18 +9824,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 32,
-              "end": 45,
-              "text": "550 U. S. 544"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 52
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "2007"
+            },
+            "extent": {
+              "start": 0,
+              "end": 52
+            },
+            "cite": {
+              "start": 32,
+              "end": 45,
+              "text": "550 U. S. 544"
             }
           }
         ]
@@ -9894,15 +9884,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 46,
-              "end": 58,
-              "text": "508 U.S. 324"
-            },
-            "fullSpan": {
-              "start": 14,
-              "end": 65
-            },
             "fields": {
               "volume": "508",
               "reporter": "U.S.",
@@ -9916,6 +9897,15 @@
             "parties": {
               "plaintiff": "United States",
               "defendant": "Am. Sav. Bank"
+            },
+            "extent": {
+              "start": 14,
+              "end": 65
+            },
+            "cite": {
+              "start": 46,
+              "end": 58,
+              "text": "508 U.S. 324"
             }
           }
         ]
@@ -9963,17 +9953,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 33,
-              "end": 45,
-              "text": "254 U.S. 189"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 2,
               "end": 45
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 33,
+              "end": 45,
+              "text": "254 U.S. 189"
             }
           }
         ]
@@ -10036,15 +10026,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 61,
-              "end": 73,
-              "text": "50 Conn. 529"
-            },
-            "fullSpan": {
-              "start": 38,
-              "end": 82
-            },
             "fields": {
               "volume": "50",
               "reporter": "Conn.",
@@ -10063,6 +10044,15 @@
                   "last": "542"
                 }
               ]
+            },
+            "extent": {
+              "start": 38,
+              "end": 82
+            },
+            "cite": {
+              "start": 61,
+              "end": 73,
+              "text": "50 Conn. 529"
             }
           }
         ]
@@ -10109,18 +10099,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 107,
-              "end": 119,
-              "text": "508 U.S. 324"
-            },
-            "fullSpan": {
-              "start": 74,
-              "end": 126
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1993"
+            },
+            "extent": {
+              "start": 74,
+              "end": 126
+            },
+            "cite": {
+              "start": 107,
+              "end": 119,
+              "text": "508 U.S. 324"
             }
           }
         ]
@@ -10184,11 +10174,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 29,
-              "end": 42,
-              "text": "1 U. S., at 2"
-            },
             "fields": {
               "volume": "1",
               "reporter": "U. S."
@@ -10201,6 +10186,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 29,
+              "end": 42,
+              "text": "1 U. S., at 2"
             }
           }
         ]
@@ -10247,15 +10237,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 61,
-              "end": 74,
-              "text": "242 So.2d 253"
-            },
-            "fullSpan": {
-              "start": 28,
-              "end": 101
-            },
             "fields": {
               "volume": "242",
               "reporter": "So.2d",
@@ -10275,6 +10256,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 28,
+              "end": 101
+            },
+            "cite": {
+              "start": 61,
+              "end": 74,
+              "text": "242 So.2d 253"
             }
           }
         ]
@@ -10322,15 +10312,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 23,
-              "end": 36,
-              "text": "541 U.S. 1085"
-            },
-            "fullSpan": {
-              "start": 2,
-              "end": 43
-            },
             "fields": {
               "volume": "541",
               "reporter": "U.S.",
@@ -10344,6 +10325,15 @@
             "parties": {
               "plaintiff": "Smart",
               "defendant": "Tatum"
+            },
+            "extent": {
+              "start": 2,
+              "end": 43
+            },
+            "cite": {
+              "start": 23,
+              "end": 36,
+              "text": "541 U.S. 1085"
             }
           }
         ]
@@ -10391,15 +10381,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 31,
-              "end": 44,
-              "text": "201 P.2d 1081"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 44
-            },
             "fields": {
               "volume": "201",
               "reporter": "P.2d",
@@ -10409,6 +10390,15 @@
             "parties": {
               "plaintiff": "Craig",
               "defendant": "Harrah"
+            },
+            "extent": {
+              "start": 0,
+              "end": 44
+            },
+            "cite": {
+              "start": 31,
+              "end": 44,
+              "text": "201 P.2d 1081"
             }
           }
         ]
@@ -10448,33 +10438,33 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 40,
-              "end": 51,
-              "text": "44 N.J. 151"
+            "fields": {
+              "reporterCanonical": "N.J."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 51
             },
-            "fields": {
-              "reporterCanonical": "N.J."
+            "cite": {
+              "start": 40,
+              "end": 51,
+              "text": "44 N.J. 151"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 53,
-              "end": 66,
-              "text": "207 A. 2d 542"
+            "fields": {
+              "reporterCanonical": "A.2d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 53,
               "end": 66
             },
-            "fields": {
-              "reporterCanonical": "A.2d"
+            "cite": {
+              "start": 53,
+              "end": 66,
+              "text": "207 A. 2d 542"
             }
           }
         ]
@@ -10541,15 +10531,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 44,
-              "end": 56,
-              "text": "351 F.2d 429"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 56
-            },
             "fields": {
               "volume": "351",
               "reporter": "F.2d",
@@ -10559,6 +10540,15 @@
             "parties": {
               "plaintiff": "United States ex rel. Russo",
               "defendant": "New Jersey"
+            },
+            "extent": {
+              "start": 0,
+              "end": 56
+            },
+            "cite": {
+              "start": 44,
+              "end": 56,
+              "text": "351 F.2d 429"
             }
           }
         ]
@@ -10604,15 +10594,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 101,
-              "end": 113,
-              "text": "508 U.S. 324"
-            },
-            "fullSpan": {
-              "start": 74,
-              "end": 120
-            },
             "fields": {
               "volume": "508",
               "reporter": "U.S.",
@@ -10626,15 +10607,19 @@
             "parties": {
               "plaintiff": "Nobelman",
               "defendant": "Am. Sav. Bank"
+            },
+            "extent": {
+              "start": 74,
+              "end": 120
+            },
+            "cite": {
+              "start": 101,
+              "end": 113,
+              "text": "508 U.S. 324"
             }
           },
           {
             "form": "reference",
-            "fullSpan": {
-              "start": 303,
-              "end": 318,
-              "text": "Nobelman at 332"
-            },
             "pinpoints": {
               "$contains": [
                 {
@@ -10643,6 +10628,11 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 303,
+              "end": 318,
+              "text": "Nobelman at 332"
             }
           }
         ]
@@ -10706,15 +10696,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 34,
-              "end": 48,
-              "text": "793 S.W.2d 670"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 48
-            },
             "fields": {
               "volume": "793",
               "reporter": "S.W.2d",
@@ -10724,6 +10705,15 @@
             "parties": {
               "plaintiff": "DeSantis",
               "defendant": "Wackenhut Corp."
+            },
+            "extent": {
+              "start": 4,
+              "end": 48
+            },
+            "cite": {
+              "start": 34,
+              "end": 48,
+              "text": "793 S.W.2d 670"
             }
           }
         ]
@@ -10768,18 +10758,13 @@
         "citations": [
           {
             "form": "unknown",
-            "span": {
+            "pin": {
               "start": 0
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 39,
-              "end": 56,
-              "text": "725 S.W.2d at 176"
-            },
             "fields": {
               "volume": "725",
               "reporter": "S.W.2d"
@@ -10792,6 +10777,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 39,
+              "end": 56,
+              "text": "725 S.W.2d at 176"
             }
           }
         ]
@@ -10850,18 +10840,13 @@
         "citations": [
           {
             "form": "unknown",
-            "span": {
+            "pin": {
               "start": 0
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 33,
-              "end": 50,
-              "text": "725 S.W.2d at 176"
-            },
             "fields": {
               "volume": "725",
               "reporter": "S.W.2d"
@@ -10874,6 +10859,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 33,
+              "end": 50,
+              "text": "725 S.W.2d at 176"
             }
           }
         ]
@@ -10933,15 +10923,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 27,
-              "end": 39,
-              "text": "342 U. S. 36"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 43
-            },
             "fields": {
               "volume": "342",
               "reporter": "U. S.",
@@ -10963,6 +10944,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 0,
+              "end": 43
+            },
+            "cite": {
+              "start": 27,
+              "end": 39,
+              "text": "342 U. S. 36"
             }
           }
         ]
@@ -11010,15 +11000,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 90,
-              "end": 103,
-              "text": "669 So.2d 463"
-            },
-            "fullSpan": {
-              "start": 11,
-              "end": 108
-            },
             "fields": {
               "volume": "669",
               "reporter": "So.2d",
@@ -11037,6 +11018,15 @@
                   "last": null
                 }
               ]
+            },
+            "extent": {
+              "start": 11,
+              "end": 108
+            },
+            "cite": {
+              "start": 90,
+              "end": 103,
+              "text": "669 So.2d 463"
             }
           }
         ]
@@ -11083,33 +11073,33 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 51,
-              "end": 66,
-              "text": "533 U.S. at 201"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 42,
               "end": 66
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 51,
+              "end": 66,
+              "text": "533 U.S. at 201"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 68,
-              "end": 82,
-              "text": "121 S.Ct. 2151"
+            "fields": {
+              "reporterCanonical": "S. Ct."
             },
-            "fullSpan": {
+            "extent": {
               "start": 68,
               "end": 82
             },
-            "fields": {
-              "reporterCanonical": "S. Ct."
+            "cite": {
+              "start": 68,
+              "end": 82,
+              "text": "121 S.Ct. 2151"
             }
           }
         ]
@@ -11177,18 +11167,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 41,
-              "end": 61,
-              "text": "(1921), 59 Mont. 403"
-            },
-            "fullSpan": {
-              "start": 18,
-              "end": 66
-            },
             "fields": {
               "reporterCanonical": "Mont.",
               "year": "1921"
+            },
+            "extent": {
+              "start": 18,
+              "end": 66
+            },
+            "cite": {
+              "start": 41,
+              "end": 61,
+              "text": "(1921), 59 Mont. 403"
             }
           }
         ]
@@ -11235,11 +11225,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 18,
-              "end": 33,
-              "text": "477 U.S. at 248"
-            },
             "fields": {
               "volume": "477",
               "reporter": "U.S."
@@ -11252,6 +11237,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 18,
+              "end": 33,
+              "text": "477 U.S. at 248"
             }
           }
         ]
@@ -11298,18 +11288,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 32,
-              "text": "4 A.D.2d 215"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 51
-            },
             "fields": {
               "reporterCanonical": "A.D.2d",
               "year": "1957"
+            },
+            "extent": {
+              "start": 4,
+              "end": 51
+            },
+            "cite": {
+              "start": 20,
+              "end": 32,
+              "text": "4 A.D.2d 215"
             }
           }
         ]
@@ -11355,15 +11345,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 34,
-              "text": "104 So.3d 1173"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 54
-            },
             "fields": {
               "volume": "104",
               "reporter": "So.3d",
@@ -11374,6 +11355,15 @@
             "parties": {
               "plaintiff": "Akins",
               "defendant": "State"
+            },
+            "extent": {
+              "start": 4,
+              "end": 54
+            },
+            "cite": {
+              "start": 20,
+              "end": 34,
+              "text": "104 So.3d 1173"
             }
           }
         ]
@@ -11420,18 +11410,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 14,
-              "end": 27,
-              "text": "41 Cal.2d 756"
-            },
-            "fullSpan": {
-              "start": 1,
-              "end": 34
-            },
             "fields": {
               "reporterCanonical": "Cal. 2d",
               "year": "1953"
+            },
+            "extent": {
+              "start": 1,
+              "end": 34
+            },
+            "cite": {
+              "start": 14,
+              "end": 27,
+              "text": "41 Cal.2d 756"
             }
           }
         ]
@@ -11478,15 +11468,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 33,
-              "end": 45,
-              "text": "388 U.S. 293"
-            },
-            "fullSpan": {
-              "start": 15,
-              "end": 45
-            },
             "fields": {
               "volume": "388",
               "reporter": "U.S.",
@@ -11499,6 +11480,15 @@
             "parties": {
               "plaintiff": "Stovall",
               "defendant": "Denno"
+            },
+            "extent": {
+              "start": 15,
+              "end": 45
+            },
+            "cite": {
+              "start": 33,
+              "end": 45,
+              "text": "388 U.S. 293"
             }
           }
         ]
@@ -11539,15 +11529,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 28,
-              "end": 41,
-              "text": "156 S.W.3d 38"
-            },
-            "fullSpan": {
-              "start": 9,
-              "end": 41
-            },
             "fields": {
               "volume": "156",
               "reporter": "S.W.3d",
@@ -11557,6 +11538,15 @@
             "parties": {
               "plaintiff": "Cass",
               "defendant": "Stephens"
+            },
+            "extent": {
+              "start": 9,
+              "end": 41
+            },
+            "cite": {
+              "start": 28,
+              "end": 41,
+              "text": "156 S.W.3d 38"
             }
           }
         ]
@@ -11602,15 +11592,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 55,
-              "end": 70,
-              "text": "26 Va. App. 299"
-            },
-            "fullSpan": {
-              "start": 32,
-              "end": 70
-            },
             "fields": {
               "volume": "26",
               "reporter": "Va. App.",
@@ -11620,6 +11601,15 @@
             "parties": {
               "plaintiff": "Ohree",
               "defendant": "Commonwealth"
+            },
+            "extent": {
+              "start": 32,
+              "end": 70
+            },
+            "cite": {
+              "start": 55,
+              "end": 70,
+              "text": "26 Va. App. 299"
             }
           }
         ]
@@ -11665,46 +11655,46 @@
           {
             "form": "ibid",
             "authority": "unknown",
-            "span": {
+            "extent": {
+              "start": 4,
+              "end": 7
+            },
+            "cite": {
               "start": 4,
               "end": 7,
               "text": "id."
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 7
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 35,
-              "end": 46,
-              "text": "286 Ga. 216"
+            "fields": {
+              "reporterCanonical": "Ga."
             },
-            "fullSpan": {
+            "extent": {
               "start": 18,
               "end": 56
             },
-            "fields": {
-              "reporterCanonical": "Ga."
+            "cite": {
+              "start": 35,
+              "end": 46,
+              "text": "286 Ga. 216"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 58,
-              "end": 70,
-              "text": "686 SE2d 786"
+            "fields": {
+              "reporterCanonical": "S.E.2d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 58,
               "end": 70
             },
-            "fields": {
-              "reporterCanonical": "S.E.2d"
+            "cite": {
+              "start": 58,
+              "end": 70,
+              "text": "686 SE2d 786"
             }
           }
         ]
@@ -11772,15 +11762,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 34,
-              "end": 47,
-              "text": "179 Tenn. 339"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 47
-            },
             "fields": {
               "volume": "179",
               "reporter": "Tenn.",
@@ -11790,6 +11771,15 @@
             "parties": {
               "plaintiff": "Lynch",
               "defendant": "State ex rel. Killebrew"
+            },
+            "extent": {
+              "start": 0,
+              "end": 47
+            },
+            "cite": {
+              "start": 34,
+              "end": 47,
+              "text": "179 Tenn. 339"
             }
           }
         ]
@@ -11835,34 +11825,34 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 57,
-              "end": 70,
-              "text": "676 P.2d 1170"
-            },
-            "fullSpan": {
-              "start": 4,
-              "end": 82
-            },
             "fields": {
               "reporterCanonical": "P.2d",
               "year": "1984"
+            },
+            "extent": {
+              "start": 4,
+              "end": 82
+            },
+            "cite": {
+              "start": 57,
+              "end": 70,
+              "text": "676 P.2d 1170"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 105,
-              "end": 118,
-              "text": "676 P.2d 1170"
+            "fields": {
+              "reporterCanonical": "P.2d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 105,
               "end": 118
             },
-            "fields": {
-              "reporterCanonical": "P.2d"
+            "cite": {
+              "start": 105,
+              "end": 118,
+              "text": "676 P.2d 1170"
             }
           }
         ]
@@ -11943,15 +11933,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 18,
-              "end": 26,
-              "text": "1 U.S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 34
-            },
             "fields": {
               "volume": "1",
               "reporter": "U.S.",
@@ -11965,6 +11946,15 @@
             "parties": {
               "plaintiff": "Lissner",
               "defendant": "Test"
+            },
+            "extent": {
+              "start": 0,
+              "end": 34
+            },
+            "cite": {
+              "start": 18,
+              "end": 26,
+              "text": "1 U.S. 1"
             }
           }
         ]
@@ -12009,20 +11999,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "238 F.3d 273"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 12
-            },
             "fields": {
               "volume": "238",
               "reporter": "F.3d",
               "page": "273",
               "reporterCanonical": "F.3d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 12
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "238 F.3d 273"
             }
           }
         ]
@@ -12059,15 +12049,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "410 U.S. 113"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 12
-            },
             "fields": {
               "volume": "410",
               "reporter": "U.S.",
@@ -12076,6 +12057,15 @@
             },
             "court": {
               "id": "scotus"
+            },
+            "extent": {
+              "start": 0,
+              "end": 12
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "410 U.S. 113"
             }
           }
         ]
@@ -12114,20 +12104,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "123 F.2d 456"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 12
-            },
             "fields": {
               "volume": "123",
               "reporter": "F.2d",
               "page": "456",
               "reporterCanonical": "F.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 12
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "123 F.2d 456"
             }
           }
         ]
@@ -12164,20 +12154,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "5 Cal. 4th 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 12
-            },
             "fields": {
               "volume": "5",
               "reporter": "Cal. 4th",
               "page": "1",
               "reporterCanonical": "Cal. 4th"
+            },
+            "extent": {
+              "start": 0,
+              "end": 12
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "5 Cal. 4th 1"
             }
           }
         ]
@@ -12214,20 +12204,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 12,
-              "text": "410 S.W.2d 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 12
-            },
             "fields": {
               "volume": "410",
               "reporter": "S.W.2d",
               "page": "1",
               "reporterCanonical": "S.W.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 12
+            },
+            "cite": {
+              "start": 0,
+              "end": 12,
+              "text": "410 S.W.2d 1"
             }
           }
         ]
@@ -12264,20 +12254,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 8,
-              "text": "1 B.R. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 8
-            },
             "fields": {
               "volume": "1",
               "reporter": "B.R.",
               "page": "1",
               "reporterCanonical": "B.R."
+            },
+            "extent": {
+              "start": 0,
+              "end": 8
+            },
+            "cite": {
+              "start": 0,
+              "end": 8,
+              "text": "1 B.R. 1"
             }
           }
         ]
@@ -12314,17 +12304,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 13,
-              "end": 28,
-              "text": "93 Wn. App. 526"
+            "fields": {
+              "reporterCanonical": "Wash. App."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 33
             },
-            "fields": {
-              "reporterCanonical": "Wash. App."
+            "cite": {
+              "start": 13,
+              "end": 28,
+              "text": "93 Wn. App. 526"
             }
           }
         ]
@@ -12364,17 +12354,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 21,
-              "end": 34,
-              "text": "394 U. S. 618"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 34
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 21,
+              "end": 34,
+              "text": "394 U. S. 618"
             }
           }
         ]
@@ -12416,17 +12406,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 21,
-              "end": 32,
-              "text": "82 N.E. 161"
+            "fields": {
+              "reporterCanonical": "N.E."
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 32
             },
-            "fields": {
-              "reporterCanonical": "N.E."
+            "cite": {
+              "start": 21,
+              "end": 32,
+              "text": "82 N.E. 161"
             }
           }
         ]
@@ -12467,17 +12457,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 23,
-              "end": 35,
-              "text": "221 A.3d 407"
+            "fields": {
+              "reporterCanonical": "A.3d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 35
             },
-            "fields": {
-              "reporterCanonical": "A.3d"
+            "cite": {
+              "start": 23,
+              "end": 35,
+              "text": "221 A.3d 407"
             }
           }
         ]
@@ -12518,18 +12508,18 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 14,
-              "end": 35,
-              "text": "11 Pa. D. & C.5th 558"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 42
-            },
             "fields": {
               "reporterCanonical": "Pa. D. & C.5th",
               "year": "2010"
+            },
+            "extent": {
+              "start": 0,
+              "end": 42
+            },
+            "cite": {
+              "start": 14,
+              "end": 35,
+              "text": "11 Pa. D. & C.5th 558"
             }
           }
         ]
@@ -12571,17 +12561,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 20,
-              "end": 30,
-              "text": "2004 MT 66"
+            "fields": {
+              "reporterCanonical": "MT"
             },
-            "fullSpan": {
+            "extent": {
               "start": 0,
               "end": 30
             },
-            "fields": {
-              "reporterCanonical": "MT"
+            "cite": {
+              "start": 20,
+              "end": 30,
+              "text": "2004 MT 66"
             }
           }
         ]
@@ -12622,11 +12612,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 8,
-              "end": 22,
-              "text": "500 U.S. at 25"
-            },
             "fields": {
               "volume": "500",
               "reporter": "U.S."
@@ -12639,6 +12624,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 8,
+              "end": 22,
+              "text": "500 U.S. at 25"
             }
           }
         ]
@@ -12678,17 +12668,17 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 11,
-              "end": 20,
-              "text": "778 F. 13"
+            "fields": {
+              "reporterCanonical": "F."
             },
-            "fullSpan": {
+            "extent": {
               "start": 11,
               "end": 20
             },
-            "fields": {
-              "reporterCanonical": "F."
+            "cite": {
+              "start": 11,
+              "end": 20,
+              "text": "778 F. 13"
             }
           }
         ]
@@ -12728,75 +12718,75 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 24,
-              "end": 36,
-              "text": "490 U.S. 435"
-            },
-            "fullSpan": {
-              "start": 8,
-              "end": 88
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1989"
+            },
+            "extent": {
+              "start": 8,
+              "end": 88
+            },
+            "cite": {
+              "start": 24,
+              "end": 36,
+              "text": "490 U.S. 435"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 43,
-              "end": 57,
-              "text": "109 S.Ct. 1892"
-            },
-            "fullSpan": {
-              "start": 43,
-              "end": 63
-            },
             "fields": {
               "reporterCanonical": "S. Ct.",
               "year": "1989"
+            },
+            "extent": {
+              "start": 43,
+              "end": 63
+            },
+            "cite": {
+              "start": 43,
+              "end": 57,
+              "text": "109 S.Ct. 1892"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 65,
-              "end": 81,
-              "text": "104 L.Ed. 2d 487"
-            },
-            "fullSpan": {
-              "start": 65,
-              "end": 88
-            },
             "fields": {
               "reporterCanonical": "L. Ed. 2d",
               "year": "1989"
+            },
+            "extent": {
+              "start": 65,
+              "end": 88
+            },
+            "cite": {
+              "start": 65,
+              "end": 81,
+              "text": "104 L.Ed. 2d 487"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 117,
-              "end": 129,
-              "text": "44 F. 3d 489"
-            },
-            "fullSpan": {
-              "start": 101,
-              "end": 144
-            },
             "fields": {
               "reporterCanonical": "F.3d",
               "year": "1995"
+            },
+            "extent": {
+              "start": 101,
+              "end": 144
+            },
+            "cite": {
+              "start": 117,
+              "end": 129,
+              "text": "44 F. 3d 489"
             }
           },
           {
             "form": "full",
             "authority": "constitution",
-            "span": {
+            "name": {
               "start": 275,
               "end": 292,
               "text": "U.S. Constitution"
@@ -12805,17 +12795,17 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 816,
-              "end": 831,
-              "text": "44 F. 3d at 493"
+            "fields": {
+              "reporterCanonical": "F.3d"
             },
-            "fullSpan": {
+            "extent": {
               "start": 816,
               "end": 831
             },
-            "fields": {
-              "reporterCanonical": "F.3d"
+            "cite": {
+              "start": 816,
+              "end": 831,
+              "text": "44 F. 3d at 493"
             }
           }
         ]
@@ -13025,33 +13015,32 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 29,
-              "end": 42,
-              "text": "135 A. 2d 468"
-            },
-            "fullSpan": {
-              "start": 11,
-              "end": 49
-            },
             "fields": {
               "reporterCanonical": "A.2d",
               "year": "1957"
+            },
+            "extent": {
+              "start": 11,
+              "end": 49
+            },
+            "cite": {
+              "start": 29,
+              "end": 42,
+              "text": "135 A. 2d 468"
             }
           },
           {
             "form": "reference",
             "authority": "case",
-            "span": {
-              "start": 64,
-              "end": 80,
-              "text": "State v. Wingler"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 64,
               "end": 87
             },
-            "fields": {}
+            "name": {
+              "start": 64,
+              "end": 80,
+              "text": "State v. Wingler"
+            }
           }
         ]
       },
@@ -13109,15 +13098,6 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 29,
-              "end": 42,
-              "text": "135 A. 2d 468"
-            },
-            "fullSpan": {
-              "start": 11,
-              "end": 49
-            },
             "fields": {
               "volume": "135",
               "reporter": "A. 2d",
@@ -13128,6 +13108,15 @@
             "parties": {
               "plaintiff": "State",
               "defendant": "W1ngler"
+            },
+            "extent": {
+              "start": 11,
+              "end": 49
+            },
+            "cite": {
+              "start": 29,
+              "end": 42,
+              "text": "135 A. 2d 468"
             }
           }
         ]
@@ -13169,63 +13158,61 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 32,
-              "end": 45,
-              "text": "550 U. S. 544"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 52
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "2007"
+            },
+            "extent": {
+              "start": 0,
+              "end": 52
+            },
+            "cite": {
+              "start": 32,
+              "end": 45,
+              "text": "550 U. S. 544"
             }
           },
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 116,
-              "end": 133,
-              "text": "550 U. S., at 557"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 107,
               "end": 133
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 116,
+              "end": 133,
+              "text": "550 U. S., at 557"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 162,
-              "end": 167,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 152,
               "end": 179
             },
-            "fields": {}
+            "cite": {
+              "start": 162,
+              "end": 167,
+              "text": "supra"
+            }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 221,
-              "end": 226,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 212,
               "end": 239
             },
-            "fields": {}
+            "cite": {
+              "start": 221,
+              "end": 226,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -13325,65 +13312,64 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 18,
-              "end": 31,
-              "text": "515 U. S. 304"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 43
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1995"
+            },
+            "extent": {
+              "start": 0,
+              "end": 43
+            },
+            "cite": {
+              "start": 18,
+              "end": 31,
+              "text": "515 U. S. 304"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 97,
-              "end": 109,
-              "text": "514 U. S. 35"
-            },
-            "fullSpan": {
-              "start": 64,
-              "end": 120
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1995"
+            },
+            "extent": {
+              "start": 64,
+              "end": 120
+            },
+            "cite": {
+              "start": 97,
+              "end": 109,
+              "text": "514 U. S. 35"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 161,
-              "end": 166,
-              "text": "supra"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 152,
               "end": 180
             },
-            "fields": {}
+            "cite": {
+              "start": 161,
+              "end": 166,
+              "text": "supra"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 263,
-              "end": 276,
-              "text": "515 U. S. 304"
+            "fields": {
+              "reporterCanonical": "U.S."
             },
-            "fullSpan": {
+            "extent": {
               "start": 263,
               "end": 276
             },
-            "fields": {
-              "reporterCanonical": "U.S."
+            "cite": {
+              "start": 263,
+              "end": 276,
+              "text": "515 U. S. 304"
             }
           }
         ]
@@ -13492,82 +13478,81 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 49,
-              "end": 61,
-              "text": "508 U.S. 324"
-            },
-            "fullSpan": {
-              "start": 22,
-              "end": 101
-            },
             "fields": {
               "reporterCanonical": "U.S.",
               "year": "1993"
+            },
+            "extent": {
+              "start": 22,
+              "end": 101
+            },
+            "cite": {
+              "start": 49,
+              "end": 61,
+              "text": "508 U.S. 324"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 63,
-              "end": 77,
-              "text": "113 S.Ct. 2106"
-            },
-            "fullSpan": {
-              "start": 63,
-              "end": 77
-            },
             "fields": {
               "reporterCanonical": "S. Ct.",
               "year": "1993"
+            },
+            "extent": {
+              "start": 63,
+              "end": 77
+            },
+            "cite": {
+              "start": 63,
+              "end": 77,
+              "text": "113 S.Ct. 2106"
             }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 79,
-              "end": 94,
-              "text": "124 L.Ed.2d 228"
-            },
-            "fullSpan": {
-              "start": 79,
-              "end": 101
-            },
             "fields": {
               "reporterCanonical": "L. Ed. 2d",
               "year": "1993"
+            },
+            "extent": {
+              "start": 79,
+              "end": 101
+            },
+            "cite": {
+              "start": 79,
+              "end": 94,
+              "text": "124 L.Ed.2d 228"
             }
           },
           {
             "form": "reference",
             "authority": "case",
-            "span": {
-              "start": 125,
-              "end": 133,
-              "text": "Nobelman"
-            },
-            "fullSpan": {
+            "extent": {
               "start": 125,
               "end": 140
             },
-            "fields": {}
+            "name": {
+              "start": 125,
+              "end": 133,
+              "text": "Nobelman"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 142,
-              "end": 156,
-              "text": "113 S.Ct. 2106"
+            "fields": {
+              "reporterCanonical": "S. Ct."
             },
-            "fullSpan": {
+            "extent": {
               "start": 142,
               "end": 156
             },
-            "fields": {
-              "reporterCanonical": "S. Ct."
+            "cite": {
+              "start": 142,
+              "end": 156,
+              "text": "113 S.Ct. 2106"
             }
           }
         ]
@@ -13682,20 +13667,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 19,
-              "text": "123 N. Y. S. 2d 456"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 19
-            },
             "fields": {
               "volume": "123",
               "reporter": "N. Y. S. 2d",
               "page": "456",
               "reporterCanonical": "N.Y.S.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 19
+            },
+            "cite": {
+              "start": 0,
+              "end": 19,
+              "text": "123 N. Y. S. 2d 456"
             }
           }
         ]
@@ -13732,20 +13717,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 15,
-              "text": "260 F. R. D. 38"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 15
-            },
             "fields": {
               "volume": "260",
               "reporter": "F. R. D.",
               "page": "38",
               "reporterCanonical": "F.R.D."
+            },
+            "extent": {
+              "start": 0,
+              "end": 15
+            },
+            "cite": {
+              "start": 0,
+              "end": 15,
+              "text": "260 F. R. D. 38"
             }
           }
         ]
@@ -13782,20 +13767,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 14,
-              "text": "8 N. Y. 3d 204"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 14
-            },
             "fields": {
               "volume": "8",
               "reporter": "N. Y. 3d",
               "page": "204",
               "reporterCanonical": "N.Y.3d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 14
+            },
+            "cite": {
+              "start": 0,
+              "end": 14,
+              "text": "8 N. Y. 3d 204"
             }
           }
         ]
@@ -13832,20 +13817,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "799 N.Y.S. 2d 795"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 17
-            },
             "fields": {
               "volume": "799",
               "reporter": "N.Y.S. 2d",
               "page": "795",
               "reporterCanonical": "N.Y.S.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 17
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "799 N.Y.S. 2d 795"
             }
           }
         ]
@@ -13882,20 +13867,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 17,
-              "text": "31 Ohio C. C. 270"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 17
-            },
             "fields": {
               "volume": "31",
               "reporter": "Ohio C. C.",
               "page": "270",
               "reporterCanonical": "Ohio C.C."
+            },
+            "extent": {
+              "start": 0,
+              "end": 17
+            },
+            "cite": {
+              "start": 0,
+              "end": 17,
+              "text": "31 Ohio C. C. 270"
             }
           }
         ]
@@ -13932,20 +13917,20 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 0,
-              "end": 16,
-              "text": "799 N.Y.S.2d 795"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 16
-            },
             "fields": {
               "volume": "799",
               "reporter": "N.Y.S.2d",
               "page": "795",
               "reporterCanonical": "N.Y.S.2d"
+            },
+            "extent": {
+              "start": 0,
+              "end": 16
+            },
+            "cite": {
+              "start": 0,
+              "end": 16,
+              "text": "799 N.Y.S.2d 795"
             }
           }
         ]
@@ -13982,11 +13967,6 @@
           {
             "form": "short",
             "authority": "case",
-            "span": {
-              "start": 13,
-              "end": 36,
-              "text": "799 N. Y. S. 2d, at 797"
-            },
             "fields": {
               "volume": "799",
               "reporter": "N. Y. S. 2d"
@@ -13999,6 +13979,11 @@
                   "last": null
                 }
               ]
+            },
+            "cite": {
+              "start": 13,
+              "end": 36,
+              "text": "799 N. Y. S. 2d, at 797"
             }
           }
         ]
@@ -14038,15 +14023,15 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "start": 0,
-              "end": 18,
-              "text": "18 U. S. C. § 4241"
-            },
             "fields": {
               "series": "U. S. C.",
               "volume": "18",
               "section": "4241"
+            },
+            "cite": {
+              "start": 0,
+              "end": 18,
+              "text": "18 U. S. C. § 4241"
             }
           }
         ]
@@ -14083,19 +14068,19 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 15,
-              "text": "1 F. B. I. S. 1"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 15
-            },
             "fields": {
               "volume": "1",
               "reporter": "F. B. I. S.",
               "page": "1"
+            },
+            "extent": {
+              "start": 0,
+              "end": 15
+            },
+            "cite": {
+              "start": 0,
+              "end": 15,
+              "text": "1 F. B. I. S. 1"
             }
           }
         ]

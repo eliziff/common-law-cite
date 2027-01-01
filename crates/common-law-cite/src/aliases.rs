@@ -31,7 +31,7 @@ pub(crate) fn source_links(citations: &mut [Citation], evidence: &[SourceAliasGr
     }
     let (mut links, mut conflicts) = (Vec::new(), HashSet::new());
     for (closure, mut group) in groups {
-        group.sort_by_key(|c| (c.span.start, c.index));
+        group.sort_by_key(|c| (c.core().start, c.index));
         let mut keys = HashSet::new();
         let unique: Vec<_> = group.iter().filter(|c| keys.insert(c.key.as_ref().unwrap())).collect();
         if closure.iter().any(|k| observed.contains(k) && signatures.get(k).is_none_or(|s| s.len() != 1 || !s.contains(&closure)))
@@ -49,6 +49,8 @@ pub(crate) fn source_links(citations: &mut [Citation], evidence: &[SourceAliasGr
 }
 
 pub use crate::model::AliasTarget;
+/// Built-in reviewed alias ledger (`apart` distinct-decision pairs, `typo` keys, and `block` surface forms).
+pub const DEFAULT_LEDGER_TSV: &str = include_str!("../registry/alias-ledger.tsv");
 pub fn compiled() -> &'static [u8] { legal_grammar::data("aliases.bin") }
 struct Table { strings: Strings, targets: Rows, observed: Rows, records: Words, blocked: Rows }
 const NO_COURT: u32 = u32::MAX;
@@ -144,7 +146,7 @@ impl AliasRowHandle {
 }
 pub(crate) struct AliasQuery<'a> {
     pub citation: Option<&'a Citation>, pub format: Option<Format>, pub authority: crate::Authority,
-    pub jurisdiction: Option<&'a str>, pub reporter_id: Option<&'a str>, pub reporter_surface: Option<&'a str>,
+    pub jurisdiction: Option<&'a str>, pub reporter_id: Option<&'a str>,
     pub has_year: bool, pub court_id: Option<&'a str>, pub structural: Option<&'a str>,
 }
 
@@ -159,18 +161,17 @@ fn resolve_inner<'a>(q: &AliasQuery<'_>, fold_span: impl FnOnce() -> &'a str) ->
     let target = q.structural.filter(|k| bloom_has(&TARGETS_BLOOM, k)).and_then(|k| TABLE.targets.find(TABLE.strings, 0, k))
         .filter(|&r| TABLE.court(TABLE.targets, r).is_none_or(&mut check_court))
         .map(|row| AliasRowHandle { observed: false, row: row as u32 });
-    if target.is_none() && !q.jurisdiction.is_none_or(|j| j == "ca" || j.starts_with("ca-")) { return None; }
+    let is_ca = q.jurisdiction.is_none_or(|j| j == "ca" || j.starts_with("ca-"));
+    if !is_ca { return target; }
     let folded = fold_span();
     let obs_bloom = !folded.is_empty() && bloom_has(&OBSERVED_BLOOM, folded);
     if target.is_none() && !obs_bloom { return None; }
     if (q.citation.is_some() || !folded.is_empty()) && TABLE.blocked(folded) { return None; }
     if obs_bloom {
         if let Some(ev) = TABLE.observed.find(TABLE.strings, 0, folded) {
-            let bare_ok = !(q.format == Some(Format::Reporter) && !q.has_year && q.structural.is_none()
-                && match q.reporter_surface { Some(s) => registry::registry().surface_reporter_run(s).len() == 1, None => q.citation.is_some() });
+            let bare_ok = !(q.format == Some(Format::Reporter) && !q.has_year && q.structural.is_none());
             if bare_ok && check_court(TABLE.court(TABLE.observed, ev).expect("observed court")) {
-                let obs_key = TABLE.strings.get(TABLE.observed.get(ev, 1));
-                return Some(target.filter(|t| t.key() == obs_key).unwrap_or(AliasRowHandle { observed: true, row: ev as u32 }));
+                return Some(target.unwrap_or(AliasRowHandle { observed: true, row: ev as u32 }));
             }
         }
     }
@@ -183,16 +184,16 @@ pub(crate) fn resolve(citation: &Citation, structural: Option<&str>) -> Option<A
     let q = AliasQuery {
         citation: Some(citation), format: citation.format, authority: citation.authority,
         jurisdiction: citation.jurisdiction.as_deref(), reporter_id: citation.fields.reporter_id.as_deref(),
-        reporter_surface: citation.fields.reporter.as_deref(), has_year: citation.fields.year.is_some(),
+        has_year: citation.fields.year.is_some(),
         court_id: citation.court.as_ref().map(|c| c.id.as_str()), structural,
     };
-    resolve_inner(&q, || { folded = legal_text::fold(&citation.span.text); folded.as_str() }).map(AliasRowHandle::to_alias_target)
+    resolve_inner(&q, || { folded = legal_text::fold(&citation.core().text); folded.as_str() }).map(AliasRowHandle::to_alias_target)
 }
 /// Zero-allocation alias lookup for v2 Cut B using precomputed structural key & metadata.
 pub(crate) fn resolve_static<'a>(q: &AliasQuery<'_>, fold_span: impl FnOnce() -> &'a str) -> Option<(&'static str, AliasRowHandle)> {
     resolve_inner(q, fold_span).map(|h| (h.key(), h))
 }
-/// Cold-path observed court lookup for disambiguating competing Canadian reporter surfaces (V1 parity).
+/// Cold-path observed court lookup for disambiguating competing Canadian reporter surfaces.
 pub(crate) fn observed_court_for_span(folded: &str) -> Option<registry::Court> {
     if folded.is_empty() || !bloom_has(&OBSERVED_BLOOM, folded) || TABLE.blocked(folded) { return None; }
     let ev = TABLE.observed.find(TABLE.strings, 0, folded)?;
@@ -246,6 +247,76 @@ mod tests {
         assert_eq!(accounted, aliases.keys().map(String::as_str).collect());
         for review in data["reviews"].as_object().unwrap().values() {
             assert!(!review["evidence"].as_array().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn alias_table_honors_permanent_ledger_and_invariants() {
+        let data: Value = serde_json::from_str(DATA).unwrap();
+        let targets = data["targets"].as_object().unwrap();
+        let observed = data["observed"].as_object().unwrap();
+        let blocked: HashSet<&str> = data["blockedForms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let canonical_of = |k: &str| -> String {
+            targets.get(k).and_then(|v| v["key"].as_str()).unwrap_or(k).to_owned()
+        };
+
+        for line in DEFAULT_LEDGER_TSV.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let cols: Vec<&str> = trimmed.split('\t').map(str::trim).collect();
+            match cols.first().copied() {
+                Some("apart") if cols.len() >= 3 => {
+                    assert_ne!(
+                        canonical_of(cols[1]),
+                        canonical_of(cols[2]),
+                        "kept-apart pair merged in aliases.json: {} <-> {}",
+                        cols[1],
+                        cols[2]
+                    );
+                }
+                Some("typo") if cols.len() >= 2 => {
+                    assert!(!targets.contains_key(cols[1]), "known typo active as alias key: {}", cols[1]);
+                    assert!(
+                        !targets.values().any(|v| v["key"].as_str() == Some(cols[1])),
+                        "known typo active as target key: {}",
+                        cols[1]
+                    );
+                }
+                Some("block") if cols.len() >= 2 => {
+                    assert!(blocked.contains(cols[1]), "ledger blockedForm missing from aliases.json: {}", cols[1]);
+                    assert!(!observed.contains_key(cols[1]), "ledger blockedForm still live in observed: {}", cols[1]);
+                }
+                _ => {}
+            }
+        }
+
+        // Every observed row's `court` must agree with its neutral target court and reporter allowlist.
+        let reg = registry::registry();
+        for (form, entry) in observed {
+            let tk = entry["key"].as_str().unwrap();
+            let ct = entry["court"].as_str().unwrap();
+            if let Some(rest) = tk.strip_prefix("4:neutral:") {
+                let target_ct = rest.split(':').nth(1).unwrap();
+                assert_eq!(ct, target_ct, "observed {form} court {ct:?} != neutral target court {target_ct:?} ({tk})");
+            } else if let Some(rest) = tk.strip_prefix("4:reporter:") {
+                let rid = rest.split(':').next().unwrap();
+                if let Some(rep) = reg.reporter(rid) {
+                    if !rep.courts().is_empty() {
+                        assert!(
+                            rep.courts().iter().any(|c| c == ct),
+                            "observed {form} court {ct:?} not in reporter {rid} courts {:?} ({tk})",
+                            rep.courts()
+                        );
+                    }
+                }
+            }
         }
     }
 }

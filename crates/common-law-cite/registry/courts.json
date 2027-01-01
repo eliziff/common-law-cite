@@ -3651,14 +3651,28 @@
   },
   {
     "id": "onlst",
-    "name": "Law Society Tribunal",
+    "name": "Law Society Tribunal — Hearing Division",
     "neutral": [
-      "ONLST",
       "ONLSTH",
       "ONLSHP",
+      "ONSLHP",
+      "ONLST"
+    ],
+    "aliases": [],
+    "canlii": {
+      "jurisdiction": "on",
+      "database": "onlst"
+    },
+    "region": "ca-on",
+    "level": "tribunal",
+    "type": "tribunal"
+  },
+  {
+    "id": "onlsta",
+    "name": "Law Society Tribunal — Appeal Division",
+    "neutral": [
       "ONLSTA",
-      "ONLSAP",
-      "ONSLHP"
+      "ONLSAP"
     ],
     "aliases": [],
     "canlii": {
@@ -4285,11 +4299,9 @@
   },
   {
     "id": "pslreb",
-    "name": "Federal Public Sector Labour Relations and Employment Board",
+    "name": "Public Service Labour Relations and Employment Board",
     "neutral": [
-      "FPSLREB",
       "PSLREB",
-      "CRTESPF",
       "CRTEFP"
     ],
     "aliases": [],
@@ -4298,10 +4310,29 @@
       "database": "pslreb"
     },
     "canlii_codes_fr": [
-      "CRTEFP",
+      "CRTEFP"
+    ],
+    "name_fr": "Commission des relations de travail et de l'emploi dans la fonction publique",
+    "region": "ca",
+    "level": "tribunal",
+    "type": "tribunal"
+  },
+  {
+    "id": "fpslreb",
+    "name": "Federal Public Sector Labour Relations and Employment Board",
+    "name_fr": "Commission des relations de travail et de l'emploi dans le secteur public fédéral",
+    "neutral": [
+      "FPSLREB",
       "CRTESPF"
     ],
-    "name_fr": "Commission des relations de travail et de l'emploi dans le secteur public fédéral",
+    "aliases": [],
+    "canlii": {
+      "jurisdiction": "ca",
+      "database": "pslreb"
+    },
+    "canlii_codes_fr": [
+      "CRTESPF"
+    ],
     "region": "ca",
     "level": "tribunal",
     "type": "tribunal"
@@ -6977,7 +7008,10 @@
     "start": 2001,
     "region": "uk-ew",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "aliases": [
+      "CA"
+    ]
   },
   {
     "id": "ewca-crim",
@@ -7012,7 +7046,10 @@
     "start": 2001,
     "region": "uk-ew",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "aliases": [
+      "HC"
+    ]
   },
   {
     "id": "ewhc-admin",
@@ -7395,7 +7432,10 @@
     "region": "uk-sc",
     "level": "iac",
     "type": "appellate",
-    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSIH_{number}.html"
+    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSIH_{number}.html",
+    "aliases": [
+      "IH"
+    ]
   },
   {
     "id": "csoh",
@@ -7409,7 +7449,10 @@
     "region": "uk-sc",
     "level": "gjc",
     "type": "trial",
-    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSOH_{number}.html"
+    "caselaw": "https://www.bailii.org/scot/cases/ScotCS/{year}/{year}_CSOH_{number}.html",
+    "aliases": [
+      "OH"
+    ]
   },
   {
     "id": "hcjac",
@@ -7858,7 +7901,10 @@
     "caselaw": "https://www.nzlii.org/nz/cases/NZCA/{year}/{number}.html",
     "region": "nz",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "aliases": [
+      "CA"
+    ]
   },
   {
     "id": "nzhc",
@@ -7872,7 +7918,10 @@
     "caselaw": "https://www.nzlii.org/nz/cases/NZHC/{year}/{number}.html",
     "region": "nz",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "aliases": [
+      "HC"
+    ]
   },
   {
     "id": "nzdc",
@@ -8060,7 +8109,10 @@
     "region": "sg",
     "level": "colr",
     "type": "appellate",
-    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGCA_{number}"
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGCA_{number}",
+    "aliases": [
+      "CA"
+    ]
   },
   {
     "id": "sghc",
@@ -8075,7 +8127,10 @@
     "region": "sg",
     "level": "gjc",
     "type": "trial",
-    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGHC_{number}"
+    "caselaw": "https://www.elitigation.sg/gd/s/{year}_SGHC_{number}",
+    "aliases": [
+      "HC"
+    ]
   },
   {
     "id": "hkcfa",
@@ -8090,7 +8145,10 @@
     "caselaw": "https://www.hklii.hk/en/cases/hkcfa/{year}/{number}",
     "region": "hk",
     "level": "colr",
-    "type": "appellate"
+    "type": "appellate",
+    "aliases": [
+      "CFA"
+    ]
   },
   {
     "id": "hkca",
@@ -8105,7 +8163,10 @@
     "caselaw": "https://www.hklii.hk/en/cases/hkca/{year}/{number}",
     "region": "hk",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "aliases": [
+      "CA"
+    ]
   },
   {
     "id": "hkcfi",
@@ -8120,7 +8181,10 @@
     "caselaw": "https://www.hklii.hk/en/cases/hkcfi/{year}/{number}",
     "region": "hk",
     "level": "gjc",
-    "type": "trial"
+    "type": "trial",
+    "aliases": [
+      "CFI"
+    ]
   },
   {
     "id": "zacc",
@@ -9122,7 +9186,10 @@
     "region": "hk",
     "level": "ljc",
     "type": "trial",
-    "caselaw": "https://www.hklii.hk/en/cases/hkdc/{year}/{number}"
+    "caselaw": "https://www.hklii.hk/en/cases/hkdc/{year}/{number}",
+    "aliases": [
+      "DC"
+    ]
   },
   {
     "id": "hkfc",
@@ -9288,7 +9355,10 @@
     ],
     "region": "my",
     "level": "iac",
-    "type": "appellate"
+    "type": "appellate",
+    "aliases": [
+      "CA"
+    ]
   },
   {
     "id": "myhc",

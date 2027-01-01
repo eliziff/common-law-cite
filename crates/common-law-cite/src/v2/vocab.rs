@@ -86,8 +86,24 @@ pub fn fold_hash_continue(mut h: u64, s: &str) -> u64 {
     h
 }
 
-/// Extract the first alphanumeric run from `s` (for indexing `first_word`).
-fn first_alnum_word(s: &str) -> Option<&str> { s.split(|c: char| !c.is_alphanumeric()).find(|w| !w.is_empty()) }
+/// Extract the first token run from `s` (splitting alpha vs digit runs to match `DocScan`, e.g. `"A3d"` -> `"A"`).
+fn first_alnum_word(s: &str) -> Option<&str> {
+    let mut start = None;
+    let mut is_digit = false;
+    for (i, c) in s.char_indices() {
+        if c.is_alphanumeric() {
+            let d = c.is_ascii_digit();
+            match start {
+                None => { start = Some(i); is_digit = d; }
+                Some(st) if d != is_digit => return Some(&s[st..i]),
+                _ => {}
+            }
+        } else if let Some(st) = start {
+            return Some(&s[st..i]);
+        }
+    }
+    start.map(|st| &s[st..])
+}
 
 /// Count alpha and digit runs separately (matching `DocScan` token boundaries, e.g. `"Misc. 3d"` -> 3 tokens).
 fn count_alnum_words(s: &str) -> u8 {

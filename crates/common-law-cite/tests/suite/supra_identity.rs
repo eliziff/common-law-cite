@@ -22,7 +22,7 @@ fn resolve(ext: &Value, notes: &Value, parts: bool, mode: &str) -> Value {
 #[test]
 fn reference_occurrences_and_recognized_sources() {
     let refs = common_law_cite::find::find_references("Ibid at 17; Kestrel, supra note 4 at 42.");
-    assert_eq!((refs.len(), refs[1].full_span.text.as_str(),
+    assert_eq!((refs.len(), refs[1].extent.text.as_str(),
         refs[1].fields.inline_reference.as_ref().unwrap().span.text.as_str(), refs[1].pinpoints[0].span.text.as_str()),
         (2, "Kestrel, supra note 4 at 42", "supra note 4", "42"));
     for (src, name) in [

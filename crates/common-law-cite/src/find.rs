@@ -6,19 +6,16 @@ use std::ops::Range;
 
 pub(crate) type Hit = Range<usize>;
 
-/// Every citation in document order (`v2::extract_v2`).
+/// Every citation in document order (unresolved).
 pub fn find(text: &str, options: &Options) -> Vec<Citation> {
-    crate::v2::extract_v2(text, options)
+    let opts = Options { resolve: false, ..options.clone() };
+    crate::v2::with_tls_scratch(|s| crate::v2::link::extract_into(text, &opts, s).project_citations())
 }
 
-/// Native citation occurrences (`v2::extract_v2`).
-pub fn find_occurrences(text: &str, options: &Options) -> Vec<Citation> {
-    crate::v2::extract_v2(text, options)
-}
-
-/// Reference occurrences with their inline marker preserved (`v2::extract_references_v2`).
+/// Reference occurrences with their inline marker preserved (`Ibid`, `Supra`).
 pub fn find_references(text: &str) -> Vec<Citation> {
-    crate::v2::extract_references_v2(text)
+    let opts = Options { resolve: false, forms: Some(vec![crate::Form::Ibid, crate::Form::Supra]), ..Options::default() };
+    crate::v2::with_tls_scratch(|s| crate::v2::link::extract_into(text, &opts, s).project_citations())
 }
 
 /// Footnote cross-references (`supra note 4`, `infra footnote 12`, `(n 6)`, `note 11 ci-dessus`).

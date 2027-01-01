@@ -27,7 +27,7 @@ pub fn us_code(c: &Citation) -> Option<String> {
 /// Congress.gov Public Law PDF URL (104th Congress / 1995+).
 pub(crate) fn us_public_law(c: &Citation) -> Option<String> {
     if !is_us_full(c) { return None; }
-    let s = c.span.text.trim();
+    let s = c.core().text.trim();
     for (i, _) in s.match_indices(['p', 'P']) {
         if i > 0 && s.as_bytes()[i - 1].is_ascii_alphanumeric() { continue; }
         let rest = &s[i..];
@@ -51,7 +51,7 @@ pub(crate) fn us_statutes_at_large(c: &Citation) -> Option<String> {
     let (vol, page) = if c.fields.series.as_deref().is_some_and(|s| matches!(s.trim().trim_end_matches('.'), "Stat" | "stat" | "STAT")) {
         (c.fields.volume.as_deref()?.trim(), c.fields.page.as_deref()?.trim())
     } else {
-        let (mut ws, mut prev, mut hit) = (c.span.text.split_whitespace(), "", None);
+        let (mut ws, mut prev, mut hit) = (c.core().text.split_whitespace(), "", None);
         while let Some(w) = ws.next() {
             if matches!(w, "Stat" | "Stat.") && (2..=3).contains(&prev.len()) && crate::text::is_ascii_digits(prev) {
                 let p = ws.next().map(|n| n.trim_end_matches(|ch: char| !ch.is_ascii_alphanumeric())).unwrap_or("");
@@ -66,7 +66,7 @@ pub(crate) fn us_statutes_at_large(c: &Citation) -> Option<String> {
 /// GovInfo URL for the Federal Register (Vol. 59+).
 pub(crate) fn us_federal_register(c: &Citation) -> Option<String> {
     if !is_us_full(c) { return None; }
-    let s = c.span.text.trim();
+    let s = c.core().text.trim();
     let vol = leading_digits(s).filter(|d| (2..=3).contains(&d.len()) && s[d.len()..].starts_with(char::is_whitespace))?;
     let rest = s[vol.len()..].trim_start();
     let after = strip_abbr(rest, b"fed").and_then(|r| strip_abbr(r.trim_start(), b"reg")).or_else(|| strip_abbr(rest, b"fr"))?;
@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn us_public_law_statutes_and_federal_register_urls() {
         let mk = |t: &str, j: Option<&str>| Citation { form: Form::Full, authority: Authority::Statute,
-            span: Span { start: 0, end: t.len(), text: t.into() }, full_span: Span { start: 0, end: t.len(), text: t.into() },
+            extent: Span { start: 0, end: t.len(), text: t.into() }, cite: Some(Span { start: 0, end: t.len(), text: t.into() }),
             jurisdiction: j.map(Into::into), ..Citation::default() };
     let (pl, sal, fr) = (us_public_law as fn(&Citation) -> Option<String>, us_statutes_at_large as fn(&Citation) -> Option<String>, us_federal_register as fn(&Citation) -> Option<String>);
     for (f, t, j, exp) in [

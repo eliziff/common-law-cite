@@ -5,7 +5,7 @@ use crate::aliases::AliasRowHandle;
 use crate::fx::{FxMap, FxSet};
 use crate::key::{
     chapter_number, expand_two_digit_year, has_ascii_word_ci, named_constitution,
-    split_regulation_number, write_structural_key, KeyWriter, StructuralKeyInput, REG_DASHES,
+    write_structural_key, KeyWriter, StructuralKeyInput,
 };
 use crate::model::{Authority, Form, Format, NoteRange, ParentheticalKind};
 use crate::parallel::{country_of, is_omitted_vol1, is_ukpc_apex, same_country};
@@ -21,7 +21,7 @@ use crate::v2::identity::{canonical_jur_id, extract_party_slices, is_jur_paren_t
 use crate::v2::ir::{ByteSpan, CaseCite, CiteKind, LegCite, ParsedCite, ParsedParen, RefCite, SecCite};
 use crate::v2::lex::{tok_flags, DocScan, TokKind};
 use crate::v2::link::norm::{
-    acronym_into, canonical_leg_noun, clean_party_ref, contrasts_with_dated_version, fmt_u16_4, fnv1a64, fold_leg_singular_stem,
+    canonical_leg_noun, clean_party_ref, contrasts_with_dated_version, fmt_u16_4, fnv1a64, fold_leg_singular_stem,
     fold_word_hash, for_each_leg_acronyms, has_contrasting_leg_modifier, head_leg_noun_id,
     in_single_quoted_title, is_amendment_text, is_body_or_non_statute_acr, is_generic_code_title,
     is_generic_yearless_leg, is_ordinal_word, normalize_ref_name, strip_leg_title, FoldArena, FoldKey, NormalizedPin, StackBuf,
@@ -184,10 +184,9 @@ pub struct ClusterScratch {
     anchor_seen_note: Vec<bool>, anchor_mentions: Vec<(ByteSpan, usize)>,
     cand_key: String, stat_vols: Vec<usize>, sub_jur_buf: Vec<(u32, u64)>,
     by_two: BucketPool<u64, usize>, acr_map: FxMap<u64, Option<u32>>, acr_cites: Vec<(u32, u64)>,
-    code_ranges: Vec<(u32, u64, u32, u32)>, usc_pos_titles: [Vec<UscPosRec>; 5],
+    code_ranges: Vec<(u32, u64, u32, u32)>, usc_pos_titles: [Vec<UscPosRec>; 4],
     cap_by_title: FxMap<u64, Option<(u32, i16)>>, titled_by_title: FxMap<u64, Option<(u32, i16)>>,
     regnals: Vec<RegnalRec>, untitled_nums: Vec<(u32, i16, Authority, &'static str)>,
-    untitled_subs: Vec<(u32, i16)>, unstyled_urls: Vec<u32>,
     root_to_cluster: FxMap<u32, u32>, cluster_buckets: Vec<Vec<u32>>, used_clusters: usize,
     seen_key_hashes: Vec<u64>,
 }
@@ -197,7 +196,7 @@ impl ClusterScratch {
         self.parent.clear(); self.rank.clear(); self.cluster_leg_info.clear(); self.yearless_legs.clear(); self.leg_titles_all.clear();
         self.yearless_books.clear(); self.yearless_dockets.clear(); self.anchor_seen_note.clear(); self.anchor_mentions.clear(); self.cand_key.clear();
         self.stat_vols.clear(); self.sub_jur_buf.clear(); self.acr_cites.clear(); self.code_ranges.clear(); self.regnals.clear();
-        self.untitled_nums.clear(); self.untitled_subs.clear(); self.unstyled_urls.clear(); self.seen_key_hashes.clear();
+        self.untitled_nums.clear(); self.seen_key_hashes.clear();
         for v in &mut self.usc_pos_titles { v.clear(); }
         self.leg_by_year.clear(); self.leg_jur_stripped.clear(); self.leg_numbered_to_cites.clear(); self.pub_style_to_cite.clear();
         self.pub_by_yr_imprint.clear(); self.case_style_to_cites.clear(); self.styled_cases_by_yr.clear(); self.ocr_groups.clear(); self.by_two.clear();
@@ -241,7 +240,6 @@ impl ClusterScratch {
 #[inline] fn court_of(m: &CiteMeta, reg: &Registry) -> Option<Court> { m.court_row.and_then(|r| reg.court_by_row(r)) }
 #[inline] fn reporter_of(m: &CiteMeta, reg: &Registry) -> Option<Reporter> { m.reporter_row.and_then(|r| reg.reporter_by_row(r)) }
 #[inline] fn anchor_leg_core<'a>(text: &'a str, c: &ParsedCite, m: &CiteMeta) -> &'a str { strip_leg_title(m.anchor_title.or(c.style).unwrap_or(c.span).slice(text)) }
-#[inline] fn is_official_url_domain(nu: &str) -> bool { nu.contains(".gov.") || nu.contains(".org/") || nu.contains(".int/") }
 #[inline] fn ascii_edit(a: &str, b: &str, max_d: usize) -> bool { a.is_ascii() && b.is_ascii() && within_edit_distance(a, b, max_d, true) }
 #[inline] fn ascii_edit_224(a: &str, b: &str, max_d: usize) -> bool { a.len() <= 224 && b.len() <= 224 && ascii_edit(a, b, max_d) }
 #[inline] fn leg_chap_span(c: &ParsedCite) -> Option<(Option<ByteSpan>, ByteSpan)> {
@@ -271,7 +269,15 @@ impl ClusterScratch {
 }
 #[inline] fn leg_yr_hash(h: u64, yr: i16) -> u64 { h ^ (yr as u64).wrapping_mul(0x9e37_79b9) }
 #[inline] fn id_prefix_compat(a: &str, b: &str) -> bool { (a.len() >= 4 && b.starts_with(a)) || (b.len() >= 4 && a.starts_with(b)) }
-#[inline] fn start_page(s: &str) -> &str { s.split(['-', '\u{2013}', '\u{2014}']).next().unwrap_or(s).trim() }
+#[inline] fn start_page(s: &str) -> &str {
+    let t = s.trim();
+    for (idx, ch) in t.char_indices() {
+        if matches!(ch, '-' | '\u{2013}' | '\u{2014}') && t[..idx].bytes().any(|b| b.is_ascii_digit()) {
+            return t[..idx].trim();
+        }
+    }
+    t
+}
 #[inline] fn is_active_full(m: &CiteMeta) -> bool { !m.dropped && m.form == Form::Full }
 #[inline] fn is_active_leg(m: &CiteMeta) -> bool { is_active_full(m) && m.authority.is_legislation() }
 #[inline] fn is_year_str(s: &str) -> bool { s.len() == 4 && is_year_bytes(s.as_bytes()) }
@@ -327,7 +333,11 @@ impl ClusterScratch {
     (opt_eq(av, bv), opt_eq(am.year_num, bm.year_num), start_page(ap) == start_page(bp))
 }
 #[inline] fn leg_vol_format(authority: Authority) -> Format { if authority == Authority::Regulation { Format::RegulationSeries } else { Format::StatuteVolume } }
-#[inline] fn is_canada_act_1982_c11(sp: &str) -> bool { sp.contains("Canada Act 1982") && sp.contains("11") }
+#[inline] fn is_canada_act_1982_c11(sp: &str) -> bool {
+    sp.contains("Canada Act 1982") && ["c. 11", "c 11", "ch. 11", "ch 11"].iter().any(|p| {
+        find_ascii_ci(sp, p.as_bytes()).is_some_and(|i| !sp.as_bytes().get(i + p.len()).is_some_and(u8::is_ascii_alphanumeric))
+    })
+}
 #[inline] pub(crate) fn format_terr_series<'a>(s: &str, t: &str, buf: &'a mut StackBuf<32>) -> Option<&'a str> { buf.push_pair(s, " (", t, ")").then(|| buf.as_str()).flatten() }
 #[inline] fn rep_run_iter<'a>(reg: &'a Registry, surface: &str, cached: RepRunCache<'a>) -> impl Iterator<Item = (Reporter, &'static str)> + 'a {
     cached.into_iter().flat_map(|sl| sl.iter().copied().flatten()).chain(cached.is_none().then(|| reg.surface_reporter_run(surface)).into_iter().flatten())
@@ -483,8 +493,14 @@ fn classify_one(text: &str, c: &ParsedCite, parens: &[ParsedParen], (options, jm
                 else if let Some(d) = division.filter(|_| c.span.slice(text).ends_with(')')).and_then(|d| {
                     let (jur, ds) = (m.jurisdiction?, d.slice(text).trim_matches(['(', ')', ' ']));
                     reg.surface_court_run(ds).find(|ct| jurisdiction_within(ct.jurisdiction(), jur)).or_else(|| {
+                        if jur != "za" { return None; }
                         let mut buf = StackBuf::<16>::new();
-                        (jur == "za" && buf.push_pair("ZA", "", ds, "")).then(|| buf.as_str().and_then(|s| reg.surface_court_run(s).next())).flatten()
+                        if buf.push_pair("ZA", "", ds, "") {
+                            if let Some(ct) = buf.as_str().and_then(|s| reg.surface_court_run(s).next()) { return Some(ct); }
+                        }
+                        let mut lbuf = [0u8; 8];
+                        let aliased = ascii_lower_buf(ds, &mut lbuf).and_then(|dl| word_map_get("za_hc_division_aliases", dl))?;
+                        buf.push_pair("za", aliased, "hc", "").then(|| buf.as_str().and_then(|s| reg.court(s))).flatten()
                     })
                 }) { apply_explicit_court(d, m); }
                 else if let Some(oc) = observed_ct.or_else(|| {
@@ -583,6 +599,9 @@ fn classify_one(text: &str, c: &ParsedCite, parens: &[ParsedParen], (options, jm
                 LegCite::Numbered { authority, .. } => {
                     m.format = Some(leg_vol_format(authority));
                     m.jurisdiction = options.jurisdiction_priority.first().and_then(|p| LEG_NUM_JURS.iter().copied().find(|&j| j == p.as_str()));
+                    if m.year_num.is_none() {
+                        m.year_num = c.style.and_then(|st| st.slice(text).split(|ch: char| !ch.is_ascii_digit()).find(|w| is_year_str(w)).and_then(|w| w.parse().ok()));
+                    }
                 }
                 LegCite::Treaty { series, volume, number, .. } => {
                     m.format = (volume.is_some() || number.is_some()).then_some(Format::Publication);
@@ -785,7 +804,6 @@ fn write_canonical_key(text: &str, c: &ParsedCite, parens: &[ParsedParen], alias
     let q = crate::aliases::AliasQuery {
         citation: None, format: m.format, authority: m.authority, jurisdiction: m.jurisdiction,
         reporter_id: reporter_of(m, reg).map(Reporter::id),
-        reporter_surface: match c.kind { CiteKind::Case(CaseCite::Reporter { reporter, .. }) => Some(reporter.slice(text)), _ => None },
         has_year: m.year_num.is_some(), court_id: court_of(m, reg).map(Court::id),
         structural: m.structural_key.as_str(key_buf),
     };
@@ -916,8 +934,9 @@ pub(crate) fn cluster_all(scan: &DocScan<'_>, options: &Options, explicit_notes:
     let v = ClusterView { text: scan.text, options, cites, meta, key_buf, reg };
     union_exact_keys_and_styles(v, fold_arena, cs);
     union_ambiguous_reporters_and_stat_vols(v, fold_arena, cs);
+    union_inline_leg_parallels(v, fold_arena, cs);
     union_stripped_and_numbered_legislation(v, fold_arena, cs);
-    union_treaty_prefixes_acronyms_and_inline_parallels(v, fold_arena, cs);
+    union_treaty_prefixes_acronyms_and_usc(v, fold_arena, cs);
     union_statutory_cross_bridges(v, fold_arena, cs);
     union_case_styles(v, fold_arena, cs);
     let mut out = ClusterOut { clusters, keys: cluster_keys, members: cluster_members };
@@ -925,7 +944,21 @@ pub(crate) fn cluster_all(scan: &DocScan<'_>, options: &Options, explicit_notes:
 }
 
 #[inline] fn leg_numbered_conflict(text: &str, a: &ParsedCite, b: &ParsedCite) -> bool {
-    matches!((a.kind, b.kind), (CiteKind::Leg(LegCite::Numbered { number: na, .. }), CiteKind::Leg(LegCite::Numbered { number: nb, .. })) if !na.slice(text).trim().trim_start_matches('0').eq_ignore_ascii_case(nb.slice(text).trim().trim_start_matches('0')))
+    match (a.kind, b.kind) {
+        (CiteKind::Leg(LegCite::Numbered { number: na, .. }), CiteKind::Leg(LegCite::Numbered { number: nb, .. })) =>
+            !na.slice(text).trim().trim_start_matches('0').eq_ignore_ascii_case(nb.slice(text).trim().trim_start_matches('0')),
+        (CiteKind::Leg(LegCite::Subsidiary { series: sa, number: na, .. }), CiteKind::Leg(LegCite::Subsidiary { series: sb, number: nb, .. })) =>
+            fold_eq(sa.slice(text), sb.slice(text)) && !na.slice(text).trim().trim_start_matches('0').eq_ignore_ascii_case(nb.slice(text).trim().trim_start_matches('0')),
+        (CiteKind::Leg(LegCite::Cap { .. }), CiteKind::Leg(LegCite::Numbered { .. }))
+        | (CiteKind::Leg(LegCite::Numbered { .. }), CiteKind::Leg(LegCite::Cap { .. })) => true,
+        _ => false,
+    }
+}
+#[inline] fn collective_year_range<'a>(text: &'a str, c: &ParsedCite, m: &CiteMeta) -> Option<&'a str> {
+    match c.kind {
+        CiteKind::Leg(LegCite::Titled { year: Some(ys), .. }) if m.year_num.is_none() => Some(ys.slice(text)),
+        _ => None,
+    }
 }
 #[inline] fn cap_styles_conflict(text: &str, a: &ParsedCite, b: &ParsedCite) -> bool {
     a.style.zip(b.style).is_some_and(|(s1, s2)| {
@@ -987,7 +1020,12 @@ fn union_key_neutral_code(v: ClusterView<'_>, i: usize, ks: &str, cs: &mut Clust
             };
             dec_id(prev as usize).zip(dec_id(i)).is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
         };
-        if !swapped_cap && !omnibus_un && !arb_stage_conflict(text, &cites[prev as usize], &meta[prev as usize], &cites[i], &meta[i]) { cs.union(prev, i as u32); }
+        let journal_style_conflict = meta[i].authority == Authority::Journal && {
+            let s1 = cites[prev as usize].style.or(meta[prev as usize].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
+            let s2 = cites[i].style.or(meta[i].inherited_style).map(|s| normalize_ref_name(s.slice(text)));
+            s1.zip(s2).is_some_and(|(a, b)| a.len() >= 8 && b.len() >= 8 && !fold_eq(a, b) && !shared_content_words_ge2(a, b))
+        };
+        if !swapped_cap && !omnibus_un && !journal_style_conflict && !arb_stage_conflict(text, &cites[prev as usize], &meta[prev as usize], &cites[i], &meta[i]) { cs.union(prev, i as u32); }
     }
     if let Some([yr_s, ct_id, num_s]) = (meta[i].format == Some(Format::Neutral)).then(|| split_key::<3>(ks, "4:neutral:")).flatten().filter(|[_, c, _]| !c.starts_with("ccj")) {
         let base_ct = court_of(&meta[i], reg).and_then(Court::parent)
@@ -1015,8 +1053,26 @@ fn union_key_neutral_code(v: ClusterView<'_>, i: usize, ks: &str, cs: &mut Clust
     let ph = fold_word_hash(tag) ^ fold_word_hash(ser_s).wrapping_mul(MIX_C) ^ fold_word_hash(title_s).wrapping_mul(MIX_A) ^ fold_word_hash(part_s).wrapping_mul(MIX_B);
     if let Some(prev) = map_or_insert(&mut cs.key_to_cite, ph, i as u32).filter(|&p| meta[p as usize].authority == meta[i].authority && v.key(p as usize).is_some_and(|pk| pk.starts_with("4:code:"))) { cs.union(prev, i as u32); }
 }
+fn in_secondary_single_quoted_title(text: &str, start: usize, end: usize) -> bool {
+    if !in_single_quoted_title(text, start, end) { return false; }
+    let post = text.get(end..window_end(text, end, 160)).unwrap_or("");
+    if post.starts_with(':') { return true; }
+    let pb = post.as_bytes();
+    let Some((rel, q)) = post.match_indices(['\u{2019}', '\'']).find(|&(i, q)| !(i > 0 && pb[i - 1].is_ascii_alphanumeric() && pb.get(i + q.len()).is_some_and(u8::is_ascii_alphanumeric))) else { return false };
+    let after = post[rel + q.len()..].trim_start_matches([',', ' ', '\t']);
+    let ab = after.as_bytes();
+    if ab.len() < 6 || !matches!(ab[0], b'(' | b'[') { return false; }
+    let (mut digs, mut n) = ([0u8; 4], 0usize);
+    for &b in &ab[1..ab.len().min(7)] {
+        if b.is_ascii_digit() { digs[n] = b; n += 1; if n == 4 { break; } }
+        else if b != b' ' { return false; }
+    }
+    n == 4 && is_year_bytes(&digs)
+}
+
 fn union_leg_titles(v: ClusterView<'_>, i: usize, fold_arena: &mut FoldArena, cs: &mut ClusterScratch) {
     let (text, cites, meta, key_buf) = (v.text, v.cites, v.meta, v.key_buf);
+    if cites[i].pins_len == 0 && in_secondary_single_quoted_title(text, cites[i].full_span.start as usize, cites[i].full_span.end as usize) { return; }
     let stripped = anchor_leg_core(text, &cites[i], &meta[i]);
     if stripped.len() >= 4 {
         let core_title = strip_leg_org_prefix(stripped);
@@ -1024,24 +1080,34 @@ fn union_leg_titles(v: ClusterView<'_>, i: usize, fold_arena: &mut FoldArena, cs
         let yr = meta[i].year_num.unwrap_or(0);
         let (mut unioned, mut prev_jur) = (false, None::<&'static str>);
         if let Some(prev) = map_or_insert(&mut cs.leg_title_to_cite, leg_yr_hash(canon_fk.hash, yr), i as u32) {
-            if meta[prev as usize].year_num == meta[i].year_num && !leg_numbered_conflict(text, &cites[prev as usize], &cites[i])
-                && (meta[i].anchor_title.is_some() || meta[prev as usize].anchor_title.is_some() || keys_compat(meta, key_buf, prev as usize, i))
+            let (_, _, prev_jh) = cached_leg_canon(cs, fold_arena, strip_leg_org_prefix(anchor_leg_core(text, &cites[prev as usize], &meta[prev as usize])));
+            let exact_jur_key = meta[prev as usize].jurisdiction == meta[i].jurisdiction && prev_jh == jur_hash && v.key(prev as usize) == v.key(i);
+            if meta[prev as usize].year_num == meta[i].year_num && exact_jur_key
+                && collective_year_range(text, &cites[prev as usize], &meta[prev as usize]) == collective_year_range(text, &cites[i], &meta[i])
+                && !leg_numbered_conflict(text, &cites[prev as usize], &cites[i])
             { cs.union(prev, i as u32); unioned = true; prev_jur = meta[prev as usize].jurisdiction; }
         }
         if yr > 0 {
             let one_sv = |a: usize, b: usize| meta[a].format == Some(Format::StatuteVolume) && cites[a].style.is_some() && meta[b].own_key.is_empty();
             for adj in [yr - 1, yr + 1] {
-                if let Some(&prev) = cs.leg_title_to_cite.get(&leg_yr_hash(canon_fk.hash, adj)).filter(|&&p| (one_sv(p as usize, i) || one_sv(i, p as usize)) && !leg_numbered_conflict(text, &cites[p as usize], &cites[i])) { cs.union(prev, i as u32); }
+                if let Some(&prev) = cs.leg_title_to_cite.get(&leg_yr_hash(canon_fk.hash, adj)).filter(|&&p| opt_eq(meta[p as usize].jurisdiction, meta[i].jurisdiction) && (one_sv(p as usize, i) || one_sv(i, p as usize)) && !leg_numbered_conflict(text, &cites[p as usize], &cites[i])) { cs.union(prev, i as u32); }
             }
         }
         if (!unioned || meta[i].jurisdiction != prev_jur) && jur_fk.len >= 4 && !(yr == 0 && contrasts_with_dated_version(text, cites[i].full_span.end as usize, stripped)) { cs.leg_jur_stripped.entry_vec(jur_fk.hash).push((i as u32, jur_hash)); }
         if !unioned {
             cs.leg_titles_all.push((i as u32, canon_fk, yr));
+            let fk = fold_arena.fold_words(core_title);
+            let (cs_cur, fk_s, fk_diff) = (fold_arena.as_str(canon_fk), fold_arena.as_str(fk), fk.hash != canon_fk.hash);
             if let Some(prev) = cs.leg_by_year.get(&yr).and_then(|bucket| {
-                let fk = fold_arena.fold_words(core_title);
-                let (cs_cur, fk_s, fk_diff) = (fold_arena.as_str(canon_fk), fold_arena.as_str(fk), fk.hash != canon_fk.hash);
                 bucket.iter().copied().find(|&(prev, pfk)| {
+                    if !opt_eq(meta[prev as usize].jurisdiction, meta[i].jurisdiction) || !keys_compat(meta, key_buf, prev as usize, i)
+                        || collective_year_range(text, &cites[prev as usize], &meta[prev as usize]) != collective_year_range(text, &cites[i], &meta[i]) { return false; }
                     let ps = fold_arena.as_str(pfk);
+                    if ps == cs_cur {
+                        let prev_core = strip_leg_org_prefix(anchor_leg_core(text, &cites[prev as usize], &meta[prev as usize]));
+                        let prev_jh = cs.leg_canon_cache.get(&fnv1a64(prev_core.as_bytes())).map_or(0, |&(_, _, h)| h);
+                        return meta[prev as usize].jurisdiction == meta[i].jurisdiction && prev_jh == jur_hash && v.key(prev as usize) == v.key(i) && !leg_numbered_conflict(text, &cites[prev as usize], &cites[i]);
+                    }
                     let opt_or_inv = |x: &str| leg_titles_optional_act(ps, x) || leg_titles_inverted(ps, x);
                     !leg_numbered_conflict(text, &cites[prev as usize], &cites[i])
                         && (opt_or_inv(cs_cur) || (fk_diff && opt_or_inv(fk_s)) || (yr > 0 && same_year_leg_fuzzy_match(ps, cs_cur)))
@@ -1087,7 +1153,7 @@ fn union_secondary_urls(v: ClusterView<'_>, i: usize, fold_arena: &mut FoldArena
         if let Some(prev) = cs.pub_by_yr_imprint.get(&(yr, ih)).and_then(|bucket| bucket.iter().copied().find(|&(prev, pfk)| {
             if !cites[prev as usize].span.slice(text).trim().eq_ignore_ascii_case(cur_imp) { return false; }
             let ps = fold_arena.as_str(pfk);
-            is_spaced_suffix(cur_s, ps) || ascii_edit_224(ps, cur_s, 2)
+            is_spaced_suffix(cur_s, ps) || (!cur_s.bytes().any(|b| b.is_ascii_digit()) && !ps.bytes().any(|b| b.is_ascii_digit()) && ascii_edit_224(ps, cur_s, 2))
         }).map(|(p, _)| p)) { cs.union(prev, i as u32); }
     }
     cs.pub_style_to_cite.entry_vec((fk.hash, yr)).push(i as u32);
@@ -1111,13 +1177,17 @@ fn union_case_rep_dockets(v: ClusterView<'_>, i: usize, fold_arena: &mut FoldAre
             if let Some(prev) = year.and_then(|yr_sp| map_or_insert(&mut cs.rep_tuple_to_cite, rh.wrapping_mul(MIX_C) ^ fold_word_hash(yr_sp.slice(text)).wrapping_mul(MIX_B) ^ ph ^ 1, i as u32)).filter(|&p| !parallel_distinct(v, p as usize, i, false)) { cs.union(prev, i as u32); }
         }
     } else if meta[i].own_key.is_empty() && !meta[i].ambiguous {
+        if matches!(cites[i].kind, CiteKind::Case(CaseCite::Database { year: Some(y), number, .. }) if y == number || is_year_str(number.slice(text))) { return; }
         let (is_dkt, mut core_raw) = (meta[i].format == Some(Format::Docket), cites[i].span.slice(text).trim());
         if is_dkt { for pref in ["joined cases ", "case ", "matter no.", "matter no ", "file no.", "file no ", "docket no.", "docket no "] { if let Some(rest) = strip_prefix_ascii_ci(core_raw, pref) { core_raw = rest.trim(); break; } } }
         if core_raw.len() < if is_dkt { 4 } else { 8 } || !core_raw.bytes().any(|b| b.is_ascii_digit()) { return; }
         let fk = if is_dkt { normalize_docket_for_cluster(fold_arena, core_raw) } else { fold_arena.fold_compact(core_raw) };
         if fk.len < 4 { return; }
         if let Some(prev) = map_or_insert(&mut cs.unkeyed_case_to_cite, fk.hash, i as u32) {
-            if opt_eq(meta[prev as usize].year_num, meta[i].year_num) && meta[prev as usize].format == meta[i].format && !arb_stage_conflict(text, &cites[prev as usize], &meta[prev as usize], &cites[i], &meta[i]) { cs.union(prev, i as u32); }
+            if opt_eq(meta[prev as usize].year_num, meta[i].year_num) && meta[prev as usize].format == meta[i].format
+                && !arb_stage_conflict(text, &cites[prev as usize], &meta[prev as usize], &cites[i], &meta[i])
+                && !parallel_groups_distinct(v, prev as usize, i)
+            { cs.union(prev, i as u32); }
         }
         if is_dkt {
             let (base, dkt_yr) = docket_without_trailing_year(fold_arena.as_str(fk));
@@ -1177,19 +1247,42 @@ fn union_stripped_and_numbered_legislation(v: ClusterView<'_>, fold_arena: &mut 
     let (text, cites, meta, key_buf) = (v.text, v.cites, v.meta, v.key_buf);
     let union_subgroup = |sub: &[(u32, u64)], parent: &mut [u32], rank: &mut [u8]| {
         if sub.len() < 2 { return; }
-        let (mut jur_p, mut sj_p, mut has_unq) = (UniquePicker::<&'static str>::default(), UniquePicker::<u64>::default(), false);
+        let (mut jur_p, mut sj_p, mut key_p, mut has_unq) = (UniquePicker::<&'static str>::default(), UniquePicker::<u64>::default(), None::<&str>, false);
         for &(idx, sj_h) in sub {
             if let Some(j) = meta[idx as usize].jurisdiction { if !jur_p.push(j) { return; } }
             if sj_h != 0 { if !sj_p.push(sj_h) { return; } } else { has_unq = true; }
+            let eff_k = meta[idx as usize].own_key.as_str(key_buf).or_else(|| {
+                let nx = idx as usize + 1;
+                (nx < cites.len() && uf_find(parent, nx as u32) == uf_find(parent, idx)).then(|| meta[nx].own_key.as_str(key_buf)).flatten()
+            });
+            if let Some(k) = eff_k {
+                if let Some(pk) = key_p { if pk != k && !same_statute_series_chapter(Some(pk), Some(k)) { return; } }
+                else { key_p = Some(k); }
+            }
         }
         let all_same_yr = meta[sub[0].0 as usize].year_num.is_some() && sub.iter().all(|&(idx, _)| meta[idx as usize].year_num == meta[sub[0].0 as usize].year_num);
-        if !all_same_yr && matches!(sj_p, UniquePicker::One(_)) && has_unq && sub.iter().any(|&(idx, sj_h)| {
-            let raw = leg_core(text, &cites[idx as usize]);
-            sj_h == 0 && (is_generic_code_title(raw) || matches_ascii_ci(raw, EXTRA_GENERIC_CODES) || contains_ascii_ci(raw, b"national internal revenue code"))
-        }) { return; }
-        let first = sub[0].0;
-        for &(other, _) in &sub[1..] {
-            if keys_compat(meta, key_buf, first as usize, other as usize) && !leg_numbered_conflict(text, &cites[first as usize], &cites[other as usize]) { uf_union(parent, rank, first, other); }
+        if !all_same_yr && matches!(sj_p, UniquePicker::One(_)) && has_unq {
+            let yl_qual_vs_dated_unq = sub.iter().any(|&(idx, sj_h)| sj_h != 0 && meta[idx as usize].year_num.is_none())
+                && sub.iter().any(|&(idx, sj_h)| sj_h == 0 && meta[idx as usize].year_num.is_some());
+            if yl_qual_vs_dated_unq || sub.iter().any(|&(idx, sj_h)| {
+                let raw = leg_core(text, &cites[idx as usize]);
+                sj_h == 0 && (is_generic_code_title(raw) || matches_ascii_ci(raw, EXTRA_GENERIC_CODES))
+            }) { return; }
+        }
+        let sub_sj = match sj_p { UniquePicker::One(h) => h, _ => 0 };
+        let sub_jur = match jur_p { UniquePicker::One(j) => Some(j), _ => None };
+        let cap_jur_mismatch = |idx: usize, sj: u64| {
+            matches!(cites[idx].kind, CiteKind::Leg(LegCite::Cap { .. }))
+                && ((sub_sj != 0 && sj != sub_sj) || (sub_jur.is_some() && meta[idx].jurisdiction != sub_jur))
+        };
+        let Some(&(first, _)) = sub.iter().find(|&&(idx, sj)| !cap_jur_mismatch(idx as usize, sj)) else { return };
+        let first_core = leg_core(text, &cites[first as usize]).trim();
+        if canonical_leg_noun(first_core).is_some() { return; }
+        for &(other, o_sj) in sub {
+            if other == first || cap_jur_mismatch(other as usize, o_sj) { continue; }
+            if keys_compat(meta, key_buf, first as usize, other as usize)
+                && collective_year_range(text, &cites[first as usize], &meta[first as usize]) == collective_year_range(text, &cites[other as usize], &meta[other as usize])
+                && !leg_numbered_conflict(text, &cites[first as usize], &cites[other as usize]) { uf_union(parent, rank, first, other); }
         }
     };
     for members in cs.leg_jur_stripped.active_vecs() {
@@ -1208,19 +1301,59 @@ fn union_stripped_and_numbered_legislation(v: ClusterView<'_>, fold_arena: &mut 
     for members in cs.leg_numbered_to_cites.active_vecs() {
         for (a_pos, &a) in members.iter().enumerate() {
             let ta = leg_core(text, &cites[a as usize]);
-            let (sa, _) = strip_jur_and_paren_leg_title(fold_arena, ta, None);
+            let (sa, jha) = strip_jur_and_paren_leg_title(fold_arena, ta, None);
             for &b in &members[a_pos + 1..] {
-                if uf_find(&mut cs.parent, a) == uf_find(&mut cs.parent, b) { continue; }
+                if uf_find(&mut cs.parent, a) == uf_find(&mut cs.parent, b) || !opt_eq(meta[a as usize].jurisdiction, meta[b as usize].jurisdiction) { continue; }
                 let tb = leg_core(text, &cites[b as usize]);
-                let (sb, _) = strip_jur_and_paren_leg_title(fold_arena, tb, None);
+                let (sb, jhb) = strip_jur_and_paren_leg_title(fold_arena, tb, None);
+                if jha != 0 && jhb != 0 && jha != jhb { continue; }
+                let (sas, sbs) = (fold_arena.as_str(sa), fold_arena.as_str(sb));
+                if has_leg_bad_word(sas) != has_leg_bad_word(sbs) { continue; }
                 if !ta.contains(' ') || !tb.contains(' ') || sa.hash == sb.hash || fold_eq(ta, tb)
-                    || title_initials_match(ta, tb) || title_initials_match(tb, ta) || shared_content_words_ge2(fold_arena.as_str(sa), fold_arena.as_str(sb))
+                    || title_initials_match(ta, tb) || title_initials_match(tb, ta) || shared_content_words_ge2(sas, sbs)
                 { uf_union(&mut cs.parent, &mut cs.rank, a, b); }
             }
         }
     }
 }
-fn union_treaty_prefixes_acronyms_and_inline_parallels(v: ClusterView<'_>, fold_arena: &mut FoldArena, cs: &mut ClusterScratch) {
+fn union_inline_leg_parallels(v: ClusterView<'_>, fold_arena: &mut FoldArena, cs: &mut ClusterScratch) {
+    let (text, cites, meta) = (v.text, v.cites, v.meta);
+    let mut prev_leg: Option<usize> = None;
+    for (i, c) in cites.iter().enumerate() {
+        if meta[i].dropped { continue; }
+        let ok_leg = meta[i].authority.is_legislation()
+            || matches!(c.kind, CiteKind::Ref(RefCite::PreOfNamed { authority }) if authority.is_legislation())
+            || matches!(c.kind, CiteKind::Ref(RefCite::BareAct))
+            || (meta[i].authority == Authority::Journal && c.style.is_none() && TREATY_REPRINT_TAGS[..8].iter().any(|k| c.span.slice(text).contains(k)));
+        if !ok_leg { prev_leg = None; continue; }
+        if let Some(p) = prev_leg {
+            let (pe, cs_b) = (cites[p].full_span.end as usize, c.full_span.start as usize);
+            let gap = if pe <= cs_b && cs_b - pe <= 40 && meta[i].form == Form::Full { &text[pe..cs_b] } else { ";" };
+            let clean_gap = !gap.contains(';') && !gap.contains(". ") && !gap.contains("\n\n")
+                && (gap.trim_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '(' | ')' | '[' | ']')).is_empty() || (gap.trim().starts_with('(') && gap.trim().ends_with(')')));
+            if clean_gap {
+                let p_named_full = matches!(cites[p].kind, CiteKind::Leg(LegCite::Titled { .. } | LegCite::Constitution { .. } | LegCite::Numbered { .. } | LegCite::Treaty { volume: None, .. }));
+                let p_named_ref = matches!(cites[p].kind, CiteKind::Ref(RefCite::PreOfNamed { .. } | RefCite::BareAct)) && cs_b - pe <= 24;
+                let i_soft = starts_ascii_ci(c.span.slice(text), &["general comment", "resolution", "ga res", "recommendation", "circular"]);
+                let i_coded = c.style.is_none() && !i_soft && (matches!(c.kind, CiteKind::Leg(LegCite::Code { .. } | LegCite::ChapterSeries { .. } | LegCite::Regnal { .. } | LegCite::Treaty { volume: Some(_), .. }))
+                    || (matches!(c.kind, CiteKind::Leg(LegCite::Cap { .. })) && meta[p].authority == meta[i].authority)
+                    || (matches!(c.kind, CiteKind::Leg(LegCite::Subsidiary { .. })) && meta[p].authority != Authority::Statute)
+                    || (matches!(c.kind, CiteKind::Leg(LegCite::Numbered { .. })) && meta[p].authority != Authority::Treaty) || meta[i].authority == Authority::Journal);
+                let i_paren_named = matches!(c.kind, CiteKind::Leg(LegCite::Titled { .. }) | CiteKind::Ref(RefCite::PreOfNamed { .. })) && gap.contains('(') && !gap.contains(')');
+                if meta[p].form == Form::Full && ((p_named_full && i_coded) || (matches!(cites[p].kind, CiteKind::Leg(LegCite::Code { .. })) && i_paren_named)) { cs.union(p as u32, i as u32); }
+                else if p_named_ref && i_coded {
+                    let raw_p = leg_core(text, &cites[p]);
+                    if raw_p.len() >= 4 {
+                        let pc = canon_leg(fold_arena, raw_p);
+                        if let Some(prev_full) = cs.leg_title_to_cite.get(&leg_yr_hash(pc.hash, meta[i].year_num.unwrap_or(0))).copied().or_else(|| cs.leg_title_to_cite.get(&pc.hash).copied()) { cs.union(prev_full, i as u32); }
+                    }
+                }
+            }
+        }
+        prev_leg = Some(i);
+    }
+}
+fn union_treaty_prefixes_acronyms_and_usc(v: ClusterView<'_>, _fold_arena: &mut FoldArena, cs: &mut ClusterScratch) {
     let (text, cites, meta) = (v.text, v.cites, v.meta);
     if cs.leg_titles_all.len() >= 2 {
         for (i, c) in cites.iter().enumerate() {
@@ -1239,38 +1372,6 @@ fn union_treaty_prefixes_acronyms_and_inline_parallels(v: ClusterView<'_>, fold_
             for &(aci, ah) in &cs.acr_cites { if let Some(Some(tci)) = cs.acr_map.get(&ah).copied() { uf_union(&mut cs.parent, &mut cs.rank, tci, aci); } }
         }
     }
-    let mut prev_leg: Option<usize> = None;
-    for (i, c) in cites.iter().enumerate() {
-        if meta[i].dropped { continue; }
-        let ok_leg = meta[i].authority.is_legislation()
-            || matches!(c.kind, CiteKind::Ref(RefCite::PreOfNamed { authority }) if authority.is_legislation())
-            || matches!(c.kind, CiteKind::Ref(RefCite::BareAct))
-            || (meta[i].authority == Authority::Journal && c.style.is_none() && TREATY_REPRINT_TAGS[..8].iter().any(|k| c.span.slice(text).contains(k)));
-        if !ok_leg { prev_leg = None; continue; }
-        if let Some(p) = prev_leg {
-            let (pe, cs_b) = (cites[p].full_span.end as usize, c.full_span.start as usize);
-            let gap = if pe <= cs_b && cs_b - pe <= 40 && meta[i].form == Form::Full { &text[pe..cs_b] } else { ";" };
-            let clean_gap = !gap.contains(';') && !gap.contains(". ") && !gap.contains("\n\n")
-                && (gap.trim_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '(' | ')' | '[' | ']')).is_empty() || (gap.trim().starts_with('(') && gap.trim().ends_with(')')));
-            if clean_gap {
-                let p_named_full = matches!(cites[p].kind, CiteKind::Leg(LegCite::Titled { .. } | LegCite::Constitution { .. } | LegCite::Numbered { .. } | LegCite::Treaty { volume: None, .. }));
-                let p_named_ref = matches!(cites[p].kind, CiteKind::Ref(RefCite::PreOfNamed { .. } | RefCite::BareAct)) && cs_b - pe <= 24;
-                let i_soft = starts_ascii_ci(c.span.slice(text), &["general comment", "resolution", "ga res", "recommendation", "circular"]);
-                let i_coded = c.style.is_none() && !i_soft && (matches!(c.kind, CiteKind::Leg(LegCite::Code { .. } | LegCite::Cap { .. } | LegCite::ChapterSeries { .. } | LegCite::Regnal { .. } | LegCite::Subsidiary { .. } | LegCite::Treaty { volume: Some(_), .. }))
-                    || (matches!(c.kind, CiteKind::Leg(LegCite::Numbered { .. })) && meta[p].authority != Authority::Treaty) || meta[i].authority == Authority::Journal);
-                let i_paren_named = matches!(c.kind, CiteKind::Leg(LegCite::Titled { .. }) | CiteKind::Ref(RefCite::PreOfNamed { .. })) && gap.contains('(') && !gap.contains(')');
-                if meta[p].form == Form::Full && ((p_named_full && i_coded) || (matches!(cites[p].kind, CiteKind::Leg(LegCite::Code { .. })) && i_paren_named)) { cs.union(p as u32, i as u32); }
-                else if p_named_ref && i_coded {
-                    let raw_p = leg_core(text, &cites[p]);
-                    if raw_p.len() >= 4 {
-                        let pc = canon_leg(fold_arena, raw_p);
-                        if let Some(prev_full) = cs.leg_title_to_cite.get(&leg_yr_hash(pc.hash, meta[i].year_num.unwrap_or(0))).copied().or_else(|| cs.leg_title_to_cite.get(&pc.hash).copied()) { cs.union(prev_full, i as u32); }
-                    }
-                }
-            }
-        }
-        prev_leg = Some(i);
-    }
     let usc_sec = |i: usize| -> Option<(&str, &str)> {
         if !is_active_full(&meta[i]) { return None; }
         let CiteKind::Leg(LegCite::Code { section, .. }) = cites[i].kind else { return None };
@@ -1282,7 +1383,7 @@ fn union_treaty_prefixes_acronyms_and_inline_parallels(v: ClusterView<'_>, fold_
         if let Some((a_s, b_s)) = sec_s.split_once(['\u{2013}', '\u{2014}', '-']) {
             if let (Some(lo), Some(hi)) = (NormalizedPin::leading_u32(a_s), NormalizedPin::leading_u32(b_s)) { if hi > lo && hi - lo <= 1000 { cs.code_ranges.push((i as u32, fold_word_hash(t_s), lo, hi)); } }
         }
-        if let Some(slot) = ["5", "11", "17", "26", "35"].iter().position(|&t| t == t_s) { cs.usc_pos_titles[slot].push((i as u32, c.style.map(|st| fold_word_hash(strip_leg_title(st.slice(text)))))); }
+        if let Some(slot) = ["11", "17", "26", "35"].iter().position(|&t| t == t_s) { cs.usc_pos_titles[slot].push((i as u32, c.style.map(|st| fold_word_hash(strip_leg_title(st.slice(text)))))); }
     }
     if !cs.code_ranges.is_empty() {
         for i in 0..cites.len() {
@@ -1336,7 +1437,42 @@ fn union_statutory_cross_bridges(v: ClusterView<'_>, fold_arena: &mut FoldArena,
         }
         for (&th, &cap_opt) in &cs.cap_by_title {
             if let (Some((cap_ci, cap_yr)), Some(Some((tit_ci, tit_yr)))) = (cap_opt, cs.titled_by_title.get(&th).copied()) {
-                if cap_yr == 0 || cap_yr >= tit_yr { uf_union(&mut cs.parent, &mut cs.rank, cap_ci, tit_ci); }
+                let (_, tit_jh) = strip_jur_and_paren_leg_title(fold_arena, strip_leg_org_prefix(anchor_leg_core(text, &cites[tit_ci as usize], &meta[tit_ci as usize])), None);
+                let (_, cap_jh) = strip_jur_and_paren_leg_title(fold_arena, strip_leg_org_prefix(anchor_leg_core(text, &cites[cap_ci as usize], &meta[cap_ci as usize])), None);
+                let cap_raw = cites[cap_ci as usize].span.slice(text);
+                let tit_raw = cites[tit_ci as usize].style.unwrap_or(cites[tit_ci as usize].span).slice(text);
+                let (_, cap_span_jh) = strip_jur_and_paren_leg_title(fold_arena, strip_leg_org_prefix(cap_raw), None);
+                let eff_cap_jh = if cap_jh != 0 { cap_jh } else { cap_span_jh };
+                let tit_root = uf_find(&mut cs.parent, tit_ci);
+                let cap_key = meta[cap_ci as usize].own_key.as_str(key_buf);
+                let mut eff_tit_jur = meta[tit_ci as usize].jurisdiction;
+                let mut eff_tit_jh = tit_jh;
+                let mut cluster_conflict = false;
+                for i in 0..cites.len() {
+                    if !is_active_leg(&meta[i]) || uf_find(&mut cs.parent, i as u32) != tit_root { continue; }
+                    if matches!(cites[i].kind, CiteKind::Leg(LegCite::Numbered { .. }))
+                        || meta[i].own_key.as_str(key_buf).zip(cap_key).is_some_and(|(ok, ck)| ok != ck && !same_statute_series_chapter(Some(ok), Some(ck)))
+                    { cluster_conflict = true; break; }
+                    if i as u32 != tit_ci {
+                        if eff_tit_jur.is_none() { eff_tit_jur = meta[i].jurisdiction; }
+                        if eff_tit_jh == 0 {
+                            let (_, o_jh) = strip_jur_and_paren_leg_title(fold_arena, strip_leg_org_prefix(anchor_leg_core(text, &cites[i], &meta[i])), None);
+                            if o_jh != 0 { eff_tit_jh = o_jh; }
+                        }
+                    }
+                }
+                let tit_has_jur = eff_tit_jur.is_some() || eff_tit_jh != 0;
+                let jur_ok = opt_eq(meta[cap_ci as usize].jurisdiction, eff_tit_jur)
+                    && (!tit_has_jur
+                        || (eff_tit_jur.is_some() && meta[cap_ci as usize].jurisdiction == eff_tit_jur)
+                        || (eff_tit_jh != 0 && eff_cap_jh == eff_tit_jh));
+                let has_sub_paren = |s: &str| s.find('(').and_then(|o| s[o + 1..].find(')').map(|c| &s[o + 1..o + 1 + c]))
+                    .is_some_and(|in_p| !is_jur_paren_text(in_p) && !in_p.bytes().any(|b| b.is_ascii_digit()) && in_p.len() >= 5);
+                let sub_ok = !has_sub_paren(tit_raw) || has_sub_paren(cites[cap_ci as usize].style.map_or("", |st| st.slice(text)));
+                let cap_style_yr = cites[cap_ci as usize].style.and_then(|st| st.slice(text).split(|ch: char| !ch.is_ascii_digit()).find(|w| is_year_str(w)).and_then(|w| w.parse::<i16>().ok()));
+                let is_series = matches!(cites[cap_ci as usize].kind, CiteKind::Leg(LegCite::ChapterSeries { .. }));
+                let yr_ok = cap_style_yr.map_or(cap_yr == 0 || if is_series { cap_yr == tit_yr } else { cap_yr >= tit_yr }, |sy| sy == tit_yr);
+                if !cluster_conflict && jur_ok && sub_ok && yr_ok { uf_union(&mut cs.parent, &mut cs.rank, cap_ci, tit_ci); }
             }
         }
     }
@@ -1358,29 +1494,22 @@ fn union_statutory_cross_bridges(v: ClusterView<'_>, fold_arena: &mut FoldArena,
         };
         if let Some(t_ci) = exact_opt.and_then(|ex| try_win(ex, ex, &mut cs.parent)).or_else(|| try_win(y_lo, y_hi, &mut cs.parent)) { uf_union(&mut cs.parent, &mut cs.rank, t_ci, r_ci); }
     }
-    let collect_urls = !cs.leg_titles_all.is_empty() && cs.leg_titles_all.len() <= 256;
     for (i, c) in cites.iter().enumerate() {
-        if !is_active_full(&meta[i]) || c.style.is_some() { continue; }
-        match c.kind {
-            CiteKind::Leg(LegCite::Numbered { authority, .. }) => if let Some(yr) = meta[i].year_num { cs.untitled_nums.push((i as u32, yr, authority, last_leg_noun(c.span.slice(text)))); },
-            CiteKind::Leg(LegCite::Subsidiary { number, .. }) => if let Some(yr) = meta[i].year_num.or_else(|| split_regulation_number(number.slice(text).trim(), REG_DASHES).0.and_then(|y| y.parse().ok())) { cs.untitled_subs.push((i as u32, yr)); },
-            _ if collect_urls && meta[i].authority == Authority::Webpage => {
-                let nu = norm_url_of(text, c);
-                if nu.len() >= 10 && (is_official_url_domain(nu) || nu.bytes().any(|b| b.is_ascii_digit())) { cs.unstyled_urls.push(i as u32); }
-            }
-            _ => {}
+        if !is_active_full(&meta[i]) || c.style.is_some()
+            || matches!(c.kind, CiteKind::Leg(LegCite::Titled { .. } | LegCite::Constitution { .. } | LegCite::Bill { .. } | LegCite::Treaty { volume: None, number: None, .. }))
+        { continue; }
+        if let CiteKind::Leg(LegCite::Numbered { authority, .. }) = c.kind {
+            if let Some(yr) = meta[i].year_num { cs.untitled_nums.push((i as u32, yr, authority, last_leg_noun(c.span.slice(text)))); }
         }
     }
-    let (nums, subs) = (std::mem::take(&mut cs.untitled_nums), std::mem::take(&mut cs.untitled_subs));
+    let nums = std::mem::take(&mut cs.untitled_nums);
     union_untitled_group(&nums, v, fold_arena, cs, |a, b| a.1 == b.1 && a.2 == b.2 && a.3 == b.3, |x| (x.0, x.1, Some(x.2), false, Some(x.3)));
-    union_untitled_group(&subs, v, fold_arena, cs, |a, b| a.1 == b.1, |x| (x.0, x.1, None, true, None));
-    cs.untitled_nums = nums; cs.untitled_subs = subs;
-    for &i_u32 in &cs.unstyled_urls {
-        let nu = norm_url_of(text, &cites[i_u32 as usize]);
-        if let Some(l_ci) = pick_unique_root(&mut cs.parent, cs.leg_titles_all.iter().filter(|&&(_, l_fk, l_yr)| url_matches_leg_title_slug(nu, fold_arena.as_str(l_fk), l_yr)).map(|&(l_ci, _, _)| l_ci)) { uf_union(&mut cs.parent, &mut cs.rank, l_ci, i_u32); }
-    }
+    cs.untitled_nums = nums;
     for &(ci, canon_fk, yr) in &cs.leg_titles_all {
-        if yr > 0 { let root = uf_find(&mut cs.parent, ci); cs.unique_dated_leg.record(canon_fk.hash, ci, yr, |prev, _| uf_find(&mut cs.parent, prev) == root); } else { cs.yearless_legs.push((ci, canon_fk)); }
+        if yr > 0 { let root = uf_find(&mut cs.parent, ci); cs.unique_dated_leg.record(canon_fk.hash, ci, yr, |prev, _| uf_find(&mut cs.parent, prev) == root); }
+        else if collective_year_range(text, &cites[ci as usize], &meta[ci as usize]).is_none()
+            && !matches!(cites[ci as usize].kind, CiteKind::Leg(LegCite::Cap { .. }))
+        { cs.yearless_legs.push((ci, canon_fk)); }
     }
     for idx in 0..cs.yearless_legs.len() {
         let (ci, fk_yl) = cs.yearless_legs[idx];
@@ -1392,13 +1521,16 @@ fn union_statutory_cross_bridges(v: ClusterView<'_>, fold_arena: &mut FoldArena,
         });
         if let Some(dated_ci) = target_dated {
             let yl_low = anchor_leg_core(text, &cites[ci as usize], &meta[ci as usize]);
+            let (_, _, yl_jh) = cached_leg_canon(cs, fold_arena, strip_leg_org_prefix(yl_low));
+            let (_, _, dated_jh) = cached_leg_canon(cs, fold_arena, strip_leg_org_prefix(anchor_leg_core(text, &cites[dated_ci as usize], &meta[dated_ci as usize])));
+            let jur_conflict = !opt_eq(meta[dated_ci as usize].jurisdiction, meta[ci as usize].jurisdiction) || (yl_jh != 0 && dated_jh != yl_jh);
             let generic_conflict = is_generic_yearless_leg(yl_low) && {
                 let target_root = cs.find(dated_ci);
                 let yl_fk = fold_arena.fold_words(yl_low);
                 let yl_str = fold_arena.as_str(yl_fk);
                 cs.leg_titles_all.iter().any(|&(o_ci, o_fk, oyr)| oyr > 0 && uf_find(&mut cs.parent, o_ci) != target_root && { let os = fold_arena.as_str(o_fk); os.ends_with(yl_str) || leg_titles_inverted(os, yl_str) })
             };
-            if !generic_conflict && !contrasts_with_dated_version(text, cites[ci as usize].full_span.end as usize, yl_low) && keys_compat(meta, key_buf, dated_ci as usize, ci as usize) { cs.union(dated_ci, ci); }
+            if !jur_conflict && !generic_conflict && !contrasts_with_dated_version(text, cites[ci as usize].full_span.end as usize, yl_low) && keys_compat(meta, key_buf, dated_ci as usize, ci as usize) { cs.union(dated_ci, ci); }
         }
     }
     if cs.leg_titles_all.len() >= 2 {
@@ -1419,8 +1551,28 @@ fn union_statutory_cross_bridges(v: ClusterView<'_>, fold_arena: &mut FoldArena,
                     if a_i == b_i || (ayr > 0 && byr > 0 && ayr != byr) { return None; }
                     let b_s = fold_arena.as_str(bfk);
                     let rest = (b_s.len() > a_s.len() + 4).then(|| b_s.strip_prefix(a_s)).flatten()?;
-                    (starts_ascii_ci(rest, &[" on ", " of ", " to ", " concerning ", " relating to ", " establishing ", " for "])
-                        && !contains_any_ascii_ci(rest, &[b"amendment", b"bill", b"order", b"regulation", b"rule"])).then_some(bi)
+                    let b_raw = leg_core(text, &cites[bi as usize]);
+                    let raw_of_place = ayr != byr && b_raw.rfind(" of ").is_some_and(|p| {
+                        let tail = b_raw[p + 4..].trim();
+                        let tail = strip_prefix_ascii_ci(tail, "the ").unwrap_or(tail);
+                        let mut wc = 0usize;
+                        tail.split_whitespace().all(|w| {
+                            wc += 1;
+                            w.chars().next().is_some_and(char::is_uppercase)
+                        }) && (1..=4).contains(&wc)
+                    });
+                    let jur_tail = raw_of_place || rest.strip_prefix(" of ").is_some_and(|r| {
+                        let rt = r.trim();
+                        LEG_WORD_TABLES.trailing_jur.contains(rt)
+                            || canonical_jur_id(rt).is_some()
+                            || crate::v2::identity::explicit_title_jur(rt).is_some()
+                            || rt.split(' ').any(|w| LEG_WORD_TABLES.trailing_jur.contains(w) || canonical_jur_id(w).is_some())
+                    });
+                    (starts_ascii_ci(rest, &[" on ", " of ", " to ", " concerning ", " relating to "])
+                        && !jur_tail
+                        && head_leg_noun_id(rest).is_none()
+                        && !is_amendment_text(rest)
+                        && !contains_any_ascii_ci(rest, &[b" for ", b" establishing ", b"establishment", b"order", b"agreement"])).then_some(bi)
                 })) {
                     if opt_eq(v.key(ai as usize), v.key(bi as usize)) { uf_union(&mut cs.parent, &mut cs.rank, ai, bi); }
                 }
@@ -1430,17 +1582,20 @@ fn union_statutory_cross_bridges(v: ClusterView<'_>, fold_arena: &mut FoldArena,
 }
 
 fn union_case_styles(v: ClusterView<'_>, fold_arena: &mut FoldArena, cs: &mut ClusterScratch) {
-    let (text, options, cites, meta, n) = (v.text, v.options, v.cites, v.meta, v.cites.len());
+    let (text, options, cites, meta) = (v.text, v.options, v.cites, v.meta);
     for (i, c) in cites.iter().enumerate() {
         if !is_active_full(&meta[i]) || !(meta[i].authority == Authority::Case || (meta[i].authority == Authority::Journal && c.style.is_some_and(|s| extract_party_slices(s.slice(text)).is_some()))) { continue; }
-        let Some(clean) = c.style.or(meta[i].inherited_style).map(|s| normalize_ref_name(s.slice(text))).filter(|s| s.len() >= 6) else { continue };
+        let raw_st = c.style.or(meta[i].inherited_style).map(|s| s.slice(text).trim()).unwrap_or("");
+        if raw_st.ends_with(['"', '\u{201D}', '\u{2019}', '\'', '\u{00BB}']) && !raw_st.starts_with(['"', '\u{201C}', '\u{2018}', '\'', '\u{00AB}']) { continue; }
+        let Some(clean) = (!raw_st.is_empty()).then(|| normalize_ref_name(raw_st)).filter(|s| s.len() >= 6) else { continue };
         let is_v_case = extract_party_slices(clean).is_some();
         if !is_v_case && !starts_ascii_ci(clean, &["re ", "in re ", "reference re ", "in the matter of "]) { continue; }
         let fk = fold_case_style_for_cluster(fold_arena, clean);
         let match_prev = cs.case_style_to_cites.get(&fk.hash).and_then(|list| list.iter().copied().find(|&prev| {
             let pu = prev as usize;
-            let p_ok = match meta[pu].parallel_group { Some(pg) => (pg as usize..n).take_while(|&k| meta[k].parallel_group == Some(pg)).all(|k| !parallel_distinct(v, k, i, false)), None => !parallel_distinct(v, pu, i, false) };
-            p_ok || (!options.eyecite_compat && same_case_style_pin_or_court_suffix(text, &cites[pu], &meta[pu], c, &meta[i])) || same_style_case_ocr_or_omitted_vol(text, &cites[pu], &meta[pu], c, &meta[i])
+            !parallel_groups_distinct(v, pu, i)
+                || (!options.eyecite_compat && same_case_style_pin_or_court_suffix(text, &cites[pu], &meta[pu], c, &meta[i]))
+                || same_style_case_ocr_or_omitted_vol(text, &cites[pu], &meta[pu], c, &meta[i])
         }));
         let fuzzy_yr = (is_v_case && (14..=224).contains(&fk.len)).then_some(meta[i].year_num).flatten();
         if let Some(prev) = match_prev { cs.union(prev, i as u32); }
@@ -1486,9 +1641,25 @@ fn materialize_clusters(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta],
                 || starts_ascii_ci(raw, &["declaration under ", "order under ", "notice under ", "proclamation under ", "commentary on ", "handbook on ", "guide to "])
                 || contains_ascii_ci(raw, b"certification of ")
         };
+        let is_plain_doc_title = |i: u32| -> bool {
+            let m = &meta[i as usize];
+            if m.unit_kind.is_some() || m.note_idx.is_some() { return false; }
+            let pos = cites[i as usize].full_span.start as usize;
+            let ps = text[..pos].rfind("\n\n").map_or(0, |p| p + 2);
+            let pe = text[pos..].find("\n\n").map_or(text.len(), |p| pos + p);
+            let para = text[ps..pe].trim();
+            if para.is_empty() || para.ends_with(['.', '?', '!']) { return false; }
+            !text[..ps].split("\n\n").any(|prev| {
+                let t = prev.trim();
+                t.len() >= 40 && t.ends_with(['.', '?', '!']) && !t.contains("://")
+            })
+        };
         let head = if members.len() == 1 { members[0] } else {
             members.iter().copied().min_by_key(|&i| {
-                if meta[i as usize].in_authority_list { 3u8 } else if is_bad_leg_head(i) { 2u8 } else { u8::from(meta[i as usize].in_quote) }
+                if meta[i as usize].in_authority_list { 3u8 }
+                else if is_bad_leg_head(i) || meta[i as usize].unit_kind == Some(UnitKind::Heading) || is_plain_doc_title(i) { 2u8 }
+                else if meta[i as usize].in_quote { 1u8 }
+                else { 0u8 }
             }).unwrap_or(members[0])
         };
         let authority = meta[head as usize].authority;
@@ -1539,6 +1710,7 @@ fn group_parallels(text: &str, cites: &[ParsedCite], parens: &[ParsedParen], met
             let shared_court = pick_shared_meta(meta, start..end, |m| m.court_row);
             let shared_jur = pick_shared_meta(meta, start..end, |m| m.jurisdiction);
             let shared_year = (start..end).find_map(|k| meta[k].year_num);
+            let mut rebound = false;
             for k in start..end {
                 meta[k].court_row = meta[k].court_row.or(shared_court);
                 let wrong_country = shared_jur.zip(meta[k].jurisdiction).is_some_and(|(sj, kj)| !same_country(kj, sj));
@@ -1555,9 +1727,29 @@ fn group_parallels(text: &str, cites: &[ParsedCite], parens: &[ParsedParen], met
                         if let Some((rep, canon)) = UniqueByKey::pick_unique(cand) {
                             meta[k].ambiguous = false; set_reporter(&mut meta[k], rep, canon);
                             if wrong_country { meta[k].own_key = KeySlice::EMPTY; meta[k].structural_key = KeySlice::EMPTY; }
+                            rebound = true;
                         }
                     }
                 }
+            }
+            if rebound {
+                // Re-check pairwise compatibility after ambiguous reporters resolve (e.g. `1998 SC 548` -> `sc-scot` vs `2000 SC (HL) 77` -> `sc-hl-uk-sc`).
+                let conflict = {
+                    let cv = ClusterView { text, options, cites, meta, key_buf, reg };
+                    (start..end).any(|a| (a + 1..end).any(|b| parallel_distinct(cv, a, b, true)))
+                };
+                if conflict {
+                    for k in start..end {
+                        meta[k].parallel_group = None;
+                        if meta[k].own_key.is_empty() && !meta[k].ambiguous && meta[k].form == Form::Full {
+                            write_canonical_key(text, &cites[k], parens, options.alias_keys, reg, &mut meta[k], (key_buf, fold_arena));
+                        }
+                    }
+                    start = end;
+                    continue;
+                }
+            }
+            for k in start..end {
                 if (k > start || (start + 1..end).any(|j| meta[j].authority == Authority::Case)) && meta[k].authority == Authority::Journal {
                     meta[k].authority = Authority::Case;
                     if meta[k].format == Some(Format::Publication) { meta[k].format = Some(Format::Reporter); }
@@ -1582,7 +1774,8 @@ fn parallel_joinable(text: &str, prev: &ParsedCite, pm: &CiteMeta, cur: &ParsedC
     let leg_parallel = bare_cur && pm.form == Form::Full && pm.authority.is_legislation()
         && matches!(prev.kind, CiteKind::Leg(LegCite::Titled { .. } | LegCite::Constitution { .. } | LegCite::Treaty { .. }))
         && cm.form == Form::Full && cm.authority.is_legislation()
-        && matches!(cur.kind, CiteKind::Leg(LegCite::Regnal { .. } | LegCite::ChapterSeries { .. } | LegCite::Cap { .. } | LegCite::Code { .. }))
+        && (matches!(cur.kind, CiteKind::Leg(LegCite::Regnal { .. } | LegCite::ChapterSeries { .. } | LegCite::Code { .. }))
+            || (matches!(cur.kind, CiteKind::Leg(LegCite::Cap { .. })) && pm.authority == cm.authority))
         && opt_eq(pm.year_num, cm.year_num);
     let end = if prev.full_span.end > cur.full_span.start { prev.span.end as usize } else { prev.full_span.end as usize };
     let start = cur.full_span.start as usize;
@@ -1592,7 +1785,10 @@ fn parallel_joinable(text: &str, prev: &ParsedCite, pm: &CiteMeta, cur: &ParsedC
         return gt.is_empty() || gt.bytes().all(|b| matches!(b, b',' | b';' | b'(' | b')' | b'[' | b']' | b':' | b'=' | b' ' | b'\t'));
     }
     let short_jour = bare_cur && case_like(pm) && cm.form == Form::Full && cm.authority == Authority::Journal
-        && matches!(cur.kind, CiteKind::Sec(SecCite::Journal { journal, .. }) if { let js = journal.slice(text).trim(); js.len() <= 6 && js.bytes().all(|b| b.is_ascii_uppercase() || b == b'.' || b == b' ') });
+        && matches!(cur.kind, CiteKind::Sec(SecCite::Journal { journal, .. }) if {
+            let js = journal.slice(text).trim();
+            crate::v2::vocab::vocab().surface_flags(js) & crate::v2::vocab::sflags::REPORTER != 0
+        });
     let nom_er = bare_cur && pm.form == Form::Full && pm.authority == Authority::Journal && pm.year_num.is_some_and(|y| y <= 1875) && case_like(cm)
         && matches!(cur.kind, CiteKind::Case(CaseCite::Reporter { reporter, .. }) if matches!(reporter.slice(text).trim(), "ER" | "E.R." | "E.R"));
     let treaty_reprint = bare_cur && pm.form == Form::Full && pm.authority == Authority::Treaty && cm.form == Form::Full
@@ -1608,6 +1804,7 @@ fn parallel_joinable(text: &str, prev: &ParsedCite, pm: &CiteMeta, cur: &ParsedC
     if !treaty_reprint && !un_comm && !short_jour && !nom_er && !dkt_bridge && (!case_like(pm) || !case_like(cm) || !bare_cur) { return false; }
     if start < end || start - end > 160 { return false; }
     let (gap, gt) = (&text[end..start], text[end..start].trim());
+    if cm.format == Some(Format::Docket) && (gt.contains(';') || gt.eq_ignore_ascii_case("and")) { return false; }
     if treaty_reprint && !gap.contains("\n\n") && !gap.contains(';') {
         let gtrim = gt.trim_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | ':'));
         if gtrim.starts_with('(') && gtrim.ends_with(')') && contains_any_ascii_ci(gtrim, &[b"adopt", b"sign", b"open", b"entered", b"concluded"]) { return true; }
@@ -1638,8 +1835,40 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
     let (text, reg) = (v.text, v.reg);
     let (a, am, b, bm) = (&v.cites[ai_idx], &v.meta[ai_idx], &v.cites[bi_idx], &v.meta[bi_idx]);
     if !same_explicit_short_ok(text, a, b) { return true; }
-    let ecli = |c: &ParsedCite| { let s = c.span.slice(text); let mut it = s[find_ascii_ci(s, b"ecli:")? + 5..].split(':'); Some((it.next()?, it.next()?, it.next()?)) };
-    if let (Some((ca, cta, ya)), Some((cb, ctb, yb))) = (ecli(a), ecli(b)) { if !ca.eq_ignore_ascii_case(cb) || !cta.eq_ignore_ascii_case(ctb) || ya != yb { return true; } }
+    let ecli = |c: &ParsedCite| -> Option<(&str, &str, &str, &str)> {
+        let s = c.span.slice(text).trim();
+        let body = find_ascii_ci(s, b"ecli:").map(|p| &s[p + 5..]).unwrap_or(s);
+        let mut it = body.split(':');
+        let (cc, ct, yr, id) = (it.next()?, it.next()?, it.next()?, it.next()?);
+        (cc.len() == 2 && cc.bytes().all(|b| b.is_ascii_alphabetic()) && yr.len() == 4 && is_year_bytes(yr.as_bytes()) && !id.is_empty()).then_some((cc, ct, yr, id))
+    };
+    if let (Some((ca, cta, ya, ia)), Some((cb, ctb, yb, ib))) = (ecli(a), ecli(b)) {
+        if !ca.eq_ignore_ascii_case(cb) || !cta.eq_ignore_ascii_case(ctb) || ya != yb || !ia.eq_ignore_ascii_case(ib) { return true; }
+    }
+    if ecli(a).is_some_and(|(cc, ..)| bm.format == Some(Format::Neutral) && bm.jurisdiction.is_some_and(|j| !same_country(cc, j)))
+        || ecli(b).is_some_and(|(cc, ..)| am.format == Some(Format::Neutral) && am.jurisdiction.is_some_and(|j| !same_country(cc, j)))
+    { return true; }
+    let is_eu_dkt = |c: &ParsedCite, cm: &CiteMeta| cm.format == Some(Format::Docket) && {
+        let s = c.span.slice(text).trim();
+        let r = strip_prefix_ascii_ci(s, "joined cases ").or_else(|| strip_prefix_ascii_ci(s, "cases ")).or_else(|| strip_prefix_ascii_ci(s, "case ")).unwrap_or(s);
+        r.len() >= 5 && matches!(r.as_bytes()[0], b'C' | b'T' | b'F') && r[1..].starts_with(['-', '\u{2010}', '\u{2011}', '\u{2012}', '\u{2013}', '\u{2014}']) && r.contains('/')
+    };
+    if !adjacent && ((is_eu_dkt(a, am) && bm.format == Some(Format::Neutral) && !bm.jurisdiction.is_some_and(|j| j.starts_with("eu")))
+        || (is_eu_dkt(b, bm) && am.format == Some(Format::Neutral) && !am.jurisdiction.is_some_and(|j| j.starts_with("eu")))) { return true; }
+    if am.format == Some(Format::Docket) && bm.format == Some(Format::Docket) {
+        fn norm_d<'a>(s: &str, buf: &'a mut [u8; 48]) -> &'a str {
+            let mut r = s.trim();
+            for p in ["joined cases ", "cases ", "case ", "matter no.", "matter no ", "file no.", "file no ", "docket no.", "docket no "] {
+                if let Some(rest) = strip_prefix_ascii_ci(r, p) { r = rest.trim(); break; }
+            }
+            fold_alnum_buf(r, buf)
+        }
+        let (mut ab, mut bb) = ([0u8; 48], [0u8; 48]);
+        let (da, db) = (norm_d(a.span.slice(text), &mut ab), norm_d(b.span.slice(text), &mut bb));
+        if da.len() >= 3 && db.len() >= 3 && da != db { return true; }
+    }
+    if !adjacent && matches!(a.kind, CiteKind::Case(CaseCite::Unreported { .. })) && matches!(b.kind, CiteKind::Case(CaseCite::Unreported { .. }))
+        && am.year_num.zip(bm.year_num).is_some_and(|(ay, by)| ay != by) { return true; }
     if am.format == bm.format && matches!(am.format, Some(Format::Neutral | Format::CanLii)) {
         if let (Some(ak), Some(bk)) = (v.key(ai_idx), v.key(bi_idx)) {
             if ak != bk {
@@ -1649,13 +1878,52 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
             }
         } else if !a.span.slice(text).eq_ignore_ascii_case(b.span.slice(text)) { return true; }
     }
+    let courts_compat = |a_id: &str, b_id: &str, a_par: Option<&str>, b_par: Option<&str>| {
+        a_id == b_id || a_par == Some(b_id) || b_par == Some(a_id) || id_prefix_compat(a_id, b_id)
+            || (opt_eq(am.year_num, bm.year_num) && is_ukpc_apex(a_id, b_id))
+    };
     if let (Some(ac), Some(bc)) = (court_of(am, reg), court_of(bm, reg)) {
         let (ai, bi) = (ac.id(), bc.id());
-        if ai != bi {
-            let pc_ok = (adjacent || opt_eq(am.year_num, bm.year_num)) && is_ukpc_apex(ai, bi);
-            let can_rebind = |c: &ParsedCite, cm: &CiteMeta, tj: &str| cm.format == Some(Format::Reporter) && matches!(c.kind, CiteKind::Case(CaseCite::Reporter { reporter, .. })
-                if reg.surface_reporter_run(reporter.slice(text)).any(|(r, _)| r.jurisdiction().is_some_and(|rj| same_country(rj, tj))));
-            if !id_prefix_compat(ai, bi) && !pc_ok && !(adjacent && (can_rebind(b, bm, ac.jurisdiction()) || can_rebind(a, am, bc.jurisdiction()))) { return true; }
+        if !courts_compat(ai, bi, ac.parent(), bc.parent()) {
+            let can_rebind = |c: &ParsedCite, cm: &CiteMeta, tj: &str| cm.format == Some(Format::Reporter)
+                && (cm.ambiguous || cm.jurisdiction.is_some_and(|kj| !same_country(kj, tj)))
+                && matches!(c.kind, CiteKind::Case(CaseCite::Reporter { reporter, .. })
+                    if reg.surface_reporter_run(reporter.slice(text)).any(|(r, _)| r.jurisdiction().is_some_and(|rj| same_country(rj, tj))));
+            if !(adjacent && (can_rebind(b, bm, ac.jurisdiction()) || can_rebind(a, am, bc.jurisdiction()))) { return true; }
+        }
+    }
+    let ct_rep_ok = |cm: &CiteMeta, om: &CiteMeta| {
+        let (Some(ct), None, Some(rep)) = (court_of(cm, reg), om.court_row, reporter_of(om, reg)) else { return true };
+        rep.reprint() || rep.courts().is_empty()
+            || (rep.jurisdiction().is_some_and(|rj| !same_country(rj, ct.jurisdiction())) && !rep.courts().iter().any(|id| is_ukpc_apex(id, ct.id())))
+            || rep.courts().iter().any(|id| courts_compat(id, ct.id(), None, ct.parent()))
+    };
+    if !ct_rep_ok(am, bm) || !ct_rep_ok(bm, am) { return true; }
+    let court_tier = |c: &ParsedCite, m: &CiteMeta| -> Option<(u8, u8)> {
+        let cid = court_of(m, reg).map(Court::id);
+        let rid = reporter_of(m, reg).map(Reporter::id);
+        if cid == Some("scotus") || matches!(rid, Some("us" | "s-ct" | "l-ed")) { return Some((0, 3)); }
+        if matches!(rid, Some("f-2d" | "f-3d" | "f-4th" | "f-appx")) { return Some((0, 2)); }
+        if matches!(rid, Some("f-supp" | "f-supp-2d" | "f-supp-3d" | "b-r" | "fed-cl")) { return Some((0, 1)); }
+        if matches!(cid, Some("ukhl" | "uksc" | "ukpc")) || matches!(rid, Some("ac" | "hlcas" | "sc-hl-uk-sc")) { return Some((1, 2)); }
+        if matches!(rid, Some("ch" | "qb" | "kb" | "fam" | "qbd" | "chd" | "sc-scot")) { return Some((1, 1)); }
+        let fs = c.full_span.slice(text).trim_end();
+        let paren = fs.strip_suffix(')').and_then(|r| r.rsplit_once('(')).map(|(_, i)| i.trim());
+        paren.and_then(|p| UniquePicker::pick_unique(
+            reg.surface_court_run(p)
+                .filter(|ct| m.jurisdiction.is_none_or(|j| same_country(ct.jurisdiction(), j)))
+                .map(|ct| ct.level().rank()),
+        )).map(|rank| (2, rank))
+    };
+    if let (Some((ca, ta)), Some((cb, tb))) = (court_tier(a, am), court_tier(b, bm)) {
+        if ca == cb && ta != tb { return true; }
+    }
+    if am.court_row.is_none() && bm.court_row.is_none() {
+        if let (Some(ar), Some(br)) = (reporter_of(am, reg), reporter_of(bm, reg)) {
+            if !ar.reprint() && !br.reprint() && !ar.courts().is_empty() && !br.courts().is_empty()
+                && ar.jurisdiction().zip(br.jurisdiction()).is_some_and(|(aj, bj)| same_country(aj, bj))
+                && !ar.courts().iter().any(|a_id| br.courts().iter().any(|b_id| courts_compat(a_id, b_id, None, None)))
+            { return true; }
         }
     }
     if !adjacent {
@@ -1666,16 +1934,14 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
             _ => None,
         };
         if let (Some(ac), Some(bc), Some(ay), Some(by)) = (ncode(a), ncode(b), am.year_num, bm.year_num) { if ay != by && !ac.eq_ignore_ascii_case(bc) { return true; } }
-        let ct_rep_ok = |cm: &CiteMeta, om: &CiteMeta| {
-            let (Some(ct), None, Some(rep)) = (court_of(cm, reg), om.court_row, reporter_of(om, reg)) else { return true };
-            rep.reprint() || rep.courts().is_empty() || rep.jurisdiction().is_some_and(|rj| !same_country(rj, ct.jurisdiction()))
-                || rep.courts().iter().any(|id| id == ct.id() || ct.parent() == Some(id) || id_prefix_compat(id, ct.id()))
-        };
-        if !ct_rep_ok(am, bm) || !ct_rep_ok(bm, am) { return true; }
     }
     if let Some(rp) = reporter_pair(text, a, am, b, bm) {
-        let diff_ed = am.reporter_canonical.zip(bm.reporter_canonical).is_some_and(|(x, y)| x != y)
-            || (contains_ascii_ci(a.span.slice(text), b"reprint") != contains_ascii_ci(b.span.slice(text), b"reprint"));
+        let reprint_diff = contains_ascii_ci(a.span.slice(text), b"reprint") != contains_ascii_ci(b.span.slice(text), b"reprint");
+        let diff_ed = am.reporter_canonical.zip(bm.reporter_canonical).is_some_and(|(x, y)| x != y) || reprint_diff;
+        if diff_ed && !reprint_diff && am.reporter_row.is_some() && am.reporter_row == bm.reporter_row { return true; }
+        if !adjacent && !rp.same_yr && am.year_num.zip(bm.year_num).is_some_and(|(ay, by)| (ay - by).abs() >= 2)
+            && !reporter_of(am, reg).is_some_and(Reporter::reprint) && !reporter_of(bm, reg).is_some_and(Reporter::reprint)
+        { return true; }
         if !diff_ed && shared_reporter_parts(text, am, rp.ar, bm, rp.br, false) {
             if !rp.same_pg { return true; }
             let yr_t = !adjacent && year_typo_ok(am.year_num, bm.year_num);
@@ -1697,6 +1963,21 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
         { return true; }
     }
     false
+}
+
+fn parallel_groups_distinct(v: ClusterView<'_>, a: usize, b: usize) -> bool {
+    let pg_range = |idx: usize| -> std::ops::Range<usize> {
+        match v.meta[idx].parallel_group {
+            Some(pg) => {
+                let s = pg as usize;
+                let e = (s..v.cites.len()).take_while(|&k| v.meta[k].parallel_group == Some(pg)).last().map_or(s, |k| k + 1);
+                s..e
+            }
+            None => idx..idx + 1,
+        }
+    };
+    let (ra, rb) = (pg_range(a), pg_range(b));
+    ra.clone().any(|ka| rb.clone().any(|kb| parallel_distinct(v, ka, kb, false)))
 }
 
 fn span_year_range_contains(span_text: &str, yr: i16) -> bool {
@@ -1732,15 +2013,17 @@ fn propagate_titled_chapters(text: &str, cites: &[ParsedCite], meta: &mut [CiteM
         if !is_active_leg(&meta[i]) || meta[i].own_key.is_empty() { continue; }
         let t = strip_leg_title(cite_title(text, c));
         if let Some(yr) = (t.len() >= 4).then_some(meta[i].year_num).flatten() {
+            let (_, jh) = strip_jur_and_paren_leg_title(fold_arena, t, None);
             let val = (meta[i].own_key, leg_chap_span(c).map(|(_, ch)| ch));
-            map.entry((fold_arena.fold_compact(t).hash, yr)).and_modify(|s| { if s.is_some_and(|p| p.0 != val.0) { *s = None; } }).or_insert(Some(val));
+            map.entry((fold_arena.fold_compact(t).hash ^ jh.wrapping_mul(MIX_C), yr)).and_modify(|s| { if s.is_some_and(|p| p.0 != val.0) { *s = None; } }).or_insert(Some(val));
         }
     }
     if map.is_empty() { return; }
     for (i, c) in cites.iter().enumerate() {
         if !is_active_leg(&meta[i]) || !meta[i].own_key.is_empty() { continue; }
         let t = strip_leg_title(cite_title(text, c));
-        if let Some(Some((ks, ch))) = meta[i].year_num.and_then(|yr| map.get(&(fold_arena.fold_compact(t).hash, yr)).copied()) { meta[i].own_key = ks; meta[i].inherited_chapter = ch; meta[i].borrowed_reason = 1; }
+        let (_, jh) = strip_jur_and_paren_leg_title(fold_arena, t, None);
+        if let Some(Some((ks, ch))) = meta[i].year_num.and_then(|yr| map.get(&(fold_arena.fold_compact(t).hash ^ jh.wrapping_mul(MIX_C), yr)).copied()) { meta[i].own_key = ks; meta[i].inherited_chapter = ch; meta[i].borrowed_reason = 1; }
     }
 }
 
@@ -1777,7 +2060,10 @@ fn collapse_ocr_twins(text: &str, cites: &[ParsedCite], meta: &mut [CiteMeta], f
             else { members.iter().copied().filter(|&i| chap_str(i).1 == win_s).find_map(&mut style_h) };
         for (pos, &idx) in members.iter().enumerate() {
             let ch_s = if pos < ncache { cache[pos].0 } else { chap_str(idx).1 };
-            if ch_s != win_s && opt_eq(win_style, style_h(idx)) { meta[idx].own_key = win_key; meta[idx].inherited_chapter = Some(win_ch); meta[idx].borrowed_reason = 2; }
+            let sh = style_h(idx);
+            let same_or_untitled_loser = win_style.is_some() && (win_style == sh || sh.is_none());
+            let both_numeric_lead = ch_s.as_bytes().first().is_some_and(u8::is_ascii_digit) && win_s.as_bytes().first().is_some_and(u8::is_ascii_digit);
+            if ch_s != win_s && (same_or_untitled_loser || (both_numeric_lead && opt_eq(win_style, sh))) { meta[idx].own_key = win_key; meta[idx].inherited_chapter = Some(win_ch); meta[idx].borrowed_reason = 2; }
         }
     }
 }
@@ -1913,7 +2199,7 @@ pub(crate) fn strip_jur_and_paren_leg_title(fold_arena: &mut FoldArena, raw_core
                     let inner = &raw_core[p + 1..p + 1 + rel_cl];
                     let is_sic = inner.trim().eq_ignore_ascii_case("sic");
                     if is_sic || (!inner.bytes().any(|c| c.is_ascii_digit()) && !contains_any_ascii_ci(inner, &[b"amendment", b"no."])) {
-                        if !is_sic && (inner.contains(' ') || contains_any_ascii_ci(inner, &[b"scotland", b"ireland", b"wales"])) { jur_hash = fold_word_hash(inner); }
+                        if !is_sic && (inner.contains(' ') || contains_any_ascii_ci(inner, &[b"scotland", b"ireland", b"wales"]) || is_jur_paren_text(inner)) { jur_hash = canonical_jur_hash(inner); }
                         p += rel_cl + 2; continue;
                     }
                 }
@@ -1931,7 +2217,7 @@ pub(crate) fn strip_jur_and_paren_leg_title(fold_arena: &mut FoldArena, raw_core
     let (sp_pos, nsp) = find_space_cuts(s, tables.leading_jur_max_words, false);
     for &cut in sp_pos[..nsp].iter().rev() { let (pref, rest) = (&s[..cut], &s[cut + 1..]); if pref != "national" && rest.len() >= 4 && rest.contains(' ') && tables.leading_jur_trimmed.contains(pref) { if jur_hash == 0 { jur_hash = canonical_jur_hash(pref); } s = rest; break; } }
     let (sp_pos, nsp) = find_space_cuts(s, tables.trailing_jur_max_words, true);
-    for &cut in sp_pos[..nsp].iter().rev() { let tj = &s[cut + 1..]; if tables.trailing_jur.contains(tj) { let st = s[..cut].strip_suffix(" of the").or_else(|| s[..cut].strip_suffix(" of")).unwrap_or(&s[..cut]); if st.len() >= 4 && st.contains(' ') { if jur_hash == 0 { jur_hash = canonical_jur_hash(tj); } s = st; break; } } }
+    for &cut in sp_pos[..nsp].iter().rev() { let tj = &s[cut + 1..]; if tables.trailing_jur.contains(tj) { if s[..cut].ends_with(" for") || s[..cut].ends_with(" for the") { break; } let st = s[..cut].strip_suffix(" of the").or_else(|| s[..cut].strip_suffix(" of")).unwrap_or(&s[..cut]); if st.len() >= 4 && st.contains(' ') { if jur_hash == 0 { jur_hash = canonical_jur_hash(tj); } s = st; break; } } }
     if s.len() == orig_s.len() { (cfk, jur_hash) } else { (fold_arena.fold_words(s), jur_hash) }
 }
 
@@ -1944,34 +2230,7 @@ fn same_year_leg_fuzzy_match(a: &str, b: &str) -> bool {
     if flag(a) != flag(b) { return false; }
     if eq_ignoring_spaces(a, b) { return true; }
     if a.bytes().any(|c| c.is_ascii_digit()) || b.bytes().any(|c| c.is_ascii_digit()) { return false; }
-    if a.len() >= 14 && b.len() >= 14 && ascii_edit_224(a, b, if a.len() >= 20 && b.len() >= 20 { 2 } else { 1 }) { return true; }
-    fn split(s: &str) -> Option<([&str; 24], usize)> {
-        let (mut w, mut n) = ([""; 24], 0usize);
-        for tok in s.split(' ').filter(|x| !x.is_empty()) { if n == 24 { return None; } w[n] = tok; n += 1; }
-        Some((w, n))
-    }
-    let (Some((aw, an)), Some((bw, bn))) = (split(a), split(b)) else { return false };
-    if an == bn && an >= 4 {
-        let (mut sa, mut sb) = (aw, bw);
-        sa[..an].sort_unstable(); sb[..bn].sort_unstable();
-        if sa[..an] == sb[..bn] { return true; }
-    }
-    if an != bn && an.min(bn) >= 3 {
-        let (sh, sn, lg, ln) = if an < bn { (&aw, an, &bw, bn) } else { (&bw, bn, &aw, an) };
-        if an.abs_diff(bn) == 1 {
-            let (mut i, mut j, mut extra) = (0usize, 0usize, "");
-            while i < sn && j < ln {
-                if sh[i] == lg[j] { i += 1; j += 1; } else if extra.is_empty() { extra = lg[j]; j += 1; } else { break; }
-            }
-            if i == sn && (j == ln || (extra.is_empty() && j + 1 == ln)) {
-                if extra.is_empty() && j < ln { extra = lg[j]; }
-                return !matches!(extra, "amendment" | "bill" | "repeal" | "interim" | "provisional" | "not" | "non" | "no" | "federal" | "state" | "national" | "provincial" | "local" | "international")
-                    && !LEG_WORD_TABLES.leading_jur_trimmed.contains(extra) && !LEG_WORD_TABLES.trailing_jur.contains(extra);
-            }
-        }
-        if sh[..sn] == lg[ln - sn..ln] && !lg[..ln - sn].iter().any(|&w| has_contrasting_leg_modifier(w) || matches!(w, "amendment" | "bill" | "model")) { return true; }
-    }
-    false
+    a.len() >= 20 && b.len() >= 20 && ascii_edit_224(a, b, 1)
 }
 
 fn shared_content_words_ge2(a: &str, b: &str) -> bool {
@@ -2003,29 +2262,6 @@ fn regnal_calendar_year_range(regnal: &str) -> Option<(i16, i16, Option<i16>)> {
     Some((acc + nums[0] - 1, acc + if ncnt == 2 { nums[1] } else { nums[0] }, exact_dual))
 }
 
-fn url_matches_leg_title_slug(nu: &str, leg_canon: &str, leg_yr: i16) -> bool {
-    let has_seg = |p: &str| nu.split(|c: char| !c.is_ascii_alphanumeric()).any(|seg| seg.eq_ignore_ascii_case(p));
-    if (1000..=2999).contains(&leg_yr) {
-        let y4 = fmt_u16_4(leg_yr as u16);
-        if nu.contains(std::str::from_utf8(&y4[2..4]).unwrap_or("")) {
-            let mut abuf = [0u8; 16];
-            let alen = acronym_into(leg_canon, &mut abuf);
-            if alen >= 3 {
-                let mut pat = [0u8; 24];
-                pat[..alen].copy_from_slice(&abuf[..alen]); pat[alen..alen + 4].copy_from_slice(&y4);
-                if has_seg(std::str::from_utf8(&pat[..alen + 4]).unwrap_or("")) { return true; }
-                if alen >= 4 { pat[alen..alen + 2].copy_from_slice(&y4[2..4]); if has_seg(std::str::from_utf8(&pat[..alen + 2]).unwrap_or("")) { return true; } }
-            }
-        }
-    }
-    if is_official_url_domain(nu) {
-        let mut sbuf = [0u8; 64];
-        let ss = fold_alnum_buf(leg_canon, &mut sbuf);
-        if ss.len() >= 8 && has_seg(ss) { return true; }
-    }
-    false
-}
-
 fn normalize_pub_style_for_cluster(fold_arena: &mut FoldArena, norm: &str) -> FoldKey {
     let mut buf = StackBuf::<256>::new();
     for seg in norm.split(|c: char| !c.is_alphanumeric() && c != '\'' && c != '\u{2019}').filter(|w| !w.is_empty()) {
@@ -2045,7 +2281,7 @@ fn same_style_case_ocr_or_omitted_vol(text: &str, a: &ParsedCite, am: &CiteMeta,
                 || (x.len().max(y.len()) >= min_diff && x.len().abs_diff(y.len()) == 1 && (x.ends_with(y) || y.ends_with(x)))
         };
         if rp.same_vol && rp.same_yr && (near_num(ap_s, bp_s, 2, 3) || (ap_s.len().max(bp_s.len()) >= 3 && ap_s.len().abs_diff(bp_s.len()) == 1 && (ap_s.starts_with(bp_s) || bp_s.starts_with(ap_s)))) { return true; }
-        if rp.same_pg && rp.same_yr && rp.av.zip(rp.bv).is_some_and(|(x, y)| near_num(x, y, 2, 2) || (x.len() == 1 && y.len() == 1 && x != y && x.as_bytes()[0].is_ascii_digit() && y.as_bytes()[0].is_ascii_digit())) { return true; }
+        if rp.same_pg && rp.same_yr && rp.av.zip(rp.bv).is_some_and(|(x, y)| near_num(x, y, 2, 2)) { return true; }
         let vol_yr_t = rp.av.zip(rp.bv).is_some_and(|(x, y)| x.len() == 4 && y.len() == 4 && year_typo_ok(x.parse().ok(), y.parse().ok()));
         if rp.same_pg && ((rp.same_vol && year_typo_ok(am.year_num, bm.year_num)) || vol_yr_t) { return true; }
         let (aspan, bspan) = (a.span.slice(text).trim(), b.span.slice(text).trim());
@@ -2170,7 +2406,9 @@ fn attach_anchor_titles(scan: &DocScan<'_>, notes: &[NoteRange], cites: &[Parsed
     let (toks, text) = (&scan.tokens, scan.text);
     seen_note.clear(); seen_note.resize(notes.len(), false);
     for (i, c) in cites.iter().enumerate() {
-        if !is_active_full(&meta[i]) || c.style.is_some() { continue; }
+        if !is_active_full(&meta[i]) || c.style.is_some()
+            || matches!(c.kind, CiteKind::Leg(LegCite::Titled { .. } | LegCite::Constitution { .. } | LegCite::Bill { .. } | LegCite::Treaty { volume: None, number: None, .. }))
+        { continue; }
         let Some(ni_u) = meta[i].note_idx.map(|n| n as usize).filter(|&n| n < notes.len() && !seen_note[n]) else { continue };
         seen_note[ni_u] = true;
         let Some(anchor) = notes[ni_u].anchor else { continue };

@@ -30,9 +30,6 @@ impl Resolution {
     fn to_target(index: usize, t: ResolvedTarget, parts: &[SourcePart], reason: &'static str) -> Self {
         Self { index, antecedent: t.auth_index, url: t.source_part.and_then(|pi| parts.get(pi)).and_then(|p| p.resolved_url.clone()), source_part: t.source_part, target_part: t.source_part, reason }
     }
-    fn from_opt(index: usize, out: Option<(ResolvedTarget, &'static str)>, parts: &[SourcePart], fail: &'static str) -> Self {
-        out.map_or_else(|| Self::none(index, fail), |(t, r)| Self::to_target(index, t, parts, r))
-    }
 }
 pub(crate) struct ResolveInput<'a> {
     pub(crate) notes: Option<&'a [NoteRange]>, pub(crate) links: &'a [(usize, usize)],
@@ -53,9 +50,8 @@ pub fn resolve_with_reasons(citations: &[Citation]) -> Vec<Resolution> {
 pub fn authorities(citations: &[Citation]) -> Vec<Vec<usize>> {
     let mut owned = citations.to_vec();
     for c in owned.iter_mut().filter(|c| c.key.is_none()) { crate::key::identify(c, true); }
-    authorities_with_resolutions(&owned, &[], &[], None)
+    cluster_citations(&owned, &[], &[], true)
 }
-pub(crate) fn authorities_with_resolutions(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution], _text: Option<&str>) -> Vec<Vec<usize>> { cluster_citations(citations, links, resolutions, true) }
 struct UnionFind(Vec<usize>);
 impl UnionFind {
     fn find(&mut self, mut x: usize) -> usize { while self.0[x] != x { self.0[x] = self.0[self.0[x]]; x = self.0[x]; } x }
@@ -65,7 +61,7 @@ impl UnionFind {
     }
 }
 fn num_or_page(c: &Citation) -> Option<&str> { c.fields.number.as_deref().or(c.fields.page.as_deref()) }
-fn cluster_citations(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution], include_refs: bool) -> Vec<Vec<usize>> {
+pub(crate) fn cluster_citations(citations: &[Citation], links: &[(usize, usize)], resolutions: &[Resolution], include_refs: bool) -> Vec<Vec<usize>> {
     let n = citations.len();
     if n == 0 { return Vec::new(); }
     let idx_to_pos: HashMap<usize, usize> = citations.iter().enumerate().map(|(p, c)| (c.index, p)).collect();
@@ -98,13 +94,13 @@ fn cluster_citations(citations: &[Citation], links: &[(usize, usize)], resolutio
                 }) { uf.union(prev, p); }
                 bucket.push(p);
                 // Optional volume `1` on bracketed year-volume reporters (`[1969] I.R. 24` <-> `[1969] 1 I.R. 24`).
-                if c.span.text.starts_with('[') && c.fields.year.is_some() && c.fields.volume.as_deref().is_none_or(|v| v == "1") {
+                if c.core().text.starts_with('[') && c.fields.year.is_some() && c.fields.volume.as_deref().is_none_or(|v| v == "1") {
                     let b1 = by_rep.entry((rf, format!("y1:{}", c.fields.year.as_deref().unwrap_or("")), pf)).or_default();
                     if let Some(&prev) = b1.first() { uf.union(prev, p); }
                     b1.push(p);
                 }
             }
-            if let Some((pl, df)) = c.style.as_ref().and_then(|s| crate::v2::identity::extract_party_slices(normalize_ref_name(&s.text))) {
+            if let Some((pl, df)) = c.name.as_ref().map(|s| s.text.as_str()).or(c.short_name.as_deref()).and_then(|s| crate::v2::identity::extract_party_slices(normalize_ref_name(s))) {
                 let ks = format!("{} v {}", folded_words(crate::v2::link::ref_pass::clean_party_ref(pl)).join(" "), folded_words(crate::v2::link::ref_pass::clean_party_ref(df)).join(" "));
                 if ks.len() >= 6 {
                     let list = by_style.entry(ks).or_default();
@@ -118,7 +114,7 @@ fn cluster_citations(citations: &[Citation], links: &[(usize, usize)], resolutio
                 }
             }
         } else if c.authority.is_legislation() {
-            let stripped = strip_leg_title(c.style.as_ref().map_or(c.span.text.as_str(), |s| s.text.as_str()));
+            let stripped = strip_leg_title(c.name.as_ref().map_or(c.core().text.as_str(), |s| s.text.as_str()));
             if stripped.len() >= 4 {
                 let (ft, yr) = (folded_words(stripped).join(" "), c.fields.year_number);
                 uf.link(&mut by_leg, (ft.clone(), yr), p);
@@ -165,10 +161,10 @@ pub fn reference_name(citation: &Citation) -> Option<String> {
         (!v.is_empty()).then(|| v.to_owned())
     };
     let direct = citation.explicit_short_name.as_deref().or(citation.short_name.as_deref())
-        .or_else(|| citation.style.as_ref().map(|s| s.text.as_str())).or_else(|| citation.parties.as_ref().and_then(|p| p.plaintiff.as_deref()));
+        .or_else(|| citation.name.as_ref().map(|s| s.text.as_str())).or_else(|| citation.parties.as_ref().and_then(|p| p.plaintiff.as_deref()));
     if let Some(name) = direct.and_then(clean) { return Some(name); }
-    if citation.form == Form::Reference && citation.authority.is_legislation() { if let Some(name) = clean(&citation.span.text) { return Some(name); } }
-    let src = if !citation.full_span.text.is_empty() { &citation.full_span.text } else { &citation.span.text };
+    if citation.form == Form::Reference && citation.authority.is_legislation() { if let Some(name) = clean(&citation.core().text) { return Some(name); } }
+    let src = if !citation.extent.text.is_empty() { &citation.extent.text } else { &citation.core().text };
     let lower = src.to_lowercase();
     const MARKERS: [&str; 16] = ["supra", "above", "cited above", "ci-dessus", "pr\u{00e9}cit\u{00e9}", "precite", "pr\u{00e9}c.", "prec.", "(n ", "(n\u{a0}", " at ", " au ", " aux ", " à la ", "ibid", " id."];
     clean(&src[..MARKERS.iter().filter_map(|m| lower.find(m)).min()?])
@@ -197,7 +193,7 @@ impl NameNeedle {
         if c.explicit_short_name.as_deref().is_some_and(|e| self.matches_str(e, !exact, true)) { return true; }
         if exact { return false; }
         if c.short_name.as_deref().is_some_and(|sn| self.matches_str(sn, true, true)) { return true; }
-        if let Some(st) = c.style.as_ref() {
+        if let Some(st) = c.name.as_ref() {
             if self.matches_str(&st.text, true, true) { return true; }
             let head = strip_leg_title(&st.text);
             if head.split_whitespace().count() >= 3 {
@@ -207,7 +203,7 @@ impl NameNeedle {
             }
         }
         c.parties.as_ref().is_some_and(|pt| [pt.plaintiff.as_deref(), pt.defendant.as_deref()].into_iter().flatten().any(|p| !text::generic_party(p) && self.matches_str(p, true, true)))
-            || self.matches_str(&c.full_span.text, true, true) || part.is_some_and(|p| self.matches_part(p))
+            || self.matches_str(&c.extent.text, true, true) || part.is_some_and(|p| self.matches_part(p))
     }
 }
 fn parse_u64_num(s: Option<&str>) -> Option<u64> { let p = text::plain_number(s?.trim()); (!p.is_empty()).then(|| p.parse::<u64>().ok()).flatten() }
@@ -236,15 +232,15 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
     let notes_sorted = notes.windows(2).all(|w| w[0].end <= w[1].start);
     let note_idx = |pos| if notes_sorted { note_index_at(notes, pos) } else { notes.iter().position(|nr| nr.start <= pos && pos < nr.end) };
     let idx_to_pos: HashMap<usize, usize> = citations.iter().enumerate().map(|(p, c)| (c.index, p)).collect();
-    let note_of: Vec<Option<usize>> = citations.iter().map(|c| note_idx(c.span.start)).collect();
-    let part_of: Vec<Option<usize>> = citations.iter().map(|c| part_index_for(source_parts, c.span.start, c.span.end)).collect();
+    let note_of: Vec<Option<usize>> = citations.iter().map(|c| note_idx(c.core().start)).collect();
+    let part_of: Vec<Option<usize>> = citations.iter().map(|c| part_index_for(source_parts, c.core().start, c.core().end)).collect();
     let mut auth_head: Vec<usize> = citations.iter().map(|c| c.parallel_group.unwrap_or(c.index)).collect();
     for cl in cluster_citations(citations, links, &[], false) {
         let head = cl.iter().copied().find(|&i| idx_to_pos.get(&i).is_some_and(|&p| citations[p].form == Form::Full)).unwrap_or(cl[0]);
         for idx in cl { if let Some(&p) = idx_to_pos.get(&idx) { auth_head[p] = head; } }
     }
     let toa = text.map(|t| crate::v2::link::norm::authority_list_ranges_for_dtos(t, citations, notes)).unwrap_or_default();
-    let in_toa: Vec<bool> = citations.iter().map(|c| toa.iter().any(|r| r.contains(&c.span.start))).collect();
+    let in_toa: Vec<bool> = citations.iter().map(|c| toa.iter().any(|r| r.contains(&c.core().start))).collect();
     let mut note_order: Vec<usize> = (0..notes.len()).collect();
     note_order.sort_by_key(|&ni| (notes[ni].sequence, notes[ni].number, notes[ni].start));
     let order: Vec<usize> = reading_order.unwrap_or_else(|| {
@@ -252,7 +248,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
         let mut rank = vec![0usize; notes.len()];
         for (r, &ni) in note_order.iter().enumerate() { rank[ni] = r; }
         let mut ord: Vec<usize> = (0..n).collect();
-        ord.sort_by_key(|&p| note_of[p].map_or((0u8, 0, citations[p].span.start, citations[p].index), |ni| (1, rank[ni], citations[p].span.start, citations[p].index))); ord
+        ord.sort_by_key(|&p| note_of[p].map_or((0u8, 0, citations[p].core().start, citations[p].index), |ni| (1, rank[ni], citations[p].core().start, citations[p].index))); ord
     });
     let (mut parts_in_note, mut prev_note) = (vec![Vec::new(); notes.len()], vec![None; notes.len()]);
     for (pi, sp) in source_parts.iter().enumerate() { if let Some(ni) = note_idx(sp.start) { parts_in_note[ni].push(pi); } }
@@ -312,7 +308,7 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
                         unique_target(&matched).map(|t| (t, "note_and_name")).or_else(|| { if !matched.is_empty() { fail = "ambiguous_name"; } None })
                     } else { unique_target(&cands).map(|t| (t, "note_number")) }
                 } else { ref_name.as_deref().filter(|nm| !text::generic_party(nm)).and_then(|nm| match_seen_full(nm, &seen_full, citations, source_parts, &part_of, &auth_head, &mut fail)) };
-                Resolution::from_opt(c.index, chosen, source_parts, fail)
+                chosen.map_or_else(|| Resolution::none(c.index, fail), |(t, r)| Resolution::to_target(c.index, t, source_parts, r))
             }
             Form::Short => {
                 let (s_rep, s_vol) = (crate::key::reporter_surface(&c.fields).map(fold), c.fields.volume.as_deref().map(text::plain_number));

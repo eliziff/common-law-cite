@@ -404,10 +404,7 @@ pub struct Fields {
     pub source_edition: SourceEdition,
     pub extra: String,
     pub court_text: String,
-    /// Written pinpoint phrase including its locator label.
-    pub pin_cite: Span,
     pub pin_cite_kind: PinpointKind,
-    pub explicit_short_span: Span,
     pub inline_reference: InlineReference,
     pub year: String,
     /// Numeric year in `1600..=current_year+1`; raw text stays in `year`.
@@ -454,12 +451,25 @@ pub struct Citation {
     pub authority: Authority,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
-    pub span: Span,
+    /// Complete written extent of this citation mention in the source text
+    /// (encloses `name`, `cite`, `pin`, `short_def`, and all `pinpoints`).
+    pub extent: Span,
+    /// Introductory or treatment signal preceding the mention (`See`, `Cf.`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signal: Option<Span>,
-    pub full_span: Span,
+    /// Authority name, style of cause, statute title, or author/title written on this mention.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub style: Option<Span>,
+    pub name: Option<Span>,
+    /// Locator, reporter/neutral/statute identifier, imprint, URL, or inline reference token
+    /// (`2016 SCC 27`, `34 of 2005`, `Ibid`). `None` for name-only and pin-only mentions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cite: Option<Span>,
+    /// Written pinpoint phrase including its locator label (`at para 5`, `s. 47(2)`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pin: Option<Span>,
+    /// Written short-form definition (`("NCA")`, `(the "2001 Act")`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub short_def: Option<Span>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parties: Option<Parties>,
     pub fields: Fields,
@@ -503,10 +513,9 @@ impl Citation {
         })
     }
 
-    /// Where the written citation begins, including any provision that
-    /// precedes the title ("section 13 of the ... Act, RSA ...").
-    pub fn written_start(&self) -> usize {
-        self.fields.pin_cite.as_ref().map_or(self.full_span.start, |pin| self.full_span.start.min(pin.start))
+    /// Primary identifying span of this citation: `cite` if present, else `name`, else `pin`, else `extent`.
+    pub fn core(&self) -> &Span {
+        self.cite.as_ref().or(self.name.as_ref()).or(self.pin.as_ref()).unwrap_or(&self.extent)
     }
 
     /// The index of the full citation this one ultimately refers to.
@@ -560,7 +569,7 @@ pub mod engine {
     engine_call! {
         /// A text's citations, unresolved, parallel citations not grouped (`common_law_cite::extract`).
         pub fn extract_unresolved(text: &str) -> Vec<Citation> => __common_law_cite_extract_unresolved;
-        /// `(full_span, core_span)` byte ranges of a text's citations (`common_law_cite::find::find_occurrences`).
+        /// `(full_span, core_span)` byte ranges of a text's citations.
         pub fn find_occurrence_spans(text: &str) -> Vec<(Range<usize>, Range<usize>)> => __common_law_cite_find_occurrence_spans;
         /// A text's ibids and supras (`common_law_cite::find::find_references`).
         pub fn find_references(text: &str) -> Vec<Citation> => __common_law_cite_find_references;

@@ -136,7 +136,7 @@ const SHORT_STYLE_STOP: &[&str] = &["the", "and", "for", "ltd", "inc", "pty", "c
     pre.has(F::NEWLINE_BEFORE) || scan.tokens[cur].has(F::NEWLINE_BEFORE) || matches!(pre.kind, K::Semi | K::Colon | K::LParen | K::Number)
         || (allow_comma && pre.kind == K::Comma)
         || (pre.kind == K::Dot && (!allow_comma || (cur >= floor_tok + 2 && scan.is_kind(cur - 2, K::Number))))
-        || (pre.kind == K::Word && mci(pre.slice(scan.text), &["see", "also", "cf", "compare", "contra", "accord", "citing", "quoting", "in", "eg", "voir", "but", "et", "and"]))
+        || (pre.kind == K::Word && mci(pre.slice(scan.text), &["see", "also", "cf", "compare", "contra", "accord", "citing", "quoting", "eg", "in", "voir", "but", "et", "and"]))
 }
 
 fn short_content_overlap(title: &str, label: &str, require_all: bool) -> bool {
@@ -238,8 +238,15 @@ pub fn attach_all(scan: &DocScan<'_>, options: &crate::Options, out: &mut ParseO
             } else if matches!(cites[prev].kind, CK::Ref(RefCite::Supra { .. })) && cites[prev].style.is_some() && matches!(cites[i].kind, CK::Ref(RefCite::ShortReporter { .. })) && gap_is_clean(text, cites[prev].full_span.end, cites[i].span.start, false, true) {
                 cites[i].style = cites[prev].style; cites[i].full_span.start = cites[prev].full_span.start; true
             } else { false };
-            if merged { keep[prev] = false; } else { prev_prev_end = cites[prev].full_span.end as usize; }
-            prev = i;
+            if merged { keep[prev] = false; prev = i; }
+            else if matches!(cites[prev].kind, CK::Case(CaseCite::Docket { .. })) && cites[prev].style.is_none() && matches!(cites[i].kind, CK::Ref(RefCite::Supra { note: None, .. }))
+                && cites[i].style.is_some_and(|st| gap_is_clean(text, cites[prev].full_span.end, st.start, false, false) && (!text[cites[prev].full_span.end as usize..st.start as usize].contains(',') || starts_ci(cites[prev].span.slice(text), &["case ", "cases ", "joined cases "])))
+            {
+                let (st, end, ps, pl, pcs) = (cites[i].style, cites[i].full_span.end, cites[i].pins_start, cites[i].pins_len, cites[i].pin_cite_span);
+                cites[prev].style = st; cites[prev].full_span.end = cites[prev].full_span.end.max(end);
+                if cites[prev].pins_len == 0 && pl > 0 { cites[prev].pins_start = ps; cites[prev].pins_len = pl; cites[prev].pin_cite_span = pcs; }
+                keep[i] = false;
+            } else { prev_prev_end = cites[prev].full_span.end as usize; prev = i; }
         }
     });
     drop_leg_inside_work_style_and_dangling(scan, out);
@@ -310,15 +317,25 @@ fn attach_parallel_short_forms(scan: &DocScan<'_>, out: &mut ParseOutput) {
         }
     }
 }
+#[inline] fn is_book_imprint(c: &ParsedCite) -> bool {
+    matches!(c.kind, CK::Sec(SecCite::Book { place: Some(_), .. } | SecCite::Book { publisher: Some(_), .. }))
+}
 fn drop_leg_inside_work_style_and_dangling(scan: &DocScan<'_>, out: &mut ParseOutput) {
     let text = scan.text;
     out.tmp_spans_a.clear(); out.tmp_spans_b.clear(); out.tmp_spans_c.clear();
+    let mut work_styles: Vec<BS> = Vec::new();
     for c in &out.cites {
         match c.kind {
             CK::Sec(SecCite::Journal { .. } | SecCite::Book { .. }) => {
                 let s = c.style.map_or(c.span.start as usize, |st| st.start as usize);
                 let ext_s = if matches!(c.kind, CK::Sec(SecCite::Journal { .. })) { let lo = crate::text::window_start(text, s, 140); let after_semi = text[lo..c.span.start as usize].rfind(';').map_or(lo, |p| lo + p + 1); if text[after_semi..c.span.start as usize].contains('(') { after_semi } else { s } } else { s };
                 out.tmp_spans_a.push(BS::new(ext_s, c.full_span.end as usize));
+                if matches!(c.kind, CK::Sec(SecCite::Journal { .. })) || is_book_imprint(c) {
+                    if let Some(st) = c.style { work_styles.push(st); }
+                }
+            }
+            CK::Sec(SecCite::Url { .. }) => {
+                if let Some(st) = c.style { work_styles.push(st); }
             }
             CK::Leg(_) if c.full_span.len() > 8 => out.tmp_spans_b.push(c.full_span),
             _ => {}
@@ -326,12 +343,23 @@ fn drop_leg_inside_work_style_and_dangling(scan: &DocScan<'_>, out: &mut ParseOu
         if let Some(u) = c.url_span.or_else(|| matches!(c.kind, CK::Sec(SecCite::Url { .. })).then_some(c.span)) { out.tmp_spans_c.push(u); }
     }
     merge_sorted_spans(&mut out.tmp_spans_a);
+    merge_sorted_spans(&mut work_styles);
     out.tmp_spans_b.sort_unstable_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
     merge_sorted_spans(&mut out.tmp_spans_c);
     let (works, legs, urls) = (&out.tmp_spans_a, &out.tmp_spans_b, &out.tmp_spans_c);
     out.cites.retain(|c| {
         if !matches!(c.kind, CK::Sec(SecCite::Url { .. })) && spans_enclose(urls, c.span, None, false, u32::MAX) { return false; }
         if matches!(c.kind, CK::Leg(LegCite::Titled { year: None, .. } | LegCite::Constitution { year: None })) && spans_enclose(works, c.span, None, false, u32::MAX) { return false; }
+        if matches!(c.kind, CK::Leg(_)) && {
+            let mut idx = work_styles.partition_point(|s| s.start <= c.span.start);
+            let mut enclosed = false;
+            while idx > 0 {
+                idx -= 1;
+                let st = work_styles[idx];
+                if st.end >= c.span.end && without_article(st.slice(text)).len() > without_article(c.full_span.slice(text)).len() { enclosed = true; break; }
+            }
+            enclosed
+        } { return false; }
         if matches!(c.kind, CK::Leg(_)) && spans_enclose(legs, c.span, Some(c.full_span), true, 300) { return false; }
         if matches!(c.kind, CK::Sec(SecCite::Book { edition: None, .. })) && c.style.is_none() && c.span.slice(text).starts_with('(') { return false; }
         if c.diagnostic_reason == "book_edition_grammar" && c.style.is_none() { return false; }
@@ -395,7 +423,7 @@ pub(crate) fn attach_one_tail(
             }
         }
         // (a1) Trailing online/archive link tail + `as amended, <pin>`
-        if let Some((nc, ne, usp)) = try_consume_online_link_tail(scan, cur, limit_byte, false) { cur = nc; end_byte = ne; fill_opt(&mut cite.url_span, Some(usp)); continue; }
+        if !is_authored_bib_leg_title(scan, cite) { if let Some((nc, ne, usp)) = try_consume_online_link_tail(scan, cur, limit_byte, false) { cur = nc; end_byte = ne; fill_opt(&mut cite.url_span, Some(usp)); continue; } }
         if let Some((nc, ne, phr)) = (is_leg && toks[cur].kind == K::Comma).then(|| skip_as_amended(scan, cur + 1)).flatten().filter(|&aa| scan.is_kind(aa, K::Comma) && in_lim(toks, aa, limit_byte)).and_then(|aa| try_consume_pinpoint_group(scan, aa, limit_byte, PinGroupOpts::LEG, pins_arena)) { cur = nc; end_byte = ne; union_opt(&mut pin_cite_span, phr); continue; }
         // (a) Pinpoint group or seeded continuation
         let ibid_bare_ok = is_ibid && round == 0 && toks[cur].has(F::SPACE_BEFORE) && !(toks[cur].kind == K::Number && toks.get(cur + 1).is_some_and(|nx| !nx.has(F::SPACE_BEFORE) && nx.kind == K::Word)) && !(scan.text.as_bytes().get((cite.span.end as usize).saturating_sub(1)) == Some(&b'.') && toks[cur].kind == K::Number && (toks[cur].has(F::NEWLINE_BEFORE) || scan.is_cap(cur + 1)));
@@ -843,19 +871,29 @@ fn classify_paren(scan: &DocScan<'_>, open_i: usize, close_i: usize, inner: &str
     if close_i - open_i <= 20 && !inner.contains('\n') {
         if is_source_paren(inner) { return Some((ParK::Source, None)); }
         let trailing_yr = scan.tok_year(close_i - 1).and_then(|(_, y)| y);
-        let court_part = if trailing_yr.is_some() && close_i - 1 > open_i + 1 {
+        let court_end = if trailing_yr.is_some() && close_i - 1 > open_i + 1 {
             let mut ce = close_i - 1;
             while ce > open_i + 1 { let pr = toks[ce - 1]; if matches!(pr.kind, K::Comma | K::Number) || (pr.kind == K::Word && is_month(pr.slice(scan.text))) || (pr.kind == K::Dot && ce >= open_i + 3 && toks[ce - 2].kind == K::Word && is_month(toks[ce - 2].slice(scan.text))) { ce -= 1; } else { break; } }
-            scan.tok_span(open_i + 1, if ce > open_i + 1 { ce } else { close_i - 1 }).slice(scan.text).trim_end_matches([',', ' '])
+            if ce > open_i + 1 { ce } else { close_i - 1 }
+        } else { close_i };
+        let court_part = if court_end < close_i {
+            scan.tok_span(open_i + 1, court_end).slice(scan.text).trim_end_matches([',', ' '])
         } else { inner };
         if !court_part.is_empty() && registry().has_court_parenthetical(court_part) { return Some((ParK::Court, trailing_yr)); }
         if matches!(cite_kind, CK::Case(_)) && !court_part.is_empty() { let cp = court_part.trim().trim_end_matches('.'); if COMMONWEALTH_COURTS.contains(&cp) || (close_i - open_i <= 10 && (has_any(cp, COURT_SUBSTRS) || ends_ascii_ci(cp, COURT_SUFFIXES) || starts_ci(cp, &["mahkamah "]))) { return Some((ParK::Court, trailing_yr)); } }
         let yr_or_range = trailing_yr.or_else(|| (close_i >= open_i + 4 && toks[close_i - 2].kind == K::Dash && scan.is_num_le(close_i - 1, 2)).then(|| scan.tok_year(close_i - 3)).flatten().and_then(|(_, y)| y));
         if yr_or_range.is_some() && cite_kind.authority().is_legislation() && starts_ci(inner, &["west", "lexis", "michie", "deering", "mckinney", "burns", "baldwin", "smith-hurd", "callaghan", "supp"]) { return Some((ParK::Date, yr_or_range)); }
-        if trailing_yr.is_some() && (court_part.contains('.') || court_part.contains("DCA")) { return Some((ParK::Court, trailing_yr)); }
-        if matches!(cite_kind, CK::Case(_)) && !court_part.is_empty() && close_i - open_i <= 10 && !court_part.contains([',', ';', ':', '"', '\u{201c}', '\'']) && !court_part.bytes().any(|b| b.is_ascii_digit()) && !crate::text::is_explanation(inner) {
-            let all_ct = toks[open_i + 1..close_i].iter().all(|t| matches!(t.kind, K::Dot | K::Amp) || (t.kind == K::Word && t.has(F::STARTS_UPPER) && t.len <= 8 && !mci(t.slice(scan.text), &["See", "Cf", "Per", "Coram", "Note", "No", "Nos", "Re", "In", "Unreported", "Supra", "Infra", "Ibid", "Id"])));
-            if (court_part.contains('.') && all_ct) || (!court_part.contains('.') && close_i == open_i + 2 && toks[open_i + 1].kind == K::Word && BENCH_CODES.contains(&toks[open_i + 1].slice(scan.text))) { return Some((ParK::Court, trailing_yr)); }
+        if trailing_yr.is_some() && court_part.contains("DCA") { return Some((ParK::Court, trailing_yr)); }
+        if matches!(cite_kind, CK::Case(_)) && !court_part.is_empty() && close_i - open_i <= 10 && !court_part.contains([',', ';', ':', '"', '\u{201c}', '\'']) && !crate::text::is_explanation(inner) {
+            let ct_toks = &toks[open_i + 1..court_end];
+            let all_ct = !ct_toks.is_empty() && ct_toks.iter().enumerate().all(|(idx, t)| {
+                let s = t.slice(scan.text);
+                matches!(t.kind, K::Dot | K::Amp)
+                    || (trailing_yr.is_some() && t.kind == K::Number && t.len <= 2)
+                    || (trailing_yr.is_some() && t.kind == K::Word && idx > 0 && ct_toks[idx - 1].kind == K::Number && mci(s, &["st", "nd", "rd", "th", "d"]))
+                    || (t.kind == K::Word && t.has(F::STARTS_UPPER) && t.len <= 8 && !mci(s, &["See", "Cf", "Per", "Coram", "Note", "No", "Nos", "Re", "In", "Unreported", "Supra", "Infra", "Ibid", "Id"]))
+            });
+            if (court_part.contains('.') && all_ct) || (!court_part.contains('.') && !court_part.bytes().any(|b| b.is_ascii_digit()) && court_end == open_i + 2 && toks[open_i + 1].kind == K::Word && BENCH_CODES.contains(&toks[open_i + 1].slice(scan.text))) { return Some((ParK::Court, trailing_yr)); }
         }
     }
     if starts_ci(inner, &["reprinted in ", "available at ", "per ", "coram "]) { return Some((ParK::Source, None)); }
@@ -866,7 +904,7 @@ fn classify_paren(scan: &DocScan<'_>, open_i: usize, close_i: usize, inner: &str
     if is_judge_bench || matches!(toks[open_i + 1].kind, K::QuoteOpen | K::QuoteStraight) || crate::text::is_explanation(inner) || mci(first_w, PAREN_EXPL_KW) { return Some((ParK::Explanatory, None)); }
     let is_author_remark = inner.as_bytes().first().is_some_and(u8::is_ascii_uppercase) && !inner.contains([',', ';', ':']) && inner.split_whitespace().skip(1).take(4).any(|w| {
         let w = w.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
-        matches!(w, "did" | "does" | "do" | "is" | "are" | "was" | "were" | "has" | "have" | "had" | "will" | "would" | "can" | "could" | "cannot" | "should" | "shall" | "may" | "might" | "must")
+        crate::v2::parse::cur::is_english_aux(w)
     });
     (!is_author_remark && matches!(cite_kind, CK::Case(_) | CK::Sec(SecCite::Journal { .. } | SecCite::Book { .. }) | CK::Ref(RefCite::Ibid | RefCite::Supra { .. } | RefCite::ShortReporter { .. })) && !inner.contains('\n') && inner.len() <= 100 && close_i - open_i <= 6).then_some((ParK::Explanatory, None))
 }
@@ -903,18 +941,36 @@ fn try_consume_online_link_tail(scan: &DocScan<'_>, start_cur: usize, limit_byte
     if is_http || is_doi || is_perma { let sc = if is_doi && scan.is_kind(i + 1, K::Colon) { toks.get(i + 2).map_or(toks[i].end(), |t| t.start as usize) } else { toks[i].start as usize }; let end = trim_url_trail(scan.text.as_bytes(), toks[i].start as usize, scan_url_end(scan.text, sc, limit_byte, false)); if end > toks[i].end() + 4 { return Some((scan.tok_after_byte(end), end, BS::new(toks[i].start as usize, end))); } }
     None
 }
+#[inline] fn is_authored_bib_leg_title(scan: &DocScan<'_>, c: &ParsedCite) -> bool {
+    if !matches!(c.kind, CK::Leg(LegCite::Titled { .. })) || c.pins_len > 0 { return false; }
+    let pre = scan.clause_before(c.span.start as usize, 120);
+    let pre = pre.rsplit('\n').next().unwrap_or(pre);
+    let Some((author, mid)) = pre.rsplit_once(',') else { return false };
+    let mt = mid.trim();
+    if !(mt.is_empty() || mt == "The" || mt.starts_with(['"', '\'', '\u{201c}', '\u{2018}'])) { return false; }
+    let mut auth = author.trim().trim_start_matches(|ch: char| ch.is_ascii_digit() || matches!(ch, '.' | ')' | '(' | ' ' | '\t'));
+    for sig in ["See also ", "See ", "Cf. ", "Cf "] { if let Some(r) = crate::text::strip_prefix_ascii_ci(auth, sig) { auth = r.trim_start(); break; } }
+    let mut cap_words = 0usize;
+    for w in auth.split_whitespace() {
+        let wt = w.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if wt.is_empty() { continue; }
+        if wt.chars().next().is_some_and(char::is_uppercase) { cap_words += 1; }
+        else if !matches!(wt, "of" | "and" | "for" | "the" | "de" | "la" | "du" | "des" | "et" | "on" | "in") { return false; }
+    }
+    cap_words >= 2
+}
 fn drop_absorbed_bare_provisions_and_urls(scan: &DocScan<'_>, out: &mut ParseOutput) {
     let (text, bib_cues) = (scan.text, &URL_GAP_CUES[..5]);
     run_merge_pass(out, |cites, _, keep| {
         for i in 1..cites.len() {
             let Some(prev) = prev_kept(keep, i) else { continue };
-            if !matches!(cites[i].kind, CK::Sec(SecCite::Url { .. })) || !matches!(cites[prev].kind, CK::Case(_) | CK::Leg(_) | CK::Sec(SecCite::Journal { .. } | SecCite::Book { .. } | SecCite::Report { .. })) { continue; }
+            if !matches!(cites[i].kind, CK::Sec(SecCite::Url { .. })) || !matches!(cites[prev].kind, CK::Case(_) | CK::Leg(_) | CK::Sec(SecCite::Journal { .. } | SecCite::Book { .. } | SecCite::Report { .. })) || is_authored_bib_leg_title(scan, &cites[prev]) { continue; }
             let (pe, us, url_s) = (cites[prev].full_span.end as usize, cites[i].full_span.start as usize, cites[i].span.slice(text));
             let (is_doi, prev_sec) = (has_ci(url_s, b"doi.org/") || starts_ci(url_s, &["doi:10.", "doi: 10."]), matches!(cites[prev].kind, CK::Sec(SecCite::Journal { .. } | SecCite::Book { .. } | SecCite::Report { .. })));
             if pe > us || us - pe > if is_doi && prev_sec { 220 } else { 96 } { continue; }
             let (raw_gap, has_blank) = (&text[pe..us], text[pe..us].contains("\n\n"));
             let gap = raw_gap.trim_matches(|c: char| c.is_whitespace() || matches!(c, '.' | ',' | ';' | ':' | '<' | '[' | '(' | ']' | ')' | '-' | '\u{2013}' | '\u{2014}'));
-            let (is_doi_wrap, is_cue) = (has_blank && prev_sec && raw_gap.len() <= 120 && !raw_gap.contains(';') && (is_doi || gap.is_empty() || mci(gap, bib_cues)), mci(gap, URL_GAP_CUES));
+            let (is_doi_wrap, is_cue) = (has_blank && prev_sec && raw_gap.len() <= 120 && !raw_gap.contains(';') && (is_doi || gap.is_empty() || mci(gap, bib_cues)), mci(gap, URL_GAP_CUES) && !(gap.eq_ignore_ascii_case("see") && raw_gap.contains(['.', ';', '\n'])));
             if (has_blank && !is_doi_wrap) || (matches!(cites[prev].kind, CK::Leg(_)) && !matches!(cites[prev].kind, CK::Leg(LegCite::Treaty { .. } | LegCite::Eu { .. } | LegCite::Titled { .. })) && raw_gap.contains(". ") && !is_cue) { continue; }
             let pg_tail = !has_blank && !gap.is_empty() && gap.len() <= 16 && gap.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'-' | b' ' | b'.' | b',' | b'p'));
             let sec_ok = prev_sec && !raw_gap.contains(';') && (is_doi || (!has_blank && (gap.is_empty() || ends_ascii_ci(gap, bib_cues))));
@@ -949,7 +1005,7 @@ fn drop_absorbed_bare_provisions_and_urls(scan: &DocScan<'_>, out: &mut ParseOut
 }
 
 fn attach_styles_and_signals(scan: &DocScan<'_>, options: &crate::Options, out: &mut ParseOutput) {
-    let (notes, mut note_cursor, mut prev_end, mut prev_non_yearless_leg_end) = (options.notes.as_deref().unwrap_or(&[]), 0usize, 0usize, 0usize);
+    let (notes, mut note_cursor, mut prev_end, mut prev_non_leg_end, mut prev_authored_leg) = (options.notes.as_deref().unwrap_or(&[]), 0usize, 0usize, 0usize, false);
     for cite in &mut out.cites {
         let core_start = cite.span.start as usize;
         while note_cursor < notes.len() && notes[note_cursor].end <= core_start { note_cursor += 1; }
@@ -964,7 +1020,7 @@ fn attach_styles_and_signals(scan: &DocScan<'_>, options: &crate::Options, out: 
             if starts_vs || unbal_rp || prev_comma { para_f = scan.para_floor(para_f.saturating_sub(2)).max(note_floor); }
         }
         let q_before = core_tok > 0 && (is_qclose(scan.tokens[core_tok - 1]) || (core_tok >= 2 && scan.tokens[core_tok - 1].kind == K::Comma && is_qclose(scan.tokens[core_tok - 2])));
-        let eff_prev_end = if matches!(cite.kind, CK::Sec(SecCite::Book { .. })) || (q_before && matches!(cite.kind, CK::Sec(SecCite::Journal { .. }))) { prev_non_yearless_leg_end } else { prev_end };
+        let eff_prev_end = if is_book_imprint(cite) || (q_before && matches!(cite.kind, CK::Sec(SecCite::Journal { .. }))) || (prev_authored_leg && matches!(cite.kind, CK::Sec(SecCite::Url { .. }))) { prev_non_leg_end } else { prev_end };
         let (floor_byte, floor_tok) = (eff_prev_end.max(para_f), tighten_sentence_floor(scan, eff_prev_end.max(para_f), core_start));
         if cite.style.is_none() && floor_tok < core_tok {
             let pft = scan.tok_at_or_after(floor_byte);
@@ -992,7 +1048,8 @@ fn attach_styles_and_signals(scan: &DocScan<'_>, options: &crate::Options, out: 
         }
         if let Some(sig) = find_leading_signal(scan, prev_end.max(scan.para_floor(cite.full_span.start as usize)), cite.full_span.start as usize) { cite.signal = Some(sig); }
         prev_end = prev_end.max(cite.full_span.end as usize);
-        if !matches!(cite.kind, CK::Leg(LegCite::Titled { year: None, .. } | LegCite::Constitution { year: None })) { prev_non_yearless_leg_end = prev_non_yearless_leg_end.max(cite.full_span.end as usize); }
+        prev_authored_leg = is_authored_bib_leg_title(scan, cite);
+        if !matches!(cite.kind, CK::Leg(_)) { prev_non_leg_end = prev_non_leg_end.max(cite.full_span.end as usize); }
     }
 }
 fn attach_pre_locators(scan: &DocScan<'_>, out: &mut ParseOutput) {
@@ -1256,7 +1313,8 @@ fn find_work_style(scan: &DocScan<'_>, floor_tok: usize, para_floor_tok: usize, 
             }
             if prev.kind == K::Dot && cur < end_i && toks[cur].has(F::SPACE_BEFORE) && cur >= floor_tok + 2 && toks[cur - 2].kind == K::Word && toks[cur - 2].len > 3 && !vocab().is_non_sentence_abbrev(toks[cur - 2].slice(scan.text)) { break; }
             let is_ord = prev.kind == K::Number && cur < end_i && !toks[cur].has(F::SPACE_BEFORE) && toks[cur].kind == K::Word && mci(toks[cur].slice(scan.text), &["st", "nd", "rd", "th", "e", "er"]);
-            if prev.kind == K::Number && start.is_some() && !is_ord && (prev.has(F::NEWLINE_BEFORE) || (cur >= floor_tok + 2 && (toks[cur - 2].kind == K::Dot || (toks[cur - 2].kind == K::Word && !toks[cur - 2].has(F::STARTS_UPPER))))) { break; }
+            let is_title_yr = prev.kind == K::Number && prev.has(F::IS_YEAR) && (cur == end_i || !matches!(toks[cur].kind, K::Comma | K::Dot));
+            if prev.kind == K::Number && start.is_some() && !is_ord && !is_title_yr && (prev.has(F::NEWLINE_BEFORE) || (cur >= floor_tok + 2 && (toks[cur - 2].kind == K::Dot || (toks[cur - 2].kind == K::Word && !toks[cur - 2].has(F::STARTS_UPPER))))) { break; }
             if prev.kind == K::Word {
                 let w = prev.slice(scan.text);
                 if start.is_some() && (SIGNAL_OR_PROSE_LEAD[..13].contains(&w) || w == "Eg" || (w.eq_ignore_ascii_case("also") && cur >= floor_tok + 2 && scan.is_word_ci(cur - 2, "see")) || (w.eq_ignore_ascii_case("see") && (cur == floor_tok + 1 || matches!(toks[cur - 2].kind, K::Semi | K::Dot)))) { break; }
@@ -1266,7 +1324,10 @@ fn find_work_style(scan: &DocScan<'_>, floor_tok: usize, para_floor_tok: usize, 
         }
         return start.filter(|_| words >= 2 && (cap_non_art >= 2 || (has_comma && cap_non_art >= 1))).map(|s| scan.tok_span(s, end_i));
     }
-    let (s, words, _) = walk_cap_back(scan, floor_tok, end_i, CapWalk { max_words: 16, stop_nl: false, stop_cs: SIGNAL_OR_PROSE_LEAD, stop_ci: &[], stop_after_hit_only: true, conns: &["of", "the", "and", "for", "in", "on", "to", "a", "an", "de", "la", "du", "des", "et", "ed", "eds"], conns_cs: true, conns_after_hit: true, allow_comma_colon: true, allow_tilde_tight: true, min_cap_len: 1 })?;
+    let walk_end = if is_url && end_i >= floor_tok + 2 && toks[end_i - 1].has(F::IS_YEAR) && toks[end_i - 2].kind == K::Word && (toks[end_i - 2].has(F::STARTS_UPPER) || mci(toks[end_i - 2].slice(scan.text), &["of", "in"])) {
+        end_i - 1 - usize::from(end_i >= floor_tok + 3 && mci(toks[end_i - 2].slice(scan.text), &["of", "in"]))
+    } else { end_i };
+    let (s, words, _) = walk_cap_back(scan, floor_tok, walk_end, CapWalk { max_words: 16, stop_nl: false, stop_cs: SIGNAL_OR_PROSE_LEAD, stop_ci: &[], stop_after_hit_only: true, conns: &["of", "the", "and", "for", "in", "on", "to", "a", "an", "de", "la", "du", "des", "et", "ed", "eds"], conns_cs: true, conns_after_hit: true, allow_comma_colon: true, allow_tilde_tight: true, min_cap_len: 1 })?;
     (words >= 2).then(|| scan.tok_span(s, end_i))
 }
 
@@ -1323,7 +1384,8 @@ fn find_supra_or_short_style(scan: &DocScan<'_>, floor_tok: usize, core_tok: usi
         else if prev.kind == K::Word && (start.is_some() || cur == end_i) && {
             let pw = prev.slice(scan.text);
             matches!(pw, "and" | "of" | "the" | "on" | "for" | "to" | "et" | "al" | "de" | "la" | "van" | "von" | "case" | "s" | "others" | "another" | "anor" | "ors")
-                || (is_supra && cur == end_i && SUPRA_TRAIL_NOUNS.contains(&pw)) || (pw == "in" && !prev.has(F::SPACE_BEFORE))
+                || (is_supra && cur == end_i && SUPRA_TRAIL_NOUNS.contains(&pw))
+                || (pw == "in" && !prev.has(F::SPACE_BEFORE))
                 || (is_supra && start.is_some() && ((pw == "respect" && scan.is_word_ci(cur, "of")) || (pw == "in" && scan.is_word_ci(cur, "respect")) || (pw == "under" && cur >= floor_tok + 2 && scan.is_cap(cur - 2))))
                 || (ended_q && !SIGNAL_OR_PROSE_LEAD.contains(&pw)) || (cur >= floor_tok + 2 && scan.is_cap(cur - 2) && FR_INST_ADJ.contains(&pw))
         } { cur -= 1; words += 1; } else { break; }

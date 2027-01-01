@@ -63,7 +63,7 @@ fn pinpoints(text: &str, kind: &str, citations: &[&crate::Citation]) -> (Vec<Str
     }
     if law || open {
         let reps: Vec<_> = citations.iter().filter(|c| c.authority == crate::Authority::Case).flat_map(|c| {
-            let core = spaced(&c.span.text);
+            let core = spaced(&c.core().text);
             text.match_indices(core.as_ref()).map(|(s, _)| s..s + core.len()).collect::<Vec<_>>()
         }).collect();
         if let Some(p) = SECTION.captures_iter(text).find(|f| !reps.iter().any(|sp| sp.contains(&f.get(0).unwrap().start()))) {
@@ -102,7 +102,7 @@ fn bare_citation(text: &str, kind: &str, citations: &[&crate::Citation]) -> Stri
         "statute" => matches!(c.authority, crate::Authority::Statute | crate::Authority::Regulation | crate::Authority::Constitution),
         "journal" => c.authority == crate::Authority::Journal && c.fields.volume.is_some(),
         _ => false,
-    }).filter_map(|c| value.find(spaced(&c.span.text).as_ref())).min();
+    }).filter_map(|c| value.find(spaced(&c.core().text).as_ref())).min();
     value[start.unwrap_or(0)..].into()
 }
 
@@ -110,7 +110,7 @@ fn embedded_source(s: &str, citations: &[&crate::Citation]) -> bool {
     EMBEDDED.find_iter(s).any(|sig| s[..sig.start()].chars().count() >= 3 && {
         let tail = &s[sig.end()..text::window_end(s, sig.end(), 320)];
         super::is_reference(tail) || citations.iter().any(|c| c.form == crate::Form::Full
-            && c.authority != crate::Authority::Webpage && tail.contains(spaced(&c.span.text).as_ref()))
+            && c.authority != crate::Authority::Webpage && tail.contains(spaced(&c.core().text).as_ref()))
     })
 }
 

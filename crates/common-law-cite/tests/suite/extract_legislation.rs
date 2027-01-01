@@ -1,6 +1,6 @@
 //! Legislation, constitution, treaty, and parliamentary extraction tests.
 
-use super::downstream_common::{cores, ext as cite, ext_one as one, ext_res, pin, pin_of, pins, style_of};
+use super::downstream_common::{ext as cite, ext_one as one, ext_res, pin, pin_of, pins, style_of};
 use common_law_cite::{extract, Form, NoteRange, Options, PinpointKind};
 use common_law_cite_data as _;
 
@@ -31,20 +31,21 @@ fn legislation_fixture_tables_and_notes() {
     }
     for tail in &fx.tails {
         let text = format!("Section 12 of the Act applies. {tail}");
-        assert_eq!(cores(&cite(&text)), ["Section 12 of the Act"], "{text}");
+        let got: Vec<_> = cite(&text).into_iter().map(|c| c.extent.text).collect();
+        assert_eq!(got, ["Section 12 of the Act"], "{text}");
     }
     for [name, chapter, short] in &fx.cap_cases {
         let c = one(&format!("See {name} ({chapter}) {short}."));
-        assert_eq!((style_of(&c), c.span.text.as_str(), c.full_span.text.as_str(),
-             c.fields.explicit_short_span.as_ref().map(|s| s.text.as_str())),
+        assert_eq!((style_of(&c), c.core().text.as_str(), c.extent.text.as_str(),
+             c.short_def.as_ref().map(|s| s.text.as_str())),
             (Some(name.as_str()), chapter.as_str(), format!("{name} ({chapter}) {short}").as_str(), Some(short.as_str())));
     }
     for [unit, title, def, name] in &fx.def_cases {
         let text = format!("Under {unit} 4 of the {title} {def}. See {unit} 8 of the {name}.");
         let cs = ext_res(&text);
         assert_eq!(cs.len(), 2, "{text}: {cs:#?}");
-        assert_eq!((cs[0].form, cs[0].span.text.as_str(), pin_of(&cs[0]),
-             cs[0].fields.explicit_short_span.as_ref().map(|s| s.text.as_str()), cs[0].explicit_short_name.as_deref()),
+        assert_eq!((cs[0].form, cs[0].core().text.as_str(), pin_of(&cs[0]),
+             cs[0].short_def.as_ref().map(|s| s.text.as_str()), cs[0].explicit_short_name.as_deref()),
             (Form::Full, title.as_str(), Some(format!("{unit} 4").as_str()), Some(def.as_str()), Some(name.as_str())), "{text}");
         assert_eq!((style_of(&cs[1]), pin_of(&cs[1]), cs[1].antecedent),
             (Some(name.as_str()), Some(format!("{unit} 8").as_str()), Some(cs[0].index)), "{text}");

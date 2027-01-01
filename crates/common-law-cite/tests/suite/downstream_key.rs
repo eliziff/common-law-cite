@@ -145,7 +145,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
         let cites = common_law_cite::extract(text, &opts);
         assert!(!cites.is_empty(), "expected citation in {text:?}");
         for c in &cites {
-            assert_eq!(c.key, key_in(c, registry()), "v2 vs key_in mismatch on {:?} in {text:?}", c.span.text);
+            assert_eq!(c.key, key_in(c, registry()), "v2 vs key_in mismatch on {:?} in {text:?}", c.core().text);
         }
         if let Some(exp) = expected_first {
             assert_eq!(cites[0].key.as_deref(), Some(exp), "key mismatch on {text:?}");
@@ -204,7 +204,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     // Borrowed chapter mentions carry `titled_chapter` so `authorities::representative` picks the genuine full citation.
     let doc = "See Income Tax Act, 1985, s. 3. Later: Income Tax Act, R.S.C. 1985, c. 1 (5th Supp.), s. 5.";
     let cs = common_law_cite::extract(doc, &opts);
-    assert!(cs.iter().any(|c| c.reasons.iter().any(|r| r == "titled_chapter")), "expected titled_chapter in {:?}", cs.iter().map(|c| (&c.span.text, &c.reasons)).collect::<Vec<_>>());
+    assert!(cs.iter().any(|c| c.reasons.iter().any(|r| r == "titled_chapter")), "expected titled_chapter in {:?}", cs.iter().map(|c| (&c.core().text, &c.reasons)).collect::<Vec<_>>());
     let full: Vec<_> = cs.iter().filter(|c| c.form == Form::Full).collect();
     let rep = common_law_cite::authorities::representative(&full).expect("representative");
     assert!(!rep.reasons.iter().any(|r| r == "titled_chapter"));
@@ -239,7 +239,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     }
     let cf = common_law_cite::extract("See Court File No. T-1234-20 and 2020-1234(IT)G.", &opts);
     assert_eq!(cf.len(), 2);
-    for c in &cf { assert_eq!((c.format, c.jurisdiction.as_deref()), (Some(Format::Docket), Some("ca")), "{:?}", c.span.text); }
+    for c in &cf { assert_eq!((c.format, c.jurisdiction.as_deref()), (Some(Format::Docket), Some("ca")), "{:?}", c.core().text); }
     // Short-year century (89 D.T.C. 5001), Quicklaw `No`, SOQUIJ/MANU/ECLI, French treaties, AIR, Official Gazette, ZA court.text.
     let dtc = common_law_cite::extract("See 89 D.T.C. 5001.", &opts);
     assert_eq!((dtc[0].fields.year.as_deref(), dtc[0].fields.volume.as_deref(), dtc[0].key.as_deref(), k(&dtc[0]).as_deref()),
@@ -272,10 +272,10 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let only_case = common_law_cite::extract(mixed, &common_law_cite::Options { authorities: Some(vec![Authority::Case]), ..opts.clone() });
     assert!(only_case.iter().all(|c| c.authority == Authority::Case) && only_case.len() == 3);
     let only_ca = common_law_cite::extract(mixed, &common_law_cite::Options { jurisdictions: Some(vec!["ca".into()]), ..opts.clone() });
-    assert!(only_ca.iter().any(|c| c.span.text == "2016 SCC 27") && !only_ca.iter().any(|c| c.span.text.contains("UKSC") || c.span.text.contains("HCA")));
+    assert!(only_ca.iter().any(|c| c.core().text == "2016 SCC 27") && !only_ca.iter().any(|c| c.core().text.contains("UKSC") || c.core().text.contains("HCA")));
     let only_us = common_law_cite::extract("347 U.S. 483; 42 U.S.C. § 1983; 2020 CanLII 12345 (SCC); [2020] CanLII 9999; Republic Act No. 9165.", &common_law_cite::Options { jurisdictions: Some(vec!["us".into()]), ..opts.clone() });
-    assert!(only_us.iter().any(|c| c.span.text.contains("347 U.S. 483")) && only_us.iter().any(|c| c.span.text.contains("42 U.S.C.")));
-    assert!(!only_us.iter().any(|c| c.span.text.contains("CanLII") || c.span.text.contains("Republic Act")));
+    assert!(only_us.iter().any(|c| c.core().text.contains("347 U.S. 483")) && only_us.iter().any(|c| c.core().text.contains("42 U.S.C.")));
+    assert!(!only_us.iter().any(|c| c.core().text.contains("CanLII") || c.core().text.contains("Republic Act")));
     // Numberless neutral (`unreported_grammar` -> Format::Docket, no empty number) & ALL-CAPS/ASCII French `PRÉCITÉ`/`precite`.
     let unrep = common_law_cite::extract("Smith v Jones, 2020 ONSC (unreported).", &opts);
     assert_eq!((unrep[0].format, unrep[0].fields.number.as_deref(), unrep[0].court.as_ref().map(|c| c.id.as_str())), (Some(Format::Docket), None, Some("onsc")));
@@ -285,7 +285,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
         assert_eq!(sup.antecedent, Some(fr[0].index), "{doc}");
     }
     let safest = common_law_cite::extract(mixed, &common_law_cite::Options { detection_tier: common_law_cite::Tier::Safest, ..opts.clone() });
-    assert!(safest.iter().any(|c| c.span.text == "2016 SCC 27") && safest.iter().any(|c| c.form == Form::Ibid));
+    assert!(safest.iter().any(|c| c.core().text == "2016 SCC 27") && safest.iter().any(|c| c.form == Form::Ibid));
     // OIC / O.C., SOR/98-106 (NT), CRC c 870 / C.R.C., c. 368.1, law publisher parens, 3-link history short-form transfer, Options parity.
     for (src, exp_key, exp_url) in [
         ("See Order in Council 2020-123.", "4:regulation:-:oic:2020:123", None),
@@ -306,7 +306,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let hist = common_law_cite::extract("Smith v Jones, 2015 ONCA 1, aff'd 2016 SCC 2, aff'd 2017 SCC 3 [Smith]. See Smith at para 5.", &common_law_cite::Options { resolve: true, ..opts.clone() });
     assert_eq!(hist[0].explicit_short_name.as_deref(), Some("Smith"));
     assert_eq!((hist[1].explicit_short_name.as_deref(), hist[2].explicit_short_name.as_deref()), (None, None));
-    assert_eq!(hist[2].full_span.text, "2017 SCC 3");
+    assert_eq!(hist[2].extent.text, "2017 SCC 3");
     assert_eq!(hist[3].antecedent, Some(hist[0].index));
     let no_par = common_law_cite::extract("R v Oakes, [1986] 1 SCR 103, 26 DLR (4th) 200.", &common_law_cite::Options { parallel: false, ..opts.clone() });
     assert!(no_par.len() == 2 && no_par.iter().all(|c| c.parallel_group.is_none()));
@@ -337,8 +337,8 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let toa = "Table of Authorities\nR v Jordan, 2016 SCC 27\n\nI. FACTS\nIn this appeal, the court applied R v Oakes, [1986] 1 SCR 103.";
     let toa_skip = common_law_cite::extract(toa, &common_law_cite::Options { skip_authority_lists: true, ..opts.clone() });
     let toa_keep = common_law_cite::extract(toa, &common_law_cite::Options { skip_authority_lists: false, ..opts.clone() });
-    assert!(toa_skip.len() == 1 && toa_skip[0].span.text.contains("SCR"));
-    assert!(toa_keep.len() == 2 && toa_keep[0].span.text.contains("SCC"));
+    assert!(toa_skip.len() == 1 && toa_skip[0].core().text.contains("SCR"));
+    assert!(toa_keep.len() == 2 && toa_keep[0].core().text.contains("SCC"));
     let notes_txt = "1 R v Jordan, 2016 SCC 27.\n2 Smith v Jones, 2018 ONCA 1.\n3 Supra note 1.";
     let no_notes = common_law_cite::extract(notes_txt, &common_law_cite::Options { resolve: true, notes: Some(vec![]), ..opts.clone() });
     let with_notes = common_law_cite::extract(notes_txt, &common_law_cite::Options { resolve: true, ..opts.clone() });
@@ -351,13 +351,13 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let fr_unrep = common_law_cite::extract("Dupont c. Tremblay, unreported, QCCA, 1er févr. 2020.", &opts);
     assert_eq!(fr_unrep.len(), 1);
     assert_eq!(fr_unrep[0].fields.year_number, Some(2020));
-    let obs = common_law_cite::extract("Smith v. Jones, 100 BCLR 3.", &opts);
+    let obs = common_law_cite::extract("Smith v. Jones, 10 BCLR 257.", &opts);
     assert_eq!(obs[0].jurisdiction.as_deref(), Some("ca-bc"));
-    assert_eq!(obs[0].court.as_ref().map(|c| c.id.as_str()), Some("bcsc"));
-    assert_eq!(obs[0].key.as_deref(), Some("4:reporter:bclr:bclr:100:3"));
-    assert_eq!(obs[0].alias.as_ref().map(|a| a.key.as_str()), Some("4:neutral:2002:bcsc:624"));
-    let obs_ak = common_law_cite::extract("Smith v. Jones, 100 BCLR 3.", &common_law_cite::Options { alias_keys: true, ..opts.clone() });
-    assert_eq!(obs_ak[0].key.as_deref(), Some("4:neutral:2002:bcsc:624"));
+    assert_eq!(obs[0].court.as_ref().map(|c| c.id.as_str()), Some("scc"));
+    assert_eq!(obs[0].key.as_deref(), Some("4:reporter:bclr:bclr:10:257"));
+    assert_eq!(obs[0].alias.as_ref().map(|a| a.key.as_str()), Some("4:reporter:scr:scr:1979:2:435"));
+    let obs_ak = common_law_cite::extract("Smith v. Jones, 10 BCLR 257.", &common_law_cite::Options { alias_keys: true, ..opts.clone() });
+    assert_eq!(obs_ak[0].key.as_deref(), Some("4:reporter:scr:scr:1979:2:435"));
     // Single-reporter Canadian observed_alias court inference, series-ordinal journals, and `year_runs` pre-start decision year parity.
     let dlr_obs = common_law_cite::extract("Smith v. Jones, 100 DLR (4th) 167.", &opts);
     assert_eq!(dlr_obs[0].jurisdiction.as_deref(), Some("ca"));
@@ -394,7 +394,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let dict_auth = common_law_cite::authorities::authorities(&common_law_cite::authorities::AuthoritiesRequest { citations: dict, authorities: vec![vec![0]] });
     assert_eq!(dict_auth[0].name.as_deref(), Some("Black's Law Dictionary"));
     let safest_full = common_law_cite::extract("42 U.S.C. \u{00a7} 1983; SOR/2002-227; 100 Harv. L. Rev. 1234 (1987); John Doe, Law (Toronto: Press, 2020).", &common_law_cite::Options { detection_tier: common_law_cite::Tier::Safest, ..opts.clone() });
-    assert_eq!(safest_full.len(), 3, "safest should keep code, reg, journal and drop book: {:?}", safest_full.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+    assert_eq!(safest_full.len(), 3, "safest should keep code, reg, journal and drop book: {:?}", safest_full.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     // Competing neutral vs year-volume reporter (`[1995] FC 10`, `[1995] CF 10`, `2020 FC 10`), parent-jurisdiction priority (`["ca-on"]` -> `"ca"`), and multi-reporter `holds_year` preference.
     let fc_rep = common_law_cite::extract("Smith v. Jones, [1995] FC 10.", &opts);
     assert_eq!((fc_rep[0].format, fc_rep[0].fields.reporter_id.as_deref(), fc_rep[0].key.as_deref()),
@@ -417,16 +417,16 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let res_opts = common_law_cite::Options { resolve: true, ..opts.clone() };
     let ref_doc = "1 R v Jordan, 2016 SCC 27.\n2 Jordan, cited above at para 5.\n3 Jordan, above-cited at para 6.\n4 Jordan [supra] at para 7.";
     let refs = common_law_cite::extract(ref_doc, &res_opts);
-    assert_eq!(refs.len(), 4, "{:?}", refs.iter().map(|c| &c.span.text).collect::<Vec<_>>());
-    assert_eq!((refs[1].form, refs[1].span.text.as_str(), refs[1].antecedent), (common_law_cite::Form::Supra, "cited above", Some(0)));
-    assert_eq!((refs[2].form, refs[2].span.text.as_str(), refs[2].antecedent), (common_law_cite::Form::Supra, "above-cited", Some(0)));
-    assert_eq!((refs[3].form, refs[3].span.text.as_str(), refs[3].antecedent), (common_law_cite::Form::Supra, "[supra]", Some(0)));
+    assert_eq!(refs.len(), 4, "{:?}", refs.iter().map(|c| &c.core().text).collect::<Vec<_>>());
+    assert_eq!((refs[1].form, refs[1].core().text.as_str(), refs[1].antecedent), (common_law_cite::Form::Supra, "cited above", Some(0)));
+    assert_eq!((refs[2].form, refs[2].core().text.as_str(), refs[2].antecedent), (common_law_cite::Form::Supra, "above-cited", Some(0)));
+    assert_eq!((refs[3].form, refs[3].core().text.as_str(), refs[3].antecedent), (common_law_cite::Form::Supra, "[supra]", Some(0)));
     let fr_ci = common_law_cite::extract("1 Dupont c. Tremblay, 2020 QCCA 10.\n2 Dupont, note 1 ci-dessus, au para 4.", &res_opts);
     assert_eq!(fr_ci.len(), 2);
     assert_eq!((fr_ci[1].form, fr_ci[1].fields.note, fr_ci[1].language.as_deref(), fr_ci[1].antecedent), (common_law_cite::Form::Supra, Some(1), Some("fr"), Some(0)));
     let et_al = common_law_cite::extract("1 John Smith, Mary Jones & Bob Lee, \"Legal Systems\" (2018) 10 Alta L Rev 1.\n2 Smith et al., note 1 at 5.\n3 Smith et al., supra note 1 at 6.\n4 Smith, supra footnote 1 at 7.\n5 Smith (Footnote 1 above) at 8.\n6 Smith et al., Note 1 at 9.", &res_opts);
-    assert_eq!(et_al.len(), 6, "{:?}", et_al.iter().map(|c| &c.span.text).collect::<Vec<_>>());
-    assert_eq!((et_al[1].form, et_al[1].span.text.as_str(), et_al[1].fields.note, et_al[1].antecedent), (common_law_cite::Form::Supra, "et al., note 1", Some(1), Some(0)));
+    assert_eq!(et_al.len(), 6, "{:?}", et_al.iter().map(|c| &c.core().text).collect::<Vec<_>>());
+    assert_eq!((et_al[1].form, et_al[1].core().text.as_str(), et_al[1].fields.note, et_al[1].antecedent), (common_law_cite::Form::Supra, "et al., note 1", Some(1), Some(0)));
     assert_eq!((et_al[2].form, et_al[2].fields.note, et_al[2].antecedent), (common_law_cite::Form::Supra, Some(1), Some(0)));
     assert_eq!((et_al[3].form, et_al[3].fields.note, et_al[3].antecedent), (common_law_cite::Form::Supra, Some(1), Some(0)));
     assert_eq!((et_al[4].form, et_al[4].fields.note, et_al[4].antecedent), (common_law_cite::Form::Supra, Some(1), Some(0)));
@@ -443,7 +443,7 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     let remark = common_law_cite::extract("R v Jordan, 2016 SCC 27 (Mr. Moss did not argue).", &opts);
     assert!(remark[0].parentheticals.is_empty(), "author remark paren must not attach: {:?}", remark[0].parentheticals);
     let contrast_ref = common_law_cite::extract("Under the Companies Act 2006, c. 46 (\"Companies Act\"), s. 172, directors owe duties. This differs from s. 1 of the Companies Act, or the Companies Act 2006.", &res_opts);
-    let undated_ref = contrast_ref.iter().find(|c| c.form == common_law_cite::Form::Reference && c.span.text.contains("Companies Act")).expect("undated ref");
+    let undated_ref = contrast_ref.iter().find(|c| c.form == common_law_cite::Form::Reference && c.core().text.contains("Companies Act")).expect("undated ref");
     assert_eq!(undated_ref.antecedent, None, "contrasts_with_dated_version must abstain on reference");
     let contrast_full = common_law_cite::api::extract(&common_law_cite::api::ExtractRequest { text: "Under the Criminal Code 1985, s. 1, offences apply. This differs from the Criminal Code, or the Criminal Code 1985.".into(), options: res_opts.clone(), ..Default::default() }).unwrap();
     assert_eq!(contrast_full.authorities.len(), 2, "contrasts_with_dated_version must keep undated full cite in separate cluster: {:?}", contrast_full.authorities);
@@ -467,11 +467,11 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     }
     let reg_cases = common_law_cite::extract("Brummer v Minister (CCT 25/09) [2009] ZACC 21; Ezelin v. France, App. No. 11800/85, para. 35; Case C-11/80 Piraiki v Commission EU:C:1985:18; Hop Woo v Intergroup H.C.A. No. 4760/81; ICC Case No 8445; Reg. 135/70.", &opts);
     for want in ["CCT 25/09", "[2009] ZACC 21", "App. No. 11800/85", "EU:C:1985:18", "H.C.A. No. 4760/81", "ICC Case No 8445", "Reg. 135/70"] {
-        assert!(reg_cases.iter().any(|c| c.span.text == want), "missing {want:?} in {:?}", reg_cases.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+        assert!(reg_cases.iter().any(|c| c.core().text == want), "missing {want:?} in {:?}", reg_cases.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     }
     let bp = common_law_cite::extract("Under the Privacy Act 1988, s. 1, rules apply. Subsection 11(1) relates to the Supreme Court. Sub-Sections (2), (3) and (4) of Section 26 of the Privacy Act govern.", &res_opts);
-    assert!(bp.iter().any(|c| c.span.text == "Subsection 11(1)"), "bare provision dropped: {:?}", bp.iter().map(|c| &c.span.text).collect::<Vec<_>>());
-    assert!(bp.iter().any(|c| c.fields.pin_cite.as_ref().is_some_and(|p| p.text == "Sub-Sections (2), (3) and (4) of Section 26")), "pin truncated: {:?}", bp.iter().map(|c| c.fields.pin_cite.as_ref().map(|p| &p.text)).collect::<Vec<_>>());
+    assert!(bp.iter().any(|c| c.core().text == "Subsection 11(1)"), "bare provision dropped: {:?}", bp.iter().map(|c| &c.core().text).collect::<Vec<_>>());
+    assert!(bp.iter().any(|c| c.pin.as_ref().is_some_and(|p| p.text == "Sub-Sections (2), (3) and (4) of Section 26")), "pin truncated: {:?}", bp.iter().map(|c| c.pin.as_ref().map(|p| &p.text)).collect::<Vec<_>>());
     assert_eq!(common_law_cite::key::key_for_text("26 C.F.R. § 1.401(a)-1(b)(2)").as_deref(), Ok("4:code:cfr:26:1.401-a-1"));
     assert_eq!(common_law_cite::key::key_for_text("42 U.S.C. § 1983(a)").as_deref(), Ok("4:code:usc:42:1983"));
     // 2-letter acronym in `content_words_subset` must not panic.
@@ -479,31 +479,52 @@ fn v2_extract_keys_match_key_in_v1_parity() {
     // Held-out general fixes: ECLI parallel split, Cap. title-conflict non-merge, multi-order docket separation,
     // front-matter `Cases Cited:` cutoff, early FCA neutral, SCOTUS dockets, CHRR slash pages, multi-word Series reporter, and FP guards.
     let ecli_par = common_law_cite::extract("Case C-529/16, EU:C:2017:984, para. 12.", &res_opts);
-    assert!(ecli_par.iter().any(|c| c.span.text == "Case C-529/16") && ecli_par.iter().any(|c| c.span.text == "EU:C:2017:984"), "{:?}", ecli_par.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+    assert!(ecli_par.iter().any(|c| c.core().text == "Case C-529/16") && ecli_par.iter().any(|c| c.core().text == "EU:C:2017:984"), "{:?}", ecli_par.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     let cap_sep = common_law_cite::api::extract(&common_law_cite::api::ExtractRequest {
         text: "Under the Traffic Ordinance, Cap. 168, rules applied. Later, the Road Traffic Act [Cap 168 R.E. 2023] replaced it. Section 13 of the Road Traffic Act governs.\n\n1 Cap 168 R.E. 2023.".into(),
         options: res_opts.clone(), ..Default::default()
     }).unwrap();
-    let s13 = cap_sep.citations.iter().find(|c| c.span.text.contains("Road Traffic Act") && c.form == Form::Reference).expect("Road Traffic Act ref");
+    let s13 = cap_sep.citations.iter().find(|c| c.core().text.contains("Road Traffic Act") && c.form == Form::Reference).expect("Road Traffic Act ref");
     let s13_tgt = &cap_sep.citations[s13.antecedent.expect("s13 antecedent")];
-    assert!(s13_tgt.style.as_ref().is_some_and(|s| s.text.contains("Road Traffic Act")), "merged Traffic Ordinance with Road Traffic Act: {s13_tgt:?}");
+    assert!(s13_tgt.name.as_ref().is_some_and(|s| s.text.contains("Road Traffic Act")), "merged Traffic Ordinance with Road Traffic Act: {s13_tgt:?}");
     let pil = common_law_cite::api::extract(&common_law_cite::api::ExtractRequest {
         text: "1 Research Foundation v. Union of India, Writ Petition no.657 of 1995, available at https://example.org/case.\n2 Research Foundation v. Union of India, Writ Petition no.657 of 1995, Judgement of 11 September 2007.\n3 Id.\n4 Research Foundation v. Union of India, Writ Petition No.657 of 1995, Order dated 12 April 2003.\n5 Id.".into(),
         options: res_opts.clone(), ..Default::default()
     }).unwrap();
-    let ids: Vec<usize> = pil.citations.iter().filter(|c| c.span.text == "Id.").map(|c| c.antecedent.expect("Id antecedent")).collect();
+    let ids: Vec<usize> = pil.citations.iter().filter(|c| c.core().text == "Id.").map(|c| c.antecedent.expect("Id antecedent")).collect();
     assert_eq!(ids.len(), 2);
     assert_ne!(ids[0], ids[1], "multi-order PIL dockets must stay in separate clusters: {ids:?}");
     let nsw_hdr = "Citation: [2022] NSWCA 100\nCatchwords: Practice\nCases Cited: Mohareb v State [2021] NSWCA 278\n1 In Mohareb v State [2021] NSWCA 278 the court held.";
     let nsw_c = common_law_cite::extract(nsw_hdr, &opts);
-    assert!(nsw_c.iter().any(|c| c.span.text == "[2021] NSWCA 278"), "Cases Cited poisoned body cite: {:?}", nsw_c.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+    assert!(nsw_c.iter().any(|c| c.core().text == "[2021] NSWCA 278"), "Cases Cited poisoned body cite: {:?}", nsw_c.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     let extra_cases = common_law_cite::extract("Fasold v Roberts [1997] 439 FCA; No. 24-1287 (U.S. argued Nov. 5, 2025); Trump v. Slaughter, No. 25-332; Blanche v. Perlmutter, No. 25A478; Basi v. CN (1988) 9 C.H.R.R. D/5029; Mariette v. Republic [1966] 4 ALR Malawi Series 119.", &opts);
     for want in ["[1997] 439 FCA", "No. 24-1287 (U.S. argued Nov. 5, 2025)", "No. 25-332", "No. 25A478", "(1988) 9 C.H.R.R. D/5029", "[1966] 4 ALR Malawi Series 119"] {
-        assert!(extra_cases.iter().any(|c| c.span.text == want), "missing {want:?} in {:?}", extra_cases.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+        assert!(extra_cases.iter().any(|c| c.core().text == want), "missing {want:?} in {:?}", extra_cases.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     }
     let fp_clean = common_law_cite::extract("Our Constitution guarantees rights. Declaration of Competing Interest: none. Book (Dublin: Clarus Press, 2009), chap. 27. Salary cap119. AIR 1965 Punjab 433 (V 52 C 136). Author Name      IUIUJCL Vol 6, Issue 1, 2019.", &opts);
     for bad in ["Our Constitution", "Declaration of Competing Interest", "chap. 27", "cap119", "52 C 136"] {
-        assert!(!fp_clean.iter().any(|c| c.span.text.contains(bad)), "unexpected FP {bad:?} in {:?}", fp_clean.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+        assert!(!fp_clean.iter().any(|c| c.core().text.contains(bad)), "unexpected FP {bad:?} in {:?}", fp_clean.iter().map(|c| &c.core().text).collect::<Vec<_>>());
     }
-    assert!(!fp_clean.iter().any(|c| c.span.text.contains("Author Name")), "4-space header FP: {:?}", fp_clean.iter().map(|c| &c.span.text).collect::<Vec<_>>());
+    assert!(!fp_clean.iter().any(|c| c.core().text.contains("Author Name")), "4-space header FP: {:?}", fp_clean.iter().map(|c| &c.core().text).collect::<Vec<_>>());
+    // Tribunal docket suffixes, status codes, and independent-numbering division splits (`ONLAT`, `OHSTC`/`TSSTC`, `ONLSTA`/`ONLSTH`, `FPSLREB`/`PSLREB`).
+    for (src, want) in [
+        ("2026 ONLAT 25-014304/AABS", "4:neutral:2026:onlat:25-014304-aabs"),
+        ("2026 ONLAT 25-014275/AABS-R", "4:neutral:2026:onlat:25-014275-aabs-r"),
+        ("2026 ONLAT 25-014275/AABS-PI", "4:neutral:2026:onlat:25-014275-aabs-pi"),
+        ("2026 ONLAT 17975/MVDA-R", "4:neutral:2026:onlat:17975-mvda-r"),
+        ("1994 OHSTC 7", "4:neutral:1994:ohstc:7"),
+        ("1994 OHSTC 7(R)", "4:neutral:1994:ohstc:7-r"),
+        ("1997 OHSTC 14(FC)", "4:neutral:1997:ohstc:14-fc"),
+        ("2010 OHSTC 2(S)(R)", "4:neutral:2010:ohstc:2-s-r"),
+        ("2005 OHSTC 5 LETTER", "4:neutral:2005:ohstc:5-letter"),
+        ("2005 TSSTC 5 LETTRE", "4:neutral:2005:ohstc:5-letter"),
+        ("2017 ONLSTH 15", "4:neutral:2017:onlst:15"),
+        ("2017 ONLSTA 15", "4:neutral:2017:onlsta:15"),
+        ("2017 PSLREB 1", "4:neutral:2017:pslreb:1"),
+        ("2017 CRTEFP 1", "4:neutral:2017:pslreb:1"),
+        ("2017 FPSLREB 1", "4:neutral:2017:fpslreb:1"),
+        ("2017 CRTESPF 1", "4:neutral:2017:fpslreb:1"),
+    ] {
+        assert_eq!(common_law_cite::key::key_for_text(src).as_deref(), Ok(want), "key mismatch for {src}");
+    }
 }

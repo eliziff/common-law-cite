@@ -14,7 +14,7 @@ fn dynamic_case_name_reference_scaling() {
             text.push_str(&format!("R v Kingston{first}{last}, 2020 SCC {}. ", i + 1));
         }
         text.push_str("Jordan at para 12. R v Jordan, 2016 SCC 27. Jordan at para 15.");
-        let refs: Vec<_> = cite(&text).into_iter().filter(|c| c.form == Form::Reference).map(|c| c.full_span.text).collect();
+        let refs: Vec<_> = cite(&text).into_iter().filter(|c| c.form == Form::Reference).map(|c| c.extent.text).collect();
         assert_eq!(refs, ["Jordan at para 12", "Jordan at para 15"]);
     }
 }
@@ -63,7 +63,7 @@ fn note_at_ibids_and_caption_suppression() {
         assert_eq!((ibid.form, ibid.antecedent, ibid.pinpoints[0].span.text.as_str()),
             (Form::Ibid, Some(gard.index), &exp[3..]), "{exp}");
     }
-    assert!(!note_cites.iter().any(|c| c.span.text.contains("At trial")), "At trial must not be matched as ibid");
+    assert!(!note_cites.iter().any(|c| c.core().text.contains("At trial")), "At trial must not be matched as ibid");
 
     let caption = "R v Jordan, 2016 SCC 27.";
     for reference in ["Ibid.", "Jordan, supra."] {
@@ -72,7 +72,7 @@ fn note_at_ibids_and_caption_suppression() {
             resolve: true, units: Some(vec![UnitRange { start: 0, end: caption.len(), kind: UnitKind::Caption }]),
             ..Options::default()
         });
-        assert!(cs.len() == 1 && cs[0].span.start >= caption.len() && cs[0].antecedent.is_none());
+        assert!(cs.len() == 1 && cs[0].core().start >= caption.len() && cs[0].antecedent.is_none());
         let refs = extract(&text, &Options { resolve: true, forms: Some(vec![cs[0].form]), ..Options::default() });
         assert!(refs.len() == 1 && refs[0].antecedent == Some(0));
     }
@@ -83,7 +83,7 @@ fn note_at_ibids_and_caption_suppression() {
         October 7, 2016 (Shoolestani v. Ichikawa, 2016 BCSC 1892,\nVancouver Registry S151691).\n\
         Supplementary Reasons to Paterson v. Burgess, 2017 BCCA 298.\nOral Reasons for Judgment\n[1] The appeal is dismissed.";
     let hdr_cites = extract(appeal_hdr, &Options::default());
-    let spans: Vec<&str> = hdr_cites.iter().map(|c| c.span.text.as_str()).collect();
+    let spans: Vec<&str> = hdr_cites.iter().map(|c| c.core().text.as_str()).collect();
     assert!(!spans.contains(&"2018 BCCA 155"), "own header neutral should be suppressed: {spans:?}");
     assert!(spans.contains(&"2016 BCSC 1892"), "wrapped On appeal from citation must be preserved: {spans:?}");
     assert!(spans.contains(&"2017 BCCA 298"), "prior supplementary reasons citation must be preserved: {spans:?}");

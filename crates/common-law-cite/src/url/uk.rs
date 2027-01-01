@@ -21,9 +21,9 @@ fn uk_url(kind: &str, yr: &str, num: &str, min: u32) -> Option<String> { year_nu
 /// legislation.gov.uk URL for UK/devolved Acts and statutory instruments/rules.
 pub fn legislation_gov_uk(citation: &Citation) -> Option<String> {
     if citation.form != Form::Full || !matches!(citation.authority, Authority::Statute | Authority::Constitution | Authority::Regulation) { return None; }
-    let span = in_parens(citation.span.text.trim()).unwrap_or_else(|| citation.span.text.trim());
+    let span = in_parens(citation.core().text.trim()).unwrap_or_else(|| citation.core().text.trim());
     let ni_paren = citation.parentheticals.iter().any(|p| is_ni_tag(p.content.trim()));
-    let ni = ni_paren || citation.style.as_ref().is_some_and(|s| s.text.contains("(Northern Ireland)"));
+    let ni = ni_paren || citation.name.as_ref().is_some_and(|s| s.text.contains("(Northern Ireland)"));
     if let Some((y, n, "")) = ws_after(span, b"ssi").and_then(split_yr_num) { return uk_url("ssi", y, n, 1948); }
     if let Some((y, n, tail)) = ws_after(span, b"si").and_then(split_yr_num) {
         if in_parens(tail).is_some_and(|i| is_ni_tag(i) && i.bytes().any(|b| b.is_ascii_digit())) { return uk_url("nisi", y, n, 1972); }

@@ -417,7 +417,7 @@ impl<'a> DocScan<'a> {
         st.flush_open(bytes.len());
 
         let pair_mask = build_enclosure_pairs_into(
-            &st.v.tokens, &st.encl_tokens, &mut st.v.pair,
+            bytes, &st.v.tokens, &st.encl_tokens, &mut st.v.pair,
             &mut bufs.paren_stack, &mut bufs.bracket_stack, &mut bufs.quote_stack,
         );
         bufs.encl_tokens = st.encl_tokens;
@@ -507,7 +507,7 @@ const ASCII_PUNCT_LUT: [TokKind; 256] = {
 }
 
 fn build_enclosure_pairs_into(
-    tokens: &[Token], encl_tokens: &[u32], pair: &mut Vec<(u32, u32)>,
+    bytes: &[u8], tokens: &[Token], encl_tokens: &[u32], pair: &mut Vec<(u32, u32)>,
     parens: &mut Vec<u32>, brackets: &mut Vec<u32>, curly_quotes: &mut Vec<u32>,
 ) -> usize {
     pair.clear(); parens.clear(); brackets.clear(); curly_quotes.clear();
@@ -534,7 +534,7 @@ fn build_enclosure_pairs_into(
             TokKind::RBracket => if let Some(open) = brackets.pop() { put(open, idx); },
             TokKind::QuoteOpen => curly_quotes.push(idx),
             TokKind::QuoteClose => if let Some(open) = curly_quotes.pop() { put(open, idx); },
-            TokKind::QuoteStraight if tok.len == 1 => if let Some(open) = straight_dq.take() { put(open, idx); } else { straight_dq = Some(idx); },
+            TokKind::QuoteStraight if tok.len == 1 && bytes.get(tok.start as usize) == Some(&b'"') => if let Some(open) = straight_dq.take() { put(open, idx); } else { straight_dq = Some(idx); },
             _ => {}
         }
     }

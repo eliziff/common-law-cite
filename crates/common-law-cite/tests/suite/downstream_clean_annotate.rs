@@ -84,7 +84,7 @@ fn annotate_plain_and_html_sources() {
         "<p><a>R v Jordan,</a></p><a></a><p><a>2016 SCC 27</a></p>");
     let text = "R v Jordan, 2016 SCC 27";
     let mut cit = super::downstream_common::cite(0, Form::Full, Authority::Case, &text[12..23], 12).build();
-    cit.full_span = Span { start: 0, end: 23, text: text.into() };
+    cit.extent = Span { start: 0, end: 23, text: text.into() };
     let cs = [cit];
     let core = citation_annotations(&cs, Extent::Core, |_| Some(("<a>".into(), "</a>".into())));
     let full = citation_annotations(&cs, Extent::Full, |_| Some(("<a>".into(), "</a>".into())));

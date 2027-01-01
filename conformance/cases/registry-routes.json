@@ -149,7 +149,9 @@
       "method": "url",
       "request": {
         "text": "2000 No 24; LI 2016/225; SR 2004/427",
-        "jurisdictionPriority": ["nz"]
+        "jurisdictionPriority": [
+          "nz"
+        ]
       },
       "status": "pass",
       "expect": {
@@ -171,7 +173,9 @@
       "method": "url",
       "request": {
         "text": "86 Stat. 3; 86 Fed. Reg. 7619",
-        "jurisdictionPriority": ["us"]
+        "jurisdictionPriority": [
+          "us"
+        ]
       },
       "status": "pass",
       "expect": {
@@ -211,7 +215,9 @@
       "method": "url",
       "request": {
         "text": "S.I. 1998/1504 (N.I. 9); Justice Act (Northern Ireland) 2011 (c. 24)",
-        "jurisdictionPriority": ["uk"]
+        "jurisdictionPriority": [
+          "uk"
+        ]
       },
       "status": "pass",
       "expect": {

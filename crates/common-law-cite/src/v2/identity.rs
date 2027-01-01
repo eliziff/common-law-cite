@@ -44,31 +44,34 @@ pub(crate) fn extract_party_slices(style: &str) -> Option<(&str, &str)> {
     if crate::text::starts_ascii_ci(trimmed, &["re ", "reference re", "renvoi", "in re ", "in the matter of", "ex parte", "ex p "])
         || crate::text::ends_ascii_ci(trimmed, &["(re)", "(renvoi)"]) { return None; }
     let bytes = style.as_bytes();
-    let mut found: Option<(usize, usize)> = None;
+    let mut found: Option<(usize, usize, bool)> = None; // (v_start, v_end, is_primary_v)
     for i in 1..bytes.len() {
         let (b, prev_ws) = (bytes[i], bytes[i - 1].is_ascii_whitespace());
         let dash_before = (dash_len_at(bytes, i - 1) == 1).then_some(i - 1)
             .or_else(|| (i >= 3 && dash_len_at(bytes, i - 3) == 3).then(|| i - 3));
         if matches!(b, b'v' | b'V' | b'c' | b'C') && (prev_ws || dash_before.is_some()) {
+            let is_primary = matches!(b, b'v' | b'V');
+            let is_upper_initial = matches!(b, b'V' | b'C') && bytes.get(i + 1) == Some(&b'.');
             let mut end = i + 1;
-            if matches!(b, b'v' | b'V') {
+            if is_primary {
                 if bytes.get(i..i + 6).is_some_and(|w| w.eq_ignore_ascii_case(b"versus")) { end = i + 6; }
                 else if bytes.get(i..i + 3).is_some_and(|w| w.eq_ignore_ascii_case(b"vrs")) { end = i + 3; }
                 else if bytes.get(end).is_some_and(|&x| matches!(x, b's' | b'S')) { end += 1; }
             }
             if bytes.get(end) == Some(&b'.') { end += 1; }
+            if found.is_some_and(|(_, _, prev_p)| prev_p && (!is_primary || is_upper_initial)) { continue; }
             if let Some(d_start) = dash_before {
                 let dlen = dash_len_at(bytes, end);
                 if dlen > 0 && d_start > 0 && bytes[d_start - 1].is_ascii_whitespace() && has_party_after(style, bytes, end + dlen) {
-                    found = Some((d_start, end + dlen));
+                    found = Some((d_start, end + dlen, is_primary));
                 }
-            } else if has_party_after(style, bytes, end) { found = Some((i, end)); }
+            } else if has_party_after(style, bytes, end) { found = Some((i, end, is_primary)); }
         } else if prev_ws && bytes.get(i..i + 3).is_some_and(|w| w.eq_ignore_ascii_case(b"lwn")) {
             let end = i + 3 + usize::from(bytes.get(i + 3) == Some(&b'.'));
-            if has_party_after(style, bytes, end) { found = Some((i, end)); }
+            if has_party_after(style, bytes, end) { found = Some((i, end, true)); }
         }
     }
-    let (v_start, v_end) = found?;
+    let (v_start, v_end, _) = found?;
     fn trim_p(s: &str) -> &str { s.trim_matches(|c: char| crate::text::javascript_whitespace(c) || c == ',') }
     let plaintiff = trim_p(&style[..v_start]);
     let mut def = trim_p(&style[v_end..]);
@@ -112,21 +115,27 @@ pub(crate) fn explicit_title_jur(title: &str) -> Option<&'static str> {
     const EQ: &[(&str, &str)] = &[
         ("alberta", "ca-ab"), ("american", "us"), ("botswana", "bw"), ("british", "uk"),
         ("canada", "ca"), ("canadian", "ca"), ("chinese", "cn"), ("dutch", "nl"),
-        ("english", "uk"), ("french", "fr"), ("german", "de"), ("indian", "in"),
+        ("english", "uk"), ("french", "fr"), ("german", "de"), ("india", "in"),
         ("irish", "ie"), ("ireland", "ie"), ("italian", "it"), ("ontario", "ca-on"),
         ("quebec", "ca-qc"), ("qu\u{00e9}bec", "ca-qc"), ("scottish", "uk-sc"), ("spanish", "es"),
         ("uk", "uk"), ("u.k.", "uk"), ("u.k", "uk"), ("us", "us"), ("usa", "us"),
         ("u.s.", "us"), ("u.s.a.", "us"),
     ];
     const BI: &[(&str, &str, &str)] = &[
-        ("of", "india", "in"), ("hong", "kong", "hk"), ("united", "kingdom", "uk"),
-        ("sri", "lanka", "lk"), ("united", "states", "us"), ("new", "zealand", "nz"),
-        ("south", "africa", "za"), ("south", "african", "za"),
+        ("hong", "kong", "hk"), ("indian", "constitution", "in"), ("indian", "penal", "in"),
+        ("united", "kingdom", "uk"), ("sri", "lanka", "lk"), ("united", "states", "us"),
+        ("new", "zealand", "nz"), ("south", "africa", "za"), ("south", "african", "za"),
     ];
     let mut prev = "";
     for w in title.split(|ch: char| !ch.is_alphabetic() && ch != '.').filter(|w| !w.is_empty()) {
         if let Some(&(_, c)) = PFX.iter().find(|&&(p, _)| w.len() >= p.len() && w.as_bytes()[..p.len()].eq_ignore_ascii_case(p.as_bytes())) { return Some(c); }
-        if let Some(&(_, c)) = EQ.iter().find(|&&(m, _)| w.eq_ignore_ascii_case(m)) { return Some(c); }
+        if let Some(&(_, c)) = EQ.iter().find(|&&(m, _)| w.eq_ignore_ascii_case(m)) {
+            if c == "us" && w.eq_ignore_ascii_case("american")
+                && (crate::text::matches_ascii_ci(prev, &["inter", "north", "south", "central", "latin", "pan", "native", "african"])
+                    || crate::text::contains_any_ascii_ci(title, &[b"convention", b"declaration", b"charter", b"treaty", b"organization of american"]))
+            { prev = w; continue; }
+            return Some(c);
+        }
         if !prev.is_empty() {
             if let Some(&(_, _, c)) = BI.iter().find(|&&(a, b, _)| prev.eq_ignore_ascii_case(a) && w.eq_ignore_ascii_case(b)) { return Some(c); }
         }

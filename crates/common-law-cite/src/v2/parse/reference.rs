@@ -133,7 +133,7 @@ pub fn parse_references(scan: &DocScan<'_>, _options: &Options, out: &mut ParseO
         let (w, tight_dot_next) = (t.slice(scan.text), cur::is_tight_dot(scan, i + 1));
         let b0 = w.as_bytes()[0].to_ascii_lowercase();
         // 2. `(n 42)` / `(note 42)` / `(fn. 42)` — skip `ibid (n 7)` / `id. (n 7)`.
-        if matches!(b0, b'n' | b'f') && i > 0 && toks[i - 1].kind == K::LParen && NOTE_FULL_KW[..4].contains(&w) {
+        if matches!(b0, b'n' | b'f') && i > 0 && toks[i - 1].kind == K::LParen && mci(w, &NOTE_FULL_KW[..4]) {
             let pk = i - 1 - usize::from(i >= 2 && toks[i - 2].kind == K::Dot);
             if !(pk > 0 && scan.is_word_any(pk - 1, IBID_KW)) {
                 if let Some((n, end_i)) = parse_paren_note(scan, i - 1, &NOTE_FULL_KW[..4]) {

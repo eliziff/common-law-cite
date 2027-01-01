@@ -1165,10 +1165,27 @@
       "YT"
     ],
     "titled_leg_exclude": [
+      "access code",
       "an act",
       "any act",
+      "area code",
+      "bar code",
+      "binary code",
+      "color code",
+      "colour code",
+      "country code",
+      "dress code",
       "each act",
+      "pass code",
+      "pin code",
+      "postal code",
+      "qr code",
+      "secret code",
+      "sort code",
+      "source code",
+      "stock code",
       "such act",
+      "swift code",
       "that act",
       "the act",
       "the code",
@@ -1179,7 +1196,8 @@
       "these regulations",
       "these rules",
       "this act",
-      "this code"
+      "this code",
+      "zip code"
     ],
     "titled_leg_nouns": [
       "Act",

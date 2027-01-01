@@ -16,7 +16,9 @@ pub fn at(text: &str, needle: &str, occurrence: usize) -> usize {
 
 pub struct B(pub Citation);
 pub fn cite(index: usize, form: Form, authority: Authority, core: &str, start: usize) -> B {
-    B(Citation { index, form, authority, span: span(core, start), full_span: span(core, start), ..Citation::default() })
+    let s = span(core, start);
+    let (name, cite) = if form == Form::Reference { (Some(s.clone()), None) } else { (None, Some(s.clone())) };
+    B(Citation { index, form, authority, extent: s, name, cite, ..Citation::default() })
 }
 pub fn case(index: usize, core: &str, start: usize) -> B { cite(index, Form::Full, Authority::Case, core, start) }
 
@@ -38,9 +40,9 @@ impl B {
     pub fn court(mut self, id: &str) -> Self { self.0.court = Some(CourtRef { id: id.into(), text: id.to_uppercase() }); self }
     pub fn jurisdiction(mut self, id: &str) -> Self { self.0.jurisdiction = Some(id.into()); self }
     pub fn style(mut self, style: &str) -> Self {
-        let start = self.0.span.start.saturating_sub(style.len() + 2);
-        self.0.style = Some(span(style, start));
-        self.0.full_span = Span { start, end: self.0.full_span.end, text: format!("{style}, {}", self.0.full_span.text) };
+        let start = self.0.core().start.saturating_sub(style.len() + 2);
+        self.0.name = Some(span(style, start));
+        self.0.extent = Span { start, end: self.0.extent.end, text: format!("{style}, {}", self.0.extent.text) };
         self.0.short_name = Some(style.into());
         self
     }
@@ -56,7 +58,7 @@ impl B {
         self
     }
     pub fn full_to(mut self, text: &str, end: usize) -> Self {
-        self.0.full_span = span(&text[self.0.full_span.start..end], self.0.full_span.start);
+        self.0.extent = span(&text[self.0.extent.start..end], self.0.extent.start);
         self
     }
     pub fn language(mut self, language: &str) -> Self { self.0.language = Some(language.into()); self }
@@ -103,7 +105,7 @@ pub fn ext_api(jur: &str, text: &str, tier: Tier, scoped: bool) -> common_law_ci
     common_law_cite::api::extract(&req).unwrap()
 }
 
-pub fn cores(citations: &[Citation]) -> Vec<&str> { citations.iter().map(|c| c.span.text.as_str()).collect() }
+pub fn cores(citations: &[Citation]) -> Vec<&str> { citations.iter().map(|c| c.core().text.as_str()).collect() }
 pub fn pins(c: &Citation) -> Vec<(PinpointKind, String, Option<String>)> {
     c.pinpoints.iter().map(|p| (p.kind, p.first.clone(), p.last.clone())).collect()
 }
@@ -115,7 +117,7 @@ pub fn range(kind: PinpointKind, first: &str, last: &str) -> (PinpointKind, Stri
 pub fn assert_lossless(text: &str, citations: &[Citation]) {
     let (mut rebuilt, mut cursor) = (String::new(), 0);
     for citation in citations {
-        let s = &citation.full_span;
+        let s = &citation.extent;
         assert!(s.start >= cursor, "{text}: overlapping {citations:#?}");
         assert_eq!(&text[s.start..s.end], s.text);
         rebuilt.push_str(&text[cursor..s.start]);
@@ -138,13 +140,16 @@ fn has_match(out: &[Citation], pred: impl Fn(&Citation) -> bool, style: &str, pi
     }), "missing {label} style={style:?} pin={pin:?} in {out:#?}");
 }
 pub fn by_span<'a>(out: &'a [Citation], needle: &str) -> &'a Citation {
-    out.iter().find(|c| c.span.text == needle).unwrap_or_else(|| panic!("missing span `{needle}` in {out:#?}"))
+    out.iter().find(|c| c.core().text == needle).unwrap_or_else(|| panic!("missing span `{needle}` in {out:#?}"))
 }
 pub fn by_span_sub<'a>(out: &'a [Citation], needle: &str) -> &'a Citation {
-    out.iter().find(|c| c.span.text.contains(needle)).unwrap_or_else(|| panic!("missing span containing `{needle}` in {out:#?}"))
+    out.iter().find(|c| c.core().text.contains(needle))
+        .or_else(|| out.iter().find(|c| c.extent.text.starts_with(needle)))
+        .or_else(|| out.iter().find(|c| c.extent.text.contains(needle)))
+        .unwrap_or_else(|| panic!("missing span containing `{needle}` in {out:#?}"))
 }
-pub fn style_of(c: &Citation) -> Option<&str> { c.style.as_ref().map(|s| s.text.as_str()) }
-pub fn pin_of(c: &Citation) -> Option<&str> { c.fields.pin_cite.as_ref().map(|p| p.text.as_str()) }
+pub fn style_of(c: &Citation) -> Option<&str> { c.name.as_ref().map(|s| s.text.as_str()) }
+pub fn pin_of(c: &Citation) -> Option<&str> { c.pin.as_ref().map(|p| p.text.as_str()) }
 fn assert_clustered(out: &[Citation], a: &str, b: &str) {
     let (ia, ib) = (by_span_sub(out, a).index, by_span_sub(out, b).index);
     let clusters = common_law_cite::resolve::authorities(out);
@@ -261,7 +266,7 @@ fn check_field(c: &Citation, k: &str, want: &str, contains: bool) {
     let (sig, fmt, form, auth) = (c.signal.as_ref().map(|x| x.text.as_str()), c.format.map(|x| format!("{x:?}")),
         format!("{:?}", c.form), format!("{:?}", c.authority));
     let (yr_num, note) = (f.year_number.map(|x| x.to_string()), f.note.map(|x| x.to_string()));
-    let (pin_k, exp_sp) = (f.pin_cite_kind.map(|x| format!("{x:?}")), f.explicit_short_span.as_ref().map(|x| x.text.as_str()));
+    let (pin_k, exp_sp) = (f.pin_cite_kind.map(|x| format!("{x:?}")), c.short_def.as_ref().map(|x| x.text.as_str()));
     let got: Option<&str> = match k {
         "year" => f.year.as_deref(), "vol" => f.volume.as_deref(), "rep" => f.reporter.as_deref(),
         "rep_canon" => f.reporter_canonical.as_deref(), "page" => f.page.as_deref(), "series" => f.series.as_deref(),
@@ -274,21 +279,21 @@ fn check_field(c: &Citation, k: &str, want: &str, contains: bool) {
         "bill" => f.bill.as_deref(), "session" => f.session.as_deref(), "edition" => f.edition.as_deref(),
         "place" => f.place.as_deref(), "publisher" => f.publisher.as_deref(), "title" => f.instrument_title.as_deref(),
         "year_num" => yr_num.as_deref(), "note" => note.as_deref(), "pin_kind" => pin_k.as_deref(),
-        "pin_text" => pin_of(c), "style" => style_of(c), "full" => Some(c.full_span.text.as_str()),
-        "span" => Some(c.span.text.as_str()), "relaxed" => Some(if c.relaxed { "true" } else { "false" }),
+        "pin_text" => pin_of(c), "style" => style_of(c), "full" => Some(c.extent.text.as_str()),
+        "span" => Some(c.core().text.as_str()), "relaxed" => Some(if c.relaxed { "true" } else { "false" }),
         other => panic!("unknown fixture field {other:?}"),
     };
     if contains {
-        assert!(got.is_some_and(|v| v.contains(want)), "field {k}={got:?} missing {want:?} on {:?}", c.span.text);
+        assert!(got.is_some_and(|v| v.contains(want)), "field {k}={got:?} missing {want:?} on {:?}", c.core().text);
     } else {
-        assert_eq!(got, (want != "<none>").then_some(want), "field {k} on {:?}", c.span.text);
+        assert_eq!(got, (want != "<none>").then_some(want), "field {k} on {:?}", c.core().text);
     }
 }
 
 fn find_cite<'a>(out: &'a [Citation], key: &str) -> &'a Citation {
     if key.is_empty() { return &out[0]; }
     if let Ok(i) = key.strip_prefix('#').unwrap_or("x").parse::<usize>() { return &out[i]; }
-    out.iter().find(|c| c.span.text == key).unwrap_or_else(|| by_span_sub(out, key))
+    out.iter().find(|c| c.core().text == key || c.extent.text == key).unwrap_or_else(|| by_span_sub(out, key))
 }
 
 pub fn run_fixtures(json: &str) {
@@ -354,7 +359,7 @@ fn run_one_fixture(c: FixtureCase) {
                 else { find_cite(&out, s).reasons.iter().any(|y| y == r) };
             assert!(hit, "missing reason {r:?} on {s:?}");
         }
-        for [s, f] in &c.full_eq { assert_eq!(find_cite(&out, s).full_span.text, *f, "full_eq {s:?}"); }
+        for [s, f] in &c.full_eq { assert_eq!(find_cite(&out, s).extent.text, *f, "full_eq {s:?}"); }
         for [s, st] in &c.style_eq { assert_eq!(style_of(find_cite(&out, s)), opt(st), "style_eq {s:?}"); }
         for [s, pl, df] in &c.parties_eq {
             let p = find_cite(&out, s).parties.as_ref().expect("parties");
@@ -383,7 +388,7 @@ fn run_one_fixture(c: FixtureCase) {
             assert!(hit, "missing paren ({kind}, {content:?}) on {s:?}");
         }
         for (s, n) in &c.paren_len { assert_eq!(find_cite(&out, s).parentheticals.len(), *n, "paren_len {s:?}"); }
-        for [a, b] in &c.clustered { assert_clustered(&out, &find_cite(&out, a).span.text, &find_cite(&out, b).span.text); }
+        for [a, b] in &c.clustered { assert_clustered(&out, &find_cite(&out, a).core().text, &find_cite(&out, b).core().text); }
         for [a, b] in &c.parallel {
             let (ca, cb) = (find_cite(&out, a), find_cite(&out, b));
             assert!(ca.parallel_group.is_some() && ca.parallel_group == cb.parallel_group, "{a} / {b}");
@@ -392,21 +397,21 @@ fn run_one_fixture(c: FixtureCase) {
             let (ia, ib) = (find_cite(&out, a).index, find_cite(&out, b).index);
             assert!(!common_law_cite::resolve::authorities(&out).iter().any(|cl| cl.contains(&ia) && cl.contains(&ib)), "{a}/{b}");
         }
-        for [s, st, p] in &c.has { has_match(&out, |x| x.span.text == *s, st, p, s); }
+        for [s, st, p] in &c.has { has_match(&out, |x| x.core().text == *s || x.extent.text == *s, st, p, s); }
         for [s, st, p] in &c.has_sub {
-            has_match(&out, |x| s.is_empty() || x.span.text.contains(s.as_str()), st, p, s);
+            has_match(&out, |x| s.is_empty() || x.core().text.contains(s.as_str()) || x.extent.text.contains(s.as_str()), st, p, s);
         }
         for needle in &c.needles {
-            assert!(out.iter().any(|x| x.span.text.contains(needle.as_str()) || x.full_span.text.contains(needle.as_str())),
+            assert!(out.iter().any(|x| x.core().text.contains(needle.as_str()) || x.extent.text.contains(needle.as_str())),
                 "missing `{needle}` in {out:#?}");
         }
-        for sp in &c.spans { assert!(out.iter().any(|x| x.span.text == *sp), "missing `{sp}` in {out:#?}"); }
+        for sp in &c.spans { assert!(out.iter().any(|x| x.core().text == *sp || x.extent.text == *sp), "missing `{sp}` in {out:#?}"); }
         if !c.pins.is_empty() {
-            let got: Vec<&str> = out.iter().filter_map(|x| x.fields.pin_cite.as_ref().map(|p| p.text.as_str())).collect();
+            let got: Vec<&str> = out.iter().filter_map(|x| x.pin.as_ref().map(|p| p.text.as_str())).collect();
             for p in &c.pins { assert!(got.contains(&p.as_str()), "missing pin `{p}` in {got:?}"); }
         }
         for [t, p] in &c.targets {
-            has_match(&out, |x| x.span.text == *t || style_of(x) == Some(t.as_str()), "", p, t);
+            has_match(&out, |x| x.core().text == *t || style_of(x) == Some(t.as_str()), "", p, t);
         }
         for [n, t] in c.ants.iter().chain(&c.ants_exact) {
             assert_eq!(find_cite(&out, n).antecedent, opt(t).map(|k| find_cite(&out, k).index), "{n}->{t} in {text:?}");
@@ -416,12 +421,12 @@ fn run_one_fixture(c: FixtureCase) {
         }
         for s in &c.any_ant_some { assert!(find_cite(&out, s).antecedent.is_some(), "ant expected on {s:?}"); }
         for s in &c.opt_ant_some {
-            if let Some(x) = out.iter().find(|x| x.span.text.contains(s.as_str())) {
+            if let Some(x) = out.iter().find(|x| x.core().text.contains(s.as_str())) {
                 assert!(x.antecedent.is_some(), "ant expected on {s:?}");
             }
         }
         for s in &c.opt_ant_none {
-            if let Some(x) = out.iter().find(|x| x.span.text == *s) {
+            if let Some(x) = out.iter().find(|x| x.core().text == *s) {
                 assert_eq!(x.antecedent, None, "ant unexpected on {s:?}");
             }
         }
@@ -431,11 +436,11 @@ fn run_one_fixture(c: FixtureCase) {
             assert!(!out.iter().any(|x| style_of(x).is_some_and(|s| s.contains(bad.as_str()))), "style {bad:?}");
         }
         if !c.ref_fulls.is_empty() {
-            let got: Vec<&str> = out.iter().filter(|x| x.form == Form::Reference).map(|x| x.full_span.text.as_str()).collect();
+            let got: Vec<&str> = out.iter().filter(|x| x.form == Form::Reference).map(|x| x.extent.text.as_str()).collect();
             assert_eq!(got, c.ref_fulls.iter().map(String::as_str).collect::<Vec<_>>(), "ref_fulls");
         }
         for (fm, exp) in &c.form_spans {
-            let got: Vec<&str> = out.iter().filter(|x| format!("{:?}", x.form) == *fm).map(|x| x.span.text.as_str()).collect();
+            let got: Vec<&str> = out.iter().filter(|x| format!("{:?}", x.form) == *fm).map(|x| x.core().text.as_str()).collect();
             assert_eq!(got, exp.iter().map(String::as_str).collect::<Vec<_>>(), "form_spans {fm}");
         }
         for (fm, exp) in &c.form_ants {
@@ -454,9 +459,9 @@ fn run_one_fixture(c: FixtureCase) {
             assert_eq!(cnt, *n, "form_auth_count {fm}/{au}");
         }
         for bad in &c.no_span_contains {
-            assert!(!out.iter().any(|x| x.span.text.contains(bad.as_str())), "unexpected {bad:?}");
+            assert!(!out.iter().any(|x| x.core().text.contains(bad.as_str())), "unexpected {bad:?}");
         }
-        for bad in &c.no_span_eq { assert!(!out.iter().any(|x| x.span.text == bad.as_str()), "unexpected span {bad:?}"); }
+        for bad in &c.no_span_eq { assert!(!out.iter().any(|x| x.core().text == bad.as_str()), "unexpected span {bad:?}"); }
         for [s, e] in &c.explicit_shorts { assert_eq!(by_span_sub(&out, s).explicit_short_name.as_deref(), opt(e), "{s}"); }
         for s in &c.has_explicit_short {
             assert!(out.iter().any(|x| x.explicit_short_name.as_deref() == Some(s.as_str())), "missing short {s:?}");
@@ -469,18 +474,18 @@ fn run_one_fixture(c: FixtureCase) {
             let x = by_span(&out, s);
             assert_eq!((x.fields.note, pin_of(x)), (Some(*n), opt(p)), "{s}");
         }
-        for (s, n) in &c.span_count { assert_eq!(out.iter().filter(|x| x.span.text == s.as_str()).count(), *n, "{s}"); }
-        for s in &c.style_none { assert_eq!(find_cite(&out, s).style, None, "{s}"); }
+        for (s, n) in &c.span_count { assert_eq!(out.iter().filter(|x| x.core().text == s.as_str()).count(), *n, "{s}"); }
+        for s in &c.style_none { assert_eq!(find_cite(&out, s).name, None, "{s}"); }
         for (s, n) in &c.style_count { assert_eq!(out.iter().filter(|x| style_of(x) == Some(s.as_str())).count(), *n, "{s}"); }
         for bad in &c.no_unknown_contains {
-            assert!(!out.iter().any(|x| x.form == Form::Unknown && x.span.text.contains(bad.as_str())), "{bad:?}");
+            assert!(!out.iter().any(|x| x.form == Form::Unknown && x.core().text.contains(bad.as_str())), "{bad:?}");
         }
-        for s in &c.pin_none { assert_eq!(by_span(&out, s).fields.pin_cite, None, "{s}"); }
+        for s in &c.pin_none { assert_eq!(by_span(&out, s).pin, None, "{s}"); }
         for (s, n) in &c.pin_count_min {
-            assert!(out.iter().any(|x| (x.span.text == *s || style_of(x) == Some(s)) && x.pinpoints.len() >= *n), "{s}");
+            assert!(out.iter().any(|x| (x.core().text == *s || style_of(x) == Some(s)) && x.pinpoints.len() >= *n), "{s}");
         }
         for [s, p] in &c.pin_first_has { assert!(by_span(&out, s).pinpoints.iter().any(|x| x.first == *p), "{s}: {p:?}"); }
-        for (s, n) in &c.span_sub_count { assert_eq!(out.iter().filter(|x| x.span.text.contains(s.as_str())).count(), *n, "{s}"); }
+        for (s, n) in &c.span_sub_count { assert_eq!(out.iter().filter(|x| x.core().text.contains(s.as_str())).count(), *n, "{s}"); }
         if let Some(t) = c.ibid_ant.as_deref() {
             assert_eq!(first_ant(&out, Form::Ibid), opt(t).map(|k| by_span_sub(&out, k).index), "ibid -> {t:?}");
         }
@@ -489,6 +494,6 @@ fn run_one_fixture(c: FixtureCase) {
         }
         if c.lossless { assert_lossless(&text, &out); }
         if c.slices_ok {
-            for x in &out { assert_eq!(x.span.text, &text[x.span.start..x.span.end], "slice mismatch"); }
+            for x in &out { assert_eq!(x.core().text, &text[x.core().start..x.core().end], "slice mismatch"); }
         }
 }

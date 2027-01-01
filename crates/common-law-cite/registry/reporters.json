@@ -262,13 +262,25 @@
     "editions": {
       "OR": {
         "start": "1882",
-        "end": null,
+        "end": "1973",
         "evidence": {
           "start": {
             "url": "https://sclqld.org.au/catalogue/records/19886",
             "quote": "Contents: 1882-1900, Ontario Reports --1901-1931, Ontario Law Reports."
           }
-        }
+        },
+        "numbering": [
+          {
+            "start": 1882,
+            "end": 1930,
+            "year_volume": false
+          },
+          {
+            "start": 1931,
+            "end": 1973,
+            "year_volume": true
+          }
+        ]
       },
       "OR (2d)": {
         "start": "1974",
@@ -2867,11 +2879,33 @@
     "editions": {
       "Cr App R": {
         "start": "1908",
-        "end": null
+        "end": null,
+        "numbering": [
+          {
+            "start": 1908,
+            "end": 1995,
+            "year_volume": false
+          },
+          {
+            "start": 1996,
+            "year_volume": true
+          }
+        ]
       },
       "Cr App R (S)": {
         "start": null,
-        "end": null
+        "end": null,
+        "numbering": [
+          {
+            "start": 1979,
+            "end": 1995,
+            "year_volume": false
+          },
+          {
+            "start": 1996,
+            "year_volume": true
+          }
+        ]
       }
     },
     "year_volume": false,
@@ -2963,7 +2997,19 @@
     "editions": {
       "TLR": {
         "start": "1884",
-        "end": "1952"
+        "end": "1952",
+        "numbering": [
+          {
+            "start": 1884,
+            "end": 1950,
+            "year_volume": false
+          },
+          {
+            "start": 1951,
+            "end": 1952,
+            "year_volume": true
+          }
+        ]
       }
     },
     "year_volume": false,
@@ -6505,13 +6551,14 @@
         "end": null
       }
     },
-    "year_volume": false,
+    "year_volume": true,
     "source": "mcgill",
     "citation_id": "mcgill-ilrm",
     "abbreviation": "ILRM",
     "edition_order": [
       "ILRM"
-    ]
+    ],
+    "jurisdiction": "ie"
   },
   {
     "name": "ILTR",
@@ -7057,13 +7104,14 @@
         "end": null
       }
     },
-    "year_volume": false,
+    "year_volume": true,
     "source": "mcgill",
     "citation_id": "mcgill-lloyd-s-lr",
     "abbreviation": "Lloyd's LR",
     "edition_order": [
       "Lloyd's LR"
-    ]
+    ],
+    "jurisdiction": "uk"
   },
   {
     "name": "LR A & E",
@@ -8970,13 +9018,14 @@
         "end": null
       }
     },
-    "year_volume": false,
+    "year_volume": true,
     "source": "mcgill",
     "citation_id": "mcgill-s-afr-lr",
     "abbreviation": "S Afr LR",
     "edition_order": [
       "S Afr LR"
-    ]
+    ],
+    "jurisdiction": "za"
   },
   {
     "name": "Salk",

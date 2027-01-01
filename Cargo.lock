@@ -183,6 +183,7 @@ version = "0.1.0"
 dependencies = [
  "common-law-cite",
  "common-law-cite-data",
+ "flate2",
  "rustc-hash",
  "serde",
  "serde_json",

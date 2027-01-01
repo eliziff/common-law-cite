@@ -39,22 +39,22 @@
             "authority": "book"
           },
           {
-            "style": {
-              "text": "Tern"
-            },
-            "fullSpan": {
+            "antecedent": 0,
+            "extent": {
               "text": "Tern, supra note 4 at 54"
             },
-            "antecedent": 0
+            "name": {
+              "text": "Tern"
+            }
           },
           {
-            "style": {
-              "text": "Tern"
-            },
-            "fullSpan": {
+            "antecedent": 0,
+            "extent": {
               "text": "Tern, supra note 8 at 58"
             },
-            "antecedent": 0
+            "name": {
+              "text": "Tern"
+            }
           }
         ]
       }
@@ -69,48 +69,48 @@
             "index": 0,
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 77,
-              "end": 89,
-              "text": "supra note 4"
-            },
-            "fullSpan": {
-              "start": 56,
-              "end": 95,
-              "text": "Advisory Memorandum, supra note 4 at 7."
-            },
             "fields": {
               "note": 4
             },
             "reasons": [],
-            "style": {
+            "extent": {
+              "start": 56,
+              "end": 95,
+              "text": "Advisory Memorandum, supra note 4 at 7."
+            },
+            "name": {
               "start": 56,
               "end": 75,
               "text": "Advisory Memorandum"
+            },
+            "cite": {
+              "start": 77,
+              "end": 89,
+              "text": "supra note 4"
             }
           },
           {
             "index": 1,
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 118,
-              "end": 130,
-              "text": "supra note 8"
-            },
-            "fullSpan": {
-              "start": 97,
-              "end": 136,
-              "text": "Advisory Memorandum, supra note 8 at 9."
-            },
             "fields": {
               "note": 8
             },
             "reasons": [],
-            "style": {
+            "extent": {
+              "start": 97,
+              "end": 136,
+              "text": "Advisory Memorandum, supra note 8 at 9."
+            },
+            "name": {
               "start": 97,
               "end": 116,
               "text": "Advisory Memorandum"
+            },
+            "cite": {
+              "start": 118,
+              "end": 130,
+              "text": "supra note 8"
             }
           }
         ],
@@ -175,72 +175,72 @@
             "index": 0,
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 31,
-              "end": 44,
-              "text": "2037 BCSC 842"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 45,
-              "text": "Cedar Weir Ltd v Basin Agency, 2037 BCSC 842."
-            },
             "fields": {
               "year": "2037",
               "series": "BCSC",
               "number": "842"
             },
             "reasons": [],
-            "style": {
+            "format": "neutral",
+            "extent": {
+              "start": 0,
+              "end": 45,
+              "text": "Cedar Weir Ltd v Basin Agency, 2037 BCSC 842."
+            },
+            "name": {
               "start": 0,
               "end": 29,
               "text": "Cedar Weir Ltd v Basin Agency"
             },
-            "format": "neutral"
+            "cite": {
+              "start": 31,
+              "end": 44,
+              "text": "2037 BCSC 842"
+            }
           },
           {
             "index": 1,
             "form": "full",
             "authority": "case",
-            "span": {
-              "start": 77,
-              "end": 90,
-              "text": "2038 BCSC 523"
-            },
-            "fullSpan": {
-              "start": 47,
-              "end": 91,
-              "text": "Channel Trust v Wicket Board, 2038 BCSC 523."
-            },
             "fields": {
               "year": "2038",
               "series": "BCSC",
               "number": "523"
             },
             "reasons": [],
-            "style": {
+            "format": "neutral",
+            "extent": {
+              "start": 47,
+              "end": 91,
+              "text": "Channel Trust v Wicket Board, 2038 BCSC 523."
+            },
+            "name": {
               "start": 47,
               "end": 75,
               "text": "Channel Trust v Wicket Board"
             },
-            "format": "neutral"
+            "cite": {
+              "start": 77,
+              "end": 90,
+              "text": "2038 BCSC 523"
+            }
           },
           {
             "index": 2,
             "form": "ibid",
             "authority": "unknown",
-            "span": {
-              "start": 93,
-              "end": 97,
-              "text": "Ibid"
-            },
-            "fullSpan": {
+            "fields": {},
+            "reasons": [],
+            "extent": {
               "start": 93,
               "end": 109,
               "text": "Ibid at para 17."
             },
-            "fields": {},
-            "reasons": []
+            "cite": {
+              "start": 93,
+              "end": 97,
+              "text": "Ibid"
+            }
           }
         ],
         "notes": [
@@ -342,45 +342,45 @@
             "form": "full",
             "authority": "case",
             "format": "neutral",
-            "span": {
-              "start": 31,
-              "end": 44,
-              "text": "2037 BCSC 842"
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 44,
-              "text": "Cedar Weir Ltd v Basin Agency, 2037 BCSC 842"
-            },
-            "style": {
-              "start": 0,
-              "end": 29,
-              "text": "Cedar Weir Ltd v Basin Agency"
-            },
             "fields": {
               "year": "2037",
               "series": "BCSC",
               "number": "842"
             },
-            "reasons": []
+            "reasons": [],
+            "extent": {
+              "start": 0,
+              "end": 44,
+              "text": "Cedar Weir Ltd v Basin Agency, 2037 BCSC 842"
+            },
+            "name": {
+              "start": 0,
+              "end": 29,
+              "text": "Cedar Weir Ltd v Basin Agency"
+            },
+            "cite": {
+              "start": 31,
+              "end": 44,
+              "text": "2037 BCSC 842"
+            }
           },
           {
             "index": 1,
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 46,
-              "end": 51,
-              "text": "supra"
-            },
-            "fullSpan": {
-              "start": 46,
-              "end": 51,
-              "text": "supra"
-            },
             "shortName": "Cedar Weir",
             "fields": {},
-            "reasons": []
+            "reasons": [],
+            "extent": {
+              "start": 46,
+              "end": 51,
+              "text": "supra"
+            },
+            "cite": {
+              "start": 46,
+              "end": 51,
+              "text": "supra"
+            }
           }
         ]
       },
@@ -447,97 +447,97 @@
             "index": 0,
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 0,
-              "end": 52,
-              "text": "Lena Tern, \"Shore Access\" (2036) 22:1 Harbour LJ 31."
-            },
-            "fullSpan": {
-              "start": 0,
-              "end": 52,
-              "text": "Lena Tern, \"Shore Access\" (2036) 22:1 Harbour LJ 31."
-            },
             "fields": {},
             "shortName": "Lena Tern",
-            "style": {
+            "reasons": [],
+            "extent": {
+              "start": 0,
+              "end": 52,
+              "text": "Lena Tern, \"Shore Access\" (2036) 22:1 Harbour LJ 31."
+            },
+            "name": {
               "start": 0,
               "end": 9,
               "text": "Lena Tern"
             },
-            "reasons": []
+            "cite": {
+              "start": 0,
+              "end": 52,
+              "text": "Lena Tern, \"Shore Access\" (2036) 22:1 Harbour LJ 31."
+            }
           },
           {
             "index": 1,
             "form": "full",
             "authority": "journal",
-            "span": {
-              "start": 54,
-              "end": 104,
-              "text": "Ivo Gull, \"Reed Routes\" (2036) 22:1 Harbour LJ 65."
-            },
-            "fullSpan": {
-              "start": 54,
-              "end": 104,
-              "text": "Ivo Gull, \"Reed Routes\" (2036) 22:1 Harbour LJ 65."
-            },
             "fields": {},
             "shortName": "Ivo Gull",
-            "style": {
+            "reasons": [],
+            "extent": {
+              "start": 54,
+              "end": 104,
+              "text": "Ivo Gull, \"Reed Routes\" (2036) 22:1 Harbour LJ 65."
+            },
+            "name": {
               "start": 54,
               "end": 62,
               "text": "Ivo Gull"
             },
-            "reasons": []
+            "cite": {
+              "start": 54,
+              "end": 104,
+              "text": "Ivo Gull, \"Reed Routes\" (2036) 22:1 Harbour LJ 65."
+            }
           },
           {
             "index": 2,
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 112,
-              "end": 124,
-              "text": "supra note 4"
-            },
-            "fullSpan": {
-              "start": 106,
-              "end": 131,
-              "text": "Tern, supra note 4 at 54."
-            },
             "fields": {
               "note": 4
             },
             "shortName": "Tern",
-            "style": {
+            "reasons": [],
+            "extent": {
+              "start": 106,
+              "end": 131,
+              "text": "Tern, supra note 4 at 54."
+            },
+            "name": {
               "start": 106,
               "end": 110,
               "text": "Tern"
             },
-            "reasons": []
+            "cite": {
+              "start": 112,
+              "end": 124,
+              "text": "supra note 4"
+            }
           },
           {
             "index": 3,
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "start": 139,
-              "end": 151,
-              "text": "supra note 8"
-            },
-            "fullSpan": {
-              "start": 133,
-              "end": 158,
-              "text": "Gull, supra note 8 at 58."
-            },
             "fields": {
               "note": 8
             },
             "shortName": "Gull",
-            "style": {
+            "reasons": [],
+            "extent": {
+              "start": 133,
+              "end": 158,
+              "text": "Gull, supra note 8 at 58."
+            },
+            "name": {
               "start": 133,
               "end": 137,
               "text": "Gull"
             },
-            "reasons": []
+            "cite": {
+              "start": 139,
+              "end": 151,
+              "text": "supra note 8"
+            }
           }
         ],
         "notes": [
@@ -647,46 +647,46 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2031 ONCA 518"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "2031 ONCA 518 [Pell]"
             },
-            "style": null
+            "name": null,
+            "cite": {
+              "text": "2031 ONCA 518"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2032 ONSC 54"
-            },
-            "fullSpan": {
-              "text": "R v Dunn, 2032 ONSC 54 at para 15 [Dunn]"
-            },
-            "style": {
-              "text": "R v Dunn"
-            },
             "pinpoints": [
               {
                 "kind": "paragraph",
                 "first": "15"
               }
-            ]
+            ],
+            "extent": {
+              "text": "R v Dunn, 2032 ONSC 54 at para 15 [Dunn]"
+            },
+            "name": {
+              "text": "R v Dunn"
+            },
+            "cite": {
+              "text": "2032 ONSC 54"
+            }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "text": "supra note 1"
-            },
-            "fullSpan": {
+            "antecedent": 0,
+            "extent": {
               "text": "Pell, supra note 1"
             },
-            "style": {
+            "name": {
               "text": "Pell"
             },
-            "antecedent": 0
+            "cite": {
+              "text": "supra note 1"
+            }
           }
         ]
       }
@@ -719,68 +719,68 @@
           {
             "form": "full",
             "authority": "book",
-            "span": {
-              "text": "(Reed Press, 2030)"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Jo Marsh, Fen Law (Reed Press, 2030)"
             },
-            "style": {
+            "name": {
               "text": "Jo Marsh, Fen Law"
+            },
+            "cite": {
+              "text": "(Reed Press, 2030)"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "text": "supra note 1"
-            },
-            "fullSpan": {
-              "text": "Marsh, supra note 1 at 4"
-            },
-            "style": {
-              "text": "Marsh"
-            },
             "antecedent": 0,
             "pinpoints": [
               {
                 "kind": "page",
                 "first": "4"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Marsh, supra note 1 at 4"
+            },
+            "name": {
+              "text": "Marsh"
+            },
+            "cite": {
+              "text": "supra note 1"
+            }
           },
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "text": "(2031) 4:2 Fen LJ 10"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Jo Marsh et al, “Reed Beds” (2031) 4:2 Fen LJ 10"
             },
-            "style": {
+            "name": {
               "text": "Jo Marsh et al, “Reed Beds”"
+            },
+            "cite": {
+              "text": "(2031) 4:2 Fen LJ 10"
             }
           },
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "text": "supra note 2"
-            },
-            "fullSpan": {
-              "text": "Marsh et al, supra note 2 at 12"
-            },
-            "style": {
-              "text": "Marsh et al"
-            },
             "antecedent": 2,
             "pinpoints": [
               {
                 "kind": "page",
                 "first": "12"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Marsh et al, supra note 2 at 12"
+            },
+            "name": {
+              "text": "Marsh et al"
+            },
+            "cite": {
+              "text": "supra note 2"
+            }
           }
         ]
       }
@@ -837,10 +837,10 @@
           },
           {
             "form": "reference",
-            "span": {
+            "antecedent": 0,
+            "name": {
               "text": "CHAA"
-            },
-            "antecedent": 0
+            }
           }
         ]
       }
@@ -854,7 +854,7 @@
         "citations": [
           {
             "form": "full",
-            "style": {
+            "name": {
               "text": "Re Fen Networks Corporation et al"
             }
           },

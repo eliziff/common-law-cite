@@ -42,7 +42,7 @@ fn parallels_and_formatting() {
 
     let craig = cite("Canada v Craig, [2012] 2 SCR 489, 2012 SCC 43.");
     let pref = parallel::preferred(&craig, craig[0].parallel_group.expect("grouped"));
-    assert_eq!(craig[pref].span.text, "2012 SCC 43");
+    assert_eq!(craig[pref].core().text, "2012 SCC 43");
 
     let sep = cite("Canada v Craig, 2012 SCC 43, [2012] 2 SCR 489; R v Oakes, [1986] 1 SCR 103.");
     assert_eq!((sep[0].parallel_group, sep[1].parallel_group, sep[2].parallel_group), (Some(0), Some(0), None));
@@ -68,7 +68,7 @@ fn record_document_references_do_not_resolve_to_decision() {
     let extracted = common_law_cite::api::call_value("extract", req).unwrap();
     let citations = extracted["citations"].as_array().unwrap();
     let by_full = |needle: &str| {
-        citations.iter().find(|c| c["fullSpan"]["text"].as_str().is_some_and(|v| v.contains(needle))).unwrap()
+        citations.iter().find(|c| c["extent"]["text"].as_str().is_some_and(|v| v.contains(needle))).unwrap()
     };
     let transcript = by_full("Transcript");
     assert_eq!((&transcript["key"], &transcript["parentheticals"][0]["kind"]), (&citations[0]["key"], &json!("record")));

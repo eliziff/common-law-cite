@@ -13,15 +13,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 10,
-       "text": "5 U.S. 137"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 10
-      },
       "fields": {
        "volume": "5",
        "reporter": "U.S.",
@@ -30,6 +21,15 @@
       },
       "court": {
        "id": "scotus"
+      },
+      "extent": {
+       "start": 0,
+       "end": 10
+      },
+      "cite": {
+       "start": 0,
+       "end": 10,
+       "text": "5 U.S. 137"
       }
      }
     ]
@@ -68,15 +68,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 21,
-       "text": "5 U.S. (1 Cranch) 137"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 21
-      },
       "fields": {
        "volume": "5",
        "reporter": "U.S. ",
@@ -85,6 +76,15 @@
       },
       "court": {
        "id": "scotus"
+      },
+      "extent": {
+       "start": 0,
+       "end": 21
+      },
+      "cite": {
+       "start": 0,
+       "end": 21,
+       "text": "5 U.S. (1 Cranch) 137"
       }
      }
     ]
@@ -125,20 +125,20 @@
      {
       "form": "full",
       "authority": "journal",
-      "span": {
-       "start": 33,
-       "end": 55,
-       "text": "65 N.Y.U. L. Rev. 1373"
-      },
-      "fullSpan": {
-       "start": 33,
-       "end": 62
-      },
       "fields": {
        "volume": "65",
        "reporter": "N.Y.U. L. Rev.",
        "page": "1373",
        "year": "1990"
+      },
+      "extent": {
+       "start": 33,
+       "end": 62
+      },
+      "cite": {
+       "start": 33,
+       "end": 55,
+       "text": "65 N.Y.U. L. Rev. 1373"
       }
      }
     ]
@@ -177,15 +177,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 29,
-       "end": 40,
-       "text": "477 U.S. 57"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 51
-      },
       "fields": {
        "volume": "477",
        "reporter": "U.S.",
@@ -208,6 +199,15 @@
          "last": null
         }
        ]
+      },
+      "extent": {
+       "start": 0,
+       "end": 51
+      },
+      "cite": {
+       "start": 29,
+       "end": 40,
+       "text": "477 U.S. 57"
       }
      }
     ]
@@ -250,15 +250,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 9,
-       "text": "2 U.S. __"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 9
-      },
       "fields": {
        "volume": "2",
        "reporter": "U.S.",
@@ -267,6 +258,15 @@
       },
       "court": {
        "id": "scotus"
+      },
+      "extent": {
+       "start": 0,
+       "end": 9
+      },
+      "cite": {
+       "start": 0,
+       "end": 9,
+       "text": "2 U.S. __"
       }
      }
     ]
@@ -305,20 +305,20 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 27,
-       "text": "2024 N.Y. Slip Op. 51192(U)"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 27
-      },
       "fields": {
        "volume": "2024",
        "reporter": "N.Y. Slip Op.",
        "page": "51192(U)",
        "reporterCanonical": "NY Slip Op"
+      },
+      "extent": {
+       "start": 0,
+       "end": 27
+      },
+      "cite": {
+       "start": 0,
+       "end": 27,
+       "text": "2024 N.Y. Slip Op. 51192(U)"
       }
      }
     ]
@@ -355,20 +355,20 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 22,
-       "text": "2024 NYSlipOp 51192[U]"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 22
-      },
       "fields": {
        "volume": "2024",
        "reporter": "NYSlipOp",
        "page": "51192[U]",
        "reporterCanonical": "NY Slip Op"
+      },
+      "extent": {
+       "start": 0,
+       "end": 22
+      },
+      "cite": {
+       "start": 0,
+       "end": 22,
+       "text": "2024 NYSlipOp 51192[U]"
       }
      }
     ]
@@ -405,20 +405,20 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 17,
-       "text": "11 Misc 3d 134[A]"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 17
-      },
       "fields": {
        "volume": "11",
        "reporter": "Misc 3d",
        "page": "134[A]",
        "reporterCanonical": "Misc. 3d"
+      },
+      "extent": {
+       "start": 0,
+       "end": 17
+      },
+      "cite": {
+       "start": 0,
+       "end": 17,
+       "text": "11 Misc 3d 134[A]"
       }
      }
     ]
@@ -455,20 +455,20 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 17,
-       "text": "83 Misc.3d 126(A)"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 17
-      },
       "fields": {
        "volume": "83",
        "reporter": "Misc.3d",
        "page": "126(A)",
        "reporterCanonical": "Misc. 3d"
+      },
+      "extent": {
+       "start": 0,
+       "end": 17
+      },
+      "cite": {
+       "start": 0,
+       "end": 17,
+       "text": "83 Misc.3d 126(A)"
       }
      }
     ]
@@ -505,15 +505,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 10,
-       "text": "11 U.S. 11"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 13
-      },
       "fields": {
        "volume": "11",
        "reporter": "U.S.",
@@ -522,6 +513,15 @@
       },
       "court": {
        "id": "scotus"
+      },
+      "extent": {
+       "start": 0,
+       "end": 13
+      },
+      "cite": {
+       "start": 0,
+       "end": 10,
+       "text": "11 U.S. 11"
       }
      }
     ]
@@ -561,14 +561,14 @@
      {
       "form": "full",
       "authority": "statute",
-      "span": {
-       "start": 0,
-       "end": 42,
-       "text": "Tex. Civ. Prac. & Rem. Code Ann. § 171.023"
-      },
       "fields": {
        "series": "Tex. Civ. Prac. & Rem. Code Ann.",
        "section": "171.023"
+      },
+      "cite": {
+       "start": 0,
+       "end": 42,
+       "text": "Tex. Civ. Prac. & Rem. Code Ann. § 171.023"
       }
      }
     ]
@@ -605,20 +605,20 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 0,
-       "end": 21,
-       "text": "T.C.M. (RIA) ¶ 95,342"
-      },
-      "fullSpan": {
-       "start": 0,
-       "end": 21
-      },
       "fields": {
        "volume": null,
        "reporter": "T.C.M. (RIA)",
        "page": "95,342",
        "reporterCanonical": "T.C.M. (RIA)"
+      },
+      "extent": {
+       "start": 0,
+       "end": 21
+      },
+      "cite": {
+       "start": 0,
+       "end": 21,
+       "text": "T.C.M. (RIA) ¶ 95,342"
       }
      }
     ]
@@ -654,15 +654,6 @@
      {
       "form": "full",
       "authority": "case",
-      "span": {
-       "start": 18,
-       "end": 26,
-       "text": "1 U.S. 2"
-      },
-      "fullSpan": {
-       "start": 6,
-       "end": 38
-      },
       "fields": {
        "volume": "1",
        "reporter": "U.S.",
@@ -685,6 +676,15 @@
          "last": "4"
         }
        ]
+      },
+      "extent": {
+       "start": 6,
+       "end": 38
+      },
+      "cite": {
+       "start": 18,
+       "end": 26,
+       "text": "1 U.S. 2"
       }
      }
     ]

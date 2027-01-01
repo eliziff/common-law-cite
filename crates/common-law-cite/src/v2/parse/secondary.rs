@@ -266,7 +266,20 @@ fn parse_vol_anchored_journals(s: &Sc<'_>, out: &mut Out) {
         let (ev, eys, eyn) = if is_yr_v { (None, Some(ntok.span()), parse_year_i32(ntok.slice(s.text))) } else { (Some(ntok.span()), pre_ys, pre_yn) };
         if let Some(j_end) = match_reg_journal(s, av, av_cf, SF::JOURNAL | SF::TREATY_SERIES) {
             let (p, j_span_end, _) = skip_j_paren(s, j_end, false, false);
-            let hit = match opt_pg(s, p, P_KW) { (pe, Some(ps)) => Some((pe, eys, eyn, Some(ps))), _ => yr_opt_pg(s, skip_pg_pre(s, p, P_KW).0).map(|(ei, ys, yn, pg)| (ei, eys.or(Some(ys)), eyn.or(yn), pg)) };
+            let (p_num, had_p1) = skip_pg_pre(s, p, P_KW);
+            let hit = match parse_pg_rng(s, p_num) {
+                Some((pe, ps)) => {
+                    if is_yr_v && !had_p1 && ev.is_none() && ik(s, pe, K::Comma) {
+                        let (after_no, iss2) = parse_labeled_num(s, pe + 1, NO_KW, 10, true, false).map_or((pe + 1, issue), |(ne, isp, _)| (s.skip_dot(s.skip_comma(ne)), issue.or(Some(isp))));
+                        let (ep, has_p2) = skip_pg_pre(s, after_no, P_KW);
+                        if let Some((pe2, ps2)) = has_p2.then(|| parse_pg_rng(s, ep)).flatten() {
+                            push_sec(out, span_to(s, s_start, pe2), j_sec(Some(ps), eys, sp(s, av, j_span_end), iss2, Some(ps2), false), eyn, "journal_grammar"); continue;
+                        }
+                    }
+                    Some((pe, eys, eyn, Some(ps)))
+                }
+                None => yr_opt_pg(s, p_num).map(|(ei, ys, yn, pg)| (ei, eys.or(Some(ys)), eyn.or(yn), pg)),
+            };
             if let Some((ei, ys, yn, pg)) = hit { push_sec(out, span_to(s, s_start, ei), j_sec(ev, ys, sp(s, av, j_span_end), issue, pg, false), yn, "journal_grammar"); continue; }
         }
         if ts[av].has(F::NEWLINE_BEFORE) { continue; }
@@ -583,6 +596,7 @@ fn parse_cap_anchored_secondary(s: &Sc<'_>, out: &mut Out) {
         if b0 == b'E' && cw == "Edition" && ci >= 2 && ts[ci - 1].kind == K::Word && is_word_ord(s.slice(ci - 1)) && ik(s, ci - 2, K::LParen) && ik(s, ci + 1, K::RParen) { push_book_ed(out, sp(s, ci - 2, ci + 2), Some(sp(s, ci - 1, ci + 1)), None, None, "book_edition_grammar"); skip_cap = ci + 2; continue; }
         if cflags & SF::SEC_CAP_TRIG != 0 {
             if s.is_word_any(ci + 1, ED_KW) && (is_word_ord(cw) || cw.eq_ignore_ascii_case("Reprint")) {
+                if ci >= 2 && mci(cw, REV_KW) && ts[ci - 1].has(F::IS_YEAR) && ik(s, ci - 2, K::LParen) { continue; }
                 let (mut ei, mut ys, mut yn, mut si) = (s.skip_dot(ci + 2), None, None, ci);
                 if let Some((y, n)) = s.tok_year(ei) { ys = Some(y); yn = n; ei += 1; }
                 if let Some(cl) = (ci > 0 && ik(s, ci - 1, K::LParen)).then(|| s.matching_close(ci - 1)).flatten().filter(|&cl| (ei..=ei + 8).contains(&cl)) { si = ci - 1; ei = cl + 1; }
@@ -743,7 +757,8 @@ fn try_yr_paren_sec(s: &Sc<'_>, oi: usize, ci: usize, ys: BS, yn: Option<i32>, c
             K::Colon => has_col = true, K::Comma => has_cm = true, K::Number if idx < ci - 1 => has_np = true,
             K::Word => {
                 let w = tk.slice(s.text);
-                if mci(w, ED_KW) || w.eq_ignore_ascii_case("eds") { if !((idx > oi + 1 && s.is_word_any(idx - 1, REV_KW)) || (idx > oi + 2 && ik(s, idx - 1, K::Dot) && s.is_word_any(idx - 2, REV_KW))) { has_ed = true; if idx >= oi + 3 && s.is_num_le(idx - 2, 2) { ed_p = Some(sp(s, idx - 2, idx)); } } }
+                let is_ed_w = mci(w, ED_KW) || w.eq_ignore_ascii_case("eds");
+                if is_ed_w { if !((idx > oi + 1 && s.is_word_any(idx - 1, REV_KW)) || (idx > oi + 2 && ik(s, idx - 1, K::Dot) && s.is_word_any(idx - 2, REV_KW))) { has_ed = true; if idx >= oi + 3 && s.is_num_le(idx - 2, 2) { ed_p = Some(sp(s, idx - 2, idx)); } } }
                 else if mci(w, &PUB_CUES[..7]) { has_pub = true; if w.eq_ignore_ascii_case("press") && s.is_word_ci(idx + 1, "release") { is_news = true; } }
                 else if mci(w, &["editorial", "blog", "podcast", "webpage", "speech"]) || (w.eq_ignore_ascii_case("web") && s.is_word_ci(idx + 1, "page")) || (mci(w, &["media", "news"]) && s.is_word_ci(idx + 1, "release")) { is_news = true; if w.eq_ignore_ascii_case("speech") { has_th = true; } }
                 else if mci(w, &["briefing", "paper", "submission", "memorandum", "report", "inquiry", "consultation"]) { is_rep = true; }
@@ -755,7 +770,7 @@ fn try_yr_paren_sec(s: &Sc<'_>, oi: usize, ci: usize, ys: BS, yn: Option<i32>, c
                     let cf = cf_at(s, &out.cap_flags, &mut p_cur, idx);
                     if idx < ci - 1 && cf & (SF::LEG_NOUN | SF::COURT) != 0 && !w.eq_ignore_ascii_case("law") { has_bad = true; }
                     if cf & SF::BOOK_CITY != 0 && voc.match_surface(s, idx, SF::BOOK_CITY).is_some() { has_city = true; }
-                    if cf & SF::BOOK_PUB != 0 && voc.match_surface(s, idx, SF::BOOK_PUB).is_some() { has_pub = true; }
+                    if !is_ed_w && cf & SF::BOOK_PUB != 0 && voc.match_surface(s, idx, SF::BOOK_PUB).is_some() { has_pub = true; }
                 }
             }
             _ => {}
@@ -767,7 +782,7 @@ fn try_yr_paren_sec(s: &Sc<'_>, oi: usize, ci: usize, ys: BS, yn: Option<i32>, c
     let dated_sub = has_mo && !is_news && !is_rep && !is_acc && !has_lo && ci - oi <= 6 && oi > 0 && !has_bad && !(oi.saturating_sub(5)..oi).any(|k| ts[k].kind == K::Slash)
         && (pre_quote(s, oi) || ((ts[oi - 1].kind != K::Word || ts[oi - 1].has(F::STARTS_UPPER)) && { let p = s.para_before(ts[oi].start as usize, 60); let p = p.rsplit(['.', ';']).next().unwrap_or(p); !Sc::has_versus(p) && has_any(p, SUBMISSION_CUES) }))
         && !{ let r = s.text.get(ts[ci].end()..window_end(s.text, ts[ci].end(), 160)).unwrap_or(""); let tl = r.split("\n\n").next().unwrap_or(r).split(';').next().unwrap_or(r); !has_ci(tl, b"doi.org") && has_any(tl, URL_TAIL_CUES) }
-        && !{ let pc = s.clause_before(ts[oi].start as usize, 100); let cs = (ts[oi].start as usize).saturating_sub(pc.len()) as u32; let ob = ts[oi].start; has_any(pc, &[b"(lrc ", b"wt/ds"]) || (has_any(pc, &[b"no.", b"no "]) && pc.bytes().any(|b| b.is_ascii_digit())) || out.cites.iter().rev().take(12).any(|c| c.span.end <= ob && c.span.start >= cs && matches!(c.kind, CiteKind::Sec(SecCite::Report { number: Some(_), .. }) | CiteKind::Case(CaseCite::Docket { .. }) | CiteKind::Leg(_))) };
+        && !{ let pc = s.clause_before(ts[oi].start as usize, 100); let cs = (ts[oi].start as usize).saturating_sub(pc.len()) as u32; let ob = ts[oi].start; has_any(pc, &[b"(lrc ", b"wt/ds"]) || (has_any(pc, &[b"no.", b"no "]) && pc.bytes().any(|b| b.is_ascii_digit())) || out.cites.iter().any(|c| c.span.end <= ob && c.span.start >= cs && matches!(c.kind, CiteKind::Sec(SecCite::Report { number: Some(_), .. }) | CiteKind::Case(CaseCite::Docket { .. }) | CiteKind::Leg(_))) };
     if (is_news && has_mo) || is_rep || dated_sub {
         let (auth, reason) = if is_news && has_mo { (Auth::Webpage, "news_grammar") } else { (Auth::GovernmentDocument, if dated_sub && !is_rep { "dated_work_grammar" } else { "report_grammar" }) };
         push_sec(out, bsp, SecCite::Report { body: None, number: None, year: Some(ys), authority: auth }, yn, reason); return;
@@ -886,7 +901,7 @@ fn parse_urls(s: &Sc<'_>, options: &Options, out: &mut Out) {
         let url_txt = &s.text[sb..end]; if end <= t.end() + 4 || has_any(url_txt, INFRA_URLS) { continue; }
         let (pre_p, post_p) = (s.para_before(sb, 180), s.text[end..window_end(s.text, end, 120)].split("\n\n").next().unwrap_or(""));
         let is_web_mh = sb <= 2500 && has_any(pre_p, &[b"website:", b"web:"]) && (has_any(pre_p, &[b"tel", b"fax", b"email", b"issn"]) || pre_p.contains('@') || starts_ci(pre_p.trim_start(), &["website:", "web:"]));
-        let is_doi_m = (has_ci(url_txt, b"doi.org/") || starts_ci(url_txt, &["doi:10.", "doi: 10.", "doi:\t10."])) && (has_any(pre_p, DOI_META_PRE) || has_any(post_p, DOI_META_POST) || pre_p.ends_with('\t') || (sb <= 800 && s.text.len() > 2500));
+        let is_doi_m = (has_ci(url_txt, b"doi.org/") || starts_ci(url_txt, &["doi:10.", "doi: 10.", "doi:\t10."])) && (has_any(pre_p, DOI_META_PRE) || has_any(post_p, DOI_META_POST));
         if is_web_mh || has_any(pre_p, MASTHEAD_PRE) || (matches!(options.detection_tier, crate::Tier::Safest | crate::Tier::Safe) && has_any(pre_p, &[b"tel :", b"tel:", b"fax:"])) || (sb <= 4096 && (has_any(pre_p, MASTHEAD_EARLY) || has_ci(post_p, b"issn") || is_doi_m)) { continue; }
         let (fs, fe) = if i > 0 && ((ik(s, i - 1, K::LBracket) && bytes.get(end) == Some(&b']')) || (ik(s, i - 1, K::OtherPunct) && s.slice(i - 1) == "<" && bytes.get(end) == Some(&b'>'))) { (ts[i - 1].start as usize, end + 1) } else { (sb, end) };
         emit_url(out, BS::new(sb, end), BS::new(fs, fe));

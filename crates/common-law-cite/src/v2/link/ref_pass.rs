@@ -322,7 +322,7 @@ fn find_note_at_ibids(scan: &DocScan<'_>, notes: &[NoteRange], pins_arena: &mut 
     let toks = &scan.tokens;
     for_each_note(scan, notes, taken, pending_taken, |ns, ne, taken, pt| {
         let (mut ti, end_ti) = (scan.tok_at_or_after(ns), scan.tok_at_or_after(ne));
-        if ti < end_ti && toks[ti].kind == TokKind::Number && toks[ti].len <= 4 { ti = skip_glued_dot(scan, ti + 1).min(end_ti); }
+        if ti < end_ti && toks[ti].kind == TokKind::Number && toks[ti].len <= 4 && !TakenSet::overlaps(taken, toks[ti].span()) { ti = skip_glued_dot(scan, ti + 1).min(end_ti); }
         let (mut at_sent, mut last_end) = (true, 0u32);
         while ti < end_ti {
             if at_sent && scan.is_word_ci(ti, "at") && toks[ti].start >= last_end && !TakenSet::overlaps(taken, toks[ti].span()) {
@@ -350,7 +350,21 @@ fn find_note_at_ibids(scan: &DocScan<'_>, notes: &[NoteRange], pins_arena: &mut 
 
 fn build_alias_index(scan: &DocScan<'_>, notes: &[NoteRange], parts: &[SourcePartSpan], cites: &[ParsedCite], options: &Options, fold_arena: &mut FoldArena, scratch: &mut RefPassScratch) {
     let earlier = |off: u32| if options.early_references { 0 } else { note_index_at(notes, off as usize).and_then(|ni| notes[ni].anchor).map_or(off, |a| off.min(a as u32)) };
-    for p in parts { if let Some(raw) = p.explicit_short.map(|es| clean_alias_surface(es.slice(scan.text))).filter(|r| r.len() >= 2) { insert_alias_entry(raw, earlier(p.span.end), p.authority.unwrap_or(Authority::Unknown), AliasKind::PartShort, fold_arena, scratch); } }
+    for p in parts {
+        if let Some(es) = p.explicit_short {
+            let raw = clean_alias_surface(es.slice(scan.text));
+            if raw.len() < 2 { continue; }
+            let auth = p.authority.unwrap_or(Authority::Unknown);
+            if auth == Authority::Unknown && raw.bytes().all(|b| b.is_ascii_uppercase()) {
+                let pre_end = (es.start as usize).min(p.span.end as usize);
+                let pre = &scan.text[window_start(scan.text, pre_end, 160).max(p.span.start as usize)..pre_end];
+                if contains_any_ascii_ci(pre, &[b"commissioners", b"tribunal", b"court", b"board", b"committee", b"authority", b"ministry", b"department", b"council", b"agency", b"bank"])
+                    && !contains_any_ascii_ci(pre, &[b"report", b"comment", b"paper", b"guideline", b"study", b"review", b"manual", b"handbook", b"policy", b"statement", b"memorandum", b"submission", b"brief", b"opinion", b"decision", b"ruling", b"award", b"order", b"resolution", b"directive", b"act", b"code", b"rule", b"bill", b"treaty", b"convention", b"charter", b"constitution", b"draft"])
+                { continue; }
+            }
+            insert_alias_entry(raw, earlier(p.span.end), auth, AliasKind::PartShort, fold_arena, scratch);
+        }
+    }
     for c in cites {
         let is_full = !matches!(c.kind, CiteKind::Ref(_));
         if !is_full && !(matches!(c.kind, CiteKind::Ref(RefCite::PreOfNamed { authority }) if authority.is_legislation()) && c.explicit_short.is_some()) { continue; }
@@ -683,6 +697,14 @@ fn try_emit_generic_leg_ref(scan: &DocScan<'_>, noun_ti: usize, cur: (usize, u32
 fn try_emit_alias_ref(scan: &DocScan<'_>, pos: (usize, usize, ByteSpan, bool), cur: (usize, u32), entry: AliasEntry, options: &Options, linking: &Linking, a: &mut Arenas<'_>) -> Option<u32> {
     let (toks, (start_ti, end_ti, name_span, is_leg_noun), (tc, last_end)) = (&scan.tokens, pos, cur);
     if left_hyphen_or_slash(scan.text, name_span.start) || in_short_def_paren(scan, start_ti, end_ti, 3, false) { return None; }
+    if entry.kind == AliasKind::CaseName && entry.word_count == 1 && start_ti > 0 && !toks[start_ti].has(tok_flags::NEWLINE_BEFORE) {
+        let followed_by_v = tok_word_nonl(scan, end_ti, |_, w| matches!(w, "v" | "vs" | "versus" | "c"));
+        if !followed_by_v {
+            let p_ti = if toks[start_ti - 1].kind == TokKind::Dot && start_ti >= 2 { start_ti - 2 } else { start_ti - 1 };
+            if toks[p_ti].kind == TokKind::Word && matches_ascii_ci(toks[p_ti].slice(scan.text), &["lord", "lady", "justice", "judge", "sir", "dame", "prof", "professor", "dr", "mr", "mrs", "ms", "miss", "hon", "j", "jj", "lj", "ljj", "cj", "p", "vc", "lc", "ja", "jja", "scj", "qc", "kc", "adv", "baron", "baroness", "viscount", "earl"]) { return None; }
+            if toks[start_ti - 1].kind == TokKind::Amp && start_ti >= 2 && scan.is_cap(start_ti - 2) && !toks[start_ti - 1].has(tok_flags::NEWLINE_BEFORE) { return None; }
+        }
+    }
     if entry.authority.is_legislation() && start_ti > 0 && tok_word_nonl(scan, start_ti - 1, |_, pw| has_contrasting_leg_modifier(pw) && !contains_ascii_ci(name_span.slice(scan.text), pw.as_bytes())) { return None; }
     let (trailing_yr, eff_end_ti, eff_span) = if entry.authority.is_legislation() { year_tok_at(scan, end_ti).map_or((None, end_ti, name_span), |(_, ye, yr)| (yr, end_ti + 1, ByteSpan::new(name_span.start as usize, ye))) } else { (None, end_ti, name_span) };
     if entry.authority.is_legislation() && has_leg_deriv_next(scan, end_ti, entry.upper_only, true) { return None; }
@@ -778,9 +800,18 @@ fn chain_of_provisions(scan: &DocScan<'_>, mut cur: (usize, usize, ByteSpan), li
     let toks = &scan.tokens;
     for _ in 0..max_steps {
         if !(cur.0 < toks.len() && (toks[cur.0].start as usize) < limit && scan.is_word_any(cur.0, preps)) { break; }
+        let is_to = scan.is_word_ci(cur.0, "to");
+        let prev_kind = pins_arena.last().map(|p| p.kind);
         let nxt = cur.0 + 1 + usize::from(scan.is_word_ci(cur.0 + 1, "the"));
         if !require_label || is_pin_label_tok(scan, nxt) {
-            if let Some((nt2, eb2, sp2)) = attach::try_consume_pinpoint_group(scan, nxt, limit, attach::PinGroupOpts { is_leg: require_label, ..attach::PinGroupOpts::PLAIN }, pins_arena) { cur = (nt2, eb2, cur.2.union(sp2)); continue; }
+            let pm = pins_arena.len();
+            if let Some((nt2, eb2, sp2)) = attach::try_consume_pinpoint_group(scan, nxt, limit, attach::PinGroupOpts { is_leg: require_label, ..attach::PinGroupOpts::PLAIN }, pins_arena) {
+                if is_to && prev_kind.is_some() && pins_arena.get(pm).is_some_and(|p| Some(p.kind) != prev_kind) {
+                    pins_arena.truncate(pm);
+                    break;
+                }
+                cur = (nt2, eb2, cur.2.union(sp2)); continue;
+            }
         }
         break;
     }
@@ -855,8 +886,7 @@ fn bare_prov_prefix_ok(scan: &DocScan<'_>, ti: usize, t: Token) -> bool {
 fn bare_prov_post_ok(scan: &DocScan<'_>, (next_t, t, sp, end_b): (usize, Token, ByteSpan, usize), new_pins: &[ParsedPin], body: bool) -> bool {
     let (toks, bytes, raw_sp, sb) = (&scan.tokens, scan.text.as_bytes(), sp.slice(scan.text), t.start as usize);
     let tail = scan.text.get(end_b..window_end(scan.text, end_b, 48)).unwrap_or("").trim_start_matches([' ', '\t', ',']);
-    if (starts_ascii_ci(raw_sp, &["article "]) && (tail.starts_with("Working Party") || tail.starts_with("Data Protection Working Party")))
-        || (bytes.get(end_b) == Some(&b'.') && bytes.get(end_b + 1).is_some_and(u8::is_ascii_uppercase))
+    if (bytes.get(end_b) == Some(&b'.') && bytes.get(end_b + 1).is_some_and(u8::is_ascii_uppercase))
         || toks.get(next_t).is_some_and(|nx| nx.kind == TokKind::LBracket && !nx.has(tok_flags::SPACE_BEFORE)) || tail_starts_with_of(tail) { return false; }
     let sec_like = t.kind == TokKind::Section || (t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), &["s", "ss", "sec", "section", "sections"]));
     if (sec_like && (starts_ascii_ci(tail, &["above", "below"]) || contains_any_ascii_ci(&scan.text[window_start(scan.text, sb, if body { 28 } else { 24 })..sb], &[b"see below", b"discussed in"]))) || is_internal_self_ref(tail) { return false; }

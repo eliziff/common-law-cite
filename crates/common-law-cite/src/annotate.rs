@@ -42,7 +42,7 @@ pub enum Extent {
     #[default]
     #[serde(rename = "span")]
     Core,
-    /// Style, core, pinpoints and citation parentheticals (`fullSpan`).
+    /// Full citation mention extent (`extent`).
     #[serde(rename = "fullSpan")]
     Full,
 }
@@ -52,7 +52,7 @@ pub fn citation_annotations(
     citations: &[Citation], extent: Extent, mut markup: impl FnMut(&Citation) -> Option<(String, String)>,
 ) -> Vec<Annotation> {
     citations.iter().filter_map(|citation| {
-        let span = match extent { Extent::Core => &citation.span, Extent::Full => &citation.full_span };
+        let span = match extent { Extent::Core => citation.core(), Extent::Full => &citation.extent };
         markup(citation).map(|(before, after)| Annotation::new(span.start, span.end, before, after))
     }).collect()
 }

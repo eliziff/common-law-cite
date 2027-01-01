@@ -340,13 +340,11 @@ fn listed(jurisdictions: Option<&[String]>, jurisdiction: Option<&str>) -> bool 
 /// ```
 /// # use common_law_cite_data as _;
 /// let citations = common_law_cite::extract("R v Jordan, 2016 SCC 27 at para 5.", &Default::default());
-/// assert_eq!(citations[0].span.text, "2016 SCC 27");
+/// assert_eq!(citations[0].cite.as_ref().unwrap().text, "2016 SCC 27");
 /// ```
 pub fn extract(text: &str, options: &Options) -> Vec<Citation> { extract_inner(text, options, false).0 }
 
-/// Keep engine failures visible to Rust callers and benchmarks; the JSON boundary reports per-request errors.
-pub(crate) fn extract_with_parts(text: &str, options: &Options) -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>, Vec<Vec<usize>>) { extract_inner(text, options, true) }
-fn extract_inner(text: &str, options: &Options, include_parts: bool) -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>, Vec<Vec<usize>>) {
+pub(crate) fn extract_inner(text: &str, options: &Options, include_parts: bool) -> (Vec<Citation>, Vec<source::SourcePart>, Vec<resolve::Resolution>, Vec<Vec<usize>>) {
     v2::with_tls_scratch(|scratch| {
         let v = v2::link::extract_into(text, options, scratch);
         if include_parts { (v.project_citations(), v.project_source_parts(), v.project_resolutions(), v.project_authorities()) }
@@ -354,28 +352,36 @@ fn extract_inner(text: &str, options: &Options, include_parts: bool) -> (Vec<Cit
     })
 }
 
-/// Align span/fullSpan boundaries with Free Law Project's `eyecite` conventions.
+/// Align cite/extent boundaries with Free Law Project's `eyecite` conventions.
 pub(crate) fn apply_eyecite_compat(citations: &mut [Citation], text: &str) {
     let resize = |span: &mut Span, start: Option<usize>, end: Option<usize>| {
         let (s, e) = (start.unwrap_or(span.start), end.unwrap_or(span.end));
         if let Some(slice) = text.get(s..e) { (span.start, span.end, span.text) = (s, e, slice.to_owned()); }
     };
-    let mut group_start: std::collections::HashMap<usize, usize> = citations.iter().map(|c| (c.index, c.full_span.start)).collect();
+    let mut group_start: std::collections::HashMap<usize, usize> = citations.iter().map(|c| (c.index, c.extent.start)).collect();
     for c in citations.iter() {
-        if let Some(g) = c.parallel_group { group_start.entry(g).and_modify(|s| *s = (*s).min(c.full_span.start)).or_insert(c.full_span.start); }
+        if let Some(g) = c.parallel_group { group_start.entry(g).and_modify(|s| *s = (*s).min(c.extent.start)).or_insert(c.extent.start); }
     }
     for c in citations.iter_mut() {
         match c.form {
             Form::Full => {
-                if c.authority == Authority::Journal && c.full_span.start < c.span.start { resize(&mut c.full_span, Some(c.span.start), None); }
-                if let Some(end) = c.parentheticals.iter().filter(|p| p.kind == ParentheticalKind::Explanatory && p.span.end > c.full_span.end).map(|p| p.span.end).max() { resize(&mut c.full_span, None, Some(end)); }
-                if let Some(start) = c.parallel_group.and_then(|g| group_start.get(&g).copied()).filter(|&s| s < c.full_span.start) { resize(&mut c.full_span, Some(start), None); }
+                if c.authority == Authority::Journal {
+                    let core_start = c.core().start;
+                    if c.extent.start < core_start { resize(&mut c.extent, Some(core_start), None); }
+                }
+                if let Some(end) = c.parentheticals.iter().filter(|p| p.kind == ParentheticalKind::Explanatory && p.span.end > c.extent.end).map(|p| p.span.end).max() { resize(&mut c.extent, None, Some(end)); }
+                if let Some(start) = c.parallel_group.and_then(|g| group_start.get(&g).copied()).filter(|&s| s < c.extent.start) { resize(&mut c.extent, Some(start), None); }
             }
-            Form::Short if c.authority == Authority::Case => { if let Some(end) = c.pinpoints.first().map(|p| p.span.end).filter(|&e| e > c.span.end) { resize(&mut c.span, None, Some(end)); } }
+            Form::Short if c.authority == Authority::Case => {
+                if let Some(cite) = c.cite.as_mut() {
+                    if let Some(end) = c.pinpoints.first().map(|p| p.span.end).filter(|&e| e > cite.end) { resize(cite, None, Some(end)); }
+                }
+            }
             Form::Ibid | Form::Supra => {
-                let pin_end = c.pinpoints.iter().map(|p| p.span.end).max().unwrap_or(c.span.end).max(c.span.end);
-                if pin_end != c.span.end { resize(&mut c.span, None, Some(pin_end)); }
-                if pin_end < c.full_span.end { resize(&mut c.full_span, None, Some(pin_end)); }
+                let base_end = c.cite.as_ref().map_or(c.extent.end, |s| s.end);
+                let pin_end = c.pinpoints.iter().map(|p| p.span.end).max().unwrap_or(base_end).max(base_end);
+                if let Some(cite) = c.cite.as_mut() { if pin_end != cite.end { resize(cite, None, Some(pin_end)); } }
+                if pin_end < c.extent.end { resize(&mut c.extent, None, Some(pin_end)); }
             }
             _ => {}
         }
@@ -388,7 +394,7 @@ impl Tier {
         self != Self::Safest || !matches!(reason,
             "book_grammar" | "book_treatise_grammar" | "court_file_grammar" | "commonwealth_docket_grammar" | "employment_tribunal_grammar" | "ke_case_grammar"
             | "database_grammar" | "online_grammar" | "report_grammar" | "encyclopedia_grammar"
-            | "paper_grammar" | "parliamentary_grammar" | "constitution_name_grammar"
+            | "paper_grammar" | "parliamentary_grammar" | "foreign_parliamentary_grammar" | "constitution_name_grammar"
             | "law_commission_grammar" | "foreign_court_grammar" | "news_grammar")
     }
 }
@@ -414,22 +420,22 @@ mod phase2_tests {
     fn eyecite_compat_aligns_span_conventions_and_us_default() {
         let opts = Options { eyecite_compat: true, ..Options::default() };
         let c = extract("before Foo, supra, at 2 (overruling ...)", &opts);
-        assert_eq!(c[0].span.text, "supra, at 2");
-        assert_eq!(c[0].full_span.text, "Foo, supra, at 2");
+        assert_eq!(c[0].core().text, "supra, at 2");
+        assert_eq!(c[0].extent.text, "Foo, supra, at 2");
 
         let c = extract("Id. at 2 (overruling ...)", &opts);
-        assert_eq!(c[0].span.text, "Id. at 2");
-        assert_eq!(c[0].full_span.text, "Id. at 2");
+        assert_eq!(c[0].core().text, "Id. at 2");
+        assert_eq!(c[0].extent.text, "Id. at 2");
 
         let c = extract("Roe v. Wade, 410 U.S. 113, 93 S. Ct. 705 (1973) (overruling foo)", &opts);
-        assert_eq!(c[0].full_span.start, 0);
-        assert_eq!(c[1].full_span.start, 0);
-        assert!(c[1].full_span.text.ends_with("(overruling foo)"));
+        assert_eq!(c[0].extent.start, 0);
+        assert_eq!(c[1].extent.start, 0);
+        assert!(c[1].extent.text.ends_with("(overruling foo)"));
 
         let c = extract("See 1 U. S., at 20-25.", &opts);
-        assert_eq!(c[0].span.text, "1 U. S., at 20-25");
+        assert_eq!(c[0].core().text, "1 U. S., at 20-25");
 
         let c = extract("He worked for White Rose. White v. White Rose Food, 237 F.3d 174 (2d Cir. 2001).", &Options::default());
-        assert_eq!(c[0].style.as_ref().map(|s| s.text.as_str()), Some("White v. White Rose Food"));
+        assert_eq!(c[0].name.as_ref().map(|s| s.text.as_str()), Some("White v. White Rose Food"));
     }
 }

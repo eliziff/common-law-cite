@@ -120,7 +120,13 @@ fn write_structural_key_body(dst: &mut String, inp: &StructuralKeyInput<'_>, reg
             }
             // Canada adopted `SCC` neutral citations in 2000 and never parenthesizes the neutral year (`(1979) SCC 612` is Indian SCC).
             if &kw.0[ct_start..] == "scc" && (y < "2000" || inp.span_text.find("SCC").is_some_and(|i| inp.span_text[..i].trim_end().ends_with(')'))) { return false; }
-            inp.number.or(inp.page).is_some_and(|n| kw.sep_num(n))
+            let is_ohstc = &kw.0[ct_start..] == "ohstc";
+            if !inp.number.or(inp.page).is_some_and(|n| kw.sep_num(n)) { return false; }
+            if is_ohstc && kw.0.ends_with("-lettre") {
+                let n = kw.0.len();
+                kw.0.replace_range(n - 6..n, "letter");
+            }
+            true
         }
         Some(Format::CanLii) => {
             let Some(y) = req_yr(inp.year, &mut ybuf) else { return false };
@@ -206,15 +212,23 @@ fn write_structural_key_body(dst: &mut String, inp: &StructuralKeyInput<'_>, reg
         Some(Format::RegulationSeries) => {
             kw.hdr(":regulation:").parts(&[jur_of(), ":"]);
             kw.series_or_fold(inp.series_obj, inp.series_surface);
+            fn strip_reg_prefix(s: &str) -> &str {
+                let t = s.trim();
+                for p in ["rule", "reg", "r"] {
+                    if let Some(rest) = crate::text::strip_prefix_ascii_ci(t, p) {
+                        if rest.starts_with(['.', ' ', '\t']) { return rest.trim_start_matches(['.', ' ', '\t']); }
+                    }
+                }
+                t
+            }
             if let Some(ch) = inp.chapter {
                 kw.push(":-:");
                 if !kw.ident(chapter_number(ch)) { return false; }
                 return inp.regulation.or(inp.number).is_none_or(|reg_s| {
-                    kw.push("-r-").ident(reg_s.trim().trim_start_matches(['r', 'R']).trim_start_matches(['.', ' ']))
+                    kw.push("-r-").ident(strip_reg_prefix(reg_s))
                 });
             }
-            let Some(written) = inp.regulation.or(inp.number).map(str::trim) else { return false };
-            let written = written.strip_prefix("Reg").or_else(|| written.strip_prefix("reg")).map_or(written, |r| r.trim_start_matches(['.', ' ']));
+            let Some(written) = inp.regulation.or(inp.number).map(strip_reg_prefix) else { return false };
             let (emb_y, num_part) = split_regulation_number(written, REG_DASHES);
             kw.sep_or_dash(emb_y.or(inp.year), push_regulation_year);
             kw.sep_num(num_part)
@@ -264,8 +278,8 @@ pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
     let has_rep_interps = citation.interpretations.iter().any(|r| r.kind == "reporter");
     let db_surface = reporter_surface(f).or(f.series.as_deref());
     let inp = StructuralKeyInput {
-        authority: citation.authority, format: citation.format, span_text: &citation.span.text,
-        title_text: citation.style.as_ref().map(|s| s.text.as_str()).or(f.instrument_title.as_deref()).unwrap_or(&citation.span.text),
+        authority: citation.authority, format: citation.format, span_text: &citation.core().text,
+        title_text: citation.name.as_ref().map(|s| s.text.as_str()).or(citation.short_name.as_deref()).or(f.instrument_title.as_deref()).unwrap_or(&citation.core().text),
         year: f.year.as_deref(), year_u16: f.year.as_deref().and_then(|y| y.parse::<u16>().ok()),
         volume: f.volume.as_deref(), number: f.number.as_deref(), page: f.page.as_deref(),
         reporter_surface: if citation.format == Some(Format::Code) { f.reporter.as_deref() } else { reporter_surface(f) },
@@ -278,10 +292,10 @@ pub fn key_in(citation: &Citation, registry: &Registry) -> Option<String> {
         court_id: registry_court_id(citation, registry), court_surface: f.series.as_deref(), court_text: f.court_text.as_deref(),
         docket: f.docket.as_deref(), chapter: f.chapter.as_deref(), regulation: f.regulation.as_deref(), regnal: f.regnal.as_deref(),
         section: f.section.as_deref().or(f.page.as_deref()).or_else(|| citation.pinpoints.first().map(|p| p.first.as_str())),
-        pin_text: f.pin_cite.as_ref().map(|p| p.text.as_str()),
+        pin_text: citation.pin.as_ref().map(|p| p.text.as_str()),
         is_unreported_grammar: crate::has_reason(citation, "unreported_grammar"),
         db_canonical: db_surface.map(|s| registry.reporter_by_surface(s).map_or(s, |(_, c)| c)),
-        is_gr: f.reporter.as_deref() == Some("G.R."),
+        is_gr: f.reporter.as_deref().is_some_and(|s| crate::text::matches_ascii_ci(s.trim_end_matches('.'), &["G.R", "GR"])),
         ..Default::default()
     };
     let ccj_has = |t: &str| citation.parentheticals.iter().map(|p| p.content.as_str()).chain(f.court_text.as_deref()).any(|s| has_ascii_word_ci(s, t));

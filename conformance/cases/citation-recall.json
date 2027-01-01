@@ -6,12 +6,23 @@
       "name": "instrument/separate-year-definitions",
       "status": "pass",
       "input": "National Defence Act, R.S.C. 1985, c. N-5 [NDA]. National Defence Act, R.S.C. 1952, c. 184 [NDA 1952]. See sections 140 and 145 of the NDA 1952.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "explicitShortName": "NDA" },
-          { "explicitShortName": "NDA 1952" },
-          { "style": { "text": "NDA 1952" }, "antecedent": 1 }
+          {
+            "explicitShortName": "NDA"
+          },
+          {
+            "explicitShortName": "NDA 1952"
+          },
+          {
+            "antecedent": 1,
+            "name": {
+              "text": "NDA 1952"
+            }
+          }
         ]
       }
     },
@@ -21,7 +32,12 @@
       "input": "Competition Law\n27.1.1 The Competition Act 2004 (‘the Act’) applies.",
       "expect": {
         "citations": [
-          { "fullSpan": { "text": "Competition Act 2004 (‘the Act’)" }, "explicitShortName": "the Act" }
+          {
+            "explicitShortName": "the Act",
+            "extent": {
+              "text": "Competition Act 2004 (‘the Act’)"
+            }
+          }
         ]
       }
     },
@@ -31,7 +47,15 @@
       "input": "A visa under section 23 of the Immigration Act (“transit visa”) may lapse.",
       "expect": {
         "citations": [
-          { "form": "reference", "style": { "text": "Immigration Act" }, "fullSpan": { "text": "section 23 of the Immigration Act" } }
+          {
+            "form": "reference",
+            "extent": {
+              "text": "section 23 of the Immigration Act"
+            },
+            "name": {
+              "text": "Immigration Act"
+            }
+          }
         ]
       }
     },
@@ -41,7 +65,14 @@
       "input": "Republic Act No. 9851 of 2009, section 6.",
       "expect": {
         "citations": [
-          { "span": { "text": "Republic Act No. 9851 of 2009" }, "fields": { "pinCite": { "text": "section 6" } } }
+          {
+            "pin": {
+              "text": "section 6"
+            },
+            "cite": {
+              "text": "Republic Act No. 9851 of 2009"
+            }
+          }
         ]
       }
     },
@@ -51,8 +82,20 @@
       "input": "Rule 71 of the Code of Ethics set out in the Third Schedule of the Grenada Legal Profession Act (the “LPA”).",
       "expect": {
         "citations": [
-          { "style": { "text": "Code of Ethics" } },
-          { "span": { "text": "Grenada Legal Profession Act" }, "fields": { "pinCite": { "text": "Third Schedule" } }, "explicitShortName": "LPA" }
+          {
+            "name": {
+              "text": "Code of Ethics"
+            }
+          },
+          {
+            "explicitShortName": "LPA",
+            "pin": {
+              "text": "Third Schedule"
+            },
+            "name": {
+              "text": "Grenada Legal Profession Act"
+            }
+          }
         ]
       }
     },
@@ -62,8 +105,16 @@
       "input": "Hong Kong. BL 80, Article 14(1) of the ICCPR.",
       "expect": {
         "citations": [
-          { "fullSpan": { "text": "BL 80" } },
-          { "fullSpan": { "text": "Article 14(1) of the ICCPR" } }
+          {
+            "extent": {
+              "text": "BL 80"
+            }
+          },
+          {
+            "extent": {
+              "text": "Article 14(1) of the ICCPR"
+            }
+          }
         ]
       }
     },
@@ -73,7 +124,12 @@
       "input": "Jane Smith, ‘Courts and the Basic Law’ (2019) 49 Hong Kong Law Journal 239.",
       "expect": {
         "citations": [
-          { "authority": "journal", "style": { "text": "Jane Smith, ‘Courts and the Basic Law’" } }
+          {
+            "authority": "journal",
+            "name": {
+              "text": "Jane Smith, ‘Courts and the Basic Law’"
+            }
+          }
         ]
       }
     },
@@ -81,12 +137,33 @@
       "name": "instrument/hong-kong-numbered-articles",
       "status": "pass",
       "input": "Hong Kong. BL 47(1) applies. BOR 14. BL48.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "form": "full", "style": { "text": "BL" }, "fields": { "pinCite": { "text": "47(1)" } } },
-          { "form": "full", "style": { "text": "BOR" } },
-          { "form": "reference", "style": { "text": "BL" }, "antecedent": 0 }
+          {
+            "form": "full",
+            "name": {
+              "text": "BL"
+            },
+            "pin": {
+              "text": "47(1)"
+            }
+          },
+          {
+            "form": "full",
+            "name": {
+              "text": "BOR"
+            }
+          },
+          {
+            "form": "reference",
+            "antecedent": 0,
+            "name": {
+              "text": "BL"
+            }
+          }
         ]
       }
     },
@@ -94,12 +171,31 @@
       "name": "instrument/new-zealand-court-rules",
       "status": "pass",
       "input": "New Zealand. High Court Rule 4.24 (HCR 4.24). DCR 4.24. HCR 4.27(g).",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "form": "full", "style": { "text": "High Court Rule" }, "explicitShortName": "HCR 4.24" },
-          { "form": "full", "style": { "text": "DCR" } },
-          { "form": "reference", "style": { "text": "HCR" }, "antecedent": 0 }
+          {
+            "form": "full",
+            "explicitShortName": "HCR 4.24",
+            "name": {
+              "text": "High Court Rule"
+            }
+          },
+          {
+            "form": "full",
+            "name": {
+              "text": "DCR"
+            }
+          },
+          {
+            "form": "reference",
+            "antecedent": 0,
+            "name": {
+              "text": "HCR"
+            }
+          }
         ]
       }
     },
@@ -107,18 +203,43 @@
       "name": "instrument/unscoped-initials",
       "status": "pass",
       "input": "Shipment BL 45. HCR 4.24. BOR 14.",
-      "expect": { "citations": [] }
+      "expect": {
+        "citations": []
+      }
     },
     {
       "name": "instrument/defined-enactment",
       "status": "pass",
       "input": "The Coastal Waters Act (CWA) applies. Under section 4 of the CWA. The CWA governs.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "form": "full", "span": { "text": "Coastal Waters Act" }, "explicitShortName": "CWA" },
-          { "form": "reference", "style": { "text": "CWA" }, "fullSpan": { "text": "section 4 of the CWA" }, "antecedent": 0 },
-          { "form": "reference", "span": { "text": "CWA" }, "antecedent": 0 }
+          {
+            "form": "full",
+            "explicitShortName": "CWA",
+            "name": {
+              "text": "Coastal Waters Act"
+            }
+          },
+          {
+            "form": "reference",
+            "antecedent": 0,
+            "extent": {
+              "text": "section 4 of the CWA"
+            },
+            "name": {
+              "text": "CWA"
+            }
+          },
+          {
+            "form": "reference",
+            "antecedent": 0,
+            "name": {
+              "text": "CWA"
+            }
+          }
         ]
       }
     },
@@ -128,7 +249,15 @@
       "input": "See Coastal Waters Ordinance (Cap. 573) (“CWO”).",
       "expect": {
         "citations": [
-          { "style": { "text": "Coastal Waters Ordinance" }, "span": { "text": "Cap. 573" }, "explicitShortName": "CWO" }
+          {
+            "explicitShortName": "CWO",
+            "name": {
+              "text": "Coastal Waters Ordinance"
+            },
+            "cite": {
+              "text": "Cap. 573"
+            }
+          }
         ]
       }
     },
@@ -138,7 +267,18 @@
       "input": "Section 20A of the Clear Harbours Act 51 of 1999.",
       "expect": {
         "citations": [
-          { "style": { "text": "Clear Harbours Act" }, "span": { "text": "51 of 1999" }, "fields": { "number": "51", "year": "1999" } }
+          {
+            "fields": {
+              "number": "51",
+              "year": "1999"
+            },
+            "name": {
+              "text": "Clear Harbours Act"
+            },
+            "cite": {
+              "text": "51 of 1999"
+            }
+          }
         ]
       }
     },
@@ -146,11 +286,27 @@
       "name": "instrument/treaty-abbreviation",
       "status": "pass",
       "input": "Convention on Open Waters (COW). Article 10 COW applies.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "authority": "treaty", "span": { "text": "Convention on Open Waters" }, "explicitShortName": "COW" },
-          { "style": { "text": "COW" }, "fullSpan": { "text": "Article 10 COW" }, "antecedent": 0 }
+          {
+            "authority": "treaty",
+            "explicitShortName": "COW",
+            "name": {
+              "text": "Convention on Open Waters"
+            }
+          },
+          {
+            "antecedent": 0,
+            "extent": {
+              "text": "Article 10 COW"
+            },
+            "name": {
+              "text": "COW"
+            }
+          }
         ]
       }
     },
@@ -158,12 +314,27 @@
       "name": "instrument/competing-abbreviations",
       "status": "pass",
       "input": "Public Works Act (PWA). Public Water Act (PWA). See section 3 of the PWA.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "span": { "text": "Public Works Act" } },
-          { "span": { "text": "Public Water Act" } },
-          { "style": { "text": "PWA" }, "antecedent": null }
+          {
+            "name": {
+              "text": "Public Works Act"
+            }
+          },
+          {
+            "name": {
+              "text": "Public Water Act"
+            }
+          },
+          {
+            "antecedent": null,
+            "name": {
+              "text": "PWA"
+            }
+          }
         ]
       }
     },
@@ -172,8 +343,18 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "LIST OF AUTHORITIES\n\nAsh v Fen, 2036 ABKB 12\n\nPART I - FACTS\n\nThe court applied Vale v Hill, 2036 ABCA 72.",
-      "options": { "skipAuthorityLists": true },
-      "expect": { "citations": [{ "span": { "text": "2036 ABCA 72" } }] },
+      "options": {
+        "skipAuthorityLists": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "cite": {
+              "text": "2036 ABCA 72"
+            }
+          }
+        ]
+      },
       "note": "The section boundaries identify an entry with no locator or treatment column."
     },
     {
@@ -181,16 +362,36 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "TABLE OF AUTHORITIES\n\nThe court applied Ash v Fen, 2036 ABKB 12.",
-      "options": { "skipAuthorityLists": true },
-      "expect": { "citations": [{ "span": { "text": "2036 ABKB 12" } }] }
+      "options": {
+        "skipAuthorityLists": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "cite": {
+              "text": "2036 ABKB 12"
+            }
+          }
+        ]
+      }
     },
     {
       "name": "document/unheaded-case-list",
       "convention": "aglc",
       "status": "pass",
       "input": "Reed v Gull [2003] FCA 89 cited\nBell v Finch [2003] FCA 93 cited\n\nThe court followed Vale v Hill [2004] FCA 72.",
-      "options": { "skipAuthorityLists": true },
-      "expect": { "citations": [{ "span": { "text": "[2004] FCA 72" } }] },
+      "options": {
+        "skipAuthorityLists": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "cite": {
+              "text": "[2004] FCA 72"
+            }
+          }
+        ]
+      },
       "note": "The run of treated cases ends before the reasons. The body citation remains."
     },
     {
@@ -198,11 +399,21 @@
       "convention": "oscola",
       "status": "pass",
       "input": "Lena Tern, Shore Access (Reed 2018) 54. Ibid.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "authority": "book", "fullSpan": { "text": "Lena Tern, Shore Access (Reed 2018) 54" } },
-          { "form": "ibid", "antecedent": 0 }
+          {
+            "authority": "book",
+            "extent": {
+              "text": "Lena Tern, Shore Access (Reed 2018) 54"
+            }
+          },
+          {
+            "form": "ibid",
+            "antecedent": 0
+          }
         ]
       }
     },
@@ -216,12 +427,6 @@
           {
             "authority": "book",
             "format": "publication",
-            "style": {
-              "text": "Lena Tern, Shore Access"
-            },
-            "fullSpan": {
-              "text": "Lena Tern, Shore Access (Reed Press, 2036) at 54"
-            },
             "fields": {
               "publisher": "Reed Press",
               "year": "2036",
@@ -232,7 +437,13 @@
                 "kind": "page",
                 "first": "54"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Lena Tern, Shore Access (Reed Press, 2036) at 54"
+            },
+            "name": {
+              "text": "Lena Tern, Shore Access"
+            }
           }
         ]
       }
@@ -246,12 +457,6 @@
         "citations": [
           {
             "authority": "regulation",
-            "style": {
-              "text": "Coastal Drainage Rules"
-            },
-            "span": {
-              "text": "Alta Reg 64/2036"
-            },
             "fields": {
               "series": "Alta Reg",
               "regulation": "64/2036"
@@ -262,7 +467,13 @@
                 "kind": "section",
                 "first": "9"
               }
-            ]
+            ],
+            "name": {
+              "text": "Coastal Drainage Rules"
+            },
+            "cite": {
+              "text": "Alta Reg 64/2036"
+            }
           }
         ]
       }
@@ -277,9 +488,6 @@
           {
             "authority": "case",
             "format": "docket",
-            "style": {
-              "text": "Polder Council v Mere Holdings"
-            },
             "fields": {
               "year": "2036",
               "month": "March",
@@ -292,7 +500,10 @@
                 "first": "16"
               }
             ],
-            "key": null
+            "key": null,
+            "name": {
+              "text": "Polder Council v Mere Holdings"
+            }
           }
         ]
       }
@@ -359,19 +570,19 @@
           {
             "authority": "case",
             "format": "reporter",
-            "span": {
+            "cite": {
               "text": "61 F.4th 218"
             }
           },
           {
             "authority": "book",
             "format": "publication",
-            "style": {
-              "text": "Lena Tern, Shore Access"
-            },
             "fields": {
               "publisher": "Reed Press",
               "year": "2036"
+            },
+            "name": {
+              "text": "Lena Tern, Shore Access"
             }
           }
         ]
@@ -400,7 +611,7 @@
       "name": "mcgill/french-federal-regulation",
       "convention": "mcgill",
       "status": "pass",
-      "input": "R\u00e8glement des marais, DORS/2036-64, art 3.",
+      "input": "Règlement des marais, DORS/2036-64, art 3.",
       "expect": {
         "citations": [
           {
@@ -423,13 +634,13 @@
         "citations": [
           {
             "authority": "regulation",
-            "span": {
-              "text": "RRO 1990, Reg 68"
-            },
             "fields": {
               "series": "RRO",
               "year": "1990",
               "regulation": "68"
+            },
+            "cite": {
+              "text": "RRO 1990, Reg 68"
             }
           }
         ]
@@ -486,7 +697,7 @@
           {
             "authority": "case",
             "format": "reporter",
-            "span": {
+            "cite": {
               "text": "287 F.3d 618"
             }
           }
@@ -502,12 +713,12 @@
         "citations": [
           {
             "authority": "book",
-            "style": {
-              "text": "C V Linn, Waterways"
-            },
             "fields": {
               "publisher": "Reed Press",
               "year": "2036"
+            },
+            "name": {
+              "text": "C V Linn, Waterways"
             }
           }
         ]
@@ -521,10 +732,10 @@
         "citations": [
           {
             "authority": "case",
-            "style": {
+            "name": {
               "text": "Renvoi relatif aux chenaux de Lune"
             },
-            "span": {
+            "cite": {
               "text": "2035 QCCA 613"
             }
           }
@@ -535,7 +746,7 @@
       "name": "mcgill/news-publication-after-date",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Ola Fenn, \u201cMoss Notes\u201d (7 Sept. 2031) Fen Wire.",
+      "input": "Ola Fenn, “Moss Notes” (7 Sept. 2031) Fen Wire.",
       "options": {
         "styles": [
           "mcgill"
@@ -546,14 +757,14 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "extent": {
+              "text": "Ola Fenn, “Moss Notes” (7 Sept. 2031) Fen Wire"
+            },
+            "name": {
+              "text": "Ola Fenn, “Moss Notes”"
+            },
+            "cite": {
               "text": "(7 Sept. 2031) Fen Wire"
-            },
-            "fullSpan": {
-              "text": "Ola Fenn, \u201cMoss Notes\u201d (7 Sept. 2031) Fen Wire"
-            },
-            "style": {
-              "text": "Ola Fenn, \u201cMoss Notes\u201d"
             }
           }
         ]
@@ -563,7 +774,7 @@
       "name": "mcgill/news-publication-and-link-after-date",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Ana Lee, \u201cFerry Tales\u201d, (12 Feb 2030) River News, online: <rivernews.example/ferry>.",
+      "input": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <rivernews.example/ferry>.",
       "options": {
         "styles": [
           "mcgill"
@@ -574,14 +785,14 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "extent": {
+              "text": "Ana Lee, “Ferry Tales”, (12 Feb 2030) River News, online: <rivernews.example/ferry>"
+            },
+            "name": {
+              "text": "Ana Lee, “Ferry Tales”"
+            },
+            "cite": {
               "text": "(12 Feb 2030) River News"
-            },
-            "fullSpan": {
-              "text": "Ana Lee, \u201cFerry Tales\u201d, (12 Feb 2030) River News, online: <rivernews.example/ferry>"
-            },
-            "style": {
-              "text": "Ana Lee, \u201cFerry Tales\u201d"
             }
           }
         ]
@@ -591,7 +802,7 @@
       "name": "mcgill/periodical-cited-by-year",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Ida Moor, \u201cDust and Doors\u201d (2033) Harbour Gazette (\u201cthe doors were shut\u201d).",
+      "input": "Ida Moor, “Dust and Doors” (2033) Harbour Gazette (“the doors were shut”).",
       "options": {
         "styles": [
           "mcgill"
@@ -602,14 +813,14 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
+            "extent": {
+              "text": "Ida Moor, “Dust and Doors” (2033) Harbour Gazette (“the doors were shut”)"
+            },
+            "name": {
+              "text": "Ida Moor, “Dust and Doors”"
+            },
+            "cite": {
               "text": "(2033) Harbour Gazette"
-            },
-            "fullSpan": {
-              "text": "Ida Moor, \u201cDust and Doors\u201d (2033) Harbour Gazette (\u201cthe doors were shut\u201d)"
-            },
-            "style": {
-              "text": "Ida Moor, \u201cDust and Doors\u201d"
             }
           }
         ]
@@ -630,13 +841,13 @@
           {
             "form": "full",
             "authority": "constitution",
-            "span": {
-              "text": "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11 [Charter]"
             },
-            "style": null
+            "name": null,
+            "cite": {
+              "text": "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
+            }
           }
         ]
       }
@@ -656,21 +867,21 @@
           {
             "form": "full",
             "authority": "constitution",
-            "span": {
-              "text": "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
-            },
-            "fullSpan": {
-              "text": "Canadian Charter of Rights and Freedoms, s 8, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
-            },
-            "style": {
-              "text": "Canadian Charter of Rights and Freedoms"
-            },
             "pinpoints": [
               {
                 "kind": "section",
                 "first": "8"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Canadian Charter of Rights and Freedoms, s 8, Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
+            },
+            "name": {
+              "text": "Canadian Charter of Rights and Freedoms"
+            },
+            "cite": {
+              "text": "Part I of the Constitution Act, 1982, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
+            }
           }
         ]
       }
@@ -690,14 +901,14 @@
           {
             "form": "full",
             "authority": "journal",
-            "span": {
-              "text": "(2031), 25 Can Crim L Rev 255"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Mark Fell & Cara Moss, \"What is Right with Section 9, (2031), 25 Can Crim L Rev 255"
             },
-            "style": {
+            "name": {
               "text": "Mark Fell & Cara Moss, \"What is Right with Section 9"
+            },
+            "cite": {
+              "text": "(2031), 25 Can Crim L Rev 255"
             }
           }
         ]
@@ -718,22 +929,22 @@
           {
             "form": "supra",
             "authority": "unknown",
-            "span": {
-              "text": "supra note 3"
-            },
-            "fullSpan": {
-              "text": "Fell & Moss, supra note 3 at 260"
-            },
-            "style": {
-              "text": "Fell & Moss"
-            },
             "antecedent": null,
             "pinpoints": [
               {
                 "kind": "page",
                 "first": "260"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Fell & Moss, supra note 3 at 260"
+            },
+            "name": {
+              "text": "Fell & Moss"
+            },
+            "cite": {
+              "text": "supra note 3"
+            }
           }
         ]
       }
@@ -753,14 +964,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "Court File No 2601-04417"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "In the Matter of the Compromise or Arrangement of Ash Holdings Ltd, Court File No 2601-04417"
             },
-            "style": {
+            "name": {
               "text": "In the Matter of the Compromise or Arrangement of Ash Holdings Ltd"
+            },
+            "cite": {
+              "text": "Court File No 2601-04417"
             }
           }
         ]
@@ -781,14 +992,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "CV-36-00712345-00CL"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Fen Mills Inc. (Re) (4 May 2036), Toronto, Ont Sup Ct J [Commercial List] CV-36-00712345-00CL (Endorsement of Lake J)"
             },
-            "style": {
+            "name": {
               "text": "Fen Mills Inc. (Re)"
+            },
+            "cite": {
+              "text": "CV-36-00712345-00CL"
             }
           }
         ]
@@ -809,14 +1020,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "Decision No. 41-C-A-2036"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Moss v Lake Air, Canadian Transportation Agency, Decision No. 41-C-A-2036"
             },
-            "style": {
+            "name": {
               "text": "Moss v Lake Air, Canadian Transportation Agency"
+            },
+            "cite": {
+              "text": "Decision No. 41-C-A-2036"
             }
           }
         ]
@@ -851,14 +1062,14 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "text": "RSA 2036, c C-15"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Coastal Corporations Act, RSA 2036, c C-15"
             },
-            "style": {
+            "name": {
               "text": "Coastal Corporations Act"
+            },
+            "cite": {
+              "text": "RSA 2036, c C-15"
             }
           }
         ]
@@ -893,32 +1104,29 @@
           {
             "form": "full",
             "authority": "court_rule",
-            "span": {
-              "text": "AR 124/2036"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Coastal Rules of Court, AR 124/2036"
             },
-            "style": {
+            "name": {
               "text": "Coastal Rules of Court"
+            },
+            "cite": {
+              "text": "AR 124/2036"
             }
           },
           {
             "form": "full",
             "authority": "court_rule",
-            "span": {
-              "text": "Coastal Rules of Court"
-            },
-            "fullSpan": {
-              "text": "Coastal Rules of Court, Rule 13.5"
-            },
-            "style": null,
             "pinpoints": [
               {
                 "kind": "rule",
                 "first": "13.5"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Coastal Rules of Court, Rule 13.5"
+            },
+            "cite": null
           }
         ]
       }
@@ -938,27 +1146,27 @@
           {
             "form": "full",
             "authority": "regulation",
-            "span": {
-              "text": "S.O.R./36-58"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Lake Transport Regulations, S.O.R./36-58"
             },
-            "style": {
+            "name": {
               "text": "Lake Transport Regulations"
+            },
+            "cite": {
+              "text": "S.O.R./36-58"
             }
           },
           {
             "form": "full",
             "authority": "regulation",
-            "span": {
-              "text": "C.R.C., c. 368"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Fen General Rules, C.R.C., c. 368"
             },
-            "style": {
+            "name": {
               "text": "Fen General Rules"
+            },
+            "cite": {
+              "text": "C.R.C., c. 368"
             }
           }
         ]
@@ -979,14 +1187,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2036 ONSC 412"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Tacit Fen Inc. (Re), 2036 ONSC 412"
             },
-            "style": {
+            "name": {
               "text": "Tacit Fen Inc. (Re)"
+            },
+            "cite": {
+              "text": "2036 ONSC 412"
             }
           }
         ]
@@ -1007,14 +1215,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2036 ABKB 465"
+            "extent": {
+              "text": "Ash Mills (Re), 2036 ABKB 465 (CanLII), <https://canlii.example/t/abc12> [Ash Mills]"
             },
-            "fullSpan": {
-              "text": "Ash Mills (Re), 2036 ABKB 465 (CanLII), <https://canlii.example/t/abc12>"
-            },
-            "style": {
+            "name": {
               "text": "Ash Mills (Re)"
+            },
+            "cite": {
+              "text": "2036 ABKB 465"
             }
           }
         ]
@@ -1024,7 +1232,7 @@
       "name": "mcgill/history-after-a-pinpoint-and-tab",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Fen Estate v Ash Metals Corp, 2036 ABKB 242 at para 32, BOA TAB 8, aff\u2019d in 2037 ABCA 191.",
+      "input": "Fen Estate v Ash Metals Corp, 2036 ABKB 242 at para 32, BOA TAB 8, aff’d in 2037 ABCA 191.",
       "options": {
         "styles": [
           "mcgill"
@@ -1035,20 +1243,11 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2036 ABKB 242"
-            },
-            "fullSpan": {
-              "text": "Fen Estate v Ash Metals Corp, 2036 ABKB 242 at para 32"
-            },
-            "style": {
-              "text": "Fen Estate v Ash Metals Corp"
-            },
             "history": [
               {
                 "relation": "affirmed",
                 "span": {
-                  "text": "aff\u2019d in"
+                  "text": "aff’d in"
                 },
                 "target": 1
               }
@@ -1058,18 +1257,27 @@
                 "kind": "paragraph",
                 "first": "32"
               }
-            ]
+            ],
+            "extent": {
+              "text": "Fen Estate v Ash Metals Corp, 2036 ABKB 242 at para 32"
+            },
+            "name": {
+              "text": "Fen Estate v Ash Metals Corp"
+            },
+            "cite": {
+              "text": "2036 ABKB 242"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "extent": {
               "text": "2037 ABCA 191"
             },
-            "fullSpan": {
+            "name": null,
+            "cite": {
               "text": "2037 ABCA 191"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -1078,7 +1286,7 @@
       "name": "mcgill/leave-refused-abbreviated",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Ash Corp v Fen Investments Corp, 2036 ONSC 2777, leave to appeal ref\u2019d 2037 ONCA 479, at para 29.",
+      "input": "Ash Corp v Fen Investments Corp, 2036 ONSC 2777, leave to appeal ref’d 2037 ONCA 479, at para 29.",
       "options": {
         "styles": [
           "mcgill"
@@ -1089,41 +1297,41 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2036 ONSC 2777"
-            },
-            "fullSpan": {
-              "text": "Ash Corp v Fen Investments Corp, 2036 ONSC 2777"
-            },
-            "style": {
-              "text": "Ash Corp v Fen Investments Corp"
-            },
             "history": [
               {
                 "relation": "leave_refused",
                 "span": {
-                  "text": "leave to appeal ref\u2019d"
+                  "text": "leave to appeal ref’d"
                 },
                 "target": 1
               }
-            ]
+            ],
+            "extent": {
+              "text": "Ash Corp v Fen Investments Corp, 2036 ONSC 2777"
+            },
+            "name": {
+              "text": "Ash Corp v Fen Investments Corp"
+            },
+            "cite": {
+              "text": "2036 ONSC 2777"
+            }
           },
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2037 ONCA 479"
-            },
-            "fullSpan": {
-              "text": "2037 ONCA 479, at para 29"
-            },
-            "style": null,
             "pinpoints": [
               {
                 "kind": "paragraph",
                 "first": "29"
               }
-            ]
+            ],
+            "extent": {
+              "text": "2037 ONCA 479, at para 29"
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 ONCA 479"
+            }
           }
         ]
       }
@@ -1157,14 +1365,14 @@
           {
             "form": "full",
             "authority": "statute",
-            "span": {
-              "text": "RSA 2036,c J-2"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "section 13(2) of the Coastal Judicature Act, RSA 2036,c J-2"
             },
-            "style": {
+            "name": {
               "text": "Coastal Judicature Act"
+            },
+            "cite": {
+              "text": "RSA 2036,c J-2"
             }
           }
         ]
@@ -1199,13 +1407,13 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "extent": {
               "text": "Court File No. 2601-03468"
             },
-            "fullSpan": {
+            "name": null,
+            "cite": {
               "text": "Court File No. 2601-03468"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -1219,10 +1427,10 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
+            "name": null,
+            "cite": {
               "text": "Court File No. CV-22-00690473-0000"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -1242,14 +1450,14 @@
           {
             "form": "full",
             "authority": "case",
-            "span": {
-              "text": "2036 ABKB 242"
-            },
-            "fullSpan": {
+            "extent": {
               "text": "Fen Estate v Ash Metals Corp, 2036 ABKB 242"
             },
-            "style": {
+            "name": {
               "text": "Fen Estate v Ash Metals Corp"
+            },
+            "cite": {
+              "text": "2036 ABKB 242"
             }
           }
         ]
@@ -1260,12 +1468,24 @@
       "convention": "bluebook",
       "status": "pass",
       "input": "TABLE OF AUTHORITIES\nSmith v. Jones, 500 U.S. 1 (1991) ...... 4\nSTATEMENT OF JURISDICTION\nId. at 5. See 500 U.S. at 3.",
-      "options": { "resolve": true },
+      "options": {
+        "resolve": true
+      },
       "expect": {
         "citations": [
-          { "span": { "text": "500 U.S. 1" } },
-          { "form": "ibid", "antecedent": null },
-          { "form": "short", "antecedent": 0 }
+          {
+            "cite": {
+              "text": "500 U.S. 1"
+            }
+          },
+          {
+            "form": "ibid",
+            "antecedent": null
+          },
+          {
+            "form": "short",
+            "antecedent": 0
+          }
         ]
       },
       "note": "A reporter reference identifies the listed case. The first Id. in the body has no preceding body citation."
@@ -1274,7 +1494,7 @@
       "name": "document/own-list-of-authorities-skipped-on-request",
       "convention": "mcgill",
       "status": "pass",
-      "input": "TABLE OF AUTHORITIES\n\nTAB AUTHORITY\n\n1.   Ash v Fen, 2036 ABKB 12\n\n2.   Coastal Act, RSA 2036, c C-9\n\nPART I \u2013 FACTS\n\n1. The applicant relies on Ash v Fen, 2036 ABKB 12 at para 4, and on the Coastal Act, RSA 2036, c C-9, s 3, which together settle the question the respondent raises in its brief.",
+      "input": "TABLE OF AUTHORITIES\n\nTAB AUTHORITY\n\n1.   Ash v Fen, 2036 ABKB 12\n\n2.   Coastal Act, RSA 2036, c C-9\n\nPART I – FACTS\n\n1. The applicant relies on Ash v Fen, 2036 ABKB 12 at para 4, and on the Coastal Act, RSA 2036, c C-9, s 3, which together settle the question the respondent raises in its brief.",
       "options": {
         "resolve": false,
         "skipAuthorityLists": true
@@ -1282,13 +1502,13 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "cite": {
               "text": "2036 ABKB 12",
               "start": 156
             }
           },
           {
-            "span": {
+            "cite": {
               "text": "RSA 2036, c C-9",
               "start": 204
             }
@@ -1301,29 +1521,29 @@
       "name": "document/own-list-of-authorities-read-by-default",
       "convention": "mcgill",
       "status": "pass",
-      "input": "TABLE OF AUTHORITIES\n\nTAB AUTHORITY\n\n1.   Ash v Fen, 2036 ABKB 12\n\n2.   Coastal Act, RSA 2036, c C-9\n\nPART I \u2013 FACTS\n\n1. The applicant relies on Ash v Fen, 2036 ABKB 12 at para 4, and on the Coastal Act, RSA 2036, c C-9, s 3, which together settle the question the respondent raises in its brief.",
+      "input": "TABLE OF AUTHORITIES\n\nTAB AUTHORITY\n\n1.   Ash v Fen, 2036 ABKB 12\n\n2.   Coastal Act, RSA 2036, c C-9\n\nPART I – FACTS\n\n1. The applicant relies on Ash v Fen, 2036 ABKB 12 at para 4, and on the Coastal Act, RSA 2036, c C-9, s 3, which together settle the question the respondent raises in its brief.",
       "options": {
         "resolve": false
       },
       "expect": {
         "citations": [
           {
-            "span": {
+            "cite": {
               "start": 53
             }
           },
           {
-            "span": {
+            "cite": {
               "start": 85
             }
           },
           {
-            "span": {
+            "cite": {
               "start": 156
             }
           },
           {
-            "span": {
+            "cite": {
               "start": 204
             }
           }
@@ -1346,7 +1566,7 @@
       "name": "style/bill-holds-its-own-title",
       "convention": "mcgill",
       "status": "pass",
-      "input": "C-469 \u2014 October 25, 2036 \u2014 Mr. Fen (Ash) \u2014 Second reading of Bill C-469, An Act to amend the Coastal Protection Act (bill of rights), 1st Sess, 39th Parl, 2036",
+      "input": "C-469 — October 25, 2036 — Mr. Fen (Ash) — Second reading of Bill C-469, An Act to amend the Coastal Protection Act (bill of rights), 1st Sess, 39th Parl, 2036",
       "options": {
         "resolve": false
       },
@@ -1354,7 +1574,7 @@
         "citations": [
           {
             "authority": "bill",
-            "style": null
+            "cite": null
           }
         ]
       }
@@ -1370,10 +1590,10 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": null,
+            "cite": {
               "text": "2036 FCA 336"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -1426,10 +1646,10 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": null,
+            "cite": {
               "text": "www.fenash.example"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -1445,48 +1665,48 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "[2035] 2 SCR 91"
-            },
-            "style": {
+            "name": {
               "text": "Mugesera v. Canada"
-            }
-          },
-          {
-            "span": {
-              "text": "(2035), 48 CPR (4th) 339"
             },
-            "style": {
-              "text": "Safilo Fen Inc. v. Contour Ash Inc."
+            "cite": {
+              "text": "[2035] 2 SCR 91"
             }
           },
           {
-            "span": {
+            "name": {
+              "text": "Safilo Fen Inc. v. Contour Ash Inc."
+            },
+            "cite": {
+              "text": "(2035), 48 CPR (4th) 339"
+            }
+          },
+          {
+            "cite": {
               "text": "2034 FCA 112"
             }
           },
           {
-            "span": {
-              "text": "[2034] 1 SCR 311"
-            },
-            "style": {
+            "name": {
               "text": "RJR-Fen Inc. v. Canada (AG)"
+            },
+            "cite": {
+              "text": "[2034] 1 SCR 311"
             }
           },
           {
-            "span": {
-              "text": "2030 FC 1135"
-            },
-            "style": {
+            "name": {
               "text": "Coastal Rights Commission v. Canada (Attorney General)"
+            },
+            "cite": {
+              "text": "2030 FC 1135"
             }
           },
           {
-            "span": {
-              "text": "2039 FC 1077"
-            },
-            "style": {
+            "name": {
               "text": "McAsh v Canada (Attorney General)"
+            },
+            "cite": {
+              "text": "2039 FC 1077"
             }
           }
         ]
@@ -1503,19 +1723,19 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2031 ABCA 144"
-            },
-            "style": {
+            "name": {
               "text": "1705221 Fen Ltd v Three Ash Mortgages Inc"
+            },
+            "cite": {
+              "text": "2031 ABCA 144"
             }
           },
           {
-            "span": {
-              "text": "[2036] 3 SCR 919"
-            },
-            "style": {
+            "name": {
               "text": "2747-3174 Québec Inc. v. Quebec (Régie des permis d’alcool)"
+            },
+            "cite": {
+              "text": "[2036] 3 SCR 919"
             }
           }
         ]
@@ -1532,27 +1752,27 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "R.S.C., 2035, c. F-7"
-            },
-            "style": {
+            "name": {
               "text": "Coastal Courts Act"
+            },
+            "cite": {
+              "text": "R.S.C., 2035, c. F-7"
             }
           },
           {
-            "span": {
-              "text": "[2035] 2 SCR 91"
-            },
-            "style": {
+            "name": {
               "text": "Mugesera v. Canada"
+            },
+            "cite": {
+              "text": "[2035] 2 SCR 91"
             }
           },
           {
-            "span": {
-              "text": "2031 SCC 24"
-            },
-            "style": {
+            "name": {
               "text": "Alberta v. Elder Fen Society"
+            },
+            "cite": {
+              "text": "2031 SCC 24"
             }
           }
         ]
@@ -1577,14 +1797,14 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "SC 2037, c 4"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "Coastal Overdose Act"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "SC 2037, c 4"
             }
           }
         ]
@@ -1609,12 +1829,12 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "SC 2037, c 4"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null
+            },
+            "name": null,
+            "cite": {
+              "text": "SC 2037, c 4"
             }
           }
         ]
@@ -1631,11 +1851,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 BCSC 65"
-            },
-            "style": {
+            "name": {
               "text": "Fell & Moss Workers Union Local 50 v. Ash"
+            },
+            "cite": {
+              "text": "2037 BCSC 65"
             }
           }
         ]
@@ -1660,14 +1880,14 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 47"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "R v Ashfen"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 47"
             }
           }
         ]
@@ -1692,14 +1912,14 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ONSC 130"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "R v Moss-Ash"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 ONSC 130"
             }
           }
         ]
@@ -1724,14 +1944,14 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 BCCA 265"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "R v Fell and Fell"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 BCCA 265"
             }
           }
         ]
@@ -1756,14 +1976,14 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 4"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "Ash v Fen"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 4"
             }
           }
         ]
@@ -1788,12 +2008,12 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 47"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 47"
             }
           }
         ]
@@ -1818,12 +2038,12 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 BCSC 501"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 BCSC 501"
             }
           }
         ]
@@ -1848,12 +2068,12 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ONCA 213"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 ONCA 213"
             }
           }
         ]
@@ -1878,15 +2098,15 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 42"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null,
               "anchorMention": {
                 "text": "R v Ashfen"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 42"
             }
           }
         ]
@@ -1911,15 +2131,15 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 BCSC 501"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null,
               "anchorMention": {
                 "text": "R v Moss"
               }
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 BCSC 501"
             }
           }
         ]
@@ -1944,13 +2164,13 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 42"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": null,
               "anchorMention": null
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 42"
             }
           }
         ]
@@ -1975,15 +2195,15 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 47"
-            },
-            "style": null,
             "fields": {
               "anchorTitle": {
                 "text": "R v Ashfen"
               },
               "anchorMention": null
+            },
+            "name": null,
+            "cite": {
+              "text": "2037 SCC 47"
             }
           }
         ]
@@ -2000,11 +2220,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 SCC 35"
-            },
-            "style": {
+            "name": {
               "text": "Fenwick Credit Corporation – Canada v Ash Logistics Inc."
+            },
+            "cite": {
+              "text": "2037 SCC 35"
             }
           }
         ]
@@ -2021,11 +2241,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ABQB 586"
-            },
-            "style": {
+            "name": {
               "text": "Moss Divide Enterprises, Inc. v Fell"
+            },
+            "cite": {
+              "text": "2037 ABQB 586"
             }
           }
         ]
@@ -2042,11 +2262,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "(2037), 12 OR (3d) 500"
-            },
-            "style": {
+            "name": {
               "text": "Fell & Moss Developments Ltd. (Re)"
+            },
+            "cite": {
+              "text": "(2037), 12 OR (3d) 500"
             }
           }
         ]
@@ -2063,11 +2283,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ONSC 3338"
-            },
-            "style": {
+            "name": {
               "text": "Ashwood Group, Inc (Re)"
+            },
+            "cite": {
+              "text": "2037 ONSC 3338"
             }
           }
         ]
@@ -2084,11 +2304,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ABQB 262"
-            },
-            "style": {
+            "name": {
               "text": "Fenmoor Management Group (Re)"
+            },
+            "cite": {
+              "text": "2037 ABQB 262"
             }
           }
         ]
@@ -2105,11 +2325,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ABCA 433"
-            },
-            "style": {
+            "name": {
               "text": "Ashcroft Inc. v 1905393 Fen Ltd."
+            },
+            "cite": {
+              "text": "2037 ABCA 433"
             }
           }
         ]
@@ -2126,11 +2346,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2037 ABCA 433"
-            },
-            "style": {
+            "name": {
               "text": "Ashcroft Inc.\n\nv 1905393 Fen Ltd."
+            },
+            "cite": {
+              "text": "2037 ABCA 433"
             }
           }
         ]
@@ -2147,11 +2367,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "RSA 2037, c F-3"
-            },
-            "style": {
+            "name": {
               "text": "Fen Drainage Act"
+            },
+            "cite": {
+              "text": "RSA 2037, c F-3"
             }
           }
         ]
@@ -2168,11 +2388,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "RSA 2037, c F-3"
-            },
-            "style": {
+            "name": {
               "text": "Fen Drainage Act"
+            },
+            "cite": {
+              "text": "RSA 2037, c F-3"
             }
           }
         ]
@@ -2189,7 +2409,7 @@
       "expect": {
         "citations": [
           {
-            "style": {
+            "name": {
               "text": "European Convention on Ash Rights"
             }
           }
@@ -2208,10 +2428,10 @@
         "citations": [
           {
             "authority": "constitution",
-            "style": null,
             "fields": {
               "instrumentTitle": "Canadian Charter of Rights and Freedoms"
-            }
+            },
+            "name": null
           }
         ]
       }
@@ -2227,11 +2447,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "[2036] 1 SCR 103"
-            },
-            "style": {
+            "name": {
               "text": "R v Fen"
+            },
+            "cite": {
+              "text": "[2036] 1 SCR 103"
             }
           }
         ]
@@ -2250,20 +2470,20 @@
         "citations": [
           {
             "form": "reference",
-            "span": {
-              "text": "Fen"
-            },
             "pinpoints": [
               {
                 "kind": "page",
                 "first": "138"
               }
             ],
-            "antecedent": null
+            "antecedent": null,
+            "name": {
+              "text": "Fen"
+            }
           },
           {
             "form": "full",
-            "span": {
+            "cite": {
               "text": "[2036] 1 SCR 103"
             }
           }
@@ -2282,13 +2502,13 @@
         "citations": [
           {
             "format": "docket",
-            "style": {
-              "text": "Re Fen Mining Corporation et al"
-            },
             "fields": {
               "docket": "S-154746"
             },
-            "explicitShortName": null
+            "explicitShortName": null,
+            "name": {
+              "text": "Re Fen Mining Corporation et al"
+            }
           }
         ]
       }
@@ -2305,7 +2525,7 @@
         "citations": [
           {
             "format": "docket",
-            "style": {
+            "name": {
               "text": "Re Fen Oil & Gas Limited"
             }
           }
@@ -2323,11 +2543,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "R.S.C. 2035, c. G-36"
-            },
             "fields": {
               "chapter": "C-36"
+            },
+            "cite": {
+              "text": "R.S.C. 2035, c. G-36"
             }
           },
           {
@@ -2354,12 +2574,12 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "cite": {
               "text": "2035 ONSC 5103"
             }
           },
           {
-            "span": {
+            "cite": {
               "text": "2036 ONCA 662"
             }
           },
@@ -2381,11 +2601,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "R.S.C. 2035, c. G-36"
-            },
             "fields": {
               "chapter": "C-36"
+            },
+            "cite": {
+              "text": "R.S.C. 2035, c. G-36"
             }
           },
           {
@@ -2408,11 +2628,11 @@
         "citations": [
           {
             "format": "docket",
-            "style": {
-              "text": "Re Fen Oil &Gas Limited"
-            },
             "fields": {
               "docket": "1601-06131"
+            },
+            "name": {
+              "text": "Re Fen Oil &Gas Limited"
             }
           }
         ]
@@ -2429,7 +2649,7 @@
       "expect": {
         "citations": [
           {
-            "style": {
+            "name": {
               "text": "Re Fen Exploration &Production Corporation et ai."
             }
           }
@@ -2448,19 +2668,19 @@
         "citations": [
           {
             "format": "docket",
-            "style": {
-              "text": "Re Fen Oil & Gas Limited"
-            },
             "fields": {
               "docket": "1601-06131"
+            },
+            "name": {
+              "text": "Re Fen Oil & Gas Limited"
             }
           },
           {
-            "span": {
-              "text": "2032 SCC 41"
-            },
-            "style": {
+            "name": {
               "text": "Sierra Fen of Canada v Canada (Minister of Finance)"
+            },
+            "cite": {
+              "text": "2032 SCC 41"
             }
           }
         ]
@@ -2489,11 +2709,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "(2036), 12 Mar 12"
-            },
-            "style": {
+            "name": {
               "text": "Fen v Ash"
+            },
+            "cite": {
+              "text": "(2036), 12 Mar 12"
             }
           }
         ]
@@ -2547,10 +2767,10 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": null,
+            "cite": {
               "text": "www.fenash.example"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -2566,10 +2786,10 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": null,
+            "cite": {
               "text": "https://www.fen.example/fra/1386520802043/1386520921574"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -2585,10 +2805,10 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": null,
+            "cite": {
               "text": "https://www.fenash.example/wp-"
-            },
-            "style": null
+            }
           }
         ]
       }
@@ -2628,11 +2848,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "SOR/2036-223"
-            },
-            "style": {
+            "name": {
               "text": "Fen Ash Regulations"
+            },
+            "cite": {
+              "text": "SOR/2036-223"
             }
           }
         ]
@@ -2662,11 +2882,11 @@
         "citations": [
           {
             "format": "docket",
-            "style": {
-              "text": "Fen v Ash"
-            },
             "fields": {
               "docket": "T-141-36"
+            },
+            "name": {
+              "text": "Fen v Ash"
             }
           }
         ]
@@ -2683,7 +2903,7 @@
       "expect": {
         "citations": [
           {
-            "span": {
+            "name": {
               "text": "Child, Youth and Family Enhancement Act, 2036"
             }
           }
@@ -2701,21 +2921,21 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "R.S.C. 1985, c. C-36"
-            },
             "fields": {
               "chapter": "C-36"
+            },
+            "cite": {
+              "text": "R.S.C. 1985, c. C-36"
             }
           },
           {
-            "span": {
-              "text": "R.S.C. 1985"
-            },
             "fields": {
               "chapter": "C-36"
             },
-            "key": "4:statute:ca:rsc:1985:c-36"
+            "key": "4:statute:ca:rsc:1985:c-36",
+            "cite": {
+              "text": "R.S.C. 1985"
+            }
           }
         ]
       }
@@ -2741,13 +2961,13 @@
             }
           },
           {
-            "span": {
-              "text": "R.S.C. 1985"
-            },
             "fields": {
               "chapter": null
             },
-            "key": null
+            "key": null,
+            "cite": {
+              "text": "R.S.C. 1985"
+            }
           }
         ]
       }
@@ -2764,7 +2984,7 @@
         "citations": [
           {
             "authority": "constitution",
-            "style": {
+            "name": {
               "text": "Canadian Charter af Rights and Freedoms"
             }
           }
@@ -2782,11 +3002,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "(2036), 145 DLR (4th) 499"
-            },
-            "style": {
+            "name": {
               "text": "Bank of Fen v Ash Petroleum"
+            },
+            "cite": {
+              "text": "(2036), 145 DLR (4th) 499"
             }
           }
         ]
@@ -2804,15 +3024,15 @@
         "citations": [
           {
             "authority": "case",
-            "span": {
-              "text": "(1873) LR 273"
-            },
-            "style": {
+            "name": {
               "text": "Fen v. Ash"
+            },
+            "cite": {
+              "text": "(1873) LR 273"
             }
           },
           {
-            "span": {
+            "cite": {
               "text": "2032 SCC 41"
             }
           }
@@ -2831,7 +3051,7 @@
         "citations": [
           {
             "authority": "journal",
-            "span": {
+            "cite": {
               "text": "(2036) 12 Fen L Rev 273"
             }
           }
@@ -2851,7 +3071,7 @@
           {
             "authority": "constitution",
             "key": "4:statute:ca:-:1982:11",
-            "span": {
+            "name": {
               "text": "Canadian Charter of Rights and Freedoms"
             }
           }
@@ -2862,7 +3082,7 @@
       "name": "statute/charte-by-its-french-name-alone",
       "convention": "mcgill",
       "status": "pass",
-      "input": "Charte canadienne des droits et libert\u00e9s, art 7",
+      "input": "Charte canadienne des droits et libertés, art 7",
       "options": {
         "resolve": false
       },
@@ -2903,7 +3123,7 @@
         "citations": [
           {
             "key": "4:statute:ca:-:1982:11",
-            "span": {
+            "cite": {
               "text": "Constitution Act, 1982"
             }
           }
@@ -2971,13 +3191,13 @@
         "citations": [
           {
             "key": "4:statute:ca:-:1982:11",
-            "span": {
+            "name": {
               "text": "Canadian Charter of Rights and Freedoms"
             }
           },
           {
             "key": "4:statute:ca:-:1982:11",
-            "style": {
+            "name": {
               "text": "Canadian Charter of Rights and Freedoms"
             }
           }
@@ -2995,11 +3215,11 @@
       "expect": {
         "citations": [
           {
-            "span": {
-              "text": "2034 ONCA 599"
-            },
-            "style": {
+            "name": {
               "text": "40 Fen for Ash v. Dietrich"
+            },
+            "cite": {
+              "text": "2034 ONCA 599"
             }
           }
         ]
@@ -3015,31 +3235,31 @@
           "$contains": [
             {
               "authority": "case",
-              "style": {
-                "text": "Alder v Birch"
-              },
-              "span": {
-                "text": "2031 ONCJ"
-              },
               "pinpoints": [
                 {
                   "kind": "paragraph",
                   "first": "16"
                 }
-              ]
+              ],
+              "name": {
+                "text": "Alder v Birch"
+              },
+              "cite": {
+                "text": "2031 ONCJ"
+              }
             },
             {
               "authority": "case",
-              "style": {
+              "name": {
                 "text": "Tern v Fen"
               },
-              "span": {
+              "cite": {
                 "text": "2034 ABKB"
               }
             },
             {
               "authority": "case",
-              "span": {
+              "cite": {
                 "text": "2035 ABCA 12"
               }
             }
@@ -3065,11 +3285,11 @@
         "citations": [
           {
             "authority": "case",
-            "style": {
-              "text": "R v Fenwick and Oaks"
-            },
             "fields": {
               "docket": "CR36–02-11845"
+            },
+            "name": {
+              "text": "R v Fenwick and Oaks"
             }
           }
         ]
@@ -3084,12 +3304,12 @@
         "citations": [
           {
             "authority": "journal",
-            "span": {
-              "text": "48:1 Can J Marsh Nursing 64"
-            },
             "fields": {
               "volume": "48",
               "page": "64"
+            },
+            "cite": {
+              "text": "48:1 Can J Marsh Nursing 64"
             }
           }
         ]
@@ -3253,7 +3473,7 @@
         "citations": [
           {
             "authority": "statute",
-            "span": {
+            "name": {
               "text": "Fen Drainage Act 2031 (UK), c 42"
             }
           }
@@ -3275,7 +3495,7 @@
             "fields": {
               "instrumentTitle": null
             },
-            "span": {
+            "name": {
               "text": "Canada Act 1982 (UK), 1982, c 11"
             }
           }
@@ -3318,7 +3538,7 @@
             "fields": {
               "instrumentTitle": null
             },
-            "fullSpan": {
+            "extent": {
               "text": "Constitution Act, 1982, s 35, being Schedule B to the Canada Act 1982 (UK), 1982, c 11"
             }
           }
@@ -3546,8 +3766,21 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [1989] 2 S.C.R . 418.",
-      "options": {"jurisdictionPriority": ["ca"]},
-      "expect": {"citations": [{"span": {"text": "[1989] 2 S.C.R . 418"}, "key": "4:reporter:scr:scr:1989:2:418"}]},
+      "options": {
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:scr:scr:1989:2:418",
+            "cite": {
+              "text": "[1989] 2 S.C.R . 418"
+            }
+          }
+        ]
+      },
       "note": "OCR's space before a period inside a reporter abbreviation: the report is read whole, with its year."
     },
     {
@@ -3555,7 +3788,16 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen (1989), 49 N .B .R . 144.",
-      "expect": {"citations": [{"span": {"text": "(1989), 49 N .B .R . 144"}, "key": "4:reporter:nbr:nbr:49:144"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:nbr:nbr:49:144",
+            "cite": {
+              "text": "(1989), 49 N .B .R . 144"
+            }
+          }
+        ]
+      },
       "note": "A space before every period of the abbreviation, single letters included; the year in front is not read as a report of its own."
     },
     {
@@ -3563,8 +3805,22 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [1989] 2 S.C.R . 418.",
-      "options": {"reporterNames": false, "jurisdictionPriority": ["ca"]},
-      "expect": {"citations": [{"span": {"text": "[1989] 2 S.C.R . 418"}, "key": "4:reporter:scr:scr:1989:2:418"}]},
+      "options": {
+        "reporterNames": false,
+        "jurisdictionPriority": [
+          "ca"
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:scr:scr:1989:2:418",
+            "cite": {
+              "text": "[1989] 2 S.C.R . 418"
+            }
+          }
+        ]
+      },
       "note": "With reporterNames off the report is found only by a name reporters-db's rows give (S.C.R., a variation of South Carolina's), from the year before it like every report; the registry as a whole still identifies it."
     },
     {
@@ -3572,7 +3828,13 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen v Ash, [1961] B.R. 771.",
-      "expect": {"citations": [{"key": "4:reporter:br-qc:br:1961:771"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:br-qc:br:1961:771"
+          }
+        ]
+      },
       "note": "B.R. in the Canadian setting is Quebec's King's Bench reports, by year from 1942."
     },
     {
@@ -3580,7 +3842,13 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen v Ash (1929), 47 B.R. 286.",
-      "expect": {"citations": [{"key": "4:reporter:br-qc:br:47:286"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:br-qc:br:47:286"
+          }
+        ]
+      },
       "note": "Quebec's King's Bench reports numbered their volumes to 1941."
     },
     {
@@ -3588,7 +3856,13 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "In re Ash, 12 B.R. 45 (1981).",
-      "expect": {"citations": [{"key": "4:reporter:br:br:12:45"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:br:br:12:45"
+          }
+        ]
+      },
       "note": "The citation's year is the text's own evidence: Quebec's reports ended in 1966, so a 1981 B.R. is the US Bankruptcy Reporter whatever the setting."
     },
     {
@@ -3596,8 +3870,21 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "1 B.R. 1",
-      "options": {"jurisdictionPriority": ["us"]},
-      "expect": {"citations": [{"key": "4:reporter:br:br:1:1", "fields": {"reporterCanonical": "B.R."}}]},
+      "options": {
+        "jurisdictionPriority": [
+          "us"
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:br:br:1:1",
+            "fields": {
+              "reporterCanonical": "B.R."
+            }
+          }
+        ]
+      },
       "note": "A US-first reading takes a bare B.R. as the Bankruptcy Reporter, as eyecite does."
     },
     {
@@ -3605,7 +3892,13 @@
       "convention": "bluebook",
       "status": "pass",
       "input": "Fen, “Moss” 19941 Wis. L.\nRev. 1425 at 1497.",
-      "expect": {"citations": [{"key": "4:journal:wislrev:19941:1425"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:journal:wislrev:19941:1425"
+          }
+        ]
+      },
       "note": "A reporters-db name broken across a line is read as its whitespace-tolerant extractor read it."
     },
     {
@@ -3613,7 +3906,22 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v. Fen, 556 U.S. ____ (2009); Fen v Ash, [1987] 1 S.C.R. ix.",
-      "expect": {"citations": [{"span": {"text": "556 U.S. ____"}, "key": null}, {"span": {"text": "[1987] 1 S.C.R. ix"}, "key": null}]},
+      "expect": {
+        "citations": [
+          {
+            "key": null,
+            "cite": {
+              "text": "556 U.S. ____"
+            }
+          },
+          {
+            "key": null,
+            "cite": {
+              "text": "[1987] 1 S.C.R. ix"
+            }
+          }
+        ]
+      },
       "note": "A slip opinion's blank page and a volume's front-matter page are found but name no decision's report, so they carry no key."
     },
     {
@@ -3621,8 +3929,19 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [19381 2 All E.R. 602.",
-      "options": {"ocrRepairs": true},
-      "expect": {"citations": [{"span": {"text": "[19381 2 All E.R. 602"}, "key": "4:reporter:aller:aller:1938:2:602"}]},
+      "options": {
+        "ocrRepairs": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:aller:aller:1938:2:602",
+            "cite": {
+              "text": "[19381 2 All E.R. 602"
+            }
+          }
+        ]
+      },
       "note": "OCR read the year's closing bracket as a 1; the bracket is open on its line and All E.R. ran in 1938."
     },
     {
@@ -3630,7 +3949,16 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen, [19381 2 All E.R. 602.",
-      "expect": {"citations": [{"span": {"text": "2 All E.R. 602"}, "key": null}]},
+      "expect": {
+        "citations": [
+          {
+            "key": null,
+            "cite": {
+              "text": "2 All E.R. 602"
+            }
+          }
+        ]
+      },
       "note": "Without ocrRepairs the garbled year is not read."
     },
     {
@@ -3638,8 +3966,19 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen (l915), 52 R.C.S. 294.",
-      "options": {"ocrRepairs": true},
-      "expect": {"citations": [{"span": {"text": "(l915), 52 R.C.S. 294"}, "key": "4:reporter:scr:scr:52:294"}]},
+      "options": {
+        "ocrRepairs": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:scr:scr:52:294",
+            "cite": {
+              "text": "(l915), 52 R.C.S. 294"
+            }
+          }
+        ]
+      },
       "note": "OCR read the year's leading 1 as a letter l."
     },
     {
@@ -3647,7 +3986,16 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen v Ash, 2006 B.C.S.C. 503, at para 4.",
-      "expect": {"citations": [{"span": {"text": "2006 B.C.S.C. 503"}, "key": "4:neutral:2006:bcsc:503"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:neutral:2006:bcsc:503",
+            "cite": {
+              "text": "2006 B.C.S.C. 503"
+            }
+          }
+        ]
+      },
       "note": "A neutral citation's court code written with periods is the court's, not an unknown reporter's."
     },
     {
@@ -3655,7 +4003,14 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen c Ash, 2001 C.A.F. 254.",
-      "expect": {"citations": [{"key": "4:neutral:2001:fca:254", "language": "fr"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:neutral:2001:fca:254",
+            "language": "fr"
+          }
+        ]
+      },
       "note": "The French code with periods reads as its court, in French."
     },
     {
@@ -3663,8 +4018,14 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen v Ash, 2019 SCC 65.",
-      "options": {"jurisdictions": ["uk"]},
-      "expect": {"citations": []},
+      "options": {
+        "jurisdictions": [
+          "uk"
+        ]
+      },
+      "expect": {
+        "citations": []
+      },
       "note": "A citation the registry places only in a jurisdiction left out is not read."
     },
     {
@@ -3672,8 +4033,20 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Fen v Ash, [2005] O.T.C. 554.",
-      "options": {"jurisdictions": ["uk"]},
-      "expect": {"citations": [{"span": {"text": "[2005] O.T.C. 554"}}]},
+      "options": {
+        "jurisdictions": [
+          "uk"
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "cite": {
+              "text": "[2005] O.T.C. 554"
+            }
+          }
+        ]
+      },
       "note": "A citation whose name the registry does not know is read whatever the jurisdictions."
     },
     {
@@ -3681,8 +4054,18 @@
       "convention": "mcgill",
       "status": "pass",
       "input": "Ash v Fen (1990), 54 OR 768.",
-      "options": {"jurisdictions": ["us"]},
-      "expect": {"citations": [{"key": "4:reporter:or-us:or:54:768"}]},
+      "options": {
+        "jurisdictions": [
+          "us"
+        ]
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:or-us:or:54:768"
+          }
+        ]
+      },
       "note": "A name two jurisdictions share reads as the one listed: the Oregon Reports, not the Ontario Reports."
     },
     {
@@ -3690,8 +4073,19 @@
       "convention": "bluebook",
       "status": "pass",
       "input": "Smith v. Jones, 12 F. 190 (1950).",
-      "options": {"yearRuns": true},
-      "expect": {"citations": [{"span": {"text": "12 F. 190"}, "key": null}]},
+      "options": {
+        "yearRuns": true
+      },
+      "expect": {
+        "citations": [
+          {
+            "key": null,
+            "cite": {
+              "text": "12 F. 190"
+            }
+          }
+        ]
+      },
       "note": "The Federal Reporter's first series ended in 1924, so a 1950 decision is no reading of it."
     },
     {
@@ -3699,7 +4093,16 @@
       "convention": "bluebook",
       "status": "pass",
       "input": "Smith v. Jones, 12 F. 190 (1950).",
-      "expect": {"citations": [{"span": {"text": "12 F. 190"}, "key": "4:reporter:f:f:12:190"}]},
+      "expect": {
+        "citations": [
+          {
+            "key": "4:reporter:f:f:12:190",
+            "cite": {
+              "text": "12 F. 190"
+            }
+          }
+        ]
+      },
       "note": "Without yearRuns the year rules nothing out."
     },
     {
@@ -3707,7 +4110,21 @@
       "convention": "bluebook",
       "status": "pass",
       "input": "Smith v. Jones, 49 La. Ann. 656, 21 So, 723 (1897).",
-      "expect": {"citations": [{"span": {"text": "49 La. Ann. 656"}}, {"span": {"text": "21 So, 723"}, "key": "4:reporter:so:so:21:723"}]},
+      "expect": {
+        "citations": [
+          {
+            "cite": {
+              "text": "49 La. Ann. 656"
+            }
+          },
+          {
+            "key": "4:reporter:so:so:21:723",
+            "cite": {
+              "text": "21 So, 723"
+            }
+          }
+        ]
+      },
       "note": "A reporter name may end in a comma (reporters-db's \"So,\" for the Southern Reporter): the walk reads past a shorter run that is no name."
     }
   ]
