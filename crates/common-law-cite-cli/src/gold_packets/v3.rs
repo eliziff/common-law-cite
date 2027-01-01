@@ -32,6 +32,7 @@ struct V3Mention {
     auth: Option<usize>,
     #[serde(default)] role: Option<String>,
     #[serde(default)] internal: bool,
+    #[serde(default)] author_error: bool,
     #[serde(default)] quoted: bool,
     line: Option<usize>, text: Option<String>,
     forms: Option<Vec<Vec<V3Excerpt>>>,
@@ -174,6 +175,10 @@ fn convert_v3(row: V3Doc, doc: &CharText, sha256: &str) -> Result<DocGold, Strin
                 let (name, short) = (find_span("name")?, find_span("short")?);
                 let cite_bounds = pick_cite(&marks);
                 let cite = cite_bounds.map(|(s, e)| span_from(doc, s, e)).transpose()?;
+                let extra_cites = marks.iter()
+                    .filter(|m| m.tag == "cite" && Some((m.start, m.end)) != cite_bounds)
+                    .map(|m| span_from(doc, m.start, m.end))
+                    .collect::<Result<Vec<_>, String>>()?;
                 let mut cite_tags: Vec<String> = cite_bounds.map_or_else(Vec::new, |(cs, ce)| {
                     marks.iter().filter(|m| DETAILS.contains(&m.tag) && m.start >= cs && m.end <= ce)
                         .map(|m| m.tag.to_owned()).collect()
@@ -197,8 +202,8 @@ fn convert_v3(row: V3Doc, doc: &CharText, sha256: &str) -> Result<DocGold, Strin
                     (other, _) => return Err(format!("{}: mention {n}: unknown role {other}", row.doc)),
                 };
                 mentions.push(Mention {
-                    role, source_role, identifiers: Vec::new(), internal: m.internal,
-                    auth: m.auth, name, cite, pin, short, hist, quoted: m.quoted, cite_tags});
+                    role, source_role, identifiers: Vec::new(), internal: m.internal, author_error: m.author_error,
+                    auth: m.auth, name, cite, extra_cites, pin, short, hist, quoted: m.quoted, cite_tags});
             }
         }
     }
@@ -235,5 +240,29 @@ mod tests {
              ms[5].quoted, ms[6].internal, ms[6].hist[0].of),
             ("407 SCRA 201", "209", true, true, Some(1)));
         assert_eq!(load_row(&serde_json::to_string(&gold).unwrap(), &doc, &sha).unwrap(), gold);
+    }
+
+    #[test]
+    fn preserves_extra_cites_and_author_error_flag() {
+        let text = "See Ibid., 69 L. Ed. at 551.\nSupra n. 99.\n".to_owned();
+        let (doc, sha) = (CharText::new(text.clone()), sha256_hex(text.as_bytes()));
+        let raw = serde_json::json!({
+            "doc": "multi_cite_test",
+            "sha256": sha,
+            "authorities": [{"id": 1, "type": "case"}],
+            "mentions": [
+                {"auth": 1, "line": 1, "text": "See <cite>Ibid.</cite>, <cite><volume>69</volume> <series>L. Ed.</series></cite> <pin>at 551</pin>."},
+                {"auth": 1, "author_error": true, "line": 2, "text": "<cite>Supra n. 99</cite>."}
+            ]
+        }).to_string();
+        let mut gold = load_row(&raw, &doc, &sha).unwrap();
+        gold.check_source(&doc, &sha).unwrap();
+        assert_eq!(gold.mentions[0].cite.as_ref().unwrap().text, "69 L. Ed.");
+        assert_eq!(gold.mentions[0].extra_cites.len(), 1);
+        assert_eq!(gold.mentions[0].extra_cites[0].text, "Ibid.");
+        assert!(!gold.mentions[0].author_error && gold.mentions[1].author_error);
+        assert!(gold.internal_at(29, 40));
+        gold.retain_external();
+        assert_eq!(gold.mentions.len(), 1);
     }
 }

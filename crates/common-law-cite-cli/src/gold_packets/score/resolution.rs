@@ -74,7 +74,7 @@ pub fn is_anchor(m: &Mention) -> bool { m.role != MentionRole::Ref || m.cite.is_
 
 // Match against actual annotated fields rather than inter-field gap text.
 fn shared(m: &Mention, start: usize, end: usize) -> (usize, bool) {
-    m.fields().into_iter().flatten().map(|s| (overlap_len(start, end, s.start, s.end), (start, end) == (s.start, s.end)))
+    m.all_fields().map(|s| (overlap_len(start, end, s.start, s.end), (start, end) == (s.start, s.end)))
         .max().unwrap_or_default()
 }
 
@@ -97,8 +97,8 @@ pub fn target<'a>(response: &'a ExtractResponse, p: &Citation) -> Option<(usize,
 enum SelfLink { Reject, Skip, Allow }
 
 fn matches_mention_extent(m: &Mention, span: (usize, usize)) -> bool {
-    let all = super::span_bounds(m.fields().into_iter().flatten().map(|s| (s.start, s.end)));
-    let id = super::span_bounds([m.name.as_ref(), m.cite.as_ref()].into_iter().flatten().map(|s| (s.start, s.end)));
+    let all = super::span_bounds(m.all_fields().map(|s| (s.start, s.end)));
+    let id = super::span_bounds([m.name.as_ref(), m.cite.as_ref()].into_iter().flatten().chain(m.extra_cites.iter()).map(|s| (s.start, s.end)));
     all == Some(span) || id == Some(span)
 }
 
@@ -107,12 +107,12 @@ fn identify_span(ms: &[Mention], reference: usize, (start, end): (usize, usize),
     // from an enclosing chapter whose `<cite>` shares the exact same range), (2) single field match
     // (e.g. a directive inside an amending title), (3) unanimous overlap across all overlapping mentions.
     let exact_extent = ms.iter().any(|m| matches_mention_extent(m, (start, end)));
-    let exact_field = !exact_extent && ms.iter().any(|m| m.fields().into_iter().flatten().any(|s| (s.start, s.end) == (start, end)));
+    let exact_field = !exact_extent && ms.iter().any(|m| m.all_fields().any(|s| (s.start, s.end) == (start, end)));
     let (mut target, mut self_link) = (None, false);
     for (idx, m) in ms.iter().enumerate() {
         let is_ext = matches_mention_extent(m, (start, end));
         if exact_extent && !is_ext { continue; }
-        let (overlap, complete) = m.fields().into_iter().flatten()
+        let (overlap, complete) = m.all_fields()
             .map(|s| (overlap_len(start, end, s.start, s.end), (start, end) == (s.start, s.end)))
             .max().unwrap_or_default();
         if !is_ext && (overlap == 0 || (exact_field && !complete)) { continue; }

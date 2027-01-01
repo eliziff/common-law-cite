@@ -101,7 +101,7 @@ fn is_full_source(m: &Mention, ty: &str) -> bool {
 }
 
 fn fields_overlap(m: &Mention, ps: usize, pe: usize) -> bool {
-    m.fields().into_iter().flatten().any(|g| ps < g.end && g.start < pe)
+    m.all_fields().any(|g| ps < g.end && g.start < pe)
 }
 
 fn cluster_map(response: &ExtractResponse) -> HashMap<usize, usize> {
@@ -140,10 +140,10 @@ fn full_member_gold_auth(ms: &[Mention], exact_gi: Option<usize>, p: &Citation) 
     }
     let core = p.core();
     let (ps, pe) = (core.start, core.end);
-    let exact = ms.iter().any(|m| m.fields().into_iter().flatten().any(|s| (s.start, s.end) == (ps, pe)));
+    let exact = ms.iter().any(|m| m.all_fields().any(|s| (s.start, s.end) == (ps, pe)));
     let mut found: Option<(usize, usize)> = None;
     for (gi, m) in ms.iter().enumerate() {
-        let (ov, comp, flen) = m.fields().into_iter().flatten()
+        let (ov, comp, flen) = m.all_fields()
             .map(|s| (super::corpus::overlap_len(ps, pe, s.start, s.end), (ps, pe) == (s.start, s.end), s.end.saturating_sub(s.start)))
             .max_by_key(|&(ov, comp, _)| (ov, comp)).unwrap_or_default();
         if ov == 0 || (exact && !comp) || ov * 2 < flen { continue; }
@@ -268,11 +268,12 @@ fn classify_pred_overlap<'a>(p: &Citation, ms: &'a [Mention]) -> (bool, bool, bo
     for m in ms {
         if !fields_overlap(m, ps, pe) { continue; }
         has_ov = true;
-        if let Some(g) = m.cite.as_ref() {
+        for g in m.cite.iter().chain(m.extra_cites.iter()) {
             if body_matches(g, p) || (ps == g.start && pe == g.end) { core_exact = true; break; }
             else if g.start <= ps && pe <= g.end { core_in = true; }
             else if ps < g.end && g.start < pe { best_bound = Some(g); }
         }
+        if core_exact { break; }
     }
     (has_ov, core_exact, core_in, best_bound)
 }
@@ -1454,7 +1455,7 @@ pub fn run(args: ScoreArgs) -> Result<bool, String> {
     for doc in &mut docs {
         let response = preds_by_doc.get_mut(&doc.doc).unwrap();
         // Diagnostic only. Use raw predictions before excluding record/self-header material from external scoring.
-        let records: Vec<_> = doc.mentions.iter().filter(|m| m.internal && m.role != MentionRole::SelfHeader).cloned().collect();
+        let records: Vec<_> = doc.mentions.iter().filter(|m| m.internal && !m.author_error && m.role != MentionRole::SelfHeader).cloned().collect();
         if !records.is_empty() {
             let pairs = match_predictions(&records, &response.citations, &mut Default::default());
             for (i, m) in occurrences(&records) { internal.add(m, pairs[i].is_some()); }
@@ -1494,8 +1495,8 @@ mod tests {
         cite: Option<TextSpan>, pin: Option<TextSpan>, short: Option<TextSpan>,
     ) -> Mention {
         Mention {
-            source_role: None, identifiers: vec![], internal: false, role, auth,
-            name, cite, pin, short, hist: vec![], quoted: false, cite_tags: vec![],
+            source_role: None, identifiers: vec![], internal: false, author_error: false, role, auth,
+            name, cite, extra_cites: vec![], pin, short, hist: vec![], quoted: false, cite_tags: vec![],
         }
     }
     fn extract_safe(text: &str) -> ExtractResponse {
@@ -1770,5 +1771,28 @@ mod tests {
         assert_eq!(resolution::identify(&ms_host, 2, (16, 42)), Ok(20));
         assert_eq!(resolution::identify(&ms_host, 2, (0, 42)), Ok(10));
         assert_eq!(resolution::identify(&ms_host, 2, (5, 42)), Err(Outcome::Wrong));
+
+        // Multi-<cite> excerpt (e.g. `<cite>Ibid.</cite>, <cite>69 L. Ed.</cite> <pin>at 551</pin>`):
+        // extra_cites participates in resolution matching so right-authority `Ibid.` is not an EXTRA wrong,
+        // while wrong-authority `Ibid.` still counts as Wrong.
+        let mut m_multi = mk(MentionRole::Ref, Some(1), None, Some(span(37, 46, "69 L. Ed.")), Some(span(47, 53, "at 551")), None);
+        m_multi.extra_cites = vec![span(30, 35, "Ibid.")];
+        let ms_multi = [
+            mk(MentionRole::Src, Some(1), Some(span(0, 12, "Carroll Case")), Some(span(14, 24, "267 US 132")), None, None),
+            mk(MentionRole::Src, Some(2), Some(span(60, 70, "Other Case")), Some(span(72, 82, "300 US 100")), None, None),
+            m_multi,
+        ];
+        let mut r_multi = extract_safe("");
+        r_multi.citations = vec![
+            mk_c(0, Form::Full, 0, "267 US 132", None),
+            mk_c(1, Form::Full, 72, "300 US 100", None),
+            Citation { index: 2, form: Form::Ibid, extent: native(30, "Ibid."), cite: Some(native(30, "Ibid.")), antecedent: Some(0), ..Default::default() },
+            Citation { index: 3, form: Form::Short, extent: native(37, "69 L. Ed. at 551"), cite: Some(native(37, "69 L. Ed.")), pin: Some(native(47, "at 551")), antecedent: Some(0), ..Default::default() },
+        ];
+        let gm = resolution::rows(&ms_multi, &r_multi);
+        assert_eq!((gm.rows[0].outcome, gm.extra.len()), (Outcome::Right, 0));
+        r_multi.citations[2].antecedent = Some(1);
+        let gm_bad = resolution::rows(&ms_multi, &r_multi);
+        assert_eq!((gm_bad.rows[0].outcome, gm_bad.extra.len(), gm_bad.extra[0].outcome), (Outcome::Right, 1, Outcome::Wrong));
     }
 }

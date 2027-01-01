@@ -142,9 +142,11 @@ pub struct Mention {
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub identifiers: Vec<Identifier>,
     /// Preserved for future coreference training; formal citations always grade as external.
     pub internal: bool,
+    #[serde(default, skip_serializing_if = "is_false")] pub author_error: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub auth: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub name: Option<TextSpan>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cite: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub extra_cites: Vec<TextSpan>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub pin: Option<TextSpan>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub short: Option<TextSpan>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub hist: Vec<HistoryLink>,
@@ -156,8 +158,11 @@ impl Mention {
     pub fn fields(&self) -> [Option<&TextSpan>; 4] {
         [self.name.as_ref(), self.cite.as_ref(), self.pin.as_ref(), self.short.as_ref()]
     }
+    pub fn all_fields(&self) -> impl Iterator<Item = &TextSpan> {
+        self.fields().into_iter().flatten().chain(self.extra_cites.iter())
+    }
     pub fn spans(&self) -> impl Iterator<Item = &TextSpan> {
-        self.fields().into_iter().flatten().chain(self.hist.iter().map(|h| &h.cue))
+        self.all_fields().chain(self.hist.iter().map(|h| &h.cue))
     }
     /// Bound the principal fields for source review. They can be disjoint.
     pub fn primary_envelope(&self) -> (usize, usize) {
@@ -178,7 +183,7 @@ pub struct DocGold {
 
 impl DocGold {
     #[inline]
-    pub fn is_non_external(m: &Mention) -> bool { m.internal || m.role == MentionRole::SelfHeader }
+    pub fn is_non_external(m: &Mention) -> bool { m.internal || m.author_error || m.role == MentionRole::SelfHeader }
     fn mention_envelope(m: &Mention) -> Option<(usize, usize)> {
         span_bounds(m.spans().map(|s| (s.start, s.end)))
     }

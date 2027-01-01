@@ -216,8 +216,8 @@ fn try_place_with_anchor(
         hist.push(HistoryLink { of: h.of, cue });
     }
     Ok(Mention {
-        role: raw.role, source_role: None, identifiers: Vec::new(), internal: raw.internal, auth: raw.auth,
-        name: name_sp, cite: cite_sp, pin: pin_sp, short: short_sp, hist, quoted: raw.quoted, cite_tags: Vec::new(),
+        role: raw.role, source_role: None, identifiers: Vec::new(), internal: raw.internal, author_error: false, auth: raw.auth,
+        name: name_sp, cite: cite_sp, extra_cites: Vec::new(), pin: pin_sp, short: short_sp, hist, quoted: raw.quoted, cite_tags: Vec::new(),
     })
 }
 
