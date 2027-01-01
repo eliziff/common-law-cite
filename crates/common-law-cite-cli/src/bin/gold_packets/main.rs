@@ -2,15 +2,12 @@
 
 mod annotate;
 mod compare;
-mod corpus;
-mod lines;
 mod place;
 mod prompt;
 mod responses;
-mod score;
 mod status;
-mod types;
-mod v3;
+use common_law_cite_cli::gold_packets::{corpus, lines, score, types};
+use score::ScoreArgs;
 
 use clap::{Args, Parser, Subcommand};
 use common_law_cite_data as _;
@@ -60,22 +57,6 @@ pub(crate) struct PlaceArgs {
     #[arg(long)] pub(crate) doc: String,
     #[arg(long)] pub(crate) input: Option<PathBuf>,
     #[arg(long)] pub(crate) corpus_root: Option<PathBuf>,
-}
-
-#[derive(Args)]
-pub(crate) struct ScoreArgs {
-    #[arg(long)] pub(crate) gold: PathBuf,
-    #[arg(long)] pub(crate) limit_per_jurisdiction: Option<std::num::NonZeroUsize>,
-    #[arg(long)] pub(crate) manifest: PathBuf,
-    #[arg(long)] pub(crate) extents_pack: Option<PathBuf>,
-    #[arg(long)] pub(crate) corpus_root: Option<PathBuf>,
-    #[arg(long)] pub(crate) out: Option<PathBuf>,
-    #[arg(long)] pub(crate) dump_errors: bool,
-    #[arg(long)] pub(crate) dump_misses: Option<PathBuf>,
-    #[arg(long)] pub(crate) dump_diagnostics: Option<PathBuf>,
-    #[arg(long)] pub(crate) scoped: bool,
-    #[arg(long, default_value = "safe")] pub(crate) detection_tier: String,
-    #[arg(long, default_value = "safe")] pub(crate) resolution_tier: String,
 }
 
 #[derive(Args)]

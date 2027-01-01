@@ -204,7 +204,7 @@ fn convert_v3(row: V3Doc, doc: &CharText, sha256: &str) -> Result<DocGold, Strin
     Ok(DocGold { doc: row.doc, sha256: row.sha256, model: row.model, authorities, mentions })
 }
 
-pub(crate) fn load_row(raw: &str, doc: &CharText, sha256: &str) -> Result<DocGold, String> {
+pub fn load_row(raw: &str, doc: &CharText, sha256: &str) -> Result<DocGold, String> {
     let probe: Probe = serde_json::from_str(raw).map_err(|e| e.to_string())?;
     if probe.authorities.is_some_and(|a| a.get().trim_start().starts_with('[')) {
         convert_v3(serde_json::from_str(raw).map_err(|e| e.to_string())?, doc, sha256)
@@ -214,11 +214,11 @@ pub(crate) fn load_row(raw: &str, doc: &CharText, sha256: &str) -> Result<DocGol
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::corpus::sha256_hex;
+    use super::super::corpus::sha256_hex;
 
     #[test]
     fn loads_v3_parallel_split_comparison_and_v2_passthrough() {
-        let mut fx: serde_json::Value = serde_json::from_str(include_str!("../../../tests/fixtures/v3_sample.json")).unwrap();
+        let mut fx: serde_json::Value = serde_json::from_str(include_str!("../../tests/fixtures/v3_sample.json")).unwrap();
         let text = fx["text"].as_str().unwrap().to_owned();
         let (doc, sha) = (CharText::new(text.clone()), sha256_hex(text.as_bytes()));
         fx["doc"]["sha256"] = serde_json::json!(sha);

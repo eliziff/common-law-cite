@@ -10,25 +10,25 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn ensure_parent(path: &Path) -> Result<(), String> {
+pub fn ensure_parent(path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
     }
     Ok(())
 }
 
-pub(crate) fn read_file_str(path: &Path) -> Result<String, String> {
+pub fn read_file_str(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))
 }
 
-pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(digest.len() * 2);
     for b in digest { let _ = write!(&mut out, "{b:02x}"); }
     out
 }
 
-pub(super) fn jurisdiction_files(dir: &Path) -> Result<BTreeMap<String, PathBuf>, String> {
+pub fn jurisdiction_files(dir: &Path) -> Result<BTreeMap<String, PathBuf>, String> {
     let mut manifests = BTreeMap::new();
     for entry in fs::read_dir(dir).map_err(|e| format!("read {}: {e}", dir.display()))? {
         let path = entry.map_err(|e| format!("read_dir entry: {e}"))?.path();
@@ -39,7 +39,7 @@ pub(super) fn jurisdiction_files(dir: &Path) -> Result<BTreeMap<String, PathBuf>
     Ok(manifests)
 }
 
-pub(crate) fn read_jsonl<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Vec<T>, String> {
+pub fn read_jsonl<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Vec<T>, String> {
     let file = File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
     let mut rows = Vec::new();
     for (idx, line) in BufReader::new(file).lines().enumerate() {
@@ -51,7 +51,7 @@ pub(crate) fn read_jsonl<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Ve
     Ok(rows)
 }
 
-pub(crate) fn resolve_corpus_path(rel_path: &str, corpus_root: Option<&Path>, manifest_path: &Path) -> Result<PathBuf, String> {
+pub fn resolve_corpus_path(rel_path: &str, corpus_root: Option<&Path>, manifest_path: &Path) -> Result<PathBuf, String> {
     let rel = Path::new(rel_path);
     if rel.is_absolute() && rel.is_file() { return Ok(rel.to_path_buf()); }
     let mut bases = Vec::new();
@@ -90,7 +90,7 @@ struct RawUnit {
 #[derive(Deserialize)]
 struct UnitsFileJson { #[serde(default)] units: Option<Vec<RawUnit>> }
 
-pub(crate) fn load_doc(corpus_path: &str, units_file: Option<&str>, corpus_root: Option<&Path>, hint_path: &Path) -> Result<LoadedDoc, String> {
+pub fn load_doc(corpus_path: &str, units_file: Option<&str>, corpus_root: Option<&Path>, hint_path: &Path) -> Result<LoadedDoc, String> {
     if let Some(rel_units) = units_file.filter(|s| !s.is_empty()) {
         if let Ok(path) = resolve_corpus_path(rel_units, corpus_root, hint_path) {
             let raw = read_file_str(&path)?;
@@ -140,10 +140,10 @@ pub(crate) fn load_doc(corpus_path: &str, units_file: Option<&str>, corpus_root:
     Ok(LoadedDoc { text: CharText::new(raw), notes: Vec::new(), units: Vec::new(), sha256 })
 }
 
-pub(crate) fn overlap_len(a_start: usize, a_end: usize, b_start: usize, b_end: usize) -> usize {
+pub fn overlap_len(a_start: usize, a_end: usize, b_start: usize, b_end: usize) -> usize {
     a_end.min(b_end).saturating_sub(a_start.max(b_start))
 }
 
-pub(crate) fn parse_csv_set(csv: Option<&str>) -> Option<HashSet<String>> {
+pub fn parse_csv_set(csv: Option<&str>) -> Option<HashSet<String>> {
     csv.map(|raw| raw.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).collect())
 }

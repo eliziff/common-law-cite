@@ -32,7 +32,6 @@ path = "../../experiments/citation-forms/main.rs"
 common-law-cite-data.workspace = true
 common-law-cite.workspace = true
 common-law-cite-citator.workspace = true
-regex.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 sha2.workspace = true
@@ -40,8 +39,7 @@ clap = { version = "4.5", features = ["derive"] }
 
 [dev-dependencies]
 flate2 = "1"
-serde.workspace = true
-serde_json.workspace = true
+regex.workspace = true
 
 [lints]
 workspace = true

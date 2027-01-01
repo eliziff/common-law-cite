@@ -5,7 +5,7 @@ const MAX_DISPLAY_LINE_CHARS: usize = 500;
 const MIN_VIRTUAL_SPLIT_OFFSET: usize = 250;
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct LineSpan { pub(crate) num: usize, pub(crate) start: usize, pub(crate) end: usize }
+pub struct LineSpan { pub num: usize, pub start: usize, pub end: usize }
 
 fn push_wrapped_segments(doc: &CharText, raw_start: usize, raw_end: usize, out: &mut Vec<LineSpan>) {
     if raw_end.saturating_sub(raw_start) <= MAX_DISPLAY_LINE_CHARS {
@@ -33,7 +33,7 @@ fn push_wrapped_segments(doc: &CharText, raw_start: usize, raw_end: usize, out: 
     }
 }
 
-pub(crate) fn numbered_lines(doc: &CharText) -> Vec<LineSpan> {
+pub fn numbered_lines(doc: &CharText) -> Vec<LineSpan> {
     let (mut out, bytes, mut pos) = (Vec::new(), doc.text.as_bytes(), 0usize);
     while pos <= bytes.len() {
         let rel_nl = doc.text[pos..].find('\n');
@@ -48,7 +48,7 @@ pub(crate) fn numbered_lines(doc: &CharText) -> Vec<LineSpan> {
     out
 }
 
-pub(crate) fn format_numbered_lines(doc: &CharText) -> String {
+pub fn format_numbered_lines(doc: &CharText) -> String {
     let mut out = String::new();
     for (idx, ls) in numbered_lines(doc).iter().enumerate() {
         if idx > 0 { out.push('\n'); }

@@ -4,55 +4,55 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub(crate) struct ManifestRow {
-    pub(crate) id: String,
+pub struct ManifestRow {
+    pub id: String,
     #[serde(alias = "text_file")]
-    pub(crate) corpus_path: String,
-    #[serde(default)] pub(crate) units_file: Option<String>,
-    #[serde(default, alias = "genre")] pub(crate) bucket: String,
-    #[serde(default)] pub(crate) era: String,
-    #[serde(default)] pub(crate) reporter: String,
-    #[serde(default)] pub(crate) jurisdiction: String,
-    #[serde(default = "default_style")] pub(crate) style: String,
-    #[serde(default)] pub(crate) cite: String,
-    #[serde(default)] pub(crate) title: String,
+    pub corpus_path: String,
+    #[serde(default)] pub units_file: Option<String>,
+    #[serde(default, alias = "genre")] pub bucket: String,
+    #[serde(default)] pub era: String,
+    #[serde(default)] pub reporter: String,
+    #[serde(default)] pub jurisdiction: String,
+    #[serde(default = "default_style")] pub style: String,
+    #[serde(default)] pub cite: String,
+    #[serde(default)] pub title: String,
 }
 
-pub(crate) fn default_style() -> String { "bluebook".to_owned() }
+pub fn default_style() -> String { "bluebook".to_owned() }
 
 /// UTF-8 string paired with its char-index -> byte-offset lookup table for O(1) char slicing.
-pub(crate) struct CharText { pub(crate) text: String, pub(crate) char_bytes: Vec<usize> }
+pub struct CharText { pub text: String, pub char_bytes: Vec<usize> }
 
 impl CharText {
-    pub(crate) fn new(text: String) -> Self {
+    pub fn new(text: String) -> Self {
         let mut char_bytes: Vec<usize> = text.char_indices().map(|(b, _)| b).collect();
         char_bytes.push(text.len());
         Self { text, char_bytes }
     }
-    pub(crate) fn char_len(&self) -> usize { self.char_bytes.len() - 1 }
-    pub(crate) fn slice(&self, start: usize, end: usize) -> Option<&str> {
+    pub fn char_len(&self) -> usize { self.char_bytes.len() - 1 }
+    pub fn slice(&self, start: usize, end: usize) -> Option<&str> {
         (start <= end && end <= self.char_len()).then(|| &self.text[self.char_bytes[start]..self.char_bytes[end]])
     }
     // OCR and footnotes can join letters to numbers. Never take a prefix
     // of a number, or part of an ordinary Latin word, as a literal hit.
-    pub(crate) fn cuts_token(&self, at: usize) -> bool {
+    pub fn cuts_token(&self, at: usize) -> bool {
         if at == 0 || at >= self.char_len() { return false; }
         let (l, r) = (self.text.as_bytes()[self.char_bytes[at - 1]], self.text.as_bytes()[self.char_bytes[at]]);
         (l.is_ascii_digit() && r.is_ascii_digit()) || (l.is_ascii_alphabetic() && r.is_ascii_alphabetic())
     }
-    pub(crate) fn byte_to_char(&self, byte_idx: usize) -> usize {
+    pub fn byte_to_char(&self, byte_idx: usize) -> usize {
         self.char_bytes.binary_search(&byte_idx).unwrap_or_else(|i| i.saturating_sub(1))
     }
 }
 
-pub(crate) struct LoadedDoc {
-    pub(crate) text: CharText, pub(crate) notes: Vec<NoteRange>,
-    pub(crate) units: Vec<UnitRange>, pub(crate) sha256: String,
+pub struct LoadedDoc {
+    pub text: CharText, pub notes: Vec<NoteRange>,
+    pub units: Vec<UnitRange>, pub sha256: String,
 }
 
 /// Character-offset span inside a document (`start` inclusive, `end` exclusive).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct TextSpan { pub(crate) start: usize, pub(crate) end: usize, pub(crate) text: String }
+pub struct TextSpan { pub start: usize, pub end: usize, pub text: String }
 
 /// Ignore enclosing wrappers around numbered enactments and short forms while keeping source positions.
 fn numbered_body(text: &str) -> bool {
@@ -74,7 +74,7 @@ fn numbered_body(text: &str) -> bool {
 }
 
 /// Ignore only enclosing delimiters. The source occurrence still matters.
-pub(crate) fn cite_body(start: usize, end: usize, text: &str) -> (usize, usize, &str) {
+pub fn cite_body(start: usize, end: usize, text: &str) -> (usize, usize, &str) {
     let original = (start, end, text);
     if !text.starts_with('(') && !text.ends_with(['.', ',', ';', ':']) { return original; }
     let bare = text.strip_suffix(['.', ',', ';', ':']).unwrap_or(text);
@@ -93,27 +93,27 @@ pub(crate) fn cite_body(start: usize, end: usize, text: &str) -> (usize, usize, 
 }
 
 impl TextSpan {
-    pub(crate) fn body(&self) -> (usize, usize, &str) { cite_body(self.start, self.end, &self.text) }
+    pub fn body(&self) -> (usize, usize, &str) { cite_body(self.start, self.end, &self.text) }
 }
 
-pub(crate) fn span_str(span: &Option<TextSpan>) -> &str { span.as_ref().map_or("", |s| s.text.as_str()) }
+pub fn span_str(span: &Option<TextSpan>) -> &str { span.as_ref().map_or("", |s| s.text.as_str()) }
 
-pub(crate) fn span_bounds(spans: impl Iterator<Item = (usize, usize)>) -> Option<(usize, usize)> {
+pub fn span_bounds(spans: impl Iterator<Item = (usize, usize)>) -> Option<(usize, usize)> {
     spans.reduce(|(lo, hi), (s, e)| (lo.min(s), hi.max(e)))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct HistoryLink {
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) of: Option<usize>,
-    pub(crate) cue: TextSpan,
+pub struct HistoryLink {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub of: Option<usize>,
+    pub cue: TextSpan,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum AuthorityType { Case, Leg, Sec, Rec, Journal, Book }
+pub enum AuthorityType { Case, Leg, Sec, Rec, Journal, Book }
 
 impl AuthorityType {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Case => "case", Self::Leg => "leg", Self::Sec => "sec",
             Self::Rec => "rec", Self::Journal => "journal", Self::Book => "book",
@@ -123,44 +123,44 @@ impl AuthorityType {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum MentionRole { #[default] Src, Ref, Toa }
+pub enum MentionRole { #[default] Src, Ref, Toa }
 
 fn is_false(v: &bool) -> bool { !*v }
 
 /// Source labels are editorial annotations. Omission means unreviewed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum SourceRole { Introducing, Parallel, RepeatedFull, NameOnly }
+pub enum SourceRole { Introducing, Parallel, RepeatedFull, NameOnly }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Identifier { pub(crate) kind: String, #[serde(flatten)] pub(crate) span: TextSpan }
+pub struct Identifier { pub kind: String, #[serde(flatten)] pub span: TextSpan }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Mention {
-    pub(crate) role: MentionRole,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) source_role: Option<SourceRole>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub(crate) identifiers: Vec<Identifier>,
+pub struct Mention {
+    pub role: MentionRole,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub source_role: Option<SourceRole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub identifiers: Vec<Identifier>,
     /// Preserved for future coreference training; formal citations always grade as external.
-    pub(crate) internal: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) auth: Option<usize>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) name: Option<TextSpan>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) cite: Option<TextSpan>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) pin: Option<TextSpan>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) short: Option<TextSpan>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub(crate) hist: Vec<HistoryLink>,
-    #[serde(default, skip_serializing_if = "is_false")] pub(crate) quoted: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub(crate) cite_tags: Vec<String>,
+    pub internal: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub auth: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub name: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cite: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pin: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub short: Option<TextSpan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub hist: Vec<HistoryLink>,
+    #[serde(default, skip_serializing_if = "is_false")] pub quoted: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub cite_tags: Vec<String>,
 }
 
 impl Mention {
-    pub(crate) fn fields(&self) -> [Option<&TextSpan>; 4] {
+    pub fn fields(&self) -> [Option<&TextSpan>; 4] {
         [self.name.as_ref(), self.cite.as_ref(), self.pin.as_ref(), self.short.as_ref()]
     }
-    pub(crate) fn spans(&self) -> impl Iterator<Item = &TextSpan> {
+    pub fn spans(&self) -> impl Iterator<Item = &TextSpan> {
         self.fields().into_iter().flatten().chain(self.hist.iter().map(|h| &h.cue))
     }
     /// Bound the principal fields for source review. They can be disjoint.
-    pub(crate) fn primary_envelope(&self) -> (usize, usize) {
+    pub fn primary_envelope(&self) -> (usize, usize) {
         span_bounds([&self.name, &self.cite, &self.pin].into_iter().flatten().map(|s| (s.start, s.end)))
             .or_else(|| self.short.as_ref().map(|sp| (sp.start, sp.end)))
             .unwrap_or((0, 0))
@@ -168,12 +168,12 @@ impl Mention {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct DocGold {
-    pub(crate) doc: String,
-    pub(crate) sha256: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub(crate) model: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub(crate) authorities: BTreeMap<usize, AuthorityType>,
-    pub(crate) mentions: Vec<Mention>,
+pub struct DocGold {
+    pub doc: String,
+    pub sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub authorities: BTreeMap<usize, AuthorityType>,
+    pub mentions: Vec<Mention>,
 }
 
 impl DocGold {
@@ -185,18 +185,18 @@ impl DocGold {
             .any(|field| start < field.end && end > field.start)
     }
     // Only gold can exempt a prediction; overlaps with external fields still count.
-    pub(crate) fn internal_at(&self, start: usize, end: usize) -> bool {
+    pub fn internal_at(&self, start: usize, end: usize) -> bool {
         if self.overlaps_external(start, end) { return false; }
         self.mentions.iter().filter(|m| m.internal).filter_map(Self::mention_envelope).any(|(es, ee)| {
             start < ee && end > es && ((start <= es && end >= ee) || (start >= es && end <= ee))
         })
     }
-    pub(crate) fn only_internal(&self, mut fields: impl Iterator<Item = (usize, usize)>) -> bool {
+    pub fn only_internal(&self, mut fields: impl Iterator<Item = (usize, usize)>) -> bool {
         let Some(first) = fields.next() else { return false };
         self.internal_at(first.0, first.1) && !fields.any(|(s, e)| self.overlaps_external(s, e))
     }
-    pub(crate) fn internal_mention(&self, m: &Mention) -> bool { self.only_internal(m.spans().map(|s| (s.start, s.end))) }
-    pub(crate) fn check_source(&self, text: &CharText, sha256: &str) -> Result<(), String> {
+    pub fn internal_mention(&self, m: &Mention) -> bool { self.only_internal(m.spans().map(|s| (s.start, s.end))) }
+    pub fn check_source(&self, text: &CharText, sha256: &str) -> Result<(), String> {
         if sha256 != self.sha256 { return Err(format!("hash mismatch for {}", self.doc)); }
         for span in self.mentions.iter().flat_map(Mention::spans) {
             if span.start >= span.end || text.slice(span.start, span.end) != Some(span.text.as_str()) {
@@ -218,8 +218,8 @@ impl DocGold {
         }
         Ok(())
     }
-    pub(crate) fn retain_external(&mut self) { self.mentions.retain(|m| !m.internal); self.prune_types(); }
-    pub(crate) fn prune_types(&mut self) {
+    pub fn retain_external(&mut self) { self.mentions.retain(|m| !m.internal); self.prune_types(); }
+    pub fn prune_types(&mut self) {
         let ids: std::collections::HashSet<_> = self.mentions.iter().filter_map(|m| m.auth).collect();
         self.authorities.retain(|id, _| ids.contains(id));
     }

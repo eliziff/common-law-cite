@@ -470,7 +470,7 @@
       ],
       [
         "Right",
-        "Unverified"
+        "Wrong"
       ]
     ]
   ],
@@ -494,7 +494,7 @@
         13,
         17
       ],
-      "Unverified"
+      "Wrong"
     ]
   ],
   "pin_extract_cases": [

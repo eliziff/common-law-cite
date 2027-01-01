@@ -1,8 +1,25 @@
-mod resolution;
+pub mod resolution;
 mod lookup;
 use super::corpus::{load_doc, read_file_str, read_jsonl};
 use super::types::{cite_body, span_bounds, span_str, CharText, DocGold, ManifestRow, Mention, MentionRole, SourceRole, TextSpan};
-use super::ScoreArgs;
+use clap::Args;
+use std::path::PathBuf;
+
+#[derive(Args)]
+pub struct ScoreArgs {
+    #[arg(long)] pub gold: PathBuf,
+    #[arg(long)] pub limit_per_jurisdiction: Option<std::num::NonZeroUsize>,
+    #[arg(long)] pub manifest: PathBuf,
+    #[arg(long)] pub extents_pack: Option<PathBuf>,
+    #[arg(long)] pub corpus_root: Option<PathBuf>,
+    #[arg(long)] pub out: Option<PathBuf>,
+    #[arg(long)] pub dump_errors: bool,
+    #[arg(long)] pub dump_misses: Option<PathBuf>,
+    #[arg(long)] pub dump_diagnostics: Option<PathBuf>,
+    #[arg(long)] pub scoped: bool,
+    #[arg(long, default_value = "safe")] pub detection_tier: String,
+    #[arg(long, default_value = "safe")] pub resolution_tier: String,
+}
 use common_law_cite::api::{extract, ExtractRequest, ExtractResponse};
 use common_law_cite::model::{Citation, Form, NoteRange};
 use common_law_cite::UnitRange;
@@ -103,7 +120,85 @@ struct SpanFieldStats { gold: usize, pred_with_field: usize, exact_tp: usize, re
 struct HistoryStats { gold_with_cue: usize, cue_recalled: usize, cue_recall_pct: f64, gold_with_target: usize, target_right: usize, target_pct: f64 }
 
 #[derive(Serialize)]
-struct ClusteringStats { total_non_first_src: usize, both_detected: usize, linked: usize, linked_pct: f64 }
+struct ClusteringStats {
+    total_non_first_src: usize,
+    both_detected: usize,
+    linked: usize,
+    linked_pct: f64,
+    merged_clusters: usize,
+    pure_clusters: usize,
+    impure_clusters: usize,
+    cluster_purity_pct: f64,
+    merged_full_links: usize,
+    false_merges: usize,
+    precision_pct: f64,
+}
+
+fn full_member_gold_auth(ms: &[Mention], exact_gi: Option<usize>, p: &Citation) -> Option<(usize, usize)> {
+    if let Some(gi) = exact_gi {
+        return ms[gi].auth.map(|a| (a, gi));
+    }
+    let core = p.core();
+    let (ps, pe) = (core.start, core.end);
+    let exact = ms.iter().any(|m| m.fields().into_iter().flatten().any(|s| (s.start, s.end) == (ps, pe)));
+    let mut found: Option<(usize, usize)> = None;
+    for (gi, m) in ms.iter().enumerate() {
+        let (ov, comp, flen) = m.fields().into_iter().flatten()
+            .map(|s| (super::corpus::overlap_len(ps, pe, s.start, s.end), (ps, pe) == (s.start, s.end), s.end.saturating_sub(s.start)))
+            .max_by_key(|&(ov, comp, _)| (ov, comp)).unwrap_or_default();
+        if ov == 0 || (exact && !comp) || ov * 2 < flen { continue; }
+        let a = m.auth?;
+        if found.is_some_and(|(other, _)| other != a) { return None; }
+        found = Some((a, gi));
+    }
+    found
+}
+
+struct ImpureCluster {
+    cluster_idx: usize,
+    members: Vec<(usize, usize, usize)>, // (cite_idx, gold_auth, gold_idx)
+    false_merges: usize,
+}
+
+fn eval_cluster_precision(
+    ms: &[Mention],
+    response: &ExtractResponse,
+    match_for_m: &[Option<usize>],
+) -> (usize, usize, usize, usize, Vec<ImpureCluster>) {
+    let mut exact_gi_by_pi: HashMap<usize, usize> = HashMap::new();
+    for (gi, pi_opt) in match_for_m.iter().enumerate() {
+        if let Some(pi) = *pi_opt { exact_gi_by_pi.entry(pi).or_insert(gi); }
+    }
+    let pi_by_index: HashMap<usize, usize> = response.citations.iter().enumerate().map(|(pi, c)| (c.index, pi)).collect();
+    let (mut merged_clusters, mut pure_clusters, mut merged_full_links, mut false_merges) = (0usize, 0usize, 0usize, 0usize);
+    let mut impure = Vec::new();
+    for (cluster_idx, group) in response.authorities.iter().enumerate() {
+        if group.len() < 2 { continue; }
+        let mut mapped: Vec<(usize, usize, usize)> = Vec::new();
+        for &c_idx in group {
+            let Some(&pi) = pi_by_index.get(&c_idx) else { continue };
+            let p = &response.citations[pi];
+            if p.form != Form::Full { continue; }
+            if let Some((a, gi)) = full_member_gold_auth(ms, exact_gi_by_pi.get(&pi).copied(), p) {
+                mapped.push((pi, a, gi));
+            }
+        }
+        if mapped.len() < 2 { continue; }
+        merged_clusters += 1;
+        merged_full_links += mapped.len() - 1;
+        let mut counts: HashMap<usize, usize> = HashMap::new();
+        for &(_, a, _) in &mapped { *counts.entry(a).or_insert(0) += 1; }
+        if counts.len() == 1 {
+            pure_clusters += 1;
+        } else {
+            let max_c = counts.values().copied().max().unwrap_or(1);
+            let fm = mapped.len() - max_c;
+            false_merges += fm;
+            impure.push(ImpureCluster { cluster_idx, members: mapped, false_merges: fm });
+        }
+    }
+    (merged_clusters, pure_clusters, merged_full_links, false_merges, impure)
+}
 
 #[derive(Default, Serialize)]
 struct PrecisionGroup {
@@ -133,41 +228,35 @@ struct PrecisionBreakdown {
     named_or_ref: PrecisionGroup,
 }
 
+fn is_locatable_format(fmt: Option<Format>) -> bool {
+    matches!(fmt, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database
+        | Format::StatuteVolume | Format::RegulationSeries | Format::Code | Format::Url))
+}
+
+fn classify_pred_overlap<'a>(p: &Citation, ms: &'a [Mention]) -> (bool, bool, bool, Option<&'a TextSpan>) {
+    let core = p.core();
+    let (ps, pe) = (core.start, core.end);
+    let (mut has_ov, mut core_exact, mut core_in, mut best_bound) = (false, false, false, None);
+    for m in ms {
+        if !fields_overlap(m, ps, pe) { continue; }
+        has_ov = true;
+        if let Some(g) = m.cite.as_ref() {
+            if body_matches(g, p) || (ps == g.start && pe == g.end) { core_exact = true; break; }
+            else if g.start <= ps && pe <= g.end { core_in = true; }
+            else if ps < g.end && g.start < pe { best_bound = Some(g); }
+        }
+    }
+    (has_ov, core_exact, core_in, best_bound)
+}
+
 impl PrecisionBreakdown {
     fn record(&mut self, p: &Citation, exact: bool, ms: &[Mention]) {
-        let bucket = match p.format {
-            Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database
-                | Format::StatuteVolume | Format::RegulationSeries | Format::Code | Format::Url) => &mut self.locatable_core,
-            Some(Format::Docket) => &mut self.docket,
-            _ => &mut self.named_or_ref,
-        };
-        let (ps, pe) = (p.span.start, p.span.end);
-        let outcome = if exact {
-            0
-        } else {
-            let mut has_ov = false;
-            let mut core_exact = false;
-            let mut core_in = false;
-            let mut core_bound = false;
-            for m in ms {
-                if !fields_overlap(m, ps, pe) { continue; }
-                has_ov = true;
-                if let Some(g) = m.cite.as_ref() {
-                    if body_matches(g, p) || (ps == g.start && pe == g.end) {
-                        core_exact = true;
-                        break;
-                    } else if g.start <= ps && pe <= g.end {
-                        core_in = true;
-                    } else if ps < g.end && g.start < pe {
-                        core_bound = true;
-                    }
-                }
-            }
-            if !has_ov { 5 }
-            else if core_exact { 1 }
-            else if core_in { 2 }
-            else if core_bound { 3 }
-            else { 4 }
+        let bucket = if is_locatable_format(p.format) { &mut self.locatable_core }
+            else if p.format == Some(Format::Docket) { &mut self.docket }
+            else { &mut self.named_or_ref };
+        let outcome = if exact { 0 } else {
+            let (has_ov, core_exact, core_in, best_bound) = classify_pred_overlap(p, ms);
+            if !has_ov { 5 } else if core_exact { 1 } else if core_in { 2 } else if best_bound.is_some() { 3 } else { 4 }
         };
         for target in [&mut self.all, bucket] {
             target.total += 1;
@@ -239,7 +328,6 @@ struct ScoreReport {
     clustering: ClusteringStats,
     resolution_overall: ResolutionStats,
     resolution_by_quotation: ByQuotation<ResolutionStats>,
-    unaligned_links: usize,
     resolution_by_reference_fields: BTreeMap<String, ResolutionStats>,
     resolution_by_authority_type: BTreeMap<String, ResolutionStats>,
     resolution_by_jurisdiction: BTreeMap<String, ResolutionStats>,
@@ -248,7 +336,7 @@ struct ScoreReport {
 }
 
 fn round2(v: f64) -> f64 { (v * 100.0).round() / 100.0 }
-fn pct(num: usize, den: usize) -> f64 { if den > 0 { round2(100.0 * num as f64 / den as f64) } else { 0.0 } }
+pub fn pct(num: usize, den: usize) -> f64 { if den > 0 { round2(100.0 * num as f64 / den as f64) } else { 0.0 } }
 
 fn mention_shape_label(m: &Mention) -> &'static str {
     if m.role == MentionRole::Toa { "toa" } else if m.cite.is_some() { "has_cite" } else if m.name.is_some() { "name_only" } else { "pin_only" }
@@ -266,66 +354,52 @@ fn code_section(c: &Citation) -> Option<&str> {
     (c.format == Some(Format::Code) || c.form == Form::Unknown).then_some(c.fields.section.as_deref()).flatten()
 }
 
-// The gold pin is a printed phrase. It has no typed item annotations.
-fn printed_pin(c: &Citation) -> Option<&Span> { c.fields.pin_cite.as_ref().or_else(|| bare_pin(c).then_some(&c.span)) }
-
-fn code_pin_tail(c: &Citation) -> Option<&Span> { c.fields.pin_cite.as_ref().filter(|s| s.start == c.span.end) }
+fn code_pin_tail(c: &Citation) -> Option<&Span> {
+    let cs = c.cite.as_ref()?;
+    c.pin.as_ref().filter(|s| s.start == cs.end)
+}
 
 fn pin_matches(g: &TextSpan, c: &Citation) -> bool {
     if code_section(c).is_none() {
-        return printed_pin(c).is_some_and(|p| (p.start, p.end, &p.text) == (g.start, g.end, &g.text));
+        return c.pin.as_ref().is_some_and(|p| (p.start, p.end, &p.text) == (g.start, g.end, &g.text));
     }
     // Code citations store the section inside the token and may continue directly into a separate printed subdivision phrase.
-    let mut section = c.span.text.as_str();
+    let cs = c.core();
+    let mut section = cs.text.as_str();
     if let Some(series) = c.fields.series.as_deref() {
         let Some((_, suffix)) = section.rsplit_once(series) else { return false; };
         section = suffix.trim_start();
     }
     let tail = code_pin_tail(c);
-    g.start + section.chars().count() == c.span.end && g.end == tail.map_or(c.span.end, |s| s.end)
+    g.start + section.chars().count() == cs.end && g.end == tail.map_or(cs.end, |s| s.end)
         && g.text.strip_prefix(section) == Some(tail.map_or("", |s| s.text.as_str()))
-}
-
-fn bare_pin(c: &Citation) -> bool {
-    c.reasons.iter().any(|r| matches!(r.as_str(), "bare_provision_reference" | "bare_locator"))
-        // "At [76]" implies ibid, but the only written field is the locator.
-        || (c.form == Form::Ibid && c.pinpoints.first().is_some_and(|pin| c.span.start <= pin.span.start && pin.span.end <= c.span.end))
-}
-
-fn name(c: &Citation) -> Option<&Span> {
-    // Parallel reporters inherit the lead case's style for resolution. It occurs only once in the source, outside later reporters' spans.
-    c.style.as_ref().filter(|style| c.parallel_group.is_none() || style.start >= c.full_span.start)
-        .or_else(|| (title_only(c) && !bare_pin(c)).then_some(&c.span))
-}
-
-fn title_only(c: &Citation) -> bool {
-    c.form == Form::Reference || (c.authority.is_legislation() && c.form == Form::Full && c.format.is_none())
 }
 
 fn cite(c: &Citation) -> Option<(usize, usize)> {
     use common_law_cite::model::ParentheticalKind::{Court, Date};
-    if bare_pin(c) || title_only(c) || (c.form == Form::Unknown && c.fields.section.is_some()) { return None; }
-    let end = c.parentheticals.iter().filter(|p| matches!(p.kind, Court | Date) && p.span.start >= c.span.end)
-        .map(|p| p.span.end).max().unwrap_or(c.span.end);
-    if end == c.span.end {
-        let (start, end, _) = cite_body(c.span.start, end, &c.span.text);
+    let cs = c.cite.as_ref()?;
+    let end = c.parentheticals.iter().filter(|p| matches!(p.kind, Court | Date) && p.span.start >= cs.end)
+        .map(|p| p.span.end).max().unwrap_or(cs.end);
+    if end == cs.end {
+        let (start, end, _) = cite_body(cs.start, end, &cs.text);
         return Some((start, end));
     }
-    Some((c.span.start, end))
+    Some((cs.start, end))
 }
 
 // Some annotations include the section or page in the body as well as in pin. Others annotate only the reporter in cite.
 fn body_matches(g: &TextSpan, c: &Citation) -> bool {
+    let Some(cs) = c.cite.as_ref() else { return false; };
     let (gs, ge, value) = g.body();
     if cite(c) == Some((gs, ge)) {
         // A court/date extension is sliced from the verified source.
-        return ge > c.span.end || cite_body(c.span.start, c.span.end, &c.span.text).2 == value;
+        return ge > cs.end || cite_body(cs.start, cs.end, &cs.text).2 == value;
     }
-    if g.start != c.span.start || cite(c).is_some_and(|(_, end)| end > c.span.end) { return false; }
+    if g.start != cs.start || cite(c).is_some_and(|(_, end)| end > cs.end) { return false; }
     if c.format == Some(Format::Code) {
-        return c.fields.series.as_ref().is_some_and(|series| g.text.ends_with(series) && c.span.text.starts_with(&g.text));
+        return c.fields.series.as_ref().is_some_and(|series| g.text.ends_with(series) && cs.text.starts_with(&g.text));
     }
-    c.form == Form::Short && c.span.text.rsplit_once(" at ").is_some_and(|(reporter, _)| reporter.trim_end_matches(',') == g.text)
+    c.form == Form::Short && cs.text.rsplit_once(" at ").is_some_and(|(reporter, _)| reporter.trim_end_matches(',') == g.text)
 }
 
 fn field_range(i: usize, s: &TextSpan) -> (usize, usize) {
@@ -333,12 +407,12 @@ fn field_range(i: usize, s: &TextSpan) -> (usize, usize) {
 }
 
 // One printed citation may name several authorities. Count the four written fields once, keeping original row indices.
-fn positions(m: &Mention) -> [Option<(usize, usize)>; 4] {
+pub fn positions(m: &Mention) -> [Option<(usize, usize)>; 4] {
     let fields = m.fields();
     std::array::from_fn(|i| fields[i].map(|s| field_range(i, s)))
 }
 
-fn occurrences(ms: &[Mention]) -> impl Iterator<Item = (usize, &Mention)> {
+pub fn occurrences(ms: &[Mention]) -> impl Iterator<Item = (usize, &Mention)> {
     let mut seen = std::collections::HashSet::with_capacity(ms.len());
     ms.iter().enumerate().filter(move |(_, m)| seen.insert(positions(m)))
 }
@@ -346,16 +420,20 @@ fn occurrences(ms: &[Mention]) -> impl Iterator<Item = (usize, &Mention)> {
 fn native_range(p: &Citation, field: usize) -> Option<(usize, usize)> {
     let range = |s: &Span| (s.start, s.end);
     match field {
-        0 => name(p).map(range),
+        0 => p.name.as_ref().map(range),
         1 => cite(p),
-        2 if code_section(p).is_some() => Some((p.span.start, code_pin_tail(p).map_or(p.span.end, |s| s.end))),
-        2 => printed_pin(p).map(range),
-        _ => p.fields.explicit_short_span.as_ref().map(range),
+        2 if code_section(p).is_some() => {
+            let cs = p.core();
+            Some((cs.start, code_pin_tail(p).map_or(cs.end, |s| s.end)))
+        }
+        2 => p.pin.as_ref().map(range),
+        _ => p.short_def.as_ref().map(range),
     }
 }
 
-fn external(doc: &DocGold, c: &Citation) -> bool {
-    let fields = std::iter::once((c.span.start, c.span.end))
+pub fn external(doc: &DocGold, c: &Citation) -> bool {
+    let core = c.core();
+    let fields = std::iter::once((core.start, core.end))
         .chain((0..4).filter_map(|i| native_range(c, i)))
         .chain(c.pinpoints.iter().map(|pin| (pin.span.start, pin.span.end)));
     !doc.only_internal(fields)
@@ -441,24 +519,37 @@ struct CoreTotals {
     res_all: ResolutionStats,
     res_by_quotation: ByQuotation<ResolutionStats>,
     res_by_ref_fields: BTreeMap<String, ResolutionStats>,
-    unaligned_links: usize,
 }
 
-fn inc_res(map: &mut BTreeMap<String, ResolutionStats>, key: &str, outcome: Outcome) {
-    map.entry(if key.is_empty() { "unknown" } else { key }.to_owned()).or_default().add(outcome);
+fn res_entry<'a>(map: &'a mut BTreeMap<String, ResolutionStats>, key: &str) -> &'a mut ResolutionStats {
+    map.entry(if key.is_empty() { "unknown" } else { key }.to_owned()).or_default()
+}
+fn push_capped<M>(entry: &mut (usize, Vec<String>), lim: usize, make: M) where M: FnOnce() -> String {
+    entry.0 += 1;
+    if entry.1.len() < lim { entry.1.push(make()); }
 }
 
 #[derive(Default)]
 struct DocEval<'a> {
     match_for_m: Vec<Option<usize>>, ov_hits: Vec<bool>,
-    clusters: HashMap<usize, usize>, res_rows: Vec<resolution::Row<'a, Citation>>,
+    clusters: HashMap<usize, usize>, res: resolution::GradeResult<'a, Citation>,
 }
 
 impl CoreTotals {
     fn record_resolution(&mut self, m: &Mention, outcome: Outcome) {
         self.res_all.add(outcome);
         self.res_by_quotation.for_mention(m).add(outcome);
-        inc_res(&mut self.res_by_ref_fields, &lookup::field_list(m.fields().map(|s| s.is_some())), outcome);
+        res_entry(&mut self.res_by_ref_fields, &lookup::field_list(m.fields().map(|s| s.is_some()))).add(outcome);
+    }
+    fn record_extra_link(&mut self, m: Option<&Mention>, outcome: Outcome) {
+        self.res_all.add_link(outcome);
+        if let Some(m) = m {
+            self.res_by_quotation.for_mention(m).add_link(outcome);
+            res_entry(&mut self.res_by_ref_fields, &lookup::field_list(m.fields().map(|s| s.is_some()))).add_link(outcome);
+        } else {
+            self.res_by_quotation.unquoted.add_link(outcome);
+            res_entry(&mut self.res_by_ref_fields, "no_gold_overlap").add_link(outcome);
+        }
     }
     fn finish_fields(&mut self) {
         for field in &mut self.field_totals {
@@ -497,7 +588,7 @@ fn native_field_matches(i: usize, g: &TextSpan, p: &Citation, pred_r: Option<(us
 }
 
 /// External extractors report only the fields they located in the input.
-pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
+pub fn score_spans(path: &Path) -> Result<bool, String> {
     use std::io::BufRead;
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -545,12 +636,13 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
             |g, p| p.cite == Some((g.body().0, g.body().1)) || p.reporter == Some((g.start, g.end)),
             |g, p| p.pin == Some((g.start, g.end)));
         let refs = row.predictions.iter().filter_map(|p| p.reference.map(|(s, e)| (p, s, e)));
-        let mut links = row.predictions.iter().filter(|p| p.target.is_some()).count();
-        for result in resolution::grade(&doc.mentions, refs, |p| p.target, |p| p.target.is_some()) {
-            links -= usize::from(result.prediction.is_some_and(|p| p.target.is_some()));
+        let graded = resolution::grade(&doc.mentions, refs, |p| p.target, |p| p.target.is_some());
+        for result in graded.rows {
             core.record_resolution(&doc.mentions[result.gold_index], result.outcome);
         }
-        core.unaligned_links += links;
+        for extra in graded.extra {
+            core.record_extra_link(extra.gold_index.map(|gi| &doc.mentions[gi]), extra.outcome);
+        }
         pred += row.predictions.len();
         matched += pairs.iter().flatten().count();
         let ov_hits = overlap_hits_spans(&doc.mentions, row.predictions.iter().filter_map(|p| span_bounds(p.spans())));
@@ -583,14 +675,18 @@ pub(super) fn score_spans(path: &Path) -> Result<bool, String> {
             "resolution_overall": core.res_all,
             "resolution_by_quotation": core.res_by_quotation,
             "resolution_by_reference_fields": core.res_by_ref_fields,
-            "unaligned_links": core.unaligned_links,
             "documents": results
         }));
     Ok(true)
 }
 
+/// Written span used for overlap matching against gold mentions: `cite` when present
+/// (keeping parallel reporters distinct from the shared style of cause), else `extent`
+/// (covering both `pin` and `name` on phrases like `s. 12 of that Act`).
+pub(super) fn match_span(c: &Citation) -> &Span { c.cite.as_ref().unwrap_or(&c.extent) }
+
 fn overlap_hits(ms: &[Mention], preds: &[Citation]) -> Vec<bool> {
-    overlap_hits_spans(ms, preds.iter().map(|p| (p.span.start, p.span.end)))
+    overlap_hits_spans(ms, preds.iter().map(|p| { let c = match_span(p); (c.start, c.end) }))
 }
 
 fn overlap_hits_spans(ms: &[Mention], spans: impl Iterator<Item = (usize, usize)>) -> Vec<bool> {
@@ -632,7 +728,7 @@ fn score_and_dump(
     let (mut pred_n, mut overlap_tp_total, mut total_mentions) = (0usize, 0usize, 0usize);
     let (mut by_shape, mut by_authority_type) =
         (BTreeMap::<String, RoleRecallStats>::new(), BTreeMap::<String, RoleRecallStats>::new());
-    let (mut hist, mut cluster) = ([0usize, 0, 0, 0], [0usize, 0, 0]);
+    let (mut hist, mut cluster) = ([0usize, 0, 0, 0], [0usize; 7]);
     let mut res_maps: [BTreeMap<String, ResolutionStats>; 4] =
         std::array::from_fn(|_| BTreeMap::new());
     let mut err = ErrorDump::default();
@@ -648,7 +744,7 @@ fn score_and_dump(
             ov_hits: overlap_hits(ms, all_preds),
             clusters: cluster_map(response),
             match_for_m: match_predictions(ms, all_preds, &mut core.field_totals),
-            res_rows: resolution::rows(ms, response),
+            res: resolution::rows(ms, response),
         };
         let (jur, bucket, era) = meta_by_doc.get(&doc_gold.doc)
             .map_or(("", "", ""), |m| (m.jurisdiction.as_str(), m.bucket.as_str(), m.era.as_str()));
@@ -722,16 +818,30 @@ fn score_and_dump(
                 }
             }
         }
-        let mut links = all_preds.iter().filter(|p| resolution::has_link(response, p)).count();
-        for row in eval.res_rows {
+        let (mc, pc, mfl, fm, impure_clusters) = eval_cluster_precision(ms, response, &eval.match_for_m);
+        cluster[3] += mc;
+        cluster[4] += pc;
+        cluster[5] += mfl;
+        cluster[6] += fm;
+        if dump_errors { err.record_impure_clusters(doc_gold, response, &impure_clusters); }
+        if let Some(dw) = diag_out.as_mut() {
+            dw.write_cluster_false_merges(doc_gold, response, &impure_clusters, jur, bucket)?;
+        }
+        for row in eval.res.rows {
             let m = &ms[row.gold_index];
-            links -= usize::from(row.prediction.is_some_and(|p| resolution::has_link(response, p)));
             core.record_resolution(m, row.outcome);
             for (idx, key) in [authority_type_label(doc_gold, m), jur, bucket, era].into_iter().enumerate() {
-                inc_res(&mut res_maps[idx], key, row.outcome);
+                res_entry(&mut res_maps[idx], key).add(row.outcome);
             }
         }
-        core.unaligned_links += links;
+        for extra in eval.res.extra {
+            let m_opt = extra.gold_index.map(|gi| &ms[gi]);
+            core.record_extra_link(m_opt, extra.outcome);
+            let auth_ty = m_opt.map_or("no_gold_overlap", |m| authority_type_label(doc_gold, m));
+            for (idx, key) in [auth_ty, jur, bucket, era].into_iter().enumerate() {
+                res_entry(&mut res_maps[idx], key).add_link(extra.outcome);
+            }
+        }
     }
     if dump_errors { err.print(); }
     if let Some((path, mut out)) = miss_out {
@@ -758,9 +868,14 @@ fn score_and_dump(
         clustering: ClusteringStats {
             total_non_first_src: cluster[0], both_detected: cluster[1],
             linked: cluster[2], linked_pct: pct(cluster[2], cluster[1]),
+            merged_clusters: cluster[3], pure_clusters: cluster[4],
+            impure_clusters: cluster[3].saturating_sub(cluster[4]),
+            cluster_purity_pct: pct(cluster[4], cluster[3]),
+            merged_full_links: cluster[5], false_merges: cluster[6],
+            precision_pct: pct(cluster[5].saturating_sub(cluster[6]), cluster[5]),
         },
         resolution_overall: core.res_all, resolution_by_quotation: core.res_by_quotation,
-        unaligned_links: core.unaligned_links, resolution_by_reference_fields: core.res_by_ref_fields,
+        resolution_by_reference_fields: core.res_by_ref_fields,
         resolution_by_authority_type: res_by_auth_type, resolution_by_jurisdiction: res_by_jur,
         resolution_by_bucket: res_by_bucket, resolution_by_era: res_by_era,
     })
@@ -777,6 +892,7 @@ struct ErrorDump {
     ov_by_reason: HashMap<String, usize>, ov_total: usize,
     ov_fp_by_reason: HashMap<String, (usize, Vec<String>)>,
     missed_clusters: BTreeMap<String, (usize, Vec<String>)>,
+    false_merge_clusters: BTreeMap<String, (usize, Vec<String>)>,
     loc_bound_by_reason: HashMap<String, (usize, Vec<String>)>,
     loc_no_ov_by_reason: HashMap<String, (usize, Vec<String>)>,
     docket_no_ov_by_reason: HashMap<String, (usize, Vec<String>)>,
@@ -784,19 +900,85 @@ struct ErrorDump {
     v3_missed_by_kind: BTreeMap<String, (usize, Vec<String>)>,
 }
 
+fn first_reason(p: &Citation) -> &str { p.reasons.first().map_or("", String::as_str) }
+fn res_reason(response: &ExtractResponse, h: &Citation) -> &'static str {
+    response.resolutions.iter().find(|r| r.index == h.index).map_or("none", |r| r.reason)
+}
+
+fn pred_pin_text(p: &Citation) -> String {
+    if code_section(p).is_some() { format!("{}{}", p.core().text, code_pin_tail(p).map_or("", |s| s.text.as_str())) }
+    else { p.pin.as_ref().map_or_else(String::new, |s| s.text.clone()) }
+}
+
+fn overlap_diff_sig(m: &Mention, p: &Citation, with_diffs: bool) -> (String, Vec<String>) {
+    const NAMES: [&str; 4] = ["style", "cite", "pin", "short"];
+    let (mut sig_parts, mut diff_parts) = (Vec::new(), Vec::new());
+    for (i, g) in m.fields().into_iter().enumerate() {
+        let pred_r = native_range(p, i);
+        let kind = match (g, pred_r) {
+            (None, None) => continue,
+            (Some(_), None) => "missing",
+            (None, Some(_)) => "extra",
+            (Some(g), Some(_)) if native_field_matches(i, g, p, pred_r) => continue,
+            (Some(_), Some(_)) => "span",
+        };
+        sig_parts.push(format!("{}:{kind}", NAMES[i]));
+        if with_diffs {
+            let pred_t = match i {
+                0 => p.name.as_ref().map_or_else(String::new, |s| s.text.clone()),
+                1 => p.cite.as_ref().map_or_else(String::new, |s| s.text.clone()),
+                2 => pred_pin_text(p),
+                _ => p.short_def.as_ref().map_or_else(String::new, |s| s.text.clone()),
+            };
+            let gt = g.map_or("", |s| s.text.as_str()).replace('\n', " ");
+            diff_parts.push(format!("{}(G={gt:?} | P={:?})", NAMES[i], pred_t.replace('\n', " ")));
+        }
+    }
+    (if sig_parts.is_empty() { "other".to_owned() } else { sig_parts.join("+") }, diff_parts)
+}
+
+fn for_each_cluster_miss(
+    doc_gold: &DocGold, all_preds: &[Citation], eval: &DocEval<'_>,
+    mut f: impl FnMut(&Mention, usize, &Citation, &Citation) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut first_src = HashMap::<usize, usize>::new();
+    for (gi, m) in doc_gold.mentions.iter().enumerate().filter(|(_, m)| m.role == MentionRole::Src) {
+        let Some(a) = m.auth else { continue };
+        let fgi = *first_src.entry(a).or_insert(gi);
+        let (Some(pi), Some(fpi)) = (eval.match_for_m[gi], eval.match_for_m[fgi]) else { continue };
+        if fgi != gi && !is_clustered(&all_preds[pi], &all_preds[fpi], &eval.clusters, true) {
+            f(m, a, &all_preds[fpi], &all_preds[pi])?;
+        }
+    }
+    Ok(())
+}
+
 impl ErrorDump {
+    fn record_impure_clusters(&mut self, doc_gold: &DocGold, response: &ExtractResponse, impure: &[ImpureCluster]) {
+        for ic in impure {
+            let mut by_auth: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+            let mut types: Vec<&str> = Vec::new();
+            for &(pi, a, gi) in &ic.members {
+                let p = &response.citations[pi];
+                let ty = authority_type_label(doc_gold, &doc_gold.mentions[gi]);
+                if !types.contains(&ty) { types.push(ty); }
+                by_auth.entry(a).or_default().push(format!("{:?}({})", p.core().text, first_reason(p)));
+            }
+            types.sort_unstable();
+            let key = types.join("+");
+            let entry = self.false_merge_clusters.entry(key).or_default();
+            entry.0 += ic.false_merges;
+            push_doc_sample(&mut entry.1, 10, &doc_gold.doc, || {
+                let desc: Vec<String> = by_auth.iter().map(|(a, sp)| format!("a{a}:[{}]", sp.iter().take(2).cloned().collect::<Vec<_>>().join(", "))).collect();
+                format!("{}: {}", doc_gold.doc, desc.join(" == "))
+            });
+        }
+    }
     fn record(&mut self, doc_gold: &DocGold, response: &ExtractResponse, eval: &DocEval<'_>) {
         let all_preds = &response.citations;
-        fn first_r(p: &Citation) -> &str { p.reasons.first().map_or("", String::as_str) }
         let fmt_p = |c: &Citation| format!("{:?} r={} key={:?} st={:?} sp={:?}",
-            c.authority, first_r(c), c.key, c.style.as_ref().map(|s| &s.text), c.span.text);
-        let (mut first_src, mut used) = (HashMap::<usize, usize>::new(), vec![false; all_preds.len()]);
-        for (gi, m) in doc_gold.mentions.iter().enumerate().filter(|(_, m)| m.role == MentionRole::Src) {
-            let Some(a) = m.auth else { continue };
-            let first_gi = *first_src.entry(a).or_insert(gi);
-            let (Some(pi), Some(fpi)) = (eval.match_for_m[gi], eval.match_for_m[first_gi]) else { continue };
-            if first_gi == gi || is_clustered(&all_preds[pi], &all_preds[fpi], &eval.clusters, true) { continue; }
-            let (p, fp) = (&all_preds[pi], &all_preds[fpi]);
+            c.authority, first_reason(c), c.key, c.name.as_ref().map(|s| &s.text), c.core().text);
+        let _ = for_each_cluster_miss(doc_gold, all_preds, eval, |_, a, fp, p| {
             let ty = doc_gold.authorities.get(&a).map_or_else(|| "unknown".to_owned(), |t| format!("{t:?}"));
             let key = format!("{ty}:{:?}->{:?}:k{}/{}", fp.form, p.form, usize::from(fp.key.is_some()), usize::from(p.key.is_some()));
             let entry = self.missed_clusters.entry(key).or_default();
@@ -804,52 +986,32 @@ impl ErrorDump {
             push_doc_sample(&mut entry.1, 8, doc_gold.doc.split('-').next().unwrap_or(""), || {
                 format!("{}: FIRST({}) vs NEXT({})", doc_gold.doc, fmt_p(fp), fmt_p(p))
             });
-        }
+            Ok(())
+        });
+        let mut used = vec![false; all_preds.len()];
         for &index in eval.match_for_m.iter().flatten() { used[index] = true; }
         for (p, &any_hit) in all_preds.iter().zip(&used) {
-            let entry = self.det_by_reason.entry(first_r(p).to_owned()).or_default();
+            let entry = self.det_by_reason.entry(first_reason(p).to_owned()).or_default();
             if any_hit { entry.0 += 1; } else {
                 entry.1 += 1;
-                *self.fp_counts.entry((format!("{:?}", p.form), p.span.text.chars().take(48).collect())).or_default() += 1;
+                *self.fp_counts.entry((format!("{:?}", p.form), p.core().text.chars().take(48).collect())).or_default() += 1;
             }
         }
         let mut ov_used = used;
         for (pi, p) in all_preds.iter().enumerate() {
             if ov_used[pi] { continue; }
-            let (ps, pe) = (p.span.start, p.span.end);
-            let mut has_ov = false;
-            let mut best_cite: Option<&TextSpan> = None;
-            let mut core_ok = false;
-            for m in &doc_gold.mentions {
-                if !fields_overlap(m, ps, pe) { continue; }
-                has_ov = true;
-                if let Some(g) = m.cite.as_ref() {
-                    if body_matches(g, p) || (ps == g.start && pe == g.end) || (g.start <= ps && pe <= g.end) {
-                        core_ok = true;
-                        break;
-                    }
-                    if ps < g.end && g.start < pe { best_cite = Some(g); }
-                }
-            }
-            let r = first_r(p).to_owned();
-            let loc = matches!(p.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Database
-                | Format::StatuteVolume | Format::RegulationSeries | Format::Code | Format::Url));
+            let core = p.core();
+            let (has_ov, core_exact, core_in, best_cite) = classify_pred_overlap(p, &doc_gold.mentions);
+            let r = first_reason(p).to_owned();
+            let loc = is_locatable_format(p.format);
             if !has_ov && loc {
-                let e = self.loc_no_ov_by_reason.entry(r).or_default();
-                e.0 += 1;
-                if e.1.len() < 8 { e.1.push(format!("{}: {:?} ({:?})", doc_gold.doc, p.span.text, p.format)); }
+                push_capped(self.loc_no_ov_by_reason.entry(r).or_default(), 8, || format!("{}: {:?} ({:?})", doc_gold.doc, core.text, p.format));
             } else if !has_ov && p.format == Some(Format::Docket) {
-                let e = self.docket_no_ov_by_reason.entry(r).or_default();
-                e.0 += 1;
-                if e.1.len() < 8 { e.1.push(format!("{}: {:?}", doc_gold.doc, p.span.text)); }
-            } else if !core_ok {
+                push_capped(self.docket_no_ov_by_reason.entry(r).or_default(), 8, || format!("{}: {:?}", doc_gold.doc, core.text));
+            } else if !(core_exact || core_in) {
                 if let Some(g) = best_cite {
                     let map = if loc { &mut self.loc_bound_by_reason } else { &mut self.named_bound_by_reason };
-                    let e = map.entry(r).or_default();
-                    e.0 += 1;
-                    if e.1.len() < 8 {
-                        e.1.push(format!("{}: P={:?} (cite_end={:?}) vs G={:?}", doc_gold.doc, p.span.text, cite(p), g.text));
-                    }
+                    push_capped(map.entry(r).or_default(), 8, || format!("{}: P={:?} (cite_end={:?}) vs G={:?}", doc_gold.doc, core.text, cite(p), g.text));
                 }
             }
         }
@@ -859,11 +1021,8 @@ impl ErrorDump {
             if !is_full_source(m, ty) || m.cite.is_none() { continue; }
             let sub = cite_subtype(ty, m);
             if sub == "v2_untagged" { continue; }
-            let e = self.v3_missed_by_kind.entry(format!("{ty}:{sub}")).or_default();
-            e.0 += 1;
-            if e.1.len() < 10 { e.1.push(format!("{}: name={:?} cite={:?}", doc_gold.doc, span_str(&m.name), span_str(&m.cite))); }
+            push_capped(self.v3_missed_by_kind.entry(format!("{ty}:{sub}")).or_default(), 10, || format!("{}: name={:?} cite={:?}", doc_gold.doc, span_str(&m.name), span_str(&m.cite)));
         }
-        const NAMES: [&str; 4] = ["style", "cite", "pin", "short"];
         for (gi, m) in occurrences(&doc_gold.mentions) {
             if eval.match_for_m[gi].is_some() { continue; }
             let label = m.cite.as_ref().or(m.name.as_ref()).or(m.pin.as_ref());
@@ -871,10 +1030,10 @@ impl ErrorDump {
                 self.missed[2].push(format!("{}: {:?}", doc_gold.doc, label.map_or("", |s| s.text.as_str())));
             }
             let Some(pi) = all_preds.iter().enumerate()
-                .position(|(pi, p)| !ov_used[pi] && fields_overlap(m, p.span.start, p.span.end))
+                .position(|(pi, p)| !ov_used[pi] && fields_overlap(m, match_span(p).start, match_span(p).end))
             else {
                 let ty = authority_type_label(doc_gold, m);
-                let bucket = if all_preds.iter().any(|p| fields_overlap(m, p.span.start, p.span.end)) || !is_full_source(m, ty) {
+                let bucket = if all_preds.iter().any(|p| fields_overlap(m, match_span(p).start, match_span(p).end)) || !is_full_source(m, ty) {
                     None
                 } else if ty == "case" { Some(&mut self.missed[0]) }
                 else if ty == "leg" && m.cite.is_some() { Some(&mut self.missed[1]) } else { None };
@@ -890,28 +1049,7 @@ impl ErrorDump {
             let p = &all_preds[pi];
             let reason = p.reasons.first().map_or("unknown", String::as_str);
             *self.ov_by_reason.entry(reason.to_owned()).or_default() += 1;
-            let (mut sig_parts, mut diff_parts) = (Vec::new(), Vec::new());
-            for (i, g) in m.fields().into_iter().enumerate() {
-                let pred_r = native_range(p, i);
-                let kind = match (g, pred_r) {
-                    (None, None) => continue,
-                    (Some(_), None) => "missing",
-                    (None, Some(_)) => "extra",
-                    (Some(g), Some(_)) if native_field_matches(i, g, p, pred_r) => continue,
-                    (Some(_), Some(_)) => "span",
-                };
-                sig_parts.push(format!("{}:{kind}", NAMES[i]));
-                let pred_t = match i {
-                    0 => name(p).map_or_else(String::new, |s| s.text.clone()),
-                    1 => cite(p).map_or_else(String::new, |_| p.span.text.clone()),
-                    2 if code_section(p).is_some() => format!("{}{}", p.span.text, code_pin_tail(p).map_or("", |s| s.text.as_str())),
-                    2 => printed_pin(p).map_or_else(String::new, |s| s.text.clone()),
-                    _ => p.fields.explicit_short_span.as_ref().map_or_else(String::new, |s| s.text.clone()),
-                };
-                let gt = g.map_or("", |s| s.text.as_str()).replace('\n', " ");
-                diff_parts.push(format!("{}(G={gt:?} | P={:?})", NAMES[i], pred_t.replace('\n', " ")));
-            }
-            let sig = if sig_parts.is_empty() { "other".to_owned() } else { sig_parts.join("+") };
+            let (sig, diff_parts) = overlap_diff_sig(m, p, true);
             let (count, doc_set, samples) = self.ov_sigs.entry(sig).or_default();
             *count += 1;
             let new_doc = doc_set.insert(doc_gold.doc.clone());
@@ -920,22 +1058,20 @@ impl ErrorDump {
             }
         }
         for (_, p) in all_preds.iter().enumerate().filter(|(pi, _)| !ov_used[*pi]) {
-            let entry = self.ov_fp_by_reason.entry(first_r(p).to_owned()).or_default();
-            entry.0 += 1;
-            if entry.1.len() < 6 { entry.1.push(format!("{}: {:?}", doc_gold.doc, p.span.text.chars().take(60).collect::<String>())); }
+            push_capped(self.ov_fp_by_reason.entry(first_reason(p).to_owned()).or_default(), 6, || format!("{}: {:?}", doc_gold.doc, p.core().text.chars().take(60).collect::<String>()));
         }
-        for row in &eval.res_rows {
+        for row in &eval.res.rows {
             let Some(h) = row.prediction else { continue };
-            let r_key = response.resolutions.iter().find(|r| r.index == h.index).map_or("none", |r| r.reason);
+            let r_key = res_reason(response, h);
             let b = self.res_by_reason.entry(r_key.to_owned()).or_default();
-            let style = h.style.as_ref().map(|s| s.text.as_str());
+            let style = h.name.as_ref().map(|s| s.text.as_str());
             match row.outcome {
                 Outcome::Right => b.right += 1,
                 Outcome::Wrong => {
                     b.wrong += 1;
                     push_doc_sample(&mut b.wrong_samples, 6, &doc_gold.doc, || format!(
                         "{}: {:?} (style={style:?}) -> {:?}, exp={:?}, got={:?}",
-                        doc_gold.doc, h.span.text, resolution::target(response, h).map(|(_, _, t)| t),
+                        doc_gold.doc, h.core().text, resolution::target(response, h).map(|(_, _, t)| t),
                         doc_gold.mentions[row.gold_index].auth, row.target_auth));
                 }
                 Outcome::Unanswered => {
@@ -945,10 +1081,23 @@ impl ErrorDump {
                             doc_gold.mentions.iter().find(|x| x.role == MentionRole::Src && x.auth == Some(a))
                                 .map(|x| format!("{} | {}", span_str(&x.name), span_str(&x.cite)))
                         });
-                        format!("{}: {:?} (style={style:?}, form={:?}) exp={target:?}", doc_gold.doc, h.span.text, h.form)
+                        format!("{}: {:?} (style={style:?}, form={:?}) exp={target:?}", doc_gold.doc, h.core().text, h.form)
                     });
                 }
-                _ => {}
+                Outcome::Missed => {}
+            }
+        }
+        for extra in &eval.res.extra {
+            let h = extra.prediction;
+            let r_key = res_reason(response, h);
+            let b = self.res_by_reason.entry(r_key.to_owned()).or_default();
+            if extra.outcome == Outcome::Right {
+                b.right += 1;
+            } else {
+                b.wrong += 1;
+                push_doc_sample(&mut b.wrong_samples, 6, &doc_gold.doc, || format!(
+                    "{}: {:?} -> {:?} (extra:{:?})",
+                    doc_gold.doc, h.core().text, resolution::target(response, h).map(|(_, _, t)| t), extra.reason));
             }
         }
     }
@@ -984,6 +1133,8 @@ impl ErrorDump {
         print_list("=== MISSED FORMAL LEG (no overlap, diverse docs) ===", self.missed[1].clone());
         print_grouped("=== MISSED CLUSTERS BY AUTHORITY TYPE ===", sorted_desc(self.missed_clusters, |x| x.0).into_iter()
             .map(|(ty, (count, samples))| (format!("[{ty}] (missed={count})"), samples)));
+        print_grouped("=== FALSE CLUSTER MERGES BY AUTHORITY TYPE ===", sorted_desc(self.false_merge_clusters, |x| x.0).into_iter()
+            .map(|(ty, (count, samples))| (format!("[{ty}] (false_merges={count})"), samples)));
         let sig_rows = sorted_desc(self.ov_sigs, |x| x.0);
         print_list(&format!("=== OVERLAP-ONLY BREAKDOWN (total={}) ===", self.ov_total), sig_rows.iter().take(18)
             .map(|(sig, (count, docs, _))| format!("{count:5} ({:5.2}%, {:3} docs)  {sig}", pct(*count, self.ov_total), docs.len())));
@@ -1035,21 +1186,18 @@ fn parse_tier(raw: &str, flag: &str) -> Result<common_law_cite::Tier, String> {
     }
 }
 
-struct DiagWriters {
-    misses_full: std::io::BufWriter<fs::File>,
-    misses_ref: std::io::BufWriter<fs::File>,
-    overlap_diffs: std::io::BufWriter<fs::File>,
-    no_overlap_fps: std::io::BufWriter<fs::File>,
-    res_errors: std::io::BufWriter<fs::File>,
-    cluster_misses: std::io::BufWriter<fs::File>,
-}
+const DIAG_NAMES: [&str; 7] = [
+    "misses_full.jsonl", "misses_ref.jsonl", "overlap_diffs.jsonl", "no_overlap_fps.jsonl",
+    "resolution_errors.jsonl", "cluster_misses.jsonl", "cluster_false_merges.jsonl",
+];
+const DW_MISS_FULL: usize = 0; const DW_MISS_REF: usize = 1; const DW_OV_DIFF: usize = 2;
+const DW_NO_OV: usize = 3; const DW_RES_ERR: usize = 4; const DW_CL_MISS: usize = 5; const DW_CL_FM: usize = 6;
+
+struct DiagWriters([std::io::BufWriter<fs::File>; 7]);
 
 fn char_ctx(text: &str, start_ch: usize, end_ch: usize, pad: usize) -> String {
     if text.is_empty() { return String::new(); }
-    let lo = start_ch.saturating_sub(pad);
-    let hi = end_ch.saturating_add(pad);
-    let mut b_lo = 0usize;
-    let mut b_hi = text.len();
+    let (lo, hi, mut b_lo, mut b_hi) = (start_ch.saturating_sub(pad), end_ch.saturating_add(pad), 0usize, text.len());
     for (ci, (bi, _)) in text.char_indices().enumerate() {
         if ci == lo { b_lo = bi; }
         if ci == hi { b_hi = bi; break; }
@@ -1060,25 +1208,43 @@ fn char_ctx(text: &str, start_ch: usize, end_ch: usize, pad: usize) -> String {
 impl DiagWriters {
     fn create(dir: &Path) -> Result<Self, String> {
         fs::create_dir_all(dir).map_err(|e| format!("create_dir_all {}: {e}", dir.display()))?;
-        let open = |name: &str| {
+        let mut ws = Vec::with_capacity(DIAG_NAMES.len());
+        for name in DIAG_NAMES {
             let p = dir.join(name);
-            fs::File::create(&p).map(std::io::BufWriter::new).map_err(|e| format!("create {}: {e}", p.display()))
-        };
-        Ok(Self {
-            misses_full: open("misses_full.jsonl")?,
-            misses_ref: open("misses_ref.jsonl")?,
-            overlap_diffs: open("overlap_diffs.jsonl")?,
-            no_overlap_fps: open("no_overlap_fps.jsonl")?,
-            res_errors: open("resolution_errors.jsonl")?,
-            cluster_misses: open("cluster_misses.jsonl")?,
-        })
+            ws.push(fs::File::create(&p).map(std::io::BufWriter::new).map_err(|e| format!("create {}: {e}", p.display()))?);
+        }
+        Ok(Self(ws.try_into().ok().unwrap()))
+    }
+
+    fn write(&mut self, slot: usize, row: serde_json::Value) -> Result<(), String> {
+        use std::io::Write;
+        writeln!(self.0[slot], "{row}").map_err(|e| format!("write {}: {e}", DIAG_NAMES[slot]))
     }
 
     fn flush(mut self) -> Result<(), String> {
         use std::io::Write;
-        for w in [&mut self.misses_full, &mut self.misses_ref, &mut self.overlap_diffs,
-                  &mut self.no_overlap_fps, &mut self.res_errors, &mut self.cluster_misses] {
-            w.flush().map_err(|e| format!("flush diagnostics: {e}"))?;
+        for w in &mut self.0 { w.flush().map_err(|e| format!("flush diagnostics: {e}"))?; }
+        Ok(())
+    }
+
+    fn write_cluster_false_merges(
+        &mut self, doc_gold: &DocGold, response: &ExtractResponse, impure: &[ImpureCluster], jur: &str, bucket: &str,
+    ) -> Result<(), String> {
+        for ic in impure {
+            let members: Vec<_> = ic.members.iter().map(|&(pi, a, gi)| {
+                let (p, gm) = (&response.citations[pi], &doc_gold.mentions[gi]);
+                serde_json::json!({
+                    "auth": a, "ty": authority_type_label(doc_gold, gm),
+                    "g_name": span_str(&gm.name), "g_cite": span_str(&gm.cite),
+                    "p_span": p.core().text, "p_style": p.name.as_ref().map(|s| &s.text),
+                    "p_key": p.key, "p_reason": first_reason(p),
+                    "p_format": p.format.map(|f| format!("{f:?}")),
+                })
+            }).collect();
+            self.write(DW_CL_FM, serde_json::json!({
+                "doc": doc_gold.doc, "jur": jur, "bucket": bucket,
+                "cluster_idx": ic.cluster_idx, "false_merges": ic.false_merges, "members": members,
+            }))?;
         }
         Ok(())
     }
@@ -1088,113 +1254,95 @@ impl DiagWriters {
         &mut self, doc_gold: &DocGold, response: &ExtractResponse, eval: &DocEval<'_>,
         jur: &str, bucket: &str, era: &str, text: &str,
     ) -> Result<(), String> {
-        use std::io::Write;
         let all_preds = &response.citations;
-        fn first_r(p: &Citation) -> &str { p.reasons.first().map_or("", String::as_str) }
-        let mut first_src = HashMap::<usize, usize>::new();
-        for (gi, m) in doc_gold.mentions.iter().enumerate().filter(|(_, m)| m.role == MentionRole::Src) {
-            let Some(a) = m.auth else { continue };
-            let fgi = *first_src.entry(a).or_insert(gi);
-            let (Some(pi), Some(fpi)) = (eval.match_for_m[gi], eval.match_for_m[fgi]) else { continue };
-            if fgi == gi || is_clustered(&all_preds[pi], &all_preds[fpi], &eval.clusters, true) { continue; }
-            let (p, fp) = (&all_preds[pi], &all_preds[fpi]);
+        for_each_cluster_miss(doc_gold, all_preds, eval, |m, _, fp, p| {
             let ty = authority_type_label(doc_gold, m);
             let kind = format!("{ty}:{:?}->{:?}:k{}/{}", fp.form, p.form, usize::from(fp.key.is_some()), usize::from(p.key.is_some()));
-            let row = serde_json::json!({
+            self.write(DW_CL_MISS, serde_json::json!({
                 "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "ty": ty, "kind": kind,
-                "first_form": format!("{:?}", fp.form), "first_reason": first_r(fp), "first_key": fp.key,
-                "first_style": fp.style.as_ref().map(|s| &s.text), "first_span": fp.span.text,
-                "next_form": format!("{:?}", p.form), "next_reason": first_r(p), "next_key": p.key,
-                "next_style": p.style.as_ref().map(|s| &s.text), "next_span": p.span.text,
-            });
-            writeln!(self.cluster_misses, "{row}").map_err(|e| format!("write cluster_misses: {e}"))?;
-        }
+                "first_form": format!("{:?}", fp.form), "first_reason": first_reason(fp), "first_key": fp.key,
+                "first_style": fp.name.as_ref().map(|s| &s.text), "first_span": fp.core().text,
+                "next_form": format!("{:?}", p.form), "next_reason": first_reason(p), "next_key": p.key,
+                "next_style": p.name.as_ref().map(|s| &s.text), "next_span": p.core().text,
+            }))
+        })?;
         for ((_, m), &hit) in occurrences(&doc_gold.mentions).zip(&eval.ov_hits) {
             if hit { continue; }
             let ty = authority_type_label(doc_gold, m);
-            let span = m.cite.as_ref().or(m.name.as_ref()).or(m.pin.as_ref());
-            let ctx = span.map_or_else(String::new, |s| char_ctx(text, s.start, s.end, 70));
+            let ctx = m.cite.as_ref().or(m.name.as_ref()).or(m.pin.as_ref()).map_or_else(String::new, |s| char_ctx(text, s.start, s.end, 70));
             if is_full_source(m, ty) {
-                let row = serde_json::json!({
+                self.write(DW_MISS_FULL, serde_json::json!({
                     "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "era": era, "ty": ty,
                     "subtype": cite_subtype(ty, m), "role": format!("{:?}", m.role),
                     "name": span_str(&m.name), "cite": span_str(&m.cite), "pin": span_str(&m.pin), "ctx": ctx,
-                });
-                writeln!(self.misses_full, "{row}").map_err(|e| format!("write misses_full: {e}"))?;
+                }))?;
             } else if m.role == MentionRole::Ref {
-                let row = serde_json::json!({
+                self.write(DW_MISS_REF, serde_json::json!({
                     "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "ty": ty,
                     "name": span_str(&m.name), "cite": span_str(&m.cite), "pin": span_str(&m.pin),
                     "short": span_str(&m.short), "ctx": ctx,
-                });
-                writeln!(self.misses_ref, "{row}").map_err(|e| format!("write misses_ref: {e}"))?;
+                }))?;
             }
         }
         let mut ov_used = vec![false; all_preds.len()];
         for &idx in eval.match_for_m.iter().flatten() { ov_used[idx] = true; }
-        const NAMES: [&str; 4] = ["style", "cite", "pin", "short"];
         for (gi, m) in occurrences(&doc_gold.mentions) {
             if eval.match_for_m[gi].is_some() { continue; }
             let Some(pi) = all_preds.iter().enumerate()
-                .position(|(pi, p)| !ov_used[pi] && fields_overlap(m, p.span.start, p.span.end))
+                .position(|(pi, p)| !ov_used[pi] && fields_overlap(m, match_span(p).start, match_span(p).end))
             else { continue };
             ov_used[pi] = true;
-            let p = &all_preds[pi];
-            let mut sig_parts = Vec::new();
-            for (i, g) in m.fields().into_iter().enumerate() {
-                let pred_r = native_range(p, i);
-                let kind = match (g, pred_r) {
-                    (None, None) => continue,
-                    (Some(_), None) => "missing",
-                    (None, Some(_)) => "extra",
-                    (Some(g), Some(_)) if native_field_matches(i, g, p, pred_r) => continue,
-                    (Some(_), Some(_)) => "span",
-                };
-                sig_parts.push(format!("{}:{kind}", NAMES[i]));
-            }
-            let sig = if sig_parts.is_empty() { "other".to_owned() } else { sig_parts.join("+") };
-            let p_pin = if code_section(p).is_some() {
-                format!("{}{}", p.span.text, code_pin_tail(p).map_or("", |s| s.text.as_str()))
-            } else { printed_pin(p).map_or_else(String::new, |s| s.text.clone()) };
-            let row = serde_json::json!({
+            let (p, (sig, _)) = (&all_preds[pi], overlap_diff_sig(m, &all_preds[pi], false));
+            let core = p.core();
+            self.write(DW_OV_DIFF, serde_json::json!({
                 "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "ty": authority_type_label(doc_gold, m),
-                "role": format!("{:?}", m.role), "reason": first_r(p),
+                "role": format!("{:?}", m.role), "reason": first_reason(p),
                 "format": p.format.map(|f| format!("{f:?}")), "form": format!("{:?}", p.form),
-                "sig": sig, "g_name": span_str(&m.name), "p_name": name(p).map_or("", |s| s.text.as_str()),
-                "g_cite": span_str(&m.cite), "p_cite": cite(p).map_or("", |_| p.span.text.as_str()),
-                "g_pin": span_str(&m.pin), "p_pin": p_pin, "p_span": p.span.text,
-                "ctx": char_ctx(text, p.span.start, p.span.end, 60),
-            });
-            writeln!(self.overlap_diffs, "{row}").map_err(|e| format!("write overlap_diffs: {e}"))?;
+                "sig": sig, "g_name": span_str(&m.name), "p_name": p.name.as_ref().map_or("", |s| s.text.as_str()),
+                "g_cite": span_str(&m.cite), "p_cite": p.cite.as_ref().map_or("", |s| s.text.as_str()),
+                "g_pin": span_str(&m.pin), "p_pin": pred_pin_text(p), "p_span": core.text,
+                "ctx": char_ctx(text, core.start, core.end, 60),
+            }))?;
         }
         for (_, p) in all_preds.iter().enumerate().filter(|(pi, _)| !ov_used[*pi]) {
-            let row = serde_json::json!({
-                "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "reason": first_r(p),
+            let core = p.core();
+            self.write(DW_NO_OV, serde_json::json!({
+                "doc": doc_gold.doc, "jur": jur, "bucket": bucket, "reason": first_reason(p),
                 "format": p.format.map(|f| format!("{f:?}")), "form": format!("{:?}", p.form),
-                "auth": format!("{:?}", p.authority), "span": p.span.text,
-                "style": p.style.as_ref().map(|s| &s.text),
-                "ctx": char_ctx(text, p.span.start, p.span.end, 70),
-            });
-            writeln!(self.no_overlap_fps, "{row}").map_err(|e| format!("write no_overlap_fps: {e}"))?;
+                "auth": format!("{:?}", p.authority), "span": core.text,
+                "style": p.name.as_ref().map(|s| &s.text),
+                "ctx": char_ctx(text, core.start, core.end, 70),
+            }))?;
         }
-        for row in &eval.res_rows {
+        for row in &eval.res.rows {
             if !matches!(row.outcome, Outcome::Wrong | Outcome::Unanswered) { continue; }
             let Some(h) = row.prediction else { continue };
-            let r_key = response.resolutions.iter().find(|r| r.index == h.index).map_or("none", |r| r.reason);
             let gm = &doc_gold.mentions[row.gold_index];
             let exp_src = gm.auth.and_then(|a| doc_gold.mentions.iter().find(|x| x.role == MentionRole::Src && x.auth == Some(a)));
-            let jrow = serde_json::json!({
+            let hc = h.core();
+            self.write(DW_RES_ERR, serde_json::json!({
                 "doc": doc_gold.doc, "jur": jur, "bucket": bucket,
                 "outcome": if row.outcome == Outcome::Wrong { "wrong" } else { "unanswered" },
-                "res_reason": r_key, "pred_reason": first_r(h), "form": format!("{:?}", h.form),
-                "span": h.span.text, "style": h.style.as_ref().map(|s| &s.text),
+                "res_reason": res_reason(response, h), "pred_reason": first_reason(h), "form": format!("{:?}", h.form),
+                "span": hc.text, "style": h.name.as_ref().map(|s| &s.text),
                 "exp_ty": authority_type_label(doc_gold, gm),
                 "exp_name": exp_src.map_or("", |x| span_str(&x.name)),
                 "exp_cite": exp_src.map_or("", |x| span_str(&x.cite)),
                 "got_span": resolution::target(response, h).map(|(_, _, t)| t),
-                "ctx": char_ctx(text, h.span.start, h.span.end, 80),
-            });
-            writeln!(self.res_errors, "{jrow}").map_err(|e| format!("write res_errors: {e}"))?;
+                "ctx": char_ctx(text, hc.start, hc.end, 80),
+            }))?;
+        }
+        for extra in &eval.res.extra {
+            if extra.outcome == Outcome::Right { continue; }
+            let (h, hc) = (extra.prediction, extra.prediction.core());
+            self.write(DW_RES_ERR, serde_json::json!({
+                "doc": doc_gold.doc, "jur": jur, "bucket": bucket,
+                "outcome": format!("extra_{:?}", extra.reason).to_lowercase(),
+                "res_reason": res_reason(response, h), "pred_reason": first_reason(h), "form": format!("{:?}", h.form),
+                "span": hc.text, "style": h.name.as_ref().map(|s| &s.text),
+                "got_span": resolution::target(response, h).map(|(_, _, t)| t),
+                "ctx": char_ctx(text, hc.start, hc.end, 80),
+            }))?;
         }
         Ok(())
     }
@@ -1217,7 +1365,7 @@ fn write_doc_misses(
     Ok(())
 }
 
-pub(super) fn run(args: ScoreArgs) -> Result<bool, String> {
+pub fn run(args: ScoreArgs) -> Result<bool, String> {
     let (gold_path, manifest_path, corpus_root) = (&*args.gold, &*args.manifest, args.corpus_root.as_deref());
     let detection_tier = parse_tier(&args.detection_tier, "--detection-tier")?;
     let resolution_tier = parse_tier(&args.resolution_tier, "--resolution-tier")?;
@@ -1333,18 +1481,23 @@ mod tests {
         pin_extract_cases: Vec<(String, String, String, Vec<String>)>,
     }
     fn score_fx() -> ScoreFx {
-        serde_json::from_str(include_str!("../../../tests/fixtures/score_cases.json")).unwrap()
+        serde_json::from_str(include_str!("../../tests/fixtures/score_cases.json")).unwrap()
     }
 
     #[test]
     fn exact_ranges_roles_and_delimiters() {
         let m = mk(MentionRole::Src, None, Some(span(1, 4, "Été")),
             Some(span(6, 16, "2020 SCC 1")), Some(span(17, 21, "at 2")), Some(span(22, 25, "[E]")));
-        let mut pred = Citation { span: native(6, "2020 SCC 1"), style: Some(native(1, "\u{c9}t\u{e9}")), ..Default::default() };
-        pred.fields.explicit_short_span = Some(native(22, "[E]"));
-        pred.fields.pin_cite = Some(native(18, "t 2"));
+        let mut pred = Citation {
+            extent: native(1, "Été, 2020 SCC 1 at 2 [E]"),
+            name: Some(native(1, "\u{c9}t\u{e9}")),
+            cite: Some(native(6, "2020 SCC 1")),
+            pin: Some(native(18, "t 2")),
+            short_def: Some(native(22, "[E]")),
+            ..Default::default()
+        };
         assert_eq!(matches(std::slice::from_ref(&m), std::slice::from_ref(&pred)), [None]);
-        pred.fields.pin_cite = Some(native(17, "at 2"));
+        pred.pin = Some(native(17, "at 2"));
         assert_eq!(
             (matches(std::slice::from_ref(&m), &[pred.clone(), pred.clone()]), matches(&[m.clone(), m], &[pred])),
             (vec![Some(0)], vec![Some(0), None]));
@@ -1360,7 +1513,8 @@ mod tests {
         }
         for (gold, at, pred, pos, hit) in fx.delim {
             let m = mk(MentionRole::Ref, Some(1), None, Some(span(at, at + gold.len(), &gold)), None, None);
-            let c = Citation { span: native(pos, &pred), form: Form::Supra, ..Default::default() };
+            let s = native(pos, &pred);
+            let c = Citation { extent: s.clone(), cite: Some(s), form: Form::Supra, ..Default::default() };
             assert_eq!(matches(&[m], &[c])[0].is_some(), hit, "{gold} / {pred}");
         }
     }
@@ -1384,12 +1538,12 @@ mod tests {
         let ms = [src(1, 0, "First"), src(2, 8, "Second"), rf(1), rf(2)];
         let mut totals = Default::default();
         let pairs = match_predictions(&ms,
-            &[Citation { form: Form::Supra, span: native(24, "nn 3-4"), ..Default::default() }], &mut totals);
+            &[Citation { form: Form::Supra, extent: native(24, "nn 3-4"), cite: Some(native(24, "nn 3-4")), ..Default::default() }], &mut totals);
         assert_eq!((pairs, totals[1].gold, totals[1].exact_tp), (vec![None, None, Some(0), None], 1, 1));
         let fx = score_fx();
         let outcomes = |links: &[(usize, usize)]| {
             resolution::grade(&ms, links.iter().map(|p| (p, 24, 30)), |p| Some(*p), |_| true)
-                .into_iter().map(|r| format!("{:?}", r.outcome)).collect::<Vec<_>>()
+                .rows.into_iter().map(|r| format!("{:?}", r.outcome)).collect::<Vec<_>>()
         };
         for (links, exp) in &fx.grade_cases {
             let pairs: Vec<_> = links.iter().map(|&[s, e]| (s, e)).collect();
@@ -1398,7 +1552,7 @@ mod tests {
         let outer = "Act amending Rule 8";
         let nest = [src(1, 0, outer), src(2, 13, "Rule 8"), Mention { role: MentionRole::Ref, ..src(1, 30, "Act") }];
         for ([s, e], exp) in &fx.nested_grade {
-            let got = resolution::grade(&nest, std::iter::once((&(), 30, 33)), |_| Some((*s, *e)), |_| true)[0].outcome;
+            let got = resolution::grade(&nest, std::iter::once((&(), 30, 33)), |_| Some((*s, *e)), |_| true).rows[0].outcome;
             assert_eq!(format!("{got:?}"), *exp);
         }
         let br = "Bratt, 912 F.2d at 1072 (1990)";
@@ -1409,10 +1563,11 @@ mod tests {
         assert!(!body_matches(&span(7, 15, "912 F.2d"), &br_res.citations[0])
             && body_matches(&span(7, 30, &br[7..]), &br_res.citations[0]));
         let at_g = mk(MentionRole::Ref, Some(3), None, None, Some(span(0, 7, "At [76]")), None);
-        let mut at_p = Citation { form: Form::Ibid, span: native(0, "At [76]"), ..Default::default() };
+        let mut at_p = Citation { form: Form::Ibid, extent: native(0, "At [76]"), pin: Some(native(0, "At [76]")), ..Default::default() };
         at_p.pinpoints.push(Pinpoint { kind: PinpointKind::Paragraph, span: native(3, "[76]"), first: "76".into(), last: None });
         assert_eq!(matches(std::slice::from_ref(&at_g), &[at_p.clone()]), [Some(0)]);
-        at_p.span = native(0, "Id.");
+        at_p.cite = Some(native(0, "Id."));
+        at_p.pin = None;
         assert_eq!(matches(&[at_g], &[at_p]), [None]);
         let fw = extract_safe("s 682(1)(d) of the Fair Work Act 2009 (Cth)");
         let fwg = [mk(MentionRole::Src, Some(1), Some(span(19, 43, "Fair Work Act 2009 (Cth)")),
@@ -1422,12 +1577,12 @@ mod tests {
         assert_eq!((fwf[0].exact_tp, fwf[1].pred_with_field, fwf[2].exact_tp), (1, 0, 1));
         let mut wrong = fw.citations;
         assert_eq!((wrong[0].pinpoints[0].kind, wrong[0].pinpoints[0].span.text.as_str()), (PinpointKind::Section, "682(1)(d)"));
-        wrong[0].fields.pin_cite = Some(native(2, "682(1)(d)"));
+        wrong[0].pin = Some(native(2, "682(1)(d)"));
         let mut partial = Default::default();
         assert_eq!((match_predictions(&fwg, &wrong, &mut partial), partial[0].exact_tp, partial[2].exact_tp), (vec![None], 1, 0));
         let par = extract_safe("United States v. Corrick, 298 U.S. 435, 56 S.Ct. 829, 80 L.Ed. 1263 (1936).").citations;
-        assert!(par.len() == 3 && name(&par[0]).unwrap().text == "United States v. Corrick"
-            && name(&par[1]).is_none() && name(&par[2]).is_none());
+        assert!(par.len() == 3 && par[0].name.as_ref().unwrap().text == "United States v. Corrick"
+            && par[1].name.is_none() && par[2].name.is_none());
         for (text, pin_s, mut_pin, kinds) in &fx.pin_extract_cases {
             let mut ex = extract_safe(text);
             let start = text.find(pin_s).unwrap();
@@ -1435,7 +1590,7 @@ mod tests {
             assert!(pin_matches(&mg, &ex.citations[0]), "{text}");
             let got_k: Vec<_> = ex.citations[0].pinpoints.iter().map(|p| format!("{:?}", p.kind)).collect();
             assert_eq!(got_k, *kinds, "{text}");
-            ex.citations[0].fields.pin_cite = Some(native(start, mut_pin));
+            ex.citations[0].pin = Some(native(start, mut_pin));
             assert!(!pin_matches(&mg, &ex.citations[0]), "{text}");
         }
     }
@@ -1445,8 +1600,8 @@ mod tests {
         let fx = score_fx();
         let mut qr = extract_safe("");
         qr.citations = vec![
-            Citation { span: native(0, "2016 SCC 27"), ..Default::default() },
-            Citation { index: 1, form: Form::Reference, span: native(32, "Jordan"), antecedent: Some(0), ..Default::default() },
+            Citation { extent: native(0, "2016 SCC 27"), cite: Some(native(0, "2016 SCC 27")), ..Default::default() },
+            Citation { index: 1, form: Form::Reference, extent: native(32, "Jordan"), name: Some(native(32, "Jordan")), antecedent: Some(0), ..Default::default() },
         ];
         let qrep = score_doc_set(String::new(), &[fx.qdoc], &HashMap::from([("quoted".into(), qr)]), &HashMap::new());
         let rq = qrep.recall_by_quotation;
@@ -1459,31 +1614,34 @@ mod tests {
         let doc = fx.doc1;
         let mut preds = extract_safe("");
         preds.citations = vec![
-            Citation { span: native(12, "2016 SCC 27"), style: Some(native(0, "R v Jordan")), ..Default::default() },
-            Citation { index: 1, span: native(52, "2016 SCC 27"), style: Some(native(40, "R v Jordan")), ..Default::default() },
+            Citation { extent: native(0, "R v Jordan, 2016 SCC 27"), cite: Some(native(12, "2016 SCC 27")), name: Some(native(0, "R v Jordan")), ..Default::default() },
             Citation {
-                index: 2, span: native(91, "2019 SCC 1"),
+                index: 1, extent: native(40, "R v Jordan, 2016 SCC 27 at para 46 [Jordan]"),
+                cite: Some(native(52, "2016 SCC 27")), name: Some(native(40, "R v Jordan")),
+                pin: Some(native(64, "at para 46")), short_def: Some(native(75, "[Jordan]")),
+                ..Default::default()
+            },
+            Citation {
+                index: 2, extent: native(91, "2019 SCC 1"), cite: Some(native(91, "2019 SCC 1")),
                 history: vec![common_law_cite::model::History { relation: "affirmed".into(), span: native(85, "aff'd"), target: Some(1) }],
                 ..Default::default()
             },
-            Citation { index: 3, form: Form::Ibid, span: native(110, "Id."), antecedent: Some(0), ..Default::default() }];
-        preds.citations[1].fields.pin_cite = Some(native(64, "at para 46"));
-        preds.citations[1].fields.explicit_short_span = Some(native(75, "[Jordan]"));
+            Citation { index: 3, form: Form::Ibid, extent: native(110, "Id."), cite: Some(native(110, "Id.")), antecedent: Some(0), ..Default::default() }];
         let mut diff = doc.mentions.clone();
         diff[0].auth = Some(2);
-        assert_eq!(resolution::rows(&diff, &preds)[0].outcome, Outcome::Wrong);
-        assert!(resolution::rows(&doc.mentions[3..], &preds).is_empty());
-        assert_eq!(resolution::rows(&[doc.mentions[0].clone(), doc.mentions[3].clone()], &preds)[0].outcome, Outcome::Right);
+        assert_eq!(resolution::rows(&diff, &preds).rows[0].outcome, Outcome::Wrong);
+        assert!(resolution::rows(&doc.mentions[3..], &preds).rows.is_empty());
+        assert_eq!(resolution::rows(&[doc.mentions[0].clone(), doc.mentions[3].clone()], &preds).rows[0].outcome, Outcome::Right);
         let mut clip = preds.clone();
-        clip.citations[1].style = None;
-        clip.citations[3].span = native(110, "Id. ");
+        clip.citations[1].name = None;
+        clip.citations[3].cite = Some(native(110, "Id. "));
         clip.citations[3].antecedent = Some(1);
-        assert_eq!((matches(&doc.mentions, &clip.citations), resolution::rows(&doc.mentions, &clip)[0].outcome),
+        assert_eq!((matches(&doc.mentions, &clip.citations), resolution::rows(&doc.mentions, &clip).rows[0].outcome),
             (vec![Some(0), None, Some(2), None], Outcome::Right));
         clip.citations[3].antecedent = Some(2);
-        assert_eq!(resolution::rows(&doc.mentions, &clip)[0].outcome, Outcome::Wrong);
-        clip.citations[2].span.start = 52;
-        assert_eq!(resolution::rows(&doc.mentions, &clip)[0].outcome, Outcome::Unverified);
+        assert_eq!(resolution::rows(&doc.mentions, &clip).rows[0].outcome, Outcome::Wrong);
+        clip.citations[2].cite.as_mut().unwrap().start = 52;
+        assert_eq!(resolution::rows(&doc.mentions, &clip).rows[0].outcome, Outcome::Wrong);
         let r = score_doc_set("test.jsonl".into(), &[doc], &HashMap::from([("doc1".into(), preds)]), &HashMap::new());
         assert_eq!(
             ((r.detection.tp, r.detection.recall_pct), r.by_authority_type["case"].recalled,
@@ -1494,5 +1652,87 @@ mod tests {
              (r.resolution_overall.total, r.resolution_overall.wrong, r.resolution_overall.right),
              r.resolution_by_reference_fields["body"].right, r.resolution_by_authority_type["case"].right),
             ((4, 100.0), 4, (1, 1, 3), (2, 1, 1), (1, 1), (1, 0, 1), 1, 1));
+    }
+
+    #[test]
+    fn resolution_grades_all_external_links() {
+        let m_src1 = mk(MentionRole::Src, Some(1), Some(span(0, 10, "First Act.")), None, None, None);
+        let m_src2 = mk(MentionRole::Src, Some(1), Some(span(20, 30, "First Act.")), None, None, None);
+        let m_ref = mk(MentionRole::Ref, Some(1), Some(span(40, 47, "the Act")), None, None, None);
+        let ms = [m_src1, m_src2, m_ref];
+        // Repeated Src linked to same authority -> Right; no-gold FP -> Wrong;
+        // duplicate split link on ref -> neutral if right authority, Wrong if wrong authority;
+        // unclustered target outside gold -> Wrong.
+        let mut resp = extract_safe("");
+        let mk_c = |index, form, start, text, ant| Citation {
+            index, form, extent: native(start, text), name: Some(native(start, text)), antecedent: ant, ..Default::default()
+        };
+        resp.citations = vec![
+            mk_c(0, Form::Full, 0, "First Act.", None),
+            mk_c(1, Form::Reference, 20, "First Act.", Some(0)),
+            mk_c(2, Form::Reference, 40, "the Act", Some(0)),
+            mk_c(3, Form::Reference, 44, "Act", Some(0)),
+            mk_c(4, Form::Reference, 60, "bogus", Some(0)),
+            mk_c(5, Form::Full, 80, "non-gold", None),
+        ];
+        let g = resolution::rows(&ms, &resp);
+        let mut st = ResolutionStats::default();
+        for row in &g.rows { st.add(row.outcome); }
+        for ex in &g.extra { st.add_link(ex.outcome); }
+        assert_eq!((st.right, st.ref_right, st.wrong, st.precision_pct), (2, 1, 1, Some(66.67)));
+        // Duplicate split link pointing to a wrong/unclustered target counts as Wrong.
+        resp.citations[3].antecedent = Some(5);
+        let g_dup_wrong = resolution::rows(&ms, &resp);
+        let mut st2 = ResolutionStats::default();
+        for row in &g_dup_wrong.rows { st2.add(row.outcome); }
+        for ex in &g_dup_wrong.extra { st2.add_link(ex.outcome); }
+        assert_eq!((st2.right, st2.ref_right, st2.wrong, st2.precision_pct), (2, 1, 2, Some(50.0)));
+        resp.citations[3].antecedent = Some(0);
+        // Target pointing at unclustered non-gold text must be Wrong.
+        resp.citations[2].antecedent = Some(5);
+        assert_eq!(resolution::rows(&ms, &resp).rows[0].outcome, Outcome::Wrong);
+        // Target pointing at an unannotated 1st copy (e.g. header) clustered with the annotated 2nd copy is Right.
+        resp.authorities = vec![vec![5, 0, 2]];
+        assert_eq!(resolution::rows(&ms, &resp).rows[0].outcome, Outcome::Right);
+        // A polluted cluster merging two distinct gold authorities must be Wrong.
+        let m_other = mk(MentionRole::Src, Some(2), Some(span(95, 105, "Other Act.")), None, None, None);
+        let ms2 = [ms[0].clone(), ms[1].clone(), ms[2].clone(), m_other];
+        resp.citations.push(mk_c(6, Form::Full, 95, "Other Act.", None));
+        resp.authorities = vec![vec![5, 0, 6, 2]];
+        assert_eq!(resolution::rows(&ms2, &resp).rows[0].outcome, Outcome::Wrong);
+        // Clustering precision catches false merges of distinct gold authorities.
+        let (mc, pc, mfl, fm, impure) = eval_cluster_precision(&ms2, &resp, &[Some(0), Some(1), Some(2), Some(6)]);
+        assert_eq!((mc, pc, mfl, fm, impure.len()), (1, 0, 1, 1, 1));
+        resp.authorities = vec![vec![0, 1]];
+        resp.citations[1].form = Form::Full;
+        let (mc2, pc2, mfl2, fm2, impure2) = eval_cluster_precision(&ms2, &resp, &[Some(0), Some(1), Some(2), Some(6)]);
+        assert_eq!((mc2, pc2, mfl2, fm2, impure2.len()), (1, 1, 1, 0, 0));
+        // A supra whose gold only tagged `<name>Furniss v Dawson</name>` (without `(supra)`) still matches via `p.name`.
+        let ms_sup = [
+            mk(MentionRole::Src, Some(1), Some(span(0, 16, "Furniss v Dawson")), None, None, None),
+            mk(MentionRole::Ref, Some(1), Some(span(30, 46, "Furniss v Dawson")), None, None, None),
+        ];
+        let mut r_sup = extract_safe("");
+        r_sup.citations = vec![
+            mk_c(0, Form::Full, 0, "Furniss v Dawson", None),
+            Citation {
+                index: 1, form: Form::Supra, extent: native(30, "Furniss v Dawson (supra)"),
+                name: Some(native(30, "Furniss v Dawson")), cite: Some(native(47, "(supra)")),
+                antecedent: Some(0), ..Default::default()
+            },
+        ];
+        let gs = resolution::rows(&ms_sup, &r_sup);
+        assert_eq!((gs.rows[0].outcome, gs.extra.len()), (Outcome::Right, 0));
+
+        // Exact SourcePart extent matching host book inside chapter `<cite>` (even when chapter's `<cite>`
+        // equals host's `name+cite` and host also has a trailing `<short>`) identifies host (not chapter);
+        // unsplit chapter+host identifies chapter (so expecting host is still Wrong); sloppy span is Wrong.
+        let ch_m = mk(MentionRole::Src, Some(10), Some(span(0, 12, "Ch Author")), Some(span(16, 42, "Host Author, Book (2018)")), None, None);
+        let host_m = mk(MentionRole::Src, Some(20), Some(span(16, 35, "Host Author, Book")), Some(span(36, 42, "(2018)")), None, Some(span(43, 55, "(hereafter H)")));
+        let ref_host = mk(MentionRole::Ref, Some(20), Some(span(60, 71, "Host Author")), Some(span(73, 85, "supra note 1")), None, None);
+        let ms_host = [ch_m, host_m, ref_host];
+        assert_eq!(resolution::identify(&ms_host, 2, (16, 42)), Ok(20));
+        assert_eq!(resolution::identify(&ms_host, 2, (0, 42)), Ok(10));
+        assert_eq!(resolution::identify(&ms_host, 2, (5, 42)), Err(Outcome::Wrong));
     }
 }

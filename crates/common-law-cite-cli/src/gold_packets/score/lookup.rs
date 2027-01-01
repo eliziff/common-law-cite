@@ -1,6 +1,6 @@
 //! The expected identifiers are source spans in gold. Neither the wording
 //! of a mention nor its position relative to other mentions determines them.
-use super::{ authority_type_label, name, occurrences, Citation, DocGold, Form, MentionRole, RoleRecallStats, SourceRole };
+use super::{ authority_type_label, occurrences, Citation, DocGold, Form, MentionRole, RoleRecallStats, SourceRole };
 use common_law_cite::model::Authority;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -32,8 +32,9 @@ impl Report {
     pub(super) fn record(&mut self, doc: &DocGold, preds: &[Citation], pairs: &[Option<usize>]) {
         let (mut spans, mut styles) = (HashMap::new(), HashSet::new());
         for p in preds {
-            if let Some(n) = name(p) { styles.insert((n.start, n.end)); }
-            spans.entry((p.span.start, p.span.end, p.span.text.as_str())).or_insert(p);
+            if let Some(n) = p.name.as_ref() { styles.insert((n.start, n.end)); }
+            let core = p.core();
+            spans.entry((core.start, core.end, core.text.as_str())).or_insert(p);
         }
         for (i, m) in occurrences(&doc.mentions) {
             match m.role {
@@ -75,7 +76,8 @@ mod tests {
     use common_law_cite::model::Span;
 
     fn prediction(text: &str) -> Citation {
-        Citation { span: Span { start: 0, end: text.chars().count(), text: text.into() }, ..Default::default() }
+        let s = Span { start: 0, end: text.chars().count(), text: text.into() };
+        Citation { extent: s.clone(), cite: Some(s), ..Default::default() }
     }
     fn gold(auths: serde_json::Value, mentions: serde_json::Value) -> DocGold {
         serde_json::from_value(serde_json::json!({"doc":"test","sha256":"","authorities":auths,"mentions":mentions})).unwrap()
