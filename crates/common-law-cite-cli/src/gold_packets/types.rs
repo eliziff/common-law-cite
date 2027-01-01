@@ -123,7 +123,7 @@ impl AuthorityType {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum MentionRole { #[default] Src, Ref, Toa }
+pub enum MentionRole { #[default] Src, Ref, Toa, SelfHeader }
 
 fn is_false(v: &bool) -> bool { !*v }
 
@@ -177,17 +177,19 @@ pub struct DocGold {
 }
 
 impl DocGold {
+    #[inline]
+    pub fn is_non_external(m: &Mention) -> bool { m.internal || m.role == MentionRole::SelfHeader }
     fn mention_envelope(m: &Mention) -> Option<(usize, usize)> {
         span_bounds(m.spans().map(|s| (s.start, s.end)))
     }
     fn overlaps_external(&self, start: usize, end: usize) -> bool {
-        self.mentions.iter().filter(|m| !m.internal).flat_map(Mention::spans)
+        self.mentions.iter().filter(|m| !Self::is_non_external(m)).flat_map(Mention::spans)
             .any(|field| start < field.end && end > field.start)
     }
-    // Only gold can exempt a prediction; overlaps with external fields still count.
+    // Only gold can exempt a prediction (internal record or judgment self-header); overlaps with external fields still count.
     pub fn internal_at(&self, start: usize, end: usize) -> bool {
         if self.overlaps_external(start, end) { return false; }
-        self.mentions.iter().filter(|m| m.internal).filter_map(Self::mention_envelope).any(|(es, ee)| {
+        self.mentions.iter().filter(|m| Self::is_non_external(m)).filter_map(Self::mention_envelope).any(|(es, ee)| {
             start < ee && end > es && ((start <= es && end >= ee) || (start >= es && end <= ee))
         })
     }
@@ -218,7 +220,7 @@ impl DocGold {
         }
         Ok(())
     }
-    pub fn retain_external(&mut self) { self.mentions.retain(|m| !m.internal); self.prune_types(); }
+    pub fn retain_external(&mut self) { self.mentions.retain(|m| !Self::is_non_external(m)); self.prune_types(); }
     pub fn prune_types(&mut self) {
         let ids: std::collections::HashSet<_> = self.mentions.iter().filter_map(|m| m.auth).collect();
         self.authorities.retain(|id, _| ids.contains(id));

@@ -500,6 +500,17 @@ fn scan_alias_and_generic_refs(ctx: &ScanCtx<'_, '_>, a: &mut Arenas<'_>) {
         if toks[ti].slice(scan.text) != "directive" || TakenSet::overlaps(&a.rs.taken, toks[ti].span()) { continue; }
         try_emit_generic_leg_ref(scan, ti, (a.rs.taken.partition_point(|sp| sp.end <= toks[ti].start), 0), false, options, linking, a);
     }
+    if ctx.has_any_leg && !options.eyecite_compat {
+        for &(ti_u32, _) in &scan.competing_noun_tokens {
+            let ti = ti_u32 as usize;
+            let t = toks[ti];
+            if t.has(tok_flags::STARTS_UPPER) || TakenSet::overlaps(&a.rs.taken, t.span()) { continue; }
+            if !matches!(t.slice(scan.text), "act" | "code" | "charter" | "convention" | "constitution" | "rules" | "ordinance" | "protocol" | "covenant") { continue; }
+            if ti >= 2 && scan.is_word_ci(ti - 1, "the") && scan.is_word_ci(ti - 2, "of") {
+                try_emit_generic_leg_ref(scan, ti, (a.rs.taken.partition_point(|sp| sp.end <= t.start), 0), false, options, linking, a);
+            }
+        }
+    }
 }
 
 #[inline] fn skip_alias_sep_toks(toks: &[Token], mut ti: usize) -> usize {
@@ -877,8 +888,9 @@ pub(crate) fn parse_pre_locator_before(scan: &DocScan<'_>, floor_byte: usize, ta
 /// (including accuracy fix (b): ported `R. (2d)` / `(3d)` guard to footnotes!).
 fn bare_prov_prefix_ok(scan: &DocScan<'_>, ti: usize, t: Token) -> bool {
     let (toks, bytes, sb) = (&scan.tokens, scan.text.as_bytes(), t.start);
-    if sb > 0 && (matches!(bytes[sb as usize - 1], b'/' | b'-' | b'\'') || bytes[sb as usize - 1].is_ascii_alphanumeric()) { return false; }
-    if t.kind == TokKind::Word && !t.has(tok_flags::SPACE_BEFORE) && ti > 0 && !matches!(toks[ti - 1].kind, TokKind::LParen | TokKind::LBracket | TokKind::Comma | TokKind::Semi) { return false; }
+    let prev_b = (sb > 0).then(|| bytes[sb as usize - 1]);
+    if prev_b.is_some_and(|b| matches!(b, b'/' | b'-') || b.is_ascii_alphanumeric() || (b == b'\'' && sb >= 2 && bytes[sb as usize - 2].is_ascii_alphanumeric())) { return false; }
+    if t.kind == TokKind::Word && !t.has(tok_flags::SPACE_BEFORE) && ti > 0 && !matches!(toks[ti - 1].kind, TokKind::LParen | TokKind::LBracket | TokKind::Comma | TokKind::Semi | TokKind::QuoteOpen | TokKind::QuoteStraight) { return false; }
     if t.kind == TokKind::Word && t.slice(scan.text).eq_ignore_ascii_case("s") && ti >= 2 && matches!(toks[ti - 1].kind, TokKind::QuoteStraight | TokKind::QuoteClose) && !toks[ti - 1].has(tok_flags::SPACE_BEFORE) && toks[ti - 2].kind == TokKind::Word { return false; }
     !(t.len == 1 && bytes[sb as usize] == b'R' && (scan.is_word_any(ti + 1, &["v", "c"]) || { let rp = scan.skip_dot(ti + 1); scan.is_kind(rp, TokKind::LParen) && scan.is_num_le(rp + 1, 1) && toks.get(rp + 2).is_some_and(|nx| !nx.has(tok_flags::SPACE_BEFORE) && matches_ascii_ci(nx.slice(scan.text), &["d", "nd", "rd", "th"])) }))
 }
@@ -889,7 +901,8 @@ fn bare_prov_post_ok(scan: &DocScan<'_>, (next_t, t, sp, end_b): (usize, Token, 
     if (bytes.get(end_b) == Some(&b'.') && bytes.get(end_b + 1).is_some_and(u8::is_ascii_uppercase))
         || toks.get(next_t).is_some_and(|nx| nx.kind == TokKind::LBracket && !nx.has(tok_flags::SPACE_BEFORE)) || tail_starts_with_of(tail) { return false; }
     let sec_like = t.kind == TokKind::Section || (t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), &["s", "ss", "sec", "section", "sections"]));
-    if (sec_like && (starts_ascii_ci(tail, &["above", "below"]) || contains_any_ascii_ci(&scan.text[window_start(scan.text, sb, if body { 28 } else { 24 })..sb], &[b"see below", b"discussed in"]))) || is_internal_self_ref(tail) { return false; }
+    let tail_dir = starts_ascii_ci(tail, &["above", "below"]) || tail.strip_prefix('(').and_then(|r| r.split_once(')')).is_some_and(|(inner, after)| starts_ascii_ci(inner.trim_start(), &["above", "below"]) || starts_ascii_ci(after.trim_start_matches([' ', '\t', ',']), &["above", "below"]));
+    if (sec_like && (tail_dir || contains_any_ascii_ci(&scan.text[window_start(scan.text, sb, if body { 28 } else { 24 })..sb], &[b"see below", b"discussed in"]))) || is_internal_self_ref(tail) { return false; }
     if t.kind == TokKind::Word {
         let tw = t.slice(scan.text);
         if matches_ascii_ci(tw, &["reg", "regs", "regulation", "regulations"]) && ((toks.get(next_t).is_some_and(|nx| nx.kind == TokKind::Slash && !nx.has(tok_flags::SPACE_BEFORE)) && toks.get(next_t + 1).is_some_and(|ny| ny.kind == TokKind::Number && matches!(ny.len, 2 | 4))) || raw_sp.rsplit_once('/').is_some_and(|(_, r)| matches!(r.len(), 2 | 4) && r.bytes().all(|b| b.is_ascii_digit())) || raw_sp.rsplit_once('-').is_some_and(|(_, r)| r.len() >= 3 && r.bytes().all(|b| b.is_ascii_digit()))) { return false; }
@@ -946,8 +959,21 @@ fn find_body_bare_provisions(scan: &DocScan<'_>, start_byte: usize, notes: &[Not
         let (t, sb) = (toks[ti], toks[ti].start);
         while lc < leg_ends.len() && leg_ends[lc] <= sb { lc += 1; }
         let last_leg = if lc > 0 { leg_ends[lc - 1] } else { 0 };
-        if last_leg == 0 || (sb.saturating_sub(last_leg) > 2_500 && !(latest_end > 0 && sb.saturating_sub(latest_end) <= 2_500 && sb.saturating_sub(last_leg) <= 12_000)) {
+        if last_leg == 0 {
             if let Some(&tb) = leg_ends.get(lc) { pi += provs[pi..].partition_point(|&pti| toks[pti as usize].start < tb); continue; } break;
+        }
+        let far_from_leg = sb.saturating_sub(last_leg) > 2_500 && !(latest_end > 0 && sb.saturating_sub(latest_end) <= 2_500 && sb.saturating_sub(last_leg) <= 12_000);
+        if far_from_leg {
+            // Beyond the 2.5 KB / 12 KB window, still allow unambiguous statutory forms (`s.`, `ss.`, `sec.`, `sub-s.`,
+            // `subsection`, `§`, `art.`, `reg.`, or capitalized `Section`/`Article`/`Regulation` with subsection parens or alphanumeric like `73ABA`)
+            // while keeping bare lowercase `section 2` / `clause 4` / `rule 5` gated to avoid academic paper section noise.
+            let is_strong_stat = t.kind == TokKind::Section || (t.kind == TokKind::Word && {
+                let tw = t.slice(scan.text);
+                matches_ascii_ci(tw, &["s", "ss", "sec", "secs", "sub", "subs", "subsec", "subsection", "subsections", "art", "arts", "reg", "regs"])
+                    || (t.has(tok_flags::STARTS_UPPER) && matches_ascii_ci(tw, &["section", "sections", "article", "articles", "regulation", "regulations"])
+                        && (ti + 1..=(ti + 3).min(toks.len().saturating_sub(1))).any(|k| !toks[k].has(tok_flags::NEWLINE_BEFORE) && (toks[k].kind == TokKind::LParen || (toks[k].kind == TokKind::Word && bytes[toks[k].start as usize].is_ascii_digit()))))
+            });
+            if !is_strong_stat { continue; }
         }
         if t.kind == TokKind::Word && !is_prov_tok_valid_at(scan, ti, t.slice(scan.text)) { continue; }
         while nc < notes.len() && notes[nc].end <= sb as usize { nc += 1; }
@@ -1011,12 +1037,27 @@ fn try_emit_provision_anchored_acronym(scan: &DocScan<'_>, ti: usize, cur: (usiz
     attach_and_maybe_commit(scan, (name_span, name_span), (CiteKind::Ref(RefCite::PreOfNamed { authority: Authority::Statute }), None, "pre_of_named_source"), (usize::MAX, true), win, a, |has_pin, _| has_pin)
 }
 
-#[inline] fn tail_starts_with_of(tail: &str) -> bool { starts_ascii_ci(tail, &["of ", "of\t", "of\n", "of\r"]) || tail.strip_prefix('(').and_then(|rest| rest.split_once(')')).is_some_and(|(inner, after)| inner.len() <= 8 && !inner.contains('(') && starts_ascii_ci(after.trim_start_matches([' ', '\t', ',']), &["of ", "of\t", "of\n", "of\r"])) }
+#[inline] fn tail_starts_with_of(tail: &str) -> bool {
+    let check_of = |s: &str| {
+        if !starts_ascii_ci(s, &["of ", "of\t", "of\n", "of\r"]) { return false; }
+        let after = s[2..].trim_start();
+        // Do not veto anaphoric intra-provision parents (`sub-s. (5) of that section`, `sub-s. (1) of the section`).
+        if let Some(rest) = ["this ", "that ", "the "].iter().find_map(|&p| strip_prefix_ascii_ci(after, p)) {
+            let w = rest.split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+            if matches_ascii_ci(w, &["section", "subsection", "article", "clause", "rule", "regulation", "paragraph", "subrule", "subclause"]) {
+                return false;
+            }
+        }
+        true
+    };
+    check_of(tail) || tail.strip_prefix('(').and_then(|rest| rest.split_once(')')).is_some_and(|(inner, after)| inner.len() <= 8 && !inner.contains('(') && check_of(after.trim_start_matches([' ', '\t', ','])))
+}
 fn is_adjacent_to_taken(text: &str, taken: &[ByteSpan], sp: ByteSpan) -> bool {
-    let joined = |gap: &str| matches!(gap.trim_matches(|c: char| c.is_whitespace() || ",:".contains(c)), "" | "at");
+    let joined_prev = |gap: &str| matches!(gap.trim_matches(|c: char| c.is_whitespace() || c == ','), "" | "at");
+    let joined_next = |gap: &str| matches!(gap.trim_matches(|c: char| c.is_whitespace() || ",:".contains(c)), "" | "at");
     let prev_e = TakenSet::prev_end(taken, sp.start);
     let next_s = TakenSet::next_start(taken, sp.end, text.len());
-    (prev_e > 0 && text.get(prev_e..sp.start as usize).is_some_and(joined)) || (next_s < text.len() && text.get(sp.end as usize..next_s).is_some_and(joined))
+    (prev_e > 0 && text.get(prev_e..sp.start as usize).is_some_and(joined_prev)) || (next_s < text.len() && text.get(sp.end as usize..next_s).is_some_and(joined_next))
 }
 
 /// Bilingual structural self-reference check (`infra`, `of this judgment`, `de la présente décision`).

@@ -202,8 +202,10 @@ impl<'t> ScanState<'t> {
             match raw0 | 0x20 {
                 b'o' | b'r' => self.v.prov_tokens.push(idx),
                 b's' => {
-                    let is_possessive = flags & tok_flags::SPACE_BEFORE == 0 && idx > 0
-                        && matches!(self.v.tokens[idx as usize - 1].kind, TokKind::QuoteClose | TokKind::QuoteStraight);
+                    let is_possessive = flags & tok_flags::SPACE_BEFORE == 0 && idx >= 2
+                        && matches!(self.v.tokens[idx as usize - 1].kind, TokKind::QuoteClose | TokKind::QuoteStraight)
+                        && !self.v.tokens[idx as usize - 1].has(tok_flags::SPACE_BEFORE)
+                        && self.v.tokens[idx as usize - 2].kind == TokKind::Word;
                     if !is_possessive { self.v.prov_tokens.push(idx); }
                 }
                 b'n' if raw0 == b'n' => self.v.ref_tokens.push(idx),

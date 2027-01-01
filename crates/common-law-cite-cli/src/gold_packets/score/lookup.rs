@@ -42,7 +42,7 @@ impl Report {
                     self.references_by_fields.entry(field_list(m.fields().map(|s| s.is_some()))).or_default().add(pairs[i].is_some());
                     continue;
                 }
-                MentionRole::Toa => continue,
+                MentionRole::Toa | MentionRole::SelfHeader => continue,
                 MentionRole::Src => {}
             }
             let kind = authority_type_label(doc, m);

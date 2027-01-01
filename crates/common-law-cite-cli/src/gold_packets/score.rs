@@ -49,7 +49,7 @@ struct DetectionStats { docs: usize, gold: usize, pred: usize, tp: usize, precis
 struct RoleRecallStats { gold: usize, recalled: usize, recall_pct: f64 }
 
 #[derive(Default, Serialize)]
-struct ScopeRecall { external: CitationRecall, internal: CitationRecall }
+struct ScopeRecall { external: CitationRecall, internal: CitationRecall, self_header: RoleRecallStats }
 
 #[derive(Default, Serialize)]
 struct ByQuotation<T> { quoted: T, unquoted: T }
@@ -74,7 +74,7 @@ impl CitationRecall {
             (MentionRole::Src, Some(SourceRole::NameOnly)) => &mut self.name_only,
             (MentionRole::Src, None) => &mut self.unlabeled_source,
             (MentionRole::Ref, _) => &mut self.references,
-            (MentionRole::Toa, _) => &mut self.table_of_authorities,
+            (MentionRole::Toa | MentionRole::SelfHeader, _) => &mut self.table_of_authorities,
         };
         self.all.add(hit);
         role.add(hit);
@@ -780,7 +780,8 @@ fn score_and_dump(
             recall_by_scope.external.add(m, hit);
             core.recall_by_quotation.for_mention(m).add(m, hit);
             let role_key = match m.role {
-                MentionRole::Src => "role:src", MentionRole::Ref => "role:ref", MentionRole::Toa => "role:toa",
+                MentionRole::Src => "role:src", MentionRole::Ref => "role:ref",
+                MentionRole::Toa => "role:toa", MentionRole::SelfHeader => "role:self_header",
             };
             let auth_type_key = printed_types[&positions(m)];
             by_shape.entry(role_key.to_owned()).or_default().add(hit);
@@ -1421,13 +1422,19 @@ pub fn run(args: ScoreArgs) -> Result<bool, String> {
         docs.push(doc_gold);
     }
     let mut internal = CitationRecall::default();
+    let mut self_header = RoleRecallStats::default();
     for doc in &mut docs {
         let response = preds_by_doc.get_mut(&doc.doc).unwrap();
-        // Diagnostic only. Use raw predictions before excluding record material from external scoring.
-        let records: Vec<_> = doc.mentions.iter().filter(|m| m.internal).cloned().collect();
+        // Diagnostic only. Use raw predictions before excluding record/self-header material from external scoring.
+        let records: Vec<_> = doc.mentions.iter().filter(|m| m.internal && m.role != MentionRole::SelfHeader).cloned().collect();
         if !records.is_empty() {
             let pairs = match_predictions(&records, &response.citations, &mut Default::default());
             for (i, m) in occurrences(&records) { internal.add(m, pairs[i].is_some()); }
+        }
+        let headers: Vec<_> = doc.mentions.iter().filter(|m| m.role == MentionRole::SelfHeader).cloned().collect();
+        if !headers.is_empty() {
+            let pairs = match_predictions(&headers, &response.citations, &mut Default::default());
+            for (i, _) in occurrences(&headers) { self_header.add(pairs[i].is_some()); }
         }
         response.citations.retain(|c| external(doc, c));
         doc.retain_external();
@@ -1437,6 +1444,7 @@ pub fn run(args: ScoreArgs) -> Result<bool, String> {
         args.dump_errors, args.dump_misses.as_deref(), args.dump_diagnostics.as_deref(),
     )?;
     report.recall_by_scope.internal = internal;
+    report.recall_by_scope.self_header = self_header;
     let json_text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
     if let Some(out) = args.out.as_deref() {
         super::corpus::ensure_parent(out)?;

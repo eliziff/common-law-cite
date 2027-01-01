@@ -1284,4 +1284,27 @@ mod tests {
         let v_bd = extract_into(bd_doc, &Options::default(), &mut scratch);
         assert!(v_bd.cites().iter().find(|c| c.form == Form::Reference && c.span.slice(bd_doc) == "Constitution").is_none_or(|c| c.antecedent.is_none()), "Bangladesh clause Constitution resolved to Indian Constitution");
     }
+
+    #[test]
+    fn structural_bare_provision_and_docket_guards() {
+        let mut scratch = Scratch::new();
+        let pad = "The court reviewed the record carefully. ".repeat(80); // > 3 KB past last statute
+        let doc = format!(
+            "Under the Copyright Act 1994 and the High Court Rules 2016, we apply \"s. 13\" and sub-s. (5) of that section. \
+             See also Copyright Act 1994: ss. 207(2). Under Rule 8 of the rules, leave is required. \
+             Appellant's 2011 filing discussed section 2 (above). \
+             {pad}Finally, s. 51 governs here. Moreover, Section 73(2) applies, while section 4 of this paper is unrelated. \
+             In BA. No. 1 of 2019 and CRAN 5 of 2016, the Public Officers (Protection) Act 32 was noted."
+        );
+        let v = extract_into(&doc, &Options::default(), &mut scratch);
+        let spans: Vec<&str> = v.cites().iter().map(|c| c.full_span.slice(&doc)).collect();
+        assert!(spans.iter().any(|s| *s == "s. 13"), "opening-quote bare provision missed: {spans:?}");
+        assert!(spans.iter().any(|s| *s == "sub-s. (5)"), "anaphoric 'of that section' vetoed: {spans:?}");
+        assert!(spans.iter().any(|s| *s == "ss. 207(2)"), "colon-adjacent bare provision missed: {spans:?}");
+        assert!(spans.iter().any(|s| s.contains("Rule 8 of the rules")), "lowercase 'of the rules' missed: {spans:?}");
+        assert!(spans.iter().any(|s| *s == "s. 51"), "unambiguous far 's. 51' dropped: {spans:?}");
+        assert!(spans.iter().any(|s| *s == "Section 73(2)"), "unambiguous far 'Section 73(2)' dropped: {spans:?}");
+        assert!(!spans.iter().any(|s| *s == "s 2011" || *s == "section 2" || *s == "section 4"), "possessive/internal bare provision leaked: {spans:?}");
+        assert!(!v.cites().iter().any(|c| matches!(c.span.slice(&doc), "No. 1 of 2019" | "5 of 2016" | "Act 32")), "docket caption or post-paren bare Act leaked: {spans:?}");
+    }
 }

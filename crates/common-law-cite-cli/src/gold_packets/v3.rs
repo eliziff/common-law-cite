@@ -187,6 +187,7 @@ fn convert_v3(row: V3Doc, doc: &CharText, sha256: &str) -> Result<DocGold, Strin
                     .collect::<Result<Vec<_>, String>>()?;
                 let role = (role_str, form_idx > 0);
                 let (role, source_role) = match role {
+                    ("self_header", _) => (MentionRole::SelfHeader, None),
                     ("toa", _) => (MentionRole::Toa, None),
                     (_, true) => (MentionRole::Src, Some(SourceRole::Parallel)),
                     ("intro" | "repeat", false) if form.len() > 1 && cite.is_none() => (MentionRole::Src, Some(SourceRole::NameOnly)),
