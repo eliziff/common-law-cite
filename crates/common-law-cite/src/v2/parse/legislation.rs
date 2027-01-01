@@ -120,9 +120,11 @@ fn prev_dotted_series(scan: &DocScan<'_>, back: usize, letters: &[&str]) -> Opti
 #[inline(always)] fn try_ch_at(scan: &DocScan<'_>, i: usize, kws: &[&str]) -> Option<(usize, ByteSpan)> { scan.is_word_any(i, kws).then(|| parse_chapter_id(scan, scan.skip_dot(i + 1))).flatten() }
 #[inline(always)] fn try_double_c_ch(scan: &DocScan<'_>, i: usize, kws: &[&str]) -> Option<(usize, ByteSpan)> {
     if !scan.is_word_any(i, kws) { return None; }
-    if tok_word_eq(scan, i, "C") && is_tight_dot(scan, i + 1)
-        && scan.tokens.get(i + 2).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Word && t.has(tf::ALL_UPPER))
-        && is_tight_dot(scan, i + 3)
+    if tok_word_eq(scan, i, "C")
+        && ((is_tight_dot(scan, i + 1)
+            && scan.tokens.get(i + 2).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Word && t.has(tf::ALL_UPPER))
+            && is_tight_dot(scan, i + 3))
+            || scan.tokens.get(i + 1).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Number))
     { return None; }
     let mut p = scan.skip_dot(i + 1);
     if tok_word_eq(scan, p, "c") && !scan.is_kind(p + 1, TokKind::Dash) { p = scan.skip_dot(p + 1); }
@@ -151,7 +153,7 @@ const BAD_PRE_KW: &[&str] = &[
     "article", "art", "item", "page", "vol", "part", "schedule", "chapter", "day", "month", "clause", "ordinance", "decree", "law", "laws",
     "order", "proclamation", "regulation", "regulations", "resolution", "circular", "notice", "notification", "gn", "ln", "si", "sr", "sro",
     "gg", "so", "sl", "stb", "cran", "crp", "crl", "civ", "cri", "crim", "app", "wp", "slp", "ca", "sa", "fa", "cr", "cpla",
-    "award", "awards", "arbitral", "arbitration",
+    "award", "awards", "arbitral", "arbitration", "paper", "sessional", "referral", "scheme",
 ];
 const PROSE_PRE_KW: &[&str] = &[
     "in", "on", "by", "for", "since", "from", "to", "until", "after", "before", "during", "as", "out", "end", "start", "rest", "first",
@@ -536,7 +538,12 @@ fn parse_num_and_low_legislation(scan: &DocScan<'_>, options: &Options, jm: JurM
                             || ((ntok.has(tf::NEWLINE_BEFORE) || pre_t.is_none_or(|t| matches!(t.kind, TokKind::Semi | TokKind::Comma) || (t.kind == TokKind::Number && t.len <= 3 && t.has(tf::NEWLINE_BEFORE))))
                                 && toks.get(yr_end_i).is_none_or(|t| matches!(t.kind, TokKind::Dot | TokKind::Semi | TokKind::Comma | TokKind::RParen | TokKind::LParen) || t.has(tf::NEWLINE_BEFORE))))
                 });
-                if !bad_pre && !bare_caption_no && ok_bare { push_leg(out, if in_p { scan.tok_span(start_i - 1, yr_end_i + 1) } else { scan.tok_span(start_i, yr_end_i) }, num_c(ntok.span(), Some(toks[yr_i].span()), Authority::Statute), parse_year_i32(toks[yr_i].slice(scan.text)), "numbered_statute_grammar"); continue; }
+                let after_span = yr_end_i + usize::from(in_p);
+                let followed_by_case = toks.get(after_span).is_some_and(|t| {
+                    (t.kind == TokKind::LBracket && scan.is_year(after_span + 1))
+                        || (t.kind == TokKind::LParen && scan.is_word_ci(after_span + 1, "unreported"))
+                });
+                if !bad_pre && !bare_caption_no && !followed_by_case && ok_bare { push_leg(out, if in_p { scan.tok_span(start_i - 1, yr_end_i + 1) } else { scan.tok_span(start_i, yr_end_i) }, num_c(ntok.span(), Some(toks[yr_i].span()), Authority::Statute), parse_year_i32(toks[yr_i].slice(scan.text)), "numbered_statute_grammar"); continue; }
             }
         }
         // Volume-prefixed Code & Treaty series (`42 U.S.C. § 1983`, `516 U.N.T.S. 205`)
@@ -981,7 +988,7 @@ fn parse_series_at(scan: &DocScan<'_>, prio_root: Option<&str>, jm: JurMask, ci:
 
 fn parse_ph_order_at(scan: &DocScan<'_>, ci: usize, cw: &str, out: &mut ParseOutput) -> Option<usize> {
     let (dotted_ph, np) = if matches!(cw, "A" | "D" | "M") {
-        let letter2 = if is_tight_word(scan, ci + 2, "O") { b'O' } else if is_tight_word(scan, ci + 2, "C") { b'C' } else { return None };
+        let letter2 = if cw == "M" && is_tight_word(scan, ci + 2, "C") { b'C' } else if is_tight_word(scan, ci + 2, "O") { b'O' } else { return None };
         (true, eat_dotted_req(scan, ci, &[cw.as_bytes()[0], letter2], true)?)
     } else if matches!(cw, "MC" | "AO" | "DO" | "MO") { (false, ci + 1) } else { return None };
     let has_no = is_same_line(scan, np) && scan.is_word_any(np, NO_KW);
@@ -1388,13 +1395,15 @@ fn parse_subsidiary_tail(scan: &DocScan<'_>, start: usize, ser_txt: &str) -> Opt
         });
     }
     let p0 = scan.skip_comma(i);
-    if p0 > i || matches_ascii_ci(ser_clean, &["crc", "c.r.c", "rrs", "r.r.s", "rrq", "r.r.q", "rro", "r.r.o"]) {
+    let is_ca_reg_comp = matches_ascii_ci(ser_clean, &["crc", "c.r.c", "rrs", "r.r.s", "rrq", "r.r.q", "rro", "r.r.o"]);
+    if p0 > i || is_ca_reg_comp {
         if let Some(p) = scan.skip_label_dot(p0, &["c", "ch", "reg"]).filter(|&p| scan.is_num_le(p, 5)) {
             let e = p + 1 + usize::from(is_tight_dot(scan, p + 1) && is_tight_num_le(scan, p + 2, 3)) * 2;
             return Some((e, scan.tok_span(p, e), None, None));
         }
     }
     if toks[i].has(tf::IS_YEAR) && scan.is_kind(i + 1, TokKind::Comma) { if let Some(p) = scan.skip_label_dot(i + 2, &["reg", "r", "c"]).filter(|&p| scan.is_num_le(p, 5)) { return Some((p + 1, toks[p].span(), Some(toks[i].span()), parse_year_i32(toks[i].slice(scan.text)))); } }
+    if is_ca_reg_comp { return None; }
     i = skip_no_opt(scan, scan.skip_dot(i), &["no", "nos", "number", "numbers", "res", "resolution"]);
     let (orig_start, mut letter_prefixed) = (toks.get(i)?.start as usize, false);
     if tok_eq_any(scan, i, &["R", "A", "B"]) {
