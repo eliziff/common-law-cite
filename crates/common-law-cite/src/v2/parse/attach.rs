@@ -1113,6 +1113,11 @@ fn tighten_sentence_floor(scan: &DocScan<'_>, floor_byte: usize, core_start: usi
     let end_tok = i;
     while i > start_tok {
         i -= 1; let t = toks[i];
+        if matches!(t.kind, K::QuoteClose | K::QuoteStraight) && i > start_tok && toks[i - 1].kind == K::Dot && i + 1 < end_tok && toks[i + 1].has(F::SPACE_BEFORE) {
+            let abbrev = i >= start_tok + 2 && toks[i - 2].kind == K::Word && { let pw = toks[i - 2].slice(scan.text); pw.len() == 1 || vocab().is_non_sentence_abbrev(pw) };
+            let nw = toks[i + 1];
+            if !abbrev && nw.kind == K::Word && nw.has(F::STARTS_UPPER) { return i + 1; }
+        }
         if matches!(t.kind, K::RParen | K::RBracket | K::QuoteClose) { if let Some(open) = scan.matching_open(i).filter(|&o| o >= start_tok) { i = open; continue; } }
         if t.kind == K::Semi {
             let is_ex = scan.is_word_ci(i + 1, "ex") && scan.is_word_any(i + 2, &["parte", "p", "rel"]);

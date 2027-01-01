@@ -233,6 +233,34 @@ fn is_locatable_format(fmt: Option<Format>) -> bool {
         | Format::StatuteVolume | Format::RegulationSeries | Format::Code | Format::Url))
 }
 
+/// Core locatable Case or Legislation citation (neutral/reporter/CanLII/statute-volume/reg-series/code).
+pub fn is_core_cl_cite(c: &Citation) -> bool {
+    (matches!(c.authority, common_law_cite::model::Authority::Case) || c.authority.is_legislation())
+        && matches!(c.format, Some(Format::Neutral | Format::Reporter | Format::CanLii
+            | Format::StatuteVolume | Format::RegulationSeries | Format::Code))
+}
+
+/// Honest citation-detection hit for a core Case/Legislation prediction:
+/// overlaps any gold mention of the matching authority class (ignoring `<name>`/`<cite>`/`<pin>` sub-tag splits).
+pub fn core_cl_hit(doc: &DocGold, gold_ms: &[Mention], p: &Citation) -> bool {
+    use super::types::AuthorityType;
+    let want = if matches!(p.authority, common_law_cite::model::Authority::Case) {
+        AuthorityType::Case
+    } else {
+        AuthorityType::Leg
+    };
+    let (ps, pe) = (p.core().start, p.core().end);
+    let (es, ee) = (p.extent.start, p.extent.end);
+    gold_ms.iter().any(|m| {
+        let ov = fields_overlap(m, ps, pe) || fields_overlap(m, es, ee);
+        if !ov { return false; }
+        match m.auth.and_then(|a| doc.authorities.get(&a).copied()) {
+            Some(ty) => ty == want,
+            None => true,
+        }
+    })
+}
+
 fn classify_pred_overlap<'a>(p: &Citation, ms: &'a [Mention]) -> (bool, bool, bool, Option<&'a TextSpan>) {
     let core = p.core();
     let (ps, pe) = (core.start, core.end);

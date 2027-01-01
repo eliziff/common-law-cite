@@ -1944,7 +1944,7 @@ fn parallel_distinct(v: ClusterView<'_>, ai_idx: usize, bi_idx: usize, adjacent:
         if !adjacent && !rp.same_yr && am.year_num.zip(bm.year_num).is_some_and(|(ay, by)| (ay - by).abs() >= 2)
             && !reporter_of(am, reg).is_some_and(Reporter::reprint) && !reporter_of(bm, reg).is_some_and(Reporter::reprint)
         { return true; }
-        if !diff_ed && shared_reporter_parts(text, am, rp.ar, bm, rp.br, false) {
+        if !diff_ed && shared_reporter_parts(text, am, rp.ar, bm, rp.br, true) {
             if !rp.same_pg { return true; }
             let yr_t = !adjacent && year_typo_ok(am.year_num, bm.year_num);
             if let (Some(ak), Some(bk)) = (v.key(ai_idx), v.key(bi_idx)) {

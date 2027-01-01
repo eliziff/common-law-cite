@@ -341,3 +341,118 @@ pub(crate) fn resolve_with_sources(citations: &[Citation], input: ResolveInput<'
     }
     results.into_iter().flatten().collect()
 }
+
+/// Checks whether `pins` (on a mention of `form`) are structurally compatible with `target`
+/// (and its `cluster_members`), applying the same authority/pinpoint rules, reporter page-range bounds,
+/// and registered work extents as the v2 resolver.
+pub fn locator_fits_target(
+    target: &Citation,
+    pins: &[crate::model::Pinpoint],
+    pin_raw: &str,
+    form: Form,
+    cluster_members: &[&Citation],
+) -> bool {
+    use crate::model::{Authority, Format, PinpointKind};
+    if pins.is_empty() { return true; }
+
+    // 1. Registered work extents check (page <= last_page, para <= paragraphs, sec in [lo, hi])
+    if crate::extents::any_registered() {
+        let mut any_ext_ok = false;
+        let mut any_ext_found = false;
+        for c in std::iter::once(target).chain(cluster_members.iter().copied()) {
+            if let Some(k) = c.key.as_deref() {
+                if let Some(ext) = crate::extents::registered(k) {
+                    any_ext_found = true;
+                    if crate::extents::pinpoints_within_extent(&ext, pins) {
+                        any_ext_ok = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if any_ext_found && !any_ext_ok { return false; }
+    }
+
+    const PROV_KINDS: &[PinpointKind] = &[
+        PinpointKind::Section, PinpointKind::Subsection, PinpointKind::Article,
+        PinpointKind::Rule, PinpointKind::Regulation, PinpointKind::Clause,
+    ];
+    let is_statute_pin = |k: PinpointKind| matches!(
+        k,
+        PinpointKind::Section | PinpointKind::Subsection | PinpointKind::Article
+            | PinpointKind::Rule | PinpointKind::Regulation | PinpointKind::Clause
+            | PinpointKind::Order | PinpointKind::Schedule | PinpointKind::Division
+    );
+    let pages: Vec<u32> = pins.iter()
+        .filter(|p| p.kind == PinpointKind::Page)
+        .filter_map(|p| crate::NormalizedPin::leading_u32(&p.first))
+        .collect();
+    let title_low = target.fields.instrument_title.as_deref()
+        .or_else(|| target.name.as_ref().map(|n| n.text.as_str()))
+        .unwrap_or(&target.extent.text)
+        .to_ascii_lowercase();
+    let is_eu = target.jurisdiction.as_deref().is_some_and(|j| j == "eu" || j.starts_with("eu-"));
+
+    match target.authority {
+        a if a.is_legislation() => {
+            let is_un = form == Form::Ibid || form == Form::Reference;
+            let raw_low = pin_raw.to_ascii_lowercase();
+            let ibid_p = form == Form::Ibid && (raw_low.contains("at para") || raw_low.contains("at ["));
+            let plain_stat = a == Authority::Statute && !is_eu
+                && !["code", "rule", "regulation", "order", "procedure"].iter().any(|w| title_low.contains(w));
+            for pin in pins {
+                match pin.kind {
+                    PinpointKind::Page if target.format.is_none() => return false,
+                    PinpointKind::Paragraph if a == Authority::Statute && !is_eu && (target.format.is_none() || (ibid_p && target.format == Some(Format::StatuteVolume))) => return false,
+                    PinpointKind::Article if is_un && a == Authority::Statute && target.language.as_deref() != Some("fr") && !is_eu => return false,
+                    PinpointKind::Regulation if plain_stat => return false,
+                    PinpointKind::Rule if plain_stat && {
+                        let t = raw_low.trim_start();
+                        (t.starts_with("rule") || t.starts_with("r.") || t.starts_with("r "))
+                            && !std::iter::once(target).chain(cluster_members.iter().copied())
+                                .any(|m| m.pinpoints.iter().any(|x| x.kind == PinpointKind::Rule))
+                    } => return false,
+                    PinpointKind::Section if form == Form::Ibid && a == Authority::Treaty && pin_raw.contains('§') => return false,
+                    _ => {}
+                }
+            }
+            true
+        }
+        Authority::Webpage => {
+            let non_pdf = !target.extent.text.to_ascii_lowercase().contains(".pdf") && (form == Form::Ibid || target.name.is_none());
+            !pins.iter().any(|p| (p.kind == PinpointKind::Page && non_pdf) || is_statute_pin(p.kind))
+        }
+        Authority::Journal => {
+            if pins.iter().any(|p| is_statute_pin(p.kind) || (p.kind == PinpointKind::Paragraph && form == Form::Ibid)) { return false; }
+            if !pages.is_empty() {
+                if let Some(fpg) = target.fields.page.as_deref().and_then(crate::NormalizedPin::leading_u32) {
+                    let max_off = if form == Form::Supra { 250 } else { 150 };
+                    if !pages.iter().any(|&p| p >= fpg && p <= fpg.saturating_add(max_off)) { return false; }
+                }
+            }
+            true
+        }
+        Authority::Case => {
+            let is_us = target.jurisdiction.as_deref().is_some_and(|j| j == "us" || j.starts_with("us-"));
+            let sec_g = !is_us && pin_raw.contains('§') && !pin_raw.contains('.') && !pin_raw.contains('(');
+            if pins.iter().any(|p| PROV_KINDS.contains(&p.kind) && !(p.kind == PinpointKind::Section && sec_g)) { return false; }
+            if pages.is_empty() || !matches!(form, Form::Ibid | Form::Supra | Form::Reference) { return true; }
+            let max_off = if is_us { 150 } else { 200 };
+            let (mut any_rep, mut fits) = (false, false);
+            for m in std::iter::once(target).chain(cluster_members.iter().copied()) {
+                if m.format != Some(Format::Reporter) { continue; }
+                if let Some(ps) = m.fields.page.as_deref() {
+                    if ps.bytes().all(|b| matches!(b, b'_' | b'-')) { any_rep = true; continue; }
+                    if !ps.contains('-') {
+                        if let Some(fpg) = crate::NormalizedPin::leading_u32(ps) {
+                            any_rep = true;
+                            if pages.iter().any(|&p| p >= fpg && p <= fpg.saturating_add(max_off)) { fits = true; }
+                        }
+                    }
+                }
+            }
+            !any_rep || fits
+        }
+        _ => true,
+    }
+}

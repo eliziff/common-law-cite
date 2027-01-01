@@ -125,8 +125,8 @@ pub mod short_forms {
 }
 
 pub use legal_grammar as grammar;
-pub use extents::register as register_extents;
-pub use extents::register_blob as register_extents_blob;
+pub use extents::{pinpoints_within_extent, register as register_extents, register_blob as register_extents_blob, registered as registered_extent};
+pub use resolve::locator_fits_target;
 
 include!(concat!(env!("OUT_DIR"), "/engine_fingerprint.rs"));
 

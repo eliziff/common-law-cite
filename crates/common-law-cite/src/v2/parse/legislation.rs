@@ -364,8 +364,13 @@ fn parse_cap_at(scan: &DocScan<'_>, ci: usize, is_cap: bool) -> Option<(usize, B
         if toks[p].has(tf::NEWLINE_BEFORE) { return None; }
         if cw.eq_ignore_ascii_case("cap") {
             if !toks[p].has(tf::SPACE_BEFORE) && (p == ci + 1 || (ci > 0 && toks[ci - 1].kind == TokKind::Word && !is_leg_noun(scan, ci - 1))) { return None; }
-        } else if let Some(rp) = (ci >= 2 && toks[ci - 1].kind == TokKind::Comma && toks[ci - 2].kind == TokKind::RParen).then_some(ci - 2).or_else(|| (ci >= 1 && toks[ci - 1].kind == TokKind::RParen).then_some(ci - 1)) {
-            if scan.matching_open(rp).is_some_and(|op| (op + 1..rp).any(|k| toks[k].kind == TokKind::Colon) && (op + 1..rp).any(|k| toks[k].has(tf::IS_YEAR))) { return None; }
+        } else {
+            if ci >= 3 && toks[ci - 1].kind == TokKind::Comma && toks[ci - 2].has(tf::IS_YEAR) && toks[ci - 3].kind == TokKind::Comma
+                && !(ci >= 4 && is_leg_noun(scan, ci - 4))
+            { return None; }
+            if let Some(rp) = (ci >= 2 && toks[ci - 1].kind == TokKind::Comma && toks[ci - 2].kind == TokKind::RParen).then_some(ci - 2).or_else(|| (ci >= 1 && toks[ci - 1].kind == TokKind::RParen).then_some(ci - 1)) {
+                if scan.matching_open(rp).is_some_and(|op| (op + 1..rp).any(|k| toks[k].kind == TokKind::Colon) && (op + 1..rp).any(|k| toks[k].has(tf::IS_YEAR))) { return None; }
+            }
         }
         return Some((ch_end, scan.tok_span(ci, ch_end), LegCite::Cap { chapter: ch_sp, year: None, authority: Authority::Statute }, None));
     }

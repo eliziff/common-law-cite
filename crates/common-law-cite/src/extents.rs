@@ -162,7 +162,7 @@ pub fn register(pack: &str) {
     HAS_REGISTERED.store(true, Ordering::Release);
 }
 
-pub(crate) fn registered(key: &str) -> Option<Extent> {
+pub fn registered(key: &str) -> Option<Extent> {
     let store = REGISTERED.read().expect("extents lock").clone()?;
     let (sections, found) = match store {
         Store::Dynamic(table) => (table.sections.get(key).copied(), table.get(key)),
@@ -170,4 +170,20 @@ pub(crate) fn registered(key: &str) -> Option<Extent> {
     };
     let (last_page, paragraphs) = found.or(sections.map(|_| (None, None)))?;
     Some(Extent { key: key.to_owned(), last_page, paragraphs, sections })
+}
+
+/// Returns `false` if any pinpoint exceeds a registered work extent's page/paragraph/section bounds.
+pub fn pinpoints_within_extent(ext: &Extent, pins: &[crate::model::Pinpoint]) -> bool {
+    use crate::model::PinpointKind;
+    !pins.iter().any(|pin| {
+        let num = pin.last.as_deref().and_then(crate::NormalizedPin::leading_u32)
+            .or_else(|| crate::NormalizedPin::leading_u32(&pin.first))
+            .map(u64::from);
+        num.is_some_and(|n| match pin.kind {
+            PinpointKind::Page => ext.last_page.is_some_and(|m| n > m),
+            PinpointKind::Paragraph => ext.paragraphs.is_some_and(|m| n > m),
+            PinpointKind::Section | PinpointKind::Subsection => ext.sections.is_some_and(|[lo, hi]| n < lo || n > hi),
+            _ => false,
+        })
+    })
 }
