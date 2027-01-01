@@ -12,6 +12,7 @@ include = ["src/**", "Cargo.toml", "LICENSE", "NOTICE"]
 
 [dependencies]
 common-law-cite = { path = "../common-law-cite", version = "0.1.0", default-features = false }
+flate2 = "1"
 rustc-hash = "2"
 serde.workspace = true
 serde_json.workspace = true

@@ -145,8 +145,8 @@ def _wrap(raw: dict[str, Any], source_text: str | None = None) -> CitationBase:
     parentheticals = raw.get("parentheticals") or []
     court = raw.get("court") or {}
 
-    span_obj = raw["span"]
-    full_obj = raw.get("fullSpan") or span_obj
+    full_obj = raw["extent"]
+    span_obj = raw.get("cite") or raw.get("name") or raw.get("pin") or full_obj
     span = (span_obj["start"], span_obj["end"])
     full_span = (full_obj["start"], full_obj["end"])
 

@@ -1,6 +1,6 @@
 //! Lazy streaming corpus ingest from directories (`.txt`/`.md`) and JSONL files (O(1) RAM).
 
-use crate::build::DocInput;
+use crate::build::{DocInput, DocSource};
 use crate::CitatorError;
 use serde_json::Value;
 use std::fs::{self, File};
@@ -92,6 +92,16 @@ impl Iterator for JsonlStream {
                 .and_then(Value::as_array)
                 .map(|arr| arr.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
                 .unwrap_or_default();
+            let u32_opt = |k: &str| obj.get(k).and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok());
+            let source = match obj.get("source").and_then(Value::as_str).unwrap_or("") {
+                "decision" => DocSource::Decision,
+                "statute" | "law" => DocSource::Statute,
+                "journalDigital" | "journal_digital" => DocSource::JournalDigital,
+                "journalOcr" | "journal_ocr" => DocSource::JournalOcr,
+                "journalOther" | "journal_other" => DocSource::JournalOther,
+                "opinion" => DocSource::Opinion,
+                _ => DocSource::Unknown,
+            };
             return Some(DocInput {
                 id,
                 text: text.to_owned(),
@@ -100,6 +110,13 @@ impl Iterator for JsonlStream {
                 court: str_opt("court"),
                 date: str_opt("date"),
                 own_citations,
+                source,
+                paragraphs: u32_opt("paragraphs"),
+                first_page: u32_opt("firstPage").or_else(|| u32_opt("first_page")),
+                last_page: u32_opt("lastPage").or_else(|| u32_opt("last_page")),
+                page_count: u32_opt("pageCount").or_else(|| u32_opt("page_count")),
+                section_low: u32_opt("sectionLow").or_else(|| u32_opt("section_low")),
+                section_high: u32_opt("sectionHigh").or_else(|| u32_opt("section_high")),
             });
         }
     }

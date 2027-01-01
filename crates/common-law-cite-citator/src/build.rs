@@ -3,6 +3,7 @@
 //! Uses a single per-document string arena inside each worker and interns keys & pinpoints
 //! immediately on arrival in the collector thread, keeping peak RAM low even on 200k+ case corpora.
 
+use crate::aliases::{inspect_key, AliasLedger, GatedUnionFind, PairEvidence};
 use crate::format::{
     encode_authority, encode_form, encode_pin_kind, fnv1a64, is_negative_signal, parse_date_yyyymmdd,
     write_index, DocRec, Header, KeyRec, MentionRec, PinRec, StringPool, FLAG_RESOLVED,
@@ -19,7 +20,22 @@ use std::path::Path;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Instant;
 
-/// Input document streamed into [`CitatorBuilder`].
+/// Provenance class of an input document (used by alias discovery and extents harvesting).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DocSource {
+    #[default]
+    Unknown,
+    Decision,
+    Statute,
+    JournalDigital,
+    JournalOcr,
+    JournalOther,
+    Opinion,
+}
+
+/// Input document streamed into [`CitatorBuilder`], [`AliasDiscoverer`](crate::AliasDiscoverer),
+/// or [`ExtentsHarvester`](crate::ExtentsHarvester).
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocInput {
@@ -37,6 +53,27 @@ pub struct DocInput {
     /// Used both to exclude self-citations and to seed authoritative parallel-citation links.
     #[serde(default)]
     pub own_citations: Vec<String>,
+    /// Optional document provenance class (decision, statute, born-digital journal, OCR journal).
+    #[serde(default)]
+    pub source: DocSource,
+    /// Optional precomputed last numbered paragraph of this decision (used by extents harvesting).
+    #[serde(default)]
+    pub paragraphs: Option<u32>,
+    /// Optional first page of a journal article or reported work.
+    #[serde(default)]
+    pub first_page: Option<u32>,
+    /// Optional last page of a journal article or reported work.
+    #[serde(default)]
+    pub last_page: Option<u32>,
+    /// Optional total page count (used as `first_page + page_count - 1` when `last_page` is absent).
+    #[serde(default)]
+    pub page_count: Option<u32>,
+    /// Optional lowest numbered section of a statute or regulation.
+    #[serde(default)]
+    pub section_low: Option<u32>,
+    /// Optional highest numbered section of a statute or regulation.
+    #[serde(default)]
+    pub section_high: Option<u32>,
 }
 
 /// Configuration for building a `.cites` citator index.
@@ -52,6 +89,11 @@ pub struct BuildOptions {
     pub extract_options: Options,
     /// Maximum size of any discovered parallel-citation equivalence group (guards against false transitive chains).
     pub max_parallel_group: usize,
+    /// Minimum distinct documents required for an untrusted adjacent parallel-group link (`default: 1`;
+    /// set to `2` on large corpora to filter one-off co-citation typos).
+    pub min_parallel_docs: u32,
+    /// Reviewed alias ledger (`apart` pairs, `typo` keys, `block` forms; defaults to [`AliasLedger::builtin`]).
+    pub ledger: AliasLedger,
 }
 
 impl Default for BuildOptions {
@@ -62,6 +104,8 @@ impl Default for BuildOptions {
             authorities: None,
             extract_options: Options { resolve: true, notes: Some(Vec::new()), ..Options::default() },
             max_parallel_group: 12,
+            min_parallel_docs: 1,
+            ledger: AliasLedger::builtin(),
         }
     }
 }
@@ -123,8 +167,16 @@ struct ExtractedMention {
     pins_len: u8,
 }
 
+#[derive(Clone, Copy)]
+enum PairKind {
+    OwnMetadata,
+    ParallelGroup,
+    BuiltinAlias,
+}
+
 struct ExtractedDoc {
     seq: u32,
+    source: DocSource,
     id: StrSpan,
     citation: StrSpan,
     title: StrSpan,
@@ -136,7 +188,7 @@ struct ExtractedDoc {
     own_keys: Vec<StrSpan>,
     mentions: Vec<ExtractedMention>,
     pins: Vec<ExtractedPin>,
-    parallel_pairs: Vec<(StrSpan, StrSpan, bool)>,
+    parallel_pairs: Vec<(StrSpan, StrSpan, PairKind)>,
     str_buf: String,
     full_mentions: u32,
     resolved_mentions: u32,
@@ -158,7 +210,7 @@ fn find_cite(cites: &[ResolvedCite], id: CiteId) -> Option<&ResolvedCite> {
 }
 
 #[inline]
-fn resolve_full<'a>(cites: &'a [ResolvedCite], start: &'a ResolvedCite) -> Option<&'a ResolvedCite> {
+pub(crate) fn resolve_full<'a>(cites: &'a [ResolvedCite], start: &'a ResolvedCite) -> Option<&'a ResolvedCite> {
     let mut cur = start;
     for _ in 0..8 {
         let Some(prev) = cur.antecedent else { break };
@@ -168,22 +220,51 @@ fn resolve_full<'a>(cites: &'a [ResolvedCite], start: &'a ResolvedCite) -> Optio
     (cur.form == Form::Full).then_some(cur)
 }
 
-fn court_info(code: &str) -> (u8, Option<&'static str>) {
+pub(crate) fn court_info(code: &str) -> (u8, Option<&'static str>) {
     let trimmed = code.trim();
     if trimmed.is_empty() { return (0, None); }
     registry().courts_by_surface(trimmed).first()
         .map_or((0, None), |c| (c.level().rank(), Some(c.jurisdiction())))
 }
 
-fn key_year(key: &str) -> Option<i32> {
-    for part in key.split(':').skip(2).take(4) {
-        if part.len() == 4 && part.bytes().all(|b| b.is_ascii_digit()) {
-            if let Ok(y) = part.parse::<i32>() {
-                if (1500..=2100).contains(&y) { return Some(y); }
+/// Extract a document's own citation keys `(key, raw_surface)` respecting `opts.alias_keys`.
+pub(crate) fn extract_own_keys_with(doc: &DocInput, opts: &Options, scratch: &mut Scratch) -> Vec<(String, String)> {
+    let mut out = Vec::with_capacity(doc.own_citations.len() + 1);
+    let mut seen: FxHashSet<String> = FxHashSet::default();
+    let mut raw_opts = opts.clone();
+    raw_opts.resolve = false;
+    raw_opts.forms = Some(vec![Form::Full]);
+
+    let mut add = |raw: &str, scratch: &mut Scratch| {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() { return; }
+        if trimmed.starts_with("4:") {
+            if seen.insert(trimmed.to_owned()) {
+                out.push((trimmed.to_owned(), String::new()));
+            }
+            return;
+        }
+        if raw_opts.alias_keys {
+            if let Ok(k) = key_for_text_into(trimmed, scratch) {
+                if !k.is_empty() && seen.insert(k.clone()) {
+                    out.push((k, trimmed.to_owned()));
+                }
+            }
+            return;
+        }
+        let view = extract_into(trimmed, &raw_opts, scratch);
+        for rc in view.cites() {
+            if rc.form != Form::Full { continue; }
+            if let Some(k) = view.cite_structural_key(rc).filter(|k| !k.is_empty()) {
+                if seen.insert(k.to_owned()) {
+                    out.push((k.to_owned(), rc.span.slice(view.text).trim().to_owned()));
+                }
             }
         }
-    }
-    None
+    };
+    if let Some(c) = doc.citation.as_deref() { add(c, scratch); }
+    for c in &doc.own_citations { add(c, scratch); }
+    out
 }
 
 fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, resolve: bool, scratch: &mut Scratch) -> ExtractedDoc {
@@ -198,13 +279,17 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
 
     let mut own_keys = Vec::with_capacity(doc.own_citations.len() + 1);
     let mut own_set: FxHashSet<String> = FxHashSet::default();
+    let own_opts = Options { alias_keys: opts.alias_keys, resolve: false, ..Options::default() };
     let mut add_own = |raw: &str, scratch: &mut Scratch, str_buf: &mut String| {
         let trimmed = raw.trim();
         if trimmed.is_empty() { return; }
         let key = if trimmed.starts_with("4:") {
             Some(trimmed.to_owned())
-        } else {
+        } else if opts.alias_keys {
             key_for_text_into(trimmed, scratch).ok().filter(|k| !k.is_empty())
+        } else {
+            let v = extract_into(trimmed, &own_opts, scratch);
+            (v.cites().len() == 1).then(|| v.cite_own_key(&v.cites()[0]).map(str::to_owned)).flatten().filter(|k| !k.is_empty())
         };
         if let Some(k) = key {
             if own_set.insert(k.clone()) { own_keys.push(StrSpan::push(str_buf, &k)); }
@@ -216,7 +301,7 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
     let mut parallel_pairs = Vec::new();
     if own_keys.len() >= 2 && own_keys.len() <= 8 {
         for &other in &own_keys[1..] {
-            parallel_pairs.push((own_keys[0], other, true));
+            parallel_pairs.push((own_keys[0], other, PairKind::OwnMetadata));
         }
     }
 
@@ -238,15 +323,26 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
     let cites = view.cites();
     let all_pins = view.pins();
 
-    // Harvest co-clustered parallel case citations + alias-backed structural keys.
-    for cluster in view.clusters() {
-        if cluster.authority != Authority::Case { continue; }
-        let ckeys: Vec<&str> = view.cluster_keys(cluster).filter(|k| !k.is_empty()).collect();
-        if (2..=6).contains(&ckeys.len()) {
-            let head_sp = StrSpan::push(&mut str_buf, ckeys[0]);
-            for &other in &ckeys[1..] {
-                if other != ckeys[0] {
-                    parallel_pairs.push((head_sp, StrSpan::push(&mut str_buf, other), false));
+    // Harvest parallel case citations ONLY from genuine adjacent `parallel_group`s using
+    // structural keys as written (NOT document-wide `AuthorityCluster`s, which also merge
+    // same-style OCR typos like `Vavilov, 2019 SCC 69` for within-document coreference).
+    let mut pg_heads: FxHashMap<u32, StrSpan> = FxHashMap::default();
+    let mut seen_pg_pairs: FxHashSet<(String, String)> = FxHashSet::default();
+    for rc in cites {
+        if rc.form != Form::Full || rc.authority != Authority::Case { continue; }
+        let Some(pg) = view.cite_parallel_group(rc) else { continue };
+        let Some(key) = view.cite_structural_key(rc).or_else(|| view.cite_own_key(rc)).filter(|k| !k.is_empty()) else { continue };
+        let ksp = StrSpan::push(&mut str_buf, key);
+        match pg_heads.entry(pg) {
+            std::collections::hash_map::Entry::Vacant(e) => { e.insert(ksp); }
+            std::collections::hash_map::Entry::Occupied(e) => {
+                let head = *e.get();
+                let head_s = head.slice(&str_buf);
+                if head_s != key {
+                    let pair_k = if head_s < key { (head_s.to_owned(), key.to_owned()) } else { (key.to_owned(), head_s.to_owned()) };
+                    if seen_pg_pairs.insert(pair_k) {
+                        parallel_pairs.push((head, ksp, PairKind::ParallelGroup));
+                    }
                 }
             }
         }
@@ -257,12 +353,14 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
     let (mut full_mentions, mut resolved_mentions, mut self_skipped) = (0u32, 0u32, 0u64);
 
     for rc in cites {
-        if rc.form == Form::Full && rc.authority == Authority::Case {
+        // Record built-in verified alias pairs (`rc.alias_backed`), passed through the same
+        // hygiene/slot/jurisdiction gates during finalization so legacy typos cannot pollute groups.
+        if rc.form == Form::Full && rc.authority == Authority::Case && rc.alias_backed {
             if let (Some(own), Some(struc)) = (view.cite_own_key(rc), view.cite_structural_key(rc)) {
                 if !own.is_empty() && !struc.is_empty() && own != struc {
                     let a = StrSpan::push(&mut str_buf, own);
                     let b = StrSpan::push(&mut str_buf, struc);
-                    parallel_pairs.push((a, b, true));
+                    parallel_pairs.push((a, b, PairKind::BuiltinAlias));
                 }
             }
         }
@@ -323,6 +421,7 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
 
     ExtractedDoc {
         seq,
+        source: doc.source,
         id: id_sp,
         citation: cit_sp,
         title: title_sp,
@@ -339,39 +438,6 @@ fn extract_one_doc(seq: u32, doc: DocInput, opts: &Options, auth_mask: u32, reso
         full_mentions,
         resolved_mentions,
         self_skipped,
-    }
-}
-
-struct UnionFind {
-    parent: Vec<u32>,
-    size: Vec<u32>,
-}
-
-impl UnionFind {
-    fn new(n: usize) -> Self {
-        Self { parent: (0..n as u32).collect(), size: vec![1; n] }
-    }
-    fn find(&mut self, mut x: u32) -> u32 {
-        while self.parent[x as usize] != x {
-            let p = self.parent[x as usize];
-            self.parent[x as usize] = self.parent[p as usize];
-            x = p;
-        }
-        x
-    }
-    fn union_capped(&mut self, a: u32, b: u32, max_size: u32) -> bool {
-        let (ra, rb) = (self.find(a), self.find(b));
-        if ra == rb { return false; }
-        let combined = self.size[ra as usize] + self.size[rb as usize];
-        if combined > max_size { return false; }
-        if self.size[ra as usize] < self.size[rb as usize] {
-            self.parent[ra as usize] = rb;
-            self.size[rb as usize] = combined;
-        } else {
-            self.parent[rb as usize] = ra;
-            self.size[ra as usize] = combined;
-        }
-        true
     }
 }
 
@@ -415,7 +481,7 @@ impl CitatorBuilder {
         let mut pool = StringPool::default();
         let mut raw_key_to_id: FxHashMap<String, u32> = FxHashMap::default();
         let mut raw_keys: Vec<(String, u8)> = Vec::new();
-        let mut pair_votes: FxHashMap<(u32, u32), (u32, bool)> = FxHashMap::default();
+        let mut pair_votes: FxHashMap<(u32, u32), PairEvidence> = FxHashMap::default();
         let mut pins_out: Vec<PinRec> = Vec::new();
         let mut staged: Vec<StagedDoc> = Vec::new();
         let mut stats = BuildStats::default();
@@ -464,26 +530,28 @@ impl CitatorBuilder {
 
                 let mut own_raw_keys = Vec::with_capacity(d.own_keys.len());
                 for sp in &d.own_keys {
-                    let rkid = intern_key(sp.slice(sb), encode_authority(Authority::Case), &mut raw_key_to_id, &mut raw_keys);
+                    let ks = sp.slice(sb);
+                    let own_auth = if ks.starts_with("4:statute:") || ks.starts_with("4:code:") { Authority::Statute }
+                        else if ks.starts_with("4:regulation:") { Authority::Regulation }
+                        else if ks.starts_with("4:journal:") { Authority::Journal }
+                        else { Authority::Case };
+                    let rkid = intern_key(ks, encode_authority(own_auth), &mut raw_key_to_id, &mut raw_keys);
                     own_raw_keys.push(rkid);
                 }
 
-                for &(a, b, trusted) in &d.parallel_pairs {
+                for &(a, b, kind) in &d.parallel_pairs {
                     let (sa, sb_s) = (a.slice(sb), b.slice(sb));
                     if sa == sb_s { continue; }
-                    if !trusted {
-                        // Two distinct neutral citations (e.g. `2019 SCC 65` vs `2019 SCC 69`) are separate decisions,
-                        // never untrusted parallel citations of one another.
-                        if sa.starts_with("4:neutral:") && sb_s.starts_with("4:neutral:") { continue; }
-                        if let (Some(ya), Some(yb)) = (key_year(sa), key_year(sb_s)) {
-                            if (ya - yb).abs() > 2 { continue; }
-                        }
-                    }
                     let ka = intern_key(sa, encode_authority(Authority::Case), &mut raw_key_to_id, &mut raw_keys);
                     let kb = intern_key(sb_s, encode_authority(Authority::Case), &mut raw_key_to_id, &mut raw_keys);
                     if ka == kb { continue; }
                     let pair = if ka < kb { (ka, kb) } else { (kb, ka) };
-                    pair_votes.entry(pair).and_modify(|e| { e.0 += 1; e.1 |= trusted; }).or_insert((1, trusted));
+                    let ev = pair_votes.entry(pair).or_default();
+                    match kind {
+                        PairKind::OwnMetadata => ev.own_docs += 1,
+                        PairKind::ParallelGroup => ev.record_co(d.source),
+                        PairKind::BuiltinAlias => ev.builtin_alias = true,
+                    }
                 }
 
                 let doc_pin_base = pins_out.len() as u32;
@@ -553,27 +621,52 @@ impl CitatorBuilder {
             remap[raw_id as usize] = sorted_id as u32;
         }
 
-        // Corpus-wide parallel-citation equivalence discovery via capped Union-Find (over sorted key IDs).
-        // On larger corpora (>= 100 docs), require >= 2 distinct co-occurrences for untrusted pairs so
-        // one-off typographical errors in a single decision never pollute parallel groups.
-        let min_votes: u32 = if staged.len() >= 100 { 2 } else { 1 };
-        let mut voted: Vec<((u32, u32), u32, bool)> = pair_votes.into_iter().filter_map(|((ra, rb), (c, t))| {
-            if !t && c < min_votes { return None; }
-            if !t && (raw_keys[ra as usize].1 != encode_authority(Authority::Case)
-                || raw_keys[rb as usize].1 != encode_authority(Authority::Case))
+        // Corpus-wide parallel-citation equivalence discovery sharing the exact evidence gates
+        // from `crate::aliases` (`GatedUnionFind` + built-in/custom `AliasLedger`).
+        let sorted_metas: Vec<_> = order.iter().map(|&rid| inspect_key(&raw_keys[rid as usize].0)).collect();
+        let sorted_typos: Vec<bool> = order.iter().map(|&rid| options.ledger.is_typo(&raw_keys[rid as usize].0)).collect();
+        let mut kept_apart: FxHashSet<(u32, u32)> = FxHashSet::default();
+        if !options.ledger.kept_apart.is_empty() {
+            for (a, b) in &options.ledger.kept_apart {
+                if let (Ok(ia), Ok(ib)) = (
+                    order.binary_search_by(|&rid| raw_keys[rid as usize].0.as_str().cmp(a.as_str())),
+                    order.binary_search_by(|&rid| raw_keys[rid as usize].0.as_str().cmp(b.as_str())),
+                ) {
+                    if ia != ib {
+                        let (x, y) = (ia as u32, ib as u32);
+                        kept_apart.insert(if x < y { (x, y) } else { (y, x) });
+                    }
+                }
+            }
+        }
+        let min_docs = options.min_parallel_docs.max(1);
+        let mut voted: Vec<((u32, u32), PairEvidence)> = pair_votes.into_iter().filter_map(|((ra, rb), ev)| {
+            if raw_keys[ra as usize].1 != encode_authority(Authority::Case)
+                || raw_keys[rb as usize].1 != encode_authority(Authority::Case)
             {
                 return None;
             }
             let (ka, kb) = (remap[ra as usize], remap[rb as usize]);
-            Some((if ka < kb { (ka, kb) } else { (kb, ka) }, c, t))
+            if !sorted_metas[ka as usize].valid
+                || !sorted_metas[kb as usize].valid
+                || sorted_typos[ka as usize]
+                || sorted_typos[kb as usize]
+            {
+                return None;
+            }
+            if ev.own_docs == 0 && !ev.builtin_alias && ev.total_docs() < min_docs {
+                return None;
+            }
+            Some((if ka < kb { (ka, kb) } else { (kb, ka) }, ev))
         }).collect();
-        voted.sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| b.1.cmp(&a.1)).then_with(|| a.0.cmp(&b.0)));
+        voted.sort_unstable_by(|a, b| b.1.priority_key().cmp(&a.1.priority_key()).then_with(|| a.0.cmp(&b.0)));
 
-        let mut uf = UnionFind::new(key_count);
-        let max_grp = options.max_parallel_group.max(2) as u32;
+        let mut uf = GatedUnionFind::new(&sorted_metas, kept_apart, 1, 3, options.max_parallel_group);
         let mut parallel_links = 0u32;
-        for ((ka, kb), _votes, _trusted) in voted {
-            if uf.union_capped(ka, kb, max_grp) { parallel_links += 1; }
+        for ((ka, kb), ev) in voted {
+            if uf.try_union(ka, kb, ev.own_docs > 0).unwrap_or(false) {
+                parallel_links += 1;
+            }
         }
 
         let mut root_to_equiv: FxHashMap<u32, u32> = FxHashMap::default();

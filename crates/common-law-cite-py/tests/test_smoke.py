@@ -24,9 +24,9 @@ def test_extract_offsets_are_python_indices():
     text = "Voilà — 😀 R c Jordan, 2016 CSC 27"
     citations = common_law_cite.extract(text)["citations"]
     assert citations, "expected a citation"
-    span = citations[0]["span"]
+    span = citations[0]["cite"]
     assert text[span["start"] : span["end"]] == span["text"]
-    utf16 = common_law_cite.extract(text, offset_unit="utf16")["citations"][0]["span"]
+    utf16 = common_law_cite.extract(text, offset_unit="utf16")["citations"][0]["cite"]
     assert utf16["start"] == span["start"] + 1  # the emoji is two UTF-16 units
 
 
@@ -114,3 +114,26 @@ def test_citator_roundtrip(tmp_path):
     assert neg["docs"][0]["docId"] == "d2"
     assert citator.metrics("2016 SCC 27")["citingDocs"] == 2
     assert citator.stats()["docs"] == 2
+
+    aliases = common_law_cite.discover_aliases(docs, min_docs=1)
+    assert aliases["targets"]["4:reporter:or:or3d:155:1"]["key"] == "4:neutral:2021:onca:412"
+    extents = common_law_cite.harvest_extents(
+        [
+            {
+                "id": "dec-1",
+                "citation": "2021 ONCA 412",
+                "court": "ONCA",
+                "source": "decision",
+                "own_citations": ["2021 ONCA 412", "155 O.R. (3d) 1"],
+                "text": "\n".join(f"[{i}] Para {i}." for i in range(1, 26)) + "\nSee 155 O.R. (3d) 55 at 60.",
+            },
+            {
+                "id": "dec-2",
+                "court": "ONCA",
+                "source": "decision",
+                "text": "See 155 O.R. (3d) 55 at 62.",
+            },
+        ]
+    )
+    assert "N\tonca\t2021\t412:25" in extents["pack"]
+    assert "V\treporter:or:or3d:155\t1:53:25" in extents["pack"]

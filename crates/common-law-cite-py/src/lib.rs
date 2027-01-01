@@ -6,7 +6,10 @@
 // The citation engine's data (common-law-cite-data): this program runs the citation engine, whose data the program supplies.
 use common_law_cite_data as _;
 use common_law_cite::Authority;
-use common_law_cite_citator::{ingest::stream_inputs, BuildOptions, Citator, CitatorBuilder, DocInput, NoteUpQuery};
+use common_law_cite_citator::{
+    ingest::stream_inputs, AliasDiscoverer, AliasLedger, AliasOptions, BuildOptions, Citator,
+    CitatorBuilder, DocInput, ExtentMode, ExtentOptions, ExtentsHarvester, NoteUpQuery,
+};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use std::path::PathBuf;
@@ -128,10 +131,129 @@ impl PyCitator {
     }
 }
 
+fn parse_extent_mode(mode: &str) -> PyResult<ExtentMode> {
+    match mode.to_ascii_lowercase().as_str() {
+        "commonwealth" | "ca" => Ok(ExtentMode::Commonwealth),
+        "us" => Ok(ExtentMode::Us),
+        other => Err(PyValueError::new_err(format!("unknown extent mode {other:?} (use 'commonwealth' or 'us')"))),
+    }
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+#[pyo3(signature = (docs_json, min_docs=2, require_non_ocr=true, require_journal_agreement=false, kept_apart=None, extents_path=None, threads=0))]
+fn discover_aliases_json(
+    py: Python<'_>,
+    docs_json: &str,
+    min_docs: u32,
+    require_non_ocr: bool,
+    require_journal_agreement: bool,
+    kept_apart: Option<Vec<(String, String)>>,
+    extents_path: Option<String>,
+    threads: usize,
+) -> PyResult<String> {
+    let docs: Vec<DocInput> = serde_json::from_str(docs_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid docs JSON: {e}")))?;
+    let mut ledger = AliasLedger::builtin();
+    if let Some(extra) = kept_apart {
+        ledger.kept_apart.extend(extra);
+    }
+    let opts = AliasOptions {
+        threads,
+        min_docs,
+        require_non_ocr,
+        require_journal_agreement,
+        ledger,
+        extents_path: extents_path.map(PathBuf::from),
+        ..AliasOptions::default()
+    };
+    let report = py.detach(move || AliasDiscoverer::discover(&opts, docs, |_, _| {}))
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+#[pyo3(signature = (paths, jsonl=false, min_docs=2, require_non_ocr=true, require_journal_agreement=false, ledger_path=None, extents_path=None, threads=0))]
+fn discover_aliases_from_paths(
+    py: Python<'_>,
+    paths: Vec<String>,
+    jsonl: bool,
+    min_docs: u32,
+    require_non_ocr: bool,
+    require_journal_agreement: bool,
+    ledger_path: Option<String>,
+    extents_path: Option<String>,
+    threads: usize,
+) -> PyResult<String> {
+    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    let mut ledger = AliasLedger::builtin();
+    if let Some(p) = ledger_path {
+        ledger.extend(
+            AliasLedger::load_tsv(&PathBuf::from(p))
+                .map_err(|e| PyValueError::new_err(e.to_string()))?,
+        );
+    }
+    let opts = AliasOptions {
+        threads,
+        min_docs,
+        require_non_ocr,
+        require_journal_agreement,
+        ledger,
+        extents_path: extents_path.map(PathBuf::from),
+        ..AliasOptions::default()
+    };
+    let report = py.detach(move || {
+        let docs = stream_inputs(paths, jsonl)?;
+        AliasDiscoverer::discover(&opts, docs, |_, _| {})
+    }).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+#[pyo3(signature = (docs_json, mode="commonwealth", min_citers=2, threads=0))]
+fn harvest_extents_json(
+    py: Python<'_>,
+    docs_json: &str,
+    mode: &str,
+    min_citers: u32,
+    threads: usize,
+) -> PyResult<String> {
+    let docs: Vec<DocInput> = serde_json::from_str(docs_json)
+        .map_err(|e| PyValueError::new_err(format!("invalid docs JSON: {e}")))?;
+    let opts = ExtentOptions { threads, mode: parse_extent_mode(mode)?, min_citers, ..ExtentOptions::default() };
+    let report = py.detach(move || ExtentsHarvester::harvest(&opts, docs, |_, _| {}))
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+#[pyfunction]
+#[pyo3(signature = (paths, jsonl=false, mode="commonwealth", min_citers=2, threads=0))]
+fn harvest_extents_from_paths(
+    py: Python<'_>,
+    paths: Vec<String>,
+    jsonl: bool,
+    mode: &str,
+    min_citers: u32,
+    threads: usize,
+) -> PyResult<String> {
+    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    let opts = ExtentOptions { threads, mode: parse_extent_mode(mode)?, min_citers, ..ExtentOptions::default() };
+    let report = py.detach(move || {
+        let docs = stream_inputs(paths, jsonl)?;
+        ExtentsHarvester::harvest(&opts, docs, |_, _| {})
+    }).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 #[pyo3(name = "_native")]
 fn native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(call, module)?)?;
+    module.add_function(wrap_pyfunction!(discover_aliases_json, module)?)?;
+    module.add_function(wrap_pyfunction!(discover_aliases_from_paths, module)?)?;
+    module.add_function(wrap_pyfunction!(harvest_extents_json, module)?)?;
+    module.add_function(wrap_pyfunction!(harvest_extents_from_paths, module)?)?;
     module.add_class::<PyCitator>()?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())

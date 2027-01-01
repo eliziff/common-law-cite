@@ -21,6 +21,10 @@ from typing import Any, Mapping, Optional
 from ._native import Citator as _NativeCitator
 from ._native import __version__
 from ._native import call as _native_call
+from ._native import discover_aliases_from_paths as _native_discover_aliases_from_paths
+from ._native import discover_aliases_json as _native_discover_aliases_json
+from ._native import harvest_extents_from_paths as _native_harvest_extents_from_paths
+from ._native import harvest_extents_json as _native_harvest_extents_json
 
 
 class CommonLawCiteError(ValueError):
@@ -143,6 +147,85 @@ class Citator:
 
     def stats(self) -> dict[str, Any]:
         return json.loads(self._native.stats_json())
+
+
+def discover_aliases(
+    docs: Any,
+    *,
+    min_docs: int = 2,
+    require_non_ocr: bool = True,
+    require_journal_agreement: bool = False,
+    kept_apart: Optional[list[tuple[str, str]]] = None,
+    extents_path: Optional[str] = None,
+    threads: int = 0,
+) -> dict[str, Any]:
+    """Discover evidence-gated parallel-citation aliases from an iterable of document dicts."""
+    payload = [{_camel(k): v for k, v in d.items()} for d in docs]
+    return json.loads(
+        _native_discover_aliases_json(
+            json.dumps(payload),
+            min_docs,
+            require_non_ocr,
+            require_journal_agreement,
+            kept_apart,
+            extents_path,
+            threads,
+        )
+    )
+
+
+def discover_aliases_from_paths(
+    paths: list[str] | str,
+    *,
+    jsonl: bool = False,
+    min_docs: int = 2,
+    require_non_ocr: bool = True,
+    require_journal_agreement: bool = False,
+    ledger_path: Optional[str] = None,
+    extents_path: Optional[str] = None,
+    threads: int = 0,
+) -> dict[str, Any]:
+    """Stream files/directories or JSONL inputs into the evidence-gated alias discoverer."""
+    path_list = [str(paths)] if isinstance(paths, (str, bytes)) else [str(p) for p in paths]
+    return json.loads(
+        _native_discover_aliases_from_paths(
+            path_list,
+            jsonl,
+            min_docs,
+            require_non_ocr,
+            require_journal_agreement,
+            ledger_path,
+            extents_path,
+            threads,
+        )
+    )
+
+
+def harvest_extents(
+    docs: Any,
+    *,
+    mode: str = "commonwealth",
+    min_citers: int = 2,
+    threads: int = 0,
+) -> dict[str, Any]:
+    """Harvest N/V/S work extents from an iterable of document dicts (compatible with ``register_extents``)."""
+    payload = [{_camel(k): v for k, v in d.items()} for d in docs]
+    return json.loads(_native_harvest_extents_json(json.dumps(payload), mode, min_citers, threads))
+
+
+def harvest_extents_from_paths(
+    paths: list[str] | str,
+    *,
+    jsonl: bool = False,
+    mode: str = "commonwealth",
+    min_citers: int = 2,
+    threads: int = 0,
+) -> dict[str, Any]:
+    """Stream files/directories or JSONL inputs into the native work-extents harvester."""
+    path_list = [str(paths)] if isinstance(paths, (str, bytes)) else [str(p) for p in paths]
+    return json.loads(
+        _native_harvest_extents_from_paths(path_list, jsonl, mode, min_citers, threads)
+    )
 
 
 from . import eyecite  # noqa: E402,F401  (keep submodule out of __getattr__)

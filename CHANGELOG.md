@@ -16,10 +16,14 @@ versioned separately and noted here when they change.
   `common-law-cite-data`, `common-law-cite-cli`, `common-law-cite-py`, `common-law-cite-wasm`, `legal-grammar`, and
   `legal-text`) covering 23 common-law, mixed, and international jurisdictions with neutral default jurisdiction priority
   (`[]`).
-- Added built-in citator (`common-law-cite-citator`, `common-law-cite citator build|noteup|metrics|parallels|cocited|top|stats`,
-  and Python `common_law_cite.Citator`): streams folders, JSONL, or custom iterators into a compact `.cites` binary
-  index with automatic corpus-wide parallel-citation discovery, pinpoint and treatment-signal filtering, authority
-  metrics, and co-citation queries.
+- Added built-in citator, evidence-gated alias discovery, and work-extents harvesting (`common-law-cite-citator`,
+  `common-law-cite citator build|noteup|metrics|parallels|cocited|top|stats|aliases|extents`, and Python
+  `common_law_cite.Citator`, `discover_aliases`, and `harvest_extents`): streams folders, JSONL, or custom iterators
+  into a compact `.cites` binary index, discovers parallel-citation aliases with hygiene, one-per-series slot,
+  jurisdiction/province, Supreme Court, year-proximity, conflict, and kept-apart gates, and harvests `N`/`V`/`S`
+  extents packs compatible with `register_extents`.
+- Refreshed `registry/aliases.json` with the gated alias discoverer (`87,150` identities, `145,282` targets; zero
+  `reporter:unknown:*` typos, zero cross-page same-series collisions, and zero SCC/provincial Quicklaw leaks).
 - Added `Options::eyecite_compat` (`eyeciteCompat` in JSON) and the `common_law_cite.eyecite` Python compatibility
   module (`get_citations`, `resolve_citations`, `annotate_citations`, `clean_text`, `Resource`, `Metadata`, and
   eyecite citation classes).

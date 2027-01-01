@@ -36,3 +36,34 @@ class Citator:
     ) -> str: ...
     def doc_citations_json(self, doc_id: str) -> str: ...
     def stats_json(self) -> str: ...
+
+def discover_aliases_json(
+    docs_json: str,
+    min_docs: int = 2,
+    require_non_ocr: bool = True,
+    require_journal_agreement: bool = False,
+    kept_apart: Optional[list[tuple[str, str]]] = None,
+    threads: int = 0,
+) -> str: ...
+def discover_aliases_from_paths(
+    paths: list[str],
+    jsonl: bool = False,
+    min_docs: int = 2,
+    require_non_ocr: bool = True,
+    require_journal_agreement: bool = False,
+    kept_apart_path: Optional[str] = None,
+    threads: int = 0,
+) -> str: ...
+def harvest_extents_json(
+    docs_json: str,
+    mode: str = "commonwealth",
+    min_citers: int = 2,
+    threads: int = 0,
+) -> str: ...
+def harvest_extents_from_paths(
+    paths: list[str],
+    jsonl: bool = False,
+    mode: str = "commonwealth",
+    min_citers: int = 2,
+    threads: int = 0,
+) -> str: ...
