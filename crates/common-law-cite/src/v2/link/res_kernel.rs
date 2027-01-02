@@ -787,22 +787,22 @@ mod avx2 {
         _mm256_set1_ps(_mm_cvtss_f32(nr))
     }
 
-    /// Pure-FP32 Estrin rational `[4/4]` `tanh` SiLU taking pre-halved input `u = 0.5 * v`
-    /// (`0.5` is folded at weight-load time into all SiLU producers: `ff1` and SiLU-feeding LNs).
-    /// Evaluates `p01/p23/q01/q23` in parallel (4x ILP, `< 2e-6` vs scalar across `[-80, 80]`).
+    /// Pure-FP32 minimax `[3/3]` (in `u^2`) rational `tanh` SiLU taking pre-halved input `u = 0.5 * v`
+    /// (`0.5` is folded at weight-load time into all SiLU producers).
+    /// Max abs error `< 1.6e-5` across `[-80, 80]` (2 fewer FMAs & 2 fewer consts than `[4/4]`).
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn silu_ps_avx2(u_raw: __m256) -> __m256 {
-        let u = _mm256_max_ps(u_raw, _mm256_set1_ps(-9.0_f32));
-        let uc = _mm256_min_ps(u, _mm256_set1_ps(9.0_f32));
+        let u = _mm256_max_ps(u_raw, _mm256_set1_ps(-7.5_f32));
+        let uc = _mm256_min_ps(u, _mm256_set1_ps(7.5_f32));
         let u2 = _mm256_mul_ps(uc, uc);
         let u4 = _mm256_mul_ps(u2, u2);
-        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.13326962_f32), u2, _mm256_set1_ps(0.9999999_f32));
-        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(1.9654418e-5_f32), u2, _mm256_set1_ps(0.0034331632_f32));
-        let q01 = _mm256_fmadd_ps(_mm256_set1_ps(0.4666021_f32), u2, _mm256_set1_ps(1.0_f32));
-        let q23 = _mm256_fmadd_ps(_mm256_set1_ps(0.00031866747_f32), u2, _mm256_set1_ps(0.025634845_f32));
-        let p = _mm256_fmadd_ps(_mm256_fmadd_ps(_mm256_set1_ps(1.2167953e-8_f32), u4, p23), u4, p01);
-        let q = _mm256_fmadd_ps(_mm256_fmadd_ps(_mm256_set1_ps(7.26212e-7_f32), u4, q23), u4, q01);
+        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.1214331_f32), u2, _mm256_set1_ps(0.9999615_f32));
+        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(3.399151e-6_f32), u2, _mm256_set1_ps(0.0021482033_f32));
+        let q01 = _mm256_fmadd_ps(_mm256_set1_ps(0.45468822_f32), u2, _mm256_set1_ps(1.0_f32));
+        let q23 = _mm256_fmadd_ps(_mm256_set1_ps(0.00012924218_f32), u2, _mm256_set1_ps(0.02043763_f32));
+        let p = _mm256_fmadd_ps(p23, u4, p01);
+        let q = _mm256_fmadd_ps(q23, u4, q01);
         let th = _mm256_mul_ps(_mm256_mul_ps(uc, p), rcp_nr_avx2(q));
         _mm256_fmadd_ps(u, th, u)
     }
