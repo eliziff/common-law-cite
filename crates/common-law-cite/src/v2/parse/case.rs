@@ -965,12 +965,12 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
             let pg_end_c = consume_trailing_court_suffix(scan, pg_end).unwrap_or(pg_end);
             let is_roman_article = matches!(rep_clean, "MLJ" | "M.L.J" | "CLJ" | "C.L.J") && pg_span.slice(scan.text).bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c'));
             // US American Law Reports (`A.L.R.`, `A.L.R. 2d..6th`, `A.L.R. Fed.`) are secondary annotations unless
-            // explicitly cited with a case style (Australian `ALR` has no dots and remains a case reporter).
+            // explicitly preceded in the same clause by a case style (Australian `ALR` has no dots and remains a case reporter).
             let is_us_alr_annot = (rep_str.starts_with("A.L.R.")
                 || (rep_str.starts_with("ALR ") && matches!(&rep_str[4..], "2d" | "3d" | "4th" | "5th" | "6th" | "Fed" | "Fed." | "Fed. 2d" | "Fed. 3d")))
                 && (toks.get(pg_end_c).is_some_and(|t| t.kind == TokKind::Section)
                     || crate::text::contains_ascii_ci(scan.para_before(span_start, 200), b"annotation")
-                    || !has_case_pre(scan, span_start, 80, 0));
+                    || !crate::text::contains_any_ascii_ci(scan.clause_before(span_start, 80), &[b" v. ", b" v ", b" vs. ", b" vs ", b"in re ", b"ex parte "]));
             let kind = if is_roman_article || is_us_alr_annot || preceded_by_quoted_article_title(scan.text, span_start) {
                 CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: eff_yr, volume: Some(vol_span), issue: None, journal: rep_span, page: Some(pg_span), bracketed: span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'[' })
             } else {
