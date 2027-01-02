@@ -30,6 +30,8 @@ const LN_EPS: f32 = 1e-5;
 const M_BLK: usize = 48;
 const FFN_CHUNK: usize = 36;
 const QKV_CAP: usize = 64;
+/// Worst-case candidate count where `6 * m + 1 <= u16::MAX` (guarantees flat `g_tab` fits in `u16`).
+const WIDE_G_IDX_M: usize = (u16::MAX as usize) / 6;
 
 #[repr(C, align(32))]
 struct AlignedUninit<const N: usize>([core::mem::MaybeUninit<f32>; N]);
@@ -497,8 +499,6 @@ pub struct ResKernelScratch {
     g_tab_len: usize,
     para_dense: Vec<u32>,
     term_dense: Vec<u32>,
-    n_paras_dense: usize,
-    n_terms_dense: usize,
     sent_cnt_vec: Vec<u32>,
     note_cnt_map: FxMap<u32, u32>,
     quote_cnt_map: FxMap<u32, u32>,
@@ -2175,7 +2175,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         precompute_graph_indices_impl(doc, m, scratch, &mut buf);
         scratch.g_idx_wide = buf;
     }
-    if m < 10_922 {
+    if m < WIDE_G_IDX_M {
         let mut buf = core::mem::take(&mut scratch.g_idx);
         precompute_graph_indices_impl(doc, m, scratch, &mut buf);
         scratch.g_idx = buf;
@@ -2270,8 +2270,6 @@ fn precompute_graph_indices_impl<T: GraphIdx>(doc: &ResidualDoc, m: usize, scrat
         }
     }
     scratch.g_tab_len = next_id as usize;
-    scratch.n_paras_dense = (n_pd as usize).max(1);
-    scratch.n_terms_dense = n_td as usize;
 }
 
 fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch) {
@@ -2282,7 +2280,7 @@ fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut Res
         build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
         scratch.g_idx_wide = g_idx;
     }
-    if m < 10_922 {
+    if m < WIDE_G_IDX_M {
         let g_idx = core::mem::take(&mut scratch.g_idx);
         build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
         scratch.g_idx = g_idx;
@@ -2298,7 +2296,7 @@ fn build_graph_cand_feats_impl<T: GraphIdx>(avx: bool, n_auths: usize, m: usize,
     scratch.g_tab.resize(scratch.g_tab_len, 0.0);
     let tab = &mut scratch.g_tab;
     scratch.doc_tot.clear(); scratch.doc_tot.resize(n_auths, 0.0);
-    scratch.para_slot_tot.clear(); scratch.para_slot_tot.resize(scratch.n_paras_dense, 0.0);
+    scratch.para_slot_tot.clear(); scratch.para_slot_tot.resize(scratch.para_cnt.len(), 0.0);
 
     for i in 0..n {
         let (cs, ce) = scratch.slot_ranges[i];
@@ -2365,7 +2363,7 @@ fn build_graph_cand_feats_impl<T: GraphIdx>(avx: bool, n_auths: usize, m: usize,
 fn compute_1d_loo_means(n: usize, copy_id_e: bool, scratch: &mut ResKernelScratch) {
     // `para_slot_tot` is already summed in `build_graph_cand_feats` (same `p_g`),
     // and `para_cnt` / `term_cnt` are precomputed once in `precompute_graph_indices`.
-    scratch.term_slot_tot.clear(); scratch.term_slot_tot.resize(scratch.n_terms_dense, 0.0);
+    scratch.term_slot_tot.clear(); scratch.term_slot_tot.resize(scratch.term_cnt.len(), 0.0);
     for i in 0..n {
         let td = scratch.term_dense[i] as usize;
         if td > 0 { scratch.term_slot_tot[td] += scratch.p_g[i]; }
