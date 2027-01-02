@@ -1943,14 +1943,19 @@ impl GraphIdx for u32 {
 }
 
 fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernelScratch) {
+    #[cold]
+    #[inline(never)]
+    fn wide(doc: &ResidualDoc, m: usize, scratch: &mut ResKernelScratch) {
+        let mut buf = core::mem::take(&mut scratch.g_idx_wide);
+        precompute_graph_indices_impl(doc, m, scratch, &mut buf);
+        scratch.g_idx_wide = buf;
+    }
     if m < u16::MAX as usize {
         let mut buf = core::mem::take(&mut scratch.g_idx);
         precompute_graph_indices_impl(doc, m, scratch, &mut buf);
         scratch.g_idx = buf;
     } else {
-        let mut buf = core::mem::take(&mut scratch.g_idx_wide);
-        precompute_graph_indices_impl(doc, m, scratch, &mut buf);
-        scratch.g_idx_wide = buf;
+        wide(doc, m, scratch);
     }
 }
 
@@ -2045,14 +2050,19 @@ fn precompute_graph_indices_impl<T: GraphIdx>(doc: &ResidualDoc, m: usize, scrat
 }
 
 fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch) {
+    #[cold]
+    #[inline(never)]
+    fn wide(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch) {
+        let g_idx = core::mem::take(&mut scratch.g_idx_wide);
+        build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
+        scratch.g_idx_wide = g_idx;
+    }
     if m < u16::MAX as usize {
         let g_idx = core::mem::take(&mut scratch.g_idx);
         build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
         scratch.g_idx = g_idx;
     } else {
-        let g_idx = core::mem::take(&mut scratch.g_idx_wide);
-        build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
-        scratch.g_idx_wide = g_idx;
+        wide(avx, n_auths, m, scratch);
     }
 }
 
@@ -2445,7 +2455,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             );
             compute_1d_loo_means(n, hop == 0, scratch);
             run_gate_mlp_fused(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &weights.gate_mlp_ln, &weights.gate_mlp_out, &mut scratch.z_g);
-            update_p_g(&scratch.order, &scratch.z_g, &mut scratch.p_g);
+            if hop + 1 < HOPS { update_p_g(&scratch.order, &scratch.z_g, &mut scratch.p_g); }
         });
     }
 
