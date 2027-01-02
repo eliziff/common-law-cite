@@ -679,6 +679,16 @@ mod avx2 {
     /// Max relative error `< 1.1e-7`.
     #[inline]
     #[target_feature(enable = "avx2,fma")]
+    unsafe fn exp2_tail_avx2(src: *const f32, rem: usize, mx1: f32, vmx: __m256, vsc: __m256) -> (__m256, __m256) {
+        let mut tmp = [mx1; 8];
+        for j in 0..rem { tmp[j] = *src.add(j); }
+        let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
+        let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
+        (_mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vsc)), mask), dx)
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn exp2_ps_avx2(t: __m256) -> __m256 {
         let tc = _mm256_min_ps(_mm256_max_ps(t, _mm256_set1_ps(-126.0)), _mm256_set1_ps(127.0));
         let n = _mm256_round_ps(tc, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
@@ -1717,17 +1727,14 @@ mod avx2 {
                 let mut w_buf = AlignedUninit::<16>::uninit();
                 let wb = w_buf.as_mut_ptr();
                 let (denom, sum_e_dx, inv) = if k <= 8 {
-                    let mut tmp = [mx1; 8];
-                    for j in 0..k { tmp[j] = *sr_p.add(cs + j); }
-                    let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[k].as_ptr() as *const __m256i));
-                    let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
-                    let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e)), mask);
+                    let (e, dx) = exp2_tail_avx2(sr_p.add(cs), k, mx1, vmx, vlog2e);
                     let d0 = hsum_ps_avx2(e);
                     let s0 = hsum_ps_avx2(_mm256_mul_ps(e, dx));
                     let inv0 = d0.recip();
                     let w = _mm256_mul_ps(e, _mm256_set1_ps(inv0));
                     _mm256_store_ps(wb, w);
                     if WRITE_P {
+                        let mut tmp = [0.0f32; 8];
                         _mm256_storeu_ps(tmp.as_mut_ptr(), w);
                         for j in 0..k { *pr_p.add(cs + j) = tmp[j]; }
                     }
@@ -1740,11 +1747,7 @@ mod avx2 {
                         let dx1 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx);
                         (exp2_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), dx1)
                     } else {
-                        let mut tmp = [mx1; 8];
-                        for j in 0..rem { tmp[j] = *sr_p.add(cs + 8 + j); }
-                        let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
-                        let dx1 = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
-                        (_mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), mask), dx1)
+                        exp2_tail_avx2(sr_p.add(cs + 8), rem, mx1, vmx, vlog2e)
                     };
                     let d0 = hsum_ps_avx2(_mm256_add_ps(e0, e1));
                     let s0 = hsum_ps_avx2(_mm256_fmadd_ps(e1, dx1, _mm256_mul_ps(e0, dx0)));
@@ -1776,7 +1779,7 @@ mod avx2 {
                 continue;
             }
             let g_opt = if HAS_G { Some(core::slice::from_raw_parts(g_in, ce * 10)) } else { None };
-            super::pool_k_gt16_scalar(sr, h_cur, xc_sel_pad, g_opt, cs, ce, p_rank, &mut gate_in[i * 128 + 48..i * 128 + 116]);
+            super::pool_k_ge3_scalar(sr, h_cur, xc_sel_pad, g_opt, cs, ce, p_rank, &mut gate_in[i * 128 + 48..i * 128 + 116]);
         }
     }
 
@@ -1816,21 +1819,14 @@ mod avx2 {
                 let vmx = _mm256_set1_ps(mx1);
                 let vsc = _mm256_set1_ps(inv_t * LOG2E);
                 let denom = if k <= 8 {
-                    let mut tmp = [mx1; 8];
-                    for j in 0..k { tmp[j] = *sr_p.add(cs + j); }
-                    let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[k].as_ptr() as *const __m256i));
-                    let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx), vsc)), mask);
-                    hsum_ps_avx2(e)
+                    hsum_ps_avx2(exp2_tail_avx2(sr_p.add(cs), k, mx1, vmx, vsc).0)
                 } else {
                     let e0 = exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx), vsc));
                     let rem = k - 8;
                     let e1 = if rem == 8 {
                         exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx), vsc))
                     } else {
-                        let mut tmp = [mx1; 8];
-                        for j in 0..rem { tmp[j] = *sr_p.add(cs + 8 + j); }
-                        let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
-                        _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx), vsc)), mask)
+                        exp2_tail_avx2(sr_p.add(cs + 8), rem, mx1, vmx, vsc).0
                     };
                     hsum_ps_avx2(_mm256_add_ps(e0, e1))
                 };
@@ -2359,7 +2355,7 @@ fn k_log_lut() -> &'static ([f32; 17], [f32; 17]) {
 
 #[cold]
 #[inline(never)]
-fn pool_k_gt16_scalar(
+fn pool_k_ge3_scalar(
     sr: &[f32], h_cur: &[f32], xc_sel_pad: &[f32], g_in: Option<&[f32]>,
     cs: usize, ce: usize, p_rank: &mut [f32], dst: &mut [f32],
 ) {
@@ -2412,6 +2408,10 @@ fn pool_rank_and_summary(
         let (cs, ce) = slot_ranges[i];
         let k = ce - cs;
         let gi = &mut gate_in[i * 128..(i + 1) * 128];
+        if k >= 3 {
+            pool_k_ge3_scalar(sr, h_cur, xc_sel_pad, g_in, cs, ce, p_rank, &mut gi[48..116]);
+            continue;
+        }
         let (_, rest) = gi.split_at_mut(48);
         let (hw, s_rest) = rest.split_at_mut(48);
         let sr_out = &mut s_rest[..20];
@@ -2427,39 +2427,23 @@ fn pool_rank_and_summary(
             continue;
         }
 
-        let (p_top1, margin, ent) = if k == 2 {
-            let diff = sr[cs] - sr[cs + 1];
-            let ad = diff.abs();
-            let denom = 1.0 + (-ad).exp();
-            let p_hi = denom.recip();
-            let p_lo = 1.0 - p_hi;
-            if diff >= 0.0 { p_rank[cs] = p_hi; p_rank[cs + 1] = p_lo; }
-            else { p_rank[cs] = p_lo; p_rank[cs + 1] = p_hi; }
-            let ent2 = if p_lo >= 1e-7 { denom.ln() + p_lo * ad }
-                else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
-            (p_hi, p_hi - p_lo, ent2.max(0.0))
-        } else {
-            let (mut mx1, mut mx2) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
-            for c in cs..ce {
-                let v = sr[c];
-                p_rank[c] = v;
-                if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
-            }
-            let (denom, sum_e_dx) = softmax_inplace_scalar(&mut p_rank[cs..ce], mx1);
-            let inv = denom.recip();
-            let top2 = (mx2 - mx1).exp() * inv;
-            (inv, inv - top2, (denom.ln() - sum_e_dx * inv).max(0.0))
-        };
-
+        let diff = sr[cs] - sr[cs + 1];
+        let ad = diff.abs();
+        let denom = 1.0 + (-ad).exp();
+        let p_hi = denom.recip();
+        let p_lo = 1.0 - p_hi;
+        if diff >= 0.0 { p_rank[cs] = p_hi; p_rank[cs + 1] = p_lo; }
+        else { p_rank[cs] = p_lo; p_rank[cs + 1] = p_hi; }
+        let ent2 = if p_lo >= 1e-7 { denom.ln() + p_lo * ad }
+            else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
         let mut w_xc = [0.0f32; 16];
         let mut w_gc = [0.0f32; 2];
         weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
-        let (l1p, iln) = if k <= 16 { (k_l1p[k], k_iln[k]) } else { let kf = k as f32; (kf.ln_1p() / 3.0, (kf + 1.0).ln().recip()) };
-        sr_out[0] = l1p;
+        sr_out[0] = k_l1p[2];
         sr_out[1] = 0.0;
-        sr_out[2] = p_top1;
-        sr_out[3] = margin;
-        sr_out[4] = ent * iln;
+        sr_out[2] = p_hi;
+        sr_out[3] = p_hi - p_lo;
+        sr_out[4] = ent2.max(0.0) * k_iln[2];
         sr_out[5..18].copy_from_slice(&w_xc[..13]);
         sr_out[18] = w_gc[0].clamp(0.0, 4.0) * 0.25;
         sr_out[19] = w_gc[1].clamp(0.0, 4.0) * 0.25;
