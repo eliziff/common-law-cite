@@ -1785,11 +1785,6 @@ mod avx2 {
                     let inv0 = d0.recip();
                     let w = _mm256_mul_ps(e, _mm256_set1_ps(inv0));
                     _mm256_store_ps(wb, w);
-                    if write_p_rank {
-                        let mut tmp = [0.0f32; 8];
-                        _mm256_storeu_ps(tmp.as_mut_ptr(), w);
-                        for j in 0..k { *pr_p.add(cs + j) = tmp[j]; }
-                    }
                     (d0, s0, inv0)
                 } else {
                     let dx0 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx);
@@ -1805,21 +1800,11 @@ mod avx2 {
                     let s0 = hsum_ps_avx2(_mm256_fmadd_ps(e1, dx1, _mm256_mul_ps(e0, dx0)));
                     let inv0 = d0.recip();
                     let vinv = _mm256_set1_ps(inv0);
-                    let (w0, w1) = (_mm256_mul_ps(e0, vinv), _mm256_mul_ps(e1, vinv));
-                    _mm256_store_ps(wb, w0);
-                    _mm256_store_ps(wb.add(8), w1);
-                    if write_p_rank {
-                        _mm256_storeu_ps(pr_p.add(cs), w0);
-                        if rem == 8 {
-                            _mm256_storeu_ps(pr_p.add(cs + 8), w1);
-                        } else {
-                            let mut tmp = [0.0f32; 8];
-                            _mm256_storeu_ps(tmp.as_mut_ptr(), w1);
-                            for j in 0..rem { *pr_p.add(cs + 8 + j) = tmp[j]; }
-                        }
-                    }
+                    _mm256_store_ps(wb, _mm256_mul_ps(e0, vinv));
+                    _mm256_store_ps(wb.add(8), _mm256_mul_ps(e1, vinv));
                     (d0, s0, inv0)
                 };
+                if write_p_rank { core::ptr::copy_nonoverlapping(wb, pr_p.add(cs), k); }
                 let top2 = (mx2 - mx1).exp() * inv;
                 let ent = (denom.ln() - sum_e_dx * inv).max(0.0);
                 accum_ptr!(wb, cs, k, hd, sr_out);
