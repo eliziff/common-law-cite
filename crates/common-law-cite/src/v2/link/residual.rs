@@ -1096,10 +1096,28 @@ fn harvest_lexical_short_forms(
                 }
             }
 
-            // 4. Possessive person name guard (`Fattal's`, `Fattal’s`) on bare single-word surnames
+            // 4. Possessive person name guard (`Fattal's`), `on behalf of <Person>`, and 2-word full person name (`Martin Mullan`)
             if mlen == 1 {
                 let tail = text.get(sp.end as usize..window_end(text, sp.end as usize, 6)).unwrap_or("");
                 if tail.starts_with("'s") || tail.starts_with("\u{2019}s") || tail.starts_with("'S") || tail.starts_with("\u{2019}S") {
+                    ti += 1; continue;
+                }
+                let pre_l = text.get(window_start(text, sp.start as usize, 20)..sp.start as usize).unwrap_or("").trim_end();
+                if ends_ascii_ci(pre_l, &["behalf of", "against", "arrest of", "death of", "estate of"]) {
+                    ti += 1; continue;
+                }
+                // Bare single-word surname followed directly by another capitalized word (e.g. `Martin Mullan`)
+                // is a full person name, unless the next word is a legal/case keyword.
+                if end_ti < toks.len()
+                    && toks[end_ti].kind == TokKind::Word
+                    && toks[end_ti].has(tf::STARTS_UPPER)
+                    && !toks[end_ti].has(tf::BLANK_LINE_BEFORE)
+                    && toks[end_ti].start.saturating_sub(sp.end) <= 2
+                    && !matches_ascii_ci(
+                        toks[end_ti].slice(text),
+                        &["court", "case", "decision", "judgment", "judgement", "appeal", "test", "rule", "principle", "doctrine", "act", "code", "law", "statute", "constitution", "charter", "supra", "infra", "ibid", "id", "ca", "sc", "hc", "cc", "fc", "uksc", "scc", "hca"],
+                    )
+                {
                     ti += 1; continue;
                 }
             }
@@ -1548,6 +1566,16 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             v
         };
 
+        // Skip internal prose cross-references to the author's own footnotes (`paragraph 54 and footnote 23 above`)
+        if r.form_bucket == 1 && r.name_hint.is_none() && r.pins.is_empty() {
+            let pre_low = pre_ctx.trim_end().to_ascii_lowercase();
+            if pre_low.ends_with(" and")
+                && contains_any_ascii_ci(&pre_low[pre_low.len().saturating_sub(28)..], &[b"paragraph", b"para", b"section", b"part", b"chapter", b"page"])
+            {
+                continue;
+            }
+        }
+
         // ---- APPLY ALL 7 HARD INVARIANTS TO BUILD FEASIBLE DOMAIN C_valid ----
         let raw_cand_count = auths.len().min(u16::MAX as usize) as u16;
         let mut feasible: Vec<(usize, bool, bool, bool, f32, f32, bool, bool)> = Vec::new();
@@ -1568,11 +1596,6 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
 
         // Determine if quote has any prior authority for Ibid scoping
         let quote_has_prior = r.in_quote && qid >= 0 && auths.iter().any(|a| a.in_quote_id(qid) && a.last_prior_byte(sb).is_some());
-
-        // Count how many distinct authorities live in target_note_idx (for safe unstyled_note_case check)
-        let target_note_auth_count: usize = target_note_idx.map_or(0, |tni| {
-            auths.iter().filter(|a| a.in_note(tni)).count()
-        });
 
         for (ai, a) in auths.iter().enumerate() {
             let is_p1 = r.p1_target_auth == Some(ai);
@@ -1632,10 +1655,10 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                         if !set.contains(&ai) && !is_p1 { continue; }
                     }
                 }
-                // BareAct (`the Act`, `the Regulations`): strictly matching legislative noun!
+                // BareAct (`the Act`, `the Regulations`, `the Charter`): strictly matching legislative noun!
                 5 => {
                     if !a.authority.is_legislation() && !is_p1 { continue; }
-                    if r.bare_noun_id != 0 && a.head_noun_id != 0 && a.head_noun_id != r.bare_noun_id && !is_p1 {
+                    if r.bare_noun_id != 0 && a.head_noun_id != r.bare_noun_id && !is_p1 {
                         continue;
                     }
                 }
@@ -1659,20 +1682,12 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             };
             if is_named_ref && !is_p1 {
                 let any_lex = exp_s || exact_n || acro || lex_rec > 0.0;
-                // Exception: unstyled single case ONLY when it is the SOLE authority in target footnote N!
-                let unstyled_note_case = r.form_bucket == 1
-                    && supra_exact
-                    && target_note_auth_count == 1
-                    && !a.has_style
-                    && a.authority == Authority::Case;
-                if !any_lex && !unstyled_note_case {
+                if !any_lex {
                     continue;
                 }
-                if !unstyled_note_case {
-                    if let Some(ref nh) = r.name_hint {
-                        if !named_ref_hard_compatible(nh, &hint_tokens, a, exp_s, exact_n, acro, lex_rec) {
-                            continue;
-                        }
+                if let Some(ref nh) = r.name_hint {
+                    if !named_ref_hard_compatible(nh, &hint_tokens, a, exp_s, exact_n, acro, lex_rec) {
+                        continue;
                     }
                 }
                 // If drift note (N+-1), require strong lexical match!
