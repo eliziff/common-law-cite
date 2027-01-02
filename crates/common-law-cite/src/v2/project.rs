@@ -208,7 +208,9 @@ fn project_leg(text: &str, parsed: &ParseOutput, c: &ParsedCite, lc: LegCite, fi
         }
         LegCite::Numbered { number, year, authority } => {
             (fields.number, fields.year) = (Some(span_str(text, number)), opt_str(text, year));
-            Some(if authority == Authority::Regulation { Format::RegulationSeries } else { Format::StatuteVolume })
+            if authority == Authority::Regulation { Some(Format::RegulationSeries) }
+            else if authority.is_legislation() { Some(Format::StatuteVolume) }
+            else { None }
         }
         LegCite::ChapterSeries { series, year, chapter, schedule, authority } => {
             let ser_s = norm_chap_series(series.slice(text));
@@ -238,8 +240,8 @@ fn project_leg(text: &str, parsed: &ParseOutput, c: &ParsedCite, lc: LegCite, fi
         }
         LegCite::Subsidiary { series, number, year, authority } => {
             let (ser_s, num_raw, terr) = norm_subsidiary(series.slice(text), number.slice(text));
-            let is_non_gazette = crate::text::matches_ascii_ci(ser_s, &GENERIC_NON_GAZETTE[3..]);
-            let is_un = crate::text::matches_ascii_ci(ser_s, &["General Comment", "General Assembly", "Resolution", "UN", "UN Doc"]);
+            let is_non_gazette = crate::text::matches_ascii_ci(ser_s, GENERIC_NON_GAZETTE);
+            let is_un = crate::text::matches_ascii_ci(ser_s, &["General Comment", "General Assembly", "General Assembly Resolution", "Resolution", "UN", "UN Doc"]);
             let (ser_out, num_out) = match terr {
                 Some(t) => (format!("{ser_s} ({t})"), format!("{num_raw} {t}")),
                 None => (ser_s.to_owned(), num_raw.to_owned()),
@@ -249,7 +251,7 @@ fn project_leg(text: &str, parsed: &ParseOutput, c: &ParsedCite, lc: LegCite, fi
                 else { fields.regulation = Some(num_out); }
             } else { fields.number = Some(num_out); }
             (fields.series, fields.year) = (Some(ser_out), opt_str(text, year));
-            (!is_non_gazette).then_some(Format::RegulationSeries)
+            (authority == Authority::Regulation && !is_non_gazette).then_some(Format::RegulationSeries)
         }
         LegCite::Regnal { regnal, chapter } => { (fields.regnal, fields.chapter) = (Some(span_str(text, regnal)), opt_str(text, chapter)); Some(Format::StatuteVolume) }
         LegCite::Eu { series, number, .. } => { (fields.series, fields.number) = (Some(span_str(text, series)), Some(span_str(text, number))); None }

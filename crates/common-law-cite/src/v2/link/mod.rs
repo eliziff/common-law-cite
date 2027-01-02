@@ -676,7 +676,10 @@ fn apply_filters_and_finalize(text: &str, opts: &Options, scratch: &mut Scratch)
         }
         if !drop_it && opts.detection_tier == Tier::Safest {
             let ant = scratch.resolve_scratch.results.get(i).and_then(|r| r.antecedent);
-            drop_it = !match m.form {
+            // Bare nameless US `A.L.R.` citations (`138 A.L.R. 22`) are secondary A.L.R. annotations, not primary case reports.
+            let bare_us_alr = m.form == Form::Full && m.format == Some(Format::Reporter) && c.style.is_none()
+                && matches!(c.kind, CiteKind::Case(CaseCite::Reporter { reporter, .. }) if reporter.slice(text).starts_with("A.L.R."));
+            drop_it = bare_us_alr || !match m.form {
                 Form::Supra | Form::Ibid => true, Form::Short => ant.is_some(), Form::Unknown => false,
                 Form::Full => matches!(m.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::Code))
                     || m.authority.is_legislation()

@@ -102,8 +102,67 @@ fn find_series_letter(scan: &DocScan<'_>, from: usize, max_to: usize, require_af
         .or_else(|| (allow_rom1 && scan.tokens[pg_i].kind == TokKind::Word && scan.tokens[pg_i].len == 1 && tok_eq_any(scan, pg_i, &["i", "v", "x"]) && scan.tokens.get(pg_i + 1).is_none_or(|t| matches!(t.kind, TokKind::Dot | TokKind::Semi | TokKind::Comma | TokKind::RParen | TokKind::RBracket))).then(|| (pg_i + 1, scan.tokens[pg_i].span())))
 }
 #[inline(always)] fn emit_rep_or_at(scan: &DocScan<'_>, out: &mut ParseOutput, saw_at: bool, p: AtPin, kind: CiteKind, y_num: Option<i32>) {
-    if saw_at { emit_at_page_pin(scan, out, p, kind, y_num, R_REP); }
-    else { out.cites.push(ParsedCite::new(ByteSpan::new(p.span_start, scan.tokens[p.full_end_floor - 1].end()), kind, y_num, R_REP)); }
+    let reason = if matches!(kind, CiteKind::Sec(_)) { "journal_grammar" } else { R_REP };
+    if saw_at { emit_at_page_pin(scan, out, p, kind, y_num, reason); }
+    else { out.cites.push(ParsedCite::new(ByteSpan::new(p.span_start, scan.tokens[p.full_end_floor - 1].end()), kind, y_num, reason)); }
+}
+
+/// True when `cite_start` is immediately preceded by an article citation pattern:
+/// `<Author> “<Title-Case Article Title>” [(YYYY)][,]` (e.g., `Suhail Akhtar, “Improprieties in Cross-Examination” (2004), 15 C.R. (6th) 236`,
+/// `Dawson K “An Extraterritorial Dichotomy?” [2000] 2 Insolv L 81`, `Myburg "Interdicting Protected Strikes on Account of Violence" 2018 ILJ 706`).
+fn preceded_by_quoted_article_title(text: &str, cite_start: usize) -> bool {
+    let lo = crate::text::window_start(text, cite_start, 240);
+    let pre_raw = text.get(lo..cite_start).unwrap_or("");
+    let line = pre_raw.rsplit('\n').next().unwrap_or(pre_raw);
+    let mut s = line.trim_end().trim_end_matches(',').trim_end();
+    // Strip optional `(YYYY)` between quoted article title and reporter volume/year.
+    if let Some(before_rp) = s.strip_suffix(')') {
+        if before_rp.len() >= 5 && before_rp.as_bytes()[before_rp.len() - 5] == b'('
+            && crate::text::is_year_bytes(&before_rp.as_bytes()[before_rp.len() - 4..])
+        {
+            s = before_rp[..before_rp.len() - 5].trim_end().trim_end_matches(',').trim_end();
+        }
+    }
+    let Some(close_ch) = s.chars().next_back().filter(|&ch| matches!(ch, '"' | '\u{201d}' | '\'' | '\u{2019}')) else { return false };
+    let body_end = s.len() - close_ch.len_utf8();
+    let before_close = &s[..body_end];
+    let open_pos = before_close.char_indices().rev().find_map(|(idx, ch)| {
+        let matches_q = match close_ch {
+            '\u{201d}' => ch == '\u{201c}',
+            '\u{2019}' => ch == '\u{2018}',
+            _ => ch == close_ch,
+        };
+        if !matches_q { return None; }
+        let intra = idx > 0 && before_close.as_bytes()[idx - 1].is_ascii_alphanumeric()
+            && before_close.as_bytes().get(idx + ch.len_utf8()).is_some_and(u8::is_ascii_alphanumeric);
+        (!intra).then_some((idx, ch.len_utf8()))
+    });
+    let Some((oq, oq_len)) = open_pos else { return false };
+    let title = before_close[oq + oq_len..].trim();
+    if !(6..=200).contains(&title.len()) || crate::text::contains_any_ascii_ci(title, &[b" v. ", b" v ", b" vs ", b" vs. "]) {
+        return false;
+    }
+    let (mut long_words, mut cap_long, mut any_cap) = (0usize, 0usize, 0usize);
+    for w in title.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()) {
+        let su = w.chars().next().is_some_and(char::is_uppercase);
+        if su { any_cap += 1; }
+        if w.len() >= 4 {
+            long_words += 1;
+            if su { cap_long += 1; }
+        }
+    }
+    if any_cap < 2 || (long_words >= 2 && cap_long * 2 < long_words) {
+        return false;
+    }
+    let auth_pre = before_close[..oq].trim_end().trim_end_matches([',', ':']).trim_end();
+    let last_w = auth_pre.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+    if last_w.is_empty() || !last_w.chars().next().is_some_and(char::is_uppercase) {
+        return false;
+    }
+    !matches_ascii_ci(last_w, &[
+        "held", "said", "stated", "observed", "noted", "wrote", "explained", "remarked",
+        "quoting", "citing", "in", "at", "per", "see", "compare", "contrast",
+    ])
 }
 #[inline(always)] fn emit_ph_admin_db(scan: &DocScan<'_>, out: &mut ParseOutput, start: usize, svc: ByteSpan, num_sp: ByteSpan, end_num: usize, req_date: bool) -> Option<usize> {
     let has_date = scan.is_kind(end_num, TokKind::Comma) && is_month_at(scan, end_num + 1);
@@ -746,7 +805,7 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
                             let (pe0, za_ct) = consume_za_court_paren(scan, rep_txt, pg_end_raw);
                             let pg_end = pe0 + usize::from(matches!(rep_txt, "CLJ" | "MLJ" | "AMR" | "MLJU") && tok_eq_any(scan, pe0, &["SC", "FC", "CA", "HC"]) && no_nl(scan, pe0));
                             let is_roman_article = matches!(rep_clean, "MLJ" | "M.L.J" | "CLJ" | "C.L.J") && pg_span.slice(scan.text).bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c'));
-                            let kind = if is_roman_article {
+                            let kind = if is_roman_article || preceded_by_quoted_article_title(scan.text, eff_start) {
                                 CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: Some(y_span), volume: eff_vol_pre, issue: None, journal: rep_span, page: Some(pg_span), bracketed })
                             } else {
                                 CiteKind::Case(rep_c(Some(y_span), if eff_vol_pre.is_none() && !bracketed && !prev_lparen { Some(y_span) } else { eff_vol_pre }, rep_span, div.or(za_ct), pg_span, bracketed))
@@ -774,11 +833,16 @@ fn parse_year_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMask,
                 let rep_s = rep_span.slice(scan.text);
                 let is_neut = vol_span.is_none() && (div.is_some() || matches!(rep_s, "NSWIRComm" | "NSWADT" | "NSWADTAP" | "NSWCATCD" | "NSWCATOD" | "NSWLC" | "NSWLEC" | "VCAT" | "QCAT" | "SAT") || (rep_s.starts_with("NSW") && rep_s.len() >= 5 && rep_s.bytes().all(|b| b.is_ascii_alphabetic())));
                 let is_reg_journal_only = { let sf = voc.surface_flags(rep_s); sf & sflags::JOURNAL != 0 && sf & sflags::REPORTER == 0 };
-                if !matches_ascii_ci(rep_s, &["OJ", "O.J.", "O.J", "CanLII", "eKLR", "LPELR", "SCC OnLine", "SCCOnline", "Indlaw"]) && !starts_ascii_ci(rep_s, &["oj ", "o.j. ", "o.j."]) && (is_neut || !is_reg_journal_only) && court_surface_allowed(voc, reg, rep_s, jm, options) && (is_neut || reporter_surface_allowed(voc, reg, rep_s, jm, options)) {
+                let is_treaty_ser = voc.surface_flags(rep_s) & sflags::TREATY_SERIES != 0;
+                if !is_treaty_ser && !matches_ascii_ci(rep_s, &["OJ", "O.J.", "O.J", "CanLII", "eKLR", "LPELR", "SCC OnLine", "SCCOnline", "Indlaw"]) && !starts_ascii_ci(rep_s, &["oj ", "o.j. ", "o.j."]) && (is_neut || !is_reg_journal_only) && court_surface_allowed(voc, reg, rep_s, jm, options) && (is_neut || reporter_surface_allowed(voc, reg, rep_s, jm, options)) {
                     if let Some((cue, (pg_end, pg_span))) = skip_page_cue(scan, pub_end).and_then(|c| parse_page_or_num(scan, c.next).map(|p| (c, p))) {
                         let is_ql = !is_neut && vol_span.is_none() && div.is_none() && cue.saw_no() && !reg.has_reporter_surface(rep_s) && is_quicklaw_code(rep_s);
-                        let (kind, rsn) = if is_neut { (neut_c(y_span, rep_span, div, pg_span, true), "neutral_grammar") } else if is_ql { (db_c(rep_span, Some(y_span), None, pg_span, true), R_DB) } else { (rep_c(Some(y_span), vol_span, rep_span, div, pg_span, true), R_REP) };
-                        push_case(out, ByteSpan::new(cite_start, toks[pg_end - 1].end()), kind, y_num, rsn);
+                        if !is_neut && !is_ql && preceded_by_quoted_article_title(scan.text, cite_start) {
+                            out.cites.push(ParsedCite::new(ByteSpan::new(cite_start, toks[pg_end - 1].end()), CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: Some(y_span), volume: vol_span, issue: None, journal: rep_span, page: Some(pg_span), bracketed: true }), y_num, "journal_grammar"));
+                        } else {
+                            let (kind, rsn) = if is_neut { (neut_c(y_span, rep_span, div, pg_span, true), "neutral_grammar") } else if is_ql { (db_c(rep_span, Some(y_span), None, pg_span, true), R_DB) } else { (rep_c(Some(y_span), vol_span, rep_span, div, pg_span, true), R_REP) };
+                            push_case(out, ByteSpan::new(cite_start, toks[pg_end - 1].end()), kind, y_num, rsn);
+                        }
                     }
                 }
             }
@@ -824,6 +888,8 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
     for &ni_u32 in &scan.num_tokens {
         let (ni, ntok) = (ni_u32 as usize, toks[ni_u32 as usize]);
         if ntok.len > 4 || ntok.has(tf::IS_YEAR) || (ni > 0 && scan.is_word_ci(ni - 1, "resolution")) { continue; }
+        // Reject compound `YYYY-N` administrative volumes (`1981-1 C.B. 332` IRS Cumulative Bulletin, not English `1 C.B.`).
+        if ni >= 2 && toks[ni - 1].kind == TokKind::Dash && !ntok.has(tf::SPACE_BEFORE) && toks[ni - 2].has(tf::IS_YEAR) { continue; }
         let glued_prev_cap = ni > 0 && !ntok.has(tf::SPACE_BEFORE) && toks[ni - 1].kind == TokKind::Word && toks[ni - 1].len >= 3 && toks[ni - 1].has(tf::STARTS_UPPER);
         let tight_comma_3d = ni >= 2 && is_tight(scan, ni - 1, TokKind::Comma) && !ntok.has(tf::SPACE_BEFORE) && scan.is_num_le(ni - 2, 3) && ntok.len == 3;
         if (ni > 0 && !ntok.has(tf::SPACE_BEFORE) && toks[ni - 1].kind == TokKind::Word && !glued_prev_cap) || (ni >= 3 && toks[ni - 1].kind == TokKind::Dot && toks[ni - 2].kind == TokKind::Dot && toks[ni - 3].kind == TokKind::Dot) { continue; }
@@ -898,7 +964,12 @@ fn parse_volume_anchored_cases(scan: &DocScan<'_>, options: &Options, jm: JurMas
             let (span_start, eff_yr, eff_yr_num) = if options.ocr_repairs && yr_span.is_none() { recover_ocr_vol_year(scan, ni) } else { (ntok.start as usize, yr_span, yr_num) };
             let pg_end_c = consume_trailing_court_suffix(scan, pg_end).unwrap_or(pg_end);
             let is_roman_article = matches!(rep_clean, "MLJ" | "M.L.J" | "CLJ" | "C.L.J") && pg_span.slice(scan.text).bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c'));
-            let kind = if is_roman_article {
+            // US American Law Reports (`A.L.R.`, `A.L.R. 2d..6th`, `A.L.R. Fed.`) with explicit `Annotation` cue or `§` section pinpoint are secondary annotations.
+            let is_us_alr_annot = (rep_str.starts_with("A.L.R.")
+                || (rep_str.starts_with("ALR ") && matches!(&rep_str[4..], "2d" | "3d" | "4th" | "5th" | "6th" | "Fed" | "Fed." | "Fed. 2d" | "Fed. 3d")))
+                && (toks.get(pg_end_c).is_some_and(|t| t.kind == TokKind::Section)
+                    || crate::text::contains_ascii_ci(scan.para_before(span_start, 200), b"annotation"));
+            let kind = if is_roman_article || is_us_alr_annot || preceded_by_quoted_article_title(scan.text, span_start) {
                 CiteKind::Sec(crate::v2::ir::SecCite::Journal { year: eff_yr, volume: Some(vol_span), issue: None, journal: rep_span, page: Some(pg_span), bracketed: span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'[' })
             } else {
                 CiteKind::Case(rep_c(eff_yr, Some(vol_span), rep_span, div, pg_span, span_start < ntok.start as usize && scan.text.as_bytes()[span_start] == b'['))

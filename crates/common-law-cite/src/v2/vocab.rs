@@ -227,7 +227,7 @@ impl Vocab {
                 "Staatsblad", "Moniteur belge", "OJ", "UNGA", "Journal of Laws", "Official Gazette", "Uradni list", "Sl List", "RPS", "DAO", "UN", "FCCC", "UNHCR", "ICC-ASP", "CM", "WT", "CAB",
                 "Rev Rul", "Rev Proc", "FMSHRC", "Circular", "Notification", "Resolution", "Proclamation",
             ]),
-            (sflags::TREATY_SERIES, &["RTNU", "UST", "Can TS", "NZTS", "OAS", "BFSP", "BISD", "ICJ", "PCIJ", "ECHR"]),
+            (sflags::TREATY_SERIES, &["RTNU", "UST", "Can TS", "NZTS", "OAS", "BFSP", "BISD", "ICJ", "PCIJ", "ECHR", "PITSE"]),
             (sflags::LEG_NOUN, &["Wet", "Loi", "Charte", "Batas", "Edict"]),
             (sflags::BOOK_PUB, &[
                 "Publications", "Books", "University", "Company", "Limited", "Printer", "Wolters", "Oceana", "Sijthoff", "Noordhoff", "Blais", "Lafleur",

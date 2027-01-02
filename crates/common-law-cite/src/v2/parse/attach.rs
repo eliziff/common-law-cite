@@ -1251,7 +1251,11 @@ fn walk_party_left(scan: &DocScan<'_>, floor_tok: usize, vs_idx: usize, is_fr_vs
             K::Word => {
                 let w = prev.slice(scan.text);
                 if mci(w, CASE_LEAD_STOPPERS) && best.is_some() { break; }
-                if prev.has(F::STARTS_UPPER) { if best.is_some() && (SIGNAL_OR_PROSE_LEAD.contains(&w) || mci(w, &["tab", "tabs", "us", "uk", "au", "ca", "nz"])) { break; } best = Some(cur - 1); cur -= 1; words += 1; }
+                if prev.has(F::STARTS_UPPER) {
+                    let is_upper_in_stop = prev.has(F::ALL_UPPER) && w == "IN" && !(toks.get(cur).is_some_and(|t| { let tw = t.slice(scan.text); tw.eq_ignore_ascii_case("re") || (tw.eq_ignore_ascii_case("the") && scan.is_word_any(cur + 1, &["matter", "estate", "marriage"])) }));
+                    if best.is_some() && (SIGNAL_OR_PROSE_LEAD.contains(&w) || is_upper_in_stop || mci(w, &["tab", "tabs", "us", "uk", "au", "ca", "nz"])) { break; }
+                    best = Some(cur - 1); cur -= 1; words += 1;
+                }
                 else if w == "in" { if !(best.is_some() && toks.get(cur).is_some_and(|t| { let tw = t.slice(scan.text); tw.eq_ignore_ascii_case("re") || (tw.eq_ignore_ascii_case("the") && scan.is_word_any(cur + 1, &["matter", "estate", "marriage"])) || matches!(tw, "bankruptcy" | "liquidation" | "trust") })) { break; } cur -= 1; words += 1; }
                 else if w == "on" { if !(best.is_some() && scan.is_word_any(cur, &["behalf", "the"])) { break; } cur -= 1; words += 1; }
                 else if prev.has(F::HAS_UPPER) { best = Some(cur - 1); cur -= 1; words += 1; }

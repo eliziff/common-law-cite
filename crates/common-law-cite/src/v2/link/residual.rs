@@ -229,9 +229,10 @@ impl AuthEntry {
         let is_bare = matches!(form_bucket, 0 | 6 | 7); // Ibid | BareProv | BareLoc
         match self.authority {
             a if a.is_legislation() => {
+                let has_explicit_page_cue = raw_low.contains("p.") || raw_low.contains("pp.") || raw_low.contains("page");
                 for p in pins {
                     match p.kind {
-                        PinpointKind::Page if !self.has_format => return false,
+                        PinpointKind::Page if !self.has_format || (a == Authority::Statute && !has_explicit_page_cue) => return false,
                         PinpointKind::Paragraph if a == Authority::Statute && !self.is_eu && (!self.has_format || at_bracket) => return false,
                         PinpointKind::Article if is_bare && a == Authority::Statute && !self.is_french && !self.is_eu && !self.uses_article && !contains_ascii_ci(&self.title_raw, b"code") => return false,
                         PinpointKind::Regulation | PinpointKind::Rule => {
@@ -1693,6 +1694,21 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                 // If drift note (N+-1), require strong lexical match!
                 if supra_drift && !(exp_s || exact_n || acro || lex_rec >= 0.5) {
                     continue;
+                }
+                // Bare lexical case names: if immediate preceding context explicitly names a lower/higher court tier
+                // (`High Court judgment in Ramuhovhi`), reject candidates whose explicit court tag contradicts that tier!
+                if r.form_bucket == 8 && a.authority == Authority::Case {
+                    let pre_ctx = text.get(window_start(text, sb as usize, 48)..sb as usize).unwrap_or("");
+                    if let Some(last_sent) = pre_ctx.rsplit(['.', ';', '\n']).next() {
+                        let has_hc = contains_ascii_ci(last_sent, b"high court") && !contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"supreme court");
+                        let has_cc = contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"high court");
+                        let has_sca = contains_ascii_ci(last_sent, b"supreme court of appeal") && !contains_ascii_ci(last_sent, b"high court");
+                        let cand_cc = a.title_raw.contains("(CC)") || a.title_raw.contains("ZACC");
+                        let cand_sca = a.title_raw.contains("(SCA)") || a.title_raw.contains("ZASCA");
+                        if (has_hc && (cand_cc || cand_sca)) || (has_cc && cand_sca) || (has_sca && cand_cc) {
+                            continue;
+                        }
+                    }
                 }
             }
 

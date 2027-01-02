@@ -579,10 +579,10 @@ fn classify_one(text: &str, c: &ParsedCite, parens: &[ParsedParen], (options, jm
                     if options.jurisdiction_priority.first().map(String::as_str) == Some("hk") { m.jurisdiction = Some("hk"); }
                     resolve_series(reg, "Cap.", options, m);
                 }
-                LegCite::Subsidiary { series, number, year, .. } => {
+                LegCite::Subsidiary { series, number, year, authority } => {
                     let (s, num_s, terr) = crate::v2::project::norm_subsidiary(series.slice(text), number.slice(text));
-                    if matches_ascii_ci(s, &["S.I.", "S.I", "SI"]) && terr.is_none() && (num_s.split_once('/').is_some_and(|(l, y)| !is_year_str(l) && is_year_str(y)) || starts_ascii_ci(c.span.slice(text).trim(), &["s.i. no", "si no"])) { m.format = Some(Format::RegulationSeries); m.jurisdiction = Some("ie"); }
-                    else if !matches_ascii_ci(s, crate::v2::project::GENERIC_NON_GAZETTE) {
+                    if authority == Authority::Regulation && matches_ascii_ci(s, &["S.I.", "S.I", "SI"]) && terr.is_none() && (num_s.split_once('/').is_some_and(|(l, y)| !is_year_str(l) && is_year_str(y)) || starts_ascii_ci(c.span.slice(text).trim(), &["s.i. no", "si no"])) { m.format = Some(Format::RegulationSeries); m.jurisdiction = Some("ie"); }
+                    else if authority == Authority::Regulation && !matches_ascii_ci(s, crate::v2::project::GENERIC_NON_GAZETTE) {
                         m.format = Some(Format::RegulationSeries);
                         if let Some(t) = terr {
                             if let Some(sv) = format_terr_series(s, t, &mut StackBuf::<32>::new()) { set_fr_series_lang(s, m); resolve_series(reg, sv, options, m); }
@@ -597,7 +597,7 @@ fn classify_one(text: &str, c: &ParsedCite, parens: &[ParsedParen], (options, jm
                     }
                 }
                 LegCite::Numbered { authority, .. } => {
-                    m.format = Some(leg_vol_format(authority));
+                    if authority.is_legislation() { m.format = Some(leg_vol_format(authority)); }
                     m.jurisdiction = options.jurisdiction_priority.first().and_then(|p| LEG_NUM_JURS.iter().copied().find(|&j| j == p.as_str()));
                     if m.year_num.is_none() {
                         m.year_num = c.style.and_then(|st| st.slice(text).split(|ch: char| !ch.is_ascii_digit()).find(|w| is_year_str(w)).and_then(|w| w.parse().ok()));

@@ -1043,7 +1043,52 @@ fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '
             }
         }
         return match unique_note_target(ctx, pu, skip_prose, env.meta, env.rs) {
-            NoteTargetLookup::Target(t) => env.rs.target_res(t, "ibid_previous_note"),
+            NoteTargetLookup::Target(t) => {
+                // In `Tier::Safest`, bare `At <page>` (`note_at_ibid` — no `Ibid.`/`Id.`) must not blindly link
+                // across footnotes to a reporter case >40 pages earlier when an earlier nearby footnote has a strictly closer page fit.
+                if safest && c.diagnostic_reason == "note_at_ibid" {
+                    if let NoteTarget::Auth(h) = t {
+                        if env.meta[h as usize].authority == Authority::Case {
+                            let (pages, np) = collect_pin_pages(ctx.pins_of(ci));
+                            if np > 0 {
+                                let p = pages[0];
+                                let min_delta = |cand_h: u32| -> Option<u32> {
+                                    let mut best = None::<u32>;
+                                    ctx.for_each_member(cand_h, env.meta, |mi| {
+                                        if env.meta[mi as usize].format == Some(Format::Reporter) {
+                                            if let CiteKind::Case(CaseCite::Reporter { page, .. }) = ctx.cites[mi as usize].kind {
+                                                if let Some(fpg) = NormalizedPin::leading_u32(page.slice(ctx.text)) {
+                                                    if p >= fpg {
+                                                        let d = p - fpg;
+                                                        best = Some(best.map_or(d, |b| b.min(d)));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    });
+                                    best
+                                };
+                                if let Some(d_prev) = min_delta(h).filter(|&d| d > 40) {
+                                    let mut cur_pu = env.rs.prev_note_of[pu];
+                                    for _ in 0..3 {
+                                        let Some(epu) = cur_pu else { break };
+                                        for &eci in &env.rs.note_cites[epu as usize] {
+                                            let em = env.meta[eci as usize];
+                                            if em.dropped || em.form != Form::Full || em.authority != Authority::Case { continue; }
+                                            let eh = ctx.head(env.meta, eci);
+                                            if eh != h && min_delta(eh).is_some_and(|ed| ed < d_prev) {
+                                                return (None, None, "ibid_safest_skip");
+                                            }
+                                        }
+                                        cur_pu = env.rs.prev_note_of[epu as usize];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                env.rs.target_res(t, "ibid_previous_note")
+            }
             NoteTargetLookup::UncitedConflict => (None, None, "ibid_prev_note_uncited"),
             NoteTargetLookup::MultiOrUnresolved => (None, None, "ibid_after_unresolved"),
             NoteTargetLookup::Empty => (None, None, "ibid_ambiguous_note"),
@@ -1360,6 +1405,36 @@ fn has_leg_context_veto(ctx: &Ctx<'_>, c: &ParsedCite, clean: &str, pre_win: &st
 
 struct AliasQuery<'a> { name_raw: &'a str, clean: &'a str, is_leg: bool, is_gen: bool, leg_only: bool, q_yr: Option<i16>, pre_cap: Option<&'a str> }
 
+/// In `Tier::Safest`, a bare legislative acronym (`CPA`) is ambiguous if earlier text explicitly qualified
+/// that acronym with a foreign/competing jurisdiction (`Grenadian CPA`, `CPA Grenada`, `counterpart of the CPA`).
+fn is_safest_ambiguous_leg_acronym(ctx: &Ctx<'_>, at_byte: u32, clean: &str, hit: u32, meta: &[CiteMeta]) -> bool {
+    if ctx.opts.resolution_tier != Tier::Safest || !is_upper_ascii(clean, 2, 6) { return false; }
+    let ht = ctx.title(meta, hit as usize);
+    let hit_jur = meta[hit as usize].jurisdiction.or_else(|| explicit_title_jur(ht));
+    let prior = ctx.text.get(..at_byte as usize).unwrap_or("");
+    let mut pos = 0usize;
+    while let Some(rel) = prior[pos..].find(clean) {
+        let at = pos + rel;
+        let after_at = at + clean.len();
+        pos = after_at;
+        let left_ok = at == 0 || !prior.as_bytes()[at - 1].is_ascii_alphanumeric();
+        let right_ok = after_at >= prior.len() || !prior.as_bytes()[after_at].is_ascii_alphanumeric();
+        if !left_ok || !right_ok { continue; }
+        let pre_w = last_ascii_alpha(prior[window_start(prior, at, 32)..at].trim_end());
+        let post_w = first_alpha_word(prior[after_at..window_end(prior, after_at, 32)].trim_start());
+        let pre_ctx = prior[window_start(prior, at, 40)..at].trim_end();
+        if contains_ascii_ci(pre_ctx, b"counterpart of") { return true; }
+        for w in [pre_w, post_w] {
+            if w.len() >= 4 && w.as_bytes()[0].is_ascii_uppercase() {
+                if let Some(wj) = explicit_title_jur(w).or_else(|| crate::v2::identity::canonical_jur_id(w)) {
+                    if hit_jur != Some(wj) && !contains_ascii_ci(ht, w.as_bytes()) { return true; }
+                }
+            }
+        }
+    }
+    false
+}
+
 fn try_resolve_leg_alias(ctx: &Ctx<'_>, ci: usize, q: &AliasQuery<'_>, env: &mut Env<'_, '_, '_>) -> Option<Res> {
     let ((c, m), (my_order, my_nr)) = ((ctx.cites[ci], env.meta[ci]), env.vis(ci));
     let allow_2 = c.pins_len > 0 || c.diagnostic_reason == "hk_instrument_grammar";
@@ -1400,6 +1475,9 @@ fn try_resolve_leg_alias(ctx: &Ctx<'_>, ci: usize, q: &AliasQuery<'_>, env: &mut
                 let core_ht = strip_leg_title(ht);
                 if core_ht.len() < 5 || !contains_ascii_ci(q_slice, core_ht.as_bytes()) { return None; }
             }
+        }
+        if q.is_leg && !q.is_gen && is_safest_ambiguous_leg_acronym(ctx, c.span.start, q.clean, hit, meta) {
+            return None;
         }
         let gen_comp = q.is_gen && (other_statute_owns_pin_root_in_para(ctx, ci, c.span.start, meta[hit as usize].cluster_id, is_exp, rs)
             || (q.q_yr.is_none() && other_same_noun_in_para(ctx.text, q.clean, meta[hit as usize].cluster_id, c.span.start, is_exp, rs))
@@ -1472,6 +1550,7 @@ fn resolve_reference(ctx: &Ctx<'_>, ci: usize, env: &mut Env<'_, '_, '_>) -> Res
                         let core_ht = strip_leg_title(ht);
                         if core_ht.len() < 5 || !contains_ascii_ci(q_slice, core_ht.as_bytes()) { return false; }
                     }
+                    if is_safest_ambiguous_leg_acronym(ctx, c.span.start, clean, hit, meta) { return false; }
                     if let Some(ao) = strip_prefix_ascii_ci(post_win.trim_start(), "of ") {
                         let aot = without_article(ao.trim_start()).trim_start();
                         let pl = first_alpha_word(aot);
