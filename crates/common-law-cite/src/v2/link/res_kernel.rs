@@ -113,11 +113,6 @@ fn silu_half_scalar(u: f32) -> f32 {
 }
 
 #[inline(always)]
-fn fast_ln1p(v: f32) -> f32 {
-    if v > 0.0 { v.ln_1p() } else { 0.0 }
-}
-
-#[inline(always)]
 fn pack_pair(bucket: u32, auth_id: u32) -> u64 {
     (u64::from(bucket) << 32) | u64::from(auth_id)
 }
@@ -1704,44 +1699,38 @@ mod avx2 {
 // Dispatch Wrappers & k=1 Fused SetAttentionBlock
 // ---------------------------------------------------------------------------
 
+macro_rules! dispatch_avx {
+    ($avx:expr, $simd:expr, $scalar:expr) => {{
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+        if $avx { return unsafe { $simd }; }
+        let _ = $avx;
+        $scalar
+    }};
+}
+
 #[inline]
 fn run_linear_out48_bias(avx: bool, x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::linear_out48_bias_avx2(x, rows, w, y) }; return; }
-    let _ = avx;
-    linear_scalar(x, rows, w, y, false, false);
+    dispatch_avx!(avx, avx2::linear_out48_bias_avx2(x, rows, w, y), linear_scalar(x, rows, w, y, false, false));
 }
 
 #[inline]
 fn run_linear_k48_nobias<const OUT_DIM: usize, const ACC: bool>(avx: bool, x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::linear_k48_nobias_avx2::<OUT_DIM, ACC>(x, rows, w, y) }; return; }
-    let _ = avx;
-    linear_scalar(x, rows, w, y, ACC, false);
+    dispatch_avx!(avx, avx2::linear_k48_nobias_avx2::<OUT_DIM, ACC>(x, rows, w, y), linear_scalar(x, rows, w, y, ACC, false));
 }
 
 #[inline]
 fn run_layernorm(avx: bool, x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::layernorm_avx2(x, rows, ln, y, apply_silu) }; return; }
-    let _ = avx;
-    layernorm_scalar(x, rows, ln, y, apply_silu, None);
+    dispatch_avx!(avx, avx2::layernorm_avx2(x, rows, ln, y, apply_silu), layernorm_scalar(x, rows, ln, y, apply_silu, None));
 }
 
 #[inline]
 fn run_f32_head(avx: bool, x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumulate: bool) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::f32_head_avx2(x, rows, head, y, accumulate) }; return; }
-    let _ = avx;
-    f32_head_scalar(x, rows, head, y, accumulate);
+    dispatch_avx!(avx, avx2::f32_head_avx2(x, rows, head, y, accumulate), f32_head_scalar(x, rows, head, y, accumulate));
 }
 
 #[inline]
 fn run_set_attention(avx: bool, qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::set_attention_avx2(qkv, slot_ranges, shift, out) }; return; }
-    let _ = avx;
-    set_attention_scalar(qkv, slot_ranges, shift, out);
+    dispatch_avx!(avx, avx2::set_attention_avx2(qkv, slot_ranges, shift, out), set_attention_scalar(qkv, slot_ranges, shift, out));
 }
 
 #[inline]
@@ -1756,129 +1745,105 @@ fn run_c_enc_sparse(
     xc_sel_pad: &mut [f32],
     auth_ids: &mut [u32],
 ) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx {
-        unsafe {
-            avx2::c_enc_sparse_avx2(
-                doc, order, slot_ranges, hm_base, &weights.c_enc_xc, &weights.c_enc_ln0,
-                &weights.xc_sel_cols, h1, xc_sel_pad, auth_ids,
-            );
+    dispatch_avx!(
+        avx,
+        avx2::c_enc_sparse_avx2(
+            doc, order, slot_ranges, hm_base, &weights.c_enc_xc, &weights.c_enc_ln0,
+            &weights.xc_sel_cols, h1, xc_sel_pad, auth_ids,
+        ),
+        {
+            let cols = &weights.xc_sel_cols;
+            for (i, &oi) in order.iter().enumerate() {
+                let s = &doc.slots[oi as usize];
+                let (cs, _) = slot_ranges[i];
+                let base = &hm_base[i * D_MODEL..(i + 1) * D_MODEL];
+                for (j, cand) in s.cands.iter().enumerate() {
+                    let c = cs + j;
+                    sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, &mut h1[c * D_MODEL..(c + 1) * D_MODEL]);
+                    let xs = &mut xc_sel_pad[c * 16..(c + 1) * 16];
+                    for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
+                    xs[13] = 0.0; xs[14] = 0.0; xs[15] = 0.0;
+                    auth_ids[c] = cand.auth_id;
+                }
+            }
         }
-        return;
-    }
-    let _ = avx;
-    let cols = &weights.xc_sel_cols;
-    for (i, &oi) in order.iter().enumerate() {
-        let s = &doc.slots[oi as usize];
-        let (cs, _) = slot_ranges[i];
-        let base = &hm_base[i * D_MODEL..(i + 1) * D_MODEL];
-        for (j, cand) in s.cands.iter().enumerate() {
-            let c = cs + j;
-            sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, &mut h1[c * D_MODEL..(c + 1) * D_MODEL]);
-            let xs = &mut xc_sel_pad[c * 16..(c + 1) * 16];
-            for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
-            xs[13] = 0.0; xs[14] = 0.0; xs[15] = 0.0;
-            auth_ids[c] = cand.auth_id;
-        }
-    }
+    );
 }
 
 #[inline]
 fn run_g_proj_fused(avx: bool, g_in: &[f32], h1: &[f32], rows: usize, w: &PackedLinear, ln: &LayerNorm, out: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::g_proj_fused_avx2(g_in, h1, rows, w, ln, out) }; return; }
-    let _ = avx;
-    let mut ln_s = vec![0.0f32; rows * D_MODEL];
-    linear_scalar(g_in, rows, w, &mut ln_s, false, false);
-    layernorm_scalar(&ln_s, rows, ln, out, true, Some(h1));
+    dispatch_avx!(avx, avx2::g_proj_fused_avx2(g_in, h1, rows, w, ln, out), {
+        let mut ln_s = vec![0.0f32; rows * D_MODEL];
+        linear_scalar(g_in, rows, w, &mut ln_s, false, false);
+        layernorm_scalar(&ln_s, rows, ln, out, true, Some(h1));
+    });
 }
 
 #[inline]
 fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> f32 {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { return unsafe { avx2::softmax_inplace_avx2(buf, buf.len(), mx) }; }
-    let _ = avx;
-    softmax_inplace_scalar(buf, mx)
+    dispatch_avx!(avx, avx2::softmax_inplace_avx2(buf, buf.len(), mx), softmax_inplace_scalar(buf, mx))
 }
 
 #[inline]
 fn run_weighted_pool48_xc16(
-    avx: bool,
-    h_cur: &[f32],
-    xc_sel_pad: &[f32],
-    p_rank: &[f32],
-    g_in: Option<&[f32]>,
-    cs: usize,
-    ce: usize,
-    hw: &mut [f32],
-    w_xc: &mut [f32; 16],
-    w_gc: &mut [f32; 2],
+    avx: bool, h_cur: &[f32], xc_sel_pad: &[f32], p_rank: &[f32], g_in: Option<&[f32]>,
+    cs: usize, ce: usize, hw: &mut [f32], w_xc: &mut [f32; 16], w_gc: &mut [f32; 2],
 ) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx {
-        unsafe {
-            match g_in {
-                Some(gp) => avx2::weighted_pool48_xc16_avx2::<true>(h_cur, xc_sel_pad, p_rank, gp.as_ptr(), cs, ce, hw, w_xc, w_gc),
-                None => avx2::weighted_pool48_xc16_avx2::<false>(h_cur, xc_sel_pad, p_rank, core::ptr::null(), cs, ce, hw, w_xc, w_gc),
-            }
-        }
-        return;
-    }
-    let _ = avx;
-    weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, w_xc, w_gc);
+    dispatch_avx!(
+        avx,
+        match g_in {
+            Some(gp) => avx2::weighted_pool48_xc16_avx2::<true>(h_cur, xc_sel_pad, p_rank, gp.as_ptr(), cs, ce, hw, w_xc, w_gc),
+            None => avx2::weighted_pool48_xc16_avx2::<false>(h_cur, xc_sel_pad, p_rank, core::ptr::null(), cs, ce, hw, w_xc, w_gc),
+        },
+        weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, w_xc, w_gc)
+    );
 }
 
 #[inline]
 fn run_ln1p_g_in_inplace(avx: bool, slice: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::ln1p_g_in_inplace_avx2(slice) }; return; }
-    let _ = avx;
-    for (idx, v) in slice.iter_mut().enumerate() {
-        let lv = fast_ln1p(*v);
-        *v = if idx % 10 == 8 { lv * 0.25 } else { lv };
-    }
+    dispatch_avx!(avx, avx2::ln1p_g_in_inplace_avx2(slice), {
+        for (idx, v) in slice.iter_mut().enumerate() {
+            let lv = if *v > 0.0 { v.ln_1p() } else { 0.0 };
+            *v = if idx % 10 == 8 { lv * 0.25 } else { lv };
+        }
+    });
 }
 
 #[inline]
 fn run_gate_mlp_fused(avx: bool, gate_in: &[f32], rows: usize, w: &PackedLinear, ln: &LayerNorm, head: &F32Head, z_out: &mut [f32]) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::gate_mlp_fused_avx2(gate_in, rows, w, ln, head, z_out) }; return; }
-    let _ = avx;
-    let mut tmp = vec![0.0f32; rows * GATE_HIDDEN];
-    let mut h_buf = vec![0.0f32; rows * GATE_HIDDEN];
-    linear_scalar(gate_in, rows, w, &mut tmp, false, false);
-    layernorm_scalar(&tmp, rows, ln, &mut h_buf, true, None);
-    f32_head_scalar(&h_buf, rows, head, z_out, false);
+    dispatch_avx!(avx, avx2::gate_mlp_fused_avx2(gate_in, rows, w, ln, head, z_out), {
+        let mut tmp = vec![0.0f32; rows * GATE_HIDDEN];
+        let mut h_buf = vec![0.0f32; rows * GATE_HIDDEN];
+        linear_scalar(gate_in, rows, w, &mut tmp, false, false);
+        layernorm_scalar(&tmp, rows, ln, &mut h_buf, true, None);
+        f32_head_scalar(&h_buf, rows, head, z_out, false);
+    });
 }
 
 #[inline]
 fn run_ffn_fused(
-    avx: bool,
-    h: &mut [f32],
-    rows: usize,
-    blk: &SetAttnWeights,
+    avx: bool, h: &mut [f32], rows: usize, blk: &SetAttnWeights,
     rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
 ) {
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::ffn_fused_avx2(h, rows, blk, rank_head) }; return; }
-    let _ = avx;
-    let mut x_buf = [0.0f32; FFN_CHUNK * D_MODEL];
-    let mut m_buf = [0.0f32; FFN_CHUNK * 2 * D_MODEL];
-    let mut base = 0usize;
-    let mut rh = rank_head;
-    while base < rows {
-        let rem = (rows - base).min(FFN_CHUNK);
-        let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
-        layernorm_scalar(hs, rem, &blk.ln2, &mut x_buf[..rem * D_MODEL], false, None);
-        linear_scalar(&x_buf[..rem * D_MODEL], rem, &blk.ff1, &mut m_buf[..rem * 2 * D_MODEL], false, true);
-        linear_scalar(&m_buf[..rem * 2 * D_MODEL], rem, &blk.ff2, hs, true, false);
-        if let Some((head, s1_opt, ref mut dst_all)) = rh {
-            let dst = &mut dst_all[base..base + rem];
-            let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base..base + rem]); true } else { false };
-            f32_head_scalar(hs, rem, head, dst, accumulate);
+    dispatch_avx!(avx, avx2::ffn_fused_avx2(h, rows, blk, rank_head), {
+        let mut x_buf = [0.0f32; FFN_CHUNK * D_MODEL];
+        let mut m_buf = [0.0f32; FFN_CHUNK * 2 * D_MODEL];
+        let mut base = 0usize;
+        let mut rh = rank_head;
+        while base < rows {
+            let rem = (rows - base).min(FFN_CHUNK);
+            let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
+            layernorm_scalar(hs, rem, &blk.ln2, &mut x_buf[..rem * D_MODEL], false, None);
+            linear_scalar(&x_buf[..rem * D_MODEL], rem, &blk.ff1, &mut m_buf[..rem * 2 * D_MODEL], false, true);
+            linear_scalar(&m_buf[..rem * 2 * D_MODEL], rem, &blk.ff2, hs, true, false);
+            if let Some((head, s1_opt, ref mut dst_all)) = rh {
+                let dst = &mut dst_all[base..base + rem];
+                let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base..base + rem]); true } else { false };
+                f32_head_scalar(hs, rem, head, dst, accumulate);
+            }
+            base += rem;
         }
-        base += rem;
-    }
+    });
 }
 
 /// `SetAttentionBlock` exploiting exact `k == 1` contiguous partitioning (`W_ov = W_proj @ W_v`),
