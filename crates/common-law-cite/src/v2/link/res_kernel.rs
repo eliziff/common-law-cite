@@ -1489,7 +1489,7 @@ mod avx2 {
             if k == 2 {
                 let (r0, r1) = (qkv_ptr.add(cs * 144), qkv_ptr.add((cs + 1) * 144));
                 let (o0, o1) = (out_ptr.add(cs * D_MODEL), out_ptr.add((cs + 1) * D_MODEL));
-                let mut diffs = [0.0f32; 8];
+                let mut dh = [_mm_setzero_ps(); N_HEADS];
                 for h in 0..N_HEADS {
                     let (q_off, k_off) = (h * D_HEAD, D_MODEL + h * D_HEAD);
                     let (q0_8, q0_4) = (_mm256_loadu_ps(r0.add(q_off)), _mm_loadu_ps(r0.add(q_off + 8)));
@@ -1498,19 +1498,22 @@ mod avx2 {
                         partial12(q0_8, q0_4, r0.add(k_off)), partial12(q0_8, q0_4, r1.add(k_off)),
                         partial12(q1_8, q1_4, r0.add(k_off)), partial12(q1_8, q1_4, r1.add(k_off)),
                     );
-                    let mut arr = [0.0f32; 4];
-                    _mm_storeu_ps(arr.as_mut_ptr(), d);
-                    diffs[h * 2] = arr[1] - arr[0];
-                    diffs[h * 2 + 1] = arr[3] - arr[2];
+                    dh[h] = _mm_hsub_ps(d, d);
                 }
-                let p0v = rcp_nr_avx2(_mm256_add_ps(_mm256_set1_ps(1.0), exp2_ps_avx2(_mm256_loadu_ps(diffs.as_ptr()))));
-                let mut p0s = [0.0f32; 8];
-                _mm256_storeu_ps(p0s.as_mut_ptr(), p0v);
+                let diffs = _mm256_insertf128_ps(
+                    _mm256_castps128_ps256(_mm_movelh_ps(dh[0], dh[1])),
+                    _mm_movelh_ps(dh[2], dh[3]),
+                    1,
+                );
+                let w1v = rcp_nr_avx2(_mm256_add_ps(_mm256_set1_ps(1.0), exp2_ps_avx2(diffs)));
+                let mut w1s = AlignedUninit::<8>::uninit();
+                let wp = w1s.as_mut_ptr();
+                _mm256_store_ps(wp, w1v);
                 for h in 0..N_HEADS {
                     let (q_off, v_off) = (h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
                     let (v0_8, v0_4) = (_mm256_loadu_ps(r0.add(v_off)), _mm_loadu_ps(r0.add(v_off + 8)));
                     let (v1_8, v1_4) = (_mm256_loadu_ps(r1.add(v_off)), _mm_loadu_ps(r1.add(v_off + 8)));
-                    let (w01, w11) = (_mm256_set1_ps(1.0 - p0s[h * 2]), _mm256_set1_ps(1.0 - p0s[h * 2 + 1]));
+                    let (w01, w11) = (_mm256_broadcast_ss(&*wp.add(h * 2)), _mm256_broadcast_ss(&*wp.add(h * 2 + 1)));
                     let (dv8, dv4) = (_mm256_sub_ps(v1_8, v0_8), _mm_sub_ps(v1_4, v0_4));
                     _mm256_storeu_ps(o0.add(q_off), _mm256_fmadd_ps(w01, dv8, v0_8));
                     _mm_storeu_ps(o0.add(q_off + 8), _mm_fmadd_ps(_mm256_castps256_ps128(w01), dv4, v0_4));
