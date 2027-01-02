@@ -436,10 +436,7 @@ pub struct ResKernelScratch {
     p_joint: Vec<f32>,
     p_g: Vec<f32>,
     z_g: Vec<f32>,
-    h_win: Vec<f32>,
-    summ: Vec<f32>,
     gate_in: Vec<f32>,
-    gate_h: Vec<f32>,
     g_term_loo: Vec<f32>,
     g_para_loo: Vec<f32>,
     g_idx: Vec<[u32; 8]>,
@@ -707,22 +704,35 @@ mod avx2 {
         _mm256_blendv_ps(log_big, log_small, small)
     }
 
+    /// Vectorized `ln1p` across `m * 10` graph features with column-8 `*= 0.25` fused in registers.
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn ln1p_slice_inplace_avx2(buf: &mut [f32]) {
+    pub(super) unsafe fn ln1p_g_in_inplace_avx2(buf: &mut [f32]) {
         let n = buf.len();
+        debug_assert!(n % 10 == 0);
         let p = buf.as_mut_ptr();
+        let s1 = _mm256_setr_ps(0.25, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+        let s2 = _mm256_setr_ps(1.0, 1.0, 0.25, 1.0, 1.0, 1.0, 1.0, 1.0);
+        let s3 = _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 0.25, 1.0, 1.0, 1.0);
+        let s4 = _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.25, 1.0);
         let mut i = 0usize;
-        while i + 8 <= n {
+        while i + 40 <= n {
             _mm256_storeu_ps(p.add(i), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i))));
-            i += 8;
+            _mm256_storeu_ps(p.add(i + 8), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 8))), s1));
+            _mm256_storeu_ps(p.add(i + 16), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 16))), s2));
+            _mm256_storeu_ps(p.add(i + 24), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 24))), s3));
+            _mm256_storeu_ps(p.add(i + 32), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 32))), s4));
+            i += 40;
         }
-        if i < n {
-            let mut tmp = [0.0f32; 8];
-            let rem = n - i;
+        while i < n {
+            let mut tmp = [0.0f32; 16];
+            let rem = (n - i).min(10);
             for j in 0..rem { tmp[j] = *p.add(i + j); }
-            let v = ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr()));
-            _mm256_storeu_ps(tmp.as_mut_ptr(), v);
+            let v0 = ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr()));
+            let v1 = _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr().add(8))), s1);
+            _mm256_storeu_ps(tmp.as_mut_ptr(), v0);
+            _mm256_storeu_ps(tmp.as_mut_ptr().add(8), v1);
             for j in 0..rem { *p.add(i + j) = tmp[j]; }
+            i += rem;
         }
     }
 
@@ -1054,6 +1064,28 @@ mod avx2 {
         }
     }
 
+    macro_rules! gemm_chunk_panels {
+        ($x_ptr:expr, $y_ptr:expr, $rem:expr, $full6:expr, $kd:expr, $od:expr, $np:expr, $w_base:expr, $bp:expr, $acc:expr) => {{
+            for p in 0usize..$np {
+                let o = p * 16;
+                let panel = $w_base.add(p * $kd * 16);
+                let (b0, b1) = (_mm256_loadu_ps($bp.add(o)), _mm256_loadu_ps($bp.add(o + 8)));
+                let mut r = 0usize;
+                while r < $full6 {
+                    gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, o, panel, b0, b1, true, $acc, [0,1,2,3,4,5]);
+                    r += 6;
+                }
+                while r + 2 <= $rem {
+                    gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, o, panel, b0, b1, true, $acc, [0,1]);
+                    r += 2;
+                }
+                if r < $rem {
+                    gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, o, panel, b0, b1, true, $acc, [0]);
+                }
+            }
+        }};
+    }
+
     /// Chunked (`FFN_CHUNK=36`) fused `g_proj_0 (10 -> 48) + LN(48) + SiLU + h1` straight into `h_cur`!
     /// Loads `ln_w`/`ln_b` only inside the LN loop so `gemm_tile16!` has zero live register pressure.
     #[target_feature(enable = "avx2,fma")]
@@ -1077,23 +1109,7 @@ mod avx2 {
             let x_ptr = xp_all.add(base_t * 10);
             let y_ptr = y_buf.as_mut_ptr();
             let full6 = (rem / 6) * 6;
-            for p in 0..3usize {
-                let o = p * 16;
-                let panel = w_base.add(p * 10 * 16);
-                let (b0, b1) = (_mm256_loadu_ps(bp.add(o)), _mm256_loadu_ps(bp.add(o + 8)));
-                let mut r = 0usize;
-                while r < full6 {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0,1,2,3,4,5]);
-                    r += 6;
-                }
-                while r + 2 <= rem {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0,1]);
-                    r += 2;
-                }
-                if r < rem {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0]);
-                }
-            }
+            gemm_chunk_panels!(x_ptr, y_ptr, rem, full6, 10usize, D_MODEL, 3, w_base, bp, false);
             let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
             let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
             for r in 0..rem {
@@ -1148,41 +1164,9 @@ mod avx2 {
                 }
             }
             let full6 = (rem / 6) * 6;
-            for p in 0..6usize {
-                let o = p * 16;
-                let panel = ff1_w.add(p * D_MODEL * 16);
-                let (b0, b1) = (_mm256_loadu_ps(ff1_b.add(o)), _mm256_loadu_ps(ff1_b.add(o + 8)));
-                let mut r = 0usize;
-                while r < full6 {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0,1,2,3,4,5]);
-                    r += 6;
-                }
-                while r + 2 <= rem {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0,1]);
-                    r += 2;
-                }
-                if r < rem {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0]);
-                }
-            }
+            gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, MID, 6, ff1_w, ff1_b, false);
             silu_inplace_8x_avx2(m_ptr, rem * MID);
-            for p in 0..3usize {
-                let o = p * 16;
-                let panel = ff2_w.add(p * MID * 16);
-                let (b0, b1) = (_mm256_loadu_ps(ff2_b.add(o)), _mm256_loadu_ps(ff2_b.add(o + 8)));
-                let mut r = 0usize;
-                while r < full6 {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0,1,2,3,4,5]);
-                    r += 6;
-                }
-                while r + 2 <= rem {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0,1]);
-                    r += 2;
-                }
-                if r < rem {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0]);
-                }
-            }
+            gemm_chunk_panels!(m_ptr, h_ptr, rem, full6, MID, D_MODEL, 3, ff2_w, ff2_b, true);
             if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
                 let dst = &mut dst_all[base_t..base_t + rem];
                 let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base_t..base_t + rem]); true } else { false };
@@ -1250,26 +1234,67 @@ mod avx2 {
         }
     }
 
+    /// Chunked (`FFN_CHUNK=36`) fused `gate_mlp_0 (128->40) -> LN(40) -> SiLU -> gate_mlp_out (40->1)`.
+    /// Keeps intermediate `[36, 40]` tile in L1D (5.6 KiB) and eliminates `scratch.gate_h`.
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn layernorm40_inplace_silu_avx2(x: &mut [f32], rows: usize, ln: &LayerNorm) {
+    pub(super) unsafe fn gate_mlp_fused_avx2(
+        gate_in: &[f32],
+        rows: usize,
+        w: &PackedLinear,
+        ln: &LayerNorm,
+        head: &F32Head,
+        z_out: &mut [f32],
+    ) {
+        const IN_D: usize = 128;
+        const H_D: usize = 40;
         const INV40: f32 = 1.0 / 40.0;
-        let (xp, wp, bp) = (x.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
-        let (w0, w1, w2, w3, w4) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)));
-        let (b0, b1, b2, b3, b4) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)));
-        for t in 0..rows {
-            let xr = xp.add(t * 40);
-            let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)), _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)));
-            let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * INV40);
-            let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
-            let mut vv = _mm256_mul_ps(d0, d0);
-            vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
-            vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
-            let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
-            _mm256_storeu_ps(xr, silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), w0, b0)));
-            _mm256_storeu_ps(xr.add(8), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), w1, b1)));
-            _mm256_storeu_ps(xr.add(16), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), w2, b2)));
-            _mm256_storeu_ps(xr.add(24), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), w3, b3)));
-            _mm256_storeu_ps(xr.add(32), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), w4, b4)));
+        let mut y_buf = AlignedUninit::<{ FFN_CHUNK * H_D }>::uninit();
+        let (xp_all, zp_all) = (gate_in.as_ptr(), z_out.as_mut_ptr());
+        let w_base = w.w_packed.as_ptr();
+        let bp = w.bias.as_deref().unwrap().as_ptr();
+        let (wp, lbp, hp) = (ln.weight.as_ptr(), ln.bias.as_ptr(), head.weight.as_ptr());
+
+        let mut base_t = 0usize;
+        while base_t < rows {
+            let rem = (rows - base_t).min(FFN_CHUNK);
+            let x_ptr = xp_all.add(base_t * IN_D);
+            let y_ptr = y_buf.as_mut_ptr();
+            let full6 = (rem / 6) * 6;
+            gemm_chunk_panels!(x_ptr, y_ptr, rem, full6, IN_D, H_D, 2, w_base, bp, false);
+            {
+                let o = 32usize;
+                let panel = w_base.add(2 * IN_D * 16);
+                let b0 = _mm256_loadu_ps(bp.add(o));
+                let mut r = 0usize;
+                while r < full6 {
+                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, true, false, 6);
+                    r += 6;
+                }
+                while r < rem {
+                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, true, false, 1);
+                    r += 1;
+                }
+            }
+            let (w0, w1, w2, w3, w4) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)));
+            let (b0, b1, b2, b3, b4) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)));
+            let (hw0, hw1, hw2, hw3, hw4) = (_mm256_loadu_ps(hp), _mm256_loadu_ps(hp.add(8)), _mm256_loadu_ps(hp.add(16)), _mm256_loadu_ps(hp.add(24)), _mm256_loadu_ps(hp.add(32)));
+            for r in 0..rem {
+                let yr = y_ptr.add(r * H_D);
+                let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(yr), _mm256_loadu_ps(yr.add(8)), _mm256_loadu_ps(yr.add(16)), _mm256_loadu_ps(yr.add(24)), _mm256_loadu_ps(yr.add(32)));
+                let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * INV40);
+                let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
+                let mut vv = _mm256_mul_ps(d0, d0);
+                vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
+                vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
+                let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
+                let mut acc = _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), w0, b0)), hw0);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), w1, b1)), hw1, acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), w2, b2)), hw2, acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), w3, b3)), hw3, acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), w4, b4)), hw4, acc);
+                *zp_all.add(base_t + r) = hsum_ps_avx2(acc) + head.bias;
+            }
+            base_t += rem;
         }
     }
 
@@ -1762,12 +1787,42 @@ fn run_g_proj_fused(avx: bool, g_in: &[f32], h1: &[f32], rows: usize, w: &Packed
 }
 
 #[inline]
-fn run_layernorm40_inplace_silu(avx: bool, x: &mut [f32], rows: usize, ln: &LayerNorm) {
+fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> f32 {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::layernorm40_inplace_silu_avx2(x, rows, ln) }; return; }
+    if avx { return unsafe { avx2::softmax_inplace_avx2(buf, buf.len(), mx) }; }
     let _ = avx;
-    let tmp = x.to_vec();
-    layernorm_scalar(&tmp, rows, ln, x, true, None);
+    softmax_inplace_scalar(buf, mx)
+}
+
+#[inline]
+fn run_weighted_pool48_xc16(avx: bool, h_cur: &[f32], xc_sel_pad: &[f32], p_rank: &[f32], cs: usize, ce: usize, hw: &mut [f32], w_xc: &mut [f32; 16]) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx { unsafe { avx2::weighted_pool48_xc16_avx2(h_cur, xc_sel_pad, p_rank, cs, ce, hw, w_xc) }; return; }
+    let _ = avx;
+    weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, cs, ce, hw, w_xc);
+}
+
+#[inline]
+fn run_ln1p_g_in_inplace(avx: bool, slice: &mut [f32]) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx { unsafe { avx2::ln1p_g_in_inplace_avx2(slice) }; return; }
+    let _ = avx;
+    for (idx, v) in slice.iter_mut().enumerate() {
+        let lv = fast_ln1p(*v);
+        *v = if idx % 10 == 8 { lv * 0.25 } else { lv };
+    }
+}
+
+#[inline]
+fn run_gate_mlp_fused(avx: bool, gate_in: &[f32], rows: usize, w: &PackedLinear, ln: &LayerNorm, head: &F32Head, z_out: &mut [f32]) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx { unsafe { avx2::gate_mlp_fused_avx2(gate_in, rows, w, ln, head, z_out) }; return; }
+    let _ = avx;
+    let mut tmp = vec![0.0f32; rows * GATE_HIDDEN];
+    let mut h_buf = vec![0.0f32; rows * GATE_HIDDEN];
+    linear_scalar(gate_in, rows, w, &mut tmp, false, false);
+    layernorm_scalar(&tmp, rows, ln, &mut h_buf, true, None);
+    f32_head_scalar(&h_buf, rows, head, z_out, false);
 }
 
 #[inline]
@@ -1907,6 +1962,8 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     let n = scratch.order.len();
     scratch.para_dense.clear(); scratch.para_dense.resize(n, 0);
     scratch.term_dense.clear(); scratch.term_dense.resize(n, 0);
+    scratch.para_cnt.clear();
+    scratch.term_cnt.clear(); scratch.term_cnt.push(0);
     scratch.g_idx.clear(); scratch.g_idx.resize(m, [0u32; 8]);
 
     let (mut n_pd, mut n_td) = (0u32, 1u32);
@@ -1918,16 +1975,19 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         if tid > 0 {
             scratch.term_cnt_vec[tid] += 1;
             let mut td = scratch.term_id_map[tid];
-            if td == 0 { td = n_td; n_td += 1; scratch.term_id_map[tid] = td; }
+            if td == 0 { td = n_td; n_td += 1; scratch.term_id_map[tid] = td; scratch.term_cnt.push(0); }
             scratch.term_dense[i] = td;
+            scratch.term_cnt[td as usize] += 1;
         }
         let mut pd = scratch.para_id_map[pid];
-        if pd == u32::MAX { pd = n_pd; n_pd += 1; scratch.para_id_map[pid] = pd; }
+        if pd == u32::MAX { pd = n_pd; n_pd += 1; scratch.para_id_map[pid] = pd; scratch.para_cnt.push(0); }
         scratch.para_dense[i] = pd;
+        scratch.para_cnt[pd as usize] += 1;
         if slot.note_id >= 0 { *scratch.note_cnt_map.entry(slot.note_id as u32).or_insert(0) += 1; }
         if slot.quote_id >= 0 { *scratch.quote_cnt_map.entry(slot.quote_id as u32).or_insert(0) += 1; }
         if slot.pin_run_id > 0 { *scratch.run_cnt_map.entry(slot.pin_run_id).or_insert(0) += 1; }
     }
+    if scratch.para_cnt.is_empty() { scratch.para_cnt.push(0); }
 
     let (mut n_sent, mut n_para, mut n_note, mut n_quote, mut n_term, mut n_run) = (1u32, 1u32, 1u32, 1u32, 1u32, 1u32);
     #[inline(always)]
@@ -2044,31 +2104,16 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
             out[9] = para_other;
         }
     }
-    let slice = &mut scratch.g_in[..m * 10];
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx {
-        unsafe { avx2::ln1p_slice_inplace_avx2(slice) };
-    } else {
-        for v in slice.iter_mut() { *v = fast_ln1p(*v); }
-    }
-    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-    { let _ = avx; for v in slice.iter_mut() { *v = fast_ln1p(*v); } }
-    for c in 0..m { slice[c * 10 + 8] *= 0.25; }
+    run_ln1p_g_in_inplace(avx, &mut scratch.g_in[..m * 10]);
 }
 
 fn compute_1d_loo_means(n: usize, scratch: &mut ResKernelScratch) {
-    scratch.para_slot_tot.clear(); scratch.para_slot_tot.resize(scratch.n_paras_dense, 0.0);
-    scratch.para_cnt.clear(); scratch.para_cnt.resize(scratch.n_paras_dense, 0);
+    // `para_slot_tot` is already summed in `build_graph_cand_feats` (same `p_g`),
+    // and `para_cnt` / `term_cnt` are precomputed once in `precompute_graph_indices`.
     scratch.term_slot_tot.clear(); scratch.term_slot_tot.resize(scratch.n_terms_dense, 0.0);
-    scratch.term_cnt.clear(); scratch.term_cnt.resize(scratch.n_terms_dense, 0);
-
     for i in 0..n {
-        let pg = scratch.p_g[i];
-        let pd = scratch.para_dense[i] as usize;
-        scratch.para_slot_tot[pd] += pg;
-        scratch.para_cnt[pd] += 1;
         let td = scratch.term_dense[i] as usize;
-        if td > 0 { scratch.term_slot_tot[td] += pg; scratch.term_cnt[td] += 1; }
+        if td > 0 { scratch.term_slot_tot[td] += scratch.p_g[i]; }
     }
     for i in 0..n {
         let pg = scratch.p_g[i];
@@ -2081,6 +2126,20 @@ fn compute_1d_loo_means(n: usize, scratch: &mut ResKernelScratch) {
     }
 }
 
+#[inline]
+fn k_log_lut() -> &'static ([f32; 17], [f32; 17]) {
+    static LUT: std::sync::OnceLock<([f32; 17], [f32; 17])> = std::sync::OnceLock::new();
+    LUT.get_or_init(|| {
+        let (mut l1p, mut iln) = ([0.0f32; 17], [0.0f32; 17]);
+        for k in 1..=16usize {
+            let kf = k as f32;
+            l1p[k] = kf.ln_1p() / 3.0;
+            iln[k] = (kf + 1.0).ln().recip();
+        }
+        (l1p, iln)
+    })
+}
+
 fn pool_rank_and_summary(
     avx: bool,
     n: usize,
@@ -2090,17 +2149,22 @@ fn pool_rank_and_summary(
     h_cur: &[f32],
     g_in: Option<&[f32]>,
     p_rank: &mut [f32],
-    h_win: &mut [f32],
-    summ: &mut [f32],
+    gate_in: &mut [f32],
 ) {
+    let (k_l1p, k_iln) = k_log_lut();
     for i in 0..n {
         let (cs, ce) = slot_ranges[i];
         let k = ce - cs;
-        let sr_out = &mut summ[i * 20..(i + 1) * 20];
+        let gi = &mut gate_in[i * 128..(i + 1) * 128];
+        let (hw, sr_out) = {
+            let (_, rest) = gi.split_at_mut(48);
+            let (h_s, s_rest) = rest.split_at_mut(48);
+            (h_s, &mut s_rest[..20])
+        };
         if k == 1 {
             p_rank[cs] = 1.0;
-            h_win[i * D_MODEL..(i + 1) * D_MODEL].copy_from_slice(&h_cur[cs * D_MODEL..(cs + 1) * D_MODEL]);
-            sr_out[0] = core::f32::consts::LN_2 / 3.0;
+            hw.copy_from_slice(&h_cur[cs * D_MODEL..(cs + 1) * D_MODEL]);
+            sr_out[0] = k_l1p[1];
             sr_out[1] = 1.0; sr_out[2] = 1.0; sr_out[3] = 1.0; sr_out[4] = 0.0;
             sr_out[5..18].copy_from_slice(&xc_sel_pad[cs * 16..cs * 16 + 13]);
             if let Some(gp) = g_in {
@@ -2127,15 +2191,7 @@ fn pool_rank_and_summary(
         } else {
             let mut mx = f32::NEG_INFINITY;
             for c in cs..ce { let v = sr[c]; p_rank[c] = v; if v > mx { mx = v; } }
-            let denom: f32 = {
-                #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-                {
-                    if avx { unsafe { avx2::softmax_inplace_avx2(&mut p_rank[cs..ce], k, mx) } }
-                    else { softmax_inplace_scalar(&mut p_rank[cs..ce], mx) }
-                }
-                #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-                { let _ = avx; softmax_inplace_scalar(&mut p_rank[cs..ce], mx) }
-            };
+            let denom = run_softmax_inplace(avx, &mut p_rank[cs..ce], mx);
             let (mut top1, mut top2, mut exp_shifted) = (0.0f32, 0.0f32, 0.0f32);
             for c in cs..ce {
                 let p = p_rank[c];
@@ -2145,16 +2201,8 @@ fn pool_rank_and_summary(
             (top1, top1 - top2, (denom.ln() - exp_shifted).max(0.0))
         };
 
-        let hw = &mut h_win[i * D_MODEL..(i + 1) * D_MODEL];
         let mut w_xc = [0.0f32; 16];
-        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-        if avx {
-            unsafe { avx2::weighted_pool48_xc16_avx2(h_cur, xc_sel_pad, p_rank, cs, ce, hw, &mut w_xc) };
-        } else {
-            weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, cs, ce, hw, &mut w_xc);
-        }
-        #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-        weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, cs, ce, hw, &mut w_xc);
+        run_weighted_pool48_xc16(avx, h_cur, xc_sel_pad, p_rank, cs, ce, hw, &mut w_xc);
 
         let mut w_gc = [0.0f32; 2];
         if let Some(gp) = g_in {
@@ -2165,12 +2213,12 @@ fn pool_rank_and_summary(
                 w_gc[1] += p * (gr[1] + gr[8]);
             }
         }
-        let kf = k as f32;
-        sr_out[0] = kf.ln_1p() / 3.0;
+        let (l1p, iln) = if k <= 16 { (k_l1p[k], k_iln[k]) } else { let kf = k as f32; (kf.ln_1p() / 3.0, (kf + 1.0).ln().recip()) };
+        sr_out[0] = l1p;
         sr_out[1] = 0.0;
         sr_out[2] = p_top1;
         sr_out[3] = margin;
-        sr_out[4] = ent / (kf + 1.0).ln();
+        sr_out[4] = ent * iln;
         sr_out[5..18].copy_from_slice(&w_xc[..13]);
         sr_out[18] = w_gc[0].clamp(0.0, 4.0) * 0.25;
         sr_out[19] = w_gc[1].clamp(0.0, 4.0) * 0.25;
@@ -2297,10 +2345,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.p_joint.resize(m, 0.0);
     scratch.p_g.resize(n, 0.0);
     scratch.z_g.resize(n, 0.0);
-    scratch.h_win.resize(n * D_MODEL, 0.0);
-    scratch.summ.resize(n * 20, 0.0);
     scratch.gate_in.resize(n * 128, 0.0);
-    scratch.gate_h.resize(n * GATE_HIDDEN, 0.0);
     scratch.g_term_loo.resize(n, 0.0);
     scratch.g_para_loo.resize(n, 0.0);
 
@@ -2337,17 +2382,15 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
     );
 
-    // 5. initial pool + gate_pre
+    // 5. initial pool + gate_pre (writes h_win & summ directly into gate_in!)
     tick!(pool_init, {
         pool_rank_and_summary(
             avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
-            &scratch.s1, &scratch.h1, None, &mut scratch.p_rank, &mut scratch.h_win, &mut scratch.summ,
+            &scratch.s1, &scratch.h1, None, &mut scratch.p_rank, &mut scratch.gate_in,
         );
         for i in 0..n {
             let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
             gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
-            gi[48..96].copy_from_slice(&scratch.h_win[i * 48..(i + 1) * 48]);
-            gi[96..116].copy_from_slice(&scratch.summ[i * 20..(i + 1) * 20]);
             gi[116..126].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]);
             gi[126] = 0.0; gi[127] = 0.0;
         }
@@ -2374,23 +2417,16 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         tick!(pool_gate, {
             pool_rank_and_summary(
                 avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
-                &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), &mut scratch.p_rank, &mut scratch.h_win, &mut scratch.summ,
+                &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), &mut scratch.p_rank, &mut scratch.gate_in,
             );
             compute_1d_loo_means(n, scratch);
             for i in 0..n {
                 let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
-                if hop == 0 {
-                    gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
-                    gi[118..128].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]);
-                }
-                gi[48..96].copy_from_slice(&scratch.h_win[i * 48..(i + 1) * 48]);
-                gi[96..116].copy_from_slice(&scratch.summ[i * 20..(i + 1) * 20]);
+                if hop == 0 { gi[118..128].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]); }
                 gi[116] = scratch.g_term_loo[i];
                 gi[117] = scratch.g_para_loo[i];
             }
-            run_linear(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &mut scratch.gate_h, false);
-            run_layernorm40_inplace_silu(avx, &mut scratch.gate_h, n, &weights.gate_mlp_ln);
-            run_f32_head(avx, &scratch.gate_h, n, &weights.gate_mlp_out, &mut scratch.z_g, false);
+            run_gate_mlp_fused(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &weights.gate_mlp_ln, &weights.gate_mlp_out, &mut scratch.z_g);
             for i in 0..n {
                 let s = &doc.slots[scratch.order[i] as usize];
                 scratch.p_g[i] = if s.kind == SlotKind::P1Verify { 1.0 } else { sigmoid(scratch.z_g[i]) };
@@ -2428,11 +2464,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                 scratch.p_rank[c] = v;
                 if v > mx { mx = v; }
             }
-            #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            if avx { let _ = unsafe { avx2::softmax_inplace_avx2(&mut scratch.p_rank[cs..ce], k, mx) }; }
-            else { let _ = softmax_inplace_scalar(&mut scratch.p_rank[cs..ce], mx); }
-            #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-            { let _ = softmax_inplace_scalar(&mut scratch.p_rank[cs..ce], mx); }
+            let _ = run_softmax_inplace(avx, &mut scratch.p_rank[cs..ce], mx);
 
             let (mut top1, mut top2, mut best_idx) = (-1.0f32, 0.0f32, 0usize);
             for j in 0..k {
@@ -2615,6 +2647,17 @@ mod tests {
             max_abs_ln1p = max_abs_ln1p.max((got - x.ln_1p()).abs());
         }
         assert!(max_abs_ln1p < 1e-6, "avx2 ln1p max_abs={max_abs_ln1p}");
+        for m in [0usize, 1, 2, 3, 4, 5, 7, 11] {
+            let mut got: Vec<f32> = (0..m * 10).map(|i| (i as f32) * 0.13).collect();
+            let exp: Vec<f32> = got.iter().enumerate().map(|(i, &v)| {
+                let lv = v.ln_1p();
+                if i % 10 == 8 { lv * 0.25 } else { lv }
+            }).collect();
+            unsafe { avx2::ln1p_g_in_inplace_avx2(&mut got) };
+            for (i, (&g, &e)) in got.iter().zip(exp.iter()).enumerate() {
+                assert!((g - e).abs() < 1e-6, "ln1p_g_in m={m} idx={i} got={g} exp={e}");
+            }
+        }
     }
 
     #[test]
