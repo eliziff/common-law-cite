@@ -307,7 +307,10 @@ impl<'a> Reader<'a> {
         Ok((xc, hm))
     }
     fn layernorm(&mut self, dim: usize) -> Result<LayerNorm, &'static str> {
-        Ok(LayerNorm { weight: self.f32_vec(dim)?, bias: self.f32_vec(dim)? })
+        let mut weight = self.f32_vec(dim)?;
+        let scale = (dim as f32).sqrt();
+        for v in &mut weight { *v *= scale; }
+        Ok(LayerNorm { weight, bias: self.f32_vec(dim)? })
     }
     fn layernorm_half(&mut self, dim: usize) -> Result<LayerNorm, &'static str> {
         let mut ln = self.layernorm(dim)?;
@@ -559,8 +562,8 @@ fn layernorm_scalar(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply
         let xr = &x[off..off + dim];
         let yr = &mut y[off..off + dim];
         let mean = xr.iter().copied().sum::<f32>() * inv_d;
-        let var = xr.iter().map(|&v| { let d = v - mean; d * d }).sum::<f32>() * inv_d;
-        let inv_std = (var + LN_EPS).sqrt().recip();
+        let sum_sq = xr.iter().map(|&v| { let d = v - mean; d * d }).sum::<f32>();
+        let inv_std = (sum_sq + (dim as f32) * LN_EPS).sqrt().recip();
         for i in 0..dim {
             let mut v = (xr[i] - mean) * inv_std * ln.weight[i] + ln.bias[i];
             if apply_silu { v = silu_half_scalar(v); }
@@ -843,7 +846,7 @@ mod avx2 {
             let q1 = _mm256_fmadd_ps(d3, d3, _mm256_mul_ps(d2, d2));
             let q2 = _mm256_fmadd_ps(d5, d5, _mm256_mul_ps(d4, d4));
             let vv = _mm256_add_ps(_mm256_add_ps(q0, q1), q2);
-            let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV48 + LN_EPS);
+            let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) + (D_MODEL as f32) * LN_EPS);
             let (w_p, b_p, out_p): (*const f32, *const f32, *mut f32) = ($wp, $bp, $out);
             macro_rules! emit { ($d:expr, $off:expr) => {
                 _mm256_storeu_ps(out_p.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off))));
@@ -1207,7 +1210,7 @@ mod avx2 {
                 let q0 = _mm256_fmadd_ps(d1, d1, _mm256_mul_ps(d0, d0));
                 let q1 = _mm256_fmadd_ps(d3, d3, _mm256_mul_ps(d2, d2));
                 let vv = _mm256_add_ps(_mm256_add_ps(q0, q1), _mm256_mul_ps(d4, d4));
-                let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
+                let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) + (H_D as f32) * LN_EPS);
                 macro_rules! norm { ($d:expr, $off:expr) => {
                     _mm256_store_ps(yr.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(wp.add($off)), _mm256_loadu_ps(lbp.add($off))));
                 }; }
