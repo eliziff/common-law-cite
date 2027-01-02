@@ -854,15 +854,28 @@ mod avx2 {
             vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv); vv = _mm256_fmadd_ps(d5, d5, vv);
             let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV48 + LN_EPS);
             let (w_p, b_p, out_p): (*const f32, *const f32, *mut f32) = ($wp, $bp, $out);
-            macro_rules! emit {
-                ($d:expr, $off:expr) => {{
+            if $silu {
+                let mut tmp_s = AlignedUninit::<48>::uninit();
+                let tp = tmp_s.as_mut_ptr();
+                macro_rules! norm { ($d:expr, $off:expr) => {
+                    _mm256_store_ps(tp.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off))));
+                }; }
+                norm!(d0, 0); norm!(d1, 8); norm!(d2, 16); norm!(d3, 24); norm!(d4, 32); norm!(d5, 40);
+                for off in [0usize, 16, 32] {
+                    let mut a = silu_ps_avx2(_mm256_load_ps(tp.add(off)));
+                    let mut b = silu_ps_avx2(_mm256_load_ps(tp.add(off + 8)));
+                    if let Some(rr) = $res { let rr: *const f32 = rr; a = _mm256_add_ps(a, _mm256_loadu_ps(rr.add(off))); b = _mm256_add_ps(b, _mm256_loadu_ps(rr.add(off + 8))); }
+                    _mm256_storeu_ps(out_p.add(off), a);
+                    _mm256_storeu_ps(out_p.add(off + 8), b);
+                }
+            } else {
+                macro_rules! emit { ($d:expr, $off:expr) => {{
                     let mut o = _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off)));
-                    if $silu { o = silu_ps_avx2(o); }
                     if let Some(rr) = $res { let rr: *const f32 = rr; o = _mm256_add_ps(o, _mm256_loadu_ps(rr.add($off))); }
                     _mm256_storeu_ps(out_p.add($off), o);
-                }};
+                }}; }
+                emit!(d0, 0); emit!(d1, 8); emit!(d2, 16); emit!(d3, 24); emit!(d4, 32); emit!(d5, 40);
             }
-            emit!(d0, 0); emit!(d1, 8); emit!(d2, 16); emit!(d3, 24); emit!(d4, 32); emit!(d5, 40);
         }};
     }
 
@@ -1220,14 +1233,19 @@ mod avx2 {
                 vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
                 vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
                 let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
-                macro_rules! term { ($d:expr, $off:expr) => {
-                    _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(wp.add($off)), _mm256_loadu_ps(lbp.add($off)))), _mm256_loadu_ps(hp.add($off)))
+                macro_rules! norm { ($d:expr, $off:expr) => {
+                    _mm256_store_ps(yr.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(wp.add($off)), _mm256_loadu_ps(lbp.add($off))));
                 }; }
-                let mut acc = term!(d0, 0);
-                acc = _mm256_add_ps(acc, term!(d1, 8));
-                acc = _mm256_add_ps(acc, term!(d2, 16));
-                acc = _mm256_add_ps(acc, term!(d3, 24));
-                acc = _mm256_add_ps(acc, term!(d4, 32));
+                norm!(d0, 0); norm!(d1, 8); norm!(d2, 16); norm!(d3, 24); norm!(d4, 32);
+            }
+            silu_inplace_8x_avx2(y_ptr, rem * H_D);
+            for r in 0..rem {
+                let yr = y_ptr.add(r * H_D);
+                let mut acc = _mm256_mul_ps(_mm256_load_ps(yr), _mm256_loadu_ps(hp));
+                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(8)), _mm256_loadu_ps(hp.add(8)), acc);
+                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(16)), _mm256_loadu_ps(hp.add(16)), acc);
+                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(24)), _mm256_loadu_ps(hp.add(24)), acc);
+                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(32)), _mm256_loadu_ps(hp.add(32)), acc);
                 *zp_all.add(base_t + r) = hsum_ps_avx2(acc) + head.bias;
             }
             base_t += rem;
