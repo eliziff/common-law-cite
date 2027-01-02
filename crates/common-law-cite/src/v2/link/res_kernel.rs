@@ -479,7 +479,7 @@ pub struct ResKernelScratch {
     /// Packed candidate ranges aligned with `order` (`[0..m1]` are all `k==1`).
     slot_ranges: Vec<(usize, usize)>,
     m1_end: usize,
-    m_in: Vec<f32>,
+    id_e: Vec<f32>,
     hm: Vec<f32>,
     hm_tmp: Vec<f32>,
     xc_sel_pad: Vec<f32>, // [M, 16] contiguous summary columns (0..13 used, 13..16 zero)
@@ -2337,7 +2337,7 @@ fn compute_1d_loo_means(n: usize, copy_id_e: bool, scratch: &mut ResKernelScratc
             (scratch.term_slot_tot[td] - pg).max(0.0) / (scratch.term_cnt[td].saturating_sub(1).max(1) as f32)
         } else { 0.0 };
         let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
-        if copy_id_e { gi[118..128].copy_from_slice(&scratch.m_in[i * 42 + 32..i * 42 + 42]); }
+        if copy_id_e { gi[118..128].copy_from_slice(&scratch.id_e[i * 10..i * 10 + 10]); }
         gi[116] = g_term;
         gi[117] = g_para;
     }
@@ -2583,7 +2583,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
 
     let avx = use_avx2(mode);
 
-    scratch.m_in.resize(n * 42, 0.0);
+    scratch.id_e.resize(n * 10, 0.0);
     scratch.hm.resize(n * D_MODEL, 0.0);
     scratch.hm_tmp.resize(n * D_MODEL, 0.0);
     scratch.xc_sel_pad.resize(m * 16, 0.0);
@@ -2598,27 +2598,43 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.z_g.resize(n, 0.0);
     scratch.gate_in.resize(n * 128, 0.0);
 
-    // 1+2. Pack slot embeddings + xm & run m_enc (`id_e` lives in `m_in[32..42]`!)
+    // 1+2+3a. L1D-resident `M_BLK=48` chunked `m_enc_0 -> ln0+silu -> m_enc_1 -> ln1+silu -> c_enc_hm`
+    //         (only `id_e` [n, 10] persists; avoids 4 heap round-trips over [n, 48] and `m_in[0..32]`!)
     tick!(m_enc, {
-        for i in 0..n {
-            let s = &doc.slots[scratch.order[i] as usize];
-            let ke = &weights.kind_emb[(s.kind as usize).min(2)];
-            let fe = &weights.form_emb[(s.form_bucket as usize).min(8)];
-            let mi = &mut scratch.m_in[i * 42..(i + 1) * 42];
-            mi[0..RESIDUAL_M_FEATS].copy_from_slice(&s.feats);
-            mi[RESIDUAL_M_FEATS..RESIDUAL_M_FEATS + 4].copy_from_slice(ke);
-            mi[RESIDUAL_M_FEATS + 4..42].copy_from_slice(fe);
+        let mut m_tile = AlignedUninit::<{ M_BLK * 42 }>::uninit();
+        let mut tmp_buf = AlignedUninit::<{ M_BLK * D_MODEL }>::uninit();
+        let mut base = 0usize;
+        while base < n {
+            let rem = (n - base).min(M_BLK);
+            let m_s = unsafe { m_tile.as_mut_slice(rem * 42) };
+            let tmp_s = unsafe { tmp_buf.as_mut_slice(rem * D_MODEL) };
+            for r in 0..rem {
+                let i = base + r;
+                let s = &doc.slots[scratch.order[i] as usize];
+                let ke = &weights.kind_emb[(s.kind as usize).min(2)];
+                let fe = &weights.form_emb[(s.form_bucket as usize).min(8)];
+                let mi = &mut m_s[r * 42..(r + 1) * 42];
+                mi[0..RESIDUAL_M_FEATS].copy_from_slice(&s.feats);
+                mi[RESIDUAL_M_FEATS..RESIDUAL_M_FEATS + 4].copy_from_slice(ke);
+                mi[RESIDUAL_M_FEATS + 4..42].copy_from_slice(fe);
+                let ide = &mut scratch.id_e[i * 10..i * 10 + 10];
+                ide[0..4].copy_from_slice(ke);
+                ide[4..10].copy_from_slice(fe);
+            }
+            let hm_s = &mut scratch.hm[base * D_MODEL..(base + rem) * D_MODEL];
+            let hmt_s = &mut scratch.hm_tmp[base * D_MODEL..(base + rem) * D_MODEL];
+            run_linear_out48_bias(avx, m_s, rem, &weights.m_enc_0, tmp_s);
+            run_layernorm(avx, tmp_s, rem, &weights.m_enc_ln0, hm_s, true);
+            run_linear_out48_bias(avx, hm_s, rem, &weights.m_enc_1, tmp_s);
+            run_layernorm(avx, tmp_s, rem, &weights.m_enc_ln1, hm_s, true);
+            run_linear_out48_bias(avx, hm_s, rem, &weights.c_enc_hm, hmt_s);
+            base += rem;
         }
-        run_linear_out48_bias(avx, &scratch.m_in, n, &weights.m_enc_0, &mut scratch.hm_tmp);
-        run_layernorm(avx, &scratch.hm_tmp, n, &weights.m_enc_ln0, &mut scratch.hm, true);
-        run_linear_out48_bias(avx, &scratch.hm, n, &weights.m_enc_1, &mut scratch.hm_tmp);
-        run_layernorm(avx, &scratch.hm_tmp, n, &weights.m_enc_ln1, &mut scratch.hm, true);
     });
 
-    // 3. Fused zero-skip c_enc (`W_hm @ hm + bias` once per slot + sparse `W_xc @ xc` + LN + SiLU straight to `h1`!)
-    //    Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
+    // 3b. Fused zero-skip sparse `W_xc @ xc + hm_tmp` + LN + SiLU straight to `h1`!
+    //     Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
     tick!(c_enc, {
-        run_linear_out48_bias(avx, &scratch.hm, n, &weights.c_enc_hm, &mut scratch.hm_tmp);
         run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad, &mut scratch.auth_ids);
     });
 
@@ -2644,7 +2660,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         for i in 0..n {
             let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
             gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
-            gi[116..126].copy_from_slice(&scratch.m_in[i * 42 + 32..i * 42 + 42]);
+            gi[116..126].copy_from_slice(&scratch.id_e[i * 10..i * 10 + 10]);
             gi[126] = 0.0; gi[127] = 0.0;
         }
         run_f32_head(avx, &scratch.gate_in, n, &weights.gate_pre, &mut scratch.z_g, false);
