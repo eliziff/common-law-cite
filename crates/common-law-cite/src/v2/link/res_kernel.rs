@@ -756,14 +756,10 @@ mod avx2 {
         let mut i = 0usize;
         while i + 40 <= n {
             _mm256_storeu_ps(p.add(i), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i))));
-            _mm256_storeu_ps(p.add(i + 8), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 8))));
-            _mm256_storeu_ps(p.add(i + 16), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 16))));
-            _mm256_storeu_ps(p.add(i + 24), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 24))));
-            _mm256_storeu_ps(p.add(i + 32), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 32))));
-            *p.add(i + 8) *= 0.25;
-            *p.add(i + 18) *= 0.25;
-            *p.add(i + 28) *= 0.25;
-            *p.add(i + 38) *= 0.25;
+            _mm256_storeu_ps(p.add(i + 8), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 8))), _mm256_setr_ps(0.25, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)));
+            _mm256_storeu_ps(p.add(i + 16), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 16))), _mm256_setr_ps(1.0, 1.0, 0.25, 1.0, 1.0, 1.0, 1.0, 1.0)));
+            _mm256_storeu_ps(p.add(i + 24), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 24))), _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 0.25, 1.0, 1.0, 1.0)));
+            _mm256_storeu_ps(p.add(i + 32), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 32))), _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.25, 1.0)));
             i += 40;
         }
         while i < n {
@@ -2094,6 +2090,7 @@ fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut Res
         if idx != 0 { tab[idx as usize] } else { 0.0 }
     }
 
+    let mut flush_c = 0usize;
     for i in 0..n {
         let (cs, ce) = scratch.slot_ranges[i];
         let pg = scratch.p_g[i];
@@ -2117,8 +2114,15 @@ fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut Res
             out[8] = g_doc;
             out[9] = (p_tot_val - pg - g_para).max(0.0);
         }
+        if ce - flush_c >= 128 {
+            let end_c = ce & !3;
+            run_ln1p_g_in_inplace(avx, &mut scratch.g_in[flush_c * 10..end_c * 10]);
+            flush_c = end_c;
+        }
     }
-    run_ln1p_g_in_inplace(avx, &mut scratch.g_in[..m * 10]);
+    if flush_c < m {
+        run_ln1p_g_in_inplace(avx, &mut scratch.g_in[flush_c * 10..m * 10]);
+    }
 }
 
 fn compute_1d_loo_means(n: usize, copy_id_e: bool, scratch: &mut ResKernelScratch) {
