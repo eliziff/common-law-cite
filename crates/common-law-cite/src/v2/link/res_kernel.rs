@@ -674,9 +674,10 @@ mod avx2 {
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     unsafe fn exp2_nonpos_ps_avx2(t: __m256) -> __m256 {
+        let magic = _mm256_set1_ps(12_583_039.0_f32); // 1.5 * 2^23 + 127.0
         let tc = _mm256_max_ps(t, _mm256_set1_ps(-126.0));
-        let n = _mm256_round_ps(tc, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-        let f = _mm256_sub_ps(tc, n);
+        let z = _mm256_add_ps(tc, magic);
+        let f = _mm256_sub_ps(tc, _mm256_sub_ps(z, magic));
         let f2 = _mm256_mul_ps(f, f);
 
         let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.693147207_f32), f, _mm256_set1_ps(1.000000075_f32));
@@ -684,8 +685,7 @@ mod avx2 {
         let p45 = _mm256_fmadd_ps(_mm256_set1_ps(0.001340043_f32), f, _mm256_set1_ps(0.009676037_f32));
         let p = _mm256_fmadd_ps(_mm256_fmadd_ps(p45, f2, p23), f2, p01);
 
-        let ni = _mm256_cvtps_epi32(n);
-        let pow2 = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_add_epi32(ni, _mm256_set1_epi32(127)), 23));
+        let pow2 = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_castps_si256(z), 23));
         _mm256_mul_ps(p, pow2)
     }
 
