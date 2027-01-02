@@ -2380,16 +2380,27 @@ fn pool_k_ge3_scalar(
         p_rank[c] = v;
         if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
     }
-    let (denom, sum_e_dx) = softmax_inplace_scalar(&mut p_rank[cs..ce], mx1);
-    let inv = denom.recip();
+    let (denom, sum_e_dx, inv) = {
+        let (mut denom, mut sum_e_dx) = (0.0f32, 0.0f32);
+        for v in &mut p_rank[cs..ce] {
+            let dx = *v - mx1;
+            let e = dx.exp();
+            *v = e;
+            denom += e;
+            sum_e_dx += e * dx;
+        }
+        let inv = denom.recip();
+        for v in &mut p_rank[cs..ce] { *v *= inv; }
+        (denom, sum_e_dx, inv)
+    };
     let (hw, sro) = dst.split_at_mut(48);
-    let (mut w_xc, mut w_gc) = ([0.0f32; 16], [0.0f32; 2]);
+    let (mut w_xc, mut w_gc) = ([0.0f32; XC_SEL_LEN], [0.0f32; 2]);
     weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
     let kf = (ce - cs) as f32;
     sro[0] = kf.ln_1p() / 3.0; sro[1] = 0.0; sro[2] = inv;
     sro[3] = inv - (mx2 - mx1).exp() * inv;
     sro[4] = (denom.ln() - sum_e_dx * inv).max(0.0) * (kf + 1.0).ln().recip();
-    sro[5..18].copy_from_slice(&w_xc[..13]);
+    sro[5..18].copy_from_slice(&w_xc);
     sro[18] = w_gc[0].clamp(0.0, 4.0) * 0.25;
     sro[19] = w_gc[1].clamp(0.0, 4.0) * 0.25;
 }
@@ -2450,7 +2461,7 @@ fn pool_rank_and_summary(
         else { p_rank[cs] = p_lo; p_rank[cs + 1] = p_hi; }
         let ent2 = if p_lo >= 1e-7 { denom.ln() + p_lo * ad }
             else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
-        let mut w_xc = [0.0f32; 16];
+        let mut w_xc = [0.0f32; XC_SEL_LEN];
         let mut w_gc = [0.0f32; 2];
         weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
         sr_out[0] = k_l1p[2];
@@ -2458,25 +2469,10 @@ fn pool_rank_and_summary(
         sr_out[2] = p_hi;
         sr_out[3] = p_hi - p_lo;
         sr_out[4] = ent2.max(0.0) * k_iln[2];
-        sr_out[5..18].copy_from_slice(&w_xc[..13]);
+        sr_out[5..18].copy_from_slice(&w_xc);
         sr_out[18] = w_gc[0].clamp(0.0, 4.0) * 0.25;
         sr_out[19] = w_gc[1].clamp(0.0, 4.0) * 0.25;
     }
-}
-
-#[inline]
-fn softmax_inplace_scalar(buf: &mut [f32], mx: f32) -> (f32, f32) {
-    let (mut denom, mut sum_e_dx) = (0.0f32, 0.0f32);
-    for v in buf.iter_mut() {
-        let dx = *v - mx;
-        let e = dx.exp();
-        *v = e;
-        denom += e;
-        sum_e_dx += e * dx;
-    }
-    let inv = denom.recip();
-    for v in buf.iter_mut() { *v *= inv; }
-    (denom, sum_e_dx)
 }
 
 #[inline]
@@ -2488,7 +2484,7 @@ fn weighted_pool48_xc16_scalar(
     cs: usize,
     ce: usize,
     hw: &mut [f32],
-    w_xc: &mut [f32; 16],
+    w_xc: &mut [f32; XC_SEL_LEN],
     w_gc: &mut [f32; 2],
 ) {
     hw.fill(0.0);
