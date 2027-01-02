@@ -50,6 +50,51 @@ impl<const N: usize> AlignedUninit<N> {
     }
 }
 
+/// 64-byte cache-line-aligned heap float slice so every 16-float weight panel row stays in one cache line.
+struct AlignedF32 {
+    ptr: core::ptr::NonNull<f32>,
+    len: usize,
+}
+
+unsafe impl Send for AlignedF32 {}
+unsafe impl Sync for AlignedF32 {}
+
+impl AlignedF32 {
+    fn zeros(len: usize) -> Self {
+        if len == 0 {
+            return Self { ptr: core::ptr::NonNull::dangling(), len: 0 };
+        }
+        let layout = std::alloc::Layout::from_size_align(len * core::mem::size_of::<f32>(), 64).expect("AlignedF32 layout");
+        let raw = unsafe { std::alloc::alloc_zeroed(layout) as *mut f32 };
+        let ptr = core::ptr::NonNull::new(raw).unwrap_or_else(|| std::alloc::handle_alloc_error(layout));
+        Self { ptr, len }
+    }
+}
+
+impl Drop for AlignedF32 {
+    fn drop(&mut self) {
+        if self.len > 0 {
+            let layout = std::alloc::Layout::from_size_align(self.len * core::mem::size_of::<f32>(), 64).unwrap();
+            unsafe { std::alloc::dealloc(self.ptr.as_ptr() as *mut u8, layout) };
+        }
+    }
+}
+
+impl core::ops::Deref for AlignedF32 {
+    type Target = [f32];
+    #[inline(always)]
+    fn deref(&self) -> &[f32] {
+        unsafe { core::slice::from_raw_parts(self.ptr.as_ptr(), self.len) }
+    }
+}
+
+impl core::ops::DerefMut for AlignedF32 {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut [f32] {
+        unsafe { core::slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }
+    }
+}
+
 #[inline(always)]
 const fn pad8(n: usize) -> usize {
     (n + 7) & !7
@@ -102,22 +147,23 @@ fn use_avx2(mode: SimdMode) -> bool {
 struct PackedLinear {
     out_dim: usize,
     in_dim: usize,
-    w_packed: Vec<f32>, // [out_dim/16][in_dim][16] + optional [in_dim][8]
+    w_packed: AlignedF32, // [out_dim/16][in_dim][16] + optional [in_dim][8], 64B-aligned
     bias: Option<Vec<f32>>,
 }
 
 impl PackedLinear {
     fn pack(out_dim: usize, in_dim: usize, bias: Option<Vec<f32>>, get: impl Fn(usize, usize) -> f32) -> Self {
         debug_assert!(out_dim % 8 == 0);
-        let mut w_packed = Vec::with_capacity(out_dim * in_dim);
+        let mut w_packed = AlignedF32::zeros(out_dim * in_dim);
+        let mut idx = 0usize;
         let n16 = out_dim / 16;
         for p in 0..n16 {
             let o0 = p * 16;
-            for k in 0..in_dim { for j in 0..16 { w_packed.push(get(o0 + j, k)); } }
+            for k in 0..in_dim { for j in 0..16 { w_packed[idx] = get(o0 + j, k); idx += 1; } }
         }
         if (out_dim & 8) != 0 {
             let o0 = n16 * 16;
-            for k in 0..in_dim { for j in 0..8 { w_packed.push(get(o0 + j, k)); } }
+            for k in 0..in_dim { for j in 0..8 { w_packed[idx] = get(o0 + j, k); idx += 1; } }
         }
         Self { out_dim, in_dim, w_packed, bias }
     }
@@ -139,14 +185,14 @@ impl PackedLinear {
     }
 
     fn scale_half(&mut self) {
-        for v in &mut self.w_packed { *v *= 0.5; }
+        for v in &mut *self.w_packed { *v *= 0.5; }
         if let Some(b) = &mut self.bias { for v in b { *v *= 0.5; } }
     }
 }
 
 /// `[in_dim, 48]` `k`-major weight table for exact zero-skipping fused projections (bias lives in `c_enc_hm`).
 struct KMajor48 {
-    w_km: Vec<f32>, // [k * 48 + o]
+    w_km: AlignedF32, // [k * 48 + o], 64B-aligned
 }
 
 impl KMajor48 {
@@ -156,7 +202,7 @@ impl KMajor48 {
         w_q: &[i8],
         scales: &[f32],
     ) -> Self {
-        let mut w_km = vec![0.0f32; in_dim * D_MODEL];
+        let mut w_km = AlignedF32::zeros(in_dim * D_MODEL);
         for o in 0..D_MODEL {
             let sc = scales[o];
             let src = &w_q[o * in_pad_src..o * in_pad_src + in_dim];
@@ -855,7 +901,7 @@ mod avx2 {
                 (a0, a1)
             } else { ($b0, $b1) };)+
             for k in 0..$kd {
-                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
+                let (w0, w1) = (_mm256_load_ps($wp), _mm256_load_ps($wp.add(8)));
                 $wp = $wp.add(16);
                 $(let v = _mm256_broadcast_ss(&*$xr.add(k)); $c0 = _mm256_fmadd_ps(v, w0, $c0); $c1 = _mm256_fmadd_ps(v, w1, $c1);)+
             }
@@ -898,7 +944,7 @@ mod avx2 {
             } else { ($b0, $b0, $b0, $b0, $b0, $b0) };
             let mut wp = $panel;
             for k in 0..$kd {
-                let vw = _mm256_loadu_ps(wp); wp = wp.add(8);
+                let vw = _mm256_load_ps(wp); wp = wp.add(8);
                 c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x0.add(k)), vw, c0);
                 c1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x1.add(k)), vw, c1);
                 c2 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x2.add(k)), vw, c2);
@@ -916,7 +962,7 @@ mod avx2 {
             } else { $b0 };
             let mut wp = $panel;
             for k in 0..$kd {
-                let vw = _mm256_loadu_ps(wp); wp = wp.add(8);
+                let vw = _mm256_load_ps(wp); wp = wp.add(8);
                 c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*$x.add(k)), vw, c0);
             }
             _mm256_storeu_ps($y.add($o), c0);
@@ -1146,12 +1192,12 @@ mod avx2 {
                     mask &= mask - 1;
                     let vx = _mm256_broadcast_ss(&*x.add(k));
                     let wpk = w_km.add(k * D_MODEL);
-                    c0 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk), c0);
-                    c1 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(8)), c1);
-                    c2 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(16)), c2);
-                    c3 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(24)), c3);
-                    c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
-                    c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
+                    c0 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk), c0);
+                    c1 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(8)), c1);
+                    c2 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(16)), c2);
+                    c3 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(24)), c3);
+                    c4 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(32)), c4);
+                    c5 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(40)), c5);
                 }
                 ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
