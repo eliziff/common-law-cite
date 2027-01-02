@@ -56,17 +56,17 @@ common-law-cite citator extents ./cases -o extents.txt
 
 ## Accuracy & speed
 
-Tested on **2,005 public legal documents** (`97.7 MB`) across 23 jurisdictions (`au`, `bd`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `lk`, `mw`, `my`, `ng`, `nir`, `nz`, `ph`, `sct`, `sg`, `tz`, `uk`, `us`, `vu`, `za`):
+Tested on **2,248 public legal documents** (`110.0 MB`) across 23 jurisdictions (`au`, `bd`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `lk`, `mw`, `my`, `ng`, `nir`, `nz`, `ph`, `sct`, `sg`, `tz`, `uk`, `us`, `vu`, `za`):
 
 | Metric | Result |
 |---|---:|
-| **Speed** | **~2,000 documents/sec** (`~100 MB/s`) — processes all 2,005 documents in **about a second** on an ordinary laptop |
-| **Case citations found** | **96.2%** (`38,805 / 40,351`; every jurisdiction ≥ 90.6%) |
-| **Statutes & regulations found** | **96.5%** of formal citations (`7,123 / 7,385`); **82.1%** across all legislation mentions |
-| **Journal articles & books found** | **94.1%** of journal articles; **77.7%** of books |
-| **Formal citation precision** | **94.5%** cleanly identify the authority (**99.0%** match a real citation in the text) |
-| **Resolving `Ibid.`, `Id.`, `supra`, and short names** | **99.0%** accurate when linked (`50,796` right, `527` wrong; every jurisdiction ≥ 98.2%; leaves ambiguous references unlinked rather than guessing) |
-| **Grouping parallel & repeated citations** | **94.7%** (`12,399 / 13,095`) |
+| **Speed** | **~1,500–2,000 documents/sec** (`~100 MB/s`) — processes the full 2,248-document benchmark in **about a second** on an ordinary laptop |
+| **Case citations found** | **95.6%** overall (`43,465 / 45,476`); **98.8%** of reported cases and **98.0%** of neutral citations |
+| **Statutes & regulations found** | **94.7%** of formal citations (`9,035 / 9,542`; **99.2%** of chapter statutes, **98.3%** of codes & regulation series); **82.0%** across all legislation mentions |
+| **Journal articles & books found** | **93.0%** of journal articles; **78.4%** of books |
+| **Formal citation precision** | **95.0%** cleanly identify the authority (**99.4%** match a real citation in the text; **99.8%** in `safest` tier) |
+| **Resolving `Ibid.`, `Id.`, `supra`, and short names** | **97.7%** accurate on case and legislation links (`56,356` right, `1,308` wrong; **98.1%** in `safest` tier) and **96.5%** across all reference types including secondary works (`65,066` right, `2,341` wrong; leaves ambiguous references unlinked rather than guessing) |
+| **Grouping parallel & repeated citations** | **93.2%** linked (`14,865 / 15,947`) at **98.5%** link precision (`97.9%` cluster purity) |
 
 Per-jurisdiction tables, citation-type breakdowns, licensing, and instructions for scoring other extractors are in [`benchmarks/public/README.md`](benchmarks/public/README.md).
 
@@ -77,6 +77,7 @@ Every language binding returns the same JSON shape (defined in [`api.rs`](crates
 - **Separate form and authority:** Each citation records *how* it appears (`form`: `full`, `short`, `supra`, `ibid`, `reference`) separately from *what* it cites (`authority`: `case`, `statute`, `regulation`, `constitution`, `treaty`, `journal`, `book`, `webpage`, etc.).
 - **No silent guessing between jurisdictions:** By default, no jurisdiction takes priority. Shared abbreviations (like `SCR` in Canada and India) stay marked ambiguous unless context or an explicit `jurisdictionPriority` (e.g. `["ca"]` or `["us"]`) resolves them.
 - **Adjustable strictness:** `detectionTier` and `resolutionTier` let you trade recall for caution (`safest`, `safe`, `moderate`, `aggressive`).
+- **Optional residual resolver (`residual-model`):** Enable the `residual-model` Cargo feature and set `residual_mode` (`Strict`, `Balanced`, `HighRecall`, or `Custom`) to run a second-pass pure-Rust INT8 AVX2/scalar resolver (61 KB embedded weights, zero external runtime dependencies, ~0.1–0.3 ms/doc) over ambiguous short forms, bare references, and unresolved `supra`/`ibid` links while preserving deterministic Pass-1 invariants. Off by default.
 - **Stable authority keys:** `key` gives the same ID regardless of spelling or language (`2015 SCC 5` and `2015 CSC 5` both map to `4:neutral:2015:scc:5`).
 - **Built-in citator, alias discovery & extents:** Index a whole collection of decisions into a single `.cites` file (from Rust, Python, or the CLI) to note up any case or statute, filter by court, date, pinpoint, or treatment signal, and find co-cited authorities in milliseconds — or scan a corpus directly to discover verified parallel-citation alias tables (`citator aliases`) and decision/reporter/statute page and paragraph bounds (`citator extents`).
 - **Official public links:** `url()` builds direct links to public court and legislation websites across 16 jurisdictions when the link is unambiguous; see [`docs/publishers.md`](docs/publishers.md).
