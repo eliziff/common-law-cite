@@ -909,6 +909,62 @@ mod avx2 {
             _mm256_storeu_ps(y4.add($o), c40); _mm256_storeu_ps(y4.add($o+8), c41);
             _mm256_storeu_ps(y5.add($o), c50); _mm256_storeu_ps(y5.add($o+8), c51);
         }};
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3]) => {{
+            let (x0, x1, x2, x3) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd));
+            let (y0, y1, y2, y3) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od));
+            let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21, mut c30, mut c31) = if $acc {
+                let mut t = (
+                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
+                    _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
+                    _mm256_loadu_ps(y2.add($o)), _mm256_loadu_ps(y2.add($o+8)),
+                    _mm256_loadu_ps(y3.add($o)), _mm256_loadu_ps(y3.add($o+8)),
+                );
+                if $hb {
+                    t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1); t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1);
+                    t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b1); t.6 = _mm256_add_ps(t.6, $b0); t.7 = _mm256_add_ps(t.7, $b1);
+                }
+                t
+            } else { ($b0, $b1, $b0, $b1, $b0, $b1, $b0, $b1) };
+            for k in 0..$kd {
+                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
+                $wp = $wp.add(16);
+                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
+                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
+                let v2 = _mm256_broadcast_ss(&*x2.add(k)); c20 = _mm256_fmadd_ps(v2, w0, c20); c21 = _mm256_fmadd_ps(v2, w1, c21);
+                let v3 = _mm256_broadcast_ss(&*x3.add(k)); c30 = _mm256_fmadd_ps(v3, w0, c30); c31 = _mm256_fmadd_ps(v3, w1, c31);
+            }
+            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
+            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
+            _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
+            _mm256_storeu_ps(y3.add($o), c30); _mm256_storeu_ps(y3.add($o+8), c31);
+        }};
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2]) => {{
+            let (x0, x1, x2) = ($x, $x.add($kd), $x.add(2*$kd));
+            let (y0, y1, y2) = ($y, $y.add($od), $y.add(2*$od));
+            let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21) = if $acc {
+                let mut t = (
+                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
+                    _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
+                    _mm256_loadu_ps(y2.add($o)), _mm256_loadu_ps(y2.add($o+8)),
+                );
+                if $hb {
+                    t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1);
+                    t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1);
+                    t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b1);
+                }
+                t
+            } else { ($b0, $b1, $b0, $b1, $b0, $b1) };
+            for k in 0..$kd {
+                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
+                $wp = $wp.add(16);
+                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
+                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
+                let v2 = _mm256_broadcast_ss(&*x2.add(k)); c20 = _mm256_fmadd_ps(v2, w0, c20); c21 = _mm256_fmadd_ps(v2, w1, c21);
+            }
+            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
+            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
+            _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
+        }};
         (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1]) => {{
             let (x0, x1) = ($x, $x.add($kd));
             let (y0, y1) = ($y, $y.add($od));
@@ -1048,8 +1104,28 @@ mod avx2 {
         debug_assert_eq!(w.out_dim, OUT_DIM);
         debug_assert!(w.bias.is_none());
         let zero = _mm256_setzero_ps();
+        let (x_ptr, y_ptr, w_base) = (x.as_ptr(), y.as_mut_ptr(), w.w_packed.as_ptr());
         let full6 = (rows / 6) * 6;
-        gemm_chunk_panels!(x.as_ptr(), y.as_mut_ptr(), rows, full6, D_MODEL, OUT_DIM, OUT_DIM / 16, w.w_packed.as_ptr(), zero, false, ACC);
+        for p in 0..(OUT_DIM / 16) {
+            let o = p * 16;
+            let panel = w_base.add(p * D_MODEL * 16);
+            let mut r = 0usize;
+            while r < full6 {
+                gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3,4,5]);
+                r += 6;
+            }
+            match rows - r {
+                0 => {}
+                1 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0]),
+                2 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1]),
+                3 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2]),
+                4 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3]),
+                _ => {
+                    gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2]);
+                    gemm_tile16!(x_ptr.add((r + 3) * D_MODEL), y_ptr.add((r + 3) * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1]);
+                }
+            }
+        }
     }
 
     #[inline]
@@ -1407,7 +1483,7 @@ mod avx2 {
         _mm_hadd_ps(_mm_hadd_ps(s0, s1), _mm_hadd_ps(s2, s3))
     }
 
-    /// Zero-stall in-register `w` shuffle broadcast AVX2 4-head set attention (`shift` subtracts `m1_end`).
+    /// Zero-port-5 aligned-broadcast AVX2 4-head set attention (`shift` subtracts `m1_end`).
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn set_attention_avx2(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
         macro_rules! accum_half8_4q {
@@ -1443,26 +1519,25 @@ mod avx2 {
         }
         macro_rules! accum_half8_1q {
             ($a8:ident, $a4:ident, $w:expr, $vp:expr, $cnt:expr) => {{
-                let lo = _mm256_permute2f128_ps($w, $w, 0x00);
+                let mut wbuf1 = AlignedUninit::<8>::uninit();
+                let wp1 = wbuf1.as_mut_ptr();
+                _mm256_store_ps(wp1, $w);
                 macro_rules! ov1 {
-                    ($s:expr, $imm:expr, $r:expr) => {{
-                        let wb = _mm256_shuffle_ps($s, $s, $imm);
+                    ($r:expr) => {{
+                        let wb = _mm256_broadcast_ss(&*wp1.add($r));
                         let vr = $vp.add($r * 144);
                         $a8 = _mm256_fmadd_ps(wb, _mm256_loadu_ps(vr), $a8);
                         $a4 = _mm_fmadd_ps(_mm256_castps256_ps128(wb), _mm_loadu_ps(vr.add(8)), $a4);
                     }};
                 }
-                ov1!(lo, 0x00, 0);
-                if $cnt > 1 { ov1!(lo, 0x55, 1); }
-                if $cnt > 2 { ov1!(lo, 0xAA, 2); }
-                if $cnt > 3 { ov1!(lo, 0xFF, 3); }
-                if $cnt > 4 {
-                    let hi = _mm256_permute2f128_ps($w, $w, 0x11);
-                    ov1!(hi, 0x00, 4);
-                    if $cnt > 5 { ov1!(hi, 0x55, 5); }
-                    if $cnt > 6 { ov1!(hi, 0xAA, 6); }
-                    if $cnt > 7 { ov1!(hi, 0xFF, 7); }
-                }
+                ov1!(0);
+                if $cnt > 1 { ov1!(1); }
+                if $cnt > 2 { ov1!(2); }
+                if $cnt > 3 { ov1!(3); }
+                if $cnt > 4 { ov1!(4); }
+                if $cnt > 5 { ov1!(5); }
+                if $cnt > 6 { ov1!(6); }
+                if $cnt > 7 { ov1!(7); }
             }};
         }
 
