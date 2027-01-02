@@ -441,7 +441,6 @@ pub struct ResKernelScratch {
     /// Packed candidate ranges aligned with `order` (`[0..m1]` are all `k==1`).
     slot_ranges: Vec<(usize, usize)>,
     m1_end: usize,
-    id_e: Vec<f32>,
     m_in: Vec<f32>,
     hm: Vec<f32>,
     hm_tmp: Vec<f32>,
@@ -456,8 +455,6 @@ pub struct ResKernelScratch {
     p_g: Vec<f32>,
     z_g: Vec<f32>,
     gate_in: Vec<f32>,
-    g_term_loo: Vec<f32>,
-    g_para_loo: Vec<f32>,
     g_idx: Vec<[u32; 8]>,
     g_n_pairs: [usize; 6],
     para_dense: Vec<u32>,
@@ -1195,7 +1192,7 @@ mod avx2 {
         let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)));
         let (wb0, wb1, wb2, wb3, wb4, wb5) = (_mm256_loadu_ps(wb), _mm256_loadu_ps(wb.add(8)), _mm256_loadu_ps(wb.add(16)), _mm256_loadu_ps(wb.add(24)), _mm256_loadu_ps(wb.add(32)), _mm256_loadu_ps(wb.add(40)));
         let (h1_ptr, xs_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), hm_base.as_ptr());
-        let in_dim = w.in_dim;
+        debug_assert_eq!(w.in_dim, 40);
         let w_km = w.w_km.as_ptr();
 
         for (i, &oi) in order.iter().enumerate() {
@@ -1212,19 +1209,23 @@ mod avx2 {
                 let c = cs + j;
                 let x = cand.feats.as_ptr();
                 let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = (b0, b1, b2, b3, b4, b5);
-                let mut wpk = w_km;
-                for k in 0..in_dim {
-                    let xv = *x.add(k);
-                    if xv != 0.0 {
-                        let vx = _mm256_set1_ps(xv);
-                        c0 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk), c0);
-                        c1 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(8)), c1);
-                        c2 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(16)), c2);
-                        c3 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(24)), c3);
-                        c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
-                        c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
-                    }
-                    wpk = wpk.add(D_MODEL);
+                let z = _mm256_setzero_ps();
+                let mut mask = (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x), z, _CMP_NEQ_UQ)) as u64)
+                    | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(8)), z, _CMP_NEQ_UQ)) as u64) << 8)
+                    | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(16)), z, _CMP_NEQ_UQ)) as u64) << 16)
+                    | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(24)), z, _CMP_NEQ_UQ)) as u64) << 24)
+                    | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(32)), z, _CMP_NEQ_UQ)) as u64) << 32);
+                while mask != 0 {
+                    let k = mask.trailing_zeros() as usize;
+                    mask &= mask - 1;
+                    let vx = _mm256_broadcast_ss(&*x.add(k));
+                    let wpk = w_km.add(k * D_MODEL);
+                    c0 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk), c0);
+                    c1 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(8)), c1);
+                    c2 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(16)), c2);
+                    c3 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(24)), c3);
+                    c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
+                    c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
                 }
                 ln48_store!(c0, c1, c2, c3, c4, c5, lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
@@ -1505,11 +1506,12 @@ mod avx2 {
                     let (q_off, v_off) = (h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
                     let (v0_8, v0_4) = (_mm256_loadu_ps(r0.add(v_off)), _mm_loadu_ps(r0.add(v_off + 8)));
                     let (v1_8, v1_4) = (_mm256_loadu_ps(r1.add(v_off)), _mm_loadu_ps(r1.add(v_off + 8)));
-                    let (w00, w10) = (p0s[h * 2], p0s[h * 2 + 1]);
-                    _mm256_storeu_ps(o0.add(q_off), _mm256_fmadd_ps(_mm256_set1_ps(1.0 - w00), v1_8, _mm256_mul_ps(_mm256_set1_ps(w00), v0_8)));
-                    _mm_storeu_ps(o0.add(q_off + 8), _mm_fmadd_ps(_mm_set1_ps(1.0 - w00), v1_4, _mm_mul_ps(_mm_set1_ps(w00), v0_4)));
-                    _mm256_storeu_ps(o1.add(q_off), _mm256_fmadd_ps(_mm256_set1_ps(1.0 - w10), v1_8, _mm256_mul_ps(_mm256_set1_ps(w10), v0_8)));
-                    _mm_storeu_ps(o1.add(q_off + 8), _mm_fmadd_ps(_mm_set1_ps(1.0 - w10), v1_4, _mm_mul_ps(_mm_set1_ps(w10), v0_4)));
+                    let (w01, w11) = (_mm256_set1_ps(1.0 - p0s[h * 2]), _mm256_set1_ps(1.0 - p0s[h * 2 + 1]));
+                    let (dv8, dv4) = (_mm256_sub_ps(v1_8, v0_8), _mm_sub_ps(v1_4, v0_4));
+                    _mm256_storeu_ps(o0.add(q_off), _mm256_fmadd_ps(w01, dv8, v0_8));
+                    _mm_storeu_ps(o0.add(q_off + 8), _mm_fmadd_ps(_mm256_castps256_ps128(w01), dv4, v0_4));
+                    _mm256_storeu_ps(o1.add(q_off), _mm256_fmadd_ps(w11, dv8, v0_8));
+                    _mm_storeu_ps(o1.add(q_off + 8), _mm_fmadd_ps(_mm256_castps256_ps128(w11), dv4, v0_4));
                 }
                 continue;
             }
@@ -2115,7 +2117,7 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
     run_ln1p_g_in_inplace(avx, &mut scratch.g_in[..m * 10]);
 }
 
-fn compute_1d_loo_means(n: usize, scratch: &mut ResKernelScratch) {
+fn compute_1d_loo_means(n: usize, copy_id_e: bool, scratch: &mut ResKernelScratch) {
     // `para_slot_tot` is already summed in `build_graph_cand_feats` (same `p_g`),
     // and `para_cnt` / `term_cnt` are precomputed once in `precompute_graph_indices`.
     scratch.term_slot_tot.clear(); scratch.term_slot_tot.resize(scratch.n_terms_dense, 0.0);
@@ -2126,11 +2128,15 @@ fn compute_1d_loo_means(n: usize, scratch: &mut ResKernelScratch) {
     for i in 0..n {
         let pg = scratch.p_g[i];
         let pd = scratch.para_dense[i] as usize;
-        scratch.g_para_loo[i] = (scratch.para_slot_tot[pd] - pg).max(0.0) / (scratch.para_cnt[pd].saturating_sub(1).max(1) as f32);
+        let g_para = (scratch.para_slot_tot[pd] - pg).max(0.0) / (scratch.para_cnt[pd].saturating_sub(1).max(1) as f32);
         let td = scratch.term_dense[i] as usize;
-        scratch.g_term_loo[i] = if td > 0 {
+        let g_term = if td > 0 {
             (scratch.term_slot_tot[td] - pg).max(0.0) / (scratch.term_cnt[td].saturating_sub(1).max(1) as f32)
         } else { 0.0 };
+        let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
+        if copy_id_e { gi[118..128].copy_from_slice(&scratch.m_in[i * 42 + 32..i * 42 + 42]); }
+        gi[116] = g_term;
+        gi[117] = g_para;
     }
 }
 
@@ -2339,7 +2345,6 @@ fn score_doc_inner<'a, const PROFILED: bool>(
 
     let avx = use_avx2(mode);
 
-    scratch.id_e.resize(n * 10, 0.0);
     scratch.m_in.resize(n * 42, 0.0);
     scratch.hm.resize(n * D_MODEL, 0.0);
     scratch.hm_tmp.resize(n * D_MODEL, 0.0);
@@ -2354,21 +2359,17 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.p_g.resize(n, 0.0);
     scratch.z_g.resize(n, 0.0);
     scratch.gate_in.resize(n * 128, 0.0);
-    scratch.g_term_loo.resize(n, 0.0);
-    scratch.g_para_loo.resize(n, 0.0);
 
-    // 1+2. Pack slot embeddings + xm & run m_enc
+    // 1+2. Pack slot embeddings + xm & run m_enc (`id_e` lives in `m_in[32..42]`!)
     tick!(m_enc, {
         for i in 0..n {
             let s = &doc.slots[scratch.order[i] as usize];
             let ke = &weights.kind_emb[(s.kind as usize).min(2)];
             let fe = &weights.form_emb[(s.form_bucket as usize).min(8)];
-            let id = &mut scratch.id_e[i * 10..(i + 1) * 10];
-            id[0..4].copy_from_slice(ke);
-            id[4..10].copy_from_slice(fe);
             let mi = &mut scratch.m_in[i * 42..(i + 1) * 42];
             mi[0..RESIDUAL_M_FEATS].copy_from_slice(&s.feats);
-            mi[RESIDUAL_M_FEATS..42].copy_from_slice(id);
+            mi[RESIDUAL_M_FEATS..RESIDUAL_M_FEATS + 4].copy_from_slice(ke);
+            mi[RESIDUAL_M_FEATS + 4..42].copy_from_slice(fe);
         }
         run_linear_out48_bias(avx, &scratch.m_in, n, &weights.m_enc_0, &mut scratch.hm_tmp);
         run_layernorm(avx, &scratch.hm_tmp, n, &weights.m_enc_ln0, &mut scratch.hm, true);
@@ -2399,7 +2400,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         for i in 0..n {
             let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
             gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
-            gi[116..126].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]);
+            gi[116..126].copy_from_slice(&scratch.m_in[i * 42 + 32..i * 42 + 42]);
             gi[126] = 0.0; gi[127] = 0.0;
         }
         run_f32_head(avx, &scratch.gate_in, n, &weights.gate_pre, &mut scratch.z_g, false);
@@ -2427,13 +2428,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                 avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
                 &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), &mut scratch.p_rank, &mut scratch.gate_in,
             );
-            compute_1d_loo_means(n, scratch);
-            for i in 0..n {
-                let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
-                if hop == 0 { gi[118..128].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]); }
-                gi[116] = scratch.g_term_loo[i];
-                gi[117] = scratch.g_para_loo[i];
-            }
+            compute_1d_loo_means(n, hop == 0, scratch);
             run_gate_mlp_fused(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &weights.gate_mlp_ln, &weights.gate_mlp_out, &mut scratch.z_g);
             for i in 0..n {
                 let s = &doc.slots[scratch.order[i] as usize];
@@ -2665,6 +2660,12 @@ mod tests {
             for (i, (&g, &e)) in got.iter().zip(exp.iter()).enumerate() {
                 assert!((g - e).abs() < 1e-6, "ln1p_g_in m={m} idx={i} got={g} exp={e}");
             }
+        }
+        let (k_l1p, k_iln) = k_log_lut();
+        for k in 1..=16usize {
+            let kf = k as f32;
+            assert!((k_l1p[k] - kf.ln_1p() / 3.0).abs() == 0.0);
+            assert!((k_iln[k] - (kf + 1.0).ln().recip()).abs() == 0.0);
         }
     }
 
