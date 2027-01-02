@@ -13,11 +13,11 @@ Benchmarked on **2,248 public legal documents** (`110 MB`) across 23 jurisdictio
 | What it does | Result |
 |---|---|
 | **Speed** | **~1,800 docs/sec** on a laptop (~1 second for all 2,248 docs) |
-| **Cases found** | **98.8%** reported cases · **98.0%** neutral citations *(95.6% incl. unreported dockets)* |
-| **Statutes & regulations found** | **99.2%** chapter statutes · **98.3%** codes & regs *(94.7% all formal)* |
+| **Cases found** | **98.8%** reported · **98.0%** neutral |
+| **Statutes & regulations found** | **99.2%** chapter statutes · **98.3%** codes & regulations |
 | **Journals & books found** | **93.0%** journals · **78.4%** books |
-| **Precision (formal citations)** | **99.4%** real citations (**99.8%** in `safest`) |
-| **Grouping parallel citations** | **93.2%** grouped at **98.5%** precision |
+| **Precision (formal citations)** | **99.4%** (**99.8%** in `safest`) |
+| **Grouping parallel citations** | **93.2%** grouped · **98.5%** precision |
 
 **Resolving `Ibid.`, `Id.`, `supra`, and short names** (`the Act`, `s. 51`, `[45]`, short case names) — rules vs. the optional **61 KB** built-in ML model (runs locally on CPU, no APIs or external runtimes):
 
